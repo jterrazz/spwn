@@ -6,8 +6,9 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { installDocument } from '../../../contract/documents.ts';
 import type { Install } from '../../../contract/documents.ts';
-import { refreshing } from '../../../internal/application/archive.ts';
+import { refreshing, refreshingAnew } from '../../../internal/application/archive.ts';
 import { source } from '../../../internal/application/source.ts';
+import { withEmptyBun } from './empty.adapter.ts';
 import { escalates } from './guard.ts';
 import { homeless } from './home.adapter.ts';
 import { Root } from './root.adapter.ts';
@@ -87,8 +88,13 @@ export const pointed = [
 // archive holds nothing new.
 export const archiveRead = {
     current: `${folder}\nHit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nReading package lists...\n`,
+    anew: `/bin/sh -c ${refreshingAnew}`,
     update: `/bin/sh -c ${refreshing}`,
 } as const;
+
+// value: the simulation a plan of an install asks of the same archive, as the user, for what else its packages replace.
+export const simulating = (...packages: readonly string[]): string =>
+    ['apt-get', ...pointed, '-s', 'install', '--no-remove', ...packages].join(' ');
 
 // value: what apt-cache answers of a name from the archive a plan reads, whatever the machine's own lists say.
 export function inArchive(dev: Machine, answer: string, exit: number, name: string): void {
@@ -122,7 +128,9 @@ export function readsTheArchive(
     output: string = archiveRead.current,
     exit = 0,
 ): Machine {
-    return dev.answer(output, exit, '/bin/sh', '-c', refreshing);
+    return dev
+        .answer(output, exit, '/bin/sh', '-c', refreshing)
+        .answer(output, exit, '/bin/sh', '-c', refreshingAnew);
 }
 
 // value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.
@@ -265,14 +273,11 @@ export function bunned(answer: string, exit: number): Machine {
         plugins: async () => await Promise.resolve(['bunned']),
         shelf: new Shelf(),
     });
-    return homeless(newMachine('mac', part))
+    return withEmptyBun(homeless(newMachine('mac', part)))
         .answer('Darwin\n', 0, 'uname', '-s')
         .answer('', 0, 'brew', 'list', '--cask')
-        .answer('1.4.5\n', 0, 'bun', '--version')
-        .answer('', 0, 'bun', 'pm', 'ls', '-g')
         .answer(answer, exit, 'bun', 'pm', 'view', 'tool', '--json')
-        .answer('', 0, 'bun', 'add', '-g', 'tool')
-        .answer('', 0, 'bun', 'add', '-g', 'tool@3.1.0');
+        .answer('', 0, 'bun', 'add', '-g', 'tool');
 }
 
 // value: the address of the proofs' fetched script, and the plugin that fetches it.

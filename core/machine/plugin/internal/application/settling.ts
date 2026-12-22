@@ -2,13 +2,16 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Changed, Install } from '../../contract/documents.ts';
 import { recordUnwritten, stepFailed } from '../../contract/modes.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { withReceipts } from '../domain/record.ts';
+import { takesNone } from './beside.ts';
 import type { Exact } from './exact.ts';
 import { inventoryOf } from './held.ts';
+import { copyOf } from './identity.ts';
 import { inherited } from './inheriting.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
-import { copyOf, leftBecause } from './receipts.ts';
+import { leftBecause } from './receipts.ts';
 import type { Carried, Execution } from './running.ts';
 import { reasonOf, saidLeft } from './saying.ts';
 import { simulated } from './simulated.ts';
@@ -84,6 +87,9 @@ export async function before(
                 },
             );
         }
+        if (providerOf(act.taking.record.way)?.globals !== undefined) {
+            await inventoryOf(context, machine, act.taking.record.way);
+        }
         for (const name of act.taking.names) {
             const why = await leftBecause(context, machine, act.taking.record, name);
             if (why !== undefined) {
@@ -100,6 +106,7 @@ export async function before(
     }
     const { way } = act.exact;
     const now = await inventoryOf(context, machine, way);
+    await takesNone(context, machine, act.plugin, act.exact);
     return ({ exact, fresh }) => exact?.way === way && fresh !== false && !now.known(exact.name);
 }
 
@@ -164,8 +171,17 @@ async function verify(
         : stepFailed.of(`${record.plugin}: missing ${absent.join(', ')}`);
 }
 
-function scriptRan(record: Install, changed: Changed): boolean {
-    return record.begun === true && changed.steps.some((step) => step.plugin === record.plugin);
+// invariant: a script that ran has its record written again, an update's too, so a record an older engine wrote with the
+// whole address of its script is replaced by the one read, which holds none of what that address hides.
+async function scripted(
+    context: Context,
+    handed: Handed,
+    record: Install,
+    changed: Changed,
+): Promise<void> {
+    if (changed.steps.some((step) => step.plugin === record.plugin)) {
+        await save(context, handed, record.begun === true ? { ...record, begun: false } : record);
+    }
 }
 
 type Removing = { readonly records: readonly Install[]; readonly notices: readonly Notice[] };
@@ -206,9 +222,7 @@ export async function settled(
     let failure = failed;
     for (const record of carried.records) {
         if (record.way === 'script') {
-            if (scriptRan(record, changed)) {
-                await save(context, at.handed, { ...record, begun: false });
-            }
+            await scripted(context, at.handed, record, changed);
         } else {
             const outcome = { failed: failed !== undefined, left: carried.left };
             const missing = await verify(context, at, record, outcome).catch((error: unknown) => {

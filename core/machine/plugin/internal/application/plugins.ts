@@ -1,4 +1,5 @@
 import type { Machine } from '../../../../extension/machine.ts';
+import type { Plan as Foretold } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Carries, Changed, Planned, Shown } from '../../contract/documents.ts';
 import type {
@@ -9,33 +10,42 @@ import type {
     ShowInput,
     UpdateInput,
 } from '../../contract/inputs.ts';
-import { notInstalled, noWay } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
+import { movingOf, updatingOf, words } from './choosing.ts';
 import { confirmed, confirming, withAgreed } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
-import { keysOf, methodTo, movable, updatable } from './managed.ts';
-import { missingPlugin, recorded, recordNamed, sourcedNames } from './naming.ts';
+import { foretold } from './foretelling.ts';
+import type { Foresees } from './foretelling.ts';
+import { missingPlugin, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
+import type { Act, Planned as Installing } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
+import { saidLeft, saidStays } from './saying.ts';
 import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
-import { rightful } from './sharing.ts';
 import { present } from './standing.ts';
-import { switched } from './switching.ts';
-import { systemOf } from './system.ts';
-import { unlessGone, updatedAll } from './updating.ts';
+import { foreseen, switched } from './switching.ts';
+import { sightedHere, typedOf } from './typed.ts';
 
 // value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
 async function nothing(): Promise<void> {
     await Promise.resolve();
 }
 
-function words(given: string): readonly string[] {
-    return given.split(/\s+/u).filter((one) => one !== '');
+// value: what an install says beside its steps, in its plan.
+async function besideOf(context: Context, machine: Machine, planned: Installing) {
+    return [
+        ...planned.notices.map((notice) => notice.says),
+        ...(await saidLeft(context, machine, planned.seen ?? [])),
+        ...scriptsOf(planned.acts).map(
+            ({ plugin, sum }) =>
+                `${plugin}: this plan read its script at sha256:${sum}. An install given this digest runs those bytes or refuses`,
+        ),
+    ];
 }
 
 export class Plugins {
@@ -47,6 +57,9 @@ export class Plugins {
 
     async list(context: Context, machine: Machine, _input: ListInput): Promise<Carries> {
         const records = await recordsOf(context, this.#handed, machine);
+        const at = { handed: this.#handed, machine };
+        const { seen, unread } = await sightedHere(context, at, records);
+        const notices = [...(await saidLeft(context, machine, seen)), ...unread];
         return {
             machine: machine.name(),
             plugins: records.map((record) => ({
@@ -56,6 +69,7 @@ export class Plugins {
                 plugin: record.plugin,
                 way: record.way,
             })),
+            ...(notices.length === 0 ? {} : { notices }),
         };
     }
 
@@ -82,14 +96,10 @@ export class Plugins {
         };
     }
 
-    // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
-    // in order, the refresh first; it runs no step, writes no record, asks no root and never touches the machine's lists
-    // of apt: a version is read from apt's archive as it stands now, refreshed into a folder plans keep
-    // (156, QA-FINAL's N2). A script its maker serves is fetched as the install fetches it, named by its
-    // address and the plugin's sum, and held in the digest by the sum of its bytes, which a notice says.
-    async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
+    // value: the plan of an install of the plugins typed, and the records it was read against.
+    async #installing(context: Context, machine: Machine, typed: string) {
         const records = await recordsOf(context, this.#handed, machine);
-        const wanted = await sourcedNames(context, this.#handed.library, input.plugin);
+        const wanted = await sourcedNames(context, this.#handed.library, typed);
         const planned = await installs(context, this.#handed, machine, {
             fetches: true,
             named: wanted,
@@ -97,17 +107,19 @@ export class Plugins {
             records,
             wanted,
         });
-        const { needed } = planned;
-        const { acts } = await confirming(context, machine, records, needed);
+        return { planned, records };
+    }
+
+    // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
+    // in order, the refresh first; it runs no step, writes no record, asks no root and never touches the machine's lists
+    // of apt: a version is read from apt's archive as it stands now, refreshed into a folder plans keep
+    // (156, QA-FINAL's N2). A script its maker serves is fetched as the install fetches it, named by its
+    // address and the plugin's sum, and held in the digest by the sum of its bytes, which a notice says.
+    async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
+        const { planned, records } = await this.#installing(context, machine, input.plugin);
+        const notices = await besideOf(context, machine, planned);
+        const { acts } = await confirming(context, machine, records, planned.needed);
         const shown = [...acts, ...refreshed(planned.acts)];
-        const scripts = scriptsOf(planned.acts);
-        const notices = [
-            ...planned.notices.map((notice) => notice.says),
-            ...scripts.map(
-                ({ plugin, sum }) =>
-                    `${plugin}: this plan read its script at sha256:${sum}. An install given this digest runs those bytes or refuses`,
-            ),
-        ];
         return {
             digest: digestOf(machine.name(), shown),
             machine: machine.name(),
@@ -133,22 +145,21 @@ export class Plugins {
         }
     }
 
-    // invariant: a digest mismatch precedes authorization and every record write.
-    async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
-        const records = await recordsOf(context, this.#handed, machine);
-        const wanted = await sourcedNames(context, this.#handed.library, input.plugin);
-        const plan = await installs(context, this.#handed, machine, {
-            fetches: true,
-            named: wanted,
-            policies: await followedPolicies(context, this.#handed, machine),
-            records,
-            wanted,
-        });
-        const acts = refreshed(plan.acts);
-        const at = { handed: this.#handed, machine };
-        const needed = input.seen === null ? [] : plan.needed;
-        const asking = await confirming(context, machine, records, needed);
+    // invariant: a digest mismatch precedes authorization and every record write. An install given no digest asks a
+    // person nothing about the copies of old records.
+    async #seen(context: Context, machine: Machine, input: InstallInput) {
+        const planning = await this.#installing(context, machine, input.plugin);
+        const { needed, acts: planned } = planning.planned;
+        const acts = refreshed(planned);
+        const waiting = input.seen === null ? [] : needed;
+        const asking = await confirming(context, machine, planning.records, waiting);
         seenOf(input.seen, machine.name(), [...asking.acts, ...acts]);
+        return { ...planning, acts, asking };
+    }
+
+    async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
+        const { acts, asking, planned: plan } = await this.#seen(context, machine, input);
+        const at = { handed: this.#handed, machine };
         asked(context, plan.acts);
         const yes = await confirmed(context, at, asking, plan.records);
         const carried = await run(context, this.#handed, machine, {
@@ -161,28 +172,16 @@ export class Plugins {
                 await still(context, machine, plan.acts);
             },
         });
-        return withAgreed(await settled(context, at, carried), yes);
+        return withAgreed(await settled(context, at, carried), {
+            ...yes,
+            besides: plan.besides,
+            left: [...yes.left, ...(await saidLeft(context, machine, plan.seen ?? []))],
+        });
     }
 
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
-        const records = await recordsOf(context, this.#handed, machine);
-        const only = recordNamed(records, words(input.plugin ?? ''));
-        recorded(records, only);
-        const keys = await keysOf(context, this.#handed.library, input.manager);
-        const chosen = records.filter(
-            (record) =>
-                (only.length === 0 || only.includes(record.plugin)) &&
-                (keys.length === 0 || keys.includes(record.way)),
-        );
-        updatable(await followedPolicies(context, this.#handed, machine), chosen);
         const at = { handed: this.#handed, machine };
-        const { here, left: gone } = await unlessGone(context, this.#handed, machine, chosen);
-        const { acts, besides, left } = await updatedAll(
-            context,
-            at,
-            here,
-            async (all) => await rightful(context, at, here, all),
-        );
+        const { acts, here, left, told } = await updatingOf(context, at, input);
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
             records: here.filter((record) => acts.some((act) => act.plugin === record.plugin)),
@@ -193,48 +192,74 @@ export class Plugins {
             },
         });
         const moved = await settled(context, at, carried);
-        const says = [...gone, ...besides].map((one) => one.says);
+        const says = await told();
         return says.length === 0
             ? moved
             : { ...moved, notices: [...says, ...(moved.notices ?? [])] };
     }
 
-    async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
+    async #removing(context: Context, machine: Machine, input: PluginsInput) {
         const records = await recordsOf(context, this.#handed, machine);
-        const named = recordNamed(records, words(input.plugin));
-        recorded(records, named);
+        const at = { handed: this.#handed, machine };
+        const { named, seen } = await typedOf(context, at, records, words(input.plugin));
         const plan = await removals(context, this.#handed, machine, { names: named, records });
+        // value: what it says beside its steps, the tools it leaves read as they then stand.
+        const told = async () => [
+            ...plan.notices,
+            ...(await saidStays(context, machine, seen, [])),
+        ];
+        return { plan, told };
+    }
+
+    async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
+        const at = { handed: this.#handed, machine };
+        const { plan, told } = await this.#removing(context, machine, input);
         const carried = await run(context, this.#handed, machine, {
             acts: plan.acts,
             begun: nothing,
             ready: nothing,
         });
-        return await settled(context, { handed: this.#handed, machine }, carried, plan);
+        return await settled(context, at, carried, { ...plan, notices: await told() });
     }
 
     async move(context: Context, machine: Machine, typed: MoveInput): Promise<Changed> {
-        const records = await recordsOf(context, this.#handed, machine);
-        const plugin = recordNamed(records, [typed.plugin])[0] ?? typed.plugin;
-        const old = records.find((record) => record.plugin === plugin);
-        if (old === undefined) {
-            throw notInstalled.of(plugin);
-        }
-        const [manifest, found, source] = await this.#handed.library.plugin(context, plugin);
-        if (!found || manifest === undefined) {
-            throw await missingPlugin(context, this.#handed.library, plugin);
-        }
-        const { app } = manifest;
-        if (app === undefined) {
-            throw noWay.of(`${plugin} by ${typed.to}`);
-        }
-        const keys = await keysOf(context, this.#handed.library, typed.to);
-        const to = methodTo(
-            app,
-            { ...typed, from: old.way, keys, plugin },
-            await systemOf(context, machine, this.#handed.wait),
-        );
-        movable(await followedPolicies(context, this.#handed, machine), plugin, way(to));
         const at = { handed: this.#handed, machine };
-        return await switched(context, at, { app, old, records, source, to });
+        return await switched(context, at, await movingOf(context, at, typed));
+    }
+
+    // value: what each act would do on a machine, planned as the act plans it: no step runs, no record is written and
+    // no root is asked.
+    foreseeing(machine: Machine): Foresees {
+        const at = { handed: this.#handed, machine };
+        const told = async (
+            context: Context,
+            acts: readonly Act[],
+            notices: readonly string[] = [],
+        ): Promise<Foretold> => await foretold(context, this.#handed, machine, { acts, notices });
+        return {
+            install: async (context, input) => {
+                const { acts, asking, planned } = await this.#seen(context, machine, input);
+                const notices = await besideOf(context, machine, planned);
+                return await told(context, [...asking.acts, ...acts], notices);
+            },
+            move: async (context, input) => {
+                const moved = await foreseen(context, at, await movingOf(context, at, input));
+                return await told(context, moved.acts, moved.notices);
+            },
+            remove: async (context, input) => {
+                const { plan, told: says } = await this.#removing(context, machine, input);
+                const notices = await says();
+                return await told(
+                    context,
+                    plan.acts,
+                    notices.map((one) => one.says),
+                );
+            },
+            update: async (context, input) => {
+                const { acts, left, told: says } = await updatingOf(context, at, input);
+                const stays = await saidLeft(context, machine, left);
+                return await told(context, refreshed(acts), [...(await says()), ...stays]);
+            },
+        };
     }
 }

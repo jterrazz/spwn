@@ -62,7 +62,7 @@ Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ep
 - `--network`: nat, behind this Mac, or bridged, on your network, for a machine running macOS; nat when left out
 - `--preview`: with --from, the digest of the `machinefile preview` you read, which `machinefile covered` holds the plan to; none with an --image of your own
 - `--press`: with --preview, which needs it, a word of yours no other create was given; `machinefile covered` is then given it to tell this create from any other
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -83,6 +83,10 @@ When it fails:
 - `machine.press-needed` (refused, exit 2): a create with --preview was given no word of its own, or one already used, so nothing was made. Repair: give `--press` a word no other create was given: one word ties one machine to its preview.
 - `machine.unfollowed` (failed, exit 1): the machine was made from a Machinefile, then could not follow it, so it follows none. Repair: the machine is kept: make it follow the file with `machinefile follow <file> --on <machine>` once it can, or delete it.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 
 ## machines start
 
@@ -95,7 +99,7 @@ spwn-next machines start dev
 Usage: `spwn-next machines start <name> [--plan] [--json]`
 
 - `<name>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -123,7 +127,7 @@ spwn-next machines stop dev --yes
 Usage: `spwn-next machines stop <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -178,7 +182,7 @@ spwn-next machines delete dev --confirm dev
 Usage: `spwn-next machines delete <name> [--plan] [--confirm <name>] [--json]`
 
 - `<name>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<name>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -203,7 +207,7 @@ Usage: `spwn-next machines edit <machine> [--name <name>] [--cpus <cpus>] [--mem
 - `--cpus`: processors; unchanged when left out
 - `--memory`: memory, like 16G; unchanged when left out
 - `--disk`: disk, like 300G; it only grows
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -228,7 +232,7 @@ spwn-next machines restart dev --yes
 Usage: `spwn-next machines restart <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -249,7 +253,7 @@ spwn-next machines cleanup --yes
 Usage: `spwn-next machines cleanup [<machine>] [--plan] [--yes] [--json]`
 
 - `<machine>`: only this throwaway
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

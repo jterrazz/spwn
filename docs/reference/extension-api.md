@@ -218,6 +218,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `hostFiles`           | [core/extension/extension.ts](../../core/extension/extension.ts)                               |
 | `icons`               | [core/kernel/page/icon.ts](../../core/kernel/page/icon.ts)                                     |
 | `instant`             | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
+| `isWithheld`          | [core/kernel/confirmation/confirmation.ts](../../core/kernel/confirmation/confirmation.ts)     |
 | `item`                | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
 | `keyIcon`             | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `layersIcon`          | [core/extension/page.ts](../../core/extension/page.ts)                                         |
@@ -234,6 +235,9 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `megabytesASec`       | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `meter`               | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
 | `minutes`             | [core/extension/page.ts](../../core/extension/page.ts)                                         |
+| `mountedIn`           | [core/kernel/step/mounts.ts](../../core/kernel/step/mounts.ts)                                 |
+| `mounts`              | [core/kernel/step/mounts.ts](../../core/kernel/step/mounts.ts)                                 |
+| `mountsUnread`        | [core/kernel/step/mounts.ts](../../core/kernel/step/mounts.ts)                                 |
 | `nameGrammar`         | [core/extension/command.ts](../../core/extension/command.ts)                                   |
 | `named`               | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
 | `new`                 | [core/extension/page.ts](../../core/extension/page.ts)                                         |

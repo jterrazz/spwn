@@ -1,6 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
+import { shownWords } from '../../../../kernel/secret/address.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { recordUnreadable, unknown } from '../../contract/modes.ts';
@@ -17,7 +18,7 @@ import type { Listing } from './managed.ts';
 import { namedBy } from './named.ts';
 import { missingPlugin } from './naming.ts';
 import { readsOf } from './reads.ts';
-import { loaded } from './resolving.ts';
+import { loaded, unasked } from './resolving.ts';
 import type { Loaded, Policies } from './resolving.ts';
 import { systemOf } from './system.ts';
 import type { Waiting } from './system.ts';
@@ -75,7 +76,10 @@ export async function recordsOf(
             );
         }
     }
-    return records;
+    // value: a record an older engine wrote holds the whole address of its script.
+    return records.map((record) =>
+        record.way === 'script' ? { ...record, names: shownWords(record.names) } : record,
+    );
 }
 
 // value: the failures of a reading, said as one: the first, or every one of them joined, the first its cause.
@@ -211,8 +215,7 @@ export async function read(
     const records = await recordsOf(context, handed, machine);
     const library = await foreseeHeld(context, reads, { ...handed, system, wanted: asked.wanted });
     const managers = namedBy(context, library, asked);
-    const seen = new Map<string, Promise<boolean>>();
-    const globals = new Map<string, Promise<readonly string[]>>();
+    const kept = unasked();
     const recorded = new Map(records.map((one) => [one.plugin, one.way] as const));
     const loads = new Map<string, Loaded>();
     let all: Error | Listing | undefined;
@@ -243,12 +246,11 @@ export async function read(
             loads.set(
                 next,
                 await loaded(context, library, next, {
-                    globals,
+                    ...kept,
                     machine,
                     named: managers,
                     policies: asked.policies,
                     recorded,
-                    seen,
                     system,
                 }),
             );

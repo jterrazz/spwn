@@ -1,15 +1,18 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
-import { brewed } from '../domain/method.ts';
 import { unsure } from '../domain/record.ts';
-import { inC } from '../domain/spoken.ts';
 import type { Exact } from './exact.ts';
+import { copyOf, evident } from './identity.ts';
+import type { Act } from './planning.ts';
 import type { Why } from './saying.ts';
 
 // invariant: success can mean already installed. An unrecognized or missing summary grants no receipt.
 export function installedBy(exact: Exact, ran: Ran, update: boolean): boolean {
     const { name, version, way } = exact;
+    if (evident(way)) {
+        return true;
+    }
     const lines = [ran.output, ran.errors ?? ''].join('\n').split(/\r?\n/u);
     if (way === 'apt') {
         const unpack = `Unpacking ${name} (${version})`;
@@ -28,49 +31,13 @@ export function installedBy(exact: Exact, ran: Ran, update: boolean): boolean {
     });
 }
 
-// invariant: neither a version, an integer install time nor a reusable inode alone identifies a copy. The time is
-// read from the epoch and the device left out, since a time zone or a reboot changes them under the same copy.
-const dollar = '$';
-const apt = [
-    `row=$(dpkg-query -W -f='${dollar}{binary:Package} ${dollar}{Version}\\n' "$2")`,
-    'set -- "$2" $row',
-    `[ "$#" = 3 ] && [ "${dollar}{2%%:*}" = "$1" ] || exit 1`,
-    'file="/var/lib/dpkg/info/$2.list"',
-    'test -f "$file" && test -r "$file" || exit 1',
-    'echo "$3"',
-    'stat -c "%i:%.9Z" -- "$file"',
-].join('\n');
-
-const homebrew = [
-    'if [ "$1" = cask ]; then',
-    '    root=$(brew --caskroom)',
-    '    file="$root/$2/.metadata/INSTALL_RECEIPT.json"',
-    'else',
-    '    root=$(brew --cellar)',
-    '    set -- "$root/$2"/*',
-    '    test "$#" = 1',
-    '    file="$1/INSTALL_RECEIPT.json"',
-    'fi',
-    'test -f "$file" && test ! -L "$file" || exit 1',
-    '/usr/bin/plutil -extract time raw -expect integer -o - "$file"',
-    '/usr/bin/stat -f "%i:%.9Fc" "$file"',
-].join('\n');
-
-export async function copyOf(
-    context: Context,
-    machine: Machine,
-    way: string,
-    name: string,
-): Promise<string | undefined> {
-    if (way !== 'apt' && !brewed(way)) {
-        return undefined;
-    }
-    const script = way === 'apt' ? apt : homebrew;
-    const ran = await machine
-        .run(context, ...inC(['/bin/sh', '-ec', script, 'sh', way, name]))
-        .catch(() => undefined);
-    const id = ran?.output.trim() ?? '';
-    return ran?.exit === 0 && /^[\w.+~:-]+\n\d+:\d+\.\d{9}$/u.test(id) ? id : undefined;
+// value: which packages a step brought: its own, and one of a later step its words name. A manager of evidence brings
+// the one tool its step names, and no word of it says another.
+export function broughtBy(act: Act, ran: Ran, update: boolean): (one: Act) => boolean {
+    return (one) =>
+        one.exact !== undefined &&
+        (one === act || !evident(one.exact.way)) &&
+        installedBy(one.exact, ran, update);
 }
 
 // value: the names the machine held before this plugin. An old record says it by leaving them out of what it added.

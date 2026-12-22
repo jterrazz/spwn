@@ -48,6 +48,22 @@ export function homed(
     return { home: guestHome('dev', shell(home, ran, hostile)), ran };
 }
 
+// value: the same home, where another folder, or a link back to it, takes the name of the one an erase judged right
+// before it is renamed away.
+export function swapped(home: string, other = '/bin/mkdir -- "$f"; echo other > "$f/b"'): Home {
+    const run = shell(home, []);
+    const renamed = '/bin/mv -- "$f" "$d"';
+    const swap = `/bin/mv -- "$f" "$f.first"; ${other}`;
+    return guestHome(
+        'dev',
+        async (context, command) =>
+            await run(
+                context,
+                command.map((word) => word.replace(renamed, () => `{ ${swap}; ${renamed}; }`)),
+            ),
+    );
+}
+
 // value: the files of the home of a guest held by this computer's own shell, as a setting writes them.
 export function filed(home: string | undefined, hostile = false): HomeFiles {
     return guestFiles('dev', shell(home, [], hostile));
@@ -142,4 +158,26 @@ export function cleared(): void {
     for (const home of homes.splice(0)) {
         rmSync(home, { force: true, recursive: true });
     }
+}
+
+// value: a line of the list of mounts of Linux, of a folder of the same disk mounted at a path.
+export function mountedAt(path: string): string {
+    return `30 22 0:21 /mine ${path} rw - ext4 /dev/sda1 rw\n`;
+}
+
+// value: a home whose list of mounts is a file of the proof, and whose words are changed by the pairs given, each found.
+export function listing(
+    home: string,
+    list: string,
+    ...changes: readonly (readonly [string, string])[]
+): Home {
+    const run = shell(home, []);
+    const said = (word: string): string => {
+        let changed = word.replaceAll('/proc/self/mountinfo', () => list);
+        for (const [from, to] of changes) {
+            changed = changed.replaceAll(from, () => to);
+        }
+        return changed;
+    };
+    return guestHome('dev', async (context, command) => await run(context, command.map(said)));
 }

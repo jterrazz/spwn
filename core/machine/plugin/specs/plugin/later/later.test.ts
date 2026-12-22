@@ -46,7 +46,7 @@ function digestOf(answered: string): string {
 const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
 
 // value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
-function bunRan(world: World, from = 0): readonly string[] {
+function bunRan(world: Pick<World, 'ran'>, from = 0): readonly string[] {
     return world.ran
         .slice(from)
         .filter(
@@ -55,7 +55,11 @@ function bunRan(world: World, from = 0): readonly string[] {
                 line.startsWith('curl ') ||
                 line.startsWith('/bin/sh -c') ||
                 line.startsWith('/bin/bash -c'),
-        );
+        )
+        .map((line) => {
+            const read = line.includes('==lock==') ? 'its packages' : 'the commands there';
+            return line.endsWith(bunPlaced) || !line.includes('bun pm ls -g') ? line : read;
+        });
 }
 
 // value: the packages Bun installed on the machine, each at the version it was asked for.
@@ -137,7 +141,10 @@ describe('later', () => {
             probed,
             bunPlaced,
             'bun pm view agent-browser --json',
+            'its packages',
+            'bun pm view agent-browser@1.0.0 --json',
             'bun add -g agent-browser@1.0.0',
+            'its packages',
         ]);
         expect(doesOf(answered).at(-1)).toBe(
             'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
@@ -163,6 +170,7 @@ describe('later', () => {
             probed,
             bunPlaced,
             'bun pm view agent-browser --json',
+            'its packages',
         ]);
         expect([dev.held.has('bun'), globals(dev)]).toStrictEqual([true, []]);
         const record = await recordOf(dev.shelf, context, '@spwn/bun');
@@ -210,7 +218,7 @@ describe('later', () => {
 
         // Then - Bun's list was read, nothing is planned while it holds agent-browser, its install once it does not
         expect([exit, refused, doesOf(answered)]).toStrictEqual([0, '', []]);
-        expect(dev.ran.slice(ran, between)).toContain('bun pm ls -g');
+        expect(bunRan({ ran: dev.ran.slice(0, between) }, ran)).toContain('its packages');
         expect(doesOf(again)).toStrictEqual([
             'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
         ]);

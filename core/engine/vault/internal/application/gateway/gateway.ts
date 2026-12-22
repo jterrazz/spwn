@@ -2,12 +2,25 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 
 // value: what came of a value added to the keychain: kept, read back whole; or an item already stood under the name and
-// was left as it is; or the keychain holds another value than the one handed.
-export type Added = 'different' | 'kept' | 'taken';
+// was left as it is; or the keychain holds another value than the one handed; or it took the value and could not be
+// read back, so nobody knows what it holds.
+export type Added = 'different' | 'kept' | 'taken' | 'unread';
 
 export const different: Added = 'different';
 export const kept: Added = 'kept';
 export const taken: Added = 'taken';
+export const unread: Added = 'unread';
+
+// value: a refusal of the keychain by a number of the Security framework Spwn has no words for.
+export class StatusError extends Error {
+    override readonly name = 'StatusError';
+    readonly status: number;
+
+    constructor(message: string, status: number) {
+        super(message);
+        this.status = status;
+    }
+}
 
 // value: this Mac's keychain, where the vault keeps each value under an item of its own, named by the program's own
 // service and the item's name alone. A locked keychain is an error, never an empty item, to keep and open; it still

@@ -128,7 +128,7 @@ describe('vault', () => {
             'vault.bad-kind',
             'vault.duplicate',
             'vault.no-sign-in',
-            'vault.no-keychain',
+            'keychain.locked',
             'vault.blank',
             'vault.no-field',
         ]);
@@ -230,7 +230,7 @@ describe('vault', () => {
         expect([far, elsewhere, locked]).toStrictEqual([
             'vault.far',
             'vault.unknown-machine',
-            'vault.no-keychain',
+            'keychain.locked',
         ]);
     });
 

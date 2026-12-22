@@ -89,6 +89,7 @@ const known: readonly (readonly [RegExp, Ran])[] = [
         said('/home/me/.cache/spwn-next/apt\n'),
     ],
     [/^apt-cache (?:-o \S+ -o \S+ )?show /u, said('Package: tool\nVersion: 1.0\n')],
+    [/^apt-get .*-s install /u, said('Inst tool (1.0 Ubuntu:24.04/noble [arm64])\n')],
     [/^dpkg-query .*Status/u, said('')],
     [/^dpkg-query /u, said('', 1)],
 ];

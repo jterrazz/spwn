@@ -1,4 +1,3 @@
-app/cli/specs/stories/bare/configuration.spec.yaml GO-DELETE
 app/cli/specs/stories/projects/plan-then-apply.spec.yaml GO-DELETE
 specs/acceptance/beside-today/the-engine-beside-the-released-spwn-writes-only-its-own-folders.md GO-DELETE
 specs/acceptance/hypervisor/the-engine-places-its-own-tart-from-the-pinned-release.md GO-DELETE

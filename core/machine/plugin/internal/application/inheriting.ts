@@ -16,8 +16,20 @@ export type Inherited = {
 
 type Heirs = Map<string, Install>;
 
+// value: a record with the version another holds a package at, which its receipt does not say.
+function versioned(heir: Install, leaving: Install, name: string): Install {
+    const version = leaving.versions?.find((one) => one.name === name);
+    const others = (heir.versions ?? []).filter((one) => one.name !== name);
+    return version === undefined ? heir : { ...heir, versions: [...others, version] };
+}
+
 // value: a receipt on the record of the first plugin that needs its package; whether there was one.
-function handed(heirs: Heirs, rows: readonly Install[], receipt: Receipt): boolean {
+function handed(
+    heirs: Heirs,
+    rows: readonly Install[],
+    leaving: Install,
+    receipt: Receipt,
+): boolean {
     const { name } = receipt;
     const row = rows.find((one) => one.names.includes(name));
     if (row === undefined) {
@@ -27,7 +39,8 @@ function handed(heirs: Heirs, rows: readonly Install[], receipt: Receipt): boole
     const { receipts = [] } = heir;
     if (!receipts.some((one) => one.name === name)) {
         const before = heldBy(heir).filter((one) => one !== name);
-        heirs.set(heir.plugin, withReceipts({ ...heir, before }, [...receipts, receipt]));
+        const next = { ...versioned(heir, leaving, name), before };
+        heirs.set(heir.plugin, withReceipts(next, [...receipts, receipt]));
     }
     return true;
 }
@@ -64,7 +77,7 @@ export async function inherited(
         (one) => one.plugin !== plugin && !removing.includes(one.plugin) && one.way === way,
     );
     const heirs: Heirs = new Map();
-    const found = receipts.map((receipt) => handed(heirs, others, receipt));
+    const found = receipts.map((receipt) => handed(heirs, others, leaving, receipt));
     doubted(heirs, others, unsure);
     return { heirs: [...heirs.values()], whole: !found.includes(false) };
 }

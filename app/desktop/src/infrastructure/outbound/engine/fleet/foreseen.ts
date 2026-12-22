@@ -1,4 +1,10 @@
-import type { Brought, Foreseen, Written } from '../../../../application/fleet/foreseen.ts';
+import type { Change } from '../../../../application/fleet/changed.ts';
+import type {
+    Brought,
+    Foreseen,
+    Unknown,
+    Written,
+} from '../../../../application/fleet/foreseen.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
@@ -39,6 +45,11 @@ function written(value: unknown): undefined | Written {
 
 const row = (value: unknown): string | undefined => textOf(value, 'says');
 
+function unread(value: unknown): undefined | Unknown {
+    const says = row(value);
+    return says === undefined ? undefined : { kind: textOf(value, 'kind') ?? '', says };
+}
+
 function foreseen(answer: unknown, file: string): Foreseen | undefined {
     const digest = textOf(answer, 'digest') ?? '';
     if (
@@ -51,7 +62,7 @@ function foreseen(answer: unknown, file: string): Foreseen | undefined {
     }
     const plugins = everyOf(answer.plugins, brought);
     const steps = everyOf(answer.steps, written);
-    const unknown = everyOf(answer.unknown, row);
+    const unknown = everyOf(answer.unknown, unread);
     const notices = everyOf(answer.notices ?? [], row);
     if (!plugins || !steps || !unknown || !notices) {
         return;
@@ -78,6 +89,15 @@ export async function foreseenOf(
     return told.kind === 'answer' ? foreseen(told.answer, file) : undefined;
 }
 
+// invariant: a row of `changes` counts only at the place of the sentence it repeats; without it the sentence stands alone.
+function changesOf(held: Readonly<Record<string, unknown>>): readonly Change[] | undefined {
+    const rows: readonly unknown[] = Array.isArray(held.changes) ? held.changes : [];
+    return everyOf(held.differences, word)?.map((says, index) => {
+        const same = textOf(rows[index], 'says') === says ? rows[index] : undefined;
+        return { kind: textOf(same, 'kind') ?? '', about: textOf(same, 'about') ?? '', says };
+    });
+}
+
 // invariant: the engine alone says whether a real plan is the one previewed. Its plan is read as any plan is.
 export function coveredOf(link: Link, mine: Mine): NonNullable<Fleet['covered']> {
     return async (machine, { digest, press }, attempt) => {
@@ -92,7 +112,7 @@ export function coveredOf(link: Link, mine: Mine): NonNullable<Fleet['covered']>
             told.kind === 'answer' ? { ...told, answer: held.plan } : told,
             machine,
         );
-        const differences = everyOf(held.differences, word);
+        const differences = changesOf(held);
         const same = held.machine === machine && held.preview === digest;
         if (!same || !differences || textOf(held.plan, 'machine') !== machine) {
             throw new Error('Spwn could not compare the plan with what you saw.');

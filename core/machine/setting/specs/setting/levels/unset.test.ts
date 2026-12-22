@@ -1,4 +1,4 @@
-import { confirmed, fleet, seen } from './__setup__/fleet.ts';
+import { confirmed, fleet, seen } from '../__setup__/fleet.ts';
 
 async function checkResult(): Promise<void> {
     const { mac, dev, values } = fleet();
@@ -172,7 +172,7 @@ async function stillUnknown(): Promise<void> {
     );
     const after = await values.get('dev', 'timezone');
     expect(listing[1]).toContain('"unknown":true');
-    expect(answer[1]).toContain('"machine":"dev","status":"not reached"');
+    expect(answer[1]).toContain('"machine":"dev","status":"failed"');
     expect(after).toStrictEqual(['utc', true]);
 }
 

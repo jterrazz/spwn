@@ -6,11 +6,9 @@ import { noExtension } from './extensions.ts';
 import { unnamed } from './switches.ts';
 
 // value: every choice that bears on an extension of a machine, `on` or `off` each: the machine's own (`switch`), the one
-// of this Mac and its machines (`mac`), the one of every machine of this engine (`all`), each left out when none was
-// made, and the default beneath them.
+// of every machine of this engine (`all`), each left out when none was made, and the default beneath them.
 const choices = wire.document('Choices', {
     switch: wire.sometimes(wire.text()),
-    mac: wire.sometimes(wire.text()),
     all: wire.sometimes(wire.text()),
     default: wire.text(),
 });
@@ -20,7 +18,7 @@ export type Choices = Carried<typeof choices>;
 const sentences = wire.list(wire.text());
 
 // value: one extension as it stands on a machine: `on`, `off`, `absent` where it does not run on that kind of machine,
-// or `unread`; what decided it, `file`, `switch`, `mac`, `all` or `default`, and what turning it off here would do,
+// or `unread`; what decided it, `file`, `switch`, `all` or `default`, and what turning it off here would do,
 // neither when it is absent or unread; the choices beneath the file; and why it, or one of them, is unread.
 const standing = wire.document('Standing', {
     name: wire.text(),

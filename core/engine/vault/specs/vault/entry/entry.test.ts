@@ -12,7 +12,7 @@ import { hold } from '../../../../../kernel/secret/value.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
 import { compose, keychainFile, typedIn } from '../../../composition.ts';
 import { signIns } from '../__setup__/field.ts';
-import { Keys } from '../__setup__/keychain-door.adapter.ts';
+import { Keys, unread } from '../__setup__/keychain-door.adapter.ts';
 import { Keychain } from '../__setup__/keychain.adapter.ts';
 import { ask, clock, code, list, newMac, signedIn, typed } from '../__setup__/mac.ts';
 
@@ -60,12 +60,7 @@ describe('entry', () => {
         }
 
         // Then - neither input nor storage was reached
-        expect(errors).toStrictEqual([
-            'vault.no-field',
-            'vault.no-sign-in',
-            'vault.no-field',
-            'vault.no-sign-in',
-        ]);
+        expect(errors).toStrictEqual(errors.map(() => 'vault.far'));
         expect([mac.field.reasons, mac.keychain.items()]).toStrictEqual([[], []]);
     });
 
@@ -241,6 +236,35 @@ describe('entry', () => {
         );
     });
 
+    test('an item added and not read back is said to be left there, apart from a value that differs, and can be cleared', async () => {
+        // Given - a door that takes the value, then cannot read it back
+        const door = new Keys();
+        const { calls } = compose({
+            clock,
+            field: newMac().field,
+            keychain: keychainFile(door, '/keychains/login.keychain-db'),
+            shelf: inProcess(),
+        });
+        door.add = async (_path, item) => {
+            door.items.set(item, typed);
+            return await Promise.resolve({ status: unread });
+        };
+
+        // When - a value is added, then the repair it names is run
+        const { error } = await ask(calls, here, add, { name });
+        const left = [...door.items.keys()];
+        const cleared = await ask(calls, here, 'vault.remove', { secret: name });
+
+        // Then - the refusal names the item left and its repair, never that the value differs, and the repair clears it
+        const said = [held(error)?.subject, held(error)?.repair].join(' ');
+        expect([code(error), left]).toStrictEqual(['vault.no-keychain', ['vault.deploy-token']]);
+        expect(said).toMatch(
+            /could not be read back, so the item vault\.deploy-token is left.*spwn vault remove deploy-token --yes/u,
+        );
+        expect(said).not.toContain('did not give back');
+        expect([code(cleared.error), door.items.size]).toStrictEqual(['', 0]);
+    });
+
     test('no copy the vault made of a value is left in clear, whether it was kept, refused or cancelled', async () => {
         // Given - a door that keeps, one that refuses, and one whose request ends while the owner types
         const left: boolean[] = [];
@@ -295,9 +319,11 @@ describe('entry', () => {
 
         // When - each is asked for a value, then once the console is gone
         const errors: string[] = [];
+        const said: (string | undefined)[] = [];
         for (let at = 0; at < 4; at += 1) {
             const result = await ask(vault.calls, here, add, { name });
             errors.push(code(result.error));
+            said.push(held(result.error)?.mode.when);
         }
         available = false;
         const gone = await ask(vault.calls, plan, add, { name });
@@ -310,6 +336,7 @@ describe('entry', () => {
             'vault.no-field',
             'vault.no-field',
         ]);
+        expect(said[2]).toMatch(/closed, or this Mac could not show it/u);
         expect([await shelf.all(here), keychain.items()]).toStrictEqual([[], []]);
     });
 });

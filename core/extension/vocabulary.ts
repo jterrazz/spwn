@@ -4,6 +4,8 @@
 export type { Declaration, Handler } from '../kernel/call/call.ts';
 export type { Section, Values } from '../kernel/configuration/configuration.ts';
 export type { Action } from '../kernel/confirmation/confirmation.ts';
+export { isWithheld } from '../kernel/confirmation/confirmation.ts';
+export { mountedIn, mounts, mountsUnread } from '../kernel/step/mounts.ts';
 export type { Context } from '../kernel/confirmation/context.ts';
 export { failed, notFound, refused } from '../kernel/failure/failure.ts';
 export { Mode } from '../kernel/failure/mode.ts';

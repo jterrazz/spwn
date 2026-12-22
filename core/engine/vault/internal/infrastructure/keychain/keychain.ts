@@ -5,7 +5,13 @@ import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
 import { keychainLocked, keychainUntrusted } from '../../../contract/modes.ts';
-import { different, taken, kept as whole } from '../../application/gateway/gateway.ts';
+import {
+    different,
+    StatusError,
+    taken,
+    unread,
+    kept as whole,
+} from '../../application/gateway/gateway.ts';
 import type { Added, Keychain } from '../../application/gateway/gateway.ts';
 import { unchained } from './screened.ts';
 
@@ -13,17 +19,20 @@ import { unchained } from './screened.ts';
 export const service = programService;
 
 // value: the statuses of the Security framework the keychain reads by name: no item answers, no keychain is at the
-// path, an item already stands under the name (errSecDuplicateItem), what was read back is not what was handed
-// (errSecDecode), and a keychain that would have to ask a person, locked, which the door answers with the framework's user
+// path, an item already stands under the name (errSecDuplicateItem), an item was added and not read back
+// (errSecDataNotAvailable), what was read back is not what was handed (errSecDecode), and a keychain that would have to ask a person, locked, which the door answers with the framework's user
 // interaction off (errSecAuthFailed), or with it on (errSecInteractionNotAllowed); and an item of an unlocked keychain
 // that does not trust this program, which the door answers as errSecNoAccessForItem to a read, and macOS as
 // errSecInvalidOwnerEdit to a delete by any program but the one at the path of its keeper.
 const notFound = -25_300;
 const noKeychain = -25_294;
-const duplicate = -25_299;
-const unlike = -26_275;
 const locked: ReadonlySet<number> = new Set([-25_293, -25_308]);
 const untrusted: ReadonlySet<number> = new Set([-25_243, -25_244]);
+const added: ReadonlyMap<number, Added> = new Map([
+    [-25_299, taken],
+    [-25_316, unread],
+    [-26_275, different],
+]);
 
 // value: the letters of an item's name.
 const itemName = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u;
@@ -50,9 +59,15 @@ export class File implements Keychain {
             return keychainUntrusted.of(`${item} in ${this.#path}`);
         }
         if (told.status === noKeychain) {
-            return new Error(`no keychain is at ${this.#path} (status ${String(told.status)})`);
+            return new StatusError(
+                `no keychain is at ${this.#path} (status ${String(told.status)})`,
+                told.status,
+            );
         }
-        return new Error(`the keychain refused to ${act} ${item} (status ${String(told.status)})`);
+        return new StatusError(
+            `the keychain refused to ${act} ${item} (status ${String(told.status)})`,
+            told.status,
+        );
     }
 
     #answered<Answered>(act: string, item: string, told: Kept<Answered>): Answered {
@@ -75,15 +90,15 @@ export class File implements Keychain {
         }
     }
 
-    // invariant: an item is looked for by reading it, which draws no prompt and also refuses an item this build may not
-    // open; what it read is overwritten at once.
+    // invariant: an item is looked for by an act of the door that answers a status alone, so no value is read to learn
+    // that it is there. An item another build kept is there too: only opening it is refused.
     async has(_context: Context, item: string): Promise<boolean> {
         this.#sound(item);
-        const told = await this.#asked(async (door) => await door.read(this.#path, item));
+        const told = await this.#asked(async (door) => await door.holds(this.#path, item));
         if ('status' in told && told.status === notFound) {
             return false;
         }
-        this.#answered('check', item, told).fill(0);
+        this.#answered('check', item, told);
         return true;
     }
 
@@ -97,8 +112,9 @@ export class File implements Keychain {
                 async (door) => await door.add(this.#path, item, plain),
                 plain,
             );
-            if ('status' in told && (told.status === duplicate || told.status === unlike)) {
-                return told.status === duplicate ? taken : different;
+            const came = 'status' in told ? added.get(told.status) : undefined;
+            if (came !== undefined) {
+                return came;
             }
             this.#answered('add', item, told);
             return whole;

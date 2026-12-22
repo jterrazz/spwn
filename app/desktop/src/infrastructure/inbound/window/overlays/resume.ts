@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import type { Act } from '../../../../application/fleet/acts.ts';
 import type { Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Machine } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
+import { unreadAgain } from '../../../../application/fleet/setup.ts';
 import {
     awaiting,
     checkedSetup,
+    failedSetup,
+    preparing,
     STAGES,
-    unreadAgain,
-} from '../../../../application/fleet/setup.ts';
-import type { Setup } from '../../../../application/fleet/setup.ts';
+} from '../../../../application/fleet/stage.ts';
+import type { Setup } from '../../../../application/fleet/stage.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { useAttempt } from '../parts/review.ts';
 import { usePage } from '../shell/context.tsx';
@@ -36,7 +39,7 @@ const doing: Readonly<Record<string, Setup>> = {
 
 function after(ran: Ran, call: Call, id: string): Setup {
     if (ran.kind === 'refused') {
-        return { label: ran.said };
+        return failedSetup(call.name, ran);
     }
     if (call.name === 'checks.run') {
         return checkedSetup(ran, id);
@@ -47,6 +50,8 @@ function after(ran: Ran, call: Call, id: string): Setup {
 }
 
 type Stepping = Pick<PageContext, 'ask' | 'fleet'> & {
+    readonly name: string;
+    readonly setup: Setup | undefined;
     readonly alive: () => boolean;
     readonly follows: boolean;
     readonly id: string;
@@ -69,15 +74,43 @@ async function listed(
     return !old;
 }
 
+// invariant: the page of a setup says itself what a review waits for, then is as it was. Only what an installation left
+// invariant: undone is called the rest.
+async function questioned(
+    call: Call,
+    attempt: Attempt,
+    { fleet, name, setup, step, view }: Stepping,
+): Promise<Act | undefined> {
+    if (setup === undefined) {
+        return await reviewed(call, view, fleet, attempt);
+    }
+    let came = false;
+    const coming = (list: string): void => {
+        came = true;
+        step({ ...preparing, doing: list });
+    };
+    try {
+        const act = await reviewed(call, view, fleet, { ...attempt, coming });
+        return act && setup.failed?.act === 'machinefile.apply'
+            ? { ...act, title: `Install the rest on ${name}?` }
+            : act;
+    } finally {
+        if (came) {
+            step(setup);
+        }
+    }
+}
+
 async function advance(
     call: Call,
     attempt: Attempt,
-    { alive, ask, fleet, follows, id, label, step, view }: Stepping,
+    stepping: Stepping,
 ): Promise<Call | undefined> {
+    const { alive, ask, fleet, follows, id, label, step } = stepping;
     if (!(await listed(attempt, { fleet, step }))) {
         return;
     }
-    const act = await reviewed(call, view, fleet, attempt);
+    const act = await questioned(call, attempt, stepping);
     if (attempt.signal.aborted) {
         return;
     }
@@ -126,6 +159,8 @@ export function useResume({ job, journey, machine }: Resumed) {
         follows: file?.follows !== false,
         id,
         label: next.label,
+        name: machine.name,
+        setup,
         step,
         view,
     };

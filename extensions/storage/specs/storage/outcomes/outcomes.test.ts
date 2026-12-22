@@ -1,5 +1,6 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
+import { mountedIn } from '@spwn/core/extension';
 import type { Extension } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 import { symlinkSync } from 'node:fs';
@@ -7,7 +8,7 @@ import { join } from 'node:path';
 
 import { rebuilt } from '../../../contract/acts.ts';
 import { storage } from '../../../extension.ts';
-import { clearing, mountedIn } from '../../../internal/domain/clearing.ts';
+import { clearing } from '../../../internal/domain/clearing.ts';
 import {
     broken,
     brokenLeaving,
@@ -122,7 +123,7 @@ function reads(e: Extension): readonly Outcome[] {
             [
                 2,
                 '',
-                'confirmation.needed: everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home, which its tools fetch or build again; every program of the user shares .cache',
+                'confirmation.needed: everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home, which its tools fetch or build again; every program of the user shares .cache; close what uses it first; Spwn cannot tell whether a program is using Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache',
             ],
         ),
         outcome(

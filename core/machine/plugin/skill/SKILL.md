@@ -25,6 +25,10 @@ Usage: `spwn-next plugins list [--on <machine>] [--all] [--json]`
 When it fails:
 
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -55,6 +59,10 @@ When it fails:
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
 - `plugins.list-downloading` (failed, exit 1): Ubuntu's package list is not there yet. Repair: ask again: the download goes on by itself, and the next try joins it.
 - `plugins.step-failed` (failed, exit 1): a command failed during planning or installation. Check the machine for partial changes. Repair: check the failed command and its permissions on the machine, fix the reported problem and review the plan again before retrying.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -66,11 +74,12 @@ Install plugins on a machine, with what each requires, saying each step and each
 spwn-next plugins install @spwn/git --confirm @spwn/git
 ```
 
-Usage: `spwn-next plugins install <plugin...> [--on <machine>] [--seen <seen>] [--confirm <plugin>] [--json]`
+Usage: `spwn-next plugins install <plugin...> [--on <machine>] [--seen <seen>] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
 - `--seen`: the digest of the plan you read; only that plan runs, and the install is refused when the plan is no longer that one
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -104,6 +113,10 @@ When it fails:
 - `plugins.no-such-package` (refused, exit 2): a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran. Repair: read the name in the plugin's file against `apt-cache show`, `brew info --cask`, `brew info --formula` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old.
 - `plugins.signed-out` (refused, exit 2): a step would install an app of the App Store while no account is signed in there, and mas installs only an app the signed-in account already owns, so nothing ran. Repair: open the App Store on the machine and sign in with the account that owns the app, then plan again: Spwn signs into nothing.
 - `plugins.plan-changed` (refused, exit 2): the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran. Repair: read the plan again with `spwn plugins plan`, then install with the digest it answers.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -115,11 +128,12 @@ Update the plugins that have a newer version; bare, all of them, on the machine 
 spwn-next plugins update @spwn/git --confirm @spwn/git
 ```
 
-Usage: `spwn-next plugins update [<plugin...>] [--on <machine>] [--manager <manager>] [--confirm <plugin> | <machine>] [--json]`
+Usage: `spwn-next plugins update [<plugin...>] [--on <machine>] [--manager <manager>] [--plan] [--confirm <plugin> | <machine>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: only these
 - `--manager`: update everything one manager holds, every key it answers to: `brew` is formulae and casks, `cask` casks alone; not with names
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does, or the machine's name when no `<plugin>` is named. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -152,6 +166,10 @@ When it fails:
 - `plugins.script-too-large` (refused, exit 2): the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran. Repair: install what the script installs by another method of the plugin, or run the script yourself on the machine.
 - `plugins.no-such-package` (refused, exit 2): a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran. Repair: read the name in the plugin's file against `apt-cache show`, `brew info --cask`, `brew info --formula` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old.
 - `plugins.signed-out` (refused, exit 2): a step would install an app of the App Store while no account is signed in there, and mas installs only an app the signed-in account already owns, so nothing ran. Repair: open the App Store on the machine and sign in with the account that owns the app, then plan again: Spwn signs into nothing.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -163,10 +181,11 @@ Uninstall plugins from a machine. What you changed by hand in their files stays.
 spwn-next plugins remove @spwn/zed --confirm @spwn/zed
 ```
 
-Usage: `spwn-next plugins remove <plugin...> [--on <machine>] [--confirm <plugin>] [--json]`
+Usage: `spwn-next plugins remove <plugin...> [--on <machine>] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -199,6 +218,10 @@ When it fails:
 - `plugins.script-too-large` (refused, exit 2): the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran. Repair: install what the script installs by another method of the plugin, or run the script yourself on the machine.
 - `plugins.no-such-package` (refused, exit 2): a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran. Repair: read the name in the plugin's file against `apt-cache show`, `brew info --cask`, `brew info --formula` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old.
 - `plugins.signed-out` (refused, exit 2): a step would install an app of the App Store while no account is signed in there, and mas installs only an app the signed-in account already owns, so nothing ran. Repair: open the App Store on the machine and sign in with the account that owns the app, then plan again: Spwn signs into nothing.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -210,11 +233,12 @@ Switch install methods. Spwn removes the old copy first. If installation fails, 
 spwn-next plugins move @spwn/git --to brew
 ```
 
-Usage: `spwn-next plugins move <plugin> [--on <machine>] [--to <to>] [--json]`
+Usage: `spwn-next plugins move <plugin> [--on <machine>] [--to <to>] [--plan] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: a Library name
 - `--to`: the manager to move to, any key it answers to: `brew` is a formula or a cask, `cask` a cask alone
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -248,6 +272,10 @@ When it fails:
 - `plugins.script-too-large` (refused, exit 2): the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran. Repair: install what the script installs by another method of the plugin, or run the script yourself on the machine.
 - `plugins.no-such-package` (refused, exit 2): a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran. Repair: read the name in the plugin's file against `apt-cache show`, `brew info --cask`, `brew info --formula` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old.
 - `plugins.signed-out` (refused, exit 2): a step would install an app of the App Store while no account is signed in there, and mas installs only an app the signed-in account already owns, so nothing ran. Repair: open the App Store on the machine and sign in with the account that owns the app, then plan again: Spwn signs into nothing.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -274,5 +302,9 @@ When it fails:
 - `plugins.no-system` (failed, exit 1): the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin. Repair: check that `machines list` shows it running and that `machines exec` reaches it, then run it again.
 - `plugins.silent` (failed, exit 1): the machine answered no command in its time, so what it runs and carries could not be read and nothing was planned. Repair: open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again.
 - `plugins.step-failed` (failed, exit 1): a command failed during planning or installation. Check the machine for partial changes. Repair: check the failed command and its permissions on the machine, fix the reported problem and review the plan again before retrying.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

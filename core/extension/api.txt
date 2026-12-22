@@ -179,6 +179,7 @@ face core/extension/index.ts
     hostFiles  core/extension/extension.ts
     icons  core/kernel/page/icon.ts
     instant  core/kernel/page/cells.ts
+    isWithheld  core/kernel/confirmation/confirmation.ts
     item  core/kernel/page/facts.ts
     keyIcon  core/extension/page.ts
     layersIcon  core/extension/page.ts
@@ -195,6 +196,9 @@ face core/extension/index.ts
     megabytesASec  core/extension/page.ts
     meter  core/kernel/page/cells.ts
     minutes  core/extension/page.ts
+    mountedIn  core/kernel/step/mounts.ts
+    mounts  core/kernel/step/mounts.ts
+    mountsUnread  core/kernel/step/mounts.ts
     nameGrammar  core/extension/command.ts
     named  core/kernel/page/cells.ts
     new  core/extension/page.ts
@@ -367,6 +371,7 @@ export declare function remember(context: Context, machine: Machine, history: st
 type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
     readonly command?: Omit<Command, 'call'>;
+    readonly sees?: (context: Context, machine: Machine, input: InputOf<I>) => Promise<string>;
 };
 type CallDefinition<I extends Inputs, Out> = (Answers<I, Out> & {
     readonly declaration: Unplanned<I, Out>;
@@ -844,6 +849,8 @@ export declare class Key {
     readonly accepts: Keyed['accepts'];
     readonly update: Planned | undefined;
     readonly prepare: Prepares | undefined;
+    readonly notices: Notes | undefined;
+    readonly left: Keyed['left'];
     constructor(given: Keyed, changed?: Partial<Keyed>);
 }
 export declare const phaseApply: Phase;
@@ -882,7 +889,9 @@ type KeyBase<Wanted> = {
 type Keyed = {
     readonly accepts?: ((wanted: string) => Error | undefined) | undefined;
     readonly items?: ((document: string) => readonly string[]) | undefined;
+    readonly left?: ((output: string) => string | undefined) | undefined;
     readonly name: string;
+    readonly notices?: Notes | undefined;
     readonly phase?: Phase | undefined;
     readonly plan?: Planned | undefined;
     readonly prepare?: Prepares | undefined;
@@ -890,10 +899,13 @@ type Keyed = {
     readonly update?: Planned | undefined;
     readonly waits?: readonly string[];
 };
+type Notes = (context: Context, machine: Machine, wanted: string) => Promise<readonly string[]>;
 type Planned = (context: Context, machine: Machine, wanted: string) => Promise<readonly Step[]>;
 type PlannedKey<Wanted> = KeyBase<Wanted> & {
     readonly plan: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly Step[]>;
     readonly items?: (document: Wanted) => readonly string[];
+    readonly notices?: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly string[]>;
+    readonly left?: (output: string) => string | undefined;
     readonly remove?: (context: Context, machine: Machine, items: readonly string[]) => Promise<readonly Removal[]>;
     readonly prepare?: never;
 };
@@ -1302,6 +1314,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
     readonly far?: boolean;
     readonly inputs: I;
     readonly name: string;
+    readonly secret?: true;
     readonly summary: string;
 };
 type Worded = {
@@ -1368,6 +1381,7 @@ export type Meta = {
     readonly names: string;
     readonly plans: boolean;
     readonly reads: Wired<unknown>;
+    readonly secret?: true;
     readonly summary: string;
     readonly watch: boolean;
     readonly when: string;
@@ -1415,6 +1429,7 @@ file core/kernel/configuration/place.ts
 export declare const program: string;
 
 file core/kernel/confirmation/confirmation.ts
+export declare function isWithheld(context: Context): boolean;
 export type Action = {
     readonly consequence: string;
     readonly shows?: true;
@@ -1433,6 +1448,7 @@ export declare class FailureError extends Error {
     readonly subject: string;
     readonly repair: string;
     constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string);
+    adding(more: string): FailureError;
     error(): string;
     said(): string;
     unwrap(): unknown;
@@ -2051,6 +2067,13 @@ export type Shape = {
     readonly says: string;
     readonly words: readonly Meaning[];
 };
+
+file core/kernel/step/mounts.ts
+export declare const mountedIn = 4;
+    = 4
+export declare const mounts: string;
+export declare const mountsUnread = 5;
+    = 5
 
 file core/kernel/step/step.ts
 export declare class Step {
