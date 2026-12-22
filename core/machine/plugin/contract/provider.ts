@@ -46,7 +46,8 @@ export type Newest = {
 // two names (`normal`), as uv lists `my_tool` as `my-tool`, and the names it holds a part of and does not list (`broken`); why
 // nothing may be asked of it now, when its own files do not agree (`refuses`); and, for a manager that lists each version it holds, whether
 // one it lists meets a name pinned to a version (`meets`); and, for a manager whose own files pin what it runs, the names
-// another of its files pins, the owner's own, whose pin wins over Spwn's (`theirs`).
+// another of its files pins, the owner's own, whose pin wins over Spwn's (`theirs`), and whether it holds that very
+// version of a name, whoever asked for it (`there`).
 export type Globals = {
     readonly asks: readonly string[];
     readonly names: (output: string) => readonly string[];
@@ -54,6 +55,7 @@ export type Globals = {
     readonly broken?: ((output: string) => readonly string[]) | undefined;
     readonly refuses?: ((output: string) => string | undefined) | undefined;
     readonly meets?: ((listed: string, name: string) => boolean) | undefined;
+    readonly there?: ((output: string, name: string, version: string) => boolean) | undefined;
     readonly theirs?: ((output: string) => readonly Pinned[]) | undefined;
 };
 
@@ -161,4 +163,6 @@ export type Provider = {
     readonly later?: ((pkg: string, plugin: string, checked: string) => Step) | undefined;
     readonly update?: ((asked: Exact) => Step) | undefined;
     readonly remove?: ((pkgs: readonly string[], plugin: string) => readonly Step[]) | undefined;
+    // value: the step that takes a name out of Spwn's own file of the manager and leaves its copy on the machine.
+    readonly release?: ((pkg: string, plugin: string) => Step) | undefined;
 };

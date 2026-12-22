@@ -1,3 +1,4 @@
+import type { Ran } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
 import type { Dumped, Pinned, Provider } from '../../../contract/provider.ts';
@@ -11,9 +12,26 @@ import { exactly, held, printed, text } from './read.ts';
 // are honoured, and a mise that names none installs nothing.
 export const managedFile = 'conf.d/spwn.toml';
 
+// invariant: a mise the shell does not find, and one that cannot read a file of its own, are each said as they are, the
+// second with the file and the place mise names; mise answers nothing at all then (mise 2026.12.14).
 const found = [
     String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p')`,
-    '[ -n "$d" ] || { echo "mise names no folder of its configuration" >&2; exit 1; }',
+    [
+        '[ -n "$d" ] || { command -v mise >/dev/null 2>&1 || { echo "the shell finds no mise on the machine" >&2; exit 127; }',
+        String.raw`w=$(mise -C / doctor --json 2>&1 >/dev/null | /usr/bin/sed -n '/\.toml/{s/^[^~/]*//;s/]$//;p;q;}')`,
+        '[ -z "$w" ] || w=": $w"',
+        'echo "mise could not read its configuration$w" >&2',
+        'exit 1',
+        '}',
+    ].join('; '),
+].join('; ');
+
+// value: the version Spwn's own file of mise pins a tool to, a line as `mise use` writes it, in the shell's `v`; none
+// when it pins none. The tool is the shell's `t`.
+export const pinning = [
+    found,
+    `f="$d/${managedFile}"`,
+    String.raw`v=$(/usr/bin/awk -F ' = ' -v t="$t" '$1 == t || $1 == "\"" t "\"" { gsub(/"/, "", $2); print $2; exit }' "$f" 2>/dev/null) || v=`,
 ].join('; ');
 
 const written = ['.local/share', '.config'];
@@ -163,25 +181,90 @@ function using(does: string, asked: string): Step {
     );
 }
 
+// invariant: mise installs a version beside the one it replaces. Once the new one is pinned, the old one goes, that very
+// version alone and only while mise says that no file it has read asks for it; one that stays never fails the update.
+function moving(does: string, tool: string, version: string): Step {
+    return writes(
+        does,
+        [
+            '/bin/sh',
+            '-c',
+            [
+                `t=$1; ${pinning}`,
+                `${rooted.join(' ')} --yes use --path "$f" "$t@$2" || exit 1`,
+                '[ -n "$v" ] && [ "$v" != "$2" ] || exit 0',
+                String.raw`${rooted.join(' ')} ls --prunable --json "$t" | grep -qF "\"version\": \"$v\"" || exit 0`,
+                `${rooted.join(' ')} --yes uninstall "$t@$v" || exit 0`,
+            ].join('\n'),
+            'sh',
+            tool,
+            version,
+        ],
+        ...written,
+    );
+}
+
+// invariant: mise takes a tool out of Spwn's own file at the version pinned there, and removes that version unless a file
+// it has read still asks for it. A tool named with no version would lose every version no file asks for, the owner's
+// too. A version Spwn did not install stays (`keeps`), and a pin already gone is no failure then (mise 2026.12.14).
+function dropping(does: string, tool: string, keeps: boolean): Step {
+    const none = `echo "Spwn's file of mise pins no version of $t" >&2; exit 1`;
+    const kept = keeps ? '--no-prune ' : '';
+    return writes(
+        does,
+        [
+            '/bin/sh',
+            '-c',
+            [
+                `t=$1; ${pinning}`,
+                `[ -n "$v" ] || { ${keeps ? 'exit 0' : none}; }`,
+                `exec ${rooted.join(' ')} --yes unuse ${kept}--path "$f" "$t@$v"`,
+            ].join('\n'),
+            'sh',
+            tool,
+        ],
+        ...written,
+    );
+}
+
+// value: whether mise holds that very version of a tool installed, whichever file asks for it or none.
+function there(output: string, name: string, version: string): boolean {
+    const [, listed] = parted(output);
+    return versionsOf(listed, toolOf(name)).some(
+        (one) => Reflect.get(one, 'installed') === true && text(one, 'version') === version,
+    );
+}
+
+// invariant: mise can end 0 with no version when it could not ask for one, which it says in its warnings: only an
+// answer with none of them says that there is no such version (mise 2026.12.14).
+function unheard(name: string, { errors = '', exit, output }: Ran): string | undefined {
+    if (exit === 127) {
+        return 'the shell finds no mise on the machine';
+    }
+    const cut = holds(name, output) === '' && errors.includes('error sending request');
+    return cut ? `mise could not read the versions of ${toolOf(name)}` : undefined;
+}
+
 // value: mise, which installs a language or a tool of its registry into the user's home at the very version it is
 // asked, the version a file pins (`via: mise`, `version`) resolved to one exact version by mise itself before the plan
-// is shown, and pins it in Spwn's own file of mise. It keeps no install record: what Spwn installed is what its own
-// file pins, as mise lists it.
+// is shown, and pins it in Spwn's own file of mise.
 export const mise: Provider = {
     can: { batch: false, behind: true, root: 'never', versions: 'exact' },
     detect: ['mise', '--version'],
     dump: { asks: [...rooted, 'ls', '--json'], holds: installed },
-    exact: { asks: (name) => [...rooted, 'latest', name], holds },
+    exact: { asks: (name) => [...rooted, 'latest', name], holds, unheard },
     globals: {
         asks: [
             '/bin/sh',
             '-c',
             `${found}; /bin/cat "$d/${managedFile}" 2>/dev/null; echo '${parting}'; exec ${rooted.join(' ')} ls --json`,
+            'mise',
         ],
         meets,
         names: tools,
         normal: toolOf,
         theirs,
+        there,
     },
     install: ({ pkg, plugin, version: at }) =>
         using(`install ${exactly(pkg, at)} with mise for ${plugin}`, `${toolOf(pkg)}@${at}`),
@@ -189,8 +272,18 @@ export const mise: Provider = {
     later: (pkg, plugin, checked) => using(`install ${pkg} with mise for ${plugin}${checked}`, pkg),
     one: 'tool',
     rank: 20,
-    records: false,
+    records: true,
+    release: (pkg, plugin) =>
+        dropping(
+            `stop pinning ${pkg} with mise for ${plugin}, and leave it there`,
+            toolOf(pkg),
+            true,
+        ),
+    remove: (pkgs, plugin) =>
+        pkgs.map((pkg) => dropping(`remove ${pkg} with mise for ${plugin}`, toolOf(pkg), false)),
     runs: { os: ['linux', 'macos'] },
     says: 'mise',
+    update: ({ pkg, plugin, version }) =>
+        moving(`update ${exactly(pkg, version)} with mise for ${plugin}`, toolOf(pkg), version),
     writes: written,
 };

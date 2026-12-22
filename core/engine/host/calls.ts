@@ -16,7 +16,7 @@ import {
 import { recordTarget, targeting } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
-import { noMachine, unreachable } from './modes.ts';
+import { badSwitches, noMachine, unreachable } from './modes.ts';
 import { scoped } from './scoped.ts';
 
 // value: how the core opens the machine a call names, before the extension hears of it.
@@ -52,14 +52,14 @@ export const nowhere: Machine = {
     root: absent,
     run: absent,
     turn: absent,
+    fileNaming: absent,
+    turnedHere: absent,
     turnedOn: absent,
 };
 
 // value: every command of an extension: the one each written call carries, then the ones of the calls it owes.
 export function commandsOf(e: Extension): readonly Command[] {
-    const carried = (e.calls ?? []).flatMap((call) =>
-        call.command === undefined ? [] : [call.command],
-    );
+    const carried = (e.calls ?? []).flatMap((call) => call.command ?? []);
     return [...carried, ...(e.commands ?? [])];
 }
 
@@ -174,17 +174,16 @@ async function namedHere(
     return named(context, typed);
 }
 
-// invariant: a machine the call could not reach, or that is not there, is said as every call on a machine declares it,
-// whatever its extension declares: a call whose own declaration does not list the core's failure that reached it says
-// that failure itself, never an undeclared one (plan amendment 118, SMOKE-REAL's S7: a plugin installed on a stopped
-// machine). Any other failure the extension did not declare stays undeclared.
+// value: the failures of the core any call on a machine may meet, whatever its extension declares: a machine not there
+// or not reached, and a line of the followed file that cannot be read for the extension.
+const ofCore = new Set([badSwitches.code, noMachine.code, unreachable.code]);
+
+// invariant: a failure of the core any call on a machine may meet is said as itself, never as an undeclared one (plan
+// amendment 118, SMOKE-REAL's S7: a plugin installed on a stopped machine). Any other stays undeclared.
 function reached(error: unknown): unknown {
     const failure = failureOf(error);
     const cause = failure?.mode.code === undeclared.code ? failureOf(failure.unwrap()) : undefined;
-    return cause !== undefined &&
-        (cause.mode.code === unreachable.code || cause.mode.code === noMachine.code)
-        ? cause
-        : error;
+    return cause !== undefined && ofCore.has(cause.mode.code) ? cause : error;
 }
 
 // value: whether a name is the one This Mac's first run gave it.

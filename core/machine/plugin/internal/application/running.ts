@@ -29,9 +29,9 @@ import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { broughtBy } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
-import { lists } from './refreshed.ts';
+import { beginning, lists } from './refreshed.ts';
 import { repeated } from './repeating.ts';
-import { after, before } from './settling.ts';
+import { after, before, stayed } from './settling.ts';
 import { claimed, renewed } from './sharing.ts';
 import { inTheWay } from './simulated.ts';
 import { osOf } from './system.ts';
@@ -94,6 +94,7 @@ function unsupervised(error: unknown): boolean {
 }
 
 async function started(context: Context, given: Execution, act: Act): Promise<Ran> {
+    beginning(context, act);
     if (act.step.root()) {
         return await given.root(context, act.step);
     }
@@ -221,6 +222,7 @@ export async function carry(
             const done = await execute(context, given, act);
             steps.push(doneOf(act));
             outputs.push(done.output.trim());
+            left.push(...(await stayed(context, machine, act)));
             await received(context, given, records, {
                 acts: [act, ...acts.slice(at + 1)],
                 brought: broughtBy(act, done, update),
