@@ -22,6 +22,24 @@ function refusal(code: string, subject: string, when: string): Heard {
 }
 
 describe('refused', () => {
+    test('an install whose script failed is refused with the script’s own sentence, its flags and quotes as it wrote them', async () => {
+        // Given - an install of a plugin by its script
+        const on = held();
+        const acted = nextEngine(on.transport, still, 'Spwn').act({
+            arguments: { on: 'dev', plugins: '@spwn/uv' },
+            call: 'plugins.install',
+            confirmed: { kind: 'name', name: '@spwn/uv' },
+        });
+
+        // When - the engine answers what the script said
+        const cause =
+            '@spwn/uv: run the install script of @spwn/uv: exit 1: uv: `~/.local/bin/uv` is there without uvx: move that file aside, or pass --force';
+        on.tells[0]?.(refusal('plugins.step-failed', cause, 'a step of the plan failed'));
+
+        // Then - the window has it whole
+        await expect(acted).resolves.toMatchObject({ why: `a step of the plan failed: ${cause}` });
+    });
+
     test('a Mac paired from the window is refused in the window words, with no flag of the command line and no backticks', async () => {
         // Given - three pairings the engine refuses: a key that is no key, a name it does not take, and a key it holds
         const on = held();

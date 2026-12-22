@@ -1,5 +1,6 @@
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { spoken } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
@@ -11,6 +12,7 @@ import { homeless } from './home.adapter.ts';
 import { Root } from './root.adapter.ts';
 import { Shelf } from './shelf.adapter.ts';
 
+export { installing, removal, updating } from './asked.ts';
 export { escalates } from './guard.ts';
 export { Root } from './root.adapter.ts';
 export { Shelf } from './shelf.adapter.ts';
@@ -57,8 +59,10 @@ export function requiring(plugin: string): string {
     return `kind: plugin\nsummary: 'Needs ${plugin}.'\nrequires: [${plugin}]\napp:\n    install:\n        script:\n            - run: install-it\n              installed-if: { path: ~/.it }\n`;
 }
 
+// value: a source no app of these proofs has, for the records they lay by hand.
 export const digest = `sha256:${'0'.repeat(64)}`;
 
+// value: a record of the proofs laid by hand: one apt name, added by its install, on dev.
 export function laid(plugin: string): string {
     return `{"kind":"install","machine":"dev","plugin":"${plugin}","way":"apt","names":["${plugin}"],"added":["${plugin}"],"source":"${digest}"}`;
 }
@@ -78,6 +82,7 @@ export const pointed = [
     `Dir::Cache=${folder}/cache`,
 ] as const;
 
+// value: the words of a plan's read of apt's archive, in their order, as the machine runs them.
 export const archiveRead = {
     made: 'mktemp -d',
     removed: `rm -rf -- ${folder}`,
@@ -102,6 +107,9 @@ export function aptAnswers(dev: Machine, answer: string, exit: number, name: str
     inLists(dev, answer, exit, name);
 }
 
+// value: what apt-cache answers of a name the archive holds as exactly one package, at a version, on a machine of the
+// proofs, from the archive a plan reads and from the machine's own lists alike; a refresh of the lists that moved it
+// is this said again at another version.
 export function archivedAt(dev: Machine, version: string, ...names: readonly string[]): void {
     for (const name of names) {
         aptAnswers(dev, `Package: ${name}\nVersion: ${version}\n`, 0, name);
@@ -118,10 +126,12 @@ export function readsTheArchive(dev: Machine): Machine {
         .answer('', 0, 'rm', '-rf', '--', folder);
 }
 
+// value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.
 export function archived(dev: Machine, ...names: readonly string[]): void {
     archivedAt(dev, '1.0', ...names);
 }
 
+// value: what Homebrew answers of a cask asked by a name: the token and the full token it holds it under.
 export function cask(token: string, full = token, shipped = false): string {
     const artifacts = shipped
         ? `,"artifacts":[{"pkg":["${token}.pkg"]},{"uninstall":[{"pkgutil":"${token}"}]}]`
@@ -180,7 +190,7 @@ export function bench(): Bench {
     const { run } = dev;
     Object.defineProperty(dev, 'run', {
         value: async (...[ran, ...words]: Parameters<typeof run>) =>
-            root.copies.receipt(words) ?? (await run(ran, ...words)),
+            root.copies.receipt(spoken(words).argv) ?? (await run(ran, ...words)),
         configurable: true,
     });
     archived(dev, 'tool', 'tool-data', 'git', 'plain', 'other');
@@ -190,10 +200,12 @@ export function bench(): Bench {
     return { dev, packs, part, root, shelf };
 }
 
+// value: the confinement of the proofs, standing for the sandbox `core/engine/system` puts a step under on a Mac.
 export function confine(argv: readonly string[]): readonly string[] {
     return ['/usr/bin/sandbox-exec', '-p', 'profile', ...argv];
 }
 
+// value: the words every step of Homebrew starts with: its refresh and its autoremove off.
 export const brewing = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1', 'brew'];
 
 export const zed = "kind: plugin\nsummary: 'An editor.'\napp:\n    install:\n        cask: zed\n";
@@ -264,6 +276,7 @@ export function bunned(answer: string, exit: number): Machine {
         .answer('', 0, 'bun', 'add', '-g', 'tool@3.1.0');
 }
 
+// value: the address of the proofs' fetched script, and the plugin that fetches it.
 export const address = 'https://get.example/install.sh';
 
 export const fetchedPlugin = `kind: plugin\nsummary: 'A fetched script.'\napp:\n    install:\n        script:\n            - url: ${address}\n              installed-if: { path: ~/.it }\n`;
@@ -282,16 +295,4 @@ export function serve(dev: Machine, body: string): void {
         '=https',
         address,
     ).answer('', 0, '/bin/sh', '-c', body);
-}
-
-export function installing(...named: readonly string[]): readonly string[] {
-    return ['plugins', 'install', '--on', 'dev', ...named, '--confirm', named.join(' ')];
-}
-
-export function updating(...named: readonly string[]): readonly string[] {
-    return ['plugins', 'update', '--on', 'dev', ...named, '--confirm', named.join(' ') || 'dev'];
-}
-
-export function removal(...named: readonly string[]): readonly string[] {
-    return ['plugins', 'remove', '--on', 'dev', ...named, '--confirm', named.join(' ')];
 }

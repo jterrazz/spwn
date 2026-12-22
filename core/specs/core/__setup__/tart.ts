@@ -2,6 +2,7 @@ import type { Machine } from '@spwn/test/double';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { spoken } from '../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import type { KernelClock } from '../../../engine/system/contract/kernel.ts';
 import type { Command, Ran, Runner } from '../../../engine/system/contract/local.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
@@ -91,7 +92,7 @@ function executed(stood: Stood, name: string, command: readonly string[]): Ran {
     if (listed(double, name) !== true) {
         return asks(double, ['exec', name, command[0] ?? '']);
     }
-    const ran = guests.answers(name, command) ?? missing;
+    const ran = guests.answers(name, spoken(command).argv) ?? missing;
     if (ran.exit === 0 && command.slice(-3).join(' ') === poweroff) {
         asks(double, ['stop', '--timeout', '0', name]);
     }

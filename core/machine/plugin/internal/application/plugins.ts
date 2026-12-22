@@ -12,21 +12,20 @@ import type {
 import { notInstalled, noWay } from '../../contract/modes.ts';
 import type { Method } from '../domain/method.ts';
 import { way } from '../domain/method.ts';
-import { installs as installing, names } from '../domain/steps.ts';
-import { acted, afresh, still } from './exact.ts';
+import { names } from '../domain/steps.ts';
+import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
-import { heldOf, inventoryOf } from './held.ts';
-import { accountOf, programOf } from './later.ts';
+import { heldOf } from './held.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { heldBefore } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
-import { digestOf, seenOf } from './seen.ts';
+import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
+import { switched } from './switching.ts';
 import { systemOf } from './system.ts';
 import { updatedAll } from './updating.ts';
 
@@ -100,23 +99,31 @@ export class Plugins {
     }
 
     // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
-    // in order, the refresh first; it fetches no script, runs no step, writes no record, asks no root and never touches
-    // the machine's lists of apt: a version is read from apt's archive as it stands now, refreshed into a folder of the
-    // plan's own and removed after (156, QA-FINAL's N2), and a fetched script named by its address and the plugin's sum.
+    // in order, the refresh first; it runs no step, writes no record, asks no root and never touches the machine's lists
+    // of apt: a version is read from apt's archive as it stands now, refreshed into a folder of the plan's own and
+    // removed after (156, QA-FINAL's N2). A script its maker serves is fetched as the install fetches it, named by its
+    // address and the plugin's sum, and held in the digest by the sum of its bytes, which a notice says.
     async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = await sourcedNames(context, this.#handed.library, input.plugin);
         const planned = await installs(context, this.#handed, machine, {
-            fetches: false,
+            fetches: true,
             named: wanted,
             policies: await followedPolicies(context, this.#handed, machine),
             records,
             wanted,
         });
         const steps = refreshed(planned.acts).map(doneOf);
-        const notices = planned.notices.map((notice) => notice.says);
+        const scripts = scriptsOf(planned.acts);
+        const notices = [
+            ...planned.notices.map((notice) => notice.says),
+            ...scripts.map(
+                ({ plugin, sum }) =>
+                    `${plugin}: this plan read its script at sha256:${sum}. An install given this digest runs those bytes or refuses`,
+            ),
+        ];
         return {
-            digest: digestOf(machine.name(), steps),
+            digest: digestOf(machine.name(), steps, scripts),
             machine: machine.name(),
             steps,
             ...(notices.length === 0 ? {} : { notices }),
@@ -152,7 +159,7 @@ export class Plugins {
             wanted,
         });
         const acts = refreshed(plan.acts);
-        seenOf(input.seen, machine.name(), acts.map(doneOf));
+        seenOf(input.seen, machine.name(), acts);
         asked(context, plan.acts);
         const carried = await run(context, this.#handed, machine, {
             acts,
@@ -204,64 +211,29 @@ export class Plugins {
         return await settled(context, { handed: this.#handed, machine }, carried, plan);
     }
 
-    // invariant: removal precedes installation. The entire destination is verified independently.
     async move(context: Context, machine: Machine, typed: MoveInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
-        const input = { ...typed, plugin: recordNamed(records, [typed.plugin])[0] ?? typed.plugin };
-        if (!records.some((record) => record.plugin === input.plugin)) {
-            throw notInstalled.of(input.plugin);
+        const plugin = recordNamed(records, [typed.plugin])[0] ?? typed.plugin;
+        const old = records.find((record) => record.plugin === plugin);
+        if (old === undefined) {
+            throw notInstalled.of(plugin);
         }
-        const [manifest, found, source] = await this.#handed.library.plugin(context, input.plugin);
+        const [manifest, found, source] = await this.#handed.library.plugin(context, plugin);
         if (!found || manifest === undefined) {
-            throw await missingPlugin(context, this.#handed.library, input.plugin);
+            throw await missingPlugin(context, this.#handed.library, plugin);
         }
         const { app } = manifest;
         if (app === undefined) {
-            throw noWay.of(`${input.plugin} by ${input.to}`);
+            throw noWay.of(`${plugin} by ${typed.to}`);
         }
-        const old = records.find((record) => record.plugin === input.plugin);
-        const from = old?.way ?? '';
+        const keys = await keysOf(context, this.#handed.library, typed.to);
         const to = methodTo(
             app,
-            { from, keys: await keysOf(context, this.#handed.library, input.to), ...input },
+            { ...typed, from: old.way, keys, plugin },
             await systemOf(context, machine, this.#handed.wait),
         );
-        const by = way(to);
-        movable(await followedPolicies(context, this.#handed, machine), input.plugin, by);
-        const held = await afresh(context, machine, { plugin: input.plugin, way: by }, names(to));
-        const acts = acted(
-            input.plugin,
-            installing(input.plugin, app, to, {
-                body: '',
-                held,
-                source,
-                program: await programOf(context, machine, to),
-                user: await accountOf(context, machine, to),
-            }),
-            { fetched: false, held, names: names(to), way: by },
-        );
-        const inventory = await inventoryOf(context, machine, by);
-        const before = heldBefore({ names: names(to), way: by }, old, inventory);
-        const removed = await this.remove(context, machine, { plugin: input.plugin });
-        const target = { machine: machine.name(), plugin: input.plugin, source, way: by };
-        const started: Install[] = [
-            { ...target, names: names(to), added: [], before, begun: true },
-        ];
-        const carried = await run(context, this.#handed, machine, {
-            acts: refreshed(acts),
-            records: started,
-            begun: async () => {
-                await put(context, this.#handed, started);
-            },
-            ready: async () => {
-                await still(context, machine, acts);
-            },
-        });
-        const changed = await settled(context, { handed: this.#handed, machine }, carried);
-        return {
-            ...changed,
-            ...(removed.notices ? { notices: removed.notices } : {}),
-            steps: [...removed.steps, ...changed.steps],
-        };
+        movable(await followedPolicies(context, this.#handed, machine), plugin, way(to));
+        const at = { handed: this.#handed, machine };
+        return await switched(context, at, { app, old, records, source, to });
     }
 }

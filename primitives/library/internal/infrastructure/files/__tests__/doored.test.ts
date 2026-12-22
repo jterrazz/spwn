@@ -14,6 +14,10 @@ function asking(asked: string[]): Folder {
             asked.push(`create ${name}`);
             await Promise.resolve();
         },
+        createEntry: async (_context, { folder }) => {
+            asked.push(`create ${folder}`);
+            await Promise.resolve();
+        },
         list: async (_context, folder) => {
             asked.push(`list ${folder}`);
             return await Promise.resolve(folder === 'plugins' ? ['git.yaml'] : []);

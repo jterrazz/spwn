@@ -8,7 +8,10 @@ import type { Act } from './planning.ts';
 // the journal; what it printed on its output, its body and what it ran with are told in neither. A script that wrote
 // nothing there is told by its exit alone.
 export function heard(context: Context, act: Act, ran: Ran): Ran {
-    const said = ran.exit === 0 || !act.step.unknown()[1] ? '' : lastSaid(ran.errors ?? '');
+    const said =
+        ran.exit === 0 || !act.step.unknown()[1]
+            ? ''
+            : lastSaid(ran.errors ?? '', act.step.run().join('\n'));
     if (said === '') {
         return ran;
     }

@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../contract/documents.ts';
@@ -104,7 +105,7 @@ describe('receipts', () => {
             Object.defineProperty(dev, 'run', {
                 value: async (...args: Parameters<typeof run>) => {
                     const response = await run(...args);
-                    if (args[2] === '-ec' && !refuse && !supplied) {
+                    if (wordsOf(args)[1] === '-ec' && !refuse && !supplied) {
                         supplied = true;
                         root.hold('plain', true);
                     }
@@ -151,36 +152,39 @@ describe('receipts', () => {
         expect(one.present('tool')).toBe(true);
     });
 
-    test('r5.5 a move loses the first destination read after removal leaves configuration', async () => {
-        // Given - the old copy is gone but its configuration remains
-        const { dev, root } = bench();
+    test('r5.5 a move that loses the read of its destination keeps the copy in use and its receipt', async () => {
+        // Given - tool installed, then its plugin asks for one more package, and one read of dpkg is lost
+        const { dev, root, shelf } = bench();
         simulates(dev, 'tool');
         const [started] = await dev.command(...installing('tool'));
         expect(started).toBe(0);
+        const before = await recordOf(shelf, context, 'tool');
+        const wanted = root.library.get('tool') ?? '';
+        root.library.set('tool', wanted.replace('git]', 'git, other]'));
         const { run } = dev;
         let lost = false;
         Object.defineProperty(dev, 'run', {
             value: async (...args: Parameters<typeof run>) => {
                 if (
                     !lost &&
-                    args[1] === 'dpkg-query' &&
-                    root.held.get('tool') !== true &&
-                    root.ran.at(-1) === 'apt-get update -qq'
+                    wordsOf(args)[0] === 'dpkg-query' &&
+                    root.ran.at(-1)?.includes(' other=') === true
                 ) {
                     lost = true;
-                    root.dpkg('tool', 'deinstall ok config-files');
                     return { exit: 2, output: '' };
                 }
                 return await run(...args);
             },
         });
-        const [moved] = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
-        expect([moved, lost]).toStrictEqual([1, true]);
+        const move = ['plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt'];
+        const [moved] = await dev.command(...move);
+        expect([moved === 0, lost, root.held.get('tool')]).toStrictEqual([false, true, true]);
+        const kept = await recordOf(shelf, context, 'tool');
+        expect(kept?.receipts).toStrictEqual(before?.receipts);
 
-        // Then - the retry installs what is missing and a later owner reinstall survives
-        const [retried] = await dev.command(...installing('tool'));
+        // Then - the retry ends the move, and a later owner reinstall survives the removal
+        const [retried] = await dev.command(...move);
         expect(retried).toBe(0);
-        expect(root.held.get('tool')).toBe(true);
         root.hold('tool', true);
         const [removed] = await dev.command(...removal('tool'));
         expect([removed, root.held.get('tool')]).toStrictEqual([0, true]);
@@ -257,7 +261,7 @@ describe('receipts', () => {
             const { run } = dev;
             Object.defineProperty(dev, 'run', {
                 value: async (...args: Parameters<typeof run>) => {
-                    if (args[1] !== 'dpkg-query') {
+                    if (wordsOf(args)[0] !== 'dpkg-query') {
                         return await run(...args);
                     }
                     if (failure === 'throw') {
@@ -285,7 +289,7 @@ describe('receipts', () => {
         const { run } = dev;
         Object.defineProperty(dev, 'run', {
             value: async (...args: Parameters<typeof run>) =>
-                args[2] === '-ec' ? { exit: 1, output: '' } : await run(...args),
+                wordsOf(args)[1] === '-ec' ? { exit: 1, output: '' } : await run(...args),
         });
 
         // Then - no removal reaches apt

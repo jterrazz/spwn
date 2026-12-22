@@ -2,7 +2,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { isAbsolute, join } from 'node:path';
 
 import { errExists as errHeld, errNoFolder, errNotExist } from '../../../contract/ports.ts';
-import type { Filesystem, Folder } from '../../../contract/ports.ts';
+import type { Filesystem, Folder, Laid } from '../../../contract/ports.ts';
 import { errExists } from '../../application/gateway/gateways.ts';
 import type { Yours as Owned } from '../../application/gateway/gateways.ts';
 import { Doored } from './doored.ts';
@@ -44,6 +44,14 @@ export class Yours implements Owned {
     readonly create = async (context: Context, file: string, text: Uint8Array): Promise<void> => {
         try {
             await this.#files.create(context, file, text);
+        } catch (error) {
+            throw error === errHeld ? errExists : error;
+        }
+    };
+
+    readonly createEntry = async (context: Context, entry: Laid): Promise<void> => {
+        try {
+            await this.#files.createEntry(context, entry);
         } catch (error) {
             throw error === errHeld ? errExists : error;
         }

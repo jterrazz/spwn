@@ -51,6 +51,14 @@ function outside(bytes: Buffer): Buffer {
         : Buffer.concat([bytes.subarray(0, from), bytes.subarray(to + end.length + 1)]);
 }
 
+// value: a plugin whose file names the editor of Git, included in his .gitconfig.
+function editing(editor: string) {
+    return manifestOf(
+        [{ from: 'files/git.inc', 'include-in': '~/.gitconfig' }],
+        [`[core]\n\teditor = ${editor}\n`],
+    );
+}
+
 describe('border', () => {
     afterEach(() => {
         for (const root of roots.splice(0)) {
@@ -234,6 +242,42 @@ describe('border', () => {
             0o600,
             0o600,
         ]);
+    });
+
+    // invariant: his .gitconfig keeps one block however often the plugin is applied, and his own lines to the byte.
+    test('the one block of a plugin is read by Git through two applies, and his own lines through its taking back', async () => {
+        // Given - his .gitconfig with an include of his own, and a plugin that gives one
+        const at = home();
+        const his = '[include]\n\tpath = ~/mine.inc\n[user]\n\tname = Him\n';
+        writeFileSync(join(at, '.gitconfig'), his);
+        writeFileSync(join(at, 'mine.inc'), '[alias]\n\tst = status\n');
+        const asked = (key: string): string =>
+            Bun.spawnSync(['git', 'config', '--global', '--includes', '--get-all', key], {
+                cwd: at,
+                env: { HOME: at, PATH: '/usr/bin:/bin' },
+            })
+                .stdout.toString()
+                .trim();
+        const read = () => ['core.editor', 'alias.st', 'user.name'].map(asked);
+
+        // When - it is applied, applied again as it is, applied with another text, then taken back
+        const first = await applied(at, editing('zed'));
+        const one = read();
+        const same = await planned(at, editing('zed'));
+        const next = { plugin, sum: `sha256:${'b'.repeat(64)}` };
+        const second = await applied(at, editing('vim'), next);
+        const two = read();
+        const blocks = readFileSync(join(at, '.gitconfig'), 'utf8').split('path = ').length - 1;
+        const taken = await removed(at);
+
+        // Then - one block beside his include, and his file byte for byte at the end
+        expect([first.exits, one, same]).toStrictEqual([[0, 0], ['zed', 'status', 'Him'], []]);
+        expect([second.exits.every((exit) => exit === 0), two, blocks]).toStrictEqual([
+            true,
+            ['vim', 'status', 'Him'],
+            2,
+        ]);
+        expect([taken, readFileSync(join(at, '.gitconfig'), 'utf8')]).toStrictEqual([[0, 0], his]);
     });
 
     // invariant: a block the owner took out is never written back, one he edited is his and left, and markers that do
