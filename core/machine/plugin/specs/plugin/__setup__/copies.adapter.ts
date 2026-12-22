@@ -22,6 +22,20 @@ export class Copies extends Set<string> {
         return super.add(key);
     }
 
+    // value: what `brew list --versions` prints of one name it holds, at the version the proofs install it at.
+    versions(argv: readonly string[]): Ran | undefined {
+        const asked = /^brew list --versions --(?<kind>cask|formula) (?<name>\S+)$/u.exec(
+            argv.join(' '),
+        )?.groups;
+        if (asked === undefined) {
+            return undefined;
+        }
+        const { kind = '', name = '' } = asked;
+        return this.has(`${kind}:${name}`)
+            ? { exit: 0, output: `${name} ${kind === 'cask' ? '2.0' : '1.0'}\n` }
+            : { exit: 1, output: '' };
+    }
+
     receipt(argv: readonly string[]): Ran | undefined {
         const [shell, flags, body = '', , way, name] = argv;
         if (

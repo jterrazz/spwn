@@ -1,7 +1,9 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
 import type { Work } from '../../../application/gateway/work.ts';
-import type { Heard, Line, Timer, Word } from './watched.ts';
+import { sealed } from './deadline.ts';
+import type { Line } from './deadline.ts';
+import type { Heard, Timer, Word } from './watched.ts';
 
 // value: a call asked of the process, with its word: the handle it answers once it holds the connection, or why it
 // value: refused.
@@ -32,7 +34,7 @@ async function asked(
  * lost, in the process's words. Each ask and each hang-up is begun in the `work` the desktop holds.
  */
 export function tauriTransport(work: Work): Line {
-    return (call, input, heard, word = {}) => {
+    return sealed((call, input, heard, word = {}) => {
         let hung = false;
         let handle: number | undefined;
         const channel = new Channel<Heard>((told) => {
@@ -60,7 +62,7 @@ export function tauriTransport(work: Work): Line {
                 work.begin(async () => await invoke('next_hang', { handle: held }));
             }
         };
-    };
+    });
 }
 
 /** The clock of the window. */

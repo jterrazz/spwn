@@ -14,7 +14,7 @@ skills:
       path: customer-support/skills/ticket-triage
       ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
     - name: draft-response
-      summary: 'Draft a reply that a person sends.'
+      summary: 'Draft a reply for you to check and send.'
       repo: anthropics/knowledge-work-plugins
       path: customer-support/skills/draft-response
       ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25

@@ -66,7 +66,7 @@ export const noneBefore = new Mode({
 
 export const unkept = new Mode({
     code: 'engine.use-unkept',
-    repair: 'bring this terminal back to This Mac with `spwn use -` or `spwn use "This Mac"`. If that is refused too, check that the folder of Spwn’s state is below your home and yours',
+    repair: 'bring this terminal back to This Mac with `spwn use -` or `spwn use "This Mac"`. If that is refused too, remove what is named here, which forgets the machine chosen, or check that the folder of Spwn’s state is below your home and yours',
     type: failed,
     when: "the machine this terminal uses could not be read or kept in the folder of Spwn's state",
 });

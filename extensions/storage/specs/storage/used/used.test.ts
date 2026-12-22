@@ -35,7 +35,7 @@ async function nightly(machine: Machine): Promise<readonly [number, string | und
 
 async function asked(machine: Machine): Promise<string> {
     const answered = await machine.command('storage', 'free', '--on', 'dev');
-    return answered[2].split('every program of the user shares .cache').at(-1) ?? '';
+    return answered[2].split('close what uses it first').at(-1) ?? '';
 }
 
 afterEach(async () => {

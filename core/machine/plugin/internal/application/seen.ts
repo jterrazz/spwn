@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 
-import type { Done } from '../../contract/documents.ts';
 import { planChanged } from '../../contract/modes.ts';
 import type { Act } from './planning.ts';
 import { doneOf } from './running.ts';
@@ -22,17 +21,13 @@ export function scriptsOf(
 }
 
 // invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine and every step in its order,
-// each as an answer says it, written as JSON, so two plans that differ in any word, a version among them, in a step
-// as root or in a file written never share it. A plan that fetched a script adds the sum of its bytes, so other bytes at
-// the same address are another plan.
-export function digestOf(
-    machine: string,
-    steps: readonly Done[],
-    scripts: readonly Script[] = [],
-): string {
-    const sums = scripts.map((one) => one.sum);
+// each as an answer says it and with the command it runs as a list of words, written as JSON, as the digest of a
+// Machinefile's plan does. So two plans that differ in any word a person reads, in a byte of a script, or in a copy a
+// step carries the identity of, never share it.
+export function digestOf(machine: string, acts: readonly Pick<Act, 'plugin' | 'step'>[]): string {
+    const steps = acts.map((act) => [doneOf(act), act.step.run()]);
     return createHash('sha256')
-        .update(JSON.stringify([machine, steps, ...(sums.length === 0 ? [] : [sums])]))
+        .update(JSON.stringify([machine, steps]))
         .digest('hex')
         .slice(0, 16);
 }
@@ -43,9 +38,9 @@ export function digestOf(
 export function seenOf(
     seen: null | string,
     machine: string,
-    acts: readonly Pick<Act, 'fetched' | 'plugin' | 'step'>[],
+    acts: readonly Pick<Act, 'plugin' | 'step'>[],
 ): void {
-    if (seen !== null && seen !== digestOf(machine, acts.map(doneOf), scriptsOf(acts))) {
+    if (seen !== null && seen !== digestOf(machine, acts)) {
         throw planChanged.of(seen);
     }
 }

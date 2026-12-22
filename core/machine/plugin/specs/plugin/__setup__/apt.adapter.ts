@@ -34,6 +34,10 @@ function installed(state: Apt, args: readonly string[]): Ran {
 // and dpkg-query answers the status of each package it holds.
 export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
+    // value: nothing it holds is replaced by an install: this machine's archive holds one version of each.
+    if (/^apt-get (?:-o \S+ )*-s install /u.test(argv.join(' '))) {
+        return { exit: 0, output: '' };
+    }
     if (program === 'apt-get' && args[0] === 'install') {
         return installed(state, args);
     }

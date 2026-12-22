@@ -93,3 +93,51 @@ export function unlinked(view: View, name: string, id = name): Said {
         },
     );
 }
+
+// value: what is said of a guest whose maker the engine cannot tell (`unproved`), and only of that one.
+const DOUBT = 'Spwn cannot tell whether it made this one: check that nothing of yours is in it.';
+
+// value: what a delete under that name takes, as the engine's contract says it (core/machine/image/contract/images.ts,
+// value: `remove`): what an interrupted build or update left, or the image, which Spwn may be unable to tell from
+// value: a guest made by hand.
+function losing(image: string, unproved: boolean): string {
+    if (/^(?:build|next)-/u.test(image)) {
+        const doubt = unproved ? 'Spwn cannot tell whether it made this one. ' : '';
+        return `What has the name ${image} goes, with its disk. ${doubt}Check that nothing of yours is in it. This cannot be undone.`;
+    }
+    const byHand = unproved ? ` ${DOUBT}` : '';
+    return `If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.${byHand}`;
+}
+
+// value: what an interrupted build or update left, as a person says it; its own name is what the delete asks typed.
+export function leftName(image: string): string {
+    return image.startsWith('build-')
+        ? `Unfinished build of ${image.slice('build-'.length)}`
+        : image.replace(/^next-/u, 'New copy of ');
+}
+
+export function imageDeleted(image: string, view: View, unproved = false): Said {
+    const row = view.images?.find((one) => one.name === image);
+    const name =
+        row?.state === 'interrupted' && leftName(image) !== image
+            ? leftName(image).replace(/^./u, (first) => `the ${first.toLowerCase()}`)
+            : image;
+    return plain(
+        image,
+        { body: losing(image, unproved), title: `Delete ${name}?`, verb: 'Delete' },
+        { danger: true, typed: image },
+    );
+}
+
+// invariant: an update replaces the guest under that name, so one Spwn may not have made is named by its person first.
+export function imageUpdated(image: string, unproved = false): Said {
+    const body = 'New machines will start from its latest version. No existing machine changes.';
+    const words = { title: `Update ${image}?`, verb: 'Update' };
+    return unproved
+        ? plain(
+              image,
+              { ...words, body: `The image now on this Mac is replaced. ${DOUBT} ${body}` },
+              { danger: true, typed: image },
+          )
+        : plain(image, { ...words, body });
+}

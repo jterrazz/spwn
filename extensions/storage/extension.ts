@@ -45,7 +45,7 @@ const freeing: Commanded = {
     plans: true,
     question: {
         detail: `With no folder typed, everything in ${rebuilt.join(', ')} of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one.`,
-        loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache.',
+        loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache. Close what uses it first.',
         title: 'Free this space?',
     },
     refuses: ['storage.unreadable', 'storage.not-freed', 'storage.home-cache'],

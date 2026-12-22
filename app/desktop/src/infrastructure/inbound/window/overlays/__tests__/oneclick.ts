@@ -2,6 +2,7 @@ import { clock, holding, line } from '../../../../outbound/engine/fleet/__tests_
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
+import type { Transport } from '../../../../outbound/engine/watched.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
 
@@ -265,7 +266,7 @@ export function workstation(fault = '', seed = 1) {
             tell({ answer });
         }
     };
-    const transport: typeof engine.transport = (call, input, heard, word) => {
+    const transport: Transport = (call, input, heard, word) => {
         const stop = engine.transport(call, input, heard, word);
         const tell: Tell = (data) => {
             heard(line(data));

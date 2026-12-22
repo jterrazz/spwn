@@ -58,7 +58,7 @@ function unsupervised(error: unknown): boolean {
 }
 
 // value: what a carry did so far: the steps that ran, the failures said, the keys stopped and on what, the steps of a
-// key that did not run, and the failure that stopped the whole plan, if one did.
+// key that did not run, what a key left since its plan, and the failure that stopped the whole plan, if one did.
 class Carrying {
     readonly done: Done[] = [];
     readonly failed: string[] = [];
@@ -81,10 +81,13 @@ class Carrying {
         }
     }
 
+    notices(keys: readonly Keyed[]): Pick<Applied, 'notices'> {
+        const notices = [...(noticesOf(keys).notices ?? []), ...this.left];
+        return notices.length === 0 ? {} : { notices };
+    }
+
     told(planned: readonly Planned[]): string {
-        let said = [...this.failed, ...this.left.map((one) => `${one.key}: ${one.says}`)].join(
-            '; ',
-        );
+        let said = this.failed.join('; ');
         const waited = new Map(this.waited);
         for (const { key } of planned) {
             const count = waited.get(key) ?? 0;
@@ -98,6 +101,7 @@ class Carrying {
                     : `; ${key}: ${String(count)} step(s) not run, waiting on ${on}`;
             waited.delete(key);
         }
+        said += this.left.map((one) => `; ${one.says}`).join('');
         return this.done.length > 0
             ? `${said}; ${String(this.done.length)} other step(s) ran`
             : said;
@@ -143,10 +147,11 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
         carrying.waited.set(k.key, count);
         return;
     }
-    const [did, error] = await own(context, rights(authorized, k));
+    const [did, error, left = []] = await own(context, rights(authorized, k));
     carrying.done.push(
         ...did.map((one) => ({ key: k.key, does: one.does, output: one.output.trim() })),
     );
+    carrying.left.push(...left.map((says) => ({ key: k.key, says })));
     if (error === undefined) {
         return;
     }
@@ -198,10 +203,6 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
     }
 }
 
-function beside(notices: readonly Notice[]): Pick<Applied, 'notices'> {
-    return notices.length === 0 ? {} : { notices };
-}
-
 // invariant: the steps of the keys run in their order, each through the handle or, an admin step, through the one
 // authorization asked before the first; a step that does not succeed stops the steps of its key after it and of every
 // key that waits on it, and the rest run; a step whose guard was killed stops them all. Asked to keep, the record of
@@ -248,7 +249,7 @@ async function ranAll(
         file: head.file,
         steps: carrying.done,
         digest: head.digest,
-        ...beside([...(noticesOf(keys).notices ?? []), ...carrying.left]),
+        ...carrying.notices(keys),
     };
 }
 

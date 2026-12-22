@@ -40,11 +40,12 @@ export type Prepared = {
     readonly notices?: readonly string[];
     // invariant: it carries out the steps it was prepared with and no other, in their order, the removals after, and
     // runs an admin step only through root, which the core hands it holding the one authorization of the whole plan. It
-    // answers each step that ran, in order; an error stops it, and what ran before is answered with it.
+    // answers each step that ran, in order; an error stops it, and what ran before is answered with it. What it left
+    // since the plan, with no step, is said last.
     readonly carry?: (
         context: Context,
         root: AsRoot,
-    ) => Promise<readonly [readonly Carried[], Error | undefined]>;
+    ) => Promise<readonly [readonly Carried[], Error | undefined, (readonly string[])?]>;
 };
 
 type Planned = (context: Context, machine: Machine, wanted: string) => Promise<readonly Step[]>;

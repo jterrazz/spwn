@@ -176,7 +176,9 @@ export class Machinefiles {
                     const seen = nightDigest({ file, keys, machine: machine.name(), pins });
                     if (seen !== '') {
                         await same();
-                        await scoped.update(context, machine, { machinefile: file, same, seen });
+                        const input = { machinefile: file, same, seen };
+                        const { notices = [] } = await scoped.update(context, machine, input);
+                        leave(notices);
                     }
                     return source.shared();
                 },
