@@ -125,7 +125,7 @@ function Result({ source, store }: { source: Fleet; store: (ran: Ran) => void })
             >
                 Rebuild
             </button>
-            {result(() => undefined)}
+            {result({ images: undefined, perform: () => undefined })}
         </>
     );
 }
@@ -148,7 +148,7 @@ function Checks({ source, store }: { source: Fleet; store: (ran: Ran) => void })
                     {`Check ${machine}`}
                 </button>
             ))}
-            {result(() => undefined)}
+            {result({ images: undefined, perform: () => undefined })}
         </>
     );
 }

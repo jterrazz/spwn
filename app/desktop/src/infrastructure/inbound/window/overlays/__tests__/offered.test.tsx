@@ -14,8 +14,8 @@ import { module as library } from '../../pages/library/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { NOW } from './world.ts';
 
-const row = (unproved?: string) =>
-    line({ answer: { images: [{ name: 'macos', state: 'older', system: 'darwin', unproved }] } });
+const row = (unproved?: string, state = 'older') =>
+    line({ answer: { images: [{ name: 'macos', state, system: 'darwin', unproved }] } });
 
 const REFUSED = line({
     failure: {
@@ -25,6 +25,8 @@ const REFUSED = line({
         when: 'Spwn cannot tell whether it made that guest',
     },
 });
+
+const NO_ROOM = line({ failure: { code: 'image.no-room', when: 'no room' } });
 
 // value: the images page, on an engine that refused an update of a guest the list did not doubt.
 function refusing() {
@@ -86,6 +88,33 @@ describe('offered', () => {
         ]);
     });
 
+    test.each([
+        ['a doubt', 'unread', true],
+        ['none', undefined, false],
+    ])(
+        'a deletion offered for room on a row with %s says it from the start',
+        async (_, now, doubt) => {
+            // Given - an update refused for want of room, and the row as the list has it then
+            const { drawn, engine, tell } = refusing();
+            let question = '';
+            await component.render(drawn, async (visitor) => {
+                tell('images.list', row());
+                await visitor.click(button('Update…'));
+                await visitor.click(button('Update', { exact: true }));
+                tell('images.update', NO_ROOM);
+                await visitor.click(button('Delete the image first…'));
+                tell('images.list', row(now));
+                await visitor.see(content('Delete macos?'));
+                question = document.querySelector('#ovl')?.textContent ?? '';
+            });
+
+            // Then - the first question carries it, and nothing is sent before the name
+            expect(question.includes('Spwn cannot tell whether it made this one')).toBe(doubt);
+            expect(question.includes('--unproved macos')).toBe(doubt);
+            expect(engine.of('images.delete')).toHaveLength(0);
+        },
+    );
+
     test('the last row of a long page can be read above the notice of a refusal', async () => {
         // Given - a list longer than the window, and an update refused in it
         const { drawn, tell } = refusing();
@@ -110,6 +139,16 @@ describe('offered', () => {
 
     test.each([
         ['is no longer in doubt', row(), 'It changed since then. See it in System images.'],
+        [
+            'has another state',
+            row('unread', 'here'),
+            'It changed since then. See it in System images.',
+        ],
+        [
+            'is gone',
+            line({ answer: { images: [] } }),
+            'macos is no longer on this Mac. Nothing changed.',
+        ],
         [
             'cannot be read again',
             line({ failure: { code: 'image.host-failed', when: 'no list' } }),

@@ -231,6 +231,7 @@ describe('images', () => {
                 }),
             );
             await visitor.click(button('Delete the image first…'));
+            tell('images.list', listed({ name: 'macos', state: 'older' }));
             await visitor.see(content('Delete macos?'));
             question = document.querySelector('#ovl')?.textContent ?? '';
         });
@@ -248,6 +249,22 @@ describe('images', () => {
         // Then - the words, and whether they are the system itself
         expect(systemOf(unbuilt)).toStrictEqual({ known: false, said: 'Unknown' });
         expect(systemOf(built)).toStrictEqual({ known: true, said: 'macOS' });
+    });
+
+    test.each([[UNSERVED], [[]], [['dev']]])('a doubt is never green, used by %j', (usedBy) => {
+        // Given - an image on this Mac that Spwn may not have made
+        const image: Image = {
+            name: 'macos',
+            size: UNSERVED,
+            state: 'here',
+            system: 'darwin',
+            unproved: true,
+            usedBy,
+        };
+
+        // Then - it is said beside the state, in amber
+        expect(stateOf(image)).toStrictEqual(['warn', 'On this device, not proved']);
+        expect(stateOf({ ...image, state: 'older' })).toStrictEqual(['warn', 'Out of date']);
     });
 
     test('the guest an interrupted build left is said as that, never as an image on this device', () => {

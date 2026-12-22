@@ -92,25 +92,46 @@ describe('offered', () => {
         // Then - an act on that image which says the doubt, and nothing new the second time
         expect(first).toMatchObject({
             offer: { call: { inputs: { image: 'macos' }, name: offered, unproved: true } },
-            said: 'Nothing changed: Spwn cannot tell whether it made macos.',
+            said: 'Nothing changed: Spwn cannot tell whether it made macos. Its disk is 50 GB.',
         });
-        expect(again).not.toHaveProperty('offer');
+        expect(again).toStrictEqual({
+            kind: 'refused',
+            said: 'Nothing changed: even with its name typed, Spwn cannot tell whether it made macos. Its disk is 50 GB. Rename or delete that guest with Tart, then try again.',
+        });
     });
 
     test.each([
         ['another image', 'dev', 'spwn images delete macos --confirm macos'],
         ['a copy of it', 'macos', 'spwn images delete next-macos --confirm next-macos'],
         ['a build', 'macos', 'spwn images build machines/macos.yaml'],
-    ])('a doubt that names %s offers nothing', async (_what, asked, command) => {
+    ])('a doubt that names %s says what to do, with no button', async (_what, asked, command) => {
         // Given - a refusal the act of the window does not answer
         const ran = await refused(
             { inputs: { image: asked }, name: 'images.update' },
             doubt(command),
         );
 
-        // Then - no button
-        expect(ran.kind).toBe('refused');
+        // Then - the guest, its disk and the command, and no name to type nowhere
         expect(ran).not.toHaveProperty('offer');
+        expect(ran.said).toMatch(
+            /^Nothing changed: .* made (?:next-)?macos\. Its disk is 50 GB\./u,
+        );
+        expect(ran.said).toContain(`run this in a terminal: ${command}`);
+        expect(ran.said).not.toContain('typed');
+    });
+
+    test('a doubt with no way out of its own leads to the images', async () => {
+        // Given - a refusal that names neither a disk nor a command
+        const ran = await refused(
+            { inputs: { image: 'macos' }, name: 'images.update' },
+            { code: 'image.unproved', when: 'until the name is typed for that' },
+        );
+
+        // Then - where to look
+        expect(ran).toStrictEqual({
+            kind: 'refused',
+            said: 'Nothing changed: Spwn cannot tell whether it made macos. See it in System images.',
+        });
     });
 
     test('any other refusal offers nothing', async () => {
