@@ -131,8 +131,6 @@ describe('doubted', () => {
                 target: 'Build Box and 1 other',
             },
         ]);
-        expect(both.said).toStrictEqual([
-            `${unproved.when}: Build Box; ${strange.when}: Lab`,
-        ]);
+        expect(both.said).toStrictEqual([`${unproved.when}: Build Box; ${strange.when}: Lab`]);
     });
 });
