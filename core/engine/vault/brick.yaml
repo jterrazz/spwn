@@ -1,0 +1,87 @@
+brick: vault
+purpose: 'The secrets this Mac keeps, and the grant of a name to a machine, never of a value.'
+status: living
+language: go
+needs:
+    - core/engine/device
+    - core/engine/system
+    - core/kernel/call
+    - core/kernel/channel
+    - core/kernel/configuration
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
+    - core/kernel/secret
+publishes:
+    calls:
+        - vault.list
+        - vault.add
+        - vault.remove
+        - vault.grant
+        - vault.revoke
+    plans:
+        - vault.add
+        - vault.remove
+        - vault.grant
+        - vault.revoke
+    confirms:
+        - vault.remove
+        - vault.revoke
+    inputs:
+        vault.list: []
+        vault.add:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: kind, as: option, takes: text, grammar: name }
+            - { name: from-sign-in, as: option, takes: text, grammar: name }
+        vault.remove:
+            - { name: secret, as: argument, of: vault, required: true, subject: true }
+        vault.grant:
+            - { name: secret, as: argument, of: vault, required: true, subject: true }
+            - { name: to, as: option, of: machines, required: true }
+        vault.revoke:
+            - { name: secret, as: argument, of: vault, required: true, subject: true }
+            - { name: from, as: option, of: machines, required: true }
+    records:
+        - vault.book
+    refuses:
+        vault.list: [vault.far]
+        vault.add:
+            [
+                vault.far,
+                vault.bad-name,
+                vault.bad-kind,
+                vault.duplicate,
+                vault.appeared,
+                vault.blank,
+                vault.no-field,
+                vault.no-sign-in,
+                keychain.locked,
+                keychain.untrusted,
+                vault.no-keychain,
+            ]
+        vault.remove:
+            [vault.far, vault.unknown, keychain.locked, keychain.untrusted, vault.no-keychain]
+        vault.grant:
+            [
+                vault.far,
+                vault.unknown,
+                vault.unknown-machine,
+                vault.bench-denied,
+                vault.already-granted,
+                keychain.locked,
+                keychain.untrusted,
+                vault.no-keychain,
+                vault.presence-refused,
+                vault.no-presence,
+            ]
+        vault.revoke: [vault.far, vault.unknown, vault.not-granted]
+    questions:
+        vault.remove:
+            title: 'Remove this secret?'
+            detail: 'The secret is removed from the vault.'
+            loses: 'Its value, which is kept nowhere else.'
+        vault.revoke:
+            title: 'Take back this approval?'
+            detail: 'The machine is no longer approved for this secret.'
+            loses: 'Your approval, until you give it again.'

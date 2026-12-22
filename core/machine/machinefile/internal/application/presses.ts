@@ -1,5 +1,6 @@
 import type { Call } from '../../../../extension/command.ts';
 import type { Machine } from '../../../../extension/machine.ts';
+import { isPlanning } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { apply, follow, unfollow, update } from '../../contract/machinefile.ts';
 import type { PreviewInput, Target } from '../../contract/preview.ts';
@@ -73,7 +74,7 @@ export class Presses {
 const acts: ReadonlySet<string> = new Set([apply.name, follow.name, unfollow.name, update.name]);
 
 // invariant: an act on a machine ends its press before it runs, so whatever it did, even a step that failed, the preview
-// is no longer held to that machine.
+// is no longer held to that machine. The plan of an act changes nothing, so it ends none.
 export function ending(calls: readonly Call[], presses: Presses | undefined): readonly Call[] {
     return calls.map((call): Call => (machine) => {
         const handler = call(machine);
@@ -82,7 +83,9 @@ export function ending(calls: readonly Call[], presses: Presses | undefined): re
         }
         return {
             invoke: async (context, raw, each) => {
-                presses?.end(machine.name());
+                if (!isPlanning(context)) {
+                    presses?.end(machine.name());
+                }
                 return await handler.invoke(context, raw, each);
             },
             meta: () => handler.meta(),

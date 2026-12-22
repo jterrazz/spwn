@@ -1,3 +1,4 @@
+import { shownAddress } from '../../../../kernel/secret/address.ts';
 import { writesUnknown, writes as writing } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App, Script } from '../../../../plugin/manifest.ts';
@@ -24,9 +25,14 @@ const shells = { bash: '/bin/bash', sh: '/bin/sh' } as const;
 // value: the most bytes a fetched script's body may hold: Linux takes no word of a command longer than 128 KiB.
 export const mostBody = 128 * 1024;
 
-// value: what a script install asked, its record's one name: the address it fetches, or the words it runs.
+// value: what a script install asked, its record's one name: the address it fetches as it is shown, or the words it runs.
 export function asked(script: Script): string {
-    return (script.run ?? '') === '' ? (script.url ?? '') : (script.run ?? '');
+    return (script.run ?? '') === '' ? shownAddress(script.url ?? '') : (script.run ?? '');
+}
+
+// value: the address an install hands to the tool that fetches it, whole; none for a way that names none.
+export function fetchedFrom(method: Method): string | undefined {
+    return method.pkg?.url ?? method.script?.url;
 }
 
 function rooted(steps: readonly Step[], asRoot: boolean): readonly Step[] {

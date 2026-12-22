@@ -1,3 +1,4 @@
+import { shownWords } from '../../../../../kernel/secret/address.ts';
 import { rootRefused } from '../../../contract/errors.ts';
 import type { Command } from '../../../contract/local.ts';
 import type { Admin } from '../../../contract/root.ts';
@@ -159,7 +160,7 @@ export function quote(word: string): string {
 
 // value: the exact command of an admin step, word by word, as the question shows it.
 function shown(command: Command): string {
-    return [command.program, ...(command.args ?? [])]
+    return shownWords([command.program, ...(command.args ?? [])])
         .map((word) => (plain.test(word) ? word : quote(word)))
         .join(' ');
 }

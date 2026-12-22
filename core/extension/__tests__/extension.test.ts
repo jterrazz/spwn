@@ -103,6 +103,9 @@ const beyond = new Set([
     'word',
     'words',
     'written',
+    'mountedIn',
+    'mounts',
+    'mountsUnread',
 ]);
 // value: the fields a type of the port gives beyond its Go struct: `Page.emptyWhen`, the refusals of its call a page
 // reads as its empty state (divergences.md, "The two APIs", plan amendment 143 (a)); `Extension.adapters`, the parts
