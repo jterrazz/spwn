@@ -39,7 +39,8 @@ function commandAnswers(state: State, line: string, name: string): Ran | undefin
             ? { exit: 0, output: `${name}\n` }
             : { exit: unfound.get(state.os) ?? 1, output: '' };
     }
-    const word = /^command -v "\$1" >\/dev\/null 2>&1 \|\| echo (?<word>\w+)$/u.exec(line)?.groups?.word;
+    const word = /^command -v "\$1" >\/dev\/null 2>&1 \|\| echo (?<word>\w+)$/u.exec(line)?.groups
+        ?.word;
     return word === undefined ? undefined : { exit: 0, output: found ? '' : `${word}\n` };
 }
 

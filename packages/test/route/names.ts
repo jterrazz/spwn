@@ -95,6 +95,11 @@ export function reported(file: string, junit: string): string {
     return `<testcase name="${name}" classname="" time="0" file="${escaped(file)}" line="1" assertions="${assertions}" />`;
 }
 
+// value: the JUnit line of a test whose cell did not pass, so a report never reads as a suite that passed whole.
+export function failedLine(file: string, name: string): string {
+    return `<testcase name="${escaped(name)}" classname="" time="0" file="${escaped(file)}" line="1" assertions="0"><failure /></testcase>`;
+}
+
 // invariant: a cell passed when it ended 0 having run exactly one test, never none nor a neighbour too.
 export function ranOnce(code: number, junit: string): boolean {
     return code === 0 && ranIn(junit) === 1;
