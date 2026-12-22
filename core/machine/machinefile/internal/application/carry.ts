@@ -82,7 +82,9 @@ class Carrying {
     }
 
     told(planned: readonly Planned[]): string {
-        let said = [...this.failed, ...this.left.map((one) => `${one.key}: ${one.says}`)].join('; ');
+        let said = [...this.failed, ...this.left.map((one) => `${one.key}: ${one.says}`)].join(
+            '; ',
+        );
         const waited = new Map(this.waited);
         for (const { key } of planned) {
             const count = waited.get(key) ?? 0;

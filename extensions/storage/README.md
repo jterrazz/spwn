@@ -75,11 +75,11 @@ a Mac the mounted disk is left, and the folder counts as one that stayed.
 Spwn looks once for each folder, at the files the programs of that user hold
 open. Some programs keep data in `.cache` that they cannot fetch again.
 
-| Who is there                        | A program is using the folder                         | Spwn cannot tell                      |
-| ----------------------------------- | ----------------------------------------------------- | ------------------------------------- |
-| You, with `storage free`            | The question names the program. Your yes still decides | The question says that it is not known |
-| You, with a Machinefile             | The plan says it beside the steps, outside its digest | The plan says that it is not known    |
-| Nobody, in a scheduled apply        | The folder is left whole, and the night says so       | The folder is left whole too          |
+| Who is there                 | A program is using the folder                          | Spwn cannot tell                       |
+| ---------------------------- | ------------------------------------------------------ | -------------------------------------- |
+| You, with `storage free`     | The question names the program. Your yes still decides | The question says that it is not known |
+| You, with a Machinefile      | The plan says it beside the steps, outside its digest  | The plan says that it is not known     |
+| Nobody, in a scheduled apply | The folder is left whole, and the night says so        | The folder is left whole too           |
 
 A folder left by the night does not fail it. `spwn machinefile list` shows
 what the night left. The next night looks again.

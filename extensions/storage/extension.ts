@@ -112,9 +112,7 @@ export function storage(): Extension {
         checks: [{ name: 'nearly-full', read: nearlyFull }],
         configuration,
         grants: [runOnMachine, hostFiles],
-        keys: [
-            defineKey({ left: leftWhole, name: 'storage', notices: use.planned, plan, wanted }),
-        ],
+        keys: [defineKey({ left: leftWhole, name: 'storage', notices: use.planned, plan, wanted })],
         name: 'storage',
         pages: [
             {

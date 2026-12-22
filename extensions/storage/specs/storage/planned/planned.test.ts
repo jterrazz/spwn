@@ -42,7 +42,8 @@ describe('planned', () => {
 
         // Then - one step a folder, each naming its path, that an apply repeats it, and what .cache is shared by
         const does = steps.map((step) => step.does());
-        const again = 'every apply, a scheduled one too, does it again while under 9000 MB is free, but a scheduled one leaves a folder a program is using';
+        const again =
+            'every apply, a scheduled one too, does it again while under 9000 MB is free, but a scheduled one leaves a folder a program is using';
         expect(does).toStrictEqual([
             `empty ${home}/${xcodeFolder}; ${again}`,
             `empty ${home}/${npmFolder}; ${again}`,

@@ -1,5 +1,5 @@
 import type { System } from '@spwn/core/engine/extensiontest';
-import { chmodSync, existsSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, openSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { cleared, laid } from './homes.ts';
@@ -75,4 +75,29 @@ export function shellOf(home: string, disk = half, path = '/usr/bin:/bin'): Syst
         }),
         name: 'shell',
     };
+}
+
+const holders: Bun.Subprocess[] = [];
+
+// value: a program of the proof, `sleep`, that holds a file open until the proof ends it.
+export function holding(at: string): void {
+    const file = openSync(at, 'r');
+    holders.push(Bun.spawn(['sleep', '600'], { stdin: file, stdout: 'ignore' }));
+    closeSync(file);
+}
+
+export async function released(): Promise<void> {
+    for (const holder of holders.splice(0)) {
+        holder.kill();
+        await holder.exited;
+    }
+}
+
+// value: where a shell finds, before the ones of this computer, tools of a look that show nothing and end well.
+export function blinded(): string {
+    const folder = laid({});
+    for (const name of ['ls', 'perl']) {
+        writeFileSync(join(folder, name), '#!/bin/sh\n', { mode: 0o700 });
+    }
+    return `${folder}:/usr/bin:/bin`;
 }

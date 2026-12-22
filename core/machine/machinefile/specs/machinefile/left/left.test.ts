@@ -3,8 +3,8 @@ import { settled } from '@spwn/test/double';
 import { defineKey } from '../../../../../extension/key.ts';
 import type { Key } from '../../../../../extension/key.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
-import { eachWord, listOfWords } from '../__setup__/proofs.ts';
 import { commit, sleeping } from '../__setup__/nights.ts';
+import { eachWord, listOfWords } from '../__setup__/proofs.ts';
 
 const file = '@studio/dev';
 const shelf = { [file]: { commit, text: 'words: [hello, left]\n' } };

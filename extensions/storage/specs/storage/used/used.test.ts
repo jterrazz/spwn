@@ -1,47 +1,27 @@
-import { newMachine } from '@spwn/core/engine/extensiontest';
+import { newMachine, withheld } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
-import { withheld } from '@spwn/core/kernel/confirmation/confirmation';
 import { settled } from '@spwn/test/double';
-import { closeSync, existsSync, openSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { storage } from '../../../extension.ts';
 import { plan } from '../../../internal/application/disk.ts';
 import { leftWhole, usedBy, useOf } from '../../../internal/domain/using.ts';
-import { laid, mac } from '../__setup__/homes.ts';
+import { mac } from '../__setup__/homes.ts';
 import { context } from '../__setup__/said.ts';
-import { cachesHome, shellOf, unlocked } from '../__setup__/shell.adapter.ts';
+import {
+    blinded,
+    cachesHome,
+    holding,
+    released,
+    shellOf,
+    unlocked,
+} from '../__setup__/shell.adapter.ts';
 
 const held = '.cache/tool/a';
-const holders: Bun.Subprocess[] = [];
-
-// value: a program of the proof, `sleep`, that holds a file of the home open until the proof ends it.
-function holding(home: string): Bun.Subprocess {
-    const file = openSync(join(home, held), 'r');
-    const holder = Bun.spawn(['sleep', '600'], { stdin: file, stdout: 'ignore' });
-    closeSync(file);
-    holders.push(holder);
-    return holder;
-}
-
-async function ended(): Promise<void> {
-    for (const holder of holders.splice(0)) {
-        holder.kill();
-        await holder.exited;
-    }
-}
 
 function on(home: string, name = 'dev', path?: string): Machine {
     return newMachine(name, storage(), 'linux').on(shellOf(home, undefined, path));
-}
-
-// value: a folder of programs that answer nothing and end well, in the place of the ones a look asks.
-function blinded(): string {
-    const folder = laid({});
-    for (const name of ['ls', 'perl']) {
-        Bun.spawnSync(['sh', '-c', `printf '#!/bin/sh\\n' > "$1" && chmod 700 "$1"`, 'sh', join(folder, name)]);
-    }
-    return `${folder}:/usr/bin:/bin`;
 }
 
 // value: the last step of the plan of a night on that machine, the one of `.cache`, and what it said it left.
@@ -57,7 +37,7 @@ async function asked(machine: Machine): Promise<string> {
 }
 
 afterEach(async () => {
-    await ended();
+    await released();
     unlocked();
 });
 
@@ -67,7 +47,7 @@ describe('used', () => {
     test('a question names the program that uses a folder, and the yes still empties it', async () => {
         // Given - a home whose .cache a program holds a file open in
         const home = cachesHome();
-        holding(home);
+        holding(join(home, held));
 
         // When - it is freed with no yes, then with one
         const question = await asked(on(home));
@@ -84,12 +64,12 @@ describe('used', () => {
     test('a night leaves the folder a program uses whole and says so, and empties it once the program ended', async () => {
         // Given - a home whose .cache a program holds a file open in
         const home = cachesHome();
-        holding(home);
+        holding(join(home, held));
 
         // When - the night runs its step, then runs it again once the program ended
         const first = await nightly(on(home));
         const kept = existsSync(join(home, held));
-        await ended();
+        await released();
         const second = await nightly(on(home));
 
         // Then - the first ended well with the folder whole and its program named, and the second emptied it
