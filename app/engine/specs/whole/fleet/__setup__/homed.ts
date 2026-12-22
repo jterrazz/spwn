@@ -43,7 +43,7 @@ export function runsForReal(
 ): void {
     const shell = join(place.machines, 'programs/sh');
     const fed = join(homed(), 'fed');
-    const real = `/usr/bin/sed 1d '${fed}' > '${fed}.whole'; HOME='${on.home}' PATH='${on.path}' exec /bin/sh "$@" < '${fed}.whole'`;
+    const real = `/usr/bin/sed '1{/^spwn-input$/d;}' '${fed}' > '${fed}.whole'; HOME='${on.home}' PATH='${on.path}' exec /bin/sh "$@" < '${fed}.whole'`;
     writeFileSync(
         shell,
         [
