@@ -31,7 +31,7 @@ const outcomes: readonly (readonly [
         'seen',
         ['accounts', 'list', '--on', 'seen'],
         0,
-        '{"machine":"seen","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}]}\n',
+        '{"machine":"seen","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}],"at":"1970-01-01T00:00:00.000Z"}\n',
         '',
     ],
     [
@@ -160,7 +160,7 @@ async function unreadProvider(): Promise<void> {
 
     expect(told).toStrictEqual([
         0,
-        '{"machine":"bare","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"ada"},{"provider":"npm","label":"npm","state":"unread","who":"","why":"`npm` is not on this machine, so nobody can be read as signed in"}]}\n',
+        '{"machine":"bare","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"ada"},{"provider":"npm","label":"npm","state":"unread","who":"","why":"`npm` is not on this machine, so nobody can be read as signed in"}],"at":"1970-01-01T00:00:00.000Z"}\n',
         '',
     ]);
 }

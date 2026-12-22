@@ -53,20 +53,27 @@ are generated separately.
 
 A command that offers `--on` runs on the machine it names, else on the one
 this terminal chose with `spwn use`, else on This Mac. When `use` decided,
-the machine is said first on stderr. `--json` keeps stdout to the answer and
-names the machine in it.
+the machine is said first on stderr, and on the terminal itself when stderr
+goes elsewhere. `--json` keeps stdout to the answer and names the machine in it.
 
 Each terminal keeps [its own choice](infrastructure/outbound/uses/uses.ts), by
-its session and in this channel's folder. `use` saves a name without checking it
-and `use -` returns to the previous one. A new terminal starts on This Mac.
+its session and in this channel's folder, until the computer restarts. `use`
+refuses a machine that does not exist and lists those that do. With the app
+closed it keeps the name and says that it was not checked. `use -` returns to
+the previous one. A new terminal starts on This Mac.
 A command whose input and errors are both redirected runs in no terminal.
-It ignores the choice, and `use dev` is refused there: scripts name `--on`.
+It ignores the choice, and `use dev` is refused there. With one of the two
+still the terminal, the choice holds, in a script too: `--json` alone does not
+make a script safe. A script names `--on` in every command.
 `--all` and `--with-machines` of `settings set` and `settings unset` win too.
 
 A choice that cannot be read, or that names a machine no longer there, stops
-the call. It never falls back to This Mac. Renaming a machine renames it in
+the call. It never falls back to This Mac by itself: `use -` or
+`use "This Mac"` replaces a broken file. The choice holds a name, as `--on`
+does, so a machine deleted and made again under that name is followed. Renaming a machine renames it in
 every choice. One that could not be rewritten follows at the next command,
-which says the new name first. The [terminal specs](specs/command/chosen/)
+which says the new name first. A new machine that takes an old name keeps it.
+The [terminal specs](specs/command/chosen/)
 run the executable in several terminals at once.
 
 ## What works with the app closed?

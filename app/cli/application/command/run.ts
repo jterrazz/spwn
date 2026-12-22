@@ -219,13 +219,14 @@ export class Run {
         return [[...flags, `--${onFlag}`, machine, ...words], machine];
     }
 
-    // value: the choice this terminal keeps, none for words that name every machine or a terminal with no name.
+    // value: the choice this terminal keeps, none for words that name every machine, wherever their flag stands on the
+    // line, or a terminal with no name.
     private async kept(context: Context, args: readonly string[]): Promise<Choice | undefined> {
         const { terminal, uses } = this.composed;
         const [flags] = flagged(args);
+        const [call] = this.composed.named?.(args) ?? [''];
         const scoped =
-            args[0] === 'settings' &&
-            (args[1] === 'set' || args[1] === 'unset') &&
+            (call === 'settings.set' || call === 'settings.unset') &&
             (flags.includes('--all') || flags.includes('--with-machines'));
         if (uses === undefined || scoped || flags.includes('--all-machines')) {
             return undefined;

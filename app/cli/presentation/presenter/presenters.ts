@@ -2,6 +2,7 @@ import type { View } from '../ui/view.ts';
 import { blocks, isPage } from './blocks.ts';
 import { keyed } from './devices.ts';
 import { drawn } from './document.ts';
+import { covered, previewed } from './foreseen.ts';
 import { shown } from './journal.ts';
 import { applied, plan, validated } from './machinefile.ts';
 import { fleet, machine } from './machines.ts';
@@ -19,7 +20,9 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'engine.notices': noticed,
     'journal.show': shown,
     'machinefile.apply': applied,
+    'machinefile.covered': covered,
     'machinefile.plan': plan,
+    'machinefile.preview': previewed,
     'machinefile.update': applied,
     'machinefile.validate': validated,
     'machines.create': machine,
@@ -42,7 +45,9 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
 // carries each whole.
 const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.apply': ['output'],
+    'machinefile.covered': ['run'],
     'machinefile.plan': ['run'],
+    'machinefile.preview': ['run'],
     'machinefile.update': ['output'],
     'storage.free': ['free'],
     'storage.show': ['free', 'images', 'size', 'used', 'why'],

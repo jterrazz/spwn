@@ -36,7 +36,7 @@ export type Plan = {
 // value: one thing a key's plan says with no step: the key, and the sentence.
 export type Notice = { readonly key: string; readonly says: string };
 
-const notice = wire.document('PlanNotice', { key: wire.text(), says: wire.text() });
+export const notice = wire.document('PlanNotice', { key: wire.text(), says: wire.text() });
 
 export const plan = wire.document('Plan', {
     machine: wire.text(),
@@ -123,7 +123,11 @@ export const listing = wire.document('MachinefileListing', {
 // value: one value a file ends up with, as it is written, and the file it comes from: the one named, or one it extends.
 export type Value = { readonly key: string; readonly value: unknown; readonly from: string };
 
-const value = wire.document('Value', { key: wire.text(), value: wire.any(), from: wire.text() });
+export const value = wire.document('Value', {
+    key: wire.text(),
+    value: wire.any(),
+    from: wire.text(),
+});
 
 export type Explained = {
     readonly machine: string;

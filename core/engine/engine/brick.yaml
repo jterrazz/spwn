@@ -29,6 +29,7 @@ publishes:
         - engine.judge
         - extensions.list
         - extensions.show
+        - extensions.state
         - configuration.show
         - engine.beat
         - engine.quit
@@ -83,6 +84,8 @@ publishes:
         engine.uninstall: []
         extensions.show:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
+        extensions.state:
+            - { name: machine, as: option, of: machines, short: m }
         extensions.on:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
@@ -122,6 +125,8 @@ publishes:
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]
         engine.uninstall: [engine.still-open, engine.unremoved]
         extensions.show: [engine.no-extension]
+        extensions.state:
+            [engine.no-machine-named, extension.no-machine, extension.machine-unreachable]
         extensions.on:
             [
                 engine.no-extension,

@@ -1,4 +1,5 @@
 import type { EnclaveDoor } from './enclave.ts';
+import type { FieldDoor } from './field.ts';
 
 // value: what a verb of the kernel answers: its value, or the system's number for why not.
 export type Refused = { readonly errno: number };
@@ -83,8 +84,10 @@ export type Kept<Value> = { readonly status: number } | { readonly value: Value 
 
 // value: the keychain's acts of the door, each on the keychain file at a whole path, each item a generic password of
 // spwn's own service named by its account, and none drawing a prompt: an item's value read, kept (changed, or added
-// when there is none), deleted, and every item of the service deleted, counted.
+// when there is none), added (never changed, and read back and compared by the door itself: errSecDuplicateItem -25299
+// where one is there, errSecDecode -26275 where the keychain holds another value than the one handed), deleted, and every item of the service deleted, counted.
 export type KeychainDoor = {
+    readonly add: (path: string, item: string, value: Uint8Array) => Promise<Kept<undefined>>;
     readonly delete: (path: string, item: string) => Promise<Kept<undefined>>;
     readonly forget: (path: string) => Promise<Kept<number>>;
     readonly keep: (path: string, item: string, value: Uint8Array) => Promise<Kept<undefined>>;
@@ -103,6 +106,7 @@ export type Door = {
     readonly enclave: EnclaveDoor;
     readonly fchmodat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
     readonly writer?: (fd: number) => Promise<Answer<number>>;
+    readonly field: FieldDoor;
     readonly flock: (fd: number, operation: number) => Promise<Answer<undefined>>;
     readonly fstatat: (dir: number, path: string, flags: number) => Promise<Answer<Stat>>;
     readonly getpgid: (pid: number) => Promise<Answer<number>>;
@@ -257,7 +261,8 @@ export type Releasable = { readonly fd: number } | { readonly listener: Listener
 // leaves the list at that moment, so the number, given to another file, is never closed again, and no listener is let
 // go twice. A signal is told to a handler that returns nothing, so it can await nothing before it ends the process;
 // `signalled` is handed the signals its handler is told, every other left to the system's own way, and answers the
-// handler's removal.
+// handler's removal. `shown` writes bytes to the terminal the process runs in, wherever its streams are sent, and answers
+// the system's number for why not: ENXIO when it runs in none.
 export type KernelSelf = {
     readonly executable: string;
     readonly exit: (code: number) => never;
@@ -265,6 +270,7 @@ export type KernelSelf = {
     readonly held: () => Hold;
     readonly pid: number;
     readonly releaseAtExit: (handle: Releasable) => void;
+    readonly shown: (bytes: Uint8Array) => Answer<undefined>;
     readonly signalled: <Told extends Signal>(
         among: readonly Told[],
         handler: (signal: Told) => void,

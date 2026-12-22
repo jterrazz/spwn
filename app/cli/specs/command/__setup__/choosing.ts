@@ -28,6 +28,10 @@ export async function choosing(
             engine,
             header: new Header({ err: errors, hour, reader, said }),
             name: 'spwn-next',
+            named: (words) => {
+                const said = words.filter((word) => !word.startsWith('--'));
+                return [said.slice(0, 2).join('.'), said.length > 1];
+            },
             notOpen: said['not-open'],
             now: () => new Date(Date.UTC(2026, 10, 30, 14, 2, 0)),
             on: (words) => {

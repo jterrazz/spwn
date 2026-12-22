@@ -72,4 +72,44 @@ onGuest('sessions', () => {
         // Then - only the first runs
         expect(told).toStrictEqual([true, false, false]);
     });
+
+    test.each(['its terminal', 'its session'])(
+        'a process in a terminal is refused when the system does not say %s',
+        async (unsaid) => {
+            // Given - a process whose input is a terminal, of which the system refuses one number
+            const real = realKernel(ending);
+            const { door, state } = await kernelDoor(real, temporaryFolder);
+            places.adopt(state);
+            const refused = async () => await Promise.resolve({ errno: door.constants.EPERM });
+            const none = unsaid === 'its session' ? { getsid: refused } : {};
+            const boot = unsaid === 'its terminal' ? { ...real.boot, fstat: refused } : real.boot;
+            const isatty = async (fd: number) => await Promise.resolve({ value: fd === 0 });
+            const read = sessions(
+                { ...real, boot, isatty },
+                async () => await Promise.resolve({ ...door, ...none }),
+            );
+
+            // When - its session is read
+            const told = read.here();
+
+            // Then - it is refused, never said to be in no terminal
+            await expect(told).rejects.toThrow(`the system does not say ${unsaid}: EPERM`);
+        },
+    );
+
+    test('the start of the computer is one word, the same however often and by whom it is read', async () => {
+        // Given - the sessions of this computer, read by two that share nothing
+        const kernel = realKernel(ending);
+        const { door, state } = await kernelDoor(kernel, temporaryFolder);
+        places.adopt(state);
+        const read = () => sessions(kernel, async () => await Promise.resolve(door));
+        const first = read();
+
+        // When - each reads it, the first twice
+        const told = [await first.booted(), await first.booted(), await read().booted()];
+
+        // Then - all say one word of 32 digits
+        expect(told[0]).toMatch(/^[\da-f]{32}$/u);
+        expect(new Set(told).size).toBe(1);
+    });
 });

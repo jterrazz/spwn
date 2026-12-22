@@ -197,9 +197,13 @@ function judgedHere(
 function failuresOf(tree: Tree, file: string, declaredIn: Map<string, string>): readonly string[] {
     const source = sourceOf(tree, file);
     return nodesOf(source).flatMap((node) => {
+        const mode = isMode(node);
+        if (!mode && !answersMode(node)) {
+            return [];
+        }
         const at = `${file}:${String(lineOf(node))}`;
-        if (!isMode(node)) {
-            return answersMode(node) ? [`${at}: answers a failure: ${builds}`] : [];
+        if (!mode) {
+            return [`${at}: answers a failure: ${builds}`];
         }
         const judged = judgedHere(source, file, at, node);
         const wrong = judged.wrong === undefined ? [] : [judged.wrong];

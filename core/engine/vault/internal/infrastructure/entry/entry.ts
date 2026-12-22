@@ -1,50 +1,33 @@
 import { hold } from '../../../../../kernel/secret/value.ts';
-import type { Value } from '../../../../../kernel/secret/value.ts';
-import { noField, noSignIn } from '../../../contract/modes.ts';
-import type { Field, SignIns } from '../../application/gateway/gateway.ts';
+import type { FieldDoor } from '../../../../system/contract/local.ts';
+import { noField } from '../../../contract/modes.ts';
+import type { Field } from '../../application/gateway/gateway.ts';
 
-export type FieldDoor = {
-    readonly vaultFieldAvailable: () => unknown;
-    readonly vaultField: (reason: string) => unknown;
-};
+// value: ECANCELED as macOS numbers it, what the field answers when it was closed with nothing saved: by its owner, or
+// by its own end after a minute.
+const closed = -89;
 
-export type Handoff = {
-    readonly available: () => boolean;
-    readonly take: () => Promise<Uint8Array>;
-};
-
-// invariant: the input transfers ownership of its buffer. A Buffer slice can alias it.
-function take(name: string, answer: unknown): Value {
-    if (!(answer instanceof Uint8Array)) {
-        throw new TypeError('no private input');
-    }
-    try {
-        return hold(name, Uint8Array.from(answer));
-    } finally {
-        answer.fill(0);
-    }
-}
-
+// invariant: the door transfers the bytes it answers: they are copied once into the value held, then overwritten. A
+// field closed is a value that holds nothing, and every other refusal is a field that could not be shown.
 export function hidden(door: FieldDoor): Field {
     return {
-        available: () => door.vaultFieldAvailable() === 1,
+        available: async () => await door.available(),
         typed: async (context, reason) => {
             if (context.signal.aborted) {
                 throw noField.of('this Mac');
             }
-            return take('typed', await door.vaultField(reason));
-        },
-    };
-}
-
-export function githubSignIn(github: Handoff): SignIns {
-    return {
-        available: (service) => service === 'github' && github.available(),
-        token: async (context, service) => {
-            if (service !== 'github' || context.signal.aborted) {
-                throw noSignIn.of(service);
+            const told = await door.typed(reason);
+            if ('value' in told) {
+                try {
+                    return hold('typed', told.value);
+                } finally {
+                    told.value.fill(0);
+                }
             }
-            return take(service, await github.take());
+            if (told.status === closed) {
+                return hold('typed', undefined);
+            }
+            throw noField.of('this Mac');
         },
     };
 }

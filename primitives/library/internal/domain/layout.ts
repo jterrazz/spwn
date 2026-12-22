@@ -8,7 +8,7 @@ import { named } from './name.ts';
 // folder (ADR-028), its manifest inside it, `plugins/<base>/plugin.yaml` (`inside`).
 export type Entry = { readonly base: string; readonly kind: Kind; readonly inside?: boolean };
 
-export type ListedEntry = Entry & { readonly summary: string };
+export type ListedEntry = Entry & { readonly summary: string; readonly title: string };
 
 export function fileOf(entry: Entry): string {
     return entry.inside === true
@@ -65,12 +65,12 @@ function words(error: unknown): string {
 export function judged(
     kind: Kind,
     raw: Uint8Array,
-): { faults: readonly string[]; summary: string } {
+): { faults: readonly string[]; summary: string; title: string } {
     let document: ReadonlyMap<string, Plain>;
     try {
         document = documentOf(raw);
     } catch (error) {
-        return { faults: [`it is no YAML: ${words(error)}`], summary: '' };
+        return { faults: [`it is no YAML: ${words(error)}`], summary: '', title: '' };
     }
     const says: string[] = [];
     const kept = document.get('kind');
@@ -101,8 +101,12 @@ export function judged(
             );
         }
     }
-    const value = document.get('summary');
-    return { faults: says, summary: typeof value === 'string' ? value : '' };
+    const [value, title] = [document.get('summary'), document.get('title')];
+    return {
+        faults: says,
+        summary: typeof value === 'string' ? value : '',
+        title: typeof title === 'string' ? title.trim() : '',
+    };
 }
 
 // value: every name a file gives another, in the order its keys are listed, each as it is written.

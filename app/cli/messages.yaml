@@ -40,6 +40,11 @@ messages:
           says: 'opening {file} in {editor}; to use another editor, write its path in that file as `editor`',
       }
     - { id: use-renamed, exit: 0, says: 'this terminal used {before}, now named {machine}' }
+    - {
+          id: use-unchecked,
+          exit: 0,
+          says: 'Spwn did not answer, so {machine} is kept without checking that it exists',
+      }
 words:
     - {
           id: repair,

@@ -12,9 +12,8 @@ import type { Uses } from '../../../application/gateway/uses.ts';
 // value: the files below one folder, through the door.
 export type Files = Awaited<ReturnType<Local['files']>>;
 
-// value: the most bytes the choice of one terminal is read at, and the most the file of renames beside them is.
-const most = 4096;
-const mostRenames = 65_536;
+// value: the most bytes the choice of one terminal, or the file of renames beside them, is read at.
+const most = 65_536;
 
 // value: the codes of a name with nothing at it, which reads as nothing kept.
 const absentCodes: ReadonlySet<string> = new Set([noFile.code, noFolder.code]);
@@ -26,21 +25,26 @@ function absent(error: unknown): boolean {
 // value: what the bytes of a file hold as JSON, none when they are not JSON.
 function parsed(bytes: Uint8Array): unknown {
     try {
-        return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+        return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
     } catch {
         return undefined;
     }
 }
 
-// value: a choice as a file keeps it, none for anything that is not one.
-function choiceOf(held: unknown): Choice | undefined {
+// invariant: a choice as a file keeps it: bytes that are not one whole object, its machine, the one before and its time
+// each a text when it is there, are no choice and are refused, so a file cut short never reads as This Mac.
+function choiceOf(name: string, bytes: Uint8Array): Choice {
+    const held = parsed(bytes);
     if (typeof held !== 'object' || held === null || Array.isArray(held)) {
-        return undefined;
+        throw unkept.because(name, new Error('the file holds no whole choice'));
     }
     const choice: Record<string, string> = {};
     for (const key of ['machine', 'before', 'since']) {
-        const value: unknown = Reflect.get(held, key);
-        if (typeof value === 'string' && value !== '') {
+        const value: unknown = Reflect.get(held, key) ?? (Object.hasOwn(held, key) ? null : '');
+        if (typeof value !== 'string') {
+            throw unkept.because(name, new Error(`the file holds a \`${key}\` that is no text`));
+        }
+        if (value !== '') {
             choice[key] = value;
         }
     }
@@ -71,22 +75,23 @@ export class Folder implements Uses {
         this.state = folder.state;
     }
 
-    // invariant: a terminal that chose nothing, or whose file is not one choice, reads as no choice; a file of the
-    // folder is reached by the name of its terminal alone, never outside the folder.
+    // invariant: a terminal that chose nothing reads as no choice, and one whose file is there and is not one choice is
+    // refused; a file of the folder is reached by the name of its terminal alone, never outside the folder.
     async read(context: Context, terminal: string): Promise<Choice | undefined> {
         if (!(await this.chosen())) {
             return undefined;
         }
         const [files, name] = await this.opened(terminal);
-        const bytes = await this.bytes(context, files, name, most);
-        return bytes === undefined ? undefined : choiceOf(parsed(bytes));
+        const bytes = await this.bytes(context, files, name);
+        return bytes === undefined ? undefined : choiceOf(name, bytes);
     }
 
     // invariant: a machine is renamed when the file of renames, which the engine writes beside the choices, keeps a new
-    // name for it; a file absent or that is not one map of names keeps none.
+    // name for it. A file absent or that is not one map of names keeps none: the choice is then followed by the name it
+    // holds, which is said first and refused when no machine has it.
     async renamed(context: Context, machine: string): Promise<string | undefined> {
         const [files, name] = await this.placed(renames);
-        const bytes = await this.bytes(context, files, name, mostRenames);
+        const bytes = await this.bytes(context, files, name);
         const held = bytes === undefined ? undefined : parsed(bytes);
         const now: unknown =
             typeof held === 'object' &&
@@ -182,10 +187,9 @@ export class Folder implements Uses {
         context: Context,
         files: Files,
         name: string,
-        bound: number,
     ): Promise<Uint8Array | undefined> {
         try {
-            const read = await files.read(context, name, bound);
+            const read = await files.read(context, name, most);
             return read.bytes;
         } catch (error) {
             if (absent(error)) {

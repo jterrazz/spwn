@@ -44,8 +44,12 @@ function holding(files: Files, refusing: string): Files {
 }
 
 // value: a home whose four terminals each chose a machine, and the folder of their choices, its door refusing to write
-// the choice `refusing`.
-function folder(refusing: string): { readonly chosen: Folder; readonly kept: string } {
+// the choice `refusing`, and with it `free`, whose door refuses none.
+function folder(refusing: string): {
+    readonly chosen: Folder;
+    readonly free: Folder;
+    readonly kept: string;
+} {
     const temporary = realpathSync(tmpdir());
     const home = mkdtempSync(join(temporary, 'uses-'));
     made.push(home);
@@ -60,15 +64,16 @@ function folder(refusing: string): { readonly chosen: Folder; readonly kept: str
     ] as const) {
         writeFileSync(join(kept, terminal), `${choice}\n`, { mode: 0o600 });
     }
-    const door = async (): Promise<readonly [string, Files]> => {
+    const door = async (held: string): Promise<readonly [string, Files]> => {
         const told = await createSystem(kernel).opened(state, home);
         if ('refused' in told) {
             throw new Error(told.refused);
         }
         const files = await told.local.files(home);
-        return [home, holding(files, refusing)];
+        return [home, holding(files, held)];
     };
-    return { chosen: new Folder({ home: door, state }), kept };
+    const chosen = new Folder({ home: async () => await door(refusing), state });
+    return { chosen, free: new Folder({ home: async () => await door(''), state }), kept };
 }
 
 // value: what a file of the choices holds, or the code of its absence.
@@ -130,5 +135,28 @@ describe('uses', () => {
         ]);
         expect(carried).toBe('{"build":"kiln"}\n');
         expect(held(kept, renames)).toBe('{}\n');
+    });
+
+    test('a machine made under a name another had takes the name back, and a choice of the other follows it', async () => {
+        // Given - build renamed forge while the choice of t4 was held, which can be written since
+        const held4 = folder('t4');
+        await refusedOf(async () => {
+            await held4.chosen.follow(background(), 'build', 'forge');
+        });
+        const before = [held(held4.kept, 't4'), held(held4.kept, renames)];
+
+        // When - a machine is made under another name, then one named Build
+        await held4.free.follow(background(), '', 'web');
+        const other = held(held4.kept, renames);
+        await held4.free.follow(background(), '', 'Build');
+
+        // Then - only the second takes its name out of the renames, once t4 follows the machine it chose
+        expect(before).toStrictEqual(['{"machine":"build"}\n', '{"build":"forge"}\n']);
+        expect(other).toBe('{"build":"forge"}\n');
+        expect([held(held4.kept, 't4'), held(held4.kept, 't3'), held(held4.kept, renames)]).toStrictEqual([
+            '{"machine":"forge"}\n',
+            '{"machine":"lab"}\n',
+            '{}\n',
+        ]);
     });
 });
