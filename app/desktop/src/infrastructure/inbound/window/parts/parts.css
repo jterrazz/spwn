@@ -145,6 +145,13 @@
     padding-bottom: var(--sp3);
     opacity: 1;
 }
+/* invariant: a narrow row pads itself, so its lines give that padding back and one line stays as tall as any other row. */
+@media (max-width: 720px) {
+    .row.need .tx,
+    .row.need .acts {
+        min-height: calc(var(--row) - 2 * var(--sp2));
+    }
+}
 .row.need .nx {
     display: none;
 }
