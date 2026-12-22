@@ -162,7 +162,7 @@ function moving(does: string, tool: string, version: string): Step {
                 `${rooted.join(' ')} --yes use --path "$f" "$t@$2" || exit 1`,
                 linking('$t@$2'),
                 '[ -n "$v" ] && [ "$v" != "$2" ] || exit 0',
-                String.raw`${rooted.join(' ')} ls --prunable --json "$t" | grep -qF "\"version\": \"$v\"" || exit 0`,
+                String.raw`${rooted.join(' ')} ls --prunable --json "$t" | /usr/bin/grep -qF "\"version\": \"$v\"" || exit 0`,
                 `${rooted.join(' ')} --yes uninstall "$t@$v" || exit 0`,
                 dropped(true),
             ].join('\n'),
