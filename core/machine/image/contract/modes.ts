@@ -12,19 +12,26 @@ export const running = new Mode({
     code: 'image.running',
     repair: 'stop what runs it, then ask again',
     type: refused,
-    when: "the image's own guest runs, so it is neither deleted nor fetched again",
+    when: "the image's own guest runs, so it is neither deleted nor replaced",
 });
 
 export const occupied = new Mode({
     code: 'image.occupied',
     repair: 'run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks',
     type: refused,
-    when: 'this Mac already holds something under that image name, and Spwn never replaces a disk before its replacement is ready',
+    when: 'something that is not a whole image Spwn made has that image name on this Mac, and Spwn never replaces it on its own',
+});
+
+export const noRoom = new Mode({
+    code: 'image.no-room',
+    repair: 'free disk space, then ask again. To go without the image meanwhile, choose `spwn images delete <image> --confirm <image>` first; if what follows fails, no image is left',
+    type: refused,
+    when: 'the new image is made beside the old one, and this Mac has no room for both at the most the new one may take, so nothing was fetched and the old one is as it was',
 });
 
 export const nameHeld = new Mode({
     code: 'image.name-held',
-    repair: 'give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it',
+    repair: 'give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it, and if another image has it, `spwn images delete <image> --confirm <image>` does',
     type: refused,
     when: 'a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed',
 });
@@ -45,9 +52,16 @@ export const unpinned = new Mode({
 
 export const buildFailed = new Mode({
     code: 'image.build-failed',
-    repair: 'resolve the reported cause, then build again; if the name is then said occupied, `spwn images delete <image> --confirm <image>` removes what was left',
+    repair: 'resolve the reported cause, then build again; an image held before is as it was. If the name is said occupied, `spwn images delete <image> --confirm <image>` removes what was left',
     type: failed,
     when: 'a build step failed, and an image or a build guest may remain',
+});
+
+export const buildLeft = new Mode({
+    code: 'image.build-left',
+    repair: 'if nothing of yours is in that guest, run `spwn images delete <guest> --confirm <guest>`, which removes it alone, then ask again; the images and the machines stay',
+    type: refused,
+    when: 'a guest has the name Spwn makes this image in, and Spwn cannot prove that it made that guest, so nothing was removed',
 });
 
 export const hostFailed = new Mode({

@@ -83,8 +83,10 @@ export async function unread(
     }
 }
 
-// invariant: this explicit check is for guests known to be on the network. A pending private boot is never proof of
-// that, so such a guest is left to its owner's stop and holds back no other guest's check.
+const doubted = 'an engine ended during its private boot, so nothing proves its lockdown';
+
+// invariant: this explicit check is for guests known to be on the network. One an engine left in its private boot has
+// no lockdown to read, so it is stopped unread. One that cannot be stopped fails the check once every other was read.
 export async function checked(
     context: Context,
     onNetwork: readonly string[],
@@ -92,16 +94,24 @@ export async function checked(
     host: {
         readonly technology: Technology;
         readonly found: (name: string) => void;
+        readonly settle: (asked: Context, name: string) => Promise<void>;
         readonly stop: (asked: Context, name: string) => Promise<void>;
     },
 ): Promise<readonly Stopped[]> {
     const guests = await host.technology.guests(context);
     const stopped: Stopped[] = [];
+    let left: undefined | { readonly error: unknown };
     for (const guest of guests) {
         if (!guest.running || !onNetwork.includes(guest.name)) {
             continue;
         }
         if ((await host.technology.pending?.held(context, guest.name)) === true) {
+            try {
+                await host.settle(withoutCancel(context), guest.name);
+                stopped.push({ cause: doubted, name: guest.name });
+            } catch (error) {
+                left ??= { error };
+            }
             continue;
         }
         host.found(guest.name);
@@ -111,6 +121,9 @@ export async function checked(
         }
         await host.stop(withoutCancel(context), guest.name);
         stopped.push({ cause: why, name: guest.name });
+    }
+    if (left !== undefined) {
+        throw left.error;
     }
     return stopped;
 }

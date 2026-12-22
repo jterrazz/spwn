@@ -11,7 +11,6 @@ import {
     nameHeld,
     noImage,
     noRecipe,
-    occupied,
     running,
     unpinned,
 } from '../../../contract/modes.ts';
@@ -247,7 +246,7 @@ describe('build', () => {
         ]);
     });
 
-    test('a bare build skips unchanged recipes and refuses to replace an existing image', async () => {
+    test('a bare build skips an unchanged recipe and replaces the image of a changed one', async () => {
         // Given - the dev image built
         const technology = new Technology();
         const files = project([devFile, from(base)]);
@@ -257,13 +256,21 @@ describe('build', () => {
         // When - a bare build runs, then the file changes and a bare build runs again
         const same = await i.build(context, { machinefile: '' });
         files.get(devFile)?.set('plugins', '["git","node"]');
-        const changed = await code(i.build(context, { machinefile: '' }));
+        const changed = await i.build(context, { machinefile: '' });
 
-        // Then - the unchanged file is current and the changed one cannot displace it
+        // Then - the unchanged file is current and the changed one is built beside the old image, then swapped
         expect([same, changed, technology.asked().slice(5)]).toStrictEqual([
             { built: [], current: ['dev'] },
-            occupied.code,
-            [],
+            { built: ['dev'], current: [] },
+            [
+                `fetch build-dev ${base}`,
+                'boot build-dev',
+                'stop build-dev',
+                'create next-dev build-dev',
+                'delete build-dev',
+                'delete dev',
+                'rename next-dev dev',
+            ],
         ]);
     });
 

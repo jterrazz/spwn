@@ -92,8 +92,8 @@ describe('images', () => {
         ]);
     });
 
-    test('an image the engine is fetching is read as fetching (plan amendment 146, GUI-A3)', () => {
-        // Given - an engine fetching an image
+    test.each(['fetching', 'interrupted'])('an image the engine says is %s is read so', (state) => {
+        // Given - an engine that says that state of an image
         const on = holding();
         const heard = heardBy(on.transport);
 
@@ -105,7 +105,7 @@ describe('images', () => {
                         {
                             name: 'macos',
                             source: 'ghcr.io/z@sha256:3',
-                            state: 'fetching',
+                            state,
                             system: 'darwin',
                         },
                     ],
@@ -113,8 +113,8 @@ describe('images', () => {
             }),
         );
 
-        // Then - the image, fetching
-        expect(heard).toStrictEqual([[{ name: 'macos', state: 'fetching', system: 'darwin' }]]);
+        // Then - the image, in that state
+        expect(heard).toStrictEqual([[{ name: 'macos', state, system: 'darwin' }]]);
     });
 
     test.each([

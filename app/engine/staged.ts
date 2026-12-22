@@ -10,6 +10,8 @@ import type { Bound } from './bounded.ts';
 import type { Fetches } from './fetches.ts';
 import { across, given, unnamed } from './held.ts';
 import type { Given, Holds, Key, Stage, Staged } from './held.ts';
+import { lending } from './lent.ts';
+import type { Lend } from './lent.ts';
 import { unended } from './registry.ts';
 import type { Operations } from './registry.ts';
 import { claimedOf, operationOf } from './running.ts';
@@ -25,13 +27,12 @@ export type Asking = {
     readonly turn: Bound | undefined;
 };
 
+// value: the work of an act, handed what lends its keys.
+export type Work<T> = (lend: Lend) => Promise<T>;
+
 // value: the lock table as an act takes it: the keys it names, held around its work.
 type Under = {
-    readonly under: <T>(
-        keys: readonly Key[],
-        work: () => Promise<T>,
-        asking?: Asking,
-    ) => Promise<T>;
+    readonly under: <T>(keys: readonly Key[], work: Work<T>, asking?: Asking) => Promise<T>;
 };
 
 // value: what an act is guarded with: the keys each act takes, the clock, the bound of a quick act's wait, the acts
@@ -125,7 +126,8 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
             if (stage === undefined || fetches === undefined || token === undefined) {
                 return await one.under(
                     keys(name, words),
-                    async () => await handler.invoke(acting, input, each),
+                    async (lend) =>
+                        await handler.invoke(lending(acting, lend, name, words), input, each),
                     asking,
                 );
             }

@@ -242,7 +242,7 @@ export type Extension = {
 
 export type { Metric, Series, Span } from './series.ts';
 
-export type ImageState = 'absent' | 'fetching' | 'here' | 'older';
+export type ImageState = 'absent' | 'fetching' | 'here' | 'interrupted' | 'older';
 
 export type Image = {
     readonly name: string;
