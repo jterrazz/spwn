@@ -19,6 +19,7 @@ import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf, outranked } from './later.ts';
+import { linked } from './linked.ts';
 import { journaled, noted, silences } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -62,6 +63,8 @@ export type Planned = {
     readonly besides?: readonly Notice[] | undefined;
     // value: the tools already there that no record names, which the plan leaves.
     readonly seen?: readonly LeftCopy[];
+    // value: the commands each plugin of the plan gives, by its name.
+    readonly provides?: ReadonlyMap<string, readonly string[]>;
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -206,6 +209,9 @@ export async function installs(
             records: given.records,
             whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
         });
+        const linking = await linked(context, reads.machine, { acts, chosen, records: given.records });
+        acts.push(...linking.acts);
+        notices.push(...linking.notices);
         const at = { handed, lists: archive, machine: reads.machine, update: false };
         const replaced = await saidBeside(context, at, acts);
         besides.push(...replaced);
@@ -214,7 +220,10 @@ export async function installs(
         notices.push(...silences(context, await archive.stale()));
         noted(context, chosen, acts);
         const needed = chosen.map(({ name }) => name);
-        return { acts, besides, needed, notices, records, seen };
+        const provides = new Map(
+            chosen.map(({ manifest, name }) => [name, manifest.provides ?? []] as const),
+        );
+        return { acts, besides, needed, notices, provides, records, seen };
     });
 }
 

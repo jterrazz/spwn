@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { pinning } from '../domain/providers/mise.ts';
+import { pinning } from '../domain/providers/misefile.ts';
 import { inC } from '../domain/spoken.ts';
 
 const dollar = '$';

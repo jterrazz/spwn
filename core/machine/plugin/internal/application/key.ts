@@ -21,6 +21,7 @@ import type { Carried } from './running.ts';
 import { saidLeft, saidStays } from './saying.ts';
 import { put, settled } from './settling.ts';
 import { droppedOf } from './sighted.ts';
+import { unlooked } from './terminal.ts';
 import type { Beside } from './whole.ts';
 
 // value: what the Machinefile asks of a key of this brick: the document it wants, none when the file no longer holds
@@ -42,6 +43,8 @@ type Plan = {
     readonly installs: readonly Act[];
     readonly begun: readonly Install[];
     readonly taking: Planned;
+    // value: what the answer says too of a terminal that does not find what the plan installs.
+    readonly terminal: readonly string[];
 };
 
 // invariant: apply uses the same publication, verification and removal checks as direct calls.
@@ -75,7 +78,7 @@ async function carriedOut(
         const took = await carry(context, given, plan.taking.acts);
         ran.push(...done(took));
         await settled(context, given, took, plan.taking);
-        return [ran, undefined, left];
+        return [ran, undefined, [...left, ...plan.terminal]];
     } catch (error) {
         return [ran, errorOf(error), left];
     }
@@ -196,6 +199,11 @@ export async function prepare(
     const installing = ours(planned.acts, theirs, before.length ? neighbours : []);
     const of = { installing, left, planned, taking, theirs };
     const notices = await noticesOf(context, { handed, machine }, records, of);
+    const terminal = await unlooked(context, machine, {
+        names: [...planned.needed, ...beside, ...other.map((one) => one.name)],
+        planned: { ...planned, acts: installing },
+        wait: handed.wait,
+    });
     const mine = planned.needed.filter((name) => !theirs.includes(name));
     const asking = await confirming(context, machine, records, mine);
     const plan: Plan = {
@@ -203,6 +211,7 @@ export async function prepare(
         begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
         installs: installing,
         taking,
+        terminal,
     };
     const prepared: Prepared = {
         carry: async (carrying, root) => {
@@ -214,7 +223,7 @@ export async function prepare(
         },
         removes: removesOf(left, taking.acts),
         steps: [...asking.acts, ...plan.installs].map((act) => act.step),
-        notices,
+        notices: [...notices, ...terminal],
     };
     return { dropped, plan: prepared };
 }

@@ -327,13 +327,18 @@ function mise(state: State, argv: readonly string[]): Ran | undefined {
 
 // value: what Spwn's shells of mise answer: its read of its own file and of what mise holds prints them; its step that
 // asks mise to install a tool into its own file holds the tool at the version asked; with no mise on the guest, the
-// shell finds no program `mise`.
+// shell finds no program `mise`. Its look at the links of mise's commands finds each in
+// its place and no name taken, and the account's own shell looks where they are.
 function miseUse(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, body = '', , asked = ''] = argv;
     const shell = (program === '/bin/sh' || program === 'sh') && flag === '-c';
     const reads = shell && argv.length === 3 && body.endsWith(' exec mise -C / ls --json');
     const uses =
-        shell && argv.length === 5 && body.includes(' use --path "$d/conf.d/spwn.toml" "$1"');
+        shell && argv.length === 5 && body.includes(' use --path "$d/conf.d/spwn.toml" "$1" || exit $?');
+    const looks = ['s=$(mise -C / doctor --json ', 'u=$(/usr/bin/id -un)\ns=$(/usr/bin/dscl '];
+    if (shell && looks.some((one) => body.startsWith(one))) {
+        return done;
+    }
     if (!reads && !uses) {
         return undefined;
     }

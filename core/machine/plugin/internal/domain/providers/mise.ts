@@ -2,52 +2,16 @@ import type { Ran } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
 import type { Dumped, Pinned, Provider } from '../../../contract/provider.ts';
+import { dropped, leaving, linking, links } from './links.ts';
+import { found, managedFile, pinned, pinning, toolOf } from './misefile.ts';
 import { exactly, held, printed, text } from './read.ts';
 
-// invariant: mise writes the tools it installs for Spwn into one file of its own, `conf.d/spwn.toml` in mise's global
-// folder of configuration, which mise reads as a global file beside the owner's (`mise config ls` lists it, mise
-// 2026.12.5 on a bench, 2026-12-13), and never into his `config.toml` there: the owner's file stays his, Spwn's file
-// is Spwn's whole, and what it pins is what Spwn asked of mise (RECONCILED U3). That folder is the one mise itself
-// names (`mise doctor --json`, its `dirs.config`), so `MISE_CONFIG_DIR` and every other way mise is told where it lives
-// are honoured, and a mise that names none installs nothing.
-export const managedFile = 'conf.d/spwn.toml';
-
-// invariant: a mise the shell does not find, and one that cannot read a file of its own, are each said as they are, the
-// second with the file and the place mise names; mise answers nothing at all then (mise 2026.12.14).
-const found = [
-    String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p')`,
-    [
-        '[ -n "$d" ] || { command -v mise >/dev/null 2>&1 || { echo "the shell finds no mise on the machine" >&2; exit 127; }',
-        String.raw`w=$(mise -C / doctor --json 2>&1 >/dev/null | /usr/bin/sed -n '/\.toml/{s/^[^~/]*//;s/]$//;p;q;}')`,
-        '[ -z "$w" ] || w=": $w"',
-        'echo "mise could not read its configuration$w" >&2',
-        'exit 1',
-        '}',
-    ].join('; '),
-].join('; ');
-
-// value: the version Spwn's own file of mise pins a tool to, a line as `mise use` writes it, in the shell's `v`; none
-// when it pins none. The tool is the shell's `t`.
-export const pinning = [
-    found,
-    `f="$d/${managedFile}"`,
-    String.raw`v=$(/usr/bin/awk -F ' = ' -v t="$t" '$1 == t || $1 == "\"" t "\"" { gsub(/"/, "", $2); print $2; exit }' "$f" 2>/dev/null) || v=`,
-].join('; ');
-
-const written = ['.local/share', '.config'];
+const written = ['.local/share', '.config', '.local/bin'];
 
 // invariant: every read of mise runs from the root of the machine (`-C /`), so a file of mise that the folder a run
 // starts in or one above it holds, trusted or not, is never read in place of the owner's global ones: mise refuses
 // every read under a folder whose file it does not trust (mise 2026.12.5 on a bench, 2026-12-13).
 const rooted = ['mise', '-C', '/'];
-
-// value: a tool and the version a file pins it to, as a plan asks mise for it: `node@22`; the tool alone otherwise.
-const pinned = /^(?<tool>.+)@(?<version>[^@/]+)$/u;
-
-// value: the tool a name asked of mise names, without the version a file pinned it to.
-export function toolOf(name: string): string {
-    return pinned.exec(name)?.groups?.tool ?? name;
-}
 
 // value: a version as mise prints the one it resolved: letters, digits and `.+_-`, from a letter or a digit.
 const printedVersion = /^[\dA-Za-z][\w.+-]*$/u;
@@ -173,7 +137,10 @@ function using(does: string, asked: string): Step {
         [
             '/bin/sh',
             '-c',
-            `${found}; exec ${rooted.join(' ')} --yes use --path "$d/${managedFile}" "$1"`,
+            [
+                `${found}; ${rooted.join(' ')} --yes use --path "$d/${managedFile}" "$1" || exit $?`,
+                linking('$1'),
+            ].join('\n'),
             'sh',
             asked,
         ],
@@ -191,10 +158,13 @@ function moving(does: string, tool: string, version: string): Step {
             '-c',
             [
                 `t=$1; ${pinning}`,
+                leaving('$t@$v'),
                 `${rooted.join(' ')} --yes use --path "$f" "$t@$2" || exit 1`,
+                linking('$t@$2'),
                 '[ -n "$v" ] && [ "$v" != "$2" ] || exit 0',
                 String.raw`${rooted.join(' ')} ls --prunable --json "$t" | grep -qF "\"version\": \"$v\"" || exit 0`,
                 `${rooted.join(' ')} --yes uninstall "$t@$v" || exit 0`,
+                dropped(true),
             ].join('\n'),
             'sh',
             tool,
@@ -218,7 +188,9 @@ function dropping(does: string, tool: string, keeps: boolean): Step {
             [
                 `t=$1; ${pinning}`,
                 `[ -n "$v" ] || { ${keeps ? 'exit 0' : none}; }`,
-                `exec ${rooted.join(' ')} --yes unuse ${kept}--path "$f" "$t@$v"`,
+                leaving('$t@$v'),
+                `${rooted.join(' ')} --yes unuse ${kept}--path "$f" "$t@$v" || exit $?`,
+                dropped(keeps),
             ].join('\n'),
             'sh',
             tool,
@@ -269,6 +241,7 @@ export const mise: Provider = {
     install: ({ pkg, plugin, version: at }) =>
         using(`install ${exactly(pkg, at)} with mise for ${plugin}`, `${toolOf(pkg)}@${at}`),
     key: 'mise',
+    links,
     later: (pkg, plugin, checked) => using(`install ${pkg} with mise for ${plugin}${checked}`, pkg),
     one: 'tool',
     rank: 20,

@@ -184,7 +184,7 @@ describe('spell', () => {
             }
         });
 
-        // Then - /usr/bin/ssh -F, -t or -T, then -- before the machine and its line of quoted words; flag and NUL refused
+        // Then - /usr/bin/ssh -F, -t or -T, then -- before the machine and its line, which ends with the quoted words; flag and NUL refused
         expect([login(reached, undefined), login(reached, words), refused]).toStrictEqual([
             ['/usr/bin/ssh', '-F', '/state/ssh/config', '-t', '--', 'build'],
             [
@@ -194,7 +194,7 @@ describe('spell', () => {
                 '-T',
                 '--',
                 'build',
-                String.raw`'sh' '-c' 'exit 7' 'a b' '$(id)' 'it'\''s' ''`,
+                expect.stringMatching(/^'\/bin\/sh' '-c' 'PATH=.*' 'sh' '-c' 'exit 7' 'a b' '\$\(id\)' 'it'\\''s' ''$/u),
             ],
             [badName.code, badCommand.code],
         ]);

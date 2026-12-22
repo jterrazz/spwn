@@ -29,6 +29,7 @@ import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
 import { present } from './standing.ts';
 import { foreseen, switched } from './switching.ts';
+import { unlooked } from './terminal.ts';
 import { sightedHere, typedOf } from './typed.ts';
 
 // value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
@@ -98,6 +99,7 @@ export class Plugins {
 
     // value: the plan of an install of the plugins typed, and the records it was read against.
     async #installing(context: Context, machine: Machine, typed: string) {
+        const { wait } = this.#handed;
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = await sourcedNames(context, this.#handed.library, typed);
         const planned = await installs(context, this.#handed, machine, {
@@ -107,7 +109,10 @@ export class Plugins {
             records,
             wanted,
         });
-        return { planned, records };
+        const { needed: names } = planned;
+        const terminal = await unlooked(context, machine, { names, planned, wait });
+        const notices = [...planned.notices, ...terminal.map((says) => ({ plugin: '', says }))];
+        return { planned: { ...planned, notices }, records, terminal };
     }
 
     // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
@@ -158,7 +163,8 @@ export class Plugins {
     }
 
     async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
-        const { acts, asking, planned: plan } = await this.#seen(context, machine, input);
+        const seen = await this.#seen(context, machine, input);
+        const { acts, asking, planned: plan, terminal } = seen;
         const at = { handed: this.#handed, machine };
         asked(context, plan.acts);
         const yes = await confirmed(context, at, asking, plan.records);
@@ -175,7 +181,11 @@ export class Plugins {
         return withAgreed(await settled(context, at, carried), {
             ...yes,
             besides: plan.besides,
-            left: [...yes.left, ...(await saidLeft(context, machine, plan.seen ?? []))],
+            left: [
+                ...yes.left,
+                ...terminal,
+                ...(await saidLeft(context, machine, plan.seen ?? [])),
+            ],
         });
     }
 

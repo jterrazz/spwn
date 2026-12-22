@@ -209,10 +209,20 @@ function managerAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     );
 }
 
+// value: what the account's own shell says of its path: a zsh that does not look in `~/.local/bin` (`zsh-elsewhere`), or
+// nothing.
+function terminalAnswers(held: ReadonlySet<string>, argv: readonly string[]): Ran | undefined {
+    if (argv[2]?.startsWith('u=$(/usr/bin/id -un)\ns=$(/usr/bin/dscl ') !== true) {
+        return undefined;
+    }
+    return { exit: 0, output: held.has('zsh-elsewhere') ? '\n%% not looked in .local/bin\n\n%% not looked in .bun/bin\n' : '' };
+}
+
 // value: what a manager, a program or a script of the world answers of the words given, none for words no one owns.
 function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
     return (
         managerAnswers(state, argv) ??
+        terminalAnswers(state.held, argv) ??
         homeAnswers(state.homeFiles, state.held, argv) ??
         scriptAnswers(state, argv) ??
         pathAnswers(state, argv) ??

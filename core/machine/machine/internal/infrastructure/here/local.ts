@@ -44,13 +44,21 @@ const guestFolders =
 
 // value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its
 // words run in its place, or 127 with nothing said when no folder holds it, as a login's shell ends it.
-const guestShell = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"`;
+function guestShell(unfoundEnds: string): string {
+    return `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || ${unfoundEnds}; exec "$0" "$@"`;
+}
 
 // invariant: a command of a guest is its program and its words, handed whole as the arguments of the guest's `/bin/sh`
 // and never spliced into its words, so no word of it is read by the shell; `tart exec` ends an absent program 125 with
 // nothing said, which a page would read as a failed run, so the shell says 127 itself.
 export function inGuest(command: readonly string[]): readonly string[] {
-    return ['/bin/sh', '-c', guestShell, ...command];
+    return ['/bin/sh', '-c', guestShell(`exit ${String(unfound)}`), ...command];
+}
+
+// value: the same words for a command a person runs in a machine themselves, which says that no folder holds it.
+export function askedInGuest(command: readonly string[]): readonly string[] {
+    const says = String.raw`printf '%s: command not found in this machine\n' "$0" >&2`;
+    return ['/bin/sh', '-c', guestShell(`{ ${says}; exit ${String(unfound)}; }`), ...command];
 }
 
 // value: what a fleet is asked of a machine by its name: whether it has it, and a command run on it.

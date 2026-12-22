@@ -7,7 +7,7 @@ import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
-import { foldersOf, inGuest, ownersFolders, thisMacBeside } from '../../../composition.ts';
+import { foldersOf, inGuest, login, ownersFolders, thisMacBeside } from '../../../composition.ts';
 
 // value: the folders a guest's programs are found in: the user's own and Bun's first, the package managers, the system.
 const guestFolders =
@@ -304,6 +304,33 @@ describe('this Mac', () => {
 
         // Then - the shell's words first, the fixed folders among them, the command's after them, untouched
         expect(made).toStrictEqual(['/bin/sh', '-c', guestShell, ...command]);
+    });
+
+    // invariant: a command a person runs in a machine with no terminal finds what the machine's own shell and Spwn find,
+    // and one that no folder holds is said, as any shell says it.
+    test('a command run by ssh is found in the fixed folders, and an absent one is said', () => {
+        // Given - a home whose ~/.local/bin holds a program, and a PATH of the system alone, as ssh gives a command
+        const home = madeHome();
+        mkdirSync(join(home, '.local', 'bin'), { recursive: true });
+        writeFileSync(join(home, '.local', 'bin', 'own'), '#!/bin/sh\necho "own $1"\n');
+        chmodSync(join(home, '.local', 'bin', 'own'), 0o755);
+        const reached = { address: '', config: '/state/ssh/config', machine: 'build' };
+        const typed = (...words: string[]) => {
+            const line = login(reached, words).at(-1) ?? '';
+            const env = { HOME: home, PATH: '/usr/bin:/bin' };
+            const done = Bun.spawnSync(['/bin/sh', '-c', line], { env, stderr: 'pipe' });
+            return [done.exitCode, done.stdout.toString(), done.stderr.toString()];
+        };
+
+        // When - it is run, then a name nothing has
+        const ended = [typed('own', 'a b'), typed('nothing-has-this-name')];
+        rmSync(home, { force: true, recursive: true });
+
+        // Then - it ran with its word, and the other is said
+        expect(ended).toStrictEqual([
+            [0, 'own a b\n', ''],
+            [127, '', 'nothing-has-this-name: command not found in this machine\n'],
+        ]);
     });
 
     test("a guest's shell finds a program of the user's own folders the agent's PATH lacks, ends an absent one 127 with nothing said, keeps every exit, and reads no word of the command", () => {

@@ -8,6 +8,7 @@ import { emptyHome } from './agentry.ts';
 import { refreshing, refreshingAnew } from './archive.ts';
 import { probing } from './foreseeing.ts';
 import { lookup } from './held.ts';
+import { looking } from './terminal.ts';
 
 // value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
 // the words of a step for the one the real guest's manager answers.
@@ -41,6 +42,14 @@ const listings = new Set([
     spelt(['brew', 'list', '--formula']),
     spelt(['brew', 'list', '--cask']),
     spelt(['mas', 'list']),
+]);
+
+// value: what is looked for in a home beside its files: the links of a manager's commands, and the folders the account's
+// own shell finds. A blank guest has no link and no name taken. Its shell is its image's, so a preview says nothing of
+// it: the plan of the machine does.
+const looked = new Set([
+    looking,
+    ...[...providers.values()].flatMap((one) => one.links?.asks([], [])[2] ?? []),
 ]);
 
 function archive(command: readonly string[]): Ran | undefined {
@@ -142,7 +151,7 @@ function tabled(command: readonly string[]): Ran | undefined {
         presence(command) ??
         emptyHome(command) ??
         (detected.has(spelt(command)) ? missing : undefined) ??
-        (listings.has(spelt(command)) ? done : undefined)
+        (listings.has(spelt(command)) || looked.has(command[2] ?? '') ? done : undefined)
     );
 }
 
