@@ -275,7 +275,7 @@ describe('composing', () => {
         // Then - it is refused as a configuration the engine cannot read, the file named, and no socket is left
         expect([run.code, first, existsSync(socket)]).toStrictEqual([
             2,
-            'the configuration of the program names a key nothing declares, or gives one a value of another kind: the file: configuration.yaml is not sections of keys: it is not a map of sections',
+            'the configuration contains an unknown key or an invalid value: the file: configuration.yaml is not sections of keys: it is not a map of sections',
             false,
         ]);
     });

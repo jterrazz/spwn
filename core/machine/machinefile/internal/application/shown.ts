@@ -5,7 +5,7 @@ import { byBytes, Raw } from '../../../../kernel/call/json.ts';
 import { fitsEcho } from '../../../../kernel/failure/failure.ts';
 import { changed, present } from '../../contract/documents.ts';
 import type { Given, Plan, Row, Step as Shown, Value } from '../../contract/documents.ts';
-import { planChanged, previewTooLarge, unseen } from '../../contract/modes.ts';
+import { planChanged, previewTooLarge, unseen, updateChanged } from '../../contract/modes.ts';
 import { digested, phaseOf, told, under } from '../domain/machinefile.ts';
 import type { Pin } from './chain.ts';
 import type { Selection } from './picking.ts';
@@ -108,7 +108,7 @@ export function seenOf(
         }
     }
     if (seen !== null && seen !== named) {
-        throw planChanged.of(seen);
+        throw (what === 'update' ? updateChanged : planChanged).of(seen);
     }
     return { ...read, digest: named, said };
 }

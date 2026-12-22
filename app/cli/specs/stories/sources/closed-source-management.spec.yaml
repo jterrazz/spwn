@@ -1,0 +1,32 @@
+description: the closed app cannot list or change shared sources
+
+runs:
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{path}}/.local/state/spwn-next/engine.sock"},"citation":null,"machine":null}
+      stderr: ''
+    - command: sources list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: sources add local --folder .
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: sources remove local --yes
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: sources update
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open

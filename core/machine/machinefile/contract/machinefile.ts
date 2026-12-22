@@ -43,12 +43,18 @@ import {
     unknownKey,
     unreadable,
     unseen,
+    updateChanged,
     waitsOnItself,
 } from './modes.ts';
 
 // value: the project is one escaped component so a folder with spaces survives the list of recipes.
 // The path stays verbatim for the reader's confinement check, including every dot and empty step.
 export const projectPrefix = 'project:';
+
+// value: the recipe as named by the caller, without the project carried to the reader.
+export function imagePath(file: string): string {
+    return file.startsWith(projectPrefix) ? file.slice(file.indexOf('/') + 1) : file;
+}
 
 export function imageFiles(folder: string, word: string): string {
     return word
@@ -189,7 +195,7 @@ export const update: Confirms<typeof updateInput, Applied> = {
         followsAnother,
         followsNone,
         unseen,
-        planChanged,
+        updateChanged,
         rootRefused,
         rootKept,
         rootUnsupervised,

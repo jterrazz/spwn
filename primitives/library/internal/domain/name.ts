@@ -1,4 +1,4 @@
-import { badName, invalid, reserved } from '../../contract/modes.ts';
+import { badName, invalidFolder, reserved } from '../../contract/modes.ts';
 import { clean } from './filesystem.ts';
 
 // value: the source that ships with the program, and the word the owner's own files are listed under.
@@ -84,7 +84,7 @@ export function sourceNamed(written: string): string {
 // climbing, its root when empty.
 export function inside(written: string): string {
     if (written.startsWith('/') || written.includes(climbing)) {
-        throw invalid.of(`${written}: the folder is a path inside the repository`);
+        throw invalidFolder.of(written);
     }
     return clean(`/${written.trim()}`).slice(1);
 }

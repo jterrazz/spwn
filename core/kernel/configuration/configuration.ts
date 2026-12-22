@@ -53,9 +53,9 @@ export type Source = {
 
 export const refused = new Mode({
     code: 'configuration.refused',
-    repair: 'run `configuration show` to read the keys, then correct the file or the variable',
+    repair: 'correct the named entry in configuration.yaml or its environment override, then open Spwn again',
     type: refusedType,
-    when: 'the configuration of the program names a key nothing declares, or gives one a value of another kind',
+    when: 'the configuration contains an unknown key or an invalid value',
 });
 
 const printable = /^[\p{L}\p{M}\p{N}\p{P}\p{S} ]$/u;

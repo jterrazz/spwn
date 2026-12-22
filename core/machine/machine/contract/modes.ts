@@ -52,7 +52,7 @@ export const alreadyRunning = new Mode({
 
 export const twoMacs = new Mode({
     code: 'machine.two-macs',
-    repair: 'stop one of the two named, then start it again',
+    repair: 'save your work and stop one of the running macOS guests before starting another',
     type: refused,
     when: 'two machines running macOS already run on this Mac, and macOS runs two at most',
 });
@@ -64,16 +64,24 @@ export const running = new Mode({
     when: 'the machine runs, and a running machine is not deleted: what it holds would be lost',
 });
 
+class ResizeRunning extends Mode {
+    override readonly repair =
+        'save your work, run `machines stop <machine> --yes`, then retry the edit';
+    override readonly when = 'the machine must be stopped before you can resize it';
+}
+
+export const resizeRunning = new ResizeRunning(running);
+
 export const taken = new Mode({
     code: 'machine.taken',
-    repair: 'name the machine another way, or delete the one there first',
+    repair: 'run `machines list` and choose a different name',
     type: refused,
     when: 'another machine is already known by that name or that id, case aside',
 });
 
 export const noImage = new Mode({
     code: 'machine.no-image',
-    repair: 'name an image of this Mac',
+    repair: 'run `images list` and choose an image available on this Mac',
     type: notFound,
     when: 'this Mac has no image of that name to make the machine from',
 });
@@ -101,16 +109,16 @@ export const smallDisk = new Mode({
 
 export const kept = new Mode({
     code: 'machine.kept',
-    repair: 'delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways',
+    repair: 'leave kept machines in place. For cleanup, name a stopped throwaway from `machines list`',
     type: refused,
     when: 'the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone',
 });
 
 export const badMount = new Mode({
     code: 'machine.bad-mount',
-    repair: 'name a folder inside your home by its path from it, like `code/app`',
+    repair: 'choose an existing folder under your home like `code/app` and avoid links, private folders and duplicate folder names',
     type: refused,
-    when: "a folder to share is not a folder of your home named by its path from it: the home whole, a path that climbs, a link, a folder not there, a folder of keys, of the Mac's own data or of Spwn, or one above them, or two folders of one last name",
+    when: 'Spwn cannot share this folder with the guest',
 });
 
 export const badNetwork = new Mode({
@@ -143,9 +151,9 @@ export const crowded = new Mode({
 
 export const unpinned = new Mode({
     code: 'machine.unpinned',
-    repair: 'start the machine again: its boot pins its host key; one that prints another is deleted with `machines delete <machine> --confirm <machine>` and made again',
+    repair: 'if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `machines start <machine>` so Spwn can read the key through Tart',
     type: refused,
-    when: "no host key is pinned for the machine, or its boot printed none within its time or another than the one pinned, over the hypervisor's channel, so it was stopped, is never dialed and nothing is written there",
+    when: 'Spwn could not verify the identity of this machine, so it refused the connection',
 });
 
 export const unreached = new Mode({
@@ -199,7 +207,7 @@ export const elsewhere = new Mode({
 
 export const noMac = new Mode({
     code: 'machine.no-mac',
-    repair: 'list the paired Macs with `devices list`, then run it again with one of their names',
+    repair: 'check the pairing name with `devices list`. Wake or unlock the Mac locally because this build cannot reach paired Macs for either action',
     type: refused,
     when: 'no Mac is paired under that name, so Spwn knows nowhere to reach',
 });
@@ -213,7 +221,7 @@ export const unaddressed = new Mode({
 
 export const badWake = new Mode({
     code: 'machine.bad-wake',
-    repair: 'add --tell to be told when the Mac answers again, or drop --no-packet to wake it',
+    repair: 'wake the Mac locally or use another wake service you already have. This build cannot send a wake packet or notify you when the Mac answers',
     type: refused,
     when: '--no-packet sends nothing, so without --tell the command would do nothing at all',
 });
@@ -234,7 +242,7 @@ export const unfollowed = new Mode({
 
 export const hostFailed = new Mode({
     code: 'machine.host-failed',
-    repair: 'check that `machines list` answers, then run it again',
+    repair: 'run `doctor` to check the program that runs your machines, then try again',
     type: failed,
     when: 'what runs the machines on this host did not answer as expected',
 });

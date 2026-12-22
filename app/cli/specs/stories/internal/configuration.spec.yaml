@@ -1,0 +1,11 @@
+description: the engine names an unknown configuration section before it starts
+
+fixture: ./__fixtures__/unknown-section/
+
+runs:
+    - command: internal engine
+      exit: 2
+      stdout: ''
+      stderr: |
+          the configuration contains an unknown key or an invalid value: the file has a section `unknown`, which no unit of this build declares
+            repair: correct the named entry in configuration.yaml or its environment override, then open Spwn again

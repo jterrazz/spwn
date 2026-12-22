@@ -1,0 +1,34 @@
+description: an unavailable input prevents the add preview and leaves the vault empty
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: vault add sample --plan
+      exit: 1
+      stdout: ''
+      stderr: |
+          this Mac could not show the field a value is typed in, so nothing was kept: this Mac
+            repair: add it from a build of Spwn that shows the field at this Mac
+    - command: vault list --json
+      exit: 0
+      stdout: |
+          {"data":{"secrets":[]},"citation":null,"machine":null}
+      stderr: ''
+    - command: vault grant sample --to dev --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the vault keeps no secret of that name: sample
+            repair: run `spwn-next vault list` to read the name of each secret
+    - command: vault revoke sample --from dev --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the vault keeps no secret of that name: sample
+            repair: run `spwn-next vault list` to read the name of each secret
+    - command: vault remove sample --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the vault keeps no secret of that name: sample
+            repair: run `spwn-next vault list` to read the name of each secret

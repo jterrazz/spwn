@@ -1,0 +1,19 @@
+description: the console accepts a line count and refuses a nonnumeric limit
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machines logs absent --lines many
+      exit: 2
+      stdout: ''
+      stderr: |
+          the lines asked are not a whole number from 0 to 10000: many
+            repair: ask like `--lines 50`, or `--lines 0` for every line
+    - command: machines logs dev --lines 2
+      exit: 0
+      stdout: |
+          id	dev
+          name	dev
+          lines
+          none
+      stderr: ''

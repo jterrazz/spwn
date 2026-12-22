@@ -1,227 +1,73 @@
-command overview
 option overview --all
-refusal overview not-open
-refusal quit needs-confirmation
 option reset --plan
-refusal reset needs-confirmation
-refusal uninstall needs-confirmation
-refusal configuration show not-open
-refusal extensions list not-open
-refusal extensions show not-open
-option needs list --all
-refusal needs list not-open
-command needs show
-refusal needs show not-open
-command needs fix
 option needs fix --plan
-refusal needs fix not-open
-command needs clear
-option needs clear --plan
-refusal needs clear not-open
-refusal permissions list not-open
-command permissions ask
-refusal permissions ask not-open
 option devices pair --plan
 option devices forget --plan
-refusal devices forget needs-confirmation
-command library list
-option library list --source
-option library list --kind
-refusal library list not-open
-command library show
 option library show --text
-refusal library show not-open
 option library new --plan
-refusal library new not-open
-command library copy
 option library copy --plan
-refusal library copy not-open
-command library edit
-refusal library edit not-open
 refusal library edit needs-terminal
-command library validate
-refusal library validate not-open
-command sources list
-refusal sources list not-open
-command sources add
 option sources add --plan
-option sources add --folder
-refusal sources add not-open
-command sources remove
 option sources remove --plan
-option sources remove --yes
-refusal sources remove not-open
-refusal sources remove needs-confirmation
-command sources update
 option sources update --plan
-refusal sources update not-open
 option machines list --watch
 option machines list --local
-command machines show
-refusal machines show not-open
-command machines create
 option machines create --plan
-option machines create --from
-option machines create --image
 option machines create --ephemeral
 option machines create --for
-option machines create --cpus
-option machines create --memory
-option machines create --disk
-option machines create --mount
-option machines create --network
 option machines create --no-start
-refusal machines create not-open
-command machines start
 option machines start --plan
-refusal machines start not-open
-command machines stop
 option machines stop --plan
-option machines stop --yes
 option machines stop --confirm
-refusal machines stop not-open
-refusal machines stop needs-confirmation
-command machines restart
 option machines restart --plan
-option machines restart --yes
 option machines restart --confirm
-refusal machines restart not-open
-refusal machines restart needs-confirmation
-command machines edit
 option machines edit --plan
-option machines edit --name
-option machines edit --cpus
-option machines edit --memory
-option machines edit --disk
-refusal machines edit not-open
-command machines delete
 option machines delete --plan
-option machines delete --confirm
-refusal machines delete not-open
-refusal machines delete needs-confirmation
-command machines cleanup
 option machines cleanup --plan
-option machines cleanup --yes
-refusal machines cleanup not-open
-refusal machines cleanup needs-confirmation
 refusal machines ssh not-open
-command machines cp
 option machines cp --plan
 option machines cp --overwrite
-refusal machines cp not-open
-command machines logs
 option machines logs --follow
-option machines logs --lines
-refusal machines logs not-open
 refusal machines unlock not-open
-command machinefile list
-refusal machinefile list not-open
-refusal machinefile plan not-open
 option machinefile apply --plan
-option machinefile apply --phase
-refusal machinefile apply not-open
-refusal machinefile apply needs-confirmation
-command machinefile diff
-option machinefile diff --files
-refusal machinefile diff not-open
-command machinefile update
 option machinefile update --plan
-option machinefile update --seen
-option machinefile update --yes
-refusal machinefile update not-open
-refusal machinefile update needs-confirmation
-refusal machinefile explain not-open
-option machinefile follow --no-nightly
-refusal machinefile follow not-open
-command machinefile unfollow
 option machinefile unfollow --plan
-option machinefile unfollow --yes
-refusal machinefile unfollow not-open
-refusal machinefile unfollow needs-confirmation
-command machinefile validate
-refusal machinefile validate not-open
-command plugins list
 option plugins list --all-machines
 option plugins list --all
-refusal plugins list not-open
 refusal plugins list one-machine-or-all
-command plugins show
-refusal plugins show not-open
-command plugins install
 option plugins install --plan
-option plugins install --confirm
-refusal plugins install not-open
-refusal plugins install needs-confirmation
-command plugins update
 option plugins update --plan
 option plugins update --all-machines
-option plugins update --manager
-refusal plugins update not-open
 refusal plugins update one-machine-or-all
-command plugins remove
 option plugins remove --plan
 option plugins remove --yes
-refusal plugins remove not-open
-refusal plugins remove needs-confirmation
-command plugins move
 option plugins move --plan
-option plugins move --to
-refusal plugins move not-open
 command settings list
 option settings list --all-machines
 option settings list --all
 refusal settings list not-open
 refusal settings list one-machine-or-all
-command settings show
-refusal settings show not-open
 command settings diff
 refusal settings diff not-open
-command settings set
 option settings set --plan
 option settings set --all-machines
-refusal settings set not-open
 refusal settings set needs-terminal
-refusal settings set one-machine-or-all
 option settings unset --plan
-refusal settings unset needs-confirmation
-command images list
-refusal images list not-open
-command images show
-refusal images show not-open
-command images update
 option images update --plan
-refusal images update not-open
-command images build
 option images build --plan
-refusal images build not-open
-command images delete
 option images delete --plan
-option images delete --confirm
-refusal images delete not-open
-refusal images delete needs-confirmation
 option vault add --plan
-option vault remove --plan
-refusal vault remove needs-confirmation
-option vault grant --plan
-option vault revoke --plan
-refusal vault revoke needs-confirmation
 command schema
 command call
 option call --input
 refusal call not-open
-command memory dump
-option memory dump --store
 command replay
 option replay --until
 refusal replay not-open
 command internal pipe
 command internal root-plan
 command internal shell
-message unknown-command
-message bad-input
-message needs-confirmation
 message declined
-message one-machine-or-all
 message working-on
 message working-on-plain
 message use-renamed
@@ -233,7 +79,6 @@ failure call.unknown
 failure command.call-broke
 failure command.no-target
 failure command.two-targets
-failure configuration.refused
 failure device.channel-off
 failure device.duplicate
 failure device.here-only
@@ -246,9 +91,6 @@ failure device.unpaired
 failure engine.ask-cut
 failure engine.asking-off
 failure engine.bad-channel
-failure engine.bad-preferences
-failure engine.bad-switches
-failure engine.declared
 failure engine.job-failed
 failure engine.none-before
 failure engine.no-home
@@ -258,20 +100,15 @@ failure engine.releases-unread
 failure engine.rollback-failed
 failure engine.rolled-back
 failure engine.unfinished
-failure engine.unreadable-preferences
 failure engine.unremoved
 failure engine.unsigned
 failure engine.unverified
 failure extension.claimed
-failure extension.machine-unreachable
 failure extension.no-home
 failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
-failure findings.by-hand
 failure findings.far
-failure findings.fleet-unread
-failure findings.no-need
 failure hypervisor.halted
 failure hypervisor.missing
 failure hypervisor.running
@@ -287,22 +124,9 @@ failure hypervisor.unlocked
 failure hypervisor.unpinned
 failure hypervisor.unshared
 failure hypervisor.unstopped
-failure image.build-failed
-failure image.host-failed
-failure image.no-image
-failure image.no-recipe
 failure image.released
 failure image.running
-failure image.unpinned
 failure journal.unread
-failure library.bad-kind
-failure library.bad-name
-failure library.exists
-failure library.invalid
-failure library.no-file
-failure library.no-source
-failure library.not-yours
-failure library.unreadable
 failure link.answered
 failure link.bad-frame
 failure link.local
@@ -312,67 +136,31 @@ failure link.replayed
 failure link.undescribed
 failure link.unopened
 failure link.unproved
-failure machine.already-running
 failure machine.bad-command
-failure machine.bad-lines
-failure machine.bad-mount
-failure machine.bad-name
-failure machine.bad-path
-failure machine.bad-size
-failure machine.bad-wake
-failure machine.elsewhere
 failure machine.exists
-failure machine.host-failed
-failure machine.kept
-failure machine.no-image
-failure machine.no-mac
 failure machine.not-made
-failure machine.not-running
 failure machine.released
 failure machine.rollback-failed
 failure machine.rolled-back
-failure machine.running
-failure machine.small-disk
-failure machine.taken
-failure machine.two-macs
 failure machine.unaddressed
 failure machine.unlocked
-failure machine.unpinned
 failure machine.unreached
 failure machine.unverified
-failure machinefile.bad-extends
-failure machinefile.bad-file
-failure machinefile.bad-nightly
-failure machinefile.follows-another
-failure machinefile.follows-none
-failure machinefile.key-refused
 failure machinefile.night-refused
-failure machinefile.no-key
-failure machinefile.plan-changed
 failure machinefile.root-kept
 failure machinefile.root-refused
 failure machinefile.step-failed
-failure machinefile.unknown-key
-failure machinefile.unseen
 failure machinefile.waits-on-itself
 failure memory.closed
-failure memory.foreign
 failure memory.newer
-failure memory.no-store
 failure memory.step-failed
 failure memory.unopened
 failure migrations.owed
-failure navigation.fleet-unread
 failure navigation.unlisted
 failure navigation.unsound
 failure permissions.already-granted
-failure permissions.no-permission
 failure permissions.not-opened
-failure plugins.cycle
-failure plugins.escalates
-failure plugins.no-method
 failure plugins.no-way
-failure plugins.not-installed
 failure plugins.record-unreadable
 failure plugins.record-unwritten
 failure plugins.removal-widens
@@ -380,23 +168,14 @@ failure plugins.root-kept
 failure plugins.root-refused
 failure plugins.script-too-large
 failure plugins.source-changed
-failure plugins.step-failed
-failure plugins.unfit
-failure plugins.unknown
 failure plugins.unknown-writes
 failure record.damaged
 failure record.held
 failure record.unfit
-failure settings.bad-value
 failure settings.damaged-block
 failure settings.deleted-block
-failure settings.no-home
-failure settings.not-applied
 failure settings.not-here-yet
-failure settings.not-set
 failure settings.owners-block
-failure settings.store-failed
-failure settings.unknown-setting
 failure setup.no-home
 failure system.apart
 failure system.archive-too-large
@@ -437,10 +216,5 @@ failure vault.not-granted
 failure vault.presence-refused
 failure vault.unknown-machine
 finding a socket is left at the place of the engine, and no engine answers on it: …
-failure library.bad-address
-failure library.not-followed
-failure library.reserved
-failure library.signed-address
 failure library.taken
 failure library.unkept
-failure library.unreachable
