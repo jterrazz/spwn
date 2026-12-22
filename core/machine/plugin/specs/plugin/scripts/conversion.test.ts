@@ -264,6 +264,29 @@ describe('conversion', () => {
         },
     );
 
+    test('rustup names at once every file its publisher would replace', () => {
+        // Given - an install cut among its proxies, and a shell file of the owner
+        const { home, run } = fixture('rustup', '.cargo/bin/rustup');
+        const files = ['bin/rustup', 'bin/rustc', 'bin/rust-gdb', 'env'].map((file) =>
+            join(home, '.cargo', file),
+        );
+        for (const file of files) {
+            writeFileSync(file, 'owner', { mode: 0o755 });
+        }
+
+        // Then - one refusal names them all, and once they are moved the publisher is asked
+        expect(run()).toStrictEqual({
+            errors: `rustup: its installer would replace ${files.join(', ')}: move them aside, then plan again\n`,
+            exit: 1,
+            output: '',
+        });
+        for (const file of files) {
+            renameSync(file, `${file}.aside`);
+        }
+        run();
+        expect(existsSync(join(home, 'calls'))).toBe(true);
+    });
+
     test('ohmyzsh clones into an empty folder', () => {
         // Given - the folder made and left empty
         const { home, run } = fixture('ohmyzsh', '.oh-my-zsh/oh-my-zsh.sh');

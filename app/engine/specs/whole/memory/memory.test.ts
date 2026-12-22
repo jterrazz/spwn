@@ -123,7 +123,7 @@ async function upgradedJournal(stamp: number): Promise<void> {
     );
     try {
         expect(db.query('PRAGMA user_version').get()).toStrictEqual({
-            user_version: 1_187_370_051,
+            user_version: 86_499_533,
         });
         const rows = db
             .query<{ document: Uint8Array }, []>(
@@ -146,7 +146,7 @@ async function upgradedJournal(stamp: number): Promise<void> {
 describe('memory', () => {
     test.each([
         458_718_312, 200_704_365, 484_085_861, 157_050_867, 1_405_154_838, 220_679_002, 303_869_782,
-        108_223_761, 74_867_634, 1_154_421_698, 1_490_653_364,
+        108_223_761, 74_867_634, 1_154_421_698, 1_490_653_364, 1_187_370_051,
     ])(
         'journal and install records at stamp %i survive the real SQLite upgrade byte for byte',
         upgradedJournal,

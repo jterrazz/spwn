@@ -12,13 +12,13 @@
         "state01.y": 88,
         "state01.w": 88.91,
         "state01.h": 20,
-        "fact01.x": 72,
+        "fact01.x": 52,
         "fact01.y": 116,
-        "fact01.w": 69.78,
+        "fact01.w": 89.78,
         "fact01.h": 16,
-        "fact02.x": 149.78,
+        "fact02.x": 141.78,
         "fact02.y": 116,
-        "fact02.w": 116.11,
+        "fact02.w": 125.7,
         "fact02.h": 16,
         "verb01.x": 16,
         "verb01.y": 148,
@@ -137,5 +137,5 @@
         "height": 844,
         "width": 390
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini (old) › Overview Find or do… ⌘K Mac mini (old) Unreachable Spwn device M2 · 8 cores · 16 GB ⋯ Overview Machinefile Machines Passwords Accounts Usage Storage Network Keep awake Virtualization Servers CPU Usage — Last checked Dec 10, 10:00 Disk Storage — Last checked Dec 10, 10:00 Capacity Virtualization — studio-infrastructure 8 GB macOS 6 GB Accounts GitHub, npm Signed in, from the vault Ports Network 2 listeners 22 · 41641 Awake Keep awake — While machines run Its history All in Journal Nothing yet."
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini (old) › Overview Find or do… ⌘K Mac mini (old) Unreachable Spwn device M2 · 8 cores · 16 GB ⋯ Overview Machinefile Machines Passwords Accounts Usage Storage Network Keep awake Virtualization Servers CPU Usage — Last checked Dec 10, 10:00 Disk Storage — Last checked Dec 10, 10:00 Capacity Virtualization — studio-infrastructure 8 GB macOS 6 GB Accounts GitHub, npm Last checked Dec 10, 10:00 Ports Network 2 listeners Last checked Dec 10, 10:00 Awake Keep awake — While machines run Its history All in Journal Nothing yet."
 }

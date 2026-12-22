@@ -3,7 +3,7 @@ import type { CSSProperties, ReactElement } from 'react';
 
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
-import { barStyle, loadState } from '../../parts/activity.ts';
+import { barStyle } from '../../parts/activity.ts';
 import { Reading } from '../../parts/number.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Body, Widget } from './widgets.ts';
@@ -17,17 +17,13 @@ function Spark({
 }): null | ReactElement {
     return body.spark === undefined ? null : (
         <div aria-hidden="true" className="spark">
-            {load ? (
+            {load && body.unscaled !== true ? (
                 <span className="scale-line" style={{ bottom: '33.333%' }}>
                     <span>100%</span>
                 </span>
             ) : null}
             {body.spark.map((bar, at) => (
-                <i
-                    className={bar.height === 0 ? 'gap' : bar.high ? 'hi' : undefined}
-                    key={at}
-                    style={barStyle(bar.height)}
-                />
+                <i className={bar.height === 0 ? 'gap' : bar.tint} key={at} style={barStyle(bar)} />
             ))}
         </div>
     );
@@ -51,9 +47,11 @@ function Value({
                 className={body.figure === undefined ? 'fig none' : 'fig'}
                 style={body.verdict === true ? { font: 'var(--f-verdict)' } : undefined}
             >
-                {load && body.figure !== undefined ? (
+                {load && body.strain !== undefined ? (
                     <>
-                        {loadState(Number(body.figure), body.high)}
+                        <span className="strained" data-strain={body.strain}>
+                            {body.strain}
+                        </span>
                         <small>
                             {reading}
                             {body.unit}

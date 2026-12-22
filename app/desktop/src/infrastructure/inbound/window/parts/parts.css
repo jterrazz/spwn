@@ -248,6 +248,13 @@
     overflow: auto;
     padding: var(--sp3) var(--sp4);
 }
+.strain {
+    color: var(--t3);
+}
+.strain[data-strain='Overloaded'] {
+    color: var(--warn);
+    font-weight: 500;
+}
 .spark:has(.scale-line) {
     position: relative;
     padding-left: 40px;
@@ -265,4 +272,10 @@
     position: absolute;
     top: -8px;
     left: -40px;
+}
+.refusal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp2) var(--sp3);
+    color: var(--t1);
 }

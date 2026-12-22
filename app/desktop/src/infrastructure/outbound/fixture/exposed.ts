@@ -125,16 +125,13 @@ export function passwordsOf(state: Mutable, place: string): Served<readonly Secr
           ];
 }
 
-// value: the machines the demo marks as servers (data.js `EXT`, servers).
-const SERVERS: ReadonlySet<string> = new Set(['web-server', 'studio-infrastructure']);
-
 // value: a place's serving, as the demo's Servers tab draws it (p-machine.js `mServers`): 99.98 % up over 30 days,
 // value: answers in 12 ms, last asked 20 s ago.
 export function serversOf(state: Mutable, place: string, now: number): Served<Serving> {
     if (state.machines[place] === undefined) {
         return UNSERVED;
     }
-    const server = SERVERS.has(place);
+    const server = state.servers.has(place);
     return {
         answersIn: server ? 12 : UNSERVED,
         checked: now - 20_000,

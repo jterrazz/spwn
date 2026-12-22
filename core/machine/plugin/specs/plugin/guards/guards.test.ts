@@ -9,6 +9,7 @@ import { compose } from '../../../composition.ts';
 import {
     bench,
     escalates,
+    fetchOf,
     installing,
     recordOf,
     removal,
@@ -174,18 +175,7 @@ describe('guards', () => {
             'fine',
             "kind: plugin\nsummary: 'Fine.'\nfiles:\n    - from: theme\n      to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      repo: vercel-labs/agent-browser\n      path: skills/agent-browser\n      ref: 8e9f220d597179f9176e1b0c99f569fd2ef40f8e\napp:\n    install:\n        script:\n            - url: https://bun.sh/install\n              installed-if: { path: ~/.it }\n",
         );
-        dev.answer(
-            unlit,
-            0,
-            'curl',
-            '-fsSL',
-            '--globoff',
-            '--proto',
-            '=https',
-            '--proto-redir',
-            '=https',
-            'https://bun.sh/install',
-        );
+        dev.answer(unlit, 0, ...fetchOf('https://bun.sh/install'));
         dev.answer('', 0, '/bin/sh', '-c', unlit);
 
         // When - it is shown, then installed

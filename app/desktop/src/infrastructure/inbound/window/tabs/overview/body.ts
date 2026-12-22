@@ -10,6 +10,7 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
+import type { Bar, Strain } from '../../parts/activity.ts';
 
 export type Segment = {
     readonly colour: string;
@@ -25,11 +26,13 @@ export type Body =
           readonly act?: { readonly call: Call; readonly label: string };
           readonly bar?: { readonly warn: boolean; readonly width: number };
           readonly figure?: string;
-          readonly high?: boolean;
           readonly kind: 'figure';
           readonly line?: string;
-          readonly spark?: readonly { readonly height: number; readonly high: boolean }[];
+          readonly spark?: readonly Bar[];
+          readonly strain?: Strain;
           readonly unit?: string;
+          // value: a load no full machine is known for, drawn with no line of one.
+          readonly unscaled?: true;
           readonly verdict?: boolean;
       }
     | {
