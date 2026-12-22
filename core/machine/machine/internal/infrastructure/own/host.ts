@@ -28,13 +28,13 @@ import { created, marked } from './create.ts';
 import { deleted, renamed } from './deleting.ts';
 import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
-import { forgettable, retain } from './forget.ts';
+import { creationHeld, forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { behindStart, lockedHere, lockedStart, networkFor } from './locked.ts';
-import { creationIn, document, store, systemOf, verified } from './record.ts';
+import { document, store, systemOf, verified } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -69,6 +69,8 @@ export class Host {
     locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
     // value: whether Spwn fetched or built the image of that name.
     knows: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    // value: what follows a machine by its name outside the memory, told each rename, and each machine made, from no name.
+    follow: ((context: Context, from: string, to: string) => Promise<void>) | undefined;
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
     reach: Reach | undefined;
@@ -267,18 +269,16 @@ export class Host {
         await sealedFor(context, this, { name, opened: await this.open(context) }, system);
     }
 
+    // invariant: a rename written is done: what could not follow it is refused by the old name at its next use.
     async rename(context: Context, id: string, name: string): Promise<void> {
-        await renamed(context, this.book, id, name);
+        const before = await renamed(context, this.book, id, name);
+        await this.follow?.(context, before, name).catch(() => undefined);
     }
 
-    async creation(context: Context, id: string): Promise<string> {
-        const [kept] = await this.book.get(context, id);
-        return kept === undefined ? '' : creationIn(kept);
-    }
+    readonly creation = creationHeld.bind(undefined, this);
 
     async made(context: Context, name: string): Promise<boolean> {
-        const [, found] = await this.book.get(context, name);
-        return found;
+        return (await this.creation(context, name)) !== '';
     }
 
     async spell(context: Context): Promise<void> {

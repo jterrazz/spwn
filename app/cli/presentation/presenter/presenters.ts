@@ -14,8 +14,9 @@ import { listed } from './rules.ts';
 import { freed, stored } from './storage.ts';
 
 function unmarked(document: unknown): unknown {
-    const entries = isDocument(document) ? Object.entries(document) : [];
-    return Object.fromEntries(entries.filter(([key]) => key !== 'seen'));
+    return typeof document === 'object' && document !== null
+        ? Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'seen'))
+        : document;
 }
 
 // value: the presenter of each call of the core whose document is no page and is drawn otherwise than as it is, by the

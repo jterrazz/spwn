@@ -5,7 +5,8 @@ import type { Book } from '../../../../../kernel/record/record.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { running as active } from '../../../../hypervisor/contract/modes.ts';
-import { noMachine, running, strange, unproved } from '../../../contract/modes.ts';
+import { strange, unproved } from '../../../contract/guests.ts';
+import { noMachine, running } from '../../../contract/modes.ts';
 import { deletable, find } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
@@ -43,7 +44,10 @@ async function owned(
     }
     const guest = now === '' ? await stamped(context, opened, id) : now;
     const mark = doubtOf(id, name, kept?.made ?? '', guest, String(disk));
-    worded(context, proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark));
+    worded(
+        context,
+        proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark),
+    );
     return now === '' ? undefined : now;
 }
 
@@ -84,23 +88,26 @@ export async function deleted(context: Context, host: Deleting, name: string): P
     await forget();
 }
 
-// invariant: renaming only changes the display name. All ids remain reserved.
+// invariant: renaming only changes the display name, and answers the one it had. All ids remain reserved.
 export async function renamed(
     context: Context,
     book: Book<Record>,
     id: string,
     name: string,
-): Promise<void> {
+): Promise<string> {
     const [records] = await book.list(context);
     unheld(
         records.map((row) => row.document),
         name,
         id,
     );
+    let before = '';
     await book.amend(context, id, (kept, found) => {
         if (!found || kept === undefined) {
             throw noMachine.of(id);
         }
+        before = kept.name;
         return written({ ...kept, name });
     });
+    return before;
 }

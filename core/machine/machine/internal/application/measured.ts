@@ -1,7 +1,8 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Cleaned, Space } from '../../contract/documents.ts';
-import { hostFailed, strange, unproved } from '../../contract/modes.ts';
+import { strange, unproved } from '../../contract/guests.ts';
+import { hostFailed } from '../../contract/modes.ts';
 import type { Cleanup } from '../domain/machine.ts';
 import type { Host } from './gateway/host.ts';
 import { hosting } from './shown.ts';

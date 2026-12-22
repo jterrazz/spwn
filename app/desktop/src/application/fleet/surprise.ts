@@ -1,4 +1,5 @@
-import type { Job, Part, Preview } from './gateway.ts';
+import type { Job, Preview } from './gateway.ts';
+import type { Part } from './plan.ts';
 
 const MOST = 3;
 

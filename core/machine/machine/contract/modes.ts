@@ -37,20 +37,6 @@ export const thisMacName = new Mode({
     when: 'This Mac is the computer itself, so no machine takes its name',
 });
 
-export const unproved = new Mode({
-    code: 'machine.unproved',
-    repair: 'rename that guest with Tart first, to keep it; at a terminal or in the window, Spwn asks its name',
-    type: refused,
-    when: 'Spwn cannot tell whether it made the guest of this machine, so it deletes nothing until a person types its name for that',
-});
-
-export const strange = new Mode({
-    code: 'machine.not-ours',
-    repair: 'rename that guest, or delete it yourself, with Tart',
-    type: refused,
-    when: 'the guest of that name is not the one Spwn made for this machine, so nothing was deleted',
-});
-
 export const noMachine = new Mode({
     code: 'machine.no-machine',
     repair: 'run `machines list` to read the names',
@@ -289,7 +275,14 @@ export const previewUnread = new Mode({
     code: 'machine.preview-unread',
     repair: 'read it again with `machinefile preview <file>`, then create with the digest it answers',
     type: refused,
-    when: 'this engine showed no such preview of that file as it stands now, so nothing was made',
+    when: 'this engine showed no such preview of that file as it stands now, or has shown 32 others since, the most it keeps, so nothing was made',
+});
+
+export const previewUncoverable = new Mode({
+    code: 'machine.preview-uncoverable',
+    repair: 'create it without `--preview`, then read its own plan with `machinefile plan --on <machine>` before you apply it',
+    type: refused,
+    when: 'that preview left a step unread, which only the machine can say (`coverable` is false), so no plan is ever covered by it and nothing was made',
 });
 
 export const pressNeeded = new Mode({

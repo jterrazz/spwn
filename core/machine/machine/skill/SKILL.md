@@ -78,7 +78,8 @@ When it fails:
 - `machine.no-key` (refused, exit 2): this Mac has no device key, and the image's own login is locked, so nothing could ever open a session on the machine; nothing was made or started. Repair: open the Spwn app, whose signed build holds this Mac's device key, then ask again; `spwn devices key` prints the key once it is there.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.bad-machinefile` (refused, exit 2): the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made. Repair: read what it says with `machinefile validate <file>`, change the file, then make the machine again.
-- `machine.preview-unread` (refused, exit 2): this engine showed no such preview of that file as it stands now, so nothing was made. Repair: read it again with `machinefile preview <file>`, then create with the digest it answers.
+- `machine.preview-unread` (refused, exit 2): this engine showed no such preview of that file as it stands now, or has shown 32 others since, the most it keeps, so nothing was made. Repair: read it again with `machinefile preview <file>`, then create with the digest it answers.
+- `machine.preview-uncoverable` (refused, exit 2): that preview left a step unread, which only the machine can say (`coverable` is false), so no plan is ever covered by it and nothing was made. Repair: create it without `--preview`, then read its own plan with `machinefile plan --on <machine>` before you apply it.
 - `machine.press-needed` (refused, exit 2): a create with --preview was given no word of its own, or one already used, so nothing was made. Repair: give `--press` a word no other create was given: one word ties one machine to its preview.
 - `machine.unfollowed` (failed, exit 1): the machine was made from a Machinefile, then could not follow it, so it follows none. Repair: the machine is kept: make it follow the file with `machinefile follow <file> --on <machine>` once it can, or delete it.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
@@ -183,6 +184,9 @@ When it fails:
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.running` (refused, exit 2): the machine runs, and a running machine is not deleted: what it holds would be lost. Repair: stop it with `machines stop <machine>`, then delete it.
+- `machine.not-ours` (refused, exit 2): the guest of that name is not the one Spwn made for this machine, so nothing was deleted. Repair: rename that guest, or delete it yourself, with Tart.
+- `machine.unproved` (refused, exit 2): Spwn cannot tell whether it made the guest of this machine, so it deletes nothing until a person types its name for that. Repair: rename that guest with Tart first, to keep it; at a terminal or in the window, Spwn asks its name.
+- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: what the question was about was renamed or made again since, so it is asked again. Repair: look at it as it is now, then type the name it has now.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
 ## machines edit

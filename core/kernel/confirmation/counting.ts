@@ -6,6 +6,7 @@ const answers = Symbol('the commands a call runs on machines');
 // value: how far a call is with the commands it runs on each machine: how many each answered, and the programs it has not
 // answered yet.
 class Answers {
+    unfinished: Error | undefined;
     readonly #of = new Map<string, { count: number; readonly waited: string[] }>();
 
     async waited<T>(machine: string, program: string, ran: Promise<T>): Promise<T> {
@@ -30,11 +31,24 @@ class Answers {
     }
 }
 
-// value: a context whose commands on machines are counted, and the sentence that says which one it still waits for, empty
-// when it waits for none.
-export function counting(context: Context): readonly [Context, () => string] {
+// value: a context whose commands on machines are counted, the sentence that says which one it still waits for, empty
+// when it waits for none, and why the call could not finish in its time, when a part of it said so.
+export function counting(
+    context: Context,
+): readonly [Context, waits: () => string, unfinished: () => Error | undefined] {
     const kept = new Answers();
-    return [withValue(context, answers, kept), () => kept.said()];
+    return [withValue(context, answers, kept), () => kept.said(), () => kept.unfinished];
+}
+
+// value: tells a call that must answer in time that work it needs goes on without it, and whether the call is one: any
+// other waits for the work instead. The call then ends with that, whatever its other parts make of it.
+export function unfinished(context: Context, why: Error): boolean {
+    const kept = value(context, answers);
+    if (!(kept instanceof Answers)) {
+        return false;
+    }
+    kept.unfinished ??= why;
+    return true;
 }
 
 // value: the program a command runs, by its own name: the one `env` runs when `env` opens the command, past the

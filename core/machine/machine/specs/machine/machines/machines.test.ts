@@ -3,8 +3,10 @@ import type { Handler } from '../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
+import { strange, unproved as unidentified } from '../../../contract/guests.ts';
 import { copy } from '../../../contract/machines.ts';
 import {
     badMount,
@@ -60,7 +62,7 @@ const pages: readonly Page[] = [
 // value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, whose
 // watch ticks once more with nothing changed, which a watch tells nothing of (E2E-FIX-A #22), one unplugged, two macOS running beside a third, one whose machine made cannot follow its Machinefile, one whose
 // Machinefile is refused when read, a Mac whose start
-// is not read locked down, and machines whose start fails unpinned, unreached, crowded or on a shared folder swapped,
+// is not read locked down, machines whose delete is refused for their guest, and machines whose start fails unpinned, unreached, crowded or on a shared folder swapped,
 // and one whose make finds its record taken by another before its guest.
 function hosts() {
     const host = new Host({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'running' });
@@ -85,6 +87,9 @@ function hosts() {
         { name: 'swapped', state: 'stopped' },
         { name: 'halfway', state: 'stopped' },
         { name: 'unkeyed', state: 'stopped' },
+        { name: 'handmade', state: 'stopped' },
+        { name: 'doubted', state: 'stopped' },
+        { name: 'remade', state: 'stopped' },
     );
     unkept.fails = new Map([
         ['pinless', unpinned],
@@ -93,6 +98,9 @@ function hosts() {
         ['swapped', badMount],
         ['halfway', interrupted],
         ['unkeyed', noKey],
+        ['handmade', strange],
+        ['doubted', unidentified],
+        ['remade', changed],
     ]);
     const full = new Host({ name: 'dev', state: 'stopped' });
     full.create = async () => await Promise.reject(lowSpace.of('14% free'));
@@ -109,7 +117,7 @@ function hosts() {
         promised: async () => await Promise.resolve<'unread' | undefined>(undefined),
         resolved: async () => await Promise.resolve(new Map<string, string>()),
     };
-    const untied = (why: 'spent' | 'unread') => ({
+    const untied = (why: 'spent' | 'uncoverable' | 'unread') => ({
         ...machinefiles,
         promised: async () => await Promise.resolve(why),
         resolved: async () => await Promise.resolve(new Map([['image', '"base"']])),
@@ -131,6 +139,7 @@ function hosts() {
             },
         }).calls,
         onUnshown: over(unfollowing, pages, { machinefiles: untied('unread') }).calls,
+        onUncoverable: over(unfollowing, pages, { machinefiles: untied('uncoverable') }).calls,
         onSpent: over(unfollowing, pages, { machinefiles: untied('spent') }).calls,
         onUnlocked: over(locked, pages).calls,
     };
@@ -192,6 +201,9 @@ const lines = [
     'machines.delete | done | onHost | machines delete lab --confirm lab | 0 | {"id":"lab","name":"lab"} | ',
     'machines.delete | machine.no-machine | onHost | machines delete ghost --confirm ghost | 2 |  | machine.no-machine: ghost',
     `machines.delete | machine.bad-name | onHost | machines delete ${long} --confirm ${long} | 2 |  | machine.bad-name: ${long}`,
+    'machines.delete | machine.not-ours | onUnkept | machines delete handmade --confirm handmade | 2 |  | machine.not-ours: handmade',
+    'machines.delete | machine.unproved | onUnkept | machines delete doubted --confirm doubted | 2 |  | machine.unproved: doubted',
+    'machines.delete | confirmation.changed | onUnkept | machines delete remade --confirm remade | 2 |  | confirmation.changed: remade',
     'machines.delete | machine.host-failed | offHost | machines delete dev --confirm dev | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.create | done | onHost | machines create new --image base | 0 | {"id":"new","name":"new","state":"stopped","disk":50} | ',
     'machines.create | machine.taken | onHost | machines create Dev --image base | 2 |  | machine.taken: Dev',
@@ -202,6 +214,7 @@ const lines = [
     'machines.create | machine.host-failed | offHost | machines create box --image base | 1 |  | machine.host-failed: box: the host is unplugged',
     'machines.create | machine.bad-machinefile | onUnread | machines create box --image base --from keep.yaml | 2 |  | machine.bad-machinefile: keep.yaml: a key nothing owns: tags',
     'machines.create | machine.preview-unread | onUnshown | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.preview-unread: box',
+    'machines.create | machine.preview-uncoverable | onUncoverable | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.preview-uncoverable: box',
     'machines.create | machine.press-needed | onSpent | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.press-needed: box',
     'machines.create | machine.unfollowed | onUnfollowed | machines create box --image base --from keep.yaml | 1 |  | machine.unfollowed: box was made, and follows no keep.yaml: box could not be opened',
     'machines.list | the fleet after the makes | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"new","name":"new","state":"stopped","disk":50}]} | ',

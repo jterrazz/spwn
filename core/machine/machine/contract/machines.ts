@@ -20,6 +20,7 @@ import type {
     Machine,
     Reached,
 } from './documents.ts';
+import { strange, unproved } from './guests.ts';
 import {
     cleanupInput,
     copyInput,
@@ -53,18 +54,17 @@ import {
     noMachine,
     notRunning,
     pressNeeded,
+    previewUncoverable,
     previewUnread,
     resizeRunning,
     running,
     smallDisk,
-    strange,
     taken,
     thisMacName,
     twoMacs,
     unfollowed,
     unlocked,
     unpinned,
-    unproved,
     unreached,
 } from './modes.ts';
 
@@ -155,6 +155,7 @@ export const create: Plans<typeof createInput, Machine> = {
         noMachine,
         badMachinefile,
         previewUnread,
+        previewUncoverable,
         pressNeeded,
         unfollowed,
         hostFailed,

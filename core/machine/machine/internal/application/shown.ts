@@ -2,6 +2,7 @@ import { changed } from '../../../../kernel/confirmation/known.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Page, Machine as Shown } from '../../contract/documents.ts';
+import { strange, unproved } from '../../contract/guests.ts';
 import type { CreateInput } from '../../contract/inputs.ts';
 import {
     badMount,
@@ -16,11 +17,9 @@ import {
     resizeRunning,
     running,
     smallDisk,
-    strange,
     taken,
     unlocked,
     unpinned,
-    unproved,
     unreached,
 } from '../../contract/modes.ts';
 import { sized } from '../domain/defaults.ts';

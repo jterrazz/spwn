@@ -111,7 +111,11 @@ const typings = [
         ['confirmation.mismatch', 'the command acts on Build Box'],
     ],
     ['the id in another case', 'DEV', ['confirmation.mismatch', 'the command acts on Build Box']],
-    ['the name of another machine', 'lab', ['confirmation.mismatch', 'the command acts on Build Box']],
+    [
+        'the name of another machine',
+        'lab',
+        ['confirmation.mismatch', 'the command acts on Build Box'],
+    ],
     ['nothing', '', ['confirmation.name-needed', '']],
 ] as const;
 

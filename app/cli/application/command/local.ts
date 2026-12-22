@@ -7,6 +7,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { shownAs } from '@spwn/core/kernel/confirmation/known';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
+import { kept } from '@spwn/core/kernel/secret/screen';
 
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
@@ -134,7 +135,7 @@ async function answer(
 
 // invariant: a refusal that carries a mark is a question about the very thing it names: the name typed here goes back
 // with that mark, as no option of the command, so a script has no words for it.
-async function word(
+async function answeredByName(
     run: Run,
     context: Context,
     refusal: FailureError,
@@ -148,6 +149,32 @@ async function word(
     return typed === ''
         ? undefined
         : { args, context: shownAs(typedAs(context, typed), refusal.seen) };
+}
+
+// invariant: a read that ended because work it needs goes on is asked again by itself while a person waits at this
+// terminal, who reads how far it is on one line; with nobody here it is refused as it was. Each ask waits on its own,
+// so nothing is counted here, and a command interrupted asks no more.
+export async function waited(
+    run: Run,
+    context: Context,
+    error: unknown,
+    ask: () => Promise<unknown>,
+): Promise<unknown> {
+    const { seat, waiting } = run.composed;
+    if (waiting === undefined || seat?.here() !== true) {
+        return error;
+    }
+    const comes = (one: unknown): boolean =>
+        one !== undefined && from(one).mode.code === waiting.on.code;
+    let refused = error;
+    while (comes(refused) && !context.signal.aborted) {
+        waiting.says(`${waiting.on.when}: ${kept(from(refused).subject)}`);
+        refused = await ask();
+    }
+    if (comes(error)) {
+        waiting.says('');
+    }
+    return refused;
 }
 
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
@@ -185,7 +212,7 @@ export async function asked(
 ): Promise<Again | undefined> {
     const refusal = from(error);
     if (refusal.seen !== '') {
-        return await word(run, context, refusal, args);
+        return await answeredByName(run, context, refusal, args);
     }
     const again = await filled(run, refusal, args);
     return again === undefined ? undefined : { args: again, context };
