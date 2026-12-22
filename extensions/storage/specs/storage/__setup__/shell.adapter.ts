@@ -49,13 +49,16 @@ export function unlocked(): void {
 }
 
 // value: a system whose every command is run by this computer's own shell with that home, from the root of its disk;
-// its disk alone is told, by the answer given, half full when none is.
+// its home and its disk alone are told, the disk by the answer given, half full when none is.
 export function shellOf(home: string, disk = half): System {
     return {
         boot: () => ({
             run: (argv) => {
                 if (argv[0] === 'df') {
                     return { exit: disk === '' ? 1 : 0, stderr: '', stdout: disk };
+                }
+                if (argv.join(' ') === 'printenv HOME') {
+                    return { exit: 0, stderr: '', stdout: `${home}\n` };
                 }
                 const done = Bun.spawnSync([...argv], {
                     cwd: '/',
