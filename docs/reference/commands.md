@@ -138,19 +138,19 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## machinefile
 
-| Command                                     | Call                   | Link eligibility | Takes              | Options                                                                                                                 |
-| ------------------------------------------- | ---------------------- | ---------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `spwn machinefile apply`                    | `machinefile.apply`    | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>` `--remove` `--seen <seen>` `--yes` or `--remove --confirm <machine>` |
-| `spwn machinefile covered`                  | `machinefile.covered`  | No               | `<preview>`        | `--on <machine>` `--press <press>`                                                                                      |
-| `spwn machinefile diff`                     | `machinefile.diff`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--files`                                                                                              |
-| `spwn machinefile explain`                  | `machinefile.explain`  | No               | `[<key>]`          | `--on <machine>` `--file <file>`                                                                                        |
-| `spwn machinefile follow`                   | `machinefile.follow`   | Yes              | `<machinefile>`    | `--on <machine>` `--nightly <nightly>` `--no-nightly` `--plan`                                                          |
-| `spwn machinefile list`, `spwn machinefile` | `machinefile.list`     | Yes              |                    | `--on <machine>`                                                                                                        |
-| `spwn machinefile plan`                     | `machinefile.plan`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>`                                                                      |
-| `spwn machinefile preview`                  | `machinefile.preview`  | No               | `<machinefile>`    | `--system <system>` `--release <release>` `--arch <arch>`                                                               |
-| `spwn machinefile unfollow`                 | `machinefile.unfollow` | Yes              |                    | `--on <machine>` `--yes`                                                                                                |
-| `spwn machinefile update`                   | `machinefile.update`   | Yes              | `[<machinefile>]`  | `--on <machine>` `--seen <seen>` `--yes`                                                                                |
-| `spwn machinefile validate`                 | `machinefile.validate` | No               | `<machinefile...>` | `--on <machine>`                                                                                                        |
+| Command                                     | Call                   | Link eligibility | Takes              | Options                                                                                                                          |
+| ------------------------------------------- | ---------------------- | ---------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `spwn machinefile apply`                    | `machinefile.apply`    | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>` `--remove` `--seen <seen>` `--plan` `--yes` or `--remove --confirm <machine>` |
+| `spwn machinefile covered`                  | `machinefile.covered`  | No               | `<preview>`        | `--on <machine>` `--press <press>`                                                                                               |
+| `spwn machinefile diff`                     | `machinefile.diff`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--files`                                                                                                       |
+| `spwn machinefile explain`                  | `machinefile.explain`  | No               | `[<key>]`          | `--on <machine>` `--file <file>`                                                                                                 |
+| `spwn machinefile follow`                   | `machinefile.follow`   | Yes              | `<machinefile>`    | `--on <machine>` `--nightly <nightly>` `--no-nightly` `--plan`                                                                   |
+| `spwn machinefile list`, `spwn machinefile` | `machinefile.list`     | Yes              |                    | `--on <machine>`                                                                                                                 |
+| `spwn machinefile plan`                     | `machinefile.plan`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>`                                                                               |
+| `spwn machinefile preview`                  | `machinefile.preview`  | No               | `<machinefile>`    | `--system <system>` `--release <release>` `--arch <arch>`                                                                        |
+| `spwn machinefile unfollow`                 | `machinefile.unfollow` | Yes              |                    | `--on <machine>` `--yes`                                                                                                         |
+| `spwn machinefile update`                   | `machinefile.update`   | Yes              | `[<machinefile>]`  | `--on <machine>` `--seen <seen>` `--plan` `--yes`                                                                                |
+| `spwn machinefile validate`                 | `machinefile.validate` | No               | `<machinefile...>` | `--on <machine>`                                                                                                                 |
 
 ## machines
 
