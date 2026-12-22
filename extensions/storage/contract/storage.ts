@@ -214,7 +214,7 @@ export const folderInput = {
 export const free = {
     answers: freed,
     confirm: (input: FolderInput) => ({
-        consequence: `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}`,
+        consequence: `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}; close what uses it first`,
     }),
     errors: [unreadable, notFreed, homeCache],
     example: 'storage free --on dev --yes',
