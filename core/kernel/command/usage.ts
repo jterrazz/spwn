@@ -140,7 +140,7 @@ export function help(program: string, meta: Meta, typed = typedOf(meta)): string
         .map((one) => inputHelp(one))
         .join('');
     const plan = meta.plans
-        ? '  --plan: say the steps it would take and the files it would write, and change nothing\n'
+        ? '  --plan: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new\n'
         : '';
     const errors = meta.errors
         .filter((mode) => !mode.code.startsWith(shared))

@@ -149,13 +149,22 @@ export async function renewedBeside(
     }
 }
 
+// value: the sentence of the copies a manager would replace that Spwn did not install, each with both its versions.
+function replacing(way: string, foreign: readonly string[], update: boolean): string {
+    const it = foreign.length > 1 ? 'them' : 'it';
+    const brings = update ? 'update' : 'install';
+    return `${managerOf(way)} can also replace ${foreign.join(', ')}: what this ${brings} brings needs ${it}, and Spwn did not install ${it}`;
+}
+
 // invariant: a copy Spwn did not install can still be replaced, when what a step brings needs it: a person reads its
-// name, and both versions, before they say yes.
+// name, and both versions, before they say yes. An install
+// asks for all of its names at once, so its sentence is about the whole plan.
 export async function saidBeside(
     context: Context,
-    at: At & { readonly lists: Lists },
+    at: At & { readonly lists: Lists; readonly update: boolean },
     acts: readonly Act[],
 ): Promise<readonly Notice[]> {
+    const { update } = at;
     const notices: Notice[] = [];
     const named = acts.flatMap(({ exact, plugin }) =>
         exact === undefined ? [] : [{ exact, plugin }],
@@ -165,7 +174,7 @@ export async function saidBeside(
         const plugin = own[0]?.plugin ?? '';
         const options = way === 'apt' ? await at.lists.options(context, plugin) : [];
         const asked = own.map((one) => one.exact);
-        const all = await movedBy(context, at.machine, asked, { options, update: true });
+        const all = await movedBy(context, at.machine, asked, { options, update });
         const moved = (all ?? []).filter((one) => asked.every(({ name }) => name !== one.name));
         const rows = moved.length === 0 ? [] : await recordsOf(context, at.handed, at.machine);
         const foreign: string[] = [];
@@ -176,11 +185,7 @@ export async function saidBeside(
             }
         }
         if (foreign.length > 0) {
-            const it = foreign.length > 1 ? 'them' : 'it';
-            notices.push({
-                plugin,
-                says: `${managerOf(way)} can also replace ${foreign.join(', ')}: what this update brings needs ${it}, and Spwn did not install ${it}`,
-            });
+            notices.push({ plugin: update ? plugin : '', says: replacing(way, foreign, update) });
         }
     }
     return notices;

@@ -31,7 +31,7 @@ Usage: `spwn-next vault add <name> [--kind <kind>] [--plan] [--json]`
 
 - `<name>`: the name you give the secret
 - `--kind`: what it is: password, token or key; token when none
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -55,7 +55,7 @@ spwn-next vault remove deploy-token --yes
 Usage: `spwn-next vault remove <secret> [--plan] [--yes] [--json]`
 
 - `<secret>`: the name of a secret, as vault list says it
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -75,7 +75,7 @@ Usage: `spwn-next vault grant <secret> [--to <to>] [--plan] [--json]`
 
 - `<secret>`: the name of a secret, as vault list says it
 - `--to`: the machine of this Mac you approve; no build of Spwn hands the value to a machine yet
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -99,7 +99,7 @@ Usage: `spwn-next vault revoke <secret> [--from <from>] [--plan] [--yes] [--json
 
 - `<secret>`: the name of a secret, as vault list says it
 - `--from`: the machine of this Mac your approval names
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

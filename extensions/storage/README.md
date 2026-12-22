@@ -1,11 +1,10 @@
 # storage
 
-See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.
+See what a machine keeps, free what it can rebuild, and erase or move what the home of the machine keeps.
 
 In this build, `--on` selects the home for cleanup, erase and move.
 On This Mac, `storage free` needs both `--folder .cache` and bare `--yes`.
-On a guest, the folder flag does not narrow cleanup. A Machinefile can
-clear the same caches without these flags.
+A Machinefile can clear the same caches without these flags.
 
 ## Owns
 
@@ -35,7 +34,7 @@ give a total of zero.
 is relative to the engine's working directory. The reader counts unrelated
 files there too. Tart keeps its disks under the channel's data directory.
 Changing this setting never moves them. A zero reading can miss every
-managed image.
+managed image, so it never means that this host keeps no image.
 
 The [extension](extension.yaml) declares `host-files`. [I-09](../../specs/architecture/__setup__/rules/extensions.ts)
 restricts imports such as `node:fs/promises` to adapters with that grant.
@@ -46,23 +45,55 @@ Another program's claim on a folder can block the operation.
 
 ## What will a cleanup remove?
 
-Check `spwn storage show --on dev` first. The [usage report](specs/storage/usage/)
-can list folders it could not size. The [cleanup command](internal/application/disk.ts)
-uses a fixed list even if a measurement failed. It does not show you a fresh
-listing before removing folders. The [Storage page](internal/application/page.ts)
+The question asked before a cleanup names every folder it empties, and
+nothing outside those folders is removed. `spwn storage show --on dev`
+gives their sizes first. It can list a folder it could not size, which
+the cleanup still empties. The [Storage page](internal/application/page.ts)
 offers no Free action on This Mac.
 
-| Target of `storage free`   | Required approval                               | Folders removed under that user's home                              |
-| -------------------------- | ----------------------------------------------- | ------------------------------------------------------------------- |
-| This Mac                   | Both `--folder .cache` and bare `--yes`         | The whole `.cache`, shared by the user's programs                   |
-| A guest such as `--on dev` | Bare `--yes`, with or without `--folder .cache` | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
+| Command                                          | Folders emptied under that user's home                              |
+| ------------------------------------------------ | ------------------------------------------------------------------- |
+| `storage free --on dev --yes`                    | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
+| `storage free --on dev --folder .cache --yes`    | `.cache` alone                                                      |
+| `storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder .cache` it is refused             |
 
-The Machinefile key `storage` can also plan this cleanup when free space falls
-below the requested amount. The [step](internal/application/disk.ts) runs
-the cleanup directly. **It can clear every folder in the target's row without
-either `storage free` flag.** On This Mac that includes the whole `.cache`.
-A manual apply has its own approval. A [scheduled apply](../../docs/guides/approve-a-change.md#check-the-schedule)
-can run after you reopen the app during the day.
+`.cache` is shared by every program of the user, not only the ones Spwn knows.
+
+**A folder that stays fails the whole cleanup.** The other folders are still
+tried. The answer is then `storage.not-freed`, with each folder that stayed
+and why, and each one that is gone. It says no free space. A folder that
+stayed can have lost part of its content. If the folders went and the disk
+could not be read after, the answer is `storage.unreadable` and says so.
+
+### When is a folder left whole?
+
+The [walk to a folder](internal/domain/clearing.ts) starts at the home the
+machine names. A link at the folder or on its way is left, with everything
+it leads to. On Linux a folder with anything mounted in it is left whole, and
+so is one whose mounts cannot be read. A disk mounted higher, at `~/.npm` for
+example, does not protect `~/.npm/_cacache`: that folder is emptied. On a Mac
+Spwn asks `find` to stay on the disk of the folder. That was not tried with a
+disk mounted inside a cache, so unmount it first.
+
+Spwn never empties a folder with something mounted in it, however often you
+ask. Empty it by hand, or lower `storage` in the Machinefile that asks for the
+space. An apply says it as `exit 4`.
+
+### Is a program using the cache?
+
+**Nothing checks whether a program is using a cache.** A download or a build
+that runs during the cleanup can fail, and some programs keep data in
+`.cache` that they cannot fetch again. Stop them first, and look inside
+`.cache` before you agree.
+
+### What does a Machinefile do?
+
+The Machinefile key `storage` plans the same cleanup when free space falls
+below the requested amount. The plan has one step for each folder, with its
+whole path. A step that fails stops the ones after it and fails the apply.
+On This Mac the one step is the whole `.cache`, without the `--folder` flag
+of the command. **Every later apply repeats the steps while space is short,**
+a [scheduled one](../../docs/guides/approve-a-change.md#check-the-schedule) too.
 
 ## What do erase and move change?
 
@@ -92,5 +123,5 @@ for data and temporary files before retrying.
 erase and move requests. Keep secrets out of arguments and paths. These
 examples cannot guarantee that every sensitive value will be hidden.
 
-See the [cleanup](specs/storage/free/), [home operation](specs/storage/acts/)
+See the [cleanup](specs/storage/clear/), [home operation](specs/storage/acts/)
 and [guest](specs/storage/guest/) cases.
