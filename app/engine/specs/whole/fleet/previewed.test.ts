@@ -39,10 +39,29 @@ describe('previewed', () => {
                 const seen = run('machinefile', 'preview', file, '--system', 'linux', '--json');
                 const digest = digestOf(seen.stdout);
                 const made = [
-                    run('machines', 'create', 'dev', '--from', file, '--preview', digest),
+                    run(
+                        'machines',
+                        'create',
+                        'dev',
+                        '--from',
+                        file,
+                        '--preview',
+                        digest,
+                        '--press',
+                        job,
+                    ),
                     run('machines', 'start', 'dev'),
                 ];
-                const held = run('machinefile', 'covered', digest, '--on', 'dev', '--json');
+                const held = run(
+                    'machinefile',
+                    'covered',
+                    digest,
+                    '--on',
+                    'dev',
+                    '--press',
+                    job,
+                    '--json',
+                );
                 const planned = run('machinefile', 'plan', '--on', 'dev', '--json');
 
                 // Then - nothing differs, every step of the plan was shown, and nothing is left unread but its versions
@@ -60,11 +79,10 @@ describe('previewed', () => {
                 expect(
                     ['@spwn/job-workspace', '@spwn/job-base'].filter((one) => !named.has(one)),
                 ).toStrictEqual([]);
-                expect(
-                    saidOf(seen.stdout, 'unknown', 'says').filter((one) =>
-                        /what the command|the script/u.test(String(one)),
-                    ),
-                ).toStrictEqual([]);
+                expect([
+                    dataOf(seen.stdout, 'coverable'),
+                    ...saidOf(seen.stdout, 'unknown', 'kind'),
+                ]).toStrictEqual([true, 'chosen', 'held', 'target']);
             } finally {
                 await engine.stdin.end();
                 await endedWithin(engine);

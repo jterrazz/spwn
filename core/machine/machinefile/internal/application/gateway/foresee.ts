@@ -1,5 +1,6 @@
 import type { Machine, Traits } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Unknown } from '../../../contract/preview.ts';
 
 // value: what a preview is read with beside the files and the keys: a guest that does not exist yet, of the traits
 // given, and the reads of it only the guest could answer; the version its managers answer, which the words of a step
@@ -8,7 +9,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 export type Foresee = {
     readonly blank: (facts: Traits) => {
         readonly machine: Machine;
-        readonly unanswered: () => readonly string[];
+        readonly unanswered: () => readonly Pick<Unknown, 'kind' | 'says'>[];
     };
     readonly creation: (context: Context, machine: string) => Promise<string>;
     readonly now: () => Date;

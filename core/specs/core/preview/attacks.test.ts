@@ -121,8 +121,8 @@ describe('attacks', () => {
         const { on, shelf } = await pressing();
         const { digest } = await preview(on);
         const before = shelf.plugin.get('setup') ?? '';
-        shelf.plugin.set('setup', setup('true'));
         await create(on, digest);
+        shelf.plugin.set('setup', setup('true'));
         shelf.plugin.set('setup', before);
 
         // Then - covered
@@ -147,7 +147,9 @@ describe('attacks', () => {
         expect(said.covered).toBe(false);
         expect(said.differences).toStrictEqual([
             expect.stringMatching(/asked.*with a difference in its command$/u),
+            'the preview could not show it: the script https://tools.example/install.sh serves',
         ]);
+        expect(seen.coverable).toBe(false);
     });
 
     // invariant: a key that plans on the machine alone is named by the preview, and a step it then plans is outside it.
@@ -175,12 +177,16 @@ describe('attacks', () => {
         // Then - it is unknown before, and named after
         expect(seen.unknown).toContainEqual({
             key: 'greeting',
+            kind: 'key',
             says: 'what this key does is planned on the machine itself, once it exists',
         });
         const held = await covered(on, seen.digest);
         expect(held).toMatchObject({
             covered: false,
-            differences: ['greeting: say hello: the preview showed no such step'],
+            differences: [
+                'greeting: say hello: the preview showed no such step',
+                'the preview could not show it: greeting: what this key does is planned on the machine itself, once it exists',
+            ],
         });
     });
 
@@ -227,7 +233,7 @@ describe('attacks', () => {
         const { digest } = await preview(on);
         await create(on, digest, { press: 'mine' });
         const mine = await covered(on, digest, 'dev', 'mine');
-        const unsaid = await covered(on, digest);
+        const unsaid = await covered(on, digest, 'dev', '');
         const again = async (press: string) => {
             await on.run('machines', 'stop', 'dev', '--yes');
             await on.run('machines', 'delete', 'dev', '--confirm', 'dev');
@@ -235,21 +241,21 @@ describe('attacks', () => {
             return await covered(on, digest, 'dev', 'mine');
         };
 
-        // Then - the first is covered for its press alone, and neither the second nor one that replays the word is
+        // Then - the first is covered for its press alone, and neither the second nor one given the word again is
         expect([mine.covered, mine.differences]).toStrictEqual([true, []]);
         expect(unsaid.differences).toStrictEqual(['dev was created by another press']);
         const theirs = await again('theirs');
-        const replayed = await again('mine');
+        await on.run('machines', 'stop', 'dev', '--yes');
+        await on.run('machines', 'delete', 'dev', '--confirm', 'dev');
         expect(theirs).toMatchObject({
             covered: false,
             differences: ['dev was created by another press'],
         });
-        expect(replayed).toMatchObject({
-            covered: false,
-            differences: [
-                'dev is not a machine this engine just created with a preview and left as it was made',
-            ],
-        });
+        const twice = await create(on, digest, { press: 'mine' }).then(
+            () => 'made',
+            (error: unknown) => String(error),
+        );
+        expect(twice).toContain('machine.press-needed');
     });
 
     test('a machine made with another image than its file names is not covered', async () => {
@@ -295,10 +301,18 @@ describe('attacks', () => {
         const { guest, on } = await pressing();
         guest.version = '1.0;reboot';
         const { digest } = await preview(on);
-        await create(on, digest);
+        await create(on, digest, { press: 'mine' });
 
         // Then - its plan is refused, or answered as not covered: never covered
-        const [exit, out] = await on.run('machinefile', 'covered', digest, '--on', 'dev');
+        const [exit, out] = await on.run(
+            'machinefile',
+            'covered',
+            digest,
+            '--on',
+            'dev',
+            '--press',
+            'mine',
+        );
         expect(exit === 0 && out.includes('"covered":true')).toBe(false);
     });
 
@@ -364,16 +378,18 @@ describe('attacks', () => {
     });
 
     test('a digest this engine never showed covers nothing', async () => {
-        // Given - a machine made with a digest made up
+        // Given - a machine made with none, and a digest made up
         const { on } = await pressing();
-        const digest = 'a'.repeat(64);
-        await create(on, digest);
+        await create(on, '');
 
         // Then - it is said so, and the plan is still answered for the person to read
-        const said = await covered(on, digest);
+        const said = await covered(on, 'a'.repeat(64));
         expect(said).toMatchObject({
             covered: false,
-            differences: ['this engine showed no preview of that digest: read the preview again'],
+            differences: [
+                'this engine showed no preview of that digest: read the preview again',
+                stranger('dev'),
+            ],
         });
         expect(said.plan.steps).toHaveLength(3);
     });

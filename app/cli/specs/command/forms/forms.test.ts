@@ -86,7 +86,8 @@ const documents: Readonly<Record<string, unknown>> = {
         sources: [{ digest: 'sha256:2bm3', kind: 'pack', name: 'kit' }],
         steps: [{ does: 'install git', key: 'plugins', root: true, run: 'apt-get install git' }],
         target: { arch: 'arm64', distro: 'ubuntu', release: '24.04', system: 'linux' },
-        unknown: [{ key: '', says: 'what the image already holds' }],
+        coverable: true,
+        unknown: [{ key: '', kind: 'held', says: 'what the image already holds' }],
         values: [{ from: '@spwn/developer', key: 'image', value: '@spwn/ubuntu-24.04' }],
     },
     'machinefile.validate': {
@@ -325,7 +326,7 @@ describe('forms', () => {
         expect(lines.map((one) => [one.slice(0, 2), one.at(-1)])).toStrictEqual([
             [
                 ['file', '@spwn/developer'],
-                'create it: `spwn machines create <name> --from @spwn/developer --preview 5e1f0c3a`',
+                'create it: `spwn machines create <name> --from @spwn/developer --preview 5e1f0c3a --press <word>`',
             ],
             [['covered', 'no'], expect.any(String)],
         ]);

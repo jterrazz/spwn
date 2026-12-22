@@ -66,9 +66,13 @@ describe('preview', () => {
             'plugins: install tool (chosen-at-install) with apt fo',
             'plugins: run the install script of setup:',
         ]);
-        expect(said.unknown.map((one) => one.says)).toStrictEqual([
-            'the version of each package said to be chosen at install',
-            'what the image already holds: a step it makes needless is left out of the plan',
+        expect([
+            said.coverable,
+            ...said.unknown.map((one) => `${one.kind}: ${one.says}`),
+        ]).toStrictEqual([
+            true,
+            'chosen: the version of each package said to be chosen at install',
+            'held: what the image already holds: a step it makes needless is left out of the plan',
         ]);
     });
 

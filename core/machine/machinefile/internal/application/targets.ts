@@ -1,7 +1,6 @@
 import type { Traits } from '../../../../extension/machine.ts';
-import type { Notice } from '../../contract/documents.ts';
 import { chosen } from '../../contract/preview.ts';
-import type { Target } from '../../contract/preview.ts';
+import type { Target, Unknown } from '../../contract/preview.ts';
 import type { Shown } from './presses.ts';
 
 const linux = { arch: '', role: 'guest', system: 'linux', version: '' } as const;
@@ -30,21 +29,36 @@ export function archOf(word: string): string {
 export function unspoken(
     target: Target,
     plugins: readonly { readonly packages: readonly { readonly version: string }[] }[],
-): readonly Notice[] {
+): readonly Unknown[] {
     const picks = plugins.some((one) => one.packages.some((each) => each.version === chosen));
     const left = [
         ...(target.release === undefined ? ['version'] : []),
         ...(target.arch === undefined ? ['architecture'] : []),
     ];
     return [
-        ...(picks ? [{ key: '', says: `the version of each package said to be ${chosen}` }] : []),
+        ...(picks
+            ? [
+                  {
+                      key: '',
+                      kind: 'chosen' as const,
+                      says: `the version of each package said to be ${chosen}`,
+                  },
+              ]
+            : []),
         {
             key: '',
+            kind: 'held',
             says: 'what the image already holds: a step it makes needless is left out of the plan',
         },
         ...(left.length === 0
             ? []
-            : [{ key: '', says: `the ${left.join(' and the ')} of the system: none was given` }]),
+            : [
+                  {
+                      key: '',
+                      kind: 'target' as const,
+                      says: `the ${left.join(' and the ')} of the system: none was given`,
+                  },
+              ]),
     ];
 }
 

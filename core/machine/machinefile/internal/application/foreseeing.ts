@@ -8,7 +8,7 @@ import { marshal } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { applies, nights } from '../../contract/documents.ts';
-import type { Notice, Plan } from '../../contract/documents.ts';
+import type { Plan } from '../../contract/documents.ts';
 import { keyRefused, noTarget } from '../../contract/modes.ts';
 import { chosen } from '../../contract/preview.ts';
 import type {
@@ -17,8 +17,9 @@ import type {
     Preview,
     PreviewInput,
     Target,
+    Unknown,
 } from '../../contract/preview.ts';
-import { moved, uncovered } from '../domain/covering.ts';
+import { moved, uncovered, unreadOf, unsaid } from '../domain/covering.ts';
 import type { Held } from '../domain/covering.ts';
 import { phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
@@ -30,7 +31,7 @@ import { updateAt } from './night.ts';
 import { flat, noticesOf, ownersOf, planned, shown, summed } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { lasting } from './presses.ts';
-import type { Press, Presses } from './presses.ts';
+import type { Press, Presses, Shown } from './presses.ts';
 import { planDocument, valuesOf } from './shown.ts';
 import { archOf, elsewhere, systems, unspoken } from './targets.ts';
 
@@ -77,6 +78,26 @@ export class Foreseeing {
     // exist: no machine is made, started or asked, and nothing runs. A key that can only be planned on the machine is
     // left out and named; any other refusal of a key refuses the preview, as it would the plan.
     async preview(context: Context, input: PreviewInput): Promise<Preview> {
+        const [read, kept] = await this.#read(context, input);
+        this.#seer.presses.show(read.digest, kept);
+        return read;
+    }
+
+    // invariant: whether a create may be tied to a preview: this engine showed it, of that file, and read again now it
+    // is the same to the byte. Reading it again shows nothing, so no digest nobody read is ever one that was shown.
+    async stands(context: Context, file: string, digest: string): Promise<boolean> {
+        const kept = this.#seer.presses.shown(digest);
+        if (kept?.file !== file) {
+            return false;
+        }
+        const [read] = await this.#read(context, kept.input);
+        return read.digest === digest;
+    }
+
+    async #read(
+        context: Context,
+        input: PreviewInput,
+    ): Promise<readonly [read: Preview, kept: Shown]> {
         const traits = systems.get(input.system);
         if (traits === undefined) {
             throw noTarget.of(input.system);
@@ -114,18 +135,21 @@ export class Foreseeing {
             unknown: [...unspoken(target, plugins), ...unknown],
             ...noticesOf(keys),
         };
+        const coverable = unreadOf(told.unknown).length === 0;
         const steps = stepsOf(keys, witness);
         const digest = createHash('sha256')
             .update(marshal({ ...told, held: steps }))
             .digest('hex');
-        this.#seer.presses.show(digest, { file, sources: told.sources, steps, target });
-        return { ...told, digest };
+        const { notices = [], sources } = told;
+        const kept = { file, input, notices, sources, steps, target, unknown: told.unknown };
+        return [{ ...told, coverable, digest }, kept];
     }
 
     // invariant: the plan answered is the one `machinefile plan` answers, read by the same functions, so its digest is
     // the one an apply runs under. It is covered only on the machine the previewed create made, which followed the
     // previewed file then, while nothing was applied to it since, when it is the system previewed, every source read is
-    // the one the preview read, and no step is outside the preview. Reading it changes nothing and may be asked again.
+    // the one the preview read, and no step nor notice is outside the preview, which left none unread. Reading it
+    // changes nothing and may be asked again.
     async covered(context: Context, handle: Machine, input: CoveredInput): Promise<Coverage> {
         const { press: word, preview } = input;
         // invariant: what the machine says it is, is asked first, so this plan and each later one is read of the same
@@ -161,6 +185,7 @@ export class Foreseeing {
             ...elsewhere(seen, file, facts),
             ...moved(seen.sources, witness.sources()),
             ...strange,
+            ...unsaid(seen, plan.notices ?? []),
         ];
         const covered = differences.length === 0;
         return { machine: machine.name(), preview, covered, differences, absent, plan };
@@ -170,14 +195,14 @@ export class Foreseeing {
         context: Context,
         declared: Declared,
         facts: Traits,
-    ): Promise<{ readonly keys: readonly Keyed[]; readonly unknown: readonly Notice[] }> {
+    ): Promise<{ readonly keys: readonly Keyed[]; readonly unknown: readonly Unknown[] }> {
         const left = new Map(declared);
-        const unknown: Notice[] = [];
+        const unknown: Unknown[] = [];
         for (;;) {
             const { machine, unanswered } = this.#seer.blank(facts);
-            const told = (): readonly Notice[] => [
+            const told = (): readonly Unknown[] => [
                 ...unknown,
-                ...unanswered().map((says) => ({ key: '', says })),
+                ...unanswered().map((one) => ({ key: '', ...one })),
             ];
             try {
                 const keys = await planned(context, machine, {
@@ -201,6 +226,7 @@ export class Foreseeing {
                 left.delete(key);
                 unknown.push({
                     key,
+                    kind: 'key',
                     says: 'what this key does is planned on the machine itself, once it exists',
                 });
             }

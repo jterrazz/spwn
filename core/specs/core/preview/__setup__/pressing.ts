@@ -115,7 +115,12 @@ type Previewed = {
     readonly plugins: readonly object[];
     readonly sources: readonly { readonly kind: string; readonly name: string }[];
     readonly steps: readonly { readonly does: string; readonly key: string }[];
-    readonly unknown: readonly { readonly key: string; readonly says: string }[];
+    readonly coverable: boolean;
+    readonly unknown: readonly {
+        readonly key: string;
+        readonly kind: string;
+        readonly says: string;
+    }[];
 };
 
 export type Covered = {
@@ -134,7 +139,7 @@ function holding(read: unknown, ...keys: readonly string[]): boolean {
 }
 
 function isPreviewed(read: unknown): read is Previewed {
-    return holding(read, 'digest', 'plugins', 'sources', 'steps', 'unknown');
+    return holding(read, 'coverable', 'digest', 'plugins', 'sources', 'steps', 'unknown');
 }
 
 function isCovered(read: unknown): read is Covered {
@@ -168,6 +173,17 @@ export async function preview(on: Fleet, of = file): Promise<Previewed> {
     return read;
 }
 
+// value: the word each machine of a fleet was last created with, one of its own unless a proof gives it.
+const words = new WeakMap<Fleet, Map<string, string>>();
+let given = 0;
+
+function wordOf(on: Fleet, name: string, press?: string): string {
+    given += 1;
+    const word = press ?? `word-${String(given)}`;
+    words.set(on, new Map([...(words.get(on) ?? []), [name, word]]));
+    return word;
+}
+
 // value: a machine made from a file with the preview of that digest, and started.
 export async function create(
     on: Fleet,
@@ -187,8 +203,7 @@ export async function create(
         name,
         '--from',
         from,
-        ...(digest === '' ? [] : ['--preview', digest]),
-        ...(press === undefined ? [] : ['--press', press]),
+        ...(digest === '' ? [] : ['--preview', digest, '--press', wordOf(on, name, press)]),
         ...(image === undefined ? [] : ['--image', image]),
     );
     await answered(on, 'machines', 'start', name);
@@ -198,10 +213,10 @@ export async function covered(
     on: Fleet,
     digest: string,
     name = 'dev',
-    press?: string,
+    press = words.get(on)?.get(name) ?? '',
 ): Promise<Covered> {
-    const given = press === undefined ? [] : ['--press', press];
-    const read = await answered(on, 'machinefile', 'covered', digest, '--on', name, ...given);
+    const word = press === '' ? [] : ['--press', press];
+    const read = await answered(on, 'machinefile', 'covered', digest, '--on', name, ...word);
     if (!isCovered(read)) {
         throw new Error('the coverage answered another document');
     }

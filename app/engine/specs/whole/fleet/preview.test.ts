@@ -11,7 +11,16 @@ afterAll(async () => {
 
 // value: whether the plan of dev is covered by a preview, and each difference said.
 function covered(place: Place, digest: string): readonly [unknown, unknown] {
-    const ran = said(place, ['machinefile', 'covered', digest, '--on', 'dev', '--json']);
+    const ran = said(place, [
+        'machinefile',
+        'covered',
+        digest,
+        '--on',
+        'dev',
+        '--press',
+        'mine',
+        '--json',
+    ]);
     if (ran.exit !== 0) {
         throw new Error(ran.stderr);
     }
@@ -41,6 +50,8 @@ describe('preview', () => {
             file,
             '--preview',
             digest,
+            '--press',
+            'mine',
         ]);
         const started = said(place, ['machines', 'start', 'dev']);
         const before = covered(place, digest);

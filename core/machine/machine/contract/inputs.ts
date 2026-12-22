@@ -49,7 +49,7 @@ export const createInput = {
         how: 'flag',
     },
     press: {
-        help: 'with --preview, a word of yours used once, which `machinefile covered` is then given to tell this create from any other',
+        help: 'with --preview, which needs it, a word of yours no other create was given; `machinefile covered` is then given it to tell this create from any other',
         how: 'flag',
     },
 } as const;

@@ -2,14 +2,18 @@ import type { Call } from '../../../../extension/command.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { apply, follow, unfollow, update } from '../../contract/machinefile.ts';
-import type { Target } from '../../contract/preview.ts';
+import type { PreviewInput, Target } from '../../contract/preview.ts';
 import type { Foreseen } from '../domain/covering.ts';
 import type { Foresee } from './gateway/foresee.ts';
 
-// value: a preview the engine showed, kept to hold a plan to it: the file, the target and what it foresaw.
-export type Shown = Foreseen & { readonly file: string; readonly target: Target };
+// value: a preview the engine showed, kept to hold a plan to it: what was asked, the file, the target and what it foresaw.
+export type Shown = Foreseen & {
+    readonly file: string;
+    readonly input: PreviewInput;
+    readonly target: Target;
+};
 
-// value: one press: the preview a machine was created with, the word its create gave beside it, empty for none, the
+// value: one press: the preview a machine was created with, the word its create gave beside it, the
 // file it was made to follow, its creation, and when.
 export type Press = {
     readonly creation: string;
@@ -45,12 +49,15 @@ export class Presses {
         return this.#shown.get(digest);
     }
 
-    // invariant: a word presses once: a second create that gives it, whoever asks it, is tied to no preview.
+    // invariant: a word ties one machine, never two: it is spent by the first create that gives it, before that one makes
+    // anything, whatever becomes of it.
+    spend(word: string): boolean {
+        const fresh = word !== '' && !this.#words.has(word);
+        this.#words.add(word);
+        return fresh;
+    }
+
     press(machine: string, press: Press): void {
-        if (press.word !== '' && this.#words.has(press.word)) {
-            return;
-        }
-        this.#words.add(press.word);
         this.#presses.set(machine, press);
     }
 

@@ -111,13 +111,16 @@ It starts nothing and asks no network. The guest answers from one
 [closed table](../plugin/internal/application/blank.ts). What only the
 machine can say is listed under `unknown`: a version its manager picks,
 a script fetched from its address, a key planned on the machine alone.
+Each has a `kind`. `coverable` is false when one of them leaves a step
+unread, and the plan of such a preview is never covered.
 
-`machines create --from <file> --preview <digest>` ties the preview to
-the machine it makes, in this engine's memory. A word given once with
-`--press` tells that create from another of the same preview. `machinefile covered
-<digest>` then reads the machine's plan. It is covered only when every
-source has the bytes the preview read and every step is one it showed,
-in its order, to the letter but for the version left to the manager.
+`machines create --from <file> --preview <digest> --press <word>` ties the
+preview to the machine it makes, in this engine's memory. It makes nothing
+when the file no longer reads as that preview, or when the word is missing
+or was given before. `machinefile covered <digest> --press <word>` then reads the machine's plan. It is covered only when every
+source has the bytes the preview read, every step is one it showed,
+in its order, to the letter but for the version left to the manager,
+and the plan says nothing the preview did not.
 Otherwise each difference is named. An apply, an update, a follow or an
 unfollow ends the tie, whatever it did. So do an hour, a new machine
 under the name and an engine that started again.

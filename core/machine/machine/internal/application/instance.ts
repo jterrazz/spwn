@@ -2,7 +2,13 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Machine as Shown } from '../../contract/documents.ts';
 import type { CreateInput } from '../../contract/inputs.ts';
-import { badMachinefile, hostFailed, unfollowed } from '../../contract/modes.ts';
+import {
+    badMachinefile,
+    hostFailed,
+    pressNeeded,
+    previewUnread,
+    unfollowed,
+} from '../../contract/modes.ts';
 import { defaultsOf, overridden } from '../domain/defaults.ts';
 import { InvalidQuantityError } from '../domain/machine.ts';
 import type { Machinefiles } from './gateway/host.ts';
@@ -13,7 +19,9 @@ import type { Machines } from './machines.ts';
 // the machine; then has it follow that file, so nothing is applied until the owner asks. A file that cannot be read,
 // or that the machine could not follow, is refused as `machine.bad-machinefile`, why said, and makes nothing, as does
 // one whose defaults are no image or no size; a follow refused once the machine is made leaves it made, and says so by
-// its name, and why; a build handed no reader of Machinefiles makes nothing from one.
+// its name, and why; a build handed no reader of Machinefiles makes nothing from one. A create
+// tied to a preview is refused before it makes anything when that preview is not this engine's of the file as it stands,
+// or when its word is missing or already used.
 export async function instance(
     machines: Machines,
     machinefiles: Machinefiles | undefined,
@@ -21,14 +29,20 @@ export async function instance(
     input: CreateInput,
 ): Promise<Shown> {
     const ordered = await resolved(machinefiles, context, input);
-    const made = await machines.create(context, ordered);
     const file = input.from;
+    const press = { preview: input.image === '' ? input.preview : '', word: input.press };
+    if (press.preview !== '') {
+        const why = file === '' ? 'unread' : await machinefiles?.promised(context, file, press);
+        if (why !== undefined) {
+            throw (why === 'unread' ? previewUnread : pressNeeded).of(input.name);
+        }
+    }
+    const made = await machines.create(context, ordered);
     if (file === '' || !machinefiles) {
         return made;
     }
     try {
-        const preview = input.image === '' ? input.preview : '';
-        await machinefiles.follow(context, made.id, file, { preview, word: input.press });
+        await machinefiles.follow(context, made.id, file, press);
     } catch (error) {
         throw unfollowed.because(`${made.id} was made, and follows no ${file}`, error);
     }

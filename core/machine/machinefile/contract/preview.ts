@@ -94,9 +94,23 @@ const plugin = wire.document('PreviewPlugin', {
 // value: the version a preview says of a name its manager picks on the guest.
 export const chosen = 'chosen at install';
 
+// value: one thing only the machine can say, by its kind: `chosen` a version its manager picks, `held` what its image
+// already holds, `target` a part of its system none asked, `home` a setting its home may refuse, `script` what an
+// address serves, `command` what a command answers, `key` what a key plans on the machine alone.
+export type Unknown = Notice & {
+    readonly kind: 'chosen' | 'command' | 'held' | 'home' | 'key' | 'script' | 'target';
+};
+
+const unknown = wire.document('PreviewUnknown', {
+    key: wire.text(),
+    kind: wire.words('chosen', 'command', 'held', 'home', 'key', 'script', 'target'),
+    says: wire.text(),
+});
+
 // value: everything a Machinefile would do on a machine that does not exist: its sources, its plugins, its steps in the
 // order of the plan, the values it declares (its image, its size, its settings, its checks), and what only the
-// machine can say (`unknown`), under one digest of it all.
+// machine can say (`unknown`), under one digest of it all. `coverable` says whether one press may be offered: a plan is
+// covered by no preview that is not.
 export type Preview = {
     readonly file: string;
     readonly target: Target;
@@ -104,7 +118,8 @@ export type Preview = {
     readonly plugins: readonly Plugin[];
     readonly steps: readonly Step[];
     readonly values: readonly Value[];
-    readonly unknown: readonly Notice[];
+    readonly unknown: readonly Unknown[];
+    readonly coverable: boolean;
     readonly notices?: readonly Notice[];
     readonly digest: string;
 };
@@ -116,7 +131,8 @@ export const previewed = wire.document('MachinefilePreview', {
     plugins: wire.list(plugin),
     steps: wire.list(step),
     values: wire.list(value),
-    unknown: wire.list(notice),
+    unknown: wire.list(unknown),
+    coverable: wire.bool(),
     notices: wire.sometimes(wire.list(notice)),
     digest: wire.text(),
 });

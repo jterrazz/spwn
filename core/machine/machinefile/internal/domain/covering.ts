@@ -14,7 +14,32 @@ export type Foreseen = {
         readonly name: string;
     }[];
     readonly steps: readonly Held[];
+    readonly notices: readonly Said[];
+    readonly unknown: readonly (Said & { readonly kind: string })[];
 };
+
+type Said = { readonly key: string; readonly says: string };
+
+// value: the kinds of what only the machine can say that leave a step unread: what an address serves, what a command
+// answers, and what a key plans there. Of any other kind, the steps are shown whole.
+const unread: ReadonlySet<string> = new Set(['command', 'key', 'script']);
+
+// invariant: one rule says both whether one press may be offered and whether its plan can be covered.
+export function unreadOf<T extends { readonly kind: string }>(unknown: readonly T[]): readonly T[] {
+    return unknown.filter((one) => unread.has(one.kind));
+}
+
+// value: each thing the plan says that the preview did not, and each step the preview left unread.
+export function unsaid(seen: Foreseen, notices: readonly Said[]): readonly string[] {
+    const shown = new Set(seen.notices.map((one) => JSON.stringify([one.key, one.says])));
+    const named = ({ key, says }: Said): string => (key === '' ? says : `${key}: ${says}`);
+    return [
+        ...unreadOf(seen.unknown).map((one) => `the preview could not show it: ${named(one)}`),
+        ...notices
+            .filter((one) => !shown.has(JSON.stringify([one.key, one.says])))
+            .map((one) => `${named(one)}: the preview did not say it`),
+    ];
+}
 
 // value: a version as a manager writes one: a guest that answers anything else fills nothing.
 const plainVersion = /^[0-9A-Za-z][\w.+:~-]*$/u;

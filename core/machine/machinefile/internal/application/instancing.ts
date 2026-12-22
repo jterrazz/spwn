@@ -86,7 +86,8 @@ export type Followed = {
 // reads: each key the file declares, its chain resolved with no machine in mind, where its defaults are read, the file
 // refused there when the machine could not follow it, so it makes nothing; and the file followed by the machine once
 // made, as `machinefile follow` follows it, through the handle `open` answers, the hour of its nightly update left as
-// the machine had it.
+// the machine had it. `promised` says, before anything is made, why a create may not be tied to a preview: none this
+// engine showed of that file as it stands, or no word, or one already spent.
 export function instancing(
     files: Files,
     given: Followed,
@@ -97,6 +98,11 @@ export function instancing(
         file: string,
         press?: { readonly preview: string; readonly word: string },
     ) => Promise<void>;
+    readonly promised: (
+        context: Context,
+        file: string,
+        press: { readonly preview: string; readonly word: string },
+    ) => Promise<'spent' | 'unread' | undefined>;
     readonly resolved: (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
 } {
     const machinefiles = new Machinefiles(files, given.keys, given.root);
@@ -106,6 +112,16 @@ export function instancing(
             const input = { machinefile: file, nightly: null, 'no-nightly': '' };
             await machinefiles.follow(context, opened, input);
             await pressed(context, given.seer, opened, { file, preview: '', word: '', ...press });
+        },
+        promised: async (context, file, { preview, word }) => {
+            const { seer } = given;
+            const stands =
+                seer !== undefined &&
+                (await new Foreseeing(files, given.keys, seer).stands(context, file, preview));
+            if (!stands) {
+                return 'unread';
+            }
+            return seer.presses.spend(word) ? undefined : 'spent';
         },
         resolved: async (context, file) =>
             followable(await machinefiles.resolved(context, file), ownersOf(given.keys)),

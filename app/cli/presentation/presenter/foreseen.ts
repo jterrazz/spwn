@@ -58,12 +58,16 @@ export function previewed(document: unknown, program: string): View {
         plain(text(one, 'says')),
     ]);
     const digest = text(document, 'digest');
-    const next = `create it: \`${program} machines create <name> --from ${text(document, 'file')} --preview ${digest}\``;
+    const next = `create it: \`${program} machines create <name> --from ${text(document, 'file')} --preview ${digest} --press <word>\``;
     const blocks: Block[] = [
         {
             fields: [
                 { label: 'file', value: cell(text(document, 'file'), 'strong') },
                 { label: 'for', value: plain(targeted(document)) },
+                {
+                    label: 'one yes can cover it',
+                    value: plain(yes(document, 'coverable') ? 'yes' : 'no'),
+                },
                 { label: 'preview', value: cell(digest, 'muted') },
             ],
             kind: 'fields',
