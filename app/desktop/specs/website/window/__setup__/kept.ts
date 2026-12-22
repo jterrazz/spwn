@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { stripVTControlCharacters } from 'node:util';
 import type { Browser, Page } from 'playwright';
 import { onTestFailed } from 'vitest';
 
@@ -41,12 +42,15 @@ export async function opened(browser: Browser, width: Width): Promise<Opened> {
     };
     onTestFailed(async ({ task }) => {
         await picture();
-        const name = task.name.replaceAll(/[^\w.-]+/gu, '-').slice(0, 120);
+        // value: the group says the browser of a story whose own name does not.
+        const told = `${task.suite?.name ?? ''} ${task.name}`.trim();
+        const name = told.replaceAll(/[^\w.-]+/gu, '-').slice(0, 120);
         const why = (task.result?.errors ?? []).map(({ diff, message }) =>
             [message, diff ?? ''].join('\n'),
         );
         mkdirSync(KEPT, { recursive: true });
-        writeFileSync(new URL(`${name}.txt`, KEPT), `${task.name}\n\n${why.join('\n\n')}\n`);
+        const said = stripVTControlCharacters(why.join('\n\n'));
+        writeFileSync(new URL(`${name}.txt`, KEPT), `${told}\n\n${said}\n`);
         for (const one of pictures) {
             writeFileSync(new URL(`${name}.png`, KEPT), one);
         }
