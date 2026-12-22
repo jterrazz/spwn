@@ -173,7 +173,8 @@ describe('page', () => {
 
         // Then - no level is drawn from the fixture, and no command no call forms
         expect(result.content.text).not.toContain('Port 8080 shared on the tailnet');
-        expect(result.content.text).toContain('Open Network on Mac mini');
+        expect(result.html.text).toContain('aria-label="Open Network on Mac mini"');
+        expect(result.content.text).not.toContain('Open Network on');
         expect(result.content.text).not.toContain('spwn settings');
         expect(result.content.text).not.toContain('spwn-next settings');
     });

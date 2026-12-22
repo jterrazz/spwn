@@ -300,7 +300,8 @@ describe('archive', () => {
 
     test.each([
         ['dlstatus:25:36.5000:Retrieving file 25 of 36 (21s remaining)', 'dev, 36 % so far'],
-        ['', 'dev, waiting for the package server to answer'],
+        ['', 'dev, waiting for a package server to answer'],
+        ['dlstatus:0:0:Running', 'dev, waiting for a package server to answer'],
     ])(
         'a read that must answer in time says the lists are still coming, and how far',
         async (progress, subject) => {

@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 
 import { store as facts } from '../../../core/engine/engine/internal/application/facts.ts';
 import { unnamings } from '../../../core/engine/engine/internal/application/reach.ts';
-import { store as switches } from '../../../core/engine/engine/internal/application/switches.ts';
+import { store as switches } from '../../../core/engine/engine/internal/application/rows.ts';
 import { store as history } from '../../../core/engine/engine/internal/infrastructure/books/histories.ts';
 import { nights } from '../../../core/engine/rules/contract/rules.ts';
 import { isCreation } from '../../../core/kernel/record/forgotten.ts';

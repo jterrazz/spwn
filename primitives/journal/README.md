@@ -70,6 +70,7 @@ Treat the journal as private. [Screening](specs/journal/screened/) can miss
 private text in manager output, including file names and echoed input.
 The local account can read it. The [protocol](contract/journal.ts) also
 allows an authorized peer to read `journal.show`, including that output.
+The names of secrets are [hidden from it](../../core/kernel/secret/hidden.ts).
 The [shipped app](../../core/engine/link/README.md) does not open that transport.
 
 ### What gets screened?
