@@ -32,7 +32,7 @@ function terminalOf({ system }: Given): () => Promise<string> {
 
 // invariant: whether a terminal ever chose is looked at with nothing opened, so a command of a home where none did
 // loads no door and makes nothing. The folder of the state is made only by a choice that is written, as the engine
-// makes it, and a folder that refuses refuses the command.
+// makes it, and a folder that refuses, or anything else in its place, refuses the command.
 export function choicesOf(given: Given): {
     readonly terminal: () => Promise<string>;
     readonly uses: Uses;
@@ -50,8 +50,15 @@ export function choicesOf(given: Given): {
         terminal: terminalOf(given),
         uses: new Folder({
             chosen: async () => {
-                const looked = await kernel.boot.lstat(join(state, useFolder));
-                return 'value' in looked || kernel.named(looked.errno) !== 'ENOENT';
+                const folder = join(state, useFolder);
+                const looked = await kernel.boot.lstat(folder);
+                if (!('value' in looked)) {
+                    return kernel.named(looked.errno) !== 'ENOENT';
+                }
+                if (looked.value.kind !== 'folder') {
+                    throw unkept.because(folder, new Error('it is no folder'));
+                }
+                return true;
             },
             gone: gone(system.sessions),
             home,
