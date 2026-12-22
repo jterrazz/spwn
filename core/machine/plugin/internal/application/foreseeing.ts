@@ -121,8 +121,49 @@ const unran = 126;
 // guest prints.
 const mostNames = 40;
 
-// invariant: a manager that fails a read of several names, because it holds not one of them, is asked by halves, so
-// the name it misses is found in few reads and is then refused by its own. One that did not run is not asked again here.
+type Grouping = {
+    readonly group: readonly string[];
+    readonly options: readonly string[];
+    readonly provider: Provider;
+};
+
+// value: what the words a manager printed for a group say of each name; none for a name alone, which is only there.
+function worded(
+    { exact }: Provider,
+    group: readonly string[],
+    output: string,
+): 'silent' | ReadonlyMap<string, string> {
+    if (group.length === 1) {
+        return new Map();
+    }
+    const read = exact?.apart?.(group, output);
+    return read === undefined || read.size === 0 ? 'silent' : read;
+}
+
+// value: what one read of a group of names says: the answer of each, none for a name alone, which only says it is
+// there; that it misses one of them; or nothing, from a manager that did not run or whose words are not read.
+async function together(
+    context: Context,
+    machine: Machine,
+    { group, options, provider }: Grouping,
+): Promise<'missing' | 'silent' | ReadonlyMap<string, string>> {
+    const { exact, newest } = provider;
+    const alone = group.length === 1;
+    const words = alone ? exact?.asks(group[0] ?? '', options) : newest?.asks(group, options);
+    if (words === undefined) {
+        return 'silent';
+    }
+    const ran = await machine.run(context, ...inC(words));
+    if (ran.exit !== 0) {
+        return alone || ran.exit < 0 || ran.exit >= unran ? 'silent' : 'missing';
+    }
+    return worded(provider, group, ran.output);
+}
+
+// invariant: a manager that fails a read of several names, because it holds not one of them, is asked again from the
+// first of them, one name then twice as many each time, up to the first it misses: the plan refuses on that one, so
+// none past it is asked. The last name before the end of a failed read is that one, and is left to the plan. A manager
+// that did not run, or whose reads of several names say nothing, is asked no other here: the plan asks each name alone.
 async function several(
     context: Context,
     machine: Machine,
@@ -130,25 +171,29 @@ async function several(
     asked: { readonly names: readonly string[]; readonly options: readonly string[] },
 ): Promise<ReadonlyMap<string, string>> {
     const { names, options } = asked;
-    const { exact, newest } = provider;
-    if (names.length < 2 || exact?.apart === undefined || newest === undefined) {
-        return new Map();
-    }
-    if (names.length <= mostNames) {
-        const ran = await machine.run(context, ...inC(newest.asks(names, options)));
-        if (ran.exit === 0) {
-            return exact.apart(names, ran.output);
+    const found = new Map<string, string>();
+    let at = 0;
+    let size = mostNames;
+    let failed = Number.POSITIVE_INFINITY;
+    while (at + 1 < Math.min(failed, names.length)) {
+        size = at + size < failed ? size : 1;
+        const group = names.slice(at, at + size);
+        const read = await together(context, machine, { group, options, provider });
+        if (read === 'silent') {
+            break;
         }
-        if (ran.exit < 0 || ran.exit >= unran) {
-            return new Map();
+        if (read === 'missing') {
+            failed = at + group.length;
+            size = 1;
+            continue;
         }
+        for (const [name, output] of read) {
+            found.set(name, output);
+        }
+        at += group.length;
+        size = failed === Number.POSITIVE_INFINITY ? mostNames : size * 2;
     }
-    const half = Math.ceil(names.length / 2);
-    const [first, rest] = [names.slice(0, half), names.slice(half)];
-    return new Map([
-        ...(await several(context, machine, provider, { names: first, options })),
-        ...(await several(context, machine, provider, { names: rest, options })),
-    ]);
+    return found;
 }
 
 // value: the names of a manager that keeps no record it does not hold yet, which alone a plan asks it for.

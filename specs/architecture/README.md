@@ -93,9 +93,13 @@ before changing a type or literal. Run `make generate` and review the diff.
 
 A ceiling says a debt does not grow. `make readiness` says whether one remains. It lists
 [each gap](readiness/__setup__/readiness.ts) and stays red until none is left.
-What a decision dropped is counted apart. Pass the reports of `make real` in
-`REPORTS` so the suites of another host count as run. It is a local check,
-outside `make check` and CI.
+What a decision dropped is counted apart. Pass JUnit reports in `REPORTS`:
+
+- `.artifacts/reach/tests.xml`, which `make test` writes, names the tests this system skips;
+- the reports of `make real` make the suites of another host count as run.
+
+A proof counts only for a case that passed. A failed case is a gap, and so is
+one skipped everywhere. It is a local check, outside `make check` and CI.
 
 ## Which counts may change?
 
