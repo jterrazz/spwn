@@ -1,5 +1,5 @@
 import type { Plan } from '../../../../../kernel/call/call.ts';
-import { planning } from '../../../../../kernel/call/meta.ts';
+import { planning } from '../../../../../kernel/call/planning.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { clock } from '../__setup__/fake.ts';

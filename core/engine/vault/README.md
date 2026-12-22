@@ -38,8 +38,9 @@ memory or a line of the log. It goes from the field to the keychain.
 
 Adding, granting, revoking and removing each leave a line in the
 [journal](../../../primitives/journal/README.md) with the name of the secret and of
-the machine. A name the vault does not know is left out of it. A paired
-Mac can read the journal, so it can read those names.
+the machine. A name the vault does not know is left out of it. A paired Mac
+that reads the journal sees the line, its time and how it ended. In place of
+both names it reads “a secret, named only on its own Mac”.
 
 The [field](internal/infrastructure/entry/entry.ts) is shown by the
 [native door](../../../native/door/README.md#how-does-local-entry-work) to the person at the

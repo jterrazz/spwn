@@ -1,4 +1,4 @@
-import { planning } from '../../../../../kernel/call/meta.ts';
+import { planning } from '../../../../../kernel/call/planning.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { device } from '../../../../device/specs/device/__setup__/lines.ts';
 import { ask, code, thrown } from '../../../../device/specs/device/__setup__/mac.ts';

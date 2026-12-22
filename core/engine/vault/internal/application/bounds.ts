@@ -1,5 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { managerOutput, recordTarget } from '../../../../kernel/confirmation/context.ts';
+import { recordSecret } from '../../../../kernel/confirmation/context.ts';
 import { presentedBy } from '../../../device/contract/presented.ts';
 import { far } from '../../contract/modes.ts';
 
@@ -14,8 +14,5 @@ export function here(context: Context, subject: string): void {
 // invariant: the journal is told a secret by its name, and the machine by its own, once the vault knows both: a word it
 // does not know may be a value typed in the wrong place, so it is never repeated. No value is handed here, nor its size.
 export function noted(context: Context, call: string, secret: string, machine?: string): void {
-    managerOutput(context, { output: secret });
-    if (machine !== undefined) {
-        recordTarget(context, call, machine);
-    }
+    recordSecret(context, call, { machine, secret });
 }

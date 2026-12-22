@@ -6,6 +6,7 @@ import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { inProcess } from '@spwn/core/kernel/record/process';
+import { hidden, withoutSecrets } from '@spwn/core/kernel/secret/hidden';
 import { compose as journalOf } from '@spwn/primitives/journal';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -151,6 +152,35 @@ describe('vaulted', () => {
             });
         },
     );
+
+    test('every line the vault leaves is told another device with its time and outcome, and hides both names', async () => {
+        // Given - each call of the vault that changes something, with what it is asked
+        const calls = await served();
+        const inputs: Readonly<Record<string, unknown>> = {
+            'vault.add': { name: 'deploy-token' },
+            'vault.grant': { secret: 'deploy-token', to: 'build' },
+            'vault.revoke': { from: 'build', secret: 'deploy-token' },
+            'vault.remove': { secret: 'deploy-token' },
+        };
+        const metas = calls.map((one) => one.meta());
+        const changing = metas.filter((one) => one.plans && one.name.startsWith('vault.'));
+
+        // When - each runs, and the journal is read here, then as the door hands it to another device
+        for (const [name, input] of Object.entries(inputs)) {
+            await asked(calls, name, input);
+        }
+        const here = await asked(calls, 'journal.show', {});
+        const secret = new Set(metas.filter((one) => one.secret).map((one) => one.name));
+        const far = JSON.stringify(withoutSecrets(here, secret));
+
+        // Then - no call is left out, no line is lost, and no name is told
+        expect(changing.map((one) => one.name).toSorted()).toStrictEqual(
+            Object.keys(inputs).toSorted(),
+        );
+        expect(far.match(/"outcome":"done"/gu)).toHaveLength(4);
+        expect(far.split(hidden)).toHaveLength(7);
+        expect(far).not.toMatch(/deploy-token|build/u);
+    });
 
     test('a word the vault does not know is never repeated in the journal, since it may be a value', async () => {
         // Given - a vault that keeps nothing

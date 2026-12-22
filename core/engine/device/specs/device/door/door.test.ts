@@ -1,9 +1,10 @@
-import { bind } from '../../../../../kernel/call/call.ts';
+import { bind, bindFollow } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { hidden } from '../../../../../kernel/secret/hidden.ts';
 import { compose } from '../../../composition.ts';
 import type { Row } from '../../../contract/device.ts';
 import { channelOff, hereOnly, noKey, unknown, unpaired } from '../../../contract/modes.ts';
@@ -57,7 +58,52 @@ function probe(
     );
 }
 
+// value: a declaration of a proof that takes nothing and answers anything a paired Mac may read.
+function read(name: string) {
+    const answers = wire.text();
+    return {
+        answers,
+        errors: [],
+        example: name,
+        far: true,
+        inputs: {},
+        name,
+        summary: 'a probe',
+    } as const;
+}
+
 describe('door', () => {
+    test('no answer and no stream of any call tells another device the name of a secret, and each line stays', async () => {
+        // Given - a phone, a call declared to name a secret, and lines of it that a list and a follow hand out
+        const mac = newMac();
+        const phone = device();
+        await paired(mac, 'phone', phone, 'board');
+        const line = { call: 'vault.grant', outcome: 'done', output: 'token', target: 'build' };
+        const held = JSON.stringify({ lines: [line] });
+        const behind = mac.brick.door([
+            bind({ ...read('vault.grant'), far: false, mark: 'reads', secret: true }, async () =>
+                await Promise.resolve(''),
+            ),
+            bind({ ...read('board.list'), mark: 'reads' }, async () => JSON.parse(held)),
+            bindFollow({ ...read('board.follow'), mark: 'reads' }, async (_context, _in, each) => {
+                each(JSON.parse(held));
+                await Promise.resolve();
+            }),
+        ]);
+
+        // When - the phone asks the list, and follows
+        const told: unknown[] = [];
+        const far = presenting(context, phone);
+        for (const name of ['board.list', 'board.follow']) {
+            const handler = behind.find((one) => one.meta().name === name);
+            told.push(await handler?.invoke(far, '{}', (document) => told.push(document)));
+        }
+
+        // Then - both hold the line, its outcome, and the sentence in place of each name
+        const said = { lines: [{ ...line, output: hidden, target: hidden }] };
+        expect(told).toStrictEqual([said, said, undefined]);
+    });
+
     test('testTheLinkIsAnsweredByTheKeyAndTheBookAlone', async () => {
         // Given - a Mac, its signature of a hello, and a Mac with no device key
         const mac = newMac();

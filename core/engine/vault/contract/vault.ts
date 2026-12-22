@@ -162,6 +162,7 @@ export const add: Plans<typeof addInput, Row> = {
     inputs: addInput,
     mark: 'plans',
     name: 'vault.add',
+    secret: true,
     summary: "Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.",
 };
 
@@ -175,6 +176,7 @@ export const remove: Plans<typeof removeInput, Removed> = {
     inputs: removeInput,
     mark: 'plans',
     name: 'vault.remove',
+    secret: true,
     summary: 'Remove a secret from the vault, with every grant made from it.',
 };
 
@@ -194,6 +196,7 @@ export const grant: Plans<typeof grantInput, Granted> = {
     inputs: grantInput,
     mark: 'plans',
     name: 'vault.grant',
+    secret: true,
     summary: `Record your approval for one of this Mac's machines to use a secret, until revoked; you are asked at this Mac every time, and ${undelivered}.`,
 };
 
@@ -207,6 +210,7 @@ export const revoke: Plans<typeof revokeInput, Revoked> = {
     inputs: revokeInput,
     mark: 'plans',
     name: 'vault.revoke',
+    secret: true,
     summary:
         'Take back your approval for a machine to use a secret; the secret stays in the vault.',
 };

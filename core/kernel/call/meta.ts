@@ -1,4 +1,3 @@
-import { value, withValue } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import { failed, notFound, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
@@ -36,6 +35,8 @@ export type Meta = {
     readonly names: string;
     readonly plans: boolean;
     readonly reads: Wired<unknown>;
+    // value: the call names a secret in its line of the journal (declaration.ts, `Stated`); absent for every other.
+    readonly secret?: true;
     readonly summary: string;
     readonly watch: boolean;
     readonly when: string;
@@ -70,22 +71,6 @@ export const unknown = new Mode({
     type: notFound,
     when: 'the program lists no brick that answers this call',
 });
-
-const planningKey = Symbol('call.planning');
-
-// value: a context in which a call answers its plan and changes nothing.
-export function planning(context: Context): Context {
-    return withValue(context, planningKey, true);
-}
-
-// value: the context a plan reads what is in: the calls it asks answer as they are, never their plan.
-export function reading(context: Context): Context {
-    return withValue(context, planningKey, false);
-}
-
-export function isPlanning(context: Context): boolean {
-    return value(context, planningKey) === true;
-}
 
 export function brick(meta: Meta): string {
     return meta.name.slice(0, Math.max(0, meta.name.indexOf('.')));
@@ -143,6 +128,7 @@ export type Shape = {
     readonly mark?: string;
     readonly name: string;
     readonly names?: string;
+    readonly secret?: true;
     readonly summary: string;
     readonly when?: string;
     readonly word?: string;
@@ -296,5 +282,6 @@ export function metaOf(
         word: d.word ?? '',
         ...(d.yesFor === undefined ? {} : { yesFor: d.yesFor }),
         ...(d.lasts === undefined ? {} : { lasts: d.lasts }),
+        ...(d.secret === undefined ? {} : { secret: d.secret }),
     };
 }
