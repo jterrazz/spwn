@@ -1,6 +1,7 @@
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { thisMac } from '../../../../extension/machine.ts';
+import { unmade } from '../../../../extension/told.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
@@ -272,6 +273,9 @@ export class Settings {
     }
 
     async #kept(machine: string, name: string): Promise<readonly [string, boolean]> {
+        if (machine === unmade) {
+            return ['', false];
+        }
         try {
             return await this.#values.get(machine, name);
         } catch (error) {

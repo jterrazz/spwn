@@ -94,8 +94,11 @@ describe('preview', () => {
         const unasked = await on.run(...apply, first.plan.digest);
         const installed = rooted.filter((one) => one.includes('install'));
         expect([replayed[0], unasked[0], installed]).toStrictEqual([2, 2, []]);
-        expect(replayed[2]).toContain('machinefile.plan-changed');
-        expect(unasked[2]).toContain('confirmation.needed');
+        expect(
+            ['machinefile.plan-changed', 'confirmation.needed'].map((code, at) =>
+                [replayed, unasked][at]?.[2].includes(code),
+            ),
+        ).toStrictEqual([true, true]);
     });
 
     // invariant: a plan that needs less than its preview showed is covered, and what it leaves out is named.

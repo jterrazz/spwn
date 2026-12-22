@@ -188,7 +188,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
-            const [root, { folder }] = [port(given.made), grounds];
+            const [root, { folder }, { open }] = [port(given.made), grounds, given];
             const { born, images: shelf, library, journal } = besides(given);
             upkeep.setup(given, journal);
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
@@ -208,13 +208,13 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             const reads = { ...given.reads, checked, evidence: evidence(observing(given)) };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
-                ...[given, { keys: defaultKeys() }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
+                ...given.keys,
+                ...[{ keys: defaultKeys() }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
             const [judges, seer] = [judging(checked), foreseeing(blanks, born, given)];
             const files = machinefile({ journal, judges, keys, library, project, root, seer });
-            const open = given.open(files);
-            builds.by = forFleet({ folder, keys, library, open, project, root, seer });
+            builds.by = forFleet({ folder, keys, library, open: open(files), project, root, seer });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checks = run({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checks];

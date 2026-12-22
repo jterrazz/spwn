@@ -54,11 +54,11 @@ describe('previewed', () => {
                     doesOf(planned.stdout).length,
                 ]).toStrictEqual([[], [], true, doesOf(seen.stdout).length]);
                 expect(doesOf(planned.stdout).length).toBeGreaterThan(5);
-                const named = ['plugins', 'sources'].flatMap((one) =>
-                    saidOf(seen.stdout, one, 'name'),
+                const named = new Set(
+                    ['plugins', 'sources'].flatMap((one) => saidOf(seen.stdout, one, 'name')),
                 );
                 expect(
-                    ['@spwn/job-workspace', '@spwn/job-base'].filter((one) => !named.includes(one)),
+                    ['@spwn/job-workspace', '@spwn/job-base'].filter((one) => !named.has(one)),
                 ).toStrictEqual([]);
                 expect(
                     saidOf(seen.stdout, 'unknown', 'says').filter((one) =>

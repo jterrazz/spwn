@@ -38,7 +38,7 @@ async function held(lay: (home: string) => void) {
     }
 }
 
-const fine = Array.from({ length: 5 }, () => [0, '']);
+const fine: (readonly [number, string])[] = Array.from({ length: 5 }, () => [0, '']);
 
 describe('unpromised', () => {
     afterAll(unmade);
@@ -80,6 +80,6 @@ describe('unpromised', () => {
             ],
             [`settings: set authorized-key to ${publicKey(1)}`],
         ]);
-        expect(ran.planned.length).toBe(ran.seen.length);
+        expect(ran.planned).toHaveLength(ran.seen.length);
     }, 90_000);
 });
