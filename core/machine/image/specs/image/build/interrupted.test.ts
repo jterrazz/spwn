@@ -1,4 +1,5 @@
 import { background, withMaintenance } from '../../../../../kernel/confirmation/context.ts';
+import { held as failureOf } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
@@ -20,10 +21,7 @@ const repairs = {
     other: `The guest ${devGuest} is not one Spwn made. Rename it, or delete it yourself, with Tart. Your images and machines stay.`,
 };
 
-// value: the mark of the doubt about that guest, by its name, its identity and its disk in this double.
-const doubt = 'doubt:c1f6bffa06729c76';
-
-function rowOf(proof: 'none' | 'other'): Image {
+function rowOf(proof: 'none' | 'other', doubt: string): Image {
     const row = { name: devGuest, repair: repairs[proof], source: base, state: 'interrupted' };
     const way = { act: 'delete' as const, image: devGuest };
     return {
@@ -160,6 +158,9 @@ describe('interrupted', () => {
         async (proof) => {
             // Given - a guest under the name of a build guest that nothing proves
             const { ask, images, needs, settles, standing, technology } = await cut(proof);
+            const doubt = await images
+                .delete(context, { image: devGuest })
+                .then(String, (error: unknown) => failureOf(error)?.seen ?? '');
             const before = technology.asked().length;
 
             // When - the engine settles, then dev is asked for
@@ -185,8 +186,8 @@ describe('interrupted', () => {
                 true,
                 'behind',
                 [devGuest, 'dev', 'neighbor'],
-                rowOf(proof),
-                rowOf(proof),
+                rowOf(proof, doubt),
+                rowOf(proof, doubt),
                 repairs[proof],
                 [],
             ]);

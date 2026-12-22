@@ -271,7 +271,8 @@ describe('guests', () => {
         const asked = [await shownBy(remove(context)), await shownBy(ask(context))];
 
         // When - its name is typed once with that mark
-        const said = await ended(remove(typedAs(shownAs(context, row), name)));
+        const word = typedAs(shownAs(context, row), name);
+        const said = await ended(remove(word));
 
         // Then - all four are the same mark, and the image goes in one call
         expect([one.doubt, ...asked]).toStrictEqual([row, row, row]);
