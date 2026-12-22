@@ -118,7 +118,11 @@ export function archivedAt(dev: Machine, version: string, ...names: readonly str
 
 // value: a machine of the proofs whose user reads apt's archive in the folder its plans keep, or that answers its
 // refresh what is given.
-export function readsTheArchive(dev: Machine, output: string = archiveRead.current, exit = 0): Machine {
+export function readsTheArchive(
+    dev: Machine,
+    output: string = archiveRead.current,
+    exit = 0,
+): Machine {
     return dev.answer(output, exit, '/bin/sh', '-c', refreshing);
 }
 

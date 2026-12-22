@@ -1,9 +1,17 @@
 import { settled } from '@spwn/test/double';
 
-import { counting } from '../../../../../kernel/confirmation/counting.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { counting } from '../../../../../kernel/confirmation/counting.ts';
 import { reading } from '../../../internal/application/archive.ts';
-import { archiveRead, bench, folder, inLists, installing, pointed, readsTheArchive } from '../__setup__/bench.ts';
+import {
+    archiveRead,
+    bench,
+    folder,
+    inLists,
+    installing,
+    pointed,
+    readsTheArchive,
+} from '../__setup__/bench.ts';
 
 // value: how many times a machine of the proofs asked apt-cache for one name, from the archive a plan reads or from
 // its own lists.
@@ -26,7 +34,8 @@ function archiveRan(ran: readonly string[]): readonly string[] {
 }
 
 // value: what apt prints of a source it could not reach, beside one it did.
-const reachedNot = 'Err:1 http://me:secret@ppa.example/ubuntu noble InRelease\n  Could not connect\n';
+const reachedNot =
+    'Err:1 http://me:secret@ppa.example/ubuntu noble InRelease\n  Could not connect\n';
 const reached = 'Hit:2 http://archive.ubuntu.com/ubuntu noble InRelease\n';
 const lostList =
     'Err:3 http://archive.ubuntu.com/ubuntu noble/main Packages\n  Error writing to file - write (28: No space left on device)\n';
@@ -63,15 +72,7 @@ describe('archive', () => {
             archiveRan(dev.ran),
             names.map((name) => asksLists(dev.ran, name)),
             root.asked,
-        ]).toStrictEqual([
-            0,
-            '',
-            true,
-            false,
-            [archiveRead.update],
-            [0, 0, 0],
-            [],
-        ]);
+        ]).toStrictEqual([0, '', true, false, [archiveRead.update], [0, 0, 0], []]);
     });
 
     test('a fresh machine whose lists are stale installs on its first try the version its plan showed: the carry refreshes the lists as root, then pins that version', async () => {
@@ -171,21 +172,24 @@ describe('archive', () => {
     test.each([
         ['dlstatus:25:36.5000:Retrieving file 25 of 36 (21s remaining)', 'dev, 36 % so far'],
         ['', 'dev'],
-    ])('a read that must answer in time says the lists are still coming, and how far', async (progress, subject) => {
-        // Given - dev, whose refresh goes on past the wait
-        const { dev } = bench();
-        readsTheArchive(dev, `${folder}\n${progress}\n`, 75);
-        const [context, , unfinished] = counting(background());
+    ])(
+        'a read that must answer in time says the lists are still coming, and how far',
+        async (progress, subject) => {
+            // Given - dev, whose refresh goes on past the wait
+            const { dev } = bench();
+            readsTheArchive(dev, `${folder}\n${progress}\n`, 75);
+            const [context, , unfinished] = counting(background());
 
-        // When - a plan asks for the lists
-        const refused = await failed(
-            reading(context, dev, async (lists) => await lists.options(context, 'tool')),
-        );
+            // When - a plan asks for the lists
+            const refused = await failed(
+                reading(context, dev, async (lists) => await lists.options(context, 'tool')),
+            );
 
-        // Then - it ends with a code of its own, by the machine, and so does the call whatever wraps it
-        expect(refused).toBe(`plugins.list-downloading: ${subject}`);
-        expect(String(unfinished())).toContain('plugins.list-downloading');
-    });
+            // Then - it ends with a code of its own, by the machine, and so does the call whatever wraps it
+            expect(refused).toBe(`plugins.list-downloading: ${subject}`);
+            expect(String(unfinished())).toContain('plugins.list-downloading');
+        },
+    );
 
     test('an act waits for the lists, on the one refresh, and never ends with their code', async () => {
         // Given - dev, whose refresh goes on past the first wait and ends within the second

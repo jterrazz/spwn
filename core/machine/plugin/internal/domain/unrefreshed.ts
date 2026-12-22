@@ -12,12 +12,13 @@ const asked = /^(?<how>Hit|Get|Err):\d+ (?<what>.+)$/u;
 // the owner added and left, is not: its lists stand as they are.
 export function unrefreshed(exit: number, said: readonly string[]): string {
     const lines = said.map((line, at) => ({
-        ...asked.exec(line)?.groups,
+        how: asked.exec(line)?.groups?.how,
+        what: asked.exec(line)?.groups?.what,
         why: `${bare(line.replace(/^Err:\d+ /u, ''))}: ${bare(said[at + 1] ?? '')}`,
     }));
     const lost = lines.filter((line) => line.how === 'Err');
     const reached = lines.some((line) => line.how === 'Hit' || line.how === 'Get');
-    const counts = lost.find((line) => !reached || !/Release$/u.test(line.what?.trim() ?? ''));
+    const counts = lost.find((line) => !reached || !(line.what?.trim() ?? '').endsWith('Release'));
     if (exit === 0) {
         return counts?.why ?? '';
     }

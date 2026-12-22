@@ -162,7 +162,9 @@ describe('bounded', () => {
         });
 
         // When - it is asked
-        const refused: unknown = await reading?.invoke(background(), '{}').catch((error: unknown) => error);
+        const refused: unknown = await reading
+            ?.invoke(background(), '{}')
+            .catch((error: unknown) => error);
 
         // Then - the caller is told why
         expect(refused).toBe(why);
