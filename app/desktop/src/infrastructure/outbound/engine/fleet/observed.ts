@@ -83,6 +83,7 @@ function ruleOf(one: unknown): Rule | undefined {
             sentence,
             kind,
             on: one.on,
+            ...(typeof one.inherited === 'boolean' ? { inherited: one.inherited } : {}),
             last: undefined,
             ...(caveat === undefined ? {} : { caveat }),
         },

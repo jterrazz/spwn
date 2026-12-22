@@ -7,7 +7,7 @@ import { driftOf, placed } from '../../../../application/fleet/viewed.ts';
 import type { Doing } from './items.ts';
 import { acting, closedRebuild, unlinkOf } from './items.ts';
 import { machinesOf, runningOn } from './read.ts';
-import { jobName, spawnable } from './spawning.ts';
+import { jobName, spawnable, targetOf } from './spawning.ts';
 
 // value: one row of the palette: its group, its words, what it says on the right, what it does, and the machine it
 // value: names when it names one.
@@ -183,7 +183,7 @@ function actRows(view: View): readonly Found[] {
         { doing: { kind: 'pair' }, label: 'Add a device…' },
         ...spawnable(view).map((entry): Row => ({
             doing: { kind: 'spawn', machinefile: entry.id },
-            label: `Spawn a ${jobName(entry).replace(/^A /u, '')}…`,
+            label: `Spawn a ${(servedOf(entry.shipped) === undefined ? targetOf(entry) : jobName(entry)).replace(/^A /u, '')}…`,
         })),
     ];
     return rows.map((one) => ({ ...one, group: 'Actions' }));

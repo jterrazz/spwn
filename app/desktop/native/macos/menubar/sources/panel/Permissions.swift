@@ -50,14 +50,14 @@ enum Permissions {
     // invariant: bundle reads no notifications.
     static func read() -> [String: String] {
         var read = ["login": login(Login.status()), "touch-id": touchID()]
-        guard Notices.bundled() else { return read }
+        guard Notices.bundled(), let generation = Notices.request.settled() else { return read }
         let settled = Settled()
         let heard = DispatchSemaphore(value: 0)
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             settled.status = settings.authorizationStatus
             heard.signal()
         }
-        if heard.wait(timeout: .now() + patience) == .success, let status = settled.status {
+        if heard.wait(timeout: .now() + patience) == .success, Notices.request.settled() == generation, let status = settled.status {
             read["notifications"] = notifications(status)
         }
         return read

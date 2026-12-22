@@ -1,5 +1,8 @@
+import type { Disk } from './exposed.ts';
 import type { Served } from './read.ts';
 import type { SettingLevel } from './scope.ts';
+
+export type { Disk, Leftover } from './exposed.ts';
 
 export type System = 'linux' | 'macos';
 
@@ -16,6 +19,7 @@ export type Agent = 'ok' | 'silent';
 
 // value: a machine's id, name, device and power, plus the details its source serves.
 export type Machine = {
+    readonly leftover?: Disk;
     readonly address: Served<string>;
     readonly agent: Served<Agent>;
     readonly colour: Served<string>;
@@ -68,6 +72,7 @@ export type Band = 'now' | 'wait' | 'will';
 
 // value: a call as the engine names it, with its inputs by name.
 export type Call = {
+    readonly reviewedDisk?: Disk;
     readonly windowDevice?: string;
     readonly ruleNeedsYes?: true;
     readonly level?: SettingLevel;
@@ -163,6 +168,7 @@ export type RuleRun = {
 };
 
 export type Rule = {
+    readonly inherited?: boolean;
     readonly caveat?: string;
     readonly id?: string;
     readonly kind: RuleKind;
@@ -245,13 +251,6 @@ export type Image = {
     readonly usedBy: Served<readonly string[]>;
 };
 
-// value: a disk a deleted machine left on a device, and its size.
-export type Leftover = {
-    readonly device: string;
-    readonly machine: string;
-    readonly size: Served<number>;
-};
-
 // value: the hypervisor that runs the machines of this device, as hypervisor.show says it: its name; how the engine
 // value: holds its copy, `trusted`, `untrusted`, `not-placed` or `not-read`; and the version its copy says, only for a
 // value: copy the engine would run and only when it says one.
@@ -286,6 +285,7 @@ export type OperationStep = { readonly name: string; readonly usual: Served<numb
 // value: on, when it started and when that step started, when it ended, what the live line said, and whether it may be
 // value: cancelled.
 export type Operation = {
+    readonly state?: string;
     readonly cancellable: boolean;
     readonly ended?: number;
     readonly id: string;

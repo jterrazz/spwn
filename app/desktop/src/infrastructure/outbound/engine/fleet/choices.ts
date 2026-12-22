@@ -4,6 +4,8 @@ import { refusedOf } from '../refused.ts';
 import type { Link, Told } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import { planOf } from './documents.ts';
+import { installsOf } from './installed.ts';
+import { partsOf } from './parts.ts';
 import type { Mine } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 
@@ -71,26 +73,35 @@ export function previewOf(link: Link, mine: Mine): NonNullable<Fleet['preview']>
             },
             attempt,
         );
-        const plan = remove
-            ? removal(told)
-            : told.kind === 'answer'
-              ? planOf(told.answer)
-              : undefined;
-        if (plan === undefined) {
-            if (told.kind === 'failure' && told.failure.repair !== undefined) {
-                const { repair, when } = told.failure;
-                throw new Error(`${sentence(when)} ${sentence(repair)}`);
-            }
-            throw new Error(unreadOf(told, 'a plan'));
-        }
-        return plan;
+        return preview(told, machine, remove);
     };
+}
+
+function preview(told: Told, machine: string, remove: boolean) {
+    const target = told.kind === 'answer' ? textOf(told.answer, 'machine') : undefined;
+    if (target !== undefined && target !== machine) {
+        throw new Error('The plan is for another computer. Review the current machine.');
+    }
+    const plan = remove ? removal(told) : told.kind === 'answer' ? planOf(told.answer) : undefined;
+    if (plan === undefined) {
+        if (told.kind === 'failure' && told.failure.repair !== undefined) {
+            const { repair, when } = told.failure;
+            throw new Error(`${sentence(when)} ${sentence(repair)}`);
+        }
+        throw new Error(unreadOf(told, 'a plan'));
+    }
+    if (told.kind !== 'answer') {
+        return plan;
+    }
+    const installation = installsOf(told.answer);
+    const holds = { file: textOf(told.answer, 'file'), parts: partsOf(told.answer) };
+    return { ...plan, holds, ...(installation ? { installation } : {}) };
 }
 function removal(told: Told) {
     if (told.kind === 'failure' && told.failure.code === refusals.unseen) {
         const subject = told.failure.subject ?? '';
         const digest = /^(?<digest>(?:[1-9][0-9]*-)?[a-f0-9]{16}), /u.exec(subject)?.groups?.digest;
-        if (digest !== undefined) {
+        if (digest !== undefined && !subject.trimEnd().endsWith('…')) {
             return { digest, steps: subject.endsWith(': nothing to do') ? [] : [subject] };
         }
     }

@@ -8,7 +8,17 @@ import { exclusiveMaintenance } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { System } from '../system/contract/local.ts';
-import { disable, enable, hours, list, nights, set, show, switches } from './contract/rules.ts';
+import {
+    choose,
+    disable,
+    enable,
+    hours,
+    list,
+    nights,
+    set,
+    show,
+    switches,
+} from './contract/rules.ts';
 import { Actions } from './internal/application/actions.ts';
 import { Rules } from './internal/application/rules.ts';
 import type { Journal } from './internal/application/rules.ts';
@@ -20,14 +30,24 @@ export { security } from './internal/application/security.ts';
 export type { Journal } from './internal/application/rules.ts';
 export const stores = [switches, hours, nights];
 
-export function compose(shelf: Shelf, journal: Journal, now: () => number = () => 0) {
-    const rules = new Rules(shelf, journal);
+export function compose(
+    shelf: Shelf,
+    journal: Journal,
+    now: () => number = () => 0,
+    creation?: Creation,
+) {
+    const rules = new Rules(shelf, journal, creation);
     return {
         actions: new Actions(shelf, rules, now),
         calls: [
-            bind(list, async (context) => await rules.list(context)),
+            bind(list, async (context, input) => await rules.list(context, input.machine)),
             bind(enable, async (context, input) => await rules.switch(context, input.rule, true)),
             bind(disable, async (context, input) => await rules.switch(context, input.rule, false)),
+            bind(
+                choose,
+                async (context, input) =>
+                    await rules.choose(context, input.rule, input.machine, input.choice),
+            ),
             bind(show, async (context) => await rules.show(context)),
             bind(set, async (context, input) => await rules.set(context, input.at)),
         ],
@@ -96,15 +116,20 @@ export class Upkeep {
                 lines: async () => await Promise.resolve([]),
             },
             () => clock?.now().getTime() ?? 0,
+            async (context, machine) => (await this.creation?.(context, machine)) ?? '',
         );
         this.rules = configured;
         this.#denied = async (context, machine) =>
-            await configured.actions.denied(context, async () => {
-                const rows = await this.#inventory(given.shelf, context);
-                return rows.some(
-                    (row) => row.bench && (row.id === machine || row.name === machine),
-                );
-            });
+            await configured.actions.denied(
+                context,
+                async () => {
+                    const rows = await this.#inventory(given.shelf, context);
+                    return rows.some(
+                        (row) => row.bench && (row.id === machine || row.name === machine),
+                    );
+                },
+                machine,
+            );
     }
 
     #denied?: (context: Context, machine: string) => Promise<boolean>;
@@ -178,12 +203,7 @@ function upkeep(
     builds: Upkeep,
 ): Extension {
     const { actions } = configured;
-    const differs = async (context: Context, machine: Machine): Promise<boolean> => {
-        const router = new Router();
-        router.list(...(files.calls ?? []).map((one) => one(machine)));
-        const read = await ask(context, router, builds.listing, {});
-        return read.files.some((file) => !file.matches && file.refused === undefined);
-    };
+    const differs = differenceOf(files, builds);
     return {
         ...files,
         checks: [
@@ -191,7 +211,11 @@ function upkeep(
             {
                 name: 'difference',
                 read: async (context, machine) =>
-                    await actions.findings(context, async () => await differs(context, machine)),
+                    await actions.findings(
+                        context,
+                        async () => await differs(context, machine),
+                        machine.name(),
+                    ),
             },
         ],
         jobs: [
@@ -227,5 +251,14 @@ function upkeep(
             },
             ...(files.jobs ?? []),
         ],
+    };
+}
+
+function differenceOf(files: Extension, builds: Upkeep) {
+    return async (context: Context, machine: Machine): Promise<boolean> => {
+        const router = new Router();
+        router.list(...(files.calls ?? []).map((one) => one(machine)));
+        const read = await ask(context, router, builds.listing, {});
+        return read.files.some((file) => !file.matches && file.refused === undefined);
     };
 }

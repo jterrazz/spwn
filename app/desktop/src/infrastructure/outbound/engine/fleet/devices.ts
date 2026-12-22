@@ -35,7 +35,7 @@ function detailsOf(link: Link, status: (id: string, read?: Pending) => void) {
                 continue;
             }
             const show = (told: Told) => {
-                const value = shownOf(told);
+                const value = shownOf(told, id);
                 if (value) {
                     shown.set(id, value);
                 }

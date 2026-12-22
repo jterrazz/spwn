@@ -1,15 +1,18 @@
 import { program } from '@spwn/core/extension/display';
 
 import { followWords } from '../../../../application/fleet/commands.ts';
+import type { CreationDefaults, Job } from '../../../../application/fleet/gateway.ts';
 import type { Call, Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { creationSource, freeMemory } from '../../../../application/fleet/rules.ts';
-import { gb, plural } from '../../../../application/fleet/said.ts';
+import { gb } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
+import { headingOf, identity } from '../pages/library/title.ts';
+import { blocked, gib } from './limits.ts';
 import { machinesOf } from './read.ts';
 
 // value: what the spawn sheet holds while the owner fills it: the Machinefile, the device, the name typed (empty for
-// value: the one proposed), for whom, how many, and whether it is spawning.
+// value: the one proposed), its overrides, how many, and whether it is spawning.
 export type Spawn = {
     readonly batch?:
         | undefined
@@ -20,16 +23,16 @@ export type Spawn = {
     readonly machinefile: string;
     readonly name: string;
     readonly refusal?: string;
-    readonly who: string;
+    readonly options?: CreationDefaults | undefined;
+    readonly reread?: { readonly file: string; readonly job: Job | undefined };
 };
 
 // value: the most machines one spawn makes (UI-SPEC §4, "How many 1 to 3").
 export const MOST = 3;
 
-// value: images and Machinefiles a machine can be spawned from, except files a device itself follows.
+// value: images and Machinefiles a machine can be spawned from, except entries marked for the host.
 export function spawnable(view: View): readonly LibraryEntry[] {
-    const followed = new Set(view.devices.map((one) => servedOf(one.machinefile)));
-    return view.library.filter((entry) => creationSource(entry) && !followed.has(entry.id));
+    return view.library.filter((entry) => creationSource(entry) && servedOf(entry.icon) !== 'host');
 }
 
 // value: the devices a machine can be spawned on: those that answer.
@@ -45,8 +48,17 @@ export function slugOf(entry: LibraryEntry): string {
     return file.replace(/^@spwn\//u, '').replace(/\.yaml$/u, '');
 }
 
+function fold(name: string): string {
+    return name
+        .normalize('NFC')
+        .trim()
+        .replaceAll(/\p{Zs}+/gu, ' ')
+        .toLowerCase()
+        .normalize('NFC');
+}
+
 function taken(view: View): ReadonlySet<string> {
-    return new Set(machinesOf(view).map(({ machine }) => machine.id));
+    return new Set(machinesOf(view).flatMap(({ machine }) => [machine.id, fold(machine.name)]));
 }
 
 export function freshName(view: View, entry: LibraryEntry): string {
@@ -59,7 +71,7 @@ export function freshName(view: View, entry: LibraryEntry): string {
     return `${stem}-${String(at)}`;
 }
 
-// invariant: a typed name keeps lowercase letters, digits and single dashes, and never starts with a dash.
+// invariant: a proposed name keeps lowercase letters, digits and single dashes, and never starts with a dash.
 export function normalName(typed: string): string {
     return typed
         .toLowerCase()
@@ -134,6 +146,7 @@ export function spawnLabel(spawn: Spawn): string {
 export type Weighed = {
     readonly alternative?: string;
     readonly bad: boolean;
+    readonly reason?: string;
     readonly free?: number;
     readonly names: readonly string[];
     readonly need?: number;
@@ -144,7 +157,7 @@ export type Weighed = {
 function alternativeOf(existing: ReadonlySet<string>, clash: string): string {
     const stem = clash.replace(/-\d+$/u, '');
     let at = 2;
-    while (existing.has(`${stem}-${String(at)}`)) {
+    while (existing.has(fold(`${stem}-${String(at)}`))) {
         at += 1;
     }
     return `${stem}-${String(at)}`;
@@ -158,13 +171,17 @@ function needOf(entry: LibraryEntry, count: number): number | undefined {
 export function weighed(view: View, entry: LibraryEntry, spawn: Spawn): Weighed {
     const names = namesOf(view, entry, spawn);
     const existing = taken(view);
-    const clash = spawn.request === undefined ? names.find((one) => existing.has(one)) : undefined;
+    const clash =
+        spawn.request === undefined ? names.find((one) => existing.has(fold(one))) : undefined;
     const device = view.devices.find((one) => one.id === spawn.device);
     const free = device === undefined ? undefined : freeOn(view, device);
-    const need = needOf(entry, spawn.count);
+    const memory = spawn.options?.memory;
+    const need = memory === undefined ? needOf(entry, spawn.count) : gib(memory) * spawn.count;
     const over = free !== undefined && need !== undefined && need > free;
+    const reason = blocked(spawn, names, clash, over);
     return {
-        bad: clash !== undefined || over || spawn.name.endsWith('-'),
+        bad: reason !== undefined,
+        ...(reason === undefined ? {} : { reason }),
         names,
         over,
         ...(clash === undefined
@@ -175,6 +192,15 @@ export function weighed(view: View, entry: LibraryEntry, spawn: Spawn): Weighed 
     };
 }
 
+export function sourceOf(entry: LibraryEntry, spawn: Spawn, source: 'engine' | 'fixture'): string {
+    if (source === 'fixture') {
+        return slugOf(entry);
+    }
+    return entry.kind === 'image'
+        ? (spawn.options?.image ?? entry.id.split('/').at(-1) ?? entry.id)
+        : entry.id;
+}
+
 // value: the call a spawn is, its command line formed from it by commandOf.
 export function spawnCall(
     view: View,
@@ -183,12 +209,12 @@ export function spawnCall(
     source: 'engine' | 'fixture',
 ): Call {
     const names = namesOf(view, entry, spawn);
-    const origin =
-        entry.kind === 'image' ? { image: entry.id.split('/').at(-1) ?? '' } : { from: entry.id };
+    const selected = sourceOf(entry, spawn, source);
+    const origin = entry.kind === 'image' ? { image: selected } : { from: selected };
     return {
         inputs: {
             count: String(spawn.count),
-            ...(source === 'engine' ? origin : { machinefile: slugOf(entry) }),
+            ...(source === 'engine' ? { ...origin, ...spawn.options } : { machinefile: selected }),
             name: names[0] ?? '',
             names,
             on: spawn.device,
@@ -222,70 +248,31 @@ export function fitOf(view: View, entry: LibraryEntry): Fit | undefined {
 
 // value: the job a Machinefile is for: "Software developer", not "Software developer's computer".
 export const jobName = (entry: LibraryEntry): string =>
-    entry.name.replace(/(?:['’]s)? computer$/u, '');
+    headingOf(entry).replace(/(?:['’]s)? computer$/u, '');
 
-// value: how long a machine is kept, as the plan says it.
-const LIFE: Readonly<Record<string, string>> = {
-    'always on': 'Always on',
-    kept: 'Kept',
-    temporary: 'Temporary · deleted after use',
-};
-
-// value: the system image a machine of each system starts from.
-const IMAGE: Readonly<Record<string, string>> = {
-    linux: 'ubuntu-24.04',
-    macos: 'macos-tahoe-base',
-};
-
-const SYSTEM: Readonly<Record<string, string>> = { linux: 'Linux', macos: 'macOS' };
+export const targetOf = (entry: LibraryEntry): string =>
+    servedOf(entry.shipped) === undefined ? identity(entry).target : entry.name;
 
 export type PlanLine = { readonly items: readonly string[]; readonly title: string };
 
-const dashed = <T>(value: T | undefined, said: (known: T) => string): string =>
-    value === undefined ? '—' : said(value);
-
-function created(entry: LibraryEntry, device: string, count: number): PlanLine {
-    const system = servedOf(entry.system);
-    const many = count > 1;
-    const kind = system === undefined ? '' : `${SYSTEM[system] ?? system} `;
-    const size = dashed(servedOf(entry.memory), gb);
-    return {
-        items: [
-            `From the ${dashed(system, (known) => IMAGE[known] ?? known)} system image`,
-            `${dashed(servedOf(entry.disk), gb)} disk`,
-            dashed(servedOf(entry.life), (known) => LIFE[known] ?? known),
-        ],
-        title: `Creates ${many ? `${String(count)} ` : 'a '}${kind}machine${many ? 's' : ''}, ${size}${many ? ' each' : ''}, on ${device}`,
-    };
-}
-
-function installed(entry: LibraryEntry): PlanLine {
-    const programs = servedOf(entry.programs);
-    if (programs === undefined) {
-        return { items: ['—'], title: 'Installs —' };
-    }
-    return {
-        items:
-            programs.length > 0
-                ? programs.map(([name, version]) => `${name} ${version}`)
-                : ['Nothing: a clean system'],
-        title: `Installs ${plural(programs.length, 'program')}`,
-    };
-}
-
-function checked(entry: LibraryEntry): PlanLine {
-    const [programs, work] = [servedOf(entry.programs), servedOf(entry.work)];
-    const items = [
-        ...(work ?? []).map(([, name, want]) => `${name}: ${want}`),
-        ...((programs ?? []).length > 0 ? ['Each program at its declared version'] : []),
-    ];
-    if (work === undefined || programs === undefined) {
-        return { items, title: 'Checks start' };
-    }
-    return { items, title: `${plural(work.length + programs.length, 'check')} start` };
-}
-
-// invariant: the plan says only what its Machinefile serves: a figure it does not serve is a dash, never a guess.
 export function planOf(entry: LibraryEntry, device: string, count: number): readonly PlanLine[] {
-    return [created(entry, device, count), installed(entry), checked(entry)];
+    const fromFile = entry.kind === 'machinefile';
+    return [
+        {
+            title: `Creates ${count === 1 ? 'a stopped machine' : `${String(count)} stopped machines`} on ${device}`,
+            items: [
+                fromFile
+                    ? 'Follows this Machinefile. Its schedule may run later.'
+                    : 'Keeps the disk until you delete the machine.',
+            ],
+        },
+        {
+            title: 'After creation',
+            items: [
+                fromFile
+                    ? 'Start, review the plan, approve changes, then run checks.'
+                    : 'Start the machine. Choose a Machinefile to install software and run checks.',
+            ],
+        },
+    ];
 }
