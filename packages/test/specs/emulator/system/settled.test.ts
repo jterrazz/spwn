@@ -52,19 +52,46 @@ const packaged =
 
 const servicesImport = /['"](?:@spwn\/test\/systems|(?:\.{1,2}\/)+double\/src\/services\.ts)['"]/u;
 
-function reaches(root: string, file: string, seen = new Set<string>()): boolean {
-    if (seen.has(file) || !existsSync(file) || !statSync(file).isFile()) {
-        return false;
+type Facts = {
+    readonly composes: boolean;
+    readonly packaged: boolean;
+    readonly paths: readonly string[];
+};
+
+const facts = new Map<string, Facts | undefined>();
+
+// value: what the walk asks of a file, read once however many tests reach it; none for a path that is no file.
+function factsOf(file: string): Facts | undefined {
+    if (!facts.has(file)) {
+        facts.set(file, read(file));
     }
-    if (file.endsWith('.specification.ts') && servicesImport.test(code(file))) {
+    return facts.get(file);
+}
+
+function read(file: string): Facts | undefined {
+    if (statSync(file, { throwIfNoEntry: false })?.isFile() !== true) {
+        return undefined;
+    }
+    const source = code(file);
+    return {
+        composes: file.endsWith('.specification.ts') && servicesImport.test(source),
+        packaged: packaged.test(source),
+        paths: Array.from(source.matchAll(importing), (found) =>
+            join(dirname(file), found.groups?.path ?? ''),
+        ),
+    };
+}
+
+function reaches(root: string, file: string, seen = new Set<string>()): boolean {
+    const known = seen.has(file) ? undefined : factsOf(file);
+    if (known === undefined || known.composes) {
         return false;
     }
     seen.add(file);
-    if (packaged.test(code(file))) {
+    if (known.packaged) {
         return true;
     }
-    return [...code(file).matchAll(importing)].some((found) => {
-        const reached = join(dirname(file), found.groups?.path ?? '');
+    return known.paths.some((reached) => {
         const named = posix.normalize(relative(root, reached));
         return (
             named.startsWith('packages/test/double/src/') ||
@@ -88,6 +115,7 @@ function chained(file: string): boolean {
 
 function readersOf(root: string): string[] {
     sources.clear();
+    facts.clear();
     return tests(root).filter((file) => reaches(root, file));
 }
 

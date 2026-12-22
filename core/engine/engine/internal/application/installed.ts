@@ -3,9 +3,9 @@ import type { Handler } from '../../../../kernel/call/call.ts';
 import { clean, loginKeychain } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Files } from '../../../system/contract/files.ts';
-import type { KeychainDoor, Runner } from '../../../system/contract/local.ts';
-import { keychainFile, sheet } from '../../../vault/composition.ts';
-import type { Keychain, Presence } from '../../../vault/composition.ts';
+import type { FieldDoor, KeychainDoor, Runner } from '../../../system/contract/local.ts';
+import { keychainFile, sheet, typedIn } from '../../../vault/composition.ts';
+import type { Field, Keychain, Presence } from '../../../vault/composition.ts';
 import { uninstallOf } from '../../contract/uninstall.ts';
 import { uninstall, uninstallPlan } from './uninstall.ts';
 import type { Apps, Install } from './uninstall.ts';
@@ -19,6 +19,23 @@ export function loginOf(door: KeychainDoor): (file: string) => Keychain {
 // programs.
 export function sheetOf(programs: Runner): Presence {
     return sheet(programs);
+}
+
+// value: the hidden field of this Mac a value of the vault is typed in, shown through the door.
+export function fieldOf(door: FieldDoor): Field {
+    return typedIn(door);
+}
+
+// value: the doors to this Mac the vault is composed on, each left out where the engine is handed none.
+export function vaultDoors(
+    world: { readonly field?: Field; readonly presence?: Presence },
+    keychain: Keychain | undefined,
+): { readonly field?: Field; readonly keychain?: Keychain; readonly presence?: Presence } {
+    return {
+        ...(world.field === undefined ? {} : { field: world.field }),
+        ...(keychain === undefined ? {} : { keychain }),
+        ...(world.presence === undefined ? {} : { presence: world.presence }),
+    };
 }
 
 // value: where the program is installed, as its face found it: the folder that holds its app, by its path and its

@@ -8,6 +8,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
 import { compose } from '../../../composition.ts';
 import type { Vault } from '../../../composition.ts';
+import { unknownMachine } from '../../../contract/modes.ts';
 import type { Listing } from '../../../contract/vault.ts';
 import { assertListing } from './answers.ts';
 import { Field, signIns } from './field.ts';
@@ -32,20 +33,37 @@ export type Mac = {
     readonly field: Field;
     readonly keychain: Keychain;
     machines: readonly string[];
+    // value: when each machine was made, for a proof to make one again; all at one moment until it does.
+    readonly made: Map<string, string>;
     readonly presence: Presence;
     readonly shelf: Process;
     readonly vault: Vault;
 };
+
+// value: the creation that lives under an id, as the record of a machine names it; none for one that is not there.
+export async function creationIn(
+    { machines, made }: Pick<Mac, 'machines' | 'made'>,
+    machine: string,
+): Promise<string> {
+    if (!machines.includes(machine)) {
+        throw unknownMachine.of(machine);
+    }
+    return await Promise.resolve(`${machine}@${made.get(machine) ?? '20261130T000000Z'}`);
+}
 
 export function newMac(denied?: () => Promise<boolean>): Mac {
     const shelf = inProcess();
     const keychain = new Keychain();
     const field = new Field(typed);
     const presence = new Presence();
-    const fleet: { machines: readonly string[] } = { machines: ['build', 'web'] };
+    const fleet: { machines: readonly string[]; readonly made: Map<string, string> } = {
+        machines: ['build', 'web'],
+        made: new Map(),
+    };
     const vault = compose({
         denied,
         clock,
+        creation: async (_context, machine) => await creationIn(fleet, machine),
         field,
         keychain,
         machines: async () => await Promise.resolve(fleet.machines),
@@ -62,6 +80,7 @@ export function newMac(denied?: () => Promise<boolean>): Mac {
         set machines(names: readonly string[]) {
             fleet.machines = names;
         },
+        made: fleet.made,
         presence,
         shelf,
         vault,
