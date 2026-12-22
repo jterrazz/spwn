@@ -221,7 +221,7 @@ describe('page', () => {
                 route,
             ),
             async (visitor) => {
-                await visitor.click(button('Vault access'));
+                await visitor.click(button('Vault approvals'));
             },
         );
         // Then - the answer stays with the right machine
@@ -295,7 +295,7 @@ describe('page', () => {
             async (visitor) => {
                 await visitor.see(heading('Extensions'));
                 before = reads;
-                await visitor.click(button('Vault access'));
+                await visitor.click(button('Vault approvals'));
             },
         );
         // Then - one scoped read for names and purpose

@@ -41,6 +41,7 @@ async function unheld(): Promise<{ readonly status: number }> {
 // value: the door's keychain acts holding no item, whose keep fails saying what `says` makes of the value.
 function doorOf(says: (value: Uint8Array) => string): KeychainDoor {
     return {
+        add: async (_path, _item, value) => await Promise.reject(new Error(says(value))),
         delete: unheld,
         forget: unheld,
         keep: async (_path, _item, value) => await Promise.reject(new Error(says(value))),

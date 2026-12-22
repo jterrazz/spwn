@@ -2,6 +2,7 @@ import type { AsRoot, Carried } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
+import type { Alone } from './alone.ts';
 import type { Reviewed } from './blocks.ts';
 import type { Settings } from './settings.ts';
 
@@ -47,6 +48,7 @@ export async function carried(
     settings: Settings,
     on: On,
     changes: readonly Pending[],
+    alone: Alone,
 ): Promise<readonly [readonly Carried[], Error | undefined]> {
     const done: Carried[] = [];
     for (const change of changes) {
@@ -59,7 +61,9 @@ export async function carried(
                 })),
             );
         } catch (error) {
-            return [done, failure(error)];
+            if (!alone.failed(change.name, error)) {
+                return [done, failure(error)];
+            }
         }
     }
     return [done, undefined];

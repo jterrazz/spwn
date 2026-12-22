@@ -48,11 +48,12 @@ Let a device in by its public key, asking you at this Mac each time; nothing rea
 spwn-next devices pair phone --key 'ssh-ed25519 AAAA...'
 ```
 
-Usage: `spwn-next devices pair <name> [--key <key>] [--channels <channels>] [--json]`
+Usage: `spwn-next devices pair <name> [--key <key>] [--channels <channels>] [--plan] [--json]`
 
 - `<name>`: the name this Mac gives the device
 - `--key`: the device's public key line, its type then its base64; never a private key
 - `--channels`: the channels it may use, comma separated, each a family of calls; every channel when none
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
@@ -75,9 +76,10 @@ Remove a linked Mac’s outbound route or revoke a paired device’s access to t
 spwn-next devices forget phone --confirm phone
 ```
 
-Usage: `spwn-next devices forget <device> [--confirm <device>] [--json]`
+Usage: `spwn-next devices forget <device> [--plan] [--confirm <device>] [--json]`
 
 - `<device>`: the name of a linked Mac or paired device in devices list
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--confirm`: type `<device>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -95,9 +97,10 @@ Reach the Mac named by device-target over SSH and remember it here.
 spwn-next devices link mini
 ```
 
-Usage: `spwn-next devices link <name> [--json]`
+Usage: `spwn-next devices link <name> [--plan] [--json]`
 
 - `<name>`: the name this Mac gives the other Mac
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
