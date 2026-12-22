@@ -30,16 +30,34 @@ function installed(state: Apt, args: readonly string[]): Ran {
     return { exit: 0, output };
 }
 
+function changed(state: Apt, args: readonly string[]): Ran | undefined {
+    if (args[0] === 'install') {
+        return installed(state, args);
+    }
+    if (args[0] === '-s' && args[1] === 'remove') {
+        const output = args.slice(2).map((name) => `Remv ${name} [1.0]\n`);
+        return { exit: 0, output: output.join('') };
+    }
+    if (args[0] === 'remove') {
+        for (const name of args.slice(1).filter((word) => !word.startsWith('-'))) {
+            state.held.delete(`apt:${name}`);
+        }
+        return { exit: 0, output: '' };
+    }
+    return undefined;
+}
+
 // value: what apt and dpkg answer of the packages the machine holds: an install at a version puts the package on it,
-// and dpkg-query answers the status of each package it holds.
+// a removal takes it off, its simulation says the names given alone, and dpkg-query answers the status of each package
+// it holds.
 export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     // value: nothing it holds is replaced by an install: this machine's archive holds one version of each.
     if (/^apt-get (?:-o \S+ )*-s install /u.test(argv.join(' '))) {
-        return { exit: 0, output: '' };
+        return { exit: 0, output: '0 upgraded, 0 newly installed, 0 to remove.\n' };
     }
-    if (program === 'apt-get' && args[0] === 'install') {
-        return installed(state, args);
+    if (program === 'apt-get') {
+        return changed(state, args);
     }
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
         const output = [...state.held]

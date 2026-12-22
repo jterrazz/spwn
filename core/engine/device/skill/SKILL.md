@@ -53,7 +53,7 @@ Usage: `spwn-next devices pair <name> [--key <key>] [--channels <channels>] [--p
 - `<name>`: the name this Mac gives the device
 - `--key`: the device's public key line, its type then its base64; never a private key
 - `--channels`: the channels it may use, comma separated, each a family of calls; every channel when none
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -79,7 +79,7 @@ spwn-next devices forget phone --confirm phone
 Usage: `spwn-next devices forget <device> [--plan] [--confirm <device>] [--json]`
 
 - `<device>`: the name of a linked Mac or paired device in devices list
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<device>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -100,7 +100,7 @@ spwn-next devices link mini
 Usage: `spwn-next devices link <name> [--plan] [--json]`
 
 - `<name>`: the name this Mac gives the other Mac
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 

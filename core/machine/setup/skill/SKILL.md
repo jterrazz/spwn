@@ -20,7 +20,7 @@ spwn-next init --name macbook
 Usage: `spwn-next setup init [--name <name>] [--plan] [--json]`
 
 - `--name`: the name of this Mac, as other devices will see it; the one it has is kept when it is left out
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
