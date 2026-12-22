@@ -193,6 +193,11 @@ export function map<V>(key: Type<string>, of: Type<V>): Type<Readonly<Record<str
         const read: Record<string, V> = {};
         let whole = true;
         for (const [i, named] of n.keys.entries()) {
+            if (named.text === '' && limits.some((limit) => limit.min > 0)) {
+                r.refuse(named, path, 'empty-text', `${subject(path)} names an empty key`);
+                whole = false;
+                continue;
+            }
             const misfit = limits.find(
                 (limit) => limit.pattern !== '' && !new RegExp(limit.pattern, 'u').test(named.text),
             );
