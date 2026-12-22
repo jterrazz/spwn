@@ -86,10 +86,11 @@ describe('unplaced', () => {
         for (const asked of [gone.show(), ...['Dev', 'dev', 'lab'].map(gone.remove)]) {
             said.push(await code(asked));
         }
+        const kept = await gone.list();
 
         // Then - no mark was served, each act is refused on the host, and dev is still kept
         expect([listed.includes('"unread"'), listed.includes('seen')]).toStrictEqual([true, false]);
         expect(said).toStrictEqual(said.map(() => hostFailed.code));
-        await expect(gone.list()).resolves.toMatchObject({ machines: [{ id: 'dev' }] });
+        expect(kept).toMatchObject({ machines: [{ id: 'dev' }] });
     });
 });
