@@ -16,6 +16,8 @@ export default defineConfig({
                     'what `bunfig.toml` loads before the first test of every run, by its path',
                 'specs/__setup__/generate.ts':
                     "the script `make generate` runs: it writes the emulator's reference from its cases",
+                'specs/oracle/attest/__setup__/run.ts':
+                    'what `make attest` runs in a marked guest: the cases a request names, on the real programs',
                 'specs/oracle/engine/__setup__/own-tart.ts':
                     "the engine's own tart in a fleet a story owns, built as a program and run by the engine at its place",
                 'cell/src/linux/__tests__/__fixtures__/folder.ts':
