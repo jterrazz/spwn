@@ -211,7 +211,7 @@ describe('updating', () => {
                 { key: 'apps', says: 'the package is behind, and needs you by day' },
                 {
                     key: '',
-                    says: 'new work waits for you, since the night applies no file of a project: words; run `spwn machinefile apply --on dev` to review it',
+                    says: 'new work from the file of your project waits for you: words; run `spwn machinefile apply --on dev` to review it',
                 },
             ],
         ]);

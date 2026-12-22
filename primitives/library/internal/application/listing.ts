@@ -5,16 +5,33 @@ import type { ListInput } from '../../contract/inputs.ts';
 import { noSource, unreadable } from '../../contract/modes.ts';
 import { errNotExist } from '../../contract/ports.ts';
 import type { Filesystem } from '../../contract/ports.ts';
+import { jobOf } from '../domain/job.ts';
 import { kindOf, kinds } from '../domain/kind.ts';
 import type { Kind as Of } from '../domain/kind.ts';
 import { fileOf, references, summary } from '../domain/layout.ts';
-import { Name, named, resolved } from '../domain/name.ts';
+import { Name, named, resolved, shipped } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
 import { all, entriesOf, found, pinnedOf, sourced, textOf } from './reading.ts';
 import type { Read } from './reading.ts';
 
 const decoder = new TextDecoder();
+
+// invariant: only the store this build carries can supply proof. Copying a job never copies its verdict.
+async function job(context: Context, one: Read, kind: Of, base: string) {
+    if (one.name !== shipped || kind.word !== 'machinefile') {
+        return {};
+    }
+    const path = `${kind.folder}/${base}/job.yaml`;
+    try {
+        return jobOf(await one.tree.read(context, path));
+    } catch (error) {
+        if (error === errNotExist) {
+            return {};
+        }
+        throw unreadable.because(path, error);
+    }
+}
 
 async function kindsOf(
     sources: Sources,
@@ -30,6 +47,7 @@ async function kindsOf(
             files.push({
                 name: new Name(sourced(one.name), entry.base).toString(),
                 summary: entry.summary,
+                ...(await job(context, one, each, entry.base)),
             });
         }
         if (files.length > 0) {
@@ -111,15 +129,15 @@ async function walk(
 
 // invariant: an entry is read whole as its file and the folder beside it, each file through its source's tree: a
 // folder that cannot be read, a link among them, fails the whole read, and nothing of it is answered. A file is
-// answered as its bytes, and nothing of it ever runs; beside it, the commit a shared source's record holds, none for
-// the owner's files and what ships.
+// answered as its bytes, and nothing of it ever runs; beside it, the commit a shared source's record holds and where the
+// source comes from, none for the owner's files and what ships.
 export async function entryOf(
     sources: Sources,
     context: Context,
     written: string,
-): Promise<readonly [ReadonlyMap<string, Uint8Array>, string]> {
+): Promise<readonly [files: ReadonlyMap<string, Uint8Array>, commit: string, origin: string]> {
     const { entry, name, raw } = await found(sources, context, written);
-    const [tree, commit] = await pinnedOf(sources, context, name);
+    const [tree, commit, origin] = await pinnedOf(sources, context, name);
     const files = new Map([[fileOf(entry), raw]]);
     const folder = `${entry.kind.folder}/${entry.base}`;
     const held = await tree.stat(context, folder).catch((error: unknown): 'nothing' => {
@@ -137,5 +155,5 @@ export async function entryOf(
     } catch (error) {
         throw unreadable.because(written, error);
     }
-    return [files, commit];
+    return [files, commit, origin];
 }

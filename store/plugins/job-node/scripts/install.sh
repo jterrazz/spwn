@@ -1,0 +1,66 @@
+set -eu
+umask 077
+test "$(uname -m)" = aarch64
+root=job-node-24.22.2-834ff324
+names='node npm'
+fetch() {
+    curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
+    echo "$2  $3" | sha256sum -c - > /dev/null 2>&1 || stop "The download from $1 is not the file this job expects. Nothing was installed. Apply the job again later."
+}
+build() {
+    fetch https://nodejs.org/dist/v24.22.2/node-v24.22.2-linux-arm64.tar.gz 95c264150aceb7f3437a29fd6984924f5f8d1511ea3cbd6c508b83f6c555dae2 archive
+    tar -xzf archive --strip-components=1 -C tools
+}
+# invariant: a folder is placed whole or not at all, and nothing on the way that is not of this job is touched.
+cd "$HOME"
+share="$HOME/.local/share"
+family="${root%%-[0-9]*}"
+stage="$share/.$family.part"
+stop() { echo "$1" >&2; exit 1; }
+whole() {
+    test -f "$1/.whole" || return 1
+    for name in $names; do test -x "$1/bin/$name" || return 1; done
+}
+mkdir -p "$share" "$HOME/.local/bin"
+for name in $names; do
+    link="$HOME/.local/bin/$name"
+    if [ -L "$link" ]; then
+        case "$(readlink "$link")" in
+            "$share/$family-"[0-9]*"/bin/$name") ;;
+            *) stop "~/.local/bin/$name leads somewhere else. Move it, then apply the job again." ;;
+        esac
+    elif [ -e "$link" ]; then
+        stop "~/.local/bin/$name is not from this job. Move it, then apply the job again."
+    fi
+done
+if [ -L "$share/$root" ] || { [ -e "$share/$root" ] && [ ! -f "$share/$root/.whole" ]; }; then
+    stop "~/.local/share/$root is not from this job. Move it, then apply the job again."
+fi
+trap 'rm -rf -- "$stage"' EXIT
+rm -rf -- "$stage"
+if ! whole "$share/$root"; then
+    mkdir -p "$stage/tools/bin" "$stage/home"
+    cd "$stage"
+    # invariant: the package managers read no setting of the person's: their home is the scratch folder while they build.
+    person="$HOME"
+    unset BASH_ENV CURL_HOME ENV NODE_OPTIONS NODE_PATH PYTHONHOME PYTHONPATH XDG_CONFIG_HOME
+    export HOME="$stage/home"
+    build
+    export HOME="$person"
+    : > tools/.whole
+    whole tools || stop "The downloaded tools are incomplete. Apply the job again."
+    sync -f .
+    if [ -e "$share/$root" ]; then
+        n=1
+        while [ -e "$share/$root.aside-$n" ]; do n=$((n + 1)); done
+        mv -T "$share/$root" "$share/$root.aside-$n"
+    fi
+    mv -T tools "$share/$root"
+    cd "$HOME"
+fi
+for name in $names; do
+    link="$HOME/.local/bin/$name"
+    if [ "$(readlink "$link" || true)" != "$share/$root/bin/$name" ]; then
+        ln -sfnT "$share/$root/bin/$name" "$link"
+    fi
+done

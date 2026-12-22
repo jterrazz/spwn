@@ -1,0 +1,11 @@
+kind: plugin
+summary: Node.js and npm for Ubuntu on Apple silicon.
+provides: [node, npm]
+requires:
+    - '@spwn/job-workspace'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/job-node-24.22.2-834ff324/.whole }

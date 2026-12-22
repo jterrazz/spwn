@@ -209,4 +209,42 @@ describe('entry', () => {
             rmSync(above, { force: true, recursive: true });
         }
     });
+
+    test('a file of a shared source is answered with its commit and where the source comes from', async () => {
+        // Given - a source kept in the record, whose copy stands at its commit
+        const root = mkdtempSync(join(tmpdir(), 'spwn-origin-'));
+        const commit = 'a'.repeat(40);
+        const kept = { address: 'https://git.test/studio.git', commit, folder: '', name: 'studio' };
+        const answers = [];
+        for (const folder of ['', 'fleet']) {
+            const at = join(root, '.copies', 'studio', folder, 'plugins');
+            mkdirSync(at, { recursive: true });
+            writeFileSync(join(at, 'lint.yaml'), 'kind: plugin\nsummary: Lint.\n');
+            const library = compose({
+                ...given(root),
+                copies: {
+                    at: join(root, '.copies'),
+                    open: async (path) => await Promise.resolve(door(path)),
+                },
+                git: {
+                    ...unasked,
+                    head: async () => await Promise.resolve(commit),
+                    status: async () => await Promise.resolve([]),
+                },
+                sources: {
+                    ...none,
+                    get: async () => await Promise.resolve([{ ...kept, folder }, true] as const),
+                },
+            });
+            const [, ...pinned] = await library.pinned(context, '@studio/lint');
+            answers.push(pinned);
+        }
+        rmSync(root, { force: true, recursive: true });
+
+        // Then - another address or another folder of it is another origin
+        expect(answers).toStrictEqual([
+            [commit, 'https://git.test/studio.git'],
+            [commit, 'https://git.test/studio.git fleet'],
+        ]);
+    });
 });

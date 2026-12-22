@@ -148,12 +148,15 @@ extensions/automations/specs/stories/agents-linux.spec.yaml
 extensions/automations/specs/stories/jobs.spec.yaml
 extensions/awake/specs/stories/guest.spec.yaml
 extensions/awake/specs/stories/unsupported.spec.yaml
+extensions/ports/specs/stories/asleep-linux.spec.yaml
 extensions/ports/specs/stories/full-linux.spec.yaml
 extensions/ports/specs/stories/missing-linux.spec.yaml
 extensions/ports/specs/stories/offline-linux.spec.yaml
+extensions/ports/specs/stories/public-linux.spec.yaml
 extensions/ports/specs/stories/retained-linux.spec.yaml
 extensions/ports/specs/stories/routes.spec.yaml
 extensions/ports/specs/stories/share.spec.yaml
+extensions/ports/specs/stories/signed-out-linux.spec.yaml
 extensions/servers/specs/stories/health.spec.yaml
 extensions/servers/specs/stories/policy.spec.yaml
 extensions/servers/specs/stories/switch.spec.yaml

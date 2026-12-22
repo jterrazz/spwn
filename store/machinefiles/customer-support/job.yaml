@@ -1,0 +1,7 @@
+tags: [Support, Help desk, Browser, Writing]
+icon: headset
+system: linux
+proof: preview
+accounts:
+    claude: 'vault:claude-token'
+    helpdesk: 'vault:helpdesk'

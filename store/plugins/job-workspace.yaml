@@ -1,0 +1,49 @@
+kind: plugin
+summary: Claude Code and RTK with telemetry off, and checks for job tools.
+provides: [claude, rtk]
+requires:
+    - '@spwn/git'
+    - '@spwn/jq'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/job-workspace-2.1.352-1.4.0-576426a3/.whole }
+checks:
+    - name: claude-auth
+      summary: 'Whether Claude Code is signed in.'
+      read: [job-check, claude-auth]
+      values:
+          signed-in: 'claude-auth: signed in'
+          signed-out: 'claude-auth: signed out'
+          broken: 'claude-auth: broken'
+      fix: 'In the machine run `claude auth login`. If Claude does not start, in the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-workspace-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/job-workspace --on <machine> --confirm @spwn/job-workspace`, then apply the job again.'
+    - name: compiler-ready
+      summary: 'Whether the C compiler builds a program that runs.'
+      read: [job-check, compiler-ready]
+      values:
+          ok: 'compiler-ready: works'
+          broken: 'compiler-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall gcc`, which puts the compiler back.'
+    - name: docker-daemon
+      summary: 'Whether Docker is running and lets this user in.'
+      read: [job-check, docker-daemon]
+      values:
+          answers: 'docker-daemon: works'
+          unavailable: 'docker-daemon: broken'
+      fix: 'In the machine run `sudo systemctl enable --now docker` and `sudo usermod -aG docker "$USER"`, then restart the machine.'
+    - name: spreadsheet-ready
+      summary: 'Whether LibreOffice turns a sheet into a page without a display.'
+      read: [job-check, spreadsheet-ready]
+      values:
+          ok: 'spreadsheet-ready: works'
+          broken: 'spreadsheet-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall libreoffice-calc`, which puts Calc back.'
+    - name: ocr-ready
+      summary: 'Whether the receipt reader reads a number from a picture.'
+      read: [job-check, ocr-ready]
+      values:
+          ok: 'ocr-ready: works'
+          broken: 'ocr-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall tesseract-ocr`, which puts Tesseract back.'
