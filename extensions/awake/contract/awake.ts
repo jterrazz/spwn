@@ -72,6 +72,13 @@ export const lidNotHeld = new Mode({
     when: 'the rights were given, and the Mac still did not let its lid close without sleep, so nothing holds it',
 });
 
+export const lidStillHeld = new Mode({
+    code: 'awake.lid-still-held',
+    repair: 'run `awake off <machine>` again and give the rights when Spwn asks for them',
+    type: failed,
+    when: 'the keep-awake ended, but the Mac may still not sleep when its lid closes: letting it sleep again was refused or failed',
+});
+
 export const noBattery = new Mode({
     code: 'awake.no-battery',
     repair: 'ask the keep-awake without --battery',
@@ -160,7 +167,7 @@ export const keep = {
 
 export const off = {
     answers: awake,
-    errors: [followsItsMac, notKept, notAMac, unreadable],
+    errors: [followsItsMac, notKept, lidStillHeld, notAMac, unreadable],
     example: 'awake off this-mac',
     inputs: {},
     mark: 'acts',

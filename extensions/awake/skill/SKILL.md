@@ -74,6 +74,7 @@ When it fails:
 
 - `awake.follows-its-mac` (refused, exit 2): the machine is a virtual machine a Mac runs: it sleeps and wakes with that Mac, so a keep-awake of its own would hold nothing. Repair: keep the Mac it runs on awake instead: `awake keep "This Mac" <term>`.
 - `awake.not-kept` (refused, exit 2): no keep-awake holds the Mac. Repair: nothing to do: `awake show <machine>` says it sleeps normally.
+- `awake.lid-still-held` (failed, exit 1): the keep-awake ended, but the Mac may still not sleep when its lid closes: letting it sleep again was refused or failed. Repair: run `awake off <machine>` again and give the rights when Spwn asks for them.
 - `awake.not-a-mac` (refused, exit 2): the machine has no power manager of a Mac: a machine that is no Mac sleeps and wakes with the Mac it runs on. Repair: keep the Mac it runs on awake: `awake keep <mac> <term>`.
 - `awake.unreadable` (failed, exit 1): the Mac did not say how it is powered, or what its clock says, as a Mac says it. Repair: check that the Mac is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.

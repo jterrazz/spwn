@@ -69,3 +69,15 @@ export async function opened(
         },
     };
 }
+
+const remembering = new WeakSet<Core>();
+
+// value: an engine whose memory is opened once, however many calls a proof asks of it: whether a part is on is read
+// there, and a part whose switch cannot be read is not run.
+export async function awake(core: Core): Promise<Core> {
+    if (!remembering.has(core)) {
+        remembering.add(core);
+        await opened(core);
+    }
+    return core;
+}

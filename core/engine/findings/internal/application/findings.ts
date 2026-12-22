@@ -34,6 +34,7 @@ import { identifier } from './identity.ts';
 import type { Identify } from './identity.ts';
 import { permitted } from './permitted.ts';
 import { intruded, triedBy } from './tried.ts';
+import { Unwritten } from './unwritten.ts';
 
 // value: what one check found on a machine: what it says, and the repair.
 export type Found = { readonly repair: string; readonly says: string };
@@ -73,6 +74,8 @@ export class Findings {
     readonly #book: Book | undefined;
     // value: what draws the id of a need from what it says.
     readonly #identify: Identify;
+    // value: the acts whose line may be missing from the journal, since the engine opened.
+    readonly #unwritten = new Unwritten();
     // value: whether a machine is stopped now; none says none is.
     readonly #stopped: ((context: Context, machine: string) => Promise<boolean>) | undefined;
 
@@ -183,6 +186,10 @@ export class Findings {
         await triedBy(context, this.#shelf, device);
     }
 
+    unwritten(name: string, done: boolean): void {
+        this.#unwritten.add(name, done);
+    }
+
     async #listed(context: Context): Promise<readonly string[]> {
         if (this.#machines === undefined) {
             return [];
@@ -212,6 +219,7 @@ export class Findings {
             drafts.push(
                 ...(await permitted(context, this.#mac)),
                 ...(await intruded(context, this.#shelf, this.#book)),
+                ...this.#unwritten.needs(context),
             );
         }
         return drafts.map((draft) => this.#identify(draft));

@@ -57,6 +57,7 @@ commands:
       refuses:
           - awake.follows-its-mac
           - awake.not-kept
+          - awake.lid-still-held
           - awake.not-a-mac
           - awake.unreadable
 pages:

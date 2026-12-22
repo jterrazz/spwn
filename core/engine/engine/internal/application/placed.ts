@@ -38,12 +38,12 @@ import type { Switches } from './switches.ts';
 const fix = 'needs.fix';
 
 // value: one extension a switch turns on a machine, as its home draws it: its name, its title and icon, the line said
-// of it, and whether it is on there now.
+// of it, and whether it is on there now, none when that could not be read.
 export type Turnable = {
     readonly icon: string;
     readonly line: string;
     readonly name: string;
-    readonly on: boolean;
+    readonly on: boolean | undefined;
     readonly title: string;
 };
 
@@ -105,8 +105,12 @@ function health(machine: string, needs: Around['needs']): Block {
 }
 
 // invariant: a switch's press turns its extension the other way on this machine alone, by the call the command line
-// names for it (`extensions on`, `extensions off`), which asks no word.
-function turning(machine: string, one: Turnable): ReturnType<typeof ask> {
+// names for it (`extensions on`, `extensions off`), which asks no word. One whose switch could not be read is drawn with
+// no switch, never as on.
+function turning(
+    machine: string,
+    one: Turnable & { readonly on: boolean },
+): ReturnType<typeof ask> {
     const nothing = asks({ kind: asksNothing });
     return ask({
         arguments: { machine },
@@ -119,19 +123,24 @@ function turning(machine: string, one: Turnable): ReturnType<typeof ask> {
 }
 
 function switched(machine: string, extensions: readonly Turnable[]): Block {
-    const turnedOn = extensions.filter((one) => one.on).length;
+    const turnedOn = extensions.filter((one) => one.on === true).length;
+    const unread = extensions.filter((one) => one.on === undefined).length;
     return cards({
         aside: text({
             quiet: true,
-            text: `${String(turnedOn)} of ${String(extensions.length)} on · off leaves its navigation`,
+            text: `${String(turnedOn)} of ${String(extensions.length)} on${unread === 0 ? '' : ` · ${String(unread)} not read`} · off leaves its navigation`,
         }),
         cards: extensions.map((one) => {
-            const press = turning(machine, one);
+            const { on: standing } = one;
+            if (standing === undefined) {
+                return card({ label: one.title, line: 'on or off: not read', mark: one.icon });
+            }
+            const press = turning(machine, { ...one, on: standing });
             return card({
                 label: one.title,
-                line: one.on ? one.line : `off · ${one.line}`,
+                line: standing ? one.line : `off · ${one.line}`,
                 mark: one.icon,
-                switch: switcher({ on: one.on, press }),
+                switch: switcher({ on: standing, press }),
             });
         }),
         title: 'Extensions',
@@ -241,7 +250,9 @@ export function homeOf(
                     icon: shown?.icon ?? 'grid',
                     line: extension.summary,
                     name: extension.name,
-                    on: await given.turnedOn(context, machine, extension.name),
+                    on: await given
+                        .turnedOn(context, machine, extension.name)
+                        .catch(() => undefined),
                     title: shown?.title ?? extension.name,
                 });
             }

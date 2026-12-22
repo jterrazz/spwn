@@ -60,6 +60,8 @@ export type Findings = {
     readonly count: (context: Context, machine: string) => Promise<number>;
     readonly of: (context: Context, machine: string) => Promise<readonly Need[]>;
     readonly tried: (context: Context, device: Row) => Promise<void>;
+    // value: what the engine tells of an act that ended and whose line may be missing from the journal.
+    readonly unwritten: (name: string, done: boolean) => void;
 };
 
 // value: the memory as the engine hands it once it is open, which the brick is composed before.
@@ -121,6 +123,9 @@ export function compose(given: Given): Findings {
         of: async (context, machine) => await findings.of(context, machine),
         tried: async (context, device) => {
             await findings.tried(context, device);
+        },
+        unwritten: (name, done) => {
+            findings.unwritten(name, done);
         },
     };
 }

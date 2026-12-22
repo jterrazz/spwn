@@ -25,11 +25,15 @@ export type Job = {
 };
 
 // value: a history the core keeps for the extension, one per machine: the documents it was told to remember, in
-// their order, and never more than it keeps. Its description says in one line what it keeps.
+// their order, and never more than it keeps. Its description says in one line what it keeps. One that keeps a single
+// document is the last word on something that stands, so an ordinary reset leaves it; a longer one fills again.
+// value: `owes` reads that last document and says, in a few words, what Spwn still has to take back outside its memory,
+// or nothing. A fresh start is refused while anything is owed, since this document alone knows how to take it back.
 export type History = {
     readonly name: string;
     readonly description: string;
     readonly keeps: number;
+    readonly owes?: (document: string) => string | undefined;
 };
 
 // value: a kind of store entry the extension owns: its name, the entries it ships under `store/<kind>/`, each file by

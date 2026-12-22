@@ -2,6 +2,8 @@ import { applies } from '../../../../extension/adapter.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Machine, Traits } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { from } from '../../../../kernel/failure/mode.ts';
+import { notLetGo, switchUnread } from '../../contract/switches.ts';
 import type { Turned } from '../../contract/switches.ts';
 import type { Switches } from './switches.ts';
 
@@ -33,9 +35,9 @@ export async function here(
 }
 
 // invariant: the one gate (plan amendment 159, `design/EXTENSION-ADAPTERS.md` section 5): a part is active on a machine
-// where it applies and is on there. A part of a space, which no switch turns, is active wherever it applies; a switch
-// that cannot be read lets the part be, since nothing fails on what could not be read. The tree, the jobs and the
-// checks read this one function: a part off or not applying lists no page, runs no job and reads no check there.
+// where it applies and is on there. A part of a space, which no switch turns, is active wherever it applies. The jobs
+// and the checks read this one function: a part off or not applying runs no job and reads no check there, and one whose
+// switch cannot be read throws, so neither runs and each says why.
 export async function active(
     gate: Gate,
     context: Context,
@@ -48,13 +50,46 @@ export async function active(
     if (!gate.switches.holds(part.name)) {
         return true;
     }
-    return await gate.switches.turnedOn(context, machine, part.name).catch(() => true);
+    return await switchedOn(gate.switches, context, part.name, machine);
+}
+
+// invariant: whether a part's switch is on, or why it could not be read, in one refusal every reader of it says alike.
+export async function switchedOn(
+    switches: Pick<Switches, 'turnedOn'>,
+    context: Context,
+    name: string,
+    machine: string,
+): Promise<boolean> {
+    try {
+        return await switches.turnedOn(context, machine, name);
+    } catch (error) {
+        throw switchUnread.because(`${name} on ${machine}`, error);
+    }
+}
+
+// invariant: the tree alone lists a page whose switch cannot be read: it is opened to the reason, which hiding it would
+// keep from its owner. Nothing of the part runs.
+export async function listable(
+    gate: Gate,
+    context: Context,
+    part: Extension,
+    machine: string,
+): Promise<boolean> {
+    try {
+        return await active(gate, context, part, machine);
+    } catch (error) {
+        if (from(error).mode.code === switchUnread.code) {
+            return true;
+        }
+        throw error;
+    }
 }
 
 // invariant: a switch turned off lets go what its part keeps alive on the machine: the part's `leaves` runs once the
 // row is written, through the part's handle there, and is waited for; a part that does not apply there holds nothing
-// there and is not asked. It uninstalls nothing. The switch is off whatever it fails with, and nothing of the failure is
-// said, as of an end of the engine (`endsOf`). The machine is the one the switch answers, by its id.
+// there and is not asked. It uninstalls nothing. The switch is off whatever it fails with, and the failure is said, so
+// what is still held is known: the same ask writes the same row and lets go again. The machine is the one the switch
+// answers, by its id.
 export function leaving<Answer extends { readonly machine: string }>(
     turn: (context: Context, input: Turned) => Promise<Answer>,
     parts: readonly Extension[],
@@ -68,10 +103,13 @@ export function leaving<Answer extends { readonly machine: string }>(
         if (part === undefined || leaves === undefined) {
             return answer;
         }
-        if (!(await here(gate, context, part, answer.machine))) {
-            return answer;
+        try {
+            if (await here(gate, context, part, answer.machine)) {
+                await leaves(context, await opened(part)(context, answer.machine));
+            }
+        } catch (error) {
+            throw notLetGo.because(`${part.name} on ${answer.machine}`, error);
         }
-        await leaves(context, await opened(part)(context, answer.machine)).catch(() => undefined);
         return answer;
     };
 }
