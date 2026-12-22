@@ -1,14 +1,18 @@
 import { recording } from '../../../../extension/filed.ts';
-import type { AsRoot, Carried, Prepared, Removal } from '../../../../extension/key.ts';
+import type { Prepared, Removal } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { writes, writesUnknown } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
+import type { Effect } from '../../../../plugin/plugin.ts';
 import { restartOf } from '../../../../plugin/restart.ts';
 import { badValue, notApplied } from '../../contract/errors.ts';
 import { accept } from '../domain/setting.ts';
-import type { Reviewed } from './blocks.ts';
+import { Alone } from './alone.ts';
+import type { Last, Reviewed } from './blocks.ts';
+import { carried } from './carrying.ts';
+import type { Pending } from './carrying.ts';
 import { managed } from './managed.ts';
 import { here, stepsOf } from './settings.ts';
 import type { Settings } from './settings.ts';
@@ -21,17 +25,6 @@ function besideOf(steps: readonly Step[]): readonly [admin: Step[], restarts: St
         steps.filter((step) => restartOf(step) !== undefined),
     ];
 }
-
-// value: one setting a plan of the key changes: the value it is set to, or none when it is taken back.
-type Pending = {
-    readonly admin: readonly Step[];
-    readonly does: string;
-    readonly restarts: readonly Step[];
-    readonly reviewed: Reviewed;
-    readonly name: string;
-    readonly set: boolean;
-    readonly value: string;
-};
 
 function stepped(steps: readonly Step[]): readonly [readonly string[], string] {
     const files = new Set<string>();
@@ -95,10 +88,6 @@ async function recordable(
     return managing ? JSON.stringify(Object.fromEntries(kept)) : undefined;
 }
 
-function failure(error: unknown): Error {
-    return error instanceof Error ? error : new Error(String(error));
-}
-
 // invariant: the key `settings` of a Machinefile changes a setting through the path of `settings set` and `settings
 // unset` alone: a value refused there refuses the whole plan before anything runs, a setting that changes files of
 // This Mac is refused there as `settings set` refuses it, and a block lands between its markers as `settings set` lands
@@ -113,8 +102,9 @@ export async function prepare(
     wanted: Readonly<Record<string, unknown>> | undefined,
     gone: readonly string[],
 ): Promise<Prepared> {
-    const [steps, setting] = await setsOf(settings, target, wanted ?? {});
-    const [removes, taking] = await removalsOf(settings, target, gone);
+    const alone = new Alone(target.machine.name());
+    const [steps, setting] = await setsOf(settings, target, wanted ?? {}, alone);
+    const [removes, taking] = await removalsOf(settings, target, gone, alone);
     const changes = [...setting, ...taking];
     const recorded = changes.length === 0 ? undefined : await recordable(settings, wanted ?? {});
     const plan: Prepared = {
@@ -134,8 +124,11 @@ export async function prepare(
                     ),
                 ];
             }
-            return await carried(settings, { context, machine: target.machine, root }, changes);
+            const on = { context, machine: target.machine, root };
+            const [done, stopped] = await carried(settings, on, changes);
+            return [done, stopped ?? alone.failure()];
         },
+        notices: alone.notices,
         removes,
         steps,
     };
@@ -150,10 +143,50 @@ function checkValue(name: string, structured: boolean, known: boolean) {
     }
 }
 
+// value: one setting as its plan looks at it: its name, its effect, the value kept, and the one asked, none when it is
+// taken back.
+type Look = {
+    readonly given: Effect | undefined;
+    readonly last: Last;
+    readonly name: string;
+    readonly value?: string;
+};
+
+type Seen = {
+    readonly block?: Step;
+    readonly changes?: Reviewed['changes'];
+    readonly failing?: Step;
+    readonly nothing?: boolean;
+};
+
+async function looked(
+    settings: Settings,
+    { machine, context }: Target,
+    { given, last, name, value }: Look,
+    alone: Alone,
+): Promise<Seen> {
+    const nothing = value !== undefined && last.held && last.last === value;
+    if (given?.blocks === undefined) {
+        return { nothing };
+    }
+    try {
+        const home = await settings.home(context, machine, name);
+        const [block, changes] = await managed({ context, home }, given, last, value);
+        return { block, changes, nothing };
+    } catch (error) {
+        if (nothing) {
+            alone.kept(name, error);
+            return { nothing };
+        }
+        return { failing: alone.failing(name, value === undefined ? 'take back' : 'set', error) };
+    }
+}
+
 async function setsOf(
     settings: Settings,
     { machine, context }: Target,
     wanted: Readonly<Record<string, unknown>>,
+    alone: Alone,
 ): Promise<readonly [readonly Step[], readonly Pending[]]> {
     const steps: Step[] = [];
     const changes: Pending[] = [];
@@ -163,16 +196,17 @@ async function setsOf(
         checkValue(name, structured, given !== undefined);
         here(machine, given);
         const [last, held] = await settings.kept(machine.name(), name);
-        const [block, blocks] =
-            given?.blocks === undefined
-                ? []
-                : await managed(
-                      { context, home: await settings.home(context, machine, name) },
-                      given,
-                      { last, held },
-                      value,
-                  );
-        if (held && last === value) {
+        const seen = await looked(
+            settings,
+            { context, machine },
+            { given, last: { held, last }, name, value },
+            alone,
+        );
+        if (seen.nothing === true) {
+            continue;
+        }
+        if (seen.failing !== undefined) {
+            steps.push(seen.failing);
             continue;
         }
         if (given === undefined) {
@@ -180,7 +214,7 @@ async function setsOf(
         }
         const actions = given?.set === undefined ? [] : stepsOf(given, value);
         const step =
-            block ??
+            seen.block ??
             shown(`set ${name} to ${value}`, ['settings', 'set', name, value], stepped(actions));
         const [admin, restarts] = besideOf(actions);
         const change: Pending = {
@@ -188,7 +222,7 @@ async function setsOf(
             does: step.does(),
             name,
             restarts,
-            reviewed: { changes: blocks, held, last },
+            reviewed: { changes: seen.changes, held, last },
             set: true,
             value,
         };
@@ -202,6 +236,7 @@ async function removalsOf(
     settings: Settings,
     { machine, context }: Target,
     gone: readonly string[],
+    alone: Alone,
 ): Promise<readonly [readonly Removal[], readonly Pending[]]> {
     const removes: Removal[] = [];
     const changes: Pending[] = [];
@@ -214,20 +249,24 @@ async function removalsOf(
         here(machine, given);
         const actions = given?.blocks === undefined ? (given?.undo ?? []) : [];
         const [admin, restarts] = besideOf(actions);
-        const [step, blocks] =
-            given?.blocks === undefined
-                ? [shown(`take back ${name}`, ['settings', 'unset', name], stepped(actions))]
-                : await managed(
-                      { context, home: await settings.home(context, machine, name) },
-                      given,
-                      { last, held },
-                  );
+        const seen = await looked(
+            settings,
+            { context, machine },
+            { given, last: { held, last }, name },
+            alone,
+        );
+        if (seen.failing !== undefined) {
+            removes.push({ item: name, steps: [seen.failing] });
+            continue;
+        }
+        const step =
+            seen.block ?? shown(`take back ${name}`, ['settings', 'unset', name], stepped(actions));
         const change: Pending = {
             admin,
             does: step.does(),
             name,
             restarts,
-            reviewed: { changes: blocks, held, last },
+            reviewed: { changes: seen.changes, held, last },
             set: false,
             value: '',
         };
@@ -238,49 +277,4 @@ async function removalsOf(
         changes.push(change);
     }
     return [removes, changes];
-}
-
-// value: where the key carries its plan out: the context of the act, the machine it acts on, and the rights of the
-// plan an admin step runs through.
-type On = { readonly context: Context; readonly machine: Machine; readonly root: AsRoot };
-
-async function carriedOne(
-    settings: Settings,
-    { context, machine, root }: On,
-    change: Pending,
-): Promise<string> {
-    const under = { reviewed: change.reviewed, root };
-    if (change.set) {
-        const applied = await settings.set(
-            context,
-            machine,
-            { name: change.name, value: change.value },
-            under,
-        );
-        return applied.effect;
-    }
-    const cleared = await settings.unset(context, machine, { name: change.name }, under);
-    return cleared.effect;
-}
-
-async function carried(
-    settings: Settings,
-    on: On,
-    changes: readonly Pending[],
-): Promise<readonly [readonly Carried[], Error | undefined]> {
-    const done: Carried[] = [];
-    for (const change of changes) {
-        try {
-            done.push(
-                { does: change.does, output: await carriedOne(settings, on, change) },
-                ...[...change.admin, ...change.restarts].map((step) => ({
-                    does: step.does(),
-                    output: '',
-                })),
-            );
-        } catch (error) {
-            return [done, failure(error)];
-        }
-    }
-    return [done, undefined];
 }

@@ -31,6 +31,18 @@ export const notApplied = new Mode({
     when: 'a step of the setting did not succeed on the machine, and the value was not kept',
 });
 
+// value: a file of the home Spwn cannot manage as it stands, with the way out of what it is.
+export class Unmanaged extends Mode {
+    constructor(repair: string) {
+        super({
+            code: notApplied.code,
+            repair,
+            type: notApplied.type,
+            when: 'Spwn cannot manage the file as it is, and left it untouched',
+        });
+    }
+}
+
 export const notHere = new Mode({
     code: 'settings.not-here-yet',
     repair: 'set it on a machine of the fleet',
@@ -47,28 +59,28 @@ export const adminStep = new Mode({
 
 export const noHome = new Mode({
     code: 'settings.no-home',
-    repair: 'set it directly on the guest until Spwn can manage files in its home folder',
+    repair: 'start the machine and check that its user has a home folder, then ask again',
     type: failed,
     when: 'Spwn could not access the home folder on this machine, so it wrote nothing',
 });
 
 export const ownersBlock = new Mode({
     code: 'settings.owners-block',
-    repair: 'take the block out of the file, or set the value it holds, then set it again',
+    repair: 'to keep your edit, run `settings unset <name> --on <machine>`: Spwn leaves the block and stops managing it; take the setting out of the Machinefile too. To give it back to Spwn, run the same command, delete the block with its markers, then set it again',
     type: refused,
     when: "a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written",
 });
 
 export const deletedBlock = new Mode({
     code: 'settings.deleted-block',
-    repair: 'put the block back as Spwn wrote it, markers included, and set it again, or take the setting back with `settings unset` (from a Machinefile, `machinefile apply --remove` once the file no longer names it)',
+    repair: 'to leave it out, run `settings unset <name> --on <machine>` and take the setting out of the Machinefile. To have it written again, run the same command, then set it again',
     type: refused,
     when: 'a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written',
 });
 
 export const damaged = new Mode({
     code: 'settings.damaged-block',
-    repair: 'mend the markers at the lines said, then set it again',
+    repair: 'open the file on the machine and mend the marker line said, putting back the one that is missing, then ask again. To take the block out instead, delete its lines with its markers, then run `settings unset <name> --on <machine>`: a line left there without markers still works, and a key still signs in',
     type: refused,
     when: "the markers of the setting's block in a file do not pair; nothing was written",
 });

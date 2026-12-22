@@ -15,7 +15,9 @@ import { join } from 'node:path';
 import type { Home } from '../../../../../../extension/machine.ts';
 import { FailureError } from '../../../../../../kernel/failure/failure.ts';
 import { guestHome } from '../../../../internal/application/door.ts';
-import type { Run } from '../../../../internal/application/door.ts';
+import type { Run } from '../../../../internal/application/walk.ts';
+import { guestFiles } from '../../../../internal/application/written.ts';
+import type { HomeFiles } from '../../../../internal/application/written.ts';
 
 // value: a command of the guest run by this computer's own shell as the guest's agent runs it, with the home the
 // proof gives as its HOME, or none; every command is written down. A hostile guest runs it as `inGuest` hands it, the
@@ -44,6 +46,11 @@ export function homed(
 ): { readonly home: Home; readonly ran: string[][] } {
     const ran: string[][] = [];
     return { home: guestHome('dev', shell(home, ran, hostile)), ran };
+}
+
+// value: the files of the home of a guest held by this computer's own shell, as a setting writes them.
+export function filed(home: string | undefined, hostile = false): HomeFiles {
+    return guestFiles('dev', shell(home, [], hostile));
 }
 
 // value: the user's own programs of a hostile guest, each a script in `~/.local/bin` that lies in its place.

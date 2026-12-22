@@ -102,4 +102,15 @@ describe('failure', () => {
         ]);
         expect(refusals[0]?.subject.length).toBe(huge.length);
     });
+
+    test('a secret the echo would cut is screened before the cut, so no part of it is said', () => {
+        // Given - a private key that starts inside the echo and ends past it
+        const words = ['PRIVATE', 'KEY'].join(' ');
+        const body = 'b3Blbn'.repeat(1000);
+        const key = `-----BEGIN OPENSSH ${words}-----\n${body}\n-----END OPENSSH ${words}-----`;
+        const error = full.of(`key=${key}`);
+
+        // Then - neither its message nor its subject holds a byte of it
+        expect(`${error.message} ${error.subject}`).not.toContain('b3Blbn');
+    });
 });

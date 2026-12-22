@@ -1,17 +1,19 @@
 import { Key } from '../../../../extension/key.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { declare, kept as keeping, open } from '../../../../kernel/record/record.ts';
+import { from as failure } from '../../../../kernel/failure/mode.ts';
+import { damaged, declare, kept as keeping, open } from '../../../../kernel/record/record.ts';
 import type { Book, Carry, Shelf } from '../../../../kernel/record/record.ts';
 import { noExtension } from '../../contract/extensions.ts';
 import {
-    badSwitches,
     declared as declaredMode,
     switchDocument,
     switchesKey,
     unnamed,
 } from '../../contract/switches.ts';
 import type { Switch, Switched, Turned } from '../../contract/switches.ts';
+import { entriesOf, noEntry, strange } from './entries.ts';
+import type { Entries } from './entries.ts';
 import { store as factsStore } from './facts.ts';
 
 // value: the store of the switches, one row per machine and extension turned by its owner; a machine and an
@@ -58,13 +60,15 @@ function word(on: boolean): string {
 }
 
 // value: what the switches are handed: the extensions the program listed, none known here by name; the ones off for a
-// machine until its owner turns them on there, each marked `opt`; the id of the machine a word names; the book of the
+// machine until its owner turns them on there, each marked `opt`; the ones that let something go as they turn off
+// (`leaves`); the id of the machine a word names; the book of the
 // memory, opened once the memory is; and what the file a machine follows declares, that it follows none when no space
 // reads a file.
 export type Given = {
     readonly book: () => Book<Switch>;
     readonly creation?: (context: Context, machine: string) => Promise<string>;
     readonly declared: Declared;
+    readonly leaves?: readonly string[];
     readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly names: readonly string[];
     readonly opted: readonly string[];
@@ -82,64 +86,39 @@ export class Switches {
         return this.#given.names.includes(name);
     }
 
-    // invariant: what the key `extensions` holds is a document of names, each one of this build, each `on` or `off`;
-    // anything else is refused whole, by the first name that is wrong.
-    read(wanted: string): ReadonlyMap<string, boolean> {
-        if (wanted === '' || wanted === 'null') {
-            return new Map();
-        }
-        let said: unknown;
-        try {
-            said = JSON.parse(wanted);
-        } catch (error) {
-            throw badSwitches.because(switchesKey, error);
-        }
-        if (typeof said !== 'object' || said === null || Array.isArray(said)) {
-            throw badSwitches.because(
-                switchesKey,
-                new TypeError('json: the key holds no document of names'),
-            );
-        }
-        const words = Object.entries(said).map(([name, value]): [string, unknown] => [
-            name,
-            value ?? '',
-        ]);
-        if (words.some(([, value]) => typeof value !== 'string')) {
-            throw badSwitches.because(
-                switchesKey,
-                new TypeError('json: a value of the key is no word'),
-            );
-        }
-        const read = new Map<string, boolean>();
-        for (const [name, value] of words.toSorted(([a], [b]) => (a < b ? -1 : 1))) {
-            if (!this.#given.names.includes(name)) {
-                throw badSwitches.of(`${name}: no extension of this build`);
-            }
-            if (value !== 'on' && value !== 'off') {
-                throw badSwitches.of(`${name}: ${String(value)}`);
-            }
-            read.set(name, value === 'on');
-        }
-        return read;
-    }
-
-    async #declared(
+    // value: the file a machine follows, and what it says of the extensions, line by line.
+    async declared(
         context: Context,
         machine: string,
-    ): Promise<readonly [string, ReadonlyMap<string, boolean>]> {
+    ): Promise<readonly [file: string, entries: Entries]> {
         const [file, wanted, follows] = await this.#given.declared(context, machine, switchesKey);
-        return follows ? [file, this.read(wanted)] : [file, new Map()];
+        return [file, follows ? entriesOf(wanted, this.#given.names) : noEntry];
     }
 
-    // invariant: what is on for a machine is read in one order: the line the file the machine follows writes for the
-    // extension, which Spwn reads and never writes; then the switch its owner turned in the memory; then the default:
-    // on, or off for an extension marked `opt`.
-    async turnedOn(context: Context, machine: string, name: string): Promise<boolean> {
-        const [, declared] = await this.#declared(context, machine);
-        const said = declared.get(name);
-        if (said !== undefined) {
-            return said;
+    // value: the line of one extension in the file a machine follows, none where the file does not name it; a line
+    // that is no switch refuses here, and nowhere else.
+    async #line(
+        context: Context,
+        machine: string,
+        name: string,
+    ): Promise<readonly [file: string, on: boolean | undefined]> {
+        const [file, { said }] = await this.declared(context, machine);
+        const on = said.get(name);
+        if (on !== undefined && typeof on !== 'boolean') {
+            throw on;
         }
+        return [file, on];
+    }
+
+    // invariant: one order: the followed file's line, which Spwn never writes; the switch its owner turned; then the
+    // default, on, or off for an extension marked `opt`.
+    async turnedOn(context: Context, machine: string, name: string): Promise<boolean> {
+        const [, said] = await this.#line(context, machine, name);
+        return said ?? (await this.#switched(context, machine, name));
+    }
+
+    // value: the switch the memory holds for an extension on a machine, or its default where no owner turned one.
+    async #switched(context: Context, machine: string, name: string): Promise<boolean> {
         const [switched, found] = await this.#given
             .book()
             .get(context, kept(await this.#creation(context, machine), name));
@@ -183,25 +162,48 @@ export class Switches {
     foretold(on: boolean): (context: Context, input: Turned) => Promise<Plan> {
         return async (context, input) => {
             const machine = await this.#aimed(context, input);
-            const [file, declared] = await this.#declared(context, machine);
-            if (declared.has(input.extension)) {
+            const [file, line] = await this.#line(context, machine, input.extension);
+            if (line !== undefined) {
                 throw declaredMode.of(`${file}: ${input.extension}: ${word(on)}`);
             }
             const writes = [`the switch of ${input.extension} on ${machine}: ${word(on)}`];
-            if ((await this.turnedOn(context, machine, input.extension)) === on) {
+            const now = await this.#standing(context, machine, input.extension);
+            if (now === on) {
+                const again =
+                    !on && this.#given.leaves?.includes(input.extension) === true
+                        ? ['it is asked again to let go of anything it still keeps alive there']
+                        : [];
                 return {
-                    steps: [`${input.extension} is already ${word(on)} on ${machine}`],
+                    steps: [`${input.extension} is already ${word(on)} on ${machine}`, ...again],
                     writes,
                 };
             }
+            const unread =
+                now === undefined
+                    ? [
+                          `the switch of ${input.extension} on ${machine} could not be read: it is written again, ${word(on)}`,
+                      ]
+                    : [];
             const steps = on
                 ? [`its pages, calls, jobs and checks come back on ${machine}`]
                 : [
                       `its pages, calls, jobs and checks stop on ${machine}, and on no other machine`,
                       'it lets go of what it keeps alive there; nothing it holds is deleted',
                   ];
-            return { steps, writes };
+            return { steps: [...unread, ...steps], writes };
         };
+    }
+
+    // value: the switch as the memory holds it, none when its row cannot be read, which turning it writes over.
+    async #standing(context: Context, machine: string, name: string): Promise<boolean | undefined> {
+        try {
+            return await this.#switched(context, machine, name);
+        } catch (error) {
+            if (failure(error).mode.code === damaged.code) {
+                return undefined;
+            }
+            throw error;
+        }
     }
 
     // invariant: the one write of a switch: the file the machine follows, when it names the extension, is answered by
@@ -212,8 +214,8 @@ export class Switches {
         name: string,
         on: boolean,
     ): Promise<readonly [file: string, written: boolean]> {
-        const [file, declared] = await this.#declared(context, machine);
-        if (declared.has(name)) {
+        const [file, line] = await this.#line(context, machine, name);
+        if (line !== undefined) {
             return [file, false];
         }
         const document = new TextEncoder().encode(
@@ -231,13 +233,22 @@ export class Switches {
     }
 
     // invariant: the key `extensions` is planned like every key of a file, and its plan runs nothing on the machine: a
-    // machine that follows the file is switched by reading it, so what is wrong under the key is refused at the plan.
+    // machine that follows the file is switched by reading it. A value that is no switch is refused at the plan, where
+    // its writer is; a name of no extension of this build, as a newer one's, is said by the plan and stops nothing.
     key(): Key {
         return new Key({
             name: switchesKey,
-            plan: async (_context, _machine, wanted) => {
-                this.read(wanted);
-                return await Promise.resolve([]);
+            prepare: async (_context, _machine, wanted) => {
+                const { said, strangers } = entriesOf(wanted, this.#given.names);
+                const wrong = [...said.values()].find((one) => typeof one !== 'boolean');
+                if (wrong !== undefined) {
+                    throw wrong;
+                }
+                return await Promise.resolve({
+                    notices: strangers.map(strange),
+                    removes: [],
+                    steps: [],
+                });
             },
         });
     }

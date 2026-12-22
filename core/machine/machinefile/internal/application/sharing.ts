@@ -3,7 +3,8 @@ import type { Machine } from '../../../../extension/machine.ts';
 import { strict } from '../../../../extension/strict.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Wired } from '../../../../kernel/schema/described.ts';
-import { mark, marks, share, shares } from '../../contract/documents.ts';
+import { follows, mark, marks, share, shares } from '../../contract/documents.ts';
+import type { Followed } from '../../contract/documents.ts';
 
 // invariant: the word is kept beside the association, never inside it, so an older engine still reads what the machine
 // follows. An association with no mark for its file is an older engine's; one marked whose word is gone lost it.
@@ -15,15 +16,30 @@ export type Sources = Readonly<Record<string, string>>;
 // was kept; or nothing for what it is now, and why.
 export type Word = 'allowed' | 'older' | { readonly why: string };
 
-// invariant: every follow writes both beside its association, the mark first: no mark is an older engine's follow.
-export async function allow(
+// invariant: a follow writes its mark, then its association, then its word. Whichever write fails, what is left is the
+// association before it with its own word, or a marked one with none, which allows nothing: never an older engine's.
+export async function associate(
+    context: Context,
+    machine: Machine,
+    followed: Followed,
+    sources: Sources,
+): Promise<void> {
+    const { file } = followed;
+    await remember(context, machine, marks, { file });
+    await remember(context, machine, follows, followed);
+    await remember(context, machine, shares, { file, sources });
+}
+
+// invariant: an older engine's association is given its word before its mark: a word that was not written leaves it
+// older, so the next night gives it, and a passing failure never loses it.
+export async function grant(
     context: Context,
     machine: Machine,
     file: string,
     sources: Sources,
 ): Promise<void> {
-    await remember(context, machine, marks, { file });
     await remember(context, machine, shares, { file, sources });
+    await remember(context, machine, marks, { file });
 }
 
 // value: the last document of a history: none, or one that is there and cannot be read.
@@ -46,8 +62,8 @@ async function lastOf<Document>(
 }
 
 // invariant: the word holds for the file it was given for, and for the sources its chain had then, each at the address
-// it had: a source that joined since, or a name that now leads elsewhere, was never allowed. A word that is lost or
-// cannot be read allows nothing.
+// it had: a source that joined since, or a name that now leads elsewhere, was never allowed. A word that is lost, or
+// that cannot be read, marked or not, allows nothing.
 export async function wordOf(
     context: Context,
     machine: Machine,
@@ -68,6 +84,7 @@ export async function wordOf(
             ? 'allowed'
             : { why: `${moved.join(' and ')} now comes from another address` };
     }
-    const lost = marked === 'unreadable' || (marked !== 'none' && marked.said.file === file);
+    const unread = kept === 'unreadable' || marked === 'unreadable';
+    const lost = unread || (marked !== 'none' && marked.said.file === file);
     return lost ? { why: 'Spwn can no longer read what you allowed' } : 'older';
 }

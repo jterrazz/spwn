@@ -78,7 +78,7 @@ export const switchedOff = new Mode({
 // so a part its owner turned off is never started by a failed read.
 export const switchUnread = new Mode({
     code: 'engine.switch-unread',
-    repair: 'read the cause above. Correct the `extensions:` lines of the file the machine follows, or quit and open Spwn if its memory did not answer, then try again',
+    repair: 'read the cause above. If it is a line of the file the machine follows, correct it, or stop following the file with `machinefile unfollow`. If it is what Spwn remembers, `extensions on` or `extensions off` writes it again',
     type: failed,
     when: 'whether the extension is on for this machine could not be read, so nothing of it ran there',
 });

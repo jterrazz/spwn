@@ -1,5 +1,5 @@
 import type { Core, Fleet, Given, Reach, Spaces, World } from './engine/engine/composition.ts';
-import { hereAlone, over, rooted } from './engine/engine/composition.ts';
+import { guestHomes, hereAlone, over, rooted } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
 import { guestDial } from './engine/link/composition.ts';
 import { stores as ruleStores, Upkeep } from './engine/rules/composition.ts';
@@ -55,7 +55,7 @@ import {
     resolved,
 } from './machine/machinefile/composition.ts';
 import { list } from './machine/machinefile/contract/machinefile.ts';
-import { judging, compose as overview } from './machine/overview/composition.ts';
+import { backing, judging, compose as overview } from './machine/overview/composition.ts';
 import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
@@ -148,11 +148,11 @@ type Builds = {
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
-function besideOf(grounds: Grounds): (given: Given) => Besides & Parameters<typeof setting>[2] {
-    let held: ReturnType<ReturnType<typeof besideOf>> | undefined;
-    return (given) => {
-        const born = creationOf(given.shelf);
-        held ??= { ...grounds.beside?.(given), born, data: grounds.settings };
+function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
+    let held: (Besides & Parameters<typeof judging>[0] & Parameters<typeof setting>[2]) | undefined;
+    return (given: Given) => {
+        const reached = { data, homes: guestHomes, host: backing(mac, given, part) };
+        held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) };
         return held;
     };
 }
@@ -166,12 +166,12 @@ function setupOf(grounds: Grounds, { shelf }: Given) {
 function spaced(grounds: Grounds, clock: World['clock']): Spaces {
     const rights = createRoot(grounds.kernel);
     const port = rooted(rights, grounds.askpass ?? '');
-    const besides = besideOf(grounds);
     const project = placed(grounds.project.files, grounds.folder);
+    const historyPart = machinefile({ keys: [], project, root: undefined });
+    const besides = besideOf(grounds, historyPart);
     const upkeep = new Upkeep(inventory, list, clock);
     const builds: Builds = { upkeep };
     const declaredBy = (given: Given) => followed(project, given.open, besides(given).library);
-    const historyPart = machinefile({ keys: [], project, root: undefined });
     const observing = (given: Given) => sources(given, given.open(historyPart), declaredBy(given));
     return {
         denied: upkeep.denied,
