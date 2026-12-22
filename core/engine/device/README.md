@@ -80,6 +80,10 @@ The local owner approves the name, fingerprint and channels at each pairing
 through a fresh system prompt. Pairing refuses this Mac's own key and
 duplicate trusted names or fingerprints. It requires no code from the peer.
 
+`devices link`, `pair` and `forget` take `--plan`. It names the host, the key
+and channels, or which of a route and an admission would go. It is refused
+where the act would be. It connects to nothing, asks nobody and writes nothing.
+
 ### What can leave the pairing book out of sync?
 
 The `device.book` record holds names, fingerprints, channels, pairing times

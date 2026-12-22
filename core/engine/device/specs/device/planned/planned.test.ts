@@ -1,0 +1,106 @@
+import type { Plan } from '../../../../../kernel/call/call.ts';
+import { planning } from '../../../../../kernel/call/meta.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { compose } from '../../../composition.ts';
+import { clock } from '../__setup__/fake.ts';
+import { device } from '../__setup__/lines.ts';
+import { ask, asked, code, newMac, paired } from '../__setup__/mac.ts';
+import type { Asked, Mac } from '../__setup__/mac.ts';
+
+const target = 'mini.tail.example';
+
+// value: a Mac whose brick can reach another over SSH, and each host it connected to.
+function linking(): { readonly mac: Mac; readonly reached: readonly string[] } {
+    const mac = newMac();
+    const reached: string[] = [];
+    const brick = compose({
+        ...mac,
+        clock,
+        connect: async (_context, host) => {
+            reached.push(host);
+            return await Promise.resolve('dev');
+        },
+        families: () => ['devices', 'needs'],
+        target: async () => await Promise.resolve(target),
+    });
+    return { mac: { ...mac, brick }, reached };
+}
+
+async function plan(mac: Mac, name: string, input: unknown): Promise<Asked> {
+    return await ask(mac.brick.calls, planning(background()), name, input);
+}
+
+function planned(out: unknown): out is Plan {
+    return typeof out === 'object' && out !== null && 'steps' in out && 'writes' in out;
+}
+
+function stepsOf(answer: Asked): readonly string[] {
+    if (answer.error !== undefined) {
+        throw answer.error;
+    }
+    if (!planned(answer.out)) {
+        throw new TypeError('the call answered no plan');
+    }
+    return answer.out.steps;
+}
+
+// value: every row the memory holds, as text.
+async function rows(mac: Mac): Promise<string> {
+    const held = await mac.shelf.all(background());
+    return held
+        .map((row) => `${row.store} ${row.key} ${new TextDecoder().decode(row.document)}`)
+        .join('\n');
+}
+
+describe('planned', () => {
+    test('a link planned names the host it would reach, and reaches nothing', async () => {
+        // Given - a Mac that has linked none
+        const { mac, reached } = linking();
+
+        // When - a link is planned, with no word given
+        const steps = stepsOf(await plan(mac, 'devices.link', { name: 'mini' }));
+
+        // Then - the host is said, nothing was reached, and no address is kept
+        expect(steps[0]).toBe(
+            `connect to ${target} over SSH and ask the Spwn there which build it is`,
+        );
+        expect([reached, await rows(mac)]).toStrictEqual([[], '']);
+    });
+
+    test('a pairing planned says the key and every channel it would open, and asks nobody', async () => {
+        // Given - a Mac that has paired none
+        const { mac } = linking();
+        const key = device();
+
+        // When - a pairing is planned, then one of a name no device takes
+        const answer = await plan(mac, 'devices.pair', { channels: '', key, name: 'phone' });
+        const refused = await plan(mac, 'devices.pair', { channels: '', key, name: 'My Phone' });
+
+        // Then - the owner is told they will be asked, what is let in and by what, and nothing is kept
+        const steps = stepsOf(answer);
+        expect(steps[0]).toBe('ask you at this Mac');
+        expect(steps[1]).toMatch(/^let phone \(SHA256:.+\) into this Mac by devices, needs$/u);
+        expect(code(refused.error)).toBe('device.bad-name');
+        expect([mac.presence.reasons.length, await rows(mac)]).toStrictEqual([0, '']);
+    });
+
+    test('a forgetting planned says whether a route or an admission goes, and changes neither', async () => {
+        // Given - a Mac linked to mini, that let phone in
+        const { mac } = linking();
+        await asked(mac, 'devices.link', { name: 'mini' });
+        await paired(mac, 'phone', device());
+        const before = await rows(mac);
+
+        // When - forgetting each is planned, then a device it does not know
+        const route = stepsOf(await plan(mac, 'devices.forget', { device: 'mini' }));
+        const admission = stepsOf(await plan(mac, 'devices.forget', { device: 'phone' }));
+        const unknown = await plan(mac, 'devices.forget', { device: 'lab' });
+
+        // Then - each says its own, and the book and the addresses are as they were
+        expect(route[0]).toBe('forget the way from this Mac to mini');
+        expect(admission[0]).toBe('stop phone from reaching this Mac by devices, needs');
+        expect(code(unknown.error)).toBe('device.unknown');
+        const after = await rows(mac);
+        expect(after).toBe(before);
+    });
+});

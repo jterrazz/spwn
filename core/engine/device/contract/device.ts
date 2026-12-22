@@ -1,4 +1,4 @@
-import type { Acts, Confirms, InputOf, Reads } from '../../../kernel/call/call.ts';
+import type { InputOf, Plans, Reads } from '../../../kernel/call/call.ts';
 import {
     Document,
     label,
@@ -215,7 +215,7 @@ export const key: Reads<typeof keyInput, Keyed> = {
         "Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.",
 };
 
-export const pair: Acts<typeof pairInput, Row> = {
+export const pair: Plans<typeof pairInput, Row> = {
     answers: row,
     errors: [
         badName,
@@ -231,13 +231,13 @@ export const pair: Acts<typeof pairInput, Row> = {
     ],
     example: "devices pair phone --key 'ssh-ed25519 AAAA...'",
     inputs: pairInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'devices.pair',
     summary:
         'Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.',
 };
 
-export const forget: Confirms<typeof forgetInput, Forgot> = {
+export const forget: Plans<typeof forgetInput, Forgot> = {
     answers: forgot,
     confirm: (input) => ({
         consequence: `remove the outbound route to ${input.device} if linked, or revoke its access to this Mac through Spwn if paired. SSH access is unchanged.`,
@@ -245,7 +245,7 @@ export const forget: Confirms<typeof forgetInput, Forgot> = {
     errors: [ambiguous, unknown, unchecked, rolledBack],
     example: 'devices forget phone --confirm phone',
     inputs: forgetInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'devices.forget',
     names: 'device',
     summary:
