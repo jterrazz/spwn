@@ -69,12 +69,17 @@ type Ended = {
 };
 
 async function signIn(
-    given: { readonly document?: unknown; readonly here: boolean; readonly reaches?: boolean },
+    given: {
+        readonly document?: unknown;
+        readonly exits?: number;
+        readonly here: boolean;
+        readonly reaches?: boolean;
+    },
     ...args: readonly string[]
 ): Promise<Ended> {
     const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
-    const person = new Person({ exits: 7, here: given.here });
+    const person = new Person({ exits: given.exits ?? 7, here: given.here });
     const asked: string[][] = [];
     const run = new Run({
         data,
@@ -121,11 +126,10 @@ describe('signing', () => {
         expect([ended.exit, ended.out, ended.err]).toStrictEqual([7, '', '']);
     });
 
-    test('a sign-in is never opened with nobody there, nor for a program that reads the answer', async () => {
-        // Given - no person at the terminal, then a person whose words ask for data
+    test('a sign-in is never opened with nobody there', async () => {
+        // Given - no person at the terminal, then words that say one is
         const script = await signIn({ here: false }, ...typed);
         const lying = await signIn({ here: false }, ...typed, '--attended');
-        const data = await signIn({ here: true }, ...typed, '--attended', '--json');
 
         // Then - the engine's refusal stands, nobody is said to be there and nothing opens
         expect([script.exit, script.asked, script.ran, script.told]).toStrictEqual([
@@ -137,13 +141,32 @@ describe('signing', () => {
         expect(script.err).toContain('no person was at one to answer');
 
         // Then - words that say a person is there are refused before the engine is asked
-        expect(
-            [lying, data].map((refused) => [refused.exit, refused.asked, refused.ran]),
-        ).toStrictEqual([
-            [2, [], []],
-            [2, [], []],
-        ]);
+        expect([lying.exit, lying.asked, lying.ran]).toStrictEqual([2, [], []]);
         expect(lying.err).toContain('needs a person');
+    });
+
+    test('with --json at a terminal, a sign-in is refused because a program reads the answer', async () => {
+        // Given - a person at the terminal whose words ask for data, one of them saying a person is there
+        const plain = await signIn({ here: true }, ...typed, '--json');
+        const saying = await signIn({ here: true }, ...typed, '--attended', '--json');
+
+        // Then - the engine is asked once, nothing opens, and the reason is --json, never that nobody is there
+        const refused = [plain, saying].map((one) => [one.exit, one.asked, one.ran, one.told]);
+        const told = [2, [[...typed]], [], []];
+        expect(refused).toStrictEqual([told, told]);
+        expect(`${plain.out}${plain.err}`).toContain('--json gives the answer to a program');
+        expect(`${saying.out}${saying.err}`).toBe(`${plain.out}${plain.err}`);
+    });
+
+    test('a machine ssh never reached is said so, and never that the sign-in is over', async () => {
+        // Given - an ssh that ends with the exit it keeps for itself
+        const ended = await signIn({ exits: 255, here: true }, ...typed);
+
+        // Then - the last sentence names the machine and what to run again
+        expect([ended.exit, ended.told.at(-1)]).toStrictEqual([
+            255,
+            'ssh did not reach build, or lost it before the sign-in to Lamp ended. Once the machine answers, run it again: spwn-next accounts sign-in lamp --on build',
+        ]);
     });
 
     test('a sign-in runs nothing when the machine can no longer be reached', async () => {

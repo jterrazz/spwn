@@ -1,12 +1,15 @@
 import { failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
 
-// value: one sign-in a machine is offered, who is signed in to it, and, when it is unread, why.
+// value: one sign-in a machine is offered, who is signed in to it, when it is unread, why, and `terminal` when a
+// person can sign it in now at a terminal of the machine: its entry says so, and it is signed out or expired; the field
+// is absent for any other.
 export const account = wire.document('', {
     provider: wire.text(),
     label: wire.text(),
     state: wire.text(),
     who: wire.text(),
     why: wire.sometimes(wire.text()),
+    terminal: wire.sometimes(wire.bool()),
 });
 
 // value: every sign-in a machine is offered, and when the reading began, by the engine's clock.
@@ -78,6 +81,13 @@ export const needsTerminal = new Mode({
     when: 'this service asks its questions at a terminal, and no person was at one to answer',
 });
 
+export const machineOff = new Mode({
+    code: 'accounts.machine-off',
+    repair: 'start it with `machines start <machine>`, then run it again',
+    type: refused,
+    when: 'the machine is stopped, so nobody can be read or signed in on it',
+});
+
 export const machineFailed = new Mode({
     code: 'accounts.machine-failed',
     repair: 'check that the machine is running and holds the program, then run it again',
@@ -87,7 +97,7 @@ export const machineFailed = new Mode({
 
 export const list = {
     answers: signIns,
-    errors: [noProvider, machineFailed],
+    errors: [noProvider, machineOff, machineFailed],
     example: 'accounts list --on dev',
     inputs: listInput,
     mark: 'reads',
@@ -97,7 +107,7 @@ export const list = {
 
 export const signIn = {
     answers: started,
-    errors: [noProvider, alreadySignedIn, needsTerminal, machineFailed],
+    errors: [noProvider, alreadySignedIn, needsTerminal, machineOff, machineFailed],
     example: 'accounts sign-in gh --on dev',
     inputs: signInInput,
     mark: 'acts',
@@ -111,7 +121,7 @@ export const signOut = {
     confirm: (input: { readonly service: string }) => ({
         consequence: `the sign-in to ${input.service} on the machine, until it is signed in again`,
     }),
-    errors: [noProvider, notSignedIn, machineFailed],
+    errors: [noProvider, notSignedIn, machineOff, machineFailed],
     example: 'accounts sign-out gh --on dev --yes',
     inputs: serviceInput,
     mark: 'plans',
