@@ -5,6 +5,7 @@ import {
     FLEET,
     holding,
     line,
+    lined,
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
@@ -85,7 +86,7 @@ export function delayed() {
     };
     const fleet = engineFleet({
         timer: clock(),
-        transport: (call, input, tell, word) => {
+        transport: lined((call, input, tell, word) => {
             const close = engine.transport(call, input, tell, word);
             if (call === 'machines.watch' && engine.of(call).length === 1) {
                 answer();
@@ -101,7 +102,7 @@ export function delayed() {
                 tell(line({ answer: { digest: 'unchanged', steps } }));
             }
             return close;
-        },
+        }),
         visibility: {
             current: () => visible,
             listen: (change) => {

@@ -39,7 +39,8 @@ export type Pending = (
 ) & {
     readonly last?: number;
     readonly call?: string;
-    readonly acting?: string;
+    readonly acting?: string | undefined;
+    readonly leave?: (() => void) | undefined;
 };
 
 // value: a kept value is the last answer the source could give, dated at that answer.
