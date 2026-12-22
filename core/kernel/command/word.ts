@@ -33,6 +33,14 @@ function heldAgainst(
     return [asks ? meta.word : field(input, confirmedBy(meta, machine)), machine];
 }
 
+// value: the text a call waits for after `--confirm` with this input: its word, or the name it is held against; empty
+// for the name of a machine the input does not say.
+export function awaitedText(meta: Meta, input: string): string {
+    const erases = meta.erases !== '' && field(input, meta.erases) === 'true';
+    const [matched] = heldAgainst(meta, input, asksItsWord(meta, input), erases);
+    return matched;
+}
+
 // invariant: a name typed for what a person knows by its name is carried as typed, for the call that knows that name
 // to judge: until it does, one that is not the id gives no word. The name a person typed at a question asked since is
 // the word, never the one the command was written with.
@@ -69,7 +77,7 @@ export function worded(context: Context, meta: Meta, input: string, said: Word):
     }
     const [matched, machine] = heldAgainst(meta, input, asks, erases);
     if (!said.named) {
-        return context;
+        return shownAs(context, said.seen ?? '');
     }
     if (judgedLater(meta, asks, matched, machine)) {
         return carried(context, said, matched);

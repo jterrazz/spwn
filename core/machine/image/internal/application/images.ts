@@ -275,6 +275,14 @@ export class Images {
         return recorded && held.machinefile !== '' && held.fetched !== '';
     }
 
+    // invariant: before a person is asked the name, what the delete would refuse is refused, so they are asked once.
+    async judged(context: Context, { image, unproved }: Asked<'image'>): Promise<void> {
+        const typed = unproved === image;
+        if (!anImage(image) || !(await saying(image, this.store.judged(context, image, typed)))) {
+            throw noImage.of(image);
+        }
+    }
+
     // invariant: what Spwn made under an image's name is deleted by it, a record without its guest included; nothing
     // there is no image, and a guest that may not be Spwn's is refused.
     async delete(context: Context, input: Asked<'image'>): Promise<Deleted> {

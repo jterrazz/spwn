@@ -10,7 +10,7 @@ type Simulated = ReturnType<typeof workstation>;
 
 export type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
 
-const READY = new Set(['', 'empty', 'foreseen', 'only checks', 'sign-in']);
+const READY = new Set(['', 'empty', 'foreseen', 'only checks', 'sign-in', 'sign-in here']);
 
 const REVIEWED = new Set([
     'command',
