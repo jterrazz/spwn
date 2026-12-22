@@ -19,21 +19,8 @@ function worded(input: Input) {
     return input.name === undefined ? given(context) : named(given(context), input.name);
 }
 
-// value: a fleet of four guests: Work, which runs, Rest, which is stopped, and two throwaways, one of them running.
-function fleetOf() {
-    const shelf = inProcess();
-    const technology = new Technology(
-        { name: 'dev', running: true },
-        { disk: 40, name: 'rest' },
-        { name: 'tmp-1' },
-        { name: 'tmp-2', running: true },
-    );
-    keep(shelf, 'dev', 'linux', 'Work');
-    keep(shelf, 'rest', 'linux', 'Rest');
-    for (const id of ['tmp-1', 'tmp-2']) {
-        const record = { ephemeral: true, id, image, made: '2026-11-30T09:00:00Z', name: id };
-        shelf.plant(store.name, id, written({ ...record, system: 'linux' }));
-    }
+// value: the calls of a fleet over a technology held in memory, each asked for its plan or run with its word given.
+function over(shelf: ReturnType<typeof inProcess>, technology: Technology) {
     const fleet = own({
         clock: () => made,
         open: async () => await Promise.resolve(fake(technology)),
@@ -49,12 +36,47 @@ function fleetOf() {
     return { ask, held, technology };
 }
 
+// value: a fleet of four guests: Work, which runs, Rest, which is stopped, and two throwaways, one of them running.
+function fleetOf() {
+    const shelf = inProcess();
+    const technology = new Technology(
+        { name: 'dev', running: true },
+        { disk: 40, name: 'rest' },
+        { name: 'tmp-1' },
+        { name: 'tmp-2', running: true },
+    );
+    keep(shelf, 'dev', 'linux', 'Work');
+    keep(shelf, 'rest', 'linux', 'Rest');
+    for (const id of ['tmp-1', 'tmp-2']) {
+        const record = { ephemeral: true, id, image, made: '2026-11-30T09:00:00Z', name: id };
+        shelf.plant(store.name, id, written({ ...record, system: 'linux' }));
+    }
+    return over(shelf, technology);
+}
+
+// value: three machines of macOS, two of which run.
+function macsOf() {
+    const shelf = inProcess();
+    const technology = new Technology(
+        { name: 'one', running: true },
+        { name: 'two', running: true },
+        { name: 'three' },
+    );
+    for (const id of ['one', 'two', 'three']) {
+        technology.mac(id);
+        keep(shelf, id, 'macos', id);
+    }
+    return over(shelf, technology);
+}
+
 const refused = [
     ['machines.delete', { name: 'dev' }, 'machine.running'],
     ['machines.delete', { name: 'nowhere' }, 'machine.no-machine'],
     ['machines.edit', { machine: 'dev', memory: '4G' }, 'machine.running'],
     ['machines.edit', { machine: 'rest', name: 'Work' }, 'machine.taken'],
     ['machines.edit', { disk: '10G', machine: 'rest' }, 'machine.small-disk'],
+    ['machines.edit', { machine: 'rest' }, 'machine.unasked'],
+    ['machines.edit', { machine: 'dev' }, 'machine.unasked'],
     ['machines.cleanup', { machine: 'rest' }, 'machine.kept'],
     ['machines.stop', { machine: 'nowhere' }, 'machine.no-machine'],
     ['machines.restart', { machine: 'nowhere' }, 'machine.no-machine'],
@@ -67,25 +89,33 @@ describe('foretold', () => {
         [
             'machines.delete',
             { name: 'Rest' },
-            ['Delete Rest (rest), its disk and everything on it'],
-            ['machine.machines/rest'],
+            [
+                'Delete Rest (rest), its disk and everything on it, and forget what Spwn kept about it',
+            ],
+            ['machine.machines/rest', 'vms/vms/rest'],
         ],
         [
             'machines.cleanup',
             {},
             [
-                'Delete tmp-1 (tmp-1), its disk and everything on it',
+                'Delete tmp-1 (tmp-1), its disk and everything on it, and forget what Spwn kept about it',
                 'Leave tmp-2 (tmp-2), which runs',
             ],
-            ['machine.machines/tmp-1'],
+            ['machine.machines/tmp-1', 'vms/vms/tmp-1'],
         ],
         [
             'machines.stop',
             { machine: 'Work' },
             ['Stop Work (dev), its disk kept; what runs on it and was not saved is lost'],
-            ['machine.machines/dev'],
+            [],
         ],
-        ['machines.stop', { machine: 'Rest' }, ['Leave Rest (rest) stopped'], []],
+        [
+            'machines.stop',
+            { machine: 'Rest' },
+            ['Leave Rest (rest) stopped, and settle what an interrupted start left on it'],
+            [],
+        ],
+        ['machines.edit', { machine: 'Rest', name: 'Rest' }, ['Leave Rest (rest) as it is'], []],
         [
             'machines.edit',
             { cpus: '4', disk: '64G', machine: 'Rest', name: 'Night' },
@@ -149,6 +179,24 @@ describe('foretold', () => {
             ]).toStrictEqual([code, code]);
         },
     );
+
+    test('a restart of a third machine running macOS is refused by its plan as by itself', async () => {
+        // Given - two machines running macOS, and a third that is stopped
+        const [foretold, asked] = [macsOf(), macsOf()];
+        const third = { machine: 'three' };
+
+        // When - its restart is foretold, then asked
+        const codes = [
+            await foretold.ask('machines.restart', third, true),
+            await asked.ask('machines.restart', third, false),
+        ];
+
+        // Then - one refusal for both, and nothing was started
+        expect(codes).toStrictEqual(['machine.two-macs', 'machine.two-macs']);
+        expect(foretold.technology.asked().filter((one) => one.startsWith('boot'))).toStrictEqual(
+            [],
+        );
+    });
 
     test('a cleanup deletes the very machines its plan named', async () => {
         // Given - the plan of a cleanup

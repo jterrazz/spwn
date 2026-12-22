@@ -218,6 +218,7 @@ const lines = [
     'machines.edit | machine.taken | onHost | machines edit dev --name NEW | 2 |  | machine.taken: NEW',
     'machines.edit | machine.this-mac | onHost | machines edit dev --name this-mac | 2 |  | machine.this-mac: this-mac',
     'machines.edit | machine.bad-size | onHost | machines edit dev --cpus zero | 2 |  | machine.bad-size: zero',
+    'machines.edit | machine.unasked | onHost | machines edit dev | 2 |  | machine.unasked: dev',
     'machines.edit | machine.no-machine | onHost | machines edit ghost --memory 8G | 2 |  | machine.no-machine: ghost',
     `machines.edit | machine.bad-name | onHost | machines edit ${long} --memory 8G | 2 |  | machine.bad-name: ${long}`,
     'machines.edit | machine.running | onMacs | machines edit one --memory 8G | 2 |  | machine.running: one',

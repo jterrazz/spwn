@@ -64,6 +64,7 @@ import {
     unlocked,
     unpinned,
     unreached,
+    unasked,
 } from './modes.ts';
 
 // value: a name a machine of this Mac may hold, as an end of a copy writes it before its colon.
@@ -168,7 +169,17 @@ export const create: Plans<typeof createInput, Machine> = {
 
 export const edit: Plans<typeof editInput, Machine> = {
     answers: machine,
-    errors: [badName, thisMacName, noMachine, badSize, smallDisk, taken, resizeRunning, hostFailed],
+    errors: [
+        badName,
+        thisMacName,
+        noMachine,
+        unasked,
+        badSize,
+        smallDisk,
+        taken,
+        resizeRunning,
+        hostFailed,
+    ],
     example: 'machines edit dev --memory 16G',
     inputs: editInput,
     mark: 'plans',
