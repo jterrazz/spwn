@@ -204,14 +204,17 @@ function amongst(first: string, others: number): string {
     return `${letters.length > room ? `${letters.slice(0, room - 1).join('')}…` : first}${more}`;
 }
 
+function namesOf(rows: readonly Bench[]): readonly string[] {
+    return rows.map((one) => one.name ?? one.id);
+}
+
 // invariant: every machine a clean-up could not prove is named in its failure, one whose guest is another apart from one
 // nothing can tell, and its line in the journal names the first and says how many more.
 function left(machines: readonly Bench[], about: (name: string) => void): void {
     const kept = machines.filter((one) => one.manual === true);
-    const said = (rows: readonly Bench[]) => rows.map((one) => one.name ?? one.id);
     const [doubted, others] = [
-        said(kept.filter((one) => one.other !== true)),
-        said(kept.filter((one) => one.other === true)),
+        namesOf(kept.filter((one) => one.other !== true)),
+        namesOf(kept.filter((one) => one.other === true)),
     ];
     const names = [...doubted, ...others];
     if (names[0] === undefined) {

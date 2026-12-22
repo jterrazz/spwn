@@ -172,7 +172,9 @@ describe('space', () => {
     test('a clean-up that removed nothing says no space', async () => {
         // Given - two throwaways nothing proves
         const { calls, host, run } = cleanup(4096, false);
-        host.delete = async (_asked, name) => await Promise.reject(unproved.asking(name, 'doubt:1'));
+        host.delete = async (_asked, name) => {
+            await Promise.reject(unproved.asking(name, 'doubt:1'));
+        };
 
         // When - they are cleaned up
         const done = await run();

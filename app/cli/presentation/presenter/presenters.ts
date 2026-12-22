@@ -22,10 +22,20 @@ const guests: Readonly<Record<string, string>> = {
     unread: 'Spwn could not check that it made it',
 };
 
-function unmarked(document: Readonly<Record<string, unknown>>): unknown {
+function unmarked(document: unknown): unknown {
+    if (!isDocument(document)) {
+        return document;
+    }
     const { doubt: _doubt, proof, seen: _seen, ...said } = document;
     const guest = typeof proof === 'string' ? guests[proof] : undefined;
-    return guest === undefined ? said : { ...said, guest };
+    // value: said right after its state, before the tables.
+    return guest === undefined
+        ? said
+        : Object.fromEntries(
+              Object.entries(said).flatMap((one) =>
+                  one[0] === 'state' ? [one, ['guest', guest]] : [one],
+              ),
+          );
 }
 
 // value: the presenter of each call of the core whose document is no page and is drawn otherwise than as it is, by the
@@ -48,7 +58,7 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'machines.edit': machine,
     'machines.list': fleet,
     'machines.restart': machine,
-    'machines.show': (document) => drawn(isDocument(document) ? unmarked(document) : document),
+    'machines.show': (document) => drawn(unmarked(document)),
     'machines.start': machine,
     'machines.stop': machine,
     'machines.watch': fleet,

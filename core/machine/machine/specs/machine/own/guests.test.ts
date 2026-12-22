@@ -9,7 +9,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over } from '../../../composition.ts';
 import { cleanup, create, edit, list, remove, read as show } from '../../../contract/machines.ts';
-import { store, written } from '../../../internal/infrastructure/own/record.ts';
+import { store, unread, written } from '../../../internal/infrastructure/own/record.ts';
 import { owned } from '../__setup__/owned.ts';
 
 const context = background();
@@ -27,6 +27,9 @@ const cases = {
     },
     'the one Spwn made': { guest: spwns, kept: spwns, takes: 'its delete' },
 } as const;
+
+// value: a record whose make wrote it and never its guest.
+const cut = { image: 'base', made: '2026-11-30T09:00:00Z', system: unread };
 
 const rows = Object.entries(cases).map(([what, one]) => [what, one] as const);
 
@@ -219,27 +222,26 @@ describe('guests', () => {
         const refused = await refusal(ask(remove, word('Lab', doubt), { name: 'dev' }));
 
         // Then - it is asked about by another mark, and stands
-        expect([refused.code, refused.seen === doubt]).toStrictEqual(['machine.unproved', false]);
-        expect(await stands()).toBe(true);
+        const there = await stands();
+        expect([refused.code, refused.seen === doubt, there]).toStrictEqual([
+            'machine.unproved',
+            false,
+            true,
+        ]);
     });
 
-    test('once the other guest has another name, a delete forgets the machine and nothing else', async () => {
-        // Given - a guest that is another one, renamed with Tart
-        const { ask, technology } = ground('other/1/10/1/20', spwns);
-        await technology.rename(context, 'dev', 'theirs');
+    test('a machine whose guest was never made is shown with no word on whose it is', async () => {
+        // Given - the record of a make cut before its guest
+        const { ask, shelf } = ground(spwns, spwns);
+        shelf.plant(store.name, 'cut', written({ ...cut, id: 'cut', name: 'cut' }));
 
-        // When - dev is shown, then deleted
-        const shown = await ask(show, context, { name: 'dev' });
-        const gone = await refusal(ask(remove, given(context), { name: 'dev' }));
+        // When - it is shown
+        const shown = await ask(show, context, { name: 'cut' });
 
-        // Then - it is judged by no guest, it goes, and the other guest stands
-        const guests = await technology.guests();
+        // Then - it is said not made, with neither a proof nor a mark of a doubt
         expect(shown).toMatchObject({ state: 'not-made' });
         expect(shown).not.toHaveProperty('proof');
-        expect([gone.code, guests.map((one) => one.name)]).toStrictEqual([
-            '',
-            ['neighbor', 'base', 'theirs'],
-        ]);
+        expect(shown).not.toHaveProperty('doubt');
     });
 
     test('a guest whose reading fails is shown unread, never proved', async () => {

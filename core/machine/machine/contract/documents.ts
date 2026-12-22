@@ -56,12 +56,13 @@ export type Cleaned = {
 
 const ids = wire.list(wire.text());
 
+const left = wire.document('LeftMachine', { machine: wire.text(), why: wire.text() });
+const lefts = wire.list(left);
+
 export const cleaned = wire.document('Cleaned', {
     deleted: ids,
     running: ids,
-    left: wire.sometimes(
-        wire.list(wire.document('LeftMachine', { machine: wire.text(), why: wire.text() })),
-    ),
+    left: wire.sometimes(lefts),
     space: wire.sometimes(wire.list(space)),
 });
 

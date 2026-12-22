@@ -146,6 +146,19 @@ export class Benches {
         }
     }
 
+    // value: a row as the night judges it, beside the guest its id has now: whether it may go, and why it stays.
+    #judged(row: Entry, proof: Proof, guest: Guest | undefined) {
+        const exact = proof === 'same';
+        const stopped = exact && guest?.running === false;
+        return {
+            ...row,
+            manual: row.ephemeral && !exact,
+            other: row.ephemeral && proof === 'other',
+            stopped,
+            eligible: exact && this.#old(row) && stopped,
+        };
+    }
+
     async #observed(context: Context, claims: Claims) {
         const host = this.#host;
         const opened = await host.open(context);
@@ -158,18 +171,10 @@ export class Benches {
             const guest = unique.get(row.id);
             const sure = guest?.name === row.id && !images.has(row.id);
             const proof = sure ? await proofOf(opened, context, row) : 'unproved';
-            const exact = proof === 'same';
-            if (!exact && row.ephemeral) {
+            if (proof !== 'same' && row.ephemeral) {
                 await this.#retire(context, row, false);
             }
-            const stopped = exact && guest?.running === false;
-            checked.push({
-                ...row,
-                manual: row.ephemeral && !exact,
-                other: row.ephemeral && proof === 'other',
-                stopped,
-                eligible: exact && this.#old(row) && stopped,
-            });
+            checked.push(this.#judged(row, proof, guest));
         }
         if (ambiguous) {
             throw new Error('The local guest inventory is ambiguous.');
