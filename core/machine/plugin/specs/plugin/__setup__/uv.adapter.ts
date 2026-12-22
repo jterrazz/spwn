@@ -7,9 +7,10 @@ export function versionOf(held: ReadonlySet<string>, argv: readonly string[]): R
         ['bun', '1.4.5\n'],
         ['uv', 'uv 0.9.0\n'],
     ]).get(program);
-    return verb === '--version' && said !== undefined && held.has(program)
-        ? { exit: 0, output: said }
-        : undefined;
+    if (verb !== '--version' || said === undefined || !held.has(program)) {
+        return undefined;
+    }
+    return held.has(`${program}-failing`) ? { exit: 3, output: '' } : { exit: 0, output: said };
 }
 
 // value: what the Python index answers of a project, asked by curl as the user: the one project of that very name at
@@ -24,31 +25,72 @@ export function indexAnswers(argv: readonly string[]): Ran | undefined {
         : { exit: 0, output: `{"info":{"name":"${project}","version":"1.0.0"}}\n` };
 }
 
-// value: what uv answers, once it is on the machine: the tools it holds, each `name vX.Y.Z`, and an install at a
-// version, which puts the tool on it under its name as uv keeps it, lower case with every run of `-`, `_` and `.` one
-// `-` (uv 0.13.13 on a bench: `uv tool install Pre_Commit`, then `uv tool list` prints `pre-commit v4.7.0`). With no
-// uv, a shell finds no program `uv`.
+// value: a name as uv keeps it: lower case, every run of `-`, `_` and `.` one `-`.
+export function uvName(asked: string): string {
+    return asked.toLowerCase().replaceAll(/[-_.]+/gu, '-');
+}
+
+// value: what uv lists, each `name vX.Y.Z`: 1.0.0, or 0.9.0 for a tool held with the mark `uv-behind:`; and, asked for
+// its folders too, a `folder/<name>` line each. A tool marked `uv-broken:` has its folder and is left out of the list, as
+// uv 0.14.0 leaves one whose own file is broken, with exit 0.
+function listing(held: ReadonlySet<string>, folders: boolean): Ran {
+    const marked = (mark: string) =>
+        [...held].filter((one) => one.startsWith(mark)).map((one) => one.slice(mark.length));
+    const tools = marked('uv:');
+    const listed = tools.map(
+        (name) => `${name} v${held.has(`uv-behind:${name}`) ? '0.9.0' : '1.0.0'}\n- ${name}\n`,
+    );
+    const kept = folders
+        ? [...tools, ...marked('uv-broken:')].map((name) => `folder/${name}\n`)
+        : [];
+    return { exit: 0, output: [...listed, ...kept].join('') };
+}
+
+// value: what `uv tool <verb>` does to a name: an install at a version changes nothing of a tool it holds at it, and
+// is refused, exit 2, where a command of that name is there already (`command:<name>`); a removal fails for a tool it lacks.
+function changing(held: Set<string>, verb: string, name: string): Ran {
+    if (verb === 'uninstall') {
+        return { exit: held.delete(`uv:${name}`) ? 0 : 2, output: '' };
+    }
+    if (verb !== 'install' || name === '' || held.has(`command:${name}`)) {
+        return {
+            exit: 2,
+            output: `error: Executable already exists: ${name} (use \`--force\` to overwrite)\n`,
+        };
+    }
+    const behind = held.delete(`uv-behind:${name}`);
+    if (behind || !held.has(`uv:${name}`)) {
+        held.add(`uv:${name}`);
+    }
+    return { exit: 0, output: '' };
+}
+
+// value: what uv answers, once it is on the machine, as uv 0.14.0 does in a real Ubuntu. With no uv, a shell finds no
+// program `uv`.
 export function uvAnswers(held: Set<string>, argv: readonly string[]): Ran | undefined {
-    if (argv[0] !== 'uv') {
+    const [program, flag, , first] = argv;
+    const folders = program === '/bin/sh' && flag === '-c' && first === 'uv';
+    if (program !== 'uv' && !folders) {
         return undefined;
     }
+    return down(held) ?? answered(held, argv, folders);
+}
+
+// value: what a machine without uv answers, or one whose uv fails (`uv-failing`).
+function down(held: ReadonlySet<string>): Ran | undefined {
     if (!held.has('uv')) {
         return { exit: 127, output: 'uv: command not found\n' };
     }
-    const [, verb, sub, asked] = argv;
-    if (verb !== 'tool') {
-        return { exit: 1, output: '' };
+    return held.has('uv-failing') ? { exit: 3, output: '' } : undefined;
+}
+
+function answered(held: Set<string>, argv: readonly string[], folders: boolean): Ran {
+    const line = argv.join(' ');
+    if (folders || line === 'uv tool list') {
+        return listing(held, folders);
     }
-    if (sub === 'list') {
-        const listed = [...held].filter((one) => one.startsWith('uv:'));
-        return {
-            exit: 0,
-            output: listed.map((one) => `${one.slice('uv:'.length)} v1.0.0\n`).join(''),
-        };
-    }
-    if (sub === 'install' && asked !== undefined) {
-        held.add(`uv:${(asked.split('==')[0] ?? '').toLowerCase().replaceAll(/[-_.]+/gu, '-')}`);
-        return { exit: 0, output: '' };
-    }
-    return { exit: 1, output: '' };
+    const asked = /^uv tool (?<verb>\S+) (?<name>[^\s=]+)/u.exec(line)?.groups;
+    return asked === undefined
+        ? { exit: 1, output: '' }
+        : changing(held, asked.verb ?? '', uvName(asked.name ?? ''));
 }
