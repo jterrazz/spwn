@@ -70,7 +70,8 @@ const tools: Readonly<Record<string, string>> = {
     'jupyter-lab': ':',
     python: ':',
     soffice: 'echo page > a.pdf',
-    tesseract: 'echo 42',
+    // value: a reader takes a mark that touches the edge of the picture for a part of the number.
+    tesseract: 'test -s "$1" && ! grep -q "^1" "$1" && echo 42',
 };
 // value: the tool each check asks.
 const askedTool: Readonly<Record<string, string>> = {

@@ -1,7 +1,7 @@
 set -eu
 umask 077
 test "$(uname -m)" = aarch64
-root=job-workspace-2.1.352-1.4.0-4bca80e3
+root=job-workspace-2.1.352-1.4.0-576426a3
 names='claude rtk job-check job-sample'
 fetch() {
     curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
@@ -107,7 +107,7 @@ raise SystemExit(answer != "42" or not open("chart.png", "rb").read())' > /dev/n
                 split("0001001110 0011010001 0101000001 1001000010 1111100100 0001001000 0001011111", row, " ")
                 for (y = 0; y < 150; y++) {
                     line = ""
-                    for (x = 0; x < 180; x++) line = line (substr(row[int(y / 10) - 3], int(x / 10) - 3, 1) == "1" ? "1 " : "0 ")
+                    for (x = 0; x < 180; x++) line = line (substr("0000" row[int(y / 10) - 3], int(x / 10) + 1, 1) == "1" ? "1 " : "0 ")
                     print line
                 }
             }' > number.pbm
