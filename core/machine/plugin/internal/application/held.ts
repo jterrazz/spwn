@@ -1,4 +1,4 @@
-import type { Machine } from '../../../../extension/machine.ts';
+import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { InstalledIf } from '../../../../plugin/manifest.ts';
@@ -65,6 +65,44 @@ export async function listing(
         throw stepFailed.of(`cannot read package inventory with ${words[0] ?? ''}`);
     }
     return ran.output;
+}
+
+// value: the words that make the shell print `absent` for a program it does not find.
+export function lookup(program: string): readonly string[] {
+    return ['/bin/sh', '-c', 'command -v "$1" >/dev/null 2>&1 || echo absent', 'sh', program];
+}
+
+// invariant: absence is the word of a shell that ran whole, never a status.
+export function saysAbsent(ran: Ran | undefined): boolean {
+    return ran?.exit === 0 && ran.output.trim() === 'absent';
+}
+
+// invariant: a manager is said absent only by the shell, which finds no program of its name: never by a list that
+// failed, whose reason is not known, and never by the status of `command -v`: dash, the `sh` of Ubuntu, ends it 127, as
+// a run that found no shell ends, and bash, a Mac's, ends it 1.
+async function absent(context: Context, machine: Machine, manager: string): Promise<boolean> {
+    const [program] = providerOf(manager)?.detect ?? [];
+    return (
+        program !== undefined &&
+        saysAbsent(await machine.run(context, ...lookup(program)).catch(() => undefined))
+    );
+}
+
+// invariant: a manager the machine lacks holds nothing; one that is there and cannot say what it holds refuses the read.
+export async function heldUnlessAbsent(
+    context: Context,
+    machine: Machine,
+    manager: string,
+    holds: () => Promise<boolean>,
+): Promise<boolean> {
+    try {
+        return await holds();
+    } catch (error) {
+        if (await absent(context, machine, manager)) {
+            return false;
+        }
+        throw error;
+    }
 }
 
 export async function inventoryOf(
@@ -179,6 +217,24 @@ export async function created(context: Context, machine: Machine, one: Kept): Pr
         return false;
     }
     return await installedOn(context, sign, machine);
+}
+
+// invariant: a manager Spwn installed by a script, whose program is on the machine no longer, is planned as on a machine
+// that never had it: the shell finds none of the programs it brings, and nothing the script says it is seen by is there.
+export async function lost(
+    context: Context,
+    machine: Machine,
+    one: Kept & { readonly brings: readonly string[] },
+): Promise<boolean> {
+    if (way(one.method) !== 'script' || one.brings.length === 0) {
+        return false;
+    }
+    for (const manager of one.brings) {
+        if (!(await absent(context, machine, manager))) {
+            return false;
+        }
+    }
+    return !(await created(context, machine, one));
 }
 
 // invariant: an item kept by a manager the policy now forbids, a `deny` of it or a `via` to another, that would run a

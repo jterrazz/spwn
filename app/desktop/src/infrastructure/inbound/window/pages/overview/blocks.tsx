@@ -15,10 +15,11 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
+import type { Strain } from '../../parts/activity.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { useActivity } from '../../parts/readings.ts';
 import { onEnter } from './linked.ts';
-import { checksTile, jobsOf, machinesLabel, roomOf, rulesTile } from './post.ts';
+import { checksTile, jobsOf, roomOf, rulesTile } from './post.ts';
 import type { Job, Room } from './post.ts';
 import { Spark } from './spark.tsx';
 import { SummaryTile } from './tiles.tsx';
@@ -27,7 +28,9 @@ function Readings({
     cpu,
     memory,
     device,
+    strain,
 }: {
+    readonly strain: Strain | undefined;
     readonly cpu: Series | undefined;
     readonly memory: Series | undefined;
     readonly device: Device;
@@ -37,7 +40,7 @@ function Readings({
     return (
         <>
             <div className="readings">
-                {cpu && cpu.bars.length > 0 ? <Spark cpu series={cpu} /> : null}
+                {cpu && cpu.bars.length > 0 ? <Spark cpu series={cpu} strain={strain} /> : null}
                 {memory && memory.max > 0 && memory.bars.length > 0 ? (
                     <Spark cpu={false} series={memory} />
                 ) : null}
@@ -79,7 +82,7 @@ function RoomCard({
     readonly room: Room;
     readonly device: Device;
 }): ReactElement {
-    const { cpu, memory, free } = useActivity(room.id);
+    const { cpu, memory, free, strain } = useActivity(room.id);
     const measured = room.measured || free !== undefined;
     const available = memoryFree(room, free);
     const go = (): void => {
@@ -102,7 +105,9 @@ function RoomCard({
                     {available}
                 </span>
             </div>
-            {room.stale ? null : <Readings cpu={cpu} device={device} memory={memory} />}
+            {room.stale ? null : (
+                <Readings cpu={cpu} device={device} memory={memory} strain={strain} />
+            )}
             {room.measured ? <ShareBar kept={room.kept} parts={room.segments} size="xl" /> : null}
         </div>
     );
@@ -175,12 +180,10 @@ export function Summary({
 }
 
 export function Rooms({
-    all,
     devices,
     open,
     operations,
 }: {
-    readonly all: number;
     readonly devices: readonly Device[];
     readonly open: (route: Route) => void;
     readonly operations: readonly Operation[];
@@ -189,13 +192,13 @@ export function Rooms({
         <Section
             action={
                 <Button
-                    label={machinesLabel(all)}
+                    label="See devices"
                     press={() => {
-                        open({ page: 'machines', query: {} });
+                        open({ page: 'devices' });
                     }}
                     small
                 >
-                    Machines
+                    Devices
                 </Button>
             }
             bare

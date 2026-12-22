@@ -4,9 +4,9 @@ import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { shared } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { answered, askedOnce } from './asked.ts';
-import { seriesOf } from './exposed.ts';
 import { placedOf } from './placed.ts';
 import type { Known } from './placed.ts';
+import { seriesOf } from './series.ts';
 
 // invariant: CPU and memory project the same retained history. A different span or machine needs its own answer.
 export function usageOf(link: Link, known: Known): Fleet['usage'] {

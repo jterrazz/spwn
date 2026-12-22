@@ -7,11 +7,14 @@ import type { Provider } from '../../../contract/provider.ts';
 // swap its bytes between the fetch and the install: fetched over https alone into a folder of root's own, then handed
 // to macOS's `installer`, and the folder removed. Every program is named from the root, so none found earlier on a PATH
 // runs in its place (plan amendment 204); the address is handed as a word of its own, never read by the shell.
+// A stalled server is given up after a minute, any other after 25 minutes or 4 GiB, and the refusal names the address.
+const fetching =
+    '/usr/bin/curl -fsSL --proto =https --proto-redir =https -o "$tmp/package.pkg" --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1500 --max-filesize 4294967296 "$1" || { s=$?; echo "$1 could not be fetched whole within 25 minutes and 4 GiB" >&2; exit "$s"; }';
 const installing = [
     'set -eu',
     'tmp=$(/usr/bin/mktemp -d /private/tmp/spwn-pkg.XXXXXX)',
     'trap \'/bin/rm -rf "$tmp"\' EXIT',
-    '/usr/bin/curl -fsSL --proto =https --proto-redir =https -o "$tmp/package.pkg" "$1"',
+    fetching,
     '/usr/sbin/installer -pkg "$tmp/package.pkg" -target /',
 ].join('\n');
 
@@ -37,7 +40,7 @@ const forUser = [
     '/bin/chmod 600 "$tmp/user.plist"',
     '/bin/mv -f "$tmp/user.plist" "$p"',
     '[ -f "$p" ] && [ ! -L "$p" ] && [ "$(/usr/bin/stat -f \'%u %Lp %l\' "$p")" = "0 600 1" ] || { echo "$p is not the file of root the package honours" >&2; exit 1; }',
-    '/usr/bin/curl -fsSL --proto =https --proto-redir =https -o "$tmp/package.pkg" "$1"',
+    fetching,
     '/usr/sbin/installer -pkg "$tmp/package.pkg" -target /',
 ].join('\n');
 

@@ -5,42 +5,40 @@ fixture: [../__fixtures__/open/, ./__fixtures__/leftovers/]
 runs:
     - command: images update macos-xcode
       exit: 1
-      stdout: ''
       stderr: |
           Spwn could not read or update the images on this Mac: macos-xcode: Check macos-xcode manually before trying again. Its guest may remain. tart clone: the tart of the stories is not asked this: clone ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317 macos-xcode
             repair: check the reported cause and run `doctor` before trying again
     - command: images update macos
       exit: 2
-      stdout: ''
       stderr: |
-          something that is not a whole image Spwn made has that image name on this Mac, and Spwn never replaces it on its own: macos
-            repair: run `spwn-next images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks
+          something that is not a whole image Spwn made has that name on this Mac, so nothing was deleted or replaced: macos
+            repair: try `spwn-next images delete macos --confirm macos --unproved macos`, or read what `spwn-next images list` says of that name, then ask again; the machines made from an image keep their own disks
     - command: images delete macos
       exit: 2
-      stdout: ''
       stderr: |
-          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the image macos, until it is fetched or built again. A guest named macos that Spwn did not make goes too, with its disk
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the image macos, until it is fetched or built again
             repair: read what it does, then run it again with --confirm and that name
     - command: images delete macos --confirm macos
+      exit: 2
+      stderr: |
+          Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that: macos: Spwn kept no identity of the guest it made there, so the guest macos may not be Spwn's. It would go for good with its disk of 50 GB
+            repair: try `spwn-next images delete macos --confirm macos --unproved macos` if nothing of yours is in it, or rename that guest with Tart first, to keep it
+    - command: images delete macos --confirm macos --unproved macos
       exit: 0
       stdout: |
           name	macos
-      stderr: ''
     - command: images update macos
       exit: 1
-      stdout: ''
       stderr: |
           Spwn could not read or update the images on this Mac: macos: Check macos manually before trying again. Its guest may remain. tart clone: the tart of the stories is not asked this: clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd macos
             repair: check the reported cause and run `doctor` before trying again
     - command: images delete macos --confirm macos
       exit: 2
-      stdout: ''
       stderr: |
           this build knows no image of that name, or this Mac does not hold it: macos
             repair: name an image as `spwn-next images list` names it
     - command: images build machines/dev.yaml
       exit: 2
-      stdout: ''
       stderr: |
           a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed: dev is a machine
             repair: give the Machinefile another filename; if a machine has that name, `spwn-next machines delete <machine> --confirm <machine>` frees it, and if another image has it, `spwn-next images delete <image> --confirm <image>` does
@@ -48,4 +46,3 @@ runs:
       exit: 0
       stdout: |
           {"data":{"rows":[]},"citation":null,"machine":null}
-      stderr: ''

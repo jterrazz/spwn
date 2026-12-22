@@ -31,11 +31,13 @@ import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
 import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
+import { Header, hour, screened } from './infrastructure/outbound/terminal/header.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
 import { handed, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
-import { Drawn, pipe } from './infrastructure/outbound/terminal/terminal.ts';
+import { Drawn, person, pipe } from './infrastructure/outbound/terminal/terminal.ts';
 import { versioned } from './infrastructure/outbound/terminal/version.ts';
+import { choicesOf } from './infrastructure/outbound/uses/composed.ts';
 import { present } from './presentation/presenter/presenters.ts';
 
 // invariant: the one timer of the command line, the bound of the dial that asks whether the engine is open: the
@@ -68,6 +70,8 @@ const err = {
         process.stderr.write(text);
     },
 };
+
+const screen = screened((bytes) => kernel.self.shown(bytes));
 
 type Standard = ReturnType<typeof kernel.self.standard>;
 
@@ -115,8 +119,9 @@ const bindings: readonly Handler[] = [
 // nouns the ones the program's extensions declare. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
 // this terminal: a person is there when its three streams are terminals, read once here; `ssh` and `unlock` need one,
 // `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
-// language alone, the variables K-01 lets its adapter read (`handed`). Who reads a stream and the folder of a terminal's choice are
-// adapters still to come: until then both streams are read as a pipe and `use` keeps no choice. `open` runs the program
+// language alone, the variables K-01 lets its adapter read (`handed`). The machine a terminal chose is kept in the folder of
+// this channel's state by its session, and said on the stream of errors before a command that runs there, drawn for a
+// person when that stream is a terminal; every other word is drawn for a pipe. `open` runs the program
 // the command line's section of the configuration names, read from the file of the folder it runs in, handed that
 // environment alone (plan amendment 121 (c)). The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
 // (a)), routed by every call the program declares; a terminal that sets none sends none, and the doctor judges none.
@@ -193,10 +198,11 @@ const data = new Json(out);
 const atTerminal = handed(home(), atTheTerminal());
 const searched = terminalPath();
 const here = process.cwd();
+const system = createSystem(kernel);
 const opener = new Opener({
     env: atTerminal,
     program: configuredIn(kernel, here, kernel.self.uid),
-    runner: createSystem(kernel).programs,
+    runner: system.programs,
 });
 
 // value: what a person reads, drawn for a pipe until who reads is detected, its commands named by this program.
@@ -227,7 +233,10 @@ async function runOf(): Promise<Run> {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
     const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
     const sitting = seated(streams);
+    const errors = streams.at(2);
+    const reader = errors !== undefined && 'value' in errors && errors.value ? person : pipe;
     return new Run({
+        ...choicesOf({ home: home() ?? '', kernel, state: place, system }),
         alone: {
             ask: async (context, words, each) => {
                 if (!aloneNamed(words)) {
@@ -252,6 +261,7 @@ async function runOf(): Promise<Run> {
             program: engineProgram,
             uid: kernel.self.uid,
         }),
+        header: new Header({ err, hour, reader, said, screen }),
         name: named,
         named: (asked) => program.named(asked),
         ...(sitting ? { importing: announceImport } : {}),

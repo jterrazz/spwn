@@ -126,6 +126,12 @@ type Previewed = {
 export type Covered = {
     readonly absent: readonly string[];
     readonly covered: boolean;
+    readonly changes: readonly {
+        readonly about: string;
+        readonly key: string;
+        readonly kind: string;
+        readonly says: string;
+    }[];
     readonly differences: readonly string[];
     readonly plan: {
         readonly digest: string;
@@ -221,4 +227,14 @@ export async function covered(
         throw new Error('the coverage answered another document');
     }
     return read;
+}
+
+// value: a create tied to a preview, its answer, and the machines there once it answered.
+export async function tried(
+    on: Fleet,
+    ...asked: readonly string[]
+): Promise<readonly [exit: number, code: string | undefined, made: boolean]> {
+    const [exit, , told] = await on.run('machines', 'create', 'dev', '--from', file, ...asked);
+    const [, listed] = await on.run('machines', 'list');
+    return [exit, told.split(':')[0], listed.includes('"id":"dev"')];
 }

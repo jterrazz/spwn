@@ -22,6 +22,7 @@ import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
+    asking,
     store as images,
     keyOf,
     knows,
@@ -62,7 +63,7 @@ import { blanks, store as installs, composed as plugin } from './machine/plugin/
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
-import { initOf, unnamed } from './machine/setup/contract/setup.ts';
+import { naming } from './machine/setup/contract/setup.ts';
 
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
@@ -101,9 +102,7 @@ export type Grounds = {
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
-export const questions: readonly Question[] = [
-    { call: initOf.name, input: 'name', refused: unnamed },
-];
+export const questions: readonly Question[] = [naming, ...asking];
 
 const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
@@ -224,7 +223,6 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         stores: [...stores, ...(grounds.stores ?? [])],
     };
 }
-
 type ListedFleet = Fleet &
     Pick<ReturnType<typeof own>, 'watching'> &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
@@ -238,6 +236,7 @@ function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
     return own({
         clock: reach.now,
+        follow: reach.follow,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,

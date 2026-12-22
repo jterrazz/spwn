@@ -51,18 +51,31 @@ are generated separately.
 
 ## Which machine will change?
 
-On a command that offers `--on`, name the target explicitly. **The shipped
-[executable](spwn.bin.ts) supplies no terminal name or choice store.**
-Bare `spwn use` reports This Mac. Both `spwn use dev` and `spwn use -`
-can fail with `engine.no-terminal` even when you are typing at a terminal.
+A command that offers `--on` runs on the machine it names, else on the one
+this terminal chose with `spwn use`, else on This Mac. When `use` decided,
+the machine is said first on stderr, and on the terminal itself when stderr
+goes elsewhere. `--json` keeps stdout to the answer and names the machine in it.
 
-The [choice specs](specs/command/) supply the optional adapters. With those,
-`use` saves a name without checking it and `-` returns to the previous
-choice when there is one. An explicit target wins. So does `--all` for
-`settings set` and `settings unset`. An unreadable choice or a missing
-machine can stop the call. A stale selection does not redirect work to
-This Mac. A recorded rename can update the choice. If saving the new name
-fails, the rename notice can repeat.
+Each terminal keeps [its own choice](infrastructure/outbound/uses/uses.ts), by
+its session and in this channel's folder, until the computer restarts. `use`
+refuses a machine that does not exist and lists those that do. With the app
+closed it keeps the name and says that it was not checked. `use -` returns to
+the previous one. A new terminal starts on This Mac.
+A command whose input and errors are both redirected runs in no terminal.
+It ignores the choice, and `use dev` is refused there. With one of the two
+still the terminal, the choice holds, in a script too, unless a wrapper such as
+`setsid` opens a session of its own, which chose nothing: `--json` alone does not
+make a script safe. A script names `--on` in every command.
+`--all` and `--with-machines` of `settings set` and `settings unset` win too.
+
+A choice that cannot be read, or that names a machine no longer there, stops
+the call. It never falls back to This Mac by itself: `use -` or
+`use "This Mac"` replaces a broken file. The choice holds a name, as `--on`
+does, so a machine deleted and made again under that name is followed. Renaming a machine renames it in
+every choice. One that could not be rewritten follows at the next command,
+which says the new name first. A new machine that takes an old name keeps it.
+The [terminal specs](specs/command/chosen/)
+run the executable in several terminals at once.
 
 ## What works with the app closed?
 
@@ -120,7 +133,7 @@ directly under `data`, with `citation` currently null and `machine` null when
 unnamed. Read the answer or `error` from stdout and check the
 [exit status](../../docs/reference/commands.md#what-can-a-script-rely-on).
 A [header adapter](infrastructure/outbound/terminal/header.ts) can announce
-the chosen machine on stderr. The executable supplies none. Help, opening notices
+the chosen machine on stderr, in color when stderr is a terminal. Help, opening notices
 and completion scripts are plain text.
 
 For [guest sessions](application/command/reach.ts), `--json` can format a
@@ -131,7 +144,7 @@ Expect no Spwn JSON wrapper around the command's output.
 Text refusals normally show a sentence, a subject and a repair when available.
 Use `error.code` in [JSON](infrastructure/outbound/data/json.ts) for matching.
 [Presenters](presentation/ui/view.ts) select tones. The [terminal adapter](infrastructure/outbound/terminal/forms.ts)
-chooses the escapes. The executable uses plain output even when it detects a seat.
+chooses the escapes. Except for that header, the executable uses plain output even at a terminal.
 Interactive operations can still require all three streams to be terminals.
 
 ## What should an example test?

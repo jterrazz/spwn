@@ -280,18 +280,14 @@ export const address = 'https://get.example/install.sh';
 
 export const fetchedPlugin = `kind: plugin\nsummary: 'A fetched script.'\napp:\n    install:\n        script:\n            - url: ${address}\n              installed-if: { path: ~/.it }\n`;
 
+// value: the words of a fetch of an address, as a machine runs them.
+export function fetchOf(from: string): readonly string[] {
+    return `curl -fsSL --globoff --proto =https --proto-redir =https --connect-timeout 20 --max-time 60 --max-filesize 131072 ${from}`.split(
+        ' ',
+    );
+}
+
 // value: what the address serves, and the script that runs it, on a machine of the proofs.
 export function serve(dev: Machine, body: string): void {
-    dev.answer(
-        body,
-        0,
-        'curl',
-        '-fsSL',
-        '--globoff',
-        '--proto',
-        '=https',
-        '--proto-redir',
-        '=https',
-        address,
-    ).answer('', 0, '/bin/sh', '-c', body);
+    dev.answer(body, 0, ...fetchOf(address)).answer('', 0, '/bin/sh', '-c', body);
 }

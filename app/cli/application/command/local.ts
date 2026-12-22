@@ -138,8 +138,8 @@ export async function waited(
 }
 
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
-// input, once, by the help its call declares, and the call is asked again with it, as `init` on a Mac with no name
-// asks its name. With no person here, nothing typed, or any other refusal, the refusal stands, and it names the option.
+// input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as
+// `init` on a Mac with no name asks its name. With no person here, nothing typed, or any other refusal, the refusal stands, and it names the option.
 export async function asked(
     run: Run,
     error: unknown,
@@ -164,7 +164,7 @@ export async function asked(
     }
     let typed = '';
     try {
-        typed = await seat.ask(input);
+        typed = await seat.ask(input, from(error).subject);
     } catch {
         return undefined;
     }
