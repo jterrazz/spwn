@@ -93,8 +93,7 @@ Two commands make a real run.
   with no network, nothing of the host mounted and an ordinary user. It needs
   no marker. It starts the listeners a case asks for, and writes
   `.artifacts/attest/ubuntu-24.04.yaml`. CI runs it on every pull request.
-  The container is removed when the run ends or is stopped. After a `kill -9`
-  it ends by itself within ten minutes.
+  The container goes when the run ends, however it ends.
   One known disagreement is [proved there](../specs/oracle/attest/linux.guest.test.ts)
   and its case stays pending. For a listener on every interface a real `ss`
   prints `*:8080` and `*:*`, where the model prints `[::]:8080` and `[::]:*`.
@@ -110,15 +109,16 @@ program starts, and the command fails. An empty run never passes.
 - The marker is absent, does not name a throwaway guest, or names a guest of
   another system.
 - The request is absent, names no case, names one twice or an unknown one.
-- A case belongs to another system, needs the administrator, needs a program
-  that is not installed, or starts from a `serve` entry.
+- A case belongs to another system, needs the administrator, asks a shell or
+  another program that starts any program, needs one that is not installed,
+  or starts from a `serve` entry the runner cannot supply.
 - The caller is the administrator, or `packages/test` has a change that no
-  commit holds.
+  commit holds, or its cases have a file that git ignores.
 - An earlier run left its answers. Remove them first.
 
 Each case gets a new home that holds its fixture, its own variables and a
-limited PATH. The home is removed when the case ends. An interrupted run can
-leave one. A mismatch fails the command, prints what the program said and
+limited PATH. The home is removed when the case ends or the run is stopped.
+It is a fresh folder, not a confinement. A mismatch fails the command, prints what the program said and
 leaves no row for that case. Replace any previous row for the case in
 `attested/<system>.yaml`. The runner does not create the guest.
 

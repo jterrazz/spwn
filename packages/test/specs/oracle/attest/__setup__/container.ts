@@ -1,17 +1,17 @@
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import type { Standing } from '../../../../double/src/asked.ts';
 import type { Ask, Marks } from '../../../../double/src/attest.ts';
 import type { Ground, Home, Host } from '../../../../double/src/attesting.ts';
+import { committed, git, root } from './committed.ts';
 
 // value: the words every container of a real run carries, by which one left behind is found.
 export const label = 'spwn.real-run';
 
 const folder = join(import.meta.dir, 'ubuntu');
-const root = resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const release = 'Ubuntu 24.04';
 
-// value: the longest a container lives when nothing takes it away, in seconds.
+// value: the longest a container lives, in seconds.
 const life = 600;
 
 interface Printed {
@@ -93,23 +93,37 @@ function marksOf(inside: Container['inside'], image: string): Marks {
         host: 'container',
         image,
         release: inside(['sh', '-c', '. /etc/os-release && echo "$PRETTY_NAME"']).stdout.trim(),
-        runner: told(['git', 'rev-parse', 'HEAD']),
+        runner: git(['rev-parse', 'HEAD']),
     };
 }
 
-function committed(): boolean {
-    return told(['git', 'status', '--porcelain', '--', 'packages/test']) === '';
+// invariant: the container lives as long as the pipe this process holds to it: however this process ends, `kill -9`
+// included, the pipe closes, its one program reads the end, and Docker removes it.
+function living(flags: readonly string[], name: string): () => void {
+    const words = ['spwn-real-run', 'timeout', String(life), 'cat'];
+    const run = Bun.spawn(['docker', 'run', '-i', '--rm', '--name', name, ...flags, ...words], {
+        stdio: ['pipe', 'ignore', 'inherit'],
+    });
+    run.unref();
+    for (let tries = 0; started(['docker', 'exec', name, 'true']).exit !== 0; tries += 1) {
+        if (tries === 100) {
+            throw new Error(`the container ${name} did not start`);
+        }
+        Bun.sleepSync(100);
+    }
+    return () => {
+        void run.stdin.end();
+        started(['docker', 'rm', '-f', name]);
+    };
 }
 
-// invariant: the container reaches no network and nothing of its host is mounted in it, its user is an ordinary one,
-// and it ends by itself after its life when what made it was killed before it could take it away.
+// invariant: the container reaches no network, nothing of its host is mounted in it, and its user is an ordinary one.
 export function opened(): Container {
     const name = `spwn-real-run-${String(process.pid)}`;
     told(['docker', 'build', '-q', '-t', 'spwn-real-run', folder]);
     const limits = ['--network', 'none', '--cpuset-cpus', '0,1', '--pids-limit', '256'];
     const six = ['--sysctl', 'net.ipv6.conf.all.disable_ipv6=0'];
-    const flags = ['-d', '--rm', '--init', '--label', label, '--name', name, ...limits, ...six];
-    told(['docker', 'run', ...flags, 'spwn-real-run', 'sleep', String(life)]);
+    const close = living(['--init', '--label', label, ...limits, ...six], name);
     const inside: Container['inside'] = (words, { env = [], home = '/home/guest', stdin } = {}) =>
         started(
             [
@@ -122,9 +136,7 @@ export function opened(): Container {
         );
     const image = told(['docker', 'image', 'inspect', '-f', '{{.Id}}', 'spwn-real-run']);
     return {
-        close: () => {
-            started(['docker', 'rm', '-f', name]);
-        },
+        close,
         host: {
             home: (ground) => homeIn(inside, ground),
             marks: () => marksOf(inside, image),

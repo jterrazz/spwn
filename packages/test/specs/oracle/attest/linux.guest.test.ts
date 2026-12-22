@@ -135,14 +135,17 @@ describe('linux.guest', () => {
         });
     });
 
-    test('a run stopped midway takes its container away', async () => {
-        // Given - another run, stopped once its container stands
+    test('a run killed midway takes its container away', async () => {
+        // Given - another run, killed outright once its container stands
         const run = Bun.spawn(['bun', join(import.meta.dir, '__setup__/held.ts')], { stdout: 'pipe' });
         const said = await run.stdout.getReader().read();
         const other = Buffer.from(said.value ?? []).toString().trim();
         const before = containers().split('\n').length;
-        run.kill('SIGTERM');
+        run.kill('SIGKILL');
         await run.exited;
+        for (let tries = 0; tries < 50 && containers().includes('\n'); tries += 1) {
+            await Bun.sleep(100);
+        }
 
         // Then - it stood, and only the container of this file is left
         expect([other.startsWith('spwn-real-run-'), before]).toStrictEqual([true, 2]);

@@ -8,7 +8,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { packageData } from '../../../../case/own.ts';
 import type { Standing } from '../../../../double/src/asked.ts';
@@ -16,10 +16,10 @@ import type { Ask, Marks } from '../../../../double/src/attest.ts';
 import { attesting } from '../../../../double/src/attesting.ts';
 import type { Ground, Home } from '../../../../double/src/attesting.ts';
 import { guestMarker, guestNamed } from '../../../../double/src/bin.ts';
+import { committed, git, root } from './committed.ts';
 
 // value: where a real run is asked for and answered: `ask.txt` holds a case a line, `rows.yaml` the rows of the cases
 // that agreed, and `findings.txt` what the others printed.
-const root = resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const folder = join(root, '.artifacts', 'attest');
 const answers = ['rows.yaml', 'findings.txt'];
 const path = '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
@@ -51,10 +51,7 @@ function systemHere(): string | undefined {
 function standing(): Standing {
     return {
         administrator: process.getuid?.() === 0,
-        committed:
-            Bun.spawnSync(['git', 'diff', '--quiet', 'HEAD', '--', 'packages/test'], { cwd: root })
-                .exitCode === 0 &&
-            said(['git', 'ls-files', '--others', '--exclude-standard', 'packages/test']) === '',
+        committed: committed(),
         has: (program) => Bun.which(program, { PATH: path }) !== null,
         left: answers.filter((file) => existsSync(join(folder, file))),
         listens: false,
@@ -71,7 +68,7 @@ function marks(): Marks {
         host: hostname(),
         image: guestNamed(text(guestMarker) ?? '') ?? '',
         release: released(),
-        runner: said(['git', 'rev-parse', 'HEAD']),
+        runner: git(['rev-parse', 'HEAD']),
     };
 }
 

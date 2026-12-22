@@ -393,7 +393,7 @@ port-differential: bun door ## In tmp-bench4 or tmp-desktop1-build alone: the po
 # invariant: a real run asked for by name never passes empty: it names what is missing and ends in failure before any
 # program starts, and `make test` never makes one.
 attest: bun ## In a marked throwaway guest alone: run the cases .artifacts/attest/ask.txt names on the real programs, and leave a row for each that agrees
-	@bun packages/test/specs/oracle/attest/__setup__/run.ts
+	@bun packages/test/specs/oracle/attest/__setup__/supervised.ts bun packages/test/specs/oracle/attest/__setup__/run.ts
 
 # invariant: the container is made by the run itself, from a pinned image, with no network and nothing of its host in
 # it, so any Linux with Docker may hold it, marked or not; it is removed however the run ends.

@@ -64,6 +64,11 @@ function misplaced(standing: Standing): readonly string[] {
 
 const privileged = /(?:^|\s)sudo(?:\s|$)/u;
 
+// value: the programs that run any other one, or as another user: no real run starts them, whatever their case says.
+const starters = new Set(
+    'bash csh dash doas env fish ksh nohup pkexec runuser setsid sh su tcsh timeout xargs zsh'.split(' '),
+);
+
 function needsAdministrator(path: string, found: Case): boolean {
     return programOf(path) === 'sudo' || found.runs.some(({ command }) => privileged.test(command));
 }
@@ -73,6 +78,9 @@ function unfit(path: string, found: Case, { has, listens, system }: Standing): s
     const program = programOf(path);
     if (needsAdministrator(path, found)) {
         return 'needs the administrator, whom a real run never asks for';
+    }
+    if (starters.has(program)) {
+        return `asks ${program}, which starts any other program`;
     }
     if (!all().some((each) => each.name === system && each.runs(program, found.kernel))) {
         return `is no case of ${system ?? 'an unknown system'}`;

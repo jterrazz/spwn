@@ -1,8 +1,14 @@
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
 import { packageData } from '../../../case/own.ts';
 import type { Standing } from '../../../double/src/asked.ts';
 import { attesting } from '../../../double/src/attesting.ts';
 import type { Host } from '../../../double/src/attesting.ts';
+import { memoryPackageData } from '../../../double/src/data.ts';
 import { settled } from '../../../double/src/settle.ts';
+import { committed, git } from './__setup__/committed.ts';
 
 const file = 'programs/true/cases/answers.spec.yaml';
 const signed = 'programs/git/cases/include.spec.yaml';
@@ -162,6 +168,73 @@ describe('asked', () => {
             [`case: ${root} needs the administrator, whom a real run never asks for`],
             ['runner: no commit holds packages/test as it is here'],
         ]);
+    });
+
+    test('a case of a shell, or of a program that runs any other, is refused whatever it says', () => {
+        // Given - a package that holds a case of each
+        const words = 'env:\n    - HOME=$WORKDIR\nruns:\n    - command: -c true\n      exit: 0\n';
+        const paths = ['sh', 'env', 'su', 'doas'].map(
+            (program) => `programs/${program}/cases/any.spec.yaml`,
+        );
+        const data = memoryPackageData(
+            Object.fromEntries(paths.map((path) => [path, `description: any\n${words}`])),
+            'four starters',
+        );
+        const { missing } = attesting(data, { ...ready, request: paths.join('\n') }, computer());
+
+        // Then - each is refused by its program
+        expect(missing).toStrictEqual(
+            ['sh', 'env', 'su', 'doas'].map(
+                (program, at) =>
+                    `case: ${paths[at] ?? ''} asks ${program}, which starts any other program`,
+            ),
+        );
+    });
+
+    test('a file git ignores beside the cases, and a repository the caller names, are no way around the commit', () => {
+        // Given - a repository whose package is committed, then the same with an ignored file in a fixture
+        const at = mkdtempSync(join(tmpdir(), 'committed-'));
+        onTestFinished(() => {
+            delete process.env.GIT_DIR;
+            rmSync(at, { force: true, recursive: true });
+        });
+        const held = join(at, 'packages/test/systems/programs/rm/cases/__fixtures__/held/notes.txt');
+        mkdirSync(dirname(held), { recursive: true });
+        writeFileSync(held, 'one');
+        writeFileSync(join(at, '.gitignore'), '*.log\n');
+        git(['init', '-q'], at);
+        git(['add', '.'], at);
+        git(['-c', 'user.name=a', '-c', 'user.email=a@a.invalid', 'commit', '-qm', 'one'], at);
+        const clean = committed(at);
+        process.env.GIT_DIR = join(at, 'elsewhere');
+        const named = committed(at);
+        writeFileSync(join(dirname(held), 'extra.log'), 'two');
+
+        // Then - only the ignored file is a difference, and the variable changes nothing
+        expect([clean, named, committed(at)]).toStrictEqual([true, true, false]);
+    });
+
+    test('a run stopped from outside takes its homes away with the program it waits on', async () => {
+        // Given - a run whose program says where its homes are, then waits
+        const run = Bun.spawn(
+            [
+                process.execPath,
+                join(import.meta.dir, '__setup__/supervised.ts'),
+                'bash',
+                '-c',
+                'echo "$TMPDIR"; sleep 30',
+            ],
+            { stdout: 'pipe' },
+        );
+        const { value } = await run.stdout.getReader().read();
+        const homes = Buffer.from(value ?? []).toString().trim();
+        const stood = existsSync(homes);
+
+        // When - it is stopped
+        run.kill('SIGTERM');
+
+        // Then - it ends in failure, and the folder that stood is gone
+        expect([await run.exited, stood, existsSync(homes)]).toStrictEqual([1, true, false]);
     });
 
     test('everything missing is named at once', () => {
