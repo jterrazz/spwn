@@ -36,7 +36,7 @@ function field(answer: string, name: string): unknown {
 describe('left', () => {
     afterEach(settled);
 
-    test('a night whose step left its work ends well, keeps what it left for the listing, and asks for no notice', async () => {
+    test('nights whose step leaves its work end well, say it once in the listing and never as a failure, and ask for no notice', async () => {
         // Given - a machine that follows a file with an hour, whose second step leaves its work
         const now = { asked: 0, says: 'a program is using it' };
         const { ask, journal, left, night } = await sleeping({ keys: [leaving(now)], shelf });
@@ -44,12 +44,13 @@ describe('left', () => {
         await night('2026-12-01T12:00');
         const before = now.asked;
 
-        // When - the night comes
+        // When - two nights come
         const ran = await night('2026-12-02T03:00');
+        await night('2026-12-03T03:00');
         const asked = now.asked - before;
         const listed = await left();
 
-        // Then - both steps ran, nothing failed, and the listing says what was left
+        // Then - both steps ran, the journal has no line, and the listing says once what was left
         expect([ran, journal, asked]).toStrictEqual([[['say hello', 'say left'], ''], [], 0]);
         expect(listed).toStrictEqual([{ key: 'words', says: 'the folder was left whole' }]);
     });
