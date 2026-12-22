@@ -12,7 +12,13 @@ export type Setup = {
     readonly ready?: true;
     readonly installed?: readonly string[];
     readonly check?: true;
+    readonly review?: true;
 };
+
+export const awaiting = 'Running · Review the installation plan';
+
+// invariant: the one place that says what Spwn cannot list before a creation. A job that holds any stops for a review.
+export const unlisted = (job: Job): readonly string[] => job.packs;
 
 // value: where a setup stands on its one line: created, then started, installed and checked.
 export const STAGES = { create: 0, start: 1, install: 2, check: 3 } as const;
@@ -129,17 +135,14 @@ function fresh({ before, guest, name }: Approval): boolean {
     return !placed(before, guest.id).device && guest.name === name && guest.state === 'stopped';
 }
 
-// invariant: the only path here is a live creation answer paired with its own operation.
-// invariant: a stopped chain hands back a status, never an approval or a stored plan.
-export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Setup> {
-    const { guest, tell, alive } = approval;
-    const { id } = guest;
-    if (!fresh(approval) || !fleet.preview || !(await valid(fleet, approval, guest))) {
+async function begun(fleet: Fleet, approval: Approval): Promise<Guest | Setup> {
+    const { guest, tell, alive, job } = approval;
+    if (!fresh(approval) || !(await valid(fleet, approval, guest))) {
         return review;
     }
     tell({ label: 'Starting', busy: true, at: STAGES.start });
     const start = await fleet.run(
-        { name: 'machines.start', inputs: { name: id } },
+        { name: 'machines.start', inputs: { name: guest.id } },
         { kind: 'yes' },
         undefined,
         () => undefined,
@@ -150,6 +153,21 @@ export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Set
     const running = started(start, guest);
     if (!running || !alive()) {
         return review;
+    }
+    return unlisted(job).length > 0 ? { label: awaiting, review: true } : running;
+}
+
+// invariant: the only path here is a live creation answer paired with its own operation.
+// invariant: a stopped chain hands back a status, never an approval or a stored plan.
+export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Setup> {
+    const { tell } = approval;
+    const { id } = approval.guest;
+    if (!fleet.preview) {
+        return review;
+    }
+    const running = await begun(fleet, approval);
+    if ('label' in running) {
+        return running;
     }
     tell({ label: 'Preparing the installation', busy: true, at: STAGES.install });
     const plan = await fleet.preview(id, undefined, false);

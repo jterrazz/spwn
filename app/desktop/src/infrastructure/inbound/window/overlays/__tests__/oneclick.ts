@@ -1,4 +1,5 @@
 import { clock, holding, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 
 const file = '@spwn/developer';
@@ -37,6 +38,9 @@ function planOf(id: string, fault: string) {
             : {}),
         ...(fault === 'removal' ? { steps: [{ ...step, removes: true }] } : {}),
         ...(fault === 'empty' ? { steps: [] } : {}),
+        ...(fault === 'packs'
+            ? { steps: [step, { key: 'packs', does: 'install agent-base', run: 'sh agent-base' }] }
+            : {}),
     };
 }
 
@@ -48,7 +52,7 @@ function explanation(key: string, fault: string, changed: boolean) {
         size: { cpus: 2, memory: '4G', disk: '64G' },
         image: '@spwn/ubuntu',
         plugins: changed ? ['@spwn/other'] : ['@spwn/ruff'],
-        packs: [],
+        packs: fault.startsWith('packs') ? ['@spwn/agent-base'] : [],
     };
     return { machine: 'This Mac', file, values: [{ key, from: file, value: keys[key] }] };
 }
@@ -80,6 +84,7 @@ function replyTo(fault: string) {
     const plan = planOf(guest.id, fault);
     let created = false;
     let applied = false;
+    let reads = 0;
     const info: Record<string, () => unknown> = {
         'library.list': () => ({ sources: [{ source: 'spwn', kinds }] }),
         'devices.list': () => ({ devices: [] }),
@@ -99,10 +104,13 @@ function replyTo(fault: string) {
     const reply = (call: string, key: string): unknown => {
         switch (call) {
             case 'machinefile.explain': {
+                reads += key === 'plugins' ? 1 : 0;
                 return explanation(
                     key,
                     fault,
-                    (created && fault === 'content') || (applied && fault === 'late change'),
+                    (created && fault === 'content') ||
+                        (applied && fault === 'late change') ||
+                        (reads > 1 && fault === 'edited'),
                 );
             }
             case 'machines.create': {
@@ -128,6 +136,52 @@ function replyTo(fault: string) {
     return { reply, guest, op };
 }
 
+type Engine = ReturnType<typeof holding>;
+type Said = { readonly tell: Parameters<Engine['transport']>[2]; readonly fault: string };
+
+// value: two computers of one press: both made and the first start held, or the second creation refused.
+function pair(engine: Engine, call: string, input: object, { tell, fault }: Said): boolean {
+    if (!fault.startsWith('batch')) {
+        return false;
+    }
+    const names = engine.of('machines.create').map((one) => textOf(one.input, 'name') ?? '');
+    const made = names.map((name, index) => ({
+        ...claim,
+        id: `creating-${String(index)}`,
+        target: { kind: 'machine', name: name.toLowerCase() },
+    }));
+    const guests = names.map((name) => ({ name, id: name.toLowerCase(), state: 'stopped' }));
+    if (call === 'operations.list') {
+        tell(
+            line({
+                answer: { operations: made.map((one) => ({ ...one, state: 'done', ended: 3 })) },
+            }),
+        );
+        return true;
+    }
+    if (call === 'machines.show') {
+        const id = textOf(input, 'name');
+        tell(line({ answer: guests.find((one) => one.id === id) ?? {} }));
+        return true;
+    }
+    if (call === 'machinefile.list') {
+        const files = [{ file, source: '@spwn', matches: false }];
+        tell(line({ answer: { machine: textOf(input, 'machine'), files } }));
+        return true;
+    }
+    if (call !== 'machines.create') {
+        return call === 'machines.start';
+    }
+    tell(line({ operation: made.at(-1) }));
+    if (fault === 'batch refused' && names.length === 2) {
+        tell(line({ failure: { code: 'machine.no-image', when: 'Image unavailable' } }));
+        return true;
+    }
+    engine.of('machines.watch')[0]?.tell(line({ each: { machines: guests } }));
+    tell(line({ answer: guests.at(-1) }));
+    return true;
+}
+
 export function workstation(fault = '') {
     const engine = holding();
     const { reply, guest, op } = replyTo(fault);
@@ -135,6 +189,9 @@ export function workstation(fault = '') {
         timer: clock(),
         transport: (call, input, tell, word) => {
             const stop = engine.transport(call, input, tell, word);
+            if (pair(engine, call, input, { tell, fault })) {
+                return stop;
+            }
             if (call === 'machines.watch') {
                 tell(
                     line({

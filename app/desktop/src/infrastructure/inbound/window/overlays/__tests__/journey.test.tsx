@@ -81,7 +81,7 @@ describe('journey', () => {
                     line({ failure: { code: 'machine.no-image', when: 'Image unavailable' } }),
                 );
                 await visitor.click(button('Review retry'));
-                await visitor.see(dialog('web'));
+                await visitor.see(dialog('Web'));
                 toast = document.querySelector('#toasts')?.textContent ?? '';
             },
         );
@@ -114,7 +114,7 @@ describe('journey', () => {
                 // Then - the response is still open while navigation works
                 ({ hash } = globalThis.location);
                 hung = create?.hung();
-                await visitor.gone(dialog('web'));
+                await visitor.gone(dialog('Web'));
                 await visitor.see(button('Cancel creation'));
 
                 create?.tell(line({ answer: { id: 'lab-2', name: 'Lab', state: 'stopped' } }));

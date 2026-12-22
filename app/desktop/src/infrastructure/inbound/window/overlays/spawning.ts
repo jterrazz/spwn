@@ -1,12 +1,13 @@
 import { program } from '@spwn/core/extension/display';
 
 import { followWords } from '../../../../application/fleet/commands.ts';
-import type { CreationDefaults } from '../../../../application/fleet/gateway.ts';
+import type { CreationDefaults, Job } from '../../../../application/fleet/gateway.ts';
 import type { Call, Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { creationSource, freeMemory } from '../../../../application/fleet/rules.ts';
 import { gb } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
+import { headingOf, identity } from '../pages/library/title.ts';
 import { blocked, gib } from './limits.ts';
 import { machinesOf } from './read.ts';
 
@@ -23,6 +24,7 @@ export type Spawn = {
     readonly name: string;
     readonly refusal?: string;
     readonly options?: CreationDefaults | undefined;
+    readonly reread?: { readonly file: string; readonly job: Job | undefined };
 };
 
 // value: the most machines one spawn makes (UI-SPEC §4, "How many 1 to 3").
@@ -246,7 +248,10 @@ export function fitOf(view: View, entry: LibraryEntry): Fit | undefined {
 
 // value: the job a Machinefile is for: "Software developer", not "Software developer's computer".
 export const jobName = (entry: LibraryEntry): string =>
-    entry.name.replace(/(?:['’]s)? computer$/u, '');
+    headingOf(entry).replace(/(?:['’]s)? computer$/u, '');
+
+export const targetOf = (entry: LibraryEntry): string =>
+    servedOf(entry.shipped) === undefined ? identity(entry).target : entry.name;
 
 export type PlanLine = { readonly items: readonly string[]; readonly title: string };
 

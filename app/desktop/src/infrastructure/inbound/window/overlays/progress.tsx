@@ -3,13 +3,14 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { Ran } from '../../../../application/fleet/gateway.ts';
-import type { Call, Machine, MachineMachinefile } from '../../../../application/fleet/model.ts';
+import type { Call, Machine } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
-import { checkedSetup, STAGES } from '../../../../application/fleet/setup.ts';
+import { awaiting, checkedSetup, STAGES } from '../../../../application/fleet/setup.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
+import { identity } from '../pages/library/title.ts';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Icon } from '../parts/icons.tsx';
 import { useAttempt } from '../parts/review.ts';
@@ -17,7 +18,7 @@ import { usePage } from '../shell/context.tsx';
 import type { PageContext } from '../shell/context.tsx';
 import type { Creation, Journey } from './journey.tsx';
 import { SetupLine } from './line.tsx';
-import { iconOf } from './listing.tsx';
+import { applying, checking, installed, matching, nextStep } from './next.ts';
 import { runningOn } from './read.ts';
 import type { Spawn } from './spawning.ts';
 
@@ -28,45 +29,6 @@ type Props = {
     readonly machine: Machine;
     readonly retry?: Spawn | undefined;
 };
-
-const matching = (file: MachineMachinefile | undefined): boolean =>
-    file !== undefined && servedOf(file.matches) === true;
-
-const running = 'Running · Review the installation plan';
-const installed = 'Installed · Checks remain';
-
-const applying = (id: string): Call => ({
-    name: 'machinefile.apply',
-    inputs: { machines: [id] },
-});
-const checking = (id: string): Call => ({ name: 'checks.run', inputs: { machine: id } });
-
-function nextStep(
-    machine: Machine,
-    file: MachineMachinefile | undefined,
-    setup?: Setup,
-): { readonly label: string; readonly call?: Call } {
-    const { id, power } = machine;
-    if (power === 'stopped') {
-        return {
-            label: 'Stopped · Start to continue setup',
-            call: { name: 'machines.start', inputs: { name: id } },
-        };
-    }
-    if (file?.follows === false) {
-        return { label: 'Choose a Machinefile' };
-    }
-    if (setup?.check === true || file?.plan?.steps.length === 0 || matching(file)) {
-        return {
-            label: installed,
-            call: checking(id),
-        };
-    }
-    return {
-        label: running,
-        call: applying(id),
-    };
-}
 
 const doing: Readonly<Record<string, Setup>> = {
     'machines.start': { label: 'Starting', busy: true, at: STAGES.start },
@@ -81,7 +43,9 @@ function after(ran: Ran, call: Call, id: string): Setup {
     if (call.name === 'checks.run') {
         return checkedSetup(ran, id);
     }
-    return call.name === 'machines.start' ? { label: running } : { label: installed, check: true };
+    return call.name === 'machines.start'
+        ? { label: awaiting, review: true }
+        : { label: installed, check: true };
 }
 
 type Stepping = Pick<PageContext, 'ask' | 'fleet'> & {
@@ -146,8 +110,7 @@ function useResume({ job, journey, machine }: Props) {
         step,
         view,
     };
-    // invariant: Continue carries no approval. Each remaining step is read and asked again, and the first one declined,
-    // invariant: refused or unread ends it.
+    // invariant: Continue carries no approval. Each step is asked again, and one declined, refused or unread ends it.
     const resume = (): void => {
         const { call } = next;
         if (!call) {
@@ -195,6 +158,8 @@ function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
     return settled(state, props);
 }
 
+const pausedBy = (setup?: Setup) => (setup?.review === true ? undefined : setup?.label);
+
 function settled({ setup, next }: ReturnType<typeof useResume>, { job, machine }: Props) {
     if (setup?.ready === true) {
         if (machine.power !== 'running') {
@@ -206,7 +171,7 @@ function settled({ setup, next }: ReturnType<typeof useResume>, { job, machine }
             ready: true,
         };
     }
-    return { label: setup?.label ?? job?.retry?.refusal ?? next };
+    return { label: pausedBy(setup) ?? job?.retry?.refusal ?? next };
 }
 
 function Actions({
@@ -288,7 +253,7 @@ export function SetupHeader(props: Props): ReactNode {
             <PageHead
                 actions={<Actions props={props} state={state} status={status} />}
                 sub={<span role="status">{status.label}</span>}
-                tile={<Icon name={entry ? iconOf(entry) : 'cube'} />}
+                tile={<Icon name={entry ? identity(entry).icon : 'cube'} />}
                 title={machine.name}
             />
             {setup?.busy === true && setup.at !== undefined ? (

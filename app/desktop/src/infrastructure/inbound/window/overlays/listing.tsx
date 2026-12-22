@@ -3,34 +3,10 @@ import type { ReactElement } from 'react';
 import type { LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
+import { identity } from '../pages/library/title.ts';
 import { Icon } from '../parts/icons.tsx';
-import type { IconName } from '../parts/icons.tsx';
 import type { PlanLine } from './spawning.ts';
-import { fitOf, jobName, spawnable } from './spawning.ts';
-
-// value: the icons a Machinefile may name; one the parts do not know is drawn as the plain cube.
-const ICONS: readonly IconName[] = [
-    'bug',
-    'calc',
-    'chart',
-    'code',
-    'film',
-    'headset',
-    'pen',
-    'scale',
-    'search',
-    'server',
-    'servercog',
-    'telescope',
-    'term',
-    'usersearch',
-    'wrench',
-];
-
-export function iconOf(entry: LibraryEntry): IconName {
-    const icon = servedOf(entry.icon);
-    return ICONS.find((one) => one === icon) ?? 'cube';
-}
+import { fitOf, jobName, spawnable, targetOf } from './spawning.ts';
 
 export function Plan({ lines }: { readonly lines: readonly PlanLine[] }): ReactElement {
     return (
@@ -83,7 +59,7 @@ function Entry({
     const preview = servedOf(entry.proof) === 'preview';
     return (
         <button
-            aria-label={`${entry.name}${preview ? ', preview' : ''}`}
+            aria-label={`${targetOf(entry)}${preview ? ', preview' : ''}`}
             aria-selected={entry.id === picked}
             className={said === undefined ? undefined : 'two'}
             onClick={() => {
@@ -92,7 +68,7 @@ function Entry({
             role="option"
             type="button"
         >
-            <Icon name={iconOf(entry)} />
+            <Icon name={identity(entry).icon} />
             <span className="tx">
                 <b>{jobName(entry)}</b>
                 {said === undefined ? null : <span className="no">{said}</span>}

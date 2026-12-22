@@ -122,7 +122,7 @@ async function retrySpawn(): Promise<void> {
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
             const spawnButton = button('Create only', { exact: false });
-            const sheet = dialog('webdev');
+            const sheet = dialog('Webdev');
             await visitor.hover(content('webdev'));
             await visitor.click(button('Spawn'));
             await visitor.fill(field('Name', { exact: false }), 'first');
@@ -160,7 +160,7 @@ async function retryBatch(): Promise<void> {
     await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
-            const sheet = dialog('web');
+            const sheet = dialog('Web');
             await visitor.hover(content('web'));
             await visitor.click(button('Spawn'));
             await visitor.click(button('2'));
@@ -217,12 +217,12 @@ async function continueBatch(): Promise<void> {
                 watch.tell(line({ each: { machines } }));
             }
             const words = `Created web-1, web-2. ${unfollowed.when}. To make web-2 follow its Machinefile, run spwn-next machinefile follow web --on web-2`;
-            await visitor.see(within(dialog('web'), content(words)));
+            await visitor.see(within(dialog('Web'), content(words)));
             await visitor.click(content('Details'));
             await visitor.see(content('spwn-next machines create web-3 --from web'));
             await visitor.click(button('Retry web-3', { exact: false }));
             create()[2]?.tell(line({ answer: {} }));
-            await visitor.gone(dialog('web'));
+            await visitor.gone(dialog('Web'));
         },
     );
     expect(create().map((one) => one.input)).toStrictEqual([

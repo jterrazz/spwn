@@ -1,12 +1,10 @@
-import { button, component, content, field, heading } from '@jterrazz/test';
+import { button, component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { module as library } from '../../pages/library/page.tsx';
 import { module as machine } from '../../pages/machine/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { digest, workstation } from './oneclick.ts';
-
-type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
+import { spawn } from './pressed.tsx';
 
 async function visited(fault: string) {
     const { fleet } = workstation(fault);
@@ -20,39 +18,6 @@ async function visited(fault: string) {
         },
     );
     return page;
-}
-
-async function spawn(fault: string, then?: (visitor: Visitor) => Promise<void>) {
-    const { fleet, engine } = workstation(fault);
-    globalThis.history.replaceState(null, '', '#/library/gallery');
-    let header = '';
-    let sheet = '';
-    let list = false;
-    let line: null | string | undefined;
-    await component.render(
-        <Overlaid clock={() => 0} fleet={fleet} pages={[library, machine]} tabs={[]} />,
-        async (visitor) => {
-            await visitor.hover(content('Build software.'));
-            await visitor.click(button('Spawn'));
-            await visitor.fill(field('Name', { exact: false }), 'Lab');
-            sheet = document.querySelector('.spw')?.textContent ?? '';
-            list = Boolean(document.querySelector('.spw .lst'));
-            if (fault === 'create only') {
-                await visitor.click(content('Details'));
-                await visitor.click(button('Create only'));
-            } else if (fault === 'unread') {
-                await visitor.click(button('Create only'));
-            } else {
-                await visitor.click(button('Spawn it', { exact: false }));
-            }
-            await then?.(visitor);
-            line = document
-                .querySelector('main [role=progressbar]')
-                ?.getAttribute('aria-valuetext');
-            header = document.querySelector('main .setup-overview > header')?.textContent ?? '';
-        },
-    );
-    return { engine, header, line, sheet, list };
 }
 
 describe('job', () => {
@@ -230,6 +195,18 @@ describe('job', () => {
         expect(header).toContain('1 not read');
         expect(header).toContain('Continue');
         expect(header).not.toContain('Ready');
+    });
+
+    test.each(['packs', 'packs met'])('%s wait for the promised review', async (why) => {
+        // Given - a job with a pack Spwn cannot list, its plan long or already down to the named tools
+        const { engine, header } = await spawn(why);
+
+        // Then - one press creates and starts, and accuses nothing
+        expect(engine.of('machines.create')).toHaveLength(1);
+        expect(engine.of('machines.start')).toHaveLength(1);
+        expect(engine.of('machinefile.apply')).toHaveLength(0);
+        expect(engine.of('checks.run')).toHaveLength(0);
+        expect(header).toContain('Running · Review the installation planContinue');
     });
 
     test('nothing left to install goes straight to checks', async () => {

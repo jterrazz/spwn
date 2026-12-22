@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import type { Command } from '../../../../application/fleet/commands.ts';
 import type { CreationDefaults, Job } from '../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
+import { unlisted } from '../../../../application/fleet/setup.ts';
 import { CommandLine } from './command.tsx';
 import { NameFields, OnField } from './fields.tsx';
 import { Head } from './notice.tsx';
@@ -37,7 +38,11 @@ export function useJob(sheet: Spawning, entry: LibraryEntry) {
             active = false;
         };
     }, [available, begin, entry.id]);
-    return available && begin ? read : null;
+    if (!available || !begin) {
+        return null;
+    }
+    const again = sheet.spawn.reread;
+    return again?.file === entry.id ? (again.job ?? null) : read;
 }
 
 type Props = {
@@ -52,8 +57,8 @@ type Props = {
 
 function said(entry: LibraryEntry, job: Job | null | undefined): string {
     if (job) {
-        return job.packs.length > 0
-            ? 'Spwn creates and starts it, then asks you to review the installation.'
+        return unlisted(job).length > 0
+            ? 'One click covers this. You then review the rest:'
             : 'One click covers this list. Spwn asks before anything else.';
     }
     if (entry.kind === 'image') {
@@ -94,8 +99,11 @@ export function JobDetail(props: Detail): ReactElement {
                 weighs={weighs}
             />
             <div className="job-plan">
-                <Steps steps={steps} />
+                <Steps steps={steps.filter((one) => !one.later)} />
                 <p className="hint">{said(entry, job)}</p>
+                {steps.some((one) => one.later) ? (
+                    <Steps label="After your review" steps={steps.filter((one) => one.later)} />
+                ) : null}
             </div>
             <Details {...props} />
         </div>

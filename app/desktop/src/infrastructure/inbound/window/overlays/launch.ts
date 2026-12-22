@@ -12,6 +12,12 @@ function same(left: Operation, right: Operation): boolean {
     return left.id === right.id && left.target === right.target && left.started === right.started;
 }
 
+// invariant: while one press still runs, a guest it has not reached offers no second way forward.
+function waiting(creation: Creation): Creation {
+    const setup: Setup = { label: 'Waiting for its turn', busy: true };
+    return { ...creation, done: true, ...(creation.approved ? { setup } : {}) };
+}
+
 function track(around: Around, pending: ReturnType<typeof submitting>, of: Partial<Creation>) {
     const { shown } = around;
     let active: Creation | undefined;
@@ -32,14 +38,22 @@ function track(around: Around, pending: ReturnType<typeof submitting>, of: Parti
             returned(null);
         }
         if (active && active.operation.id !== operation.id) {
-            around.record({ ...active, done: true });
+            around.record(waiting(active));
         }
         active = { ...of, operation, name };
         claims.set(index, active);
         around.record(active);
     };
 
-    return { accepted, result: () => ({ active, claims, changed }) };
+    const release = (): void => {
+        for (const creation of claims.values()) {
+            if (creation !== active) {
+                around.record({ ...creation, done: true });
+            }
+        }
+    };
+
+    return { accepted, release, result: () => ({ active, claims, changed }) };
 }
 
 async function complete(
@@ -48,6 +62,9 @@ async function complete(
     claims: ReadonlyMap<number, Creation>,
     guests: readonly Guest[],
 ) {
+    for (const creation of claims.values()) {
+        around.record(waiting(creation));
+    }
     for (const [index, creation] of claims) {
         const guest = guests[index];
         const { name, operation } = creation;
@@ -90,7 +107,35 @@ function settle(around: Around, active: Creation, retry: ReturnType<typeof refus
     }
 }
 
+const moved = 'Spwn or this file changed since you opened it. Check the steps again.';
+
+// invariant: the press covers the steps on screen. Anything else read at the press goes back to the sheet.
 export async function launch(
+    around: Around,
+    pending: ReturnType<typeof submitting>,
+    call: Call,
+    job?: Job,
+): Promise<void> {
+    if (job) {
+        const now = await Promise.resolve(around.fleet.job?.(job.file)).catch(() => undefined);
+        if (!around.alive()) {
+            return;
+        }
+        if (now?.snapshot !== job.snapshot) {
+            const retry = {
+                ...refusedSpawn(pending, moved),
+                reread: { file: job.file, job: now },
+            };
+            if (around.shown({ kind: 'spawn', spawn: retry }, pending.request)) {
+                around.announce(retry.refusal);
+            }
+            return;
+        }
+    }
+    await create(around, pending, call, job);
+}
+
+async function create(
     around: Around,
     pending: ReturnType<typeof submitting>,
     call: Call,
@@ -114,9 +159,11 @@ export async function launch(
             ) {
                 await complete(around, job, claims, ran.guests);
             } else {
+                submission.release();
                 around.record({ ...active, done: true });
             }
         } else {
+            submission.release();
             const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
             settle(around, active, retry);
         }

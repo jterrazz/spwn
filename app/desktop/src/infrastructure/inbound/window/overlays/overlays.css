@@ -766,6 +766,13 @@
 .job-steps li [data-named] {
     color: var(--t1);
 }
+.job-steps.reviewed-after {
+    border-style: dashed;
+}
+.job-steps.reviewed-after li,
+.job-steps.reviewed-after li [data-named] {
+    color: var(--t2);
+}
 
 .setup-overview {
     display: contents;

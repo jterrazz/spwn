@@ -7,12 +7,12 @@ import type { Setup } from '../../../../application/fleet/setup.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../application/routes/route.ts';
+import { identity } from '../pages/library/title.ts';
 import { Icon } from '../parts/icons.tsx';
 import { usePage } from '../shell/context.tsx';
 import type { PageModule } from '../shell/modules.ts';
 import type { Layering } from './held.ts';
 import { SetupLine } from './line.tsx';
-import { iconOf } from './listing.tsx';
 import { SetupHeader } from './progress.tsx';
 import { runningOn } from './read.ts';
 import { Disks, useStep } from './setup.tsx';
@@ -163,7 +163,7 @@ function Progress({
             <PageHead
                 actions={actions}
                 sub={<span role="status">{message || statusOf(job, pending)}</span>}
-                tile={<Icon name={entry ? iconOf(entry) : 'cube'} />}
+                tile={<Icon name={entry ? identity(entry).icon : 'cube'} />}
                 title={nameOf(job, pending)}
             />
             {pending && job.approved ? (
