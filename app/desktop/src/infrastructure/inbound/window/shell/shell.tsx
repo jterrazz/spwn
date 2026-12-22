@@ -20,6 +20,7 @@ import { pageOf, tabsOf } from './modules.ts';
 import type { PageModule, TabModule } from './modules.ts';
 import { Sidebar } from './sidebar.tsx';
 import type { Soon } from './space.tsx';
+import { guestAt, Stale } from './stale.tsx';
 import { Top } from './top.tsx';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
@@ -155,6 +156,8 @@ function Column({
     readonly shown: Shown;
 }): ReactElement {
     const drawn = pageOf(shown.pages, address.route);
+    const { refreshing } = shown.view;
+    const waiting = refreshing !== undefined && refreshing.refresh?.kind !== 'unread';
     return (
         <main className="main" id="main" inert={drawer.open}>
             <Top
@@ -164,13 +167,9 @@ function Column({
                 open={open}
                 view={shown.view}
             />
-            {shown.view.refreshing ? (
-                <div className="t3" role="status" style={{ padding: 'var(--sp2) var(--gutter)' }}>
-                    Refreshing machines…
-                </div>
-            ) : null}
-            <div aria-busy={shown.view.refreshing} className="pg" ref={page}>
-                <div className="in" inert={shown.view.refreshing}>
+            {refreshing === undefined ? null : <Stale clock={shown.clock} read={refreshing} />}
+            <div aria-busy={waiting} className="pg" ref={page}>
+                <div className="in" inert={waiting && guestAt(shown.view, address.route)}>
                     {drawn === undefined ? (
                         <p className="nowhere">
                             No such place. <a href={COMMAND_POST}>Go to the Command post</a>

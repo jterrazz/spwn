@@ -56,8 +56,12 @@ export type Timer = {
 const FIRST_BREAK = 1000;
 export const NEXT_BREAK = 2000;
 
-export function retryAfter(breaks: number): number {
-    return Math.min(60_000, FIRST_BREAK * 2 ** (breaks - 1));
+// value: the longest a visible window waits before it looks for an engine nobody answers for.
+export const AWAY_BREAK = 4000;
+
+// invariant: an engine that fails may run a program per try, so only the search for an absent one stays quick.
+export function retryAfter(breaks: number, absent: boolean): number {
+    return Math.min(absent ? AWAY_BREAK : 60_000, FIRST_BREAK * 2 ** (breaks - 1));
 }
 
 const SAID = 'the engine wrote a line this desktop cannot read';

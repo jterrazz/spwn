@@ -1,9 +1,10 @@
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
@@ -15,10 +16,18 @@ pub const WATCHED: &str = "engine.notices";
 // value: the kinds of notice the engine tells, a closed list: an act that ran long and ended, a need that appeared.
 pub const KINDS: [&str; 2] = ["act-ended", "need"];
 
+// value: the kind the engine tells when needs left: the mark is drawn again and nothing is posted.
+pub const LEFT: &str = "needs-left";
+
 const CONNECT: Duration = Duration::from_secs(3);
 
 // value: how long the app waits before it asks the watch again, once the engine is gone or ended it.
 pub const AGAIN: Duration = Duration::from_secs(5);
+
+// value: the shorter wait while an engine starts, at launch and after one that served is gone, and how many in a row:
+// value: fifteen seconds of them, then `AGAIN`.
+pub const SOON: Duration = Duration::from_millis(250);
+pub const SOONS: u32 = 60;
 
 // value: the longest line of the engine the app reads, past which the watch is asked again.
 const LONGEST: usize = 64 << 10;
@@ -28,6 +37,14 @@ const LONGEST: usize = 64 << 10;
 pub struct Notice {
     pub title: String,
     pub body: String,
+}
+
+// value: what the app hears of the engine: a notice to post, or that what the menu bar draws may have changed, which
+// value: posts nothing.
+#[derive(Debug, PartialEq)]
+pub enum Said {
+    Changed,
+    Notice(Notice),
 }
 
 // invariant: a line is a notice only when it is a document of the watch, `each`, of a kind of `KINDS` with a title of
@@ -45,6 +62,14 @@ pub fn notice(line: &str) -> Option<Notice> {
     })
 }
 
+fn said(line: &str) -> Option<Said> {
+    if let Some(told) = notice(line) {
+        return Some(Said::Notice(told));
+    }
+    let document: Value = serde_json::from_str(line).ok()?;
+    (document.pointer("/each/kind")?.as_str()? == LEFT).then_some(Said::Changed)
+}
+
 // value: the notice a launch asks to be posted at once, `--notice <words>`, under the name of the app.
 pub fn tried(words: &[String]) -> Option<Notice> {
     let at = words.iter().position(|word| word == "--notice")?;
@@ -56,12 +81,18 @@ pub fn tried(words: &[String]) -> Option<Notice> {
 }
 
 // invariant: one connection asks the watch, as `core/kernel/command` serves it, and hands on each notice as it comes;
-// invariant: it ends when the engine ends the watch, closes the connection, or writes a line past `LONGEST`.
-pub fn listen(path: &Path, post: &impl Fn(Notice)) -> String {
-    let mut stream = match connect_within(path, CONNECT) {
-        Ok(stream) => stream,
-        Err(error) => return format!("no engine answers at {}: {error}", path.display()),
-    };
+// invariant: it ends when the engine ends the watch, closes the connection, or writes a line past `LONGEST`. An engine
+// invariant: that answered, then one that went, each change what the menu bar draws. Nobody at the socket is the error.
+pub fn listen(path: &Path, hear: &impl Fn(Said)) -> Result<String, String> {
+    let stream = connect_within(path, CONNECT)
+        .map_err(|error| format!("no engine answers at {}: {error}", path.display()))?;
+    hear(Said::Changed);
+    let ended = heard(stream, hear);
+    hear(Said::Changed);
+    Ok(ended)
+}
+
+fn heard(mut stream: UnixStream, hear: &impl Fn(Said)) -> String {
     let _ = stream.set_write_timeout(Some(CONNECT));
     let mut asked = json!({ "call": WATCHED, "input": {} }).to_string();
     asked.push('\n');
@@ -81,8 +112,8 @@ pub fn listen(path: &Path, post: &impl Fn(Notice)) -> String {
                 return String::from("the engine wrote a line longer than the app reads")
             }
             Ok(_) => {
-                if let Some(told) = notice(String::from_utf8_lossy(&line).trim_end()) {
-                    post(told);
+                if let Some(told) = said(String::from_utf8_lossy(&line).trim_end()) {
+                    hear(told);
                 }
             }
             Err(error) => return error.to_string(),
@@ -90,13 +121,38 @@ pub fn listen(path: &Path, post: &impl Fn(Notice)) -> String {
     }
 }
 
-// invariant: the app listens to the engine for as long as it runs, and asks the watch again `AGAIN` after it ended;
-// invariant: nothing listens once the app has quit, since no part of Spwn runs in the background.
-pub fn follow(path: PathBuf, post: impl Fn(Notice) + Send + 'static) {
-    thread::spawn(move || loop {
-        crate::calls::trace(format_args!("notices-connect"));
-        let _ = listen(&path, &post);
-        thread::sleep(AGAIN);
+// value: how long the app waits after `missed` connections in a row found nobody.
+pub fn pause(missed: u32) -> Duration {
+    if missed < SOONS {
+        SOON
+    } else {
+        AGAIN
+    }
+}
+
+// invariant: the app listens to the engine for as long as it runs. It looks for one that starts every `SOON`, for a
+// invariant: bounded time, then every `AGAIN`; one that ends the watch within `AGAIN` is asked again only after it, so an
+// invariant: engine that refuses the watch is never asked in a tight loop.
+// invariant: Nothing listens once the app has quit, since no part of Spwn runs in the background.
+pub fn follow(path: PathBuf, hear: impl Fn(Said) + Send + 'static) {
+    thread::spawn(move || {
+        let mut missed = 0;
+        loop {
+            crate::calls::trace(format_args!("notices-connect"));
+            let began = Instant::now();
+            let wait = match listen(&path, &hear) {
+                Ok(_) if began.elapsed() < AGAIN => AGAIN,
+                Ok(_) => {
+                    missed = 0;
+                    SOON
+                }
+                Err(_) => {
+                    missed = u32::min(missed + 1, SOONS);
+                    pause(missed)
+                }
+            };
+            thread::sleep(wait);
+        }
     });
 }
 
@@ -104,10 +160,11 @@ pub fn follow(path: PathBuf, post: impl Fn(Notice) + Send + 'static) {
 mod mac {
     use std::ffi::{c_char, CString};
 
-    use super::{follow, Notice};
+    use super::{follow, Notice, Said};
     use crate::menubar::socket;
 
     extern "C" {
+        fn spwn_menubar_refresh();
         fn spwn_notices_post(title: *const c_char, body: *const c_char);
         fn spwn_notices_ask();
     }
@@ -134,7 +191,10 @@ mod mac {
             post(said);
         }
         if let Some(path) = socket(std::env::var_os("HOME")) {
-            follow(path, post);
+            follow(path, |said| match said {
+                Said::Changed => unsafe { spwn_menubar_refresh() },
+                Said::Notice(notice) => post(notice),
+            });
         }
     }
 }

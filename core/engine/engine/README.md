@@ -138,8 +138,10 @@ or earlier when a page names an unknown machine. A stalled list still has
 a ten-second deadline. Scheduled samples continue when the window is hidden.
 
 [Notices](internal/application/notices.ts) check needs when watched,
-after such acts and every five minutes. The first successful read per
-watch sets a silent baseline. Later reads report newly present IDs. A read
+after any act and every five minutes. The first successful read per
+watch sets a silent baseline. Later reads report newly present IDs. When
+IDs only disappear, one `needs-left` notice says so without naming them.
+The app redraws its mark from it and posts nothing. A read
 failure keeps the previous set. The machine and need text can appear in
 macOS notifications. Screening and a 240-byte cut plus an ellipsis can
 still leave private text visible. A watch with 16 unread notices drops

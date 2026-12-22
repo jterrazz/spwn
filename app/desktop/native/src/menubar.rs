@@ -306,6 +306,7 @@ mod mac {
                 || super::Heard::Absent(String::from("the menu bar has no source")),
                 |source| answer(source, &call, &input),
             );
+            crate::calls::trace(format_args!("panel-heard call={call} kind={}", heard.kind()));
             let text = c_text(heard.text());
             unsafe { spwn_menubar_heard(token, heard.kind(), text.as_ptr()) };
         });

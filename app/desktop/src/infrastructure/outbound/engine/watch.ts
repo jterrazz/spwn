@@ -62,7 +62,10 @@ export function watched(link: Link, asked: Asked, told: (told: Told) => void): (
             if (stopped) {
                 return;
             }
-            wait = link.timer.after(broken === 0 ? delay : retryAfter(broken), open);
+            wait = link.timer.after(
+                broken === 0 ? delay : retryAfter(broken, heard.kind === 'absent'),
+                open,
+            );
             delay = broken === 0 ? Math.min(TREE_EVERY, delay * 2) : (asked.every ?? EVERY);
         });
     }

@@ -54,12 +54,12 @@ export function fedOf({ timer, transport }: Link, heard: (fed: Fed) => void): ()
     let listing: () => void = nothing;
     let watching: () => void = nothing;
     let wait: () => void = nothing;
-    function broke(): void {
+    function broke(absent: boolean): void {
         listing();
         watching();
         if (!stopped) {
             broken += 1;
-            wait = timer.after(retryAfter(broken), open);
+            wait = timer.after(retryAfter(broken, absent), open);
         }
     }
     function watch(): void {
@@ -68,7 +68,7 @@ export function fedOf({ timer, transport }: Link, heard: (fed: Fed) => void): ()
             const read = stopped || ended ? undefined : watchedOf(told);
             if (read === 'broke') {
                 ended = true;
-                broke();
+                broke(told.kind === 'absent');
             } else if (read !== undefined) {
                 broken = 0;
                 heard({ kind: 'changed', operation: read });
@@ -82,7 +82,7 @@ export function fedOf({ timer, transport }: Link, heard: (fed: Fed) => void): ()
                 return;
             }
             if (listed === undefined) {
-                broke();
+                broke(told.kind === 'absent');
                 return;
             }
             heard({ kind: 'listed', operations: listed });

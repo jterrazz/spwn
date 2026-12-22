@@ -57,7 +57,14 @@ The [Linux entry](src/linux.ts) is an outline. No Linux desktop ships.
 The window suspends its watches when hidden, covered, minimized, closed
 or locked. On return the page stays open with its last readings and Keep
 choices. **Refreshing machines…** means the window is waiting for a fresh
-fleet before it accepts actions. An action already sent can still finish.
+fleet before it accepts an action on a guest. If the list keeps failing, the
+window says when the machines were last read and why, with **Try again**.
+Until a list arrives it refuses actions that name a guest. This Mac,
+operations, needs, rules, upkeep and settings stay available. An action
+already sent can still finish.
+
+While no engine answers, a visible window looks for it at least every four
+seconds. A list that fails on a running engine backs off to a minute.
 Readers share the fleet, operations and engine watches. The status check
 backs off from ten seconds to a minute. CPU and memory charts for one
 machine and span share an Activity read and refresh once a minute.

@@ -36,6 +36,15 @@ public func spwnMenubarHeard(_ token: UInt64, _ kind: UInt32, _ text: UnsafePoin
     }
 }
 
+// invariant: an engine that starts to answer, one that goes and needs that left are each read again, after any read in
+// invariant: flight: that one may have been asked before the change.
+@_cdecl("spwn_menubar_refresh")
+public func spwnMenubarRefresh() {
+    DispatchQueue.main.async {
+        MainActor.assumeIsolated { Host.shared?.refresh(owing: true) }
+    }
+}
+
 @_cdecl("spwn_window_observe")
 public func spwnWindowObserve(_ pointer: UnsafeMutableRawPointer) {
     MainActor.assumeIsolated {

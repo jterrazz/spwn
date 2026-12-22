@@ -159,8 +159,14 @@ function open(held: Held): void {
             ended = true;
             held.watching();
             held.broken += 1;
-            tell(held, brokenAfter(held.last, read.broke));
-            const after = 'refused' in read ? REFUSED_BREAK : retryAfter(held.broken);
+            tell(
+                held,
+                brokenAfter(held.last, read.broke, () => {
+                    retried(held);
+                }),
+            );
+            const after =
+                'refused' in read ? REFUSED_BREAK : retryAfter(held.broken, line.kind === 'absent');
             held.wait = held.link.timer.after(after, () => {
                 open(held);
             });
@@ -208,8 +214,24 @@ function reopened(held: Held): void {
     }
 }
 
-// invariant: a broken watch keeps the devices it last reported. Only a state change asks for detail again.
-export function devicesFollowed(link: Link): Follow<readonly Device[]> {
+// value: the owner asked the kept list again: it is said refreshing until the new watch answers or breaks.
+function retried(held: Held): void {
+    tell(held, refreshing(held.last));
+    reopened(held);
+}
+
+function refreshing<T>(last: Read<T>): Read<T> {
+    return last.kind === 'read'
+        ? { ...last, kept: true, refresh: { kind: 'waiting' } }
+        : { kind: 'waiting' };
+}
+
+// invariant: a broken watch keeps the devices it last reported, those of the watch before it among them. Only a state
+// invariant: change asks for detail again.
+export function devicesFollowed(
+    link: Link,
+    before: () => Read<readonly Device[]> = () => ({ kind: 'waiting' }),
+): Follow<readonly Device[]> {
     return (heard) => {
         const held: Held = {
             asked: new Map(),
@@ -217,7 +239,7 @@ export function devicesFollowed(link: Link): Follow<readonly Device[]> {
             fleet: undefined,
             hangs: [],
             heard,
-            last: { kind: 'waiting' },
+            last: refreshing(before()),
             link,
             paired: [],
             linked: [],
@@ -253,24 +275,19 @@ export function observed(
     link: Link,
     known: { devices: readonly Device[] | undefined; pending: boolean },
 ): Follow<readonly Device[]> {
-    let last: Read<readonly Device[]> | undefined;
-    const follow = devicesFollowed(link);
+    let last: Read<readonly Device[]> = { kind: 'waiting' };
+    const follow = devicesFollowed(link, () => last);
     const remember: Follow<readonly Device[]> = (heard) =>
         follow((read) => {
-            const next =
-                last?.kind === 'read' &&
-                (read.kind === 'waiting' || (last.kept && read.kind === 'unread'))
-                    ? { ...last, kept: true }
-                    : read;
-            last = next;
-            known.pending = next.kind === 'read' && next.kept;
-            if (next.kind === 'read') {
-                known.devices = next.value;
+            last = read;
+            known.pending = read.kind === 'read' && read.kept;
+            if (read.kind === 'read') {
+                known.devices = read.value;
             }
-            heard(next);
+            heard(read);
         });
     return shared(remember, link.visibility, () => {
-        last = undefined;
+        last = { kind: 'waiting' };
         known.devices = undefined;
         known.pending = false;
     });

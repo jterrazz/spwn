@@ -1,5 +1,6 @@
-import { isPlanning } from '../../../../kernel/call/call.ts';
+import { asksFor, isPlanning } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
+import type { Meta } from '../../../../kernel/call/meta.ts';
 import { page as pageOf } from '../../../navigation/contract/navigation.ts';
 import type { Beats } from './beats.ts';
 
@@ -18,11 +19,20 @@ function asked(raw: string): { readonly page: string; readonly scope: string } {
     }
 }
 
+// value: whether the process that serves this call tells its end itself, as it does for an act that asks the yes.
+function endTold(meta: Meta, raw: string): boolean {
+    try {
+        return meta.confirms && asksFor(meta, raw);
+    } catch {
+        return false;
+    }
+}
+
 // invariant: a page read tells the beats which machine is visible before the page is answered.
 export function watching(
     program: readonly Handler[],
     beats: Beats,
-    wake?: () => void,
+    wake?: (told: boolean) => void,
 ): readonly Handler[] {
     return program.map((handler): Handler => {
         const meta = handler.meta();
@@ -35,7 +45,7 @@ export function watching(
                         return await handler.invoke(context, raw, each);
                     } finally {
                         if (!isPlanning(context)) {
-                            wake();
+                            wake(endTold(meta, raw));
                         }
                     }
                 },

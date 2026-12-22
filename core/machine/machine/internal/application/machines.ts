@@ -36,8 +36,7 @@ import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './
 
 export class Machines {
     readonly host: Host;
-    // invariant: the pages are handed in when the program is composed, and answered as they came: no page is known
-    // here by name.
+    // invariant: the pages are handed in when the program is composed, and answered as they came, none known by name.
     readonly pages: readonly Page[];
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];

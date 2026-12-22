@@ -2,7 +2,7 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { shared } from '../visible.ts';
-import { heardOnce, NEXT_BREAK } from '../watched.ts';
+import { AWAY_BREAK, heardOnce, NEXT_BREAK } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 import { answered, heardAt, unreadOf } from './asked.ts';
 import { seriesOf } from './exposed.ts';
@@ -22,7 +22,7 @@ function samples(link: Link, input: Readonly<Record<string, string>>): Follow<un
         function tell(told: Told): void {
             const absent = told.kind === 'absent';
             wait = link.timer.after(absent ? retry : minute, read);
-            retry = absent ? Math.min(minute, retry * 2) : NEXT_BREAK;
+            retry = absent ? Math.min(AWAY_BREAK, retry * 2) : NEXT_BREAK;
             heard(
                 told.kind === 'answer'
                     ? { kind: 'read', at: heardAt(link), kept: false, value: told.answer }

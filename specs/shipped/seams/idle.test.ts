@@ -31,6 +31,18 @@ describe('idle', () => {
         expect(reader).toContain("'visibilitychange'");
     });
 
+    test('the notice connection has the panel read again after any read in flight', () => {
+        // Given - the native link of the notices and the panel it calls
+        const link = source('native/src/notices.rs');
+        const panel = source('native/macos/menubar/sources/panel/Bridge.swift');
+
+        // Then - a change reaches the refresh that owes one more read, on the main thread
+        expect(link).toContain('Said::Changed => unsafe { spwn_menubar_refresh() }');
+        expect(panel.split('@_cdecl("spwn_menubar_refresh")')[1]?.split('\n}')[0]).toMatch(
+            /DispatchQueue\.main\.async[\s\S]*Host\.shared\?\.refresh\(owing: true\)/u,
+        );
+    });
+
     test('window readiness always starts observation and delivers the initial state', () => {
         // Given - the native host and both sides of the bridge
         const host = readFileSync(

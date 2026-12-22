@@ -1,8 +1,16 @@
 import type { Call, Device } from '../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../application/fleet/read.ts';
+import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
 
 // value: the devices last read through this fleet, by which a place is found.
 export type Known = { devices: readonly Device[] | undefined };
+
+// invariant: a guest of a list not read again may be gone or renamed: until the list is fresh no guest is a target,
+// invariant: and this device, a paired one and what names no guest stay as they were.
+export function withoutGuests(known: Known): Known {
+    return {
+        devices: known.devices?.map((one) => (one.local ? { ...one, machines: UNSERVED } : one)),
+    };
+}
 
 // value: a place the engine of this device answers for: this device itself, asked with no machine named, or one of its
 // value: machines, asked by its id and known by its name too.

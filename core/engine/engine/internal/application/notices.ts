@@ -7,8 +7,9 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import { list } from '../../../findings/contract/findings.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
-import { actEnded, macAnswers, newNeed, noticesOf } from '../../contract/notices.ts';
+import { actEnded, macAnswers, needsLeft, noticesOf } from '../../contract/notices.ts';
 import type { Notice } from '../../contract/notices.ts';
+import { toldNeed } from './needing.ts';
 
 // value: how long an act runs, in milliseconds, before the engine tells its end: a shorter one ends while the owner
 // still looks.
@@ -22,9 +23,6 @@ function after(ms: number, done: () => void): () => void {
         clearTimeout(timer);
     };
 }
-
-// value: the most bytes of a need's words a notice carries.
-const said = 240;
 
 // value: how many notices a watch holds before it reads them; past that, neither an act that ends nor a reading of
 // the needs ever waits on a watch.
@@ -56,30 +54,6 @@ export function told(name: string, took: number, error: unknown): Notice | undef
         kind: actEnded,
         title: 'A long act ended',
     };
-}
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
-// value: whether a byte of UTF-8 continues a character, so a cut before it would split one.
-function continued(byte: number): boolean {
-    return byte >= 0x80 && byte < 0xc0;
-}
-
-// invariant: a need's words carry no control character, each told as a space, so no escape, return or bell of a
-// machine's words reaches the owner's notification; they pass the screen of secrets and are cut to `said` bytes, on a
-// whole character, before a notice carries them.
-function toldNeed(need: Need): Notice {
-    let body = kept(`${need.machine}: ${need.says}`.replaceAll(/\p{Cc}/gu, ' '));
-    const bytes = encoder.encode(body);
-    if (bytes.length > said) {
-        let cut = said;
-        while (cut > 0 && continued(bytes[cut] ?? 0)) {
-            cut -= 1;
-        }
-        body = `${decoder.decode(bytes.slice(0, cut))}…`;
-    }
-    return { body, kind: newNeed, title: 'Spwn needs you' };
 }
 
 // value: one watch of the notices: what it holds unread, what wakes it, and the ids of the needs at the last reading
@@ -130,7 +104,7 @@ export class Notices {
         if (notice !== undefined) {
             this.tell(notice);
         }
-        this.#again();
+        this.again();
     }
 
     // value: what a part of the engine tells the owner, to every watch, as it is handed. It never waits on a watch.
@@ -164,7 +138,8 @@ export class Notices {
         }
     }
 
-    #again(): void {
+    // value: the needs may have changed: their one reader reads them again, when a watch is open.
+    again(): void {
         if (this.#reader !== undefined) {
             this.#reader.again = true;
             this.#reader.wake?.();
@@ -190,7 +165,7 @@ export class Notices {
             this.#reader = reader;
             reader.done = this.#read(reader, context, this.#needs);
         } else {
-            this.#again();
+            this.again();
         }
         return opened;
     }
@@ -243,8 +218,14 @@ export class Notices {
         for (const watch of this.#watching) {
             const { known } = watch;
             if (known !== undefined) {
-                for (const need of listed.filter((one) => !known.has(one.id))) {
+                const fresh = listed.filter((one) => !known.has(one.id));
+                for (const need of fresh) {
                     tell(watch, toldNeed(need));
+                }
+                // invariant: a new need already has its reader draw the needs again, so needs that left are told
+                // only alone, and never by their words.
+                if (fresh.length === 0 && [...known].some((id) => !ids.has(id))) {
+                    tell(watch, { body: '', kind: needsLeft, title: 'Less needs you' });
                 }
             }
             watch.known = ids;
@@ -255,6 +236,7 @@ export class Notices {
 // invariant: the notices read the needs as any brick asks another, every need not cleared at this Mac, and answer
 // `engine.notices` to every watch; what the process hands of every act that ended is told through the same notices.
 export function composeNotices(peers: Router): {
+    readonly again: () => void;
     readonly calls: readonly Handler[];
     readonly ended: (name: string, took: number, error: unknown) => void;
     readonly tell: (title: string, body: string) => void;
@@ -266,6 +248,9 @@ export function composeNotices(peers: Router): {
         },
     });
     return {
+        again: () => {
+            notices.again();
+        },
         calls: [
             bindWatch(noticesOf, async (context, _input, each) => {
                 await notices.watch(context, each);

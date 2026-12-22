@@ -1,6 +1,5 @@
-import { ENGINE_ACTS } from '../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Call, Image, Operation } from '../../../../application/fleet/model.ts';
+import type { Image, Operation } from '../../../../application/fleet/model.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { nextEngine } from '../engine.ts';
@@ -14,6 +13,7 @@ import { choicesOf, previewOf } from './choices.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
+import { gateOf } from './gate.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
@@ -21,7 +21,6 @@ import { machinefileFollowed } from './planned.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { usageOf } from './usage.ts';
 import { secretsOf } from './vault.ts';
-import { wiredOf } from './wired.ts';
 
 // value: the name of the app the engine's sentences are said in.
 const APP = 'Spwn';
@@ -207,7 +206,7 @@ function exposed(
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(link: Link): Fleet {
     const known = { devices: undefined, pending: false };
-    const ready = (): boolean => !known.pending && link.visibility?.current() !== false;
+    const gate = gateOf(link, known);
     const { local } = targetsOf(known);
     return {
         ...exposed(link, known),
@@ -217,10 +216,8 @@ export function engineFleet(link: Link): Fleet {
             askedOnce(link, { call: 'settings.levels', what: 'plugin settings', read: choicesOf }),
         ),
         canReview: local,
-        preview: previewOf(link, (id) => ready() && local(id)),
-        built: (name: string, call?: Call) =>
-            ready() &&
-            (call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, known) !== undefined),
+        preview: previewOf(link, (id) => targetsOf(gate.acting()).local(id)),
+        built: gate.built,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         devices: observed(link, known),
         engine: shared(
@@ -253,10 +250,10 @@ export function engineFleet(link: Link): Fleet {
             what: 'permissions',
         }),
         run: async (call, answer) => {
-            if (!ready()) {
-                return { kind: 'refused', said: 'Wait for the machines to refresh.' };
+            if (gate.held(call)) {
+                return { kind: 'refused', said: 'Refresh the machines before acting on one.' };
             }
-            const ran = await run(link, known, call, answer);
+            const ran = await run(link, gate.acting(), call, answer);
             link.acts?.answered();
             return ran;
         },

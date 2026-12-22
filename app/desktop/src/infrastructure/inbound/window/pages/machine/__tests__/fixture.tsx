@@ -59,6 +59,10 @@ export const STAND_INS: readonly TabModule[] = [
     })),
 ];
 
+const UNPLUGGED = line({
+    failure: { code: 'machine.no-hypervisor', type: 'refused', when: 'the host is unplugged' },
+});
+
 export function delayed() {
     const engine = holding();
     const listeners = new Set<(shown: boolean) => void>();
@@ -75,6 +79,9 @@ export function delayed() {
             .of('machines.watch')
             .at(-1)
             ?.tell(line({ each: FLEET }));
+    };
+    const refuse = (): void => {
+        engine.of('machines.watch').at(-1)?.tell(UNPLUGGED);
     };
     const fleet = engineFleet({
         timer: clock(),
@@ -105,5 +112,5 @@ export function delayed() {
             },
         },
     });
-    return { answer, engine, fleet, show };
+    return { answer, engine, fleet, refuse, show };
 }

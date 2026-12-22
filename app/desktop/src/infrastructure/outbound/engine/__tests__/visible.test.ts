@@ -5,6 +5,32 @@ import { engineFleet } from '../fleet/fleet.ts';
 import { countedTimer } from '../tauri.ts';
 import { actsOf } from '../watched.ts';
 
+const FAILED = line({ failure: { code: 'machine.host-failed', when: 'the list broke' } });
+const REFUSED = line({
+    failure: { code: 'machine.no-hypervisor', type: 'refused', when: 'the list broke' },
+});
+
+// value: acts that name no guest of the list, the first of them run to its end.
+const OPEN = [
+    { name: 'operations.cancel', inputs: { id: 'o1' } },
+    { name: 'machines.start', inputs: { name: 'm2', need: 'n1' } },
+    { name: 'rules.disable', inputs: { rule: 'nightly' } },
+    { name: 'upkeep.set', inputs: { at: '03:00' } },
+    { name: 'checks.run', inputs: { machine: 'This Mac' } },
+    { name: 'settings.set', inputs: { for: 'This Mac', name: 'git', value: 'on' } },
+] as const;
+
+// value: acts that name a guest, by its id or its name.
+const GUESTS = [
+    { name: 'machines.start', inputs: { name: 'm2' } },
+    { name: 'machines.stop', inputs: { names: ['development-linux'] } },
+    { name: 'machines.keep', inputs: { machine: 'm2' } },
+    { name: 'checks.run', inputs: { machine: 'm1' } },
+    { name: 'accounts.sign-in', inputs: { account: 'gh', on: 'm1' } },
+    { name: 'settings.set', inputs: { for: 'm1', name: 'git', value: 'on' } },
+    { name: 'machinefile.apply', inputs: { machines: ['m2', 'm1'], seen: ['a', 'b'] } },
+] as const;
+
 function windowed() {
     const engine = holding();
     const timer = clock();
@@ -63,10 +89,125 @@ describe('visible', () => {
             timer.pass(1000);
         }
 
-        // Then - one attempt per feed at 0, 1, 3, 7, 15 and 31 seconds
+        // Then - one attempt per feed at 0, 1 and 3 seconds, then every four
         expect(
             ['machines.watch', 'operations.list'].map((name) => engine.of(name).length),
-        ).toStrictEqual([6, 6]);
+        ).toStrictEqual([17, 17]);
+    });
+
+    test('an engine that returns after a long outage is found within four seconds in front and never asked behind', () => {
+        // Given - over ten minutes without an engine, every visible read left unanswered
+        const { engine, fleet, show, timer } = windowed();
+        heard(fleet.devices);
+        heard(fleet.operations);
+        heard(fleet.engine);
+        heard(fleet.needs);
+        const names = ['machines.watch', 'operations.list', 'engine.status', 'needs.list'];
+        let answered = 0;
+        const away = (seconds: number): void => {
+            for (let second = 0; second < seconds; second += 1) {
+                for (const one of engine.asked.slice(answered)) {
+                    one.tell(ABSENT);
+                }
+                answered = engine.asked.length;
+                timer.pass(1000);
+            }
+        };
+        away(610);
+        const before = names.map((name) => engine.of(name).length);
+        away(4);
+        const after = names.map((name) => engine.of(name).length);
+        show(false);
+        const hidden = engine.asked.length;
+        timer.pass(600_000);
+
+        // Then - each feed asked once more within four seconds, and none while hidden
+        expect(after.map((count, at) => count - (before[at] ?? 0))).toStrictEqual([1, 1, 1, 1]);
+        expect(engine.asked).toHaveLength(hidden);
+    });
+
+    test('a list that fails while the engine answers keeps its long backoff', () => {
+        // Given - ten minutes of an engine whose hypervisor cannot list its guests
+        const { engine, fleet, timer } = windowed();
+        heard(fleet.devices);
+        let answered = 0;
+        for (let second = 0; second < 600; second += 1) {
+            for (const one of engine.of('machines.watch').slice(answered)) {
+                one.tell(FAILED);
+            }
+            answered = engine.of('machines.watch').length;
+            timer.pass(1000);
+        }
+
+        // Then - at 0, 1, 3, 7, 15, 31 and 63 seconds, then once a minute
+        expect(answered).toBe(15);
+    });
+
+    test.each([
+        ['failed', FAILED],
+        ['refused', REFUSED],
+    ])('a list that keeps being %s holds only the acts that name a guest', async (_, broken) => {
+        // Given - a fleet once read, then ten minutes of the list alone failing
+        const { engine, fleet, timer } = windowed();
+        const reads = heard(fleet.devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        const open = OPEN.map((call) => fleet.built(call.name, call));
+        const closed = GUESTS.map((call) => fleet.built(call.name, call));
+        engine.of('machines.watch')[0]?.tell(broken);
+        let answered = 1;
+        for (let second = 0; second < 600; second += 1) {
+            for (const one of engine.of('machines.watch').slice(answered)) {
+                one.tell(broken);
+            }
+            answered = engine.of('machines.watch').length;
+            timer.pass(1000);
+        }
+        const ran = GUESTS.map(async (call) => await fleet.run(call, { kind: 'yes' }));
+        const held = await Promise.all(ran);
+        const [cancel] = OPEN;
+        const cancelled = fleet.run(cancel, { kind: 'yes' });
+        engine.of('operations.cancel')[0]?.tell(line({ answer: {} }));
+        const done = await cancelled;
+
+        // Then - every act was open before, the ones that name no guest still are, and one reaches the engine
+        expect([
+            ...open,
+            ...closed,
+            ...OPEN.map((call) => fleet.built(call.name, call)),
+        ]).not.toContain(false);
+        expect(GUESTS.map((call) => fleet.built(call.name, call))).not.toContain(true);
+        expect([...held, done].map((one) => one.kind)).toStrictEqual([
+            ...GUESTS.map(() => 'refused'),
+            'done',
+        ]);
+        expect(GUESTS.flatMap((call) => engine.of(call.name))).toStrictEqual([]);
+        expect(last(reads)).toMatchObject({
+            at: Date.parse('2026-12-13T10:00:00Z'),
+            kept: true,
+            refresh: { kind: 'unread', said: 'the list broke' },
+        });
+    });
+
+    test('a retry asks a failing list at once and a fresh list reopens its guests', () => {
+        // Given - a refused list, which would wait a minute on its own
+        const { engine, fleet } = windowed();
+        const reads = heard(fleet.devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.watch')[0]?.tell(REFUSED);
+        const [start] = GUESTS;
+        const read = last(reads);
+        const tryAgain = read?.kind === 'read' ? read.refresh?.retry : undefined;
+        tryAgain?.();
+        const asked = last(reads);
+        const waiting = fleet.built(start.name, start);
+        engine.of('machines.watch')[1]?.tell(line({ each: FLEET }));
+
+        // Then - one new watch, a waiting list still held, then a current one
+        expect(asked).toMatchObject({ kept: true, refresh: { kind: 'waiting' } });
+        expect(engine.of('machines.watch')).toHaveLength(2);
+        expect([waiting, fleet.built(start.name, start)]).toStrictEqual([false, true]);
+        expect(last(reads)).toMatchObject({ kept: false });
+        expect(last(reads)).not.toHaveProperty('refresh');
     });
 
     test('hidden and refreshing devices cannot accept actions', async () => {

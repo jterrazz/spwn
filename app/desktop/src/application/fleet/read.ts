@@ -22,18 +22,30 @@ export function servedOf<T>(value: Served<T>): T | undefined {
     return isUnserved(value) ? undefined : value;
 }
 
+// value: a read in progress, or why it failed, with how to ask it again when its source offers it.
+export type Pending =
+    | { readonly kind: 'unread'; readonly said: string; readonly retry?: () => void }
+    | { readonly kind: 'waiting'; readonly retry?: () => void };
+
 // value: what one subscription answers: `waiting` before its first answer (the bones of a first launch); `read`, the
 // value: value with the instant the engine read it and whether it is `kept`, the last value held while the source
-// value: cannot be read; or `unread`, never read, with the engine's sentence.
+// value: cannot be read, with what its `refresh` became; or `unread`, never read, with the engine's sentence.
 export type Read<T> =
-    | { readonly at: number; readonly kept: boolean; readonly kind: 'read'; readonly value: T }
-    | { readonly kind: 'unread'; readonly said: string }
-    | { readonly kind: 'waiting' };
+    | Pending
+    | {
+          readonly at: number;
+          readonly kept: boolean;
+          readonly kind: 'read';
+          readonly value: T;
+          readonly refresh?: Pending;
+      };
 
 // value: one read followed: `heard` is told each answer; what it returns stops it.
 export type Follow<T> = (heard: (read: Read<T>) => void) => () => void;
 
 // invariant: a broken read keeps its last value, said kept; one never read says why.
-export function brokenAfter<T>(last: Read<T>, said: string): Read<T> {
-    return last.kind === 'read' ? { ...last, kept: true } : { kind: 'unread', said };
+export function brokenAfter<T>(last: Read<T>, said: string, retry: () => void): Read<T> {
+    return last.kind === 'read'
+        ? { ...last, kept: true, refresh: { kind: 'unread', retry, said } }
+        : { kind: 'unread', said };
 }

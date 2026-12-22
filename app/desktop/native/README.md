@@ -135,8 +135,9 @@ does not prove a specific machine is reachable.
 or provisional delivery. The permission prompt comes from the owner's
 **Allow** action. While the app runs, [the watch](src/notices.rs) forwards
 recognized notices about a long action ending or a new need. It needs a
-nonempty title. It reconnects five seconds after the watch ends, including
-after an overlong line (64 KiB limit). Expect no delivery from this watch
+nonempty title. While no engine answers it looks every 250 ms for fifteen
+seconds, then every five seconds. A watch that ends within five seconds is
+asked again after five. An overlong line (64 KiB limit) ends the watch. Expect no delivery from this watch
 while the app is closed.
 
 ## What does the menu bar know?
@@ -148,8 +149,12 @@ The panel keeps the engine's ordering and tones and offers a fix only for
 a need read on this Mac that carries one. It never displays the underlying call.
 An unreadable reply is foreign and cannot establish that the engine stopped.
 
-The panel refreshes on launch, on opening, after actions and on incoming
-engine notices. Its mark can stay out of date until the next such event.
+The panel refreshes on launch, on opening, after actions, on incoming engine
+notices and when the notice connection opens or ends. A normal launch can
+show the slashed mark until the starting engine accepts that connection.
+The engine reads the needs again after any act from any client and says when
+one left. A need that changes with no act, such as a disk freed in Finder,
+can leave the mark out of date for up to five minutes.
 [Overlapping reads](macos/menubar/sources/panel/Flights.swift) of one kind
 share the outstanding request. The last answer can remain visible with its
 age. An action during a read schedules another read when that one ends.

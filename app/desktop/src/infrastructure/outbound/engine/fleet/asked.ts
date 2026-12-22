@@ -1,7 +1,7 @@
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import { why } from '../unread.ts';
 import { whileVisible } from '../visible.ts';
-import { heardOnce, NEXT_BREAK } from '../watched.ts';
+import { AWAY_BREAK, heardOnce, NEXT_BREAK } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 
 // value: the instant a read was heard, on the clock of the link.
@@ -62,7 +62,7 @@ export function whenAvailable(
         hang = heardOnce(link.transport, asked, (told) => {
             if (told.kind === 'absent') {
                 wait = link.timer.after(delay, ask);
-                delay = Math.min(60_000, delay * 2);
+                delay = Math.min(AWAY_BREAK, delay * 2);
             } else {
                 finished = true;
             }
