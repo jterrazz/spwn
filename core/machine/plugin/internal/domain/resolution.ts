@@ -25,7 +25,11 @@ export type Facts = {
     readonly named: readonly string[];
     readonly held?: string | undefined;
     readonly failing?: ReadonlySet<string> | undefined;
+    readonly bringers?: Bringers | undefined;
 };
+
+// value: the plugin of the Library that brings a manager, empty when none does, and none when it cannot be told.
+export type Bringers = (manager: string) => string | undefined;
 
 // value: one candidate of a resolution and why it won or fell, as `explain` and a refusal say it.
 export type Candidate = { readonly manager: string; readonly why: string };
@@ -142,6 +146,20 @@ function allowed(
     return pinned;
 }
 
+// value: why a manager the machine lacks and no plugin brings cannot install anything.
+export const unbrought = 'it is not on the machine, and no plugin of the Library brings it';
+
+// value: why a manager the machine lacks cannot install an item, with the plugin to add when the Library has one.
+function absent(manager: string, bringers: Bringers | undefined): string {
+    const by = bringers?.(manager);
+    if (by === undefined) {
+        return 'it is not on the machine, and no file names it under `managers.prefer` or `via:`';
+    }
+    return by === ''
+        ? unbrought
+        : `it is not on the machine: add \`${by}\` to \`plugins:\`, or name ${manager} under \`managers.prefer\``;
+}
+
 function chosen(
     name: string,
     fitting: readonly Method[],
@@ -176,11 +194,11 @@ function chosen(
     if (brought !== undefined) {
         return fell.won(brought, 'the plan installs it first', true);
     }
-    const absent =
-        'it is not on the machine, and no file names it under `managers.prefer` or `via:`';
     const fails = (one: Method): boolean => facts.failing?.has(one.manager) === true;
     const missing = fell.keep(ordered, (one) => !fails(one), 'it did not answer');
-    fell.keep(missing, () => false, absent);
+    for (const one of missing) {
+        fell.keep([one], () => false, absent(one.manager, facts.bringers));
+    }
     throw noManager.of(`${name} on ${system.os}: ${listed(fell.fell)}`);
 }
 
