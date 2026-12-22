@@ -25,7 +25,7 @@ export default defineConfig({
             servers:
                 'an extension: mark a machine as a server, and check that it answers each time its servers are listed',
             storage:
-                'an extension: see what a machine keeps, free what it can rebuild, and erase or move what This Mac keeps',
+                'an extension: see what a machine keeps, free what it can rebuild, and erase or move what the home of the machine keeps',
         },
     },
 });
