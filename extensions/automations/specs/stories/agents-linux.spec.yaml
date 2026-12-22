@@ -19,5 +19,5 @@ runs:
       exit: 1
       stdout: ''
       stderr: |
-          the job manager did not take the job out, or its file could not be deleted: dev: `launchctl bootout gui/501/local` answered exit 5
+          the job manager did not take the job out, its file could not be deleted, or the file changed since it was read and was left: dev: `launchctl bootout gui/501/local` answered exit 5
             repair: run it again; `automations list` says whether the job is still there
