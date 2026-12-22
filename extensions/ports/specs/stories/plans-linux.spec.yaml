@@ -1,0 +1,66 @@
+description: a share, an unshare and a switch of scheme say who reaches what before anything opens
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/retained/]
+
+runs:
+    - command: ports share 8001 --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Open port 8001 of dev to every machine of the private network of dev, by a link over https on port 8001 of dev
+          writes
+          ports.ports/dev
+          tailscale.serve/dev/8001
+      stderr: ''
+    - command: ports share 8001 --on dev --to public --plan
+      exit: 0
+      stdout: |
+          steps
+          Open port 8001 of dev to anyone on the internet, by a link over https on port 443 of dev
+          writes
+          ports.ports/dev
+          tailscale.funnel/dev/443
+      stderr: ''
+    - command: ports share 22 --on dev --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the port is the machine's ssh, 22, or a port of the system, below 1024, which Spwn never shares: dev: 22
+            repair: serve the program on a port from 1024 up, then share that one
+    - command: ports https off --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Serve the private links of dev over plain http, those made later too
+          writes
+          ports.ports/dev
+      stderr: ''
+    - command: ports unshare 8001 --on dev --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn does not share that port of the machine: dev: 8001
+            repair: nothing to do: `ports list --on <machine>` says what is shared
+    - command: ports share 8001 --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          8001	private	https://dev.example:8001/
+          declared
+          none
+          owed
+          none
+          listening
+          none
+      stderr: ''
+    - command: ports unshare 8001 --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Close https://dev.example:8001/, by which every machine of the private network of dev reached port 8001 of dev
+          writes
+          ports.ports/dev
+          tailscale.serve/dev/8001
+      stderr: ''

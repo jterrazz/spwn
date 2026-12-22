@@ -208,14 +208,14 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## ports
 
-| Command                         | Call              | Link eligibility | Takes     | Options                                                           |
-| ------------------------------- | ----------------- | ---------------- | --------- | ----------------------------------------------------------------- |
-| `spwn ports declare`            | `ports.declare`   | Yes              | `<port>`  | `--on <machine>` `--via <via>` `--url <url>`                      |
-| `spwn ports https`              | `ports.https`     | Yes              | `<state>` | `--on <machine>`                                                  |
-| `spwn ports list`, `spwn ports` | `ports.list`      | Yes              |           | `--on <machine>` `--all`                                          |
-| `spwn ports share`              | `ports.share`     | Yes              | `<port>`  | `--on <machine>` `--to <to>` `--confirm public` for `--to public` |
-| `spwn ports undeclare`          | `ports.undeclare` | Yes              | `<port>`  | `--on <machine>`                                                  |
-| `spwn ports unshare`            | `ports.unshare`   | Yes              | `<port>`  | `--on <machine>`                                                  |
+| Command                         | Call              | Link eligibility | Takes     | Options                                                                    |
+| ------------------------------- | ----------------- | ---------------- | --------- | -------------------------------------------------------------------------- |
+| `spwn ports declare`            | `ports.declare`   | Yes              | `<port>`  | `--on <machine>` `--via <via>` `--url <url>`                               |
+| `spwn ports https`              | `ports.https`     | Yes              | `<state>` | `--on <machine>` `--plan`                                                  |
+| `spwn ports list`, `spwn ports` | `ports.list`      | Yes              |           | `--on <machine>` `--all`                                                   |
+| `spwn ports share`              | `ports.share`     | Yes              | `<port>`  | `--on <machine>` `--to <to>` `--plan` `--confirm public` for `--to public` |
+| `spwn ports undeclare`          | `ports.undeclare` | Yes              | `<port>`  | `--on <machine>`                                                           |
+| `spwn ports unshare`            | `ports.unshare`   | Yes              | `<port>`  | `--on <machine>` `--plan`                                                  |
 
 ## preferences
 
