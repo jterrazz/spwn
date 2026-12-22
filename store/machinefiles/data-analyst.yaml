@@ -1,0 +1,14 @@
+kind: machinefile
+summary: 'Explore your data, answer questions and draw charts you can share.'
+image: '@spwn/ubuntu-24.04'
+size: { cpus: 4, memory: 16G, disk: 80G }
+packs:
+    - '@spwn/job-base'
+plugins:
+    - '@spwn/postgresql-client'
+    - '@spwn/notebook-sample'
+checks:
+    claude-auth: signed-in
+    duckdb-answers: ok
+    jupyter-kernel: python3
+    disk-used: under-80

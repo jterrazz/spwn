@@ -1,0 +1,7 @@
+tags: [Dev, GitHub, Docker, Linux]
+icon: code
+system: linux
+proof: preview
+accounts:
+    claude: 'vault:claude-token'
+    github: 'vault:github-token'

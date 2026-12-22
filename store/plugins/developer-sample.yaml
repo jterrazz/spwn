@@ -1,0 +1,50 @@
+kind: plugin
+summary: Bun, development skills and a local test to fix and review.
+provides: [bun]
+requires:
+    - '@spwn/job-agent-browser'
+    - '@spwn/job-uv'
+    - '@spwn/job-node'
+    - '@spwn/build-essential'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/job-developer-1.5.0-d30ff5a0/.whole }
+files:
+    - from: start.md
+      to: ~/work/start.md
+    - from: run.sh
+      to: ~/.local/share/job-sample/run.sh
+skills:
+    - name: test-driven-development
+      summary: 'Write the failing test first, then the code that passes it.'
+      repo: obra/superpowers
+      path: skills/test-driven-development
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
+    - name: systematic-debugging
+      summary: 'Find the cause of a bug before changing anything.'
+      repo: obra/superpowers
+      path: skills/systematic-debugging
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
+    - name: verification-before-completion
+      summary: 'Run the proof before saying a change is done.'
+      repo: obra/superpowers
+      path: skills/verification-before-completion
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
+    - name: code-review
+      summary: 'Review a change for correctness, security and clarity.'
+      repo: anthropics/knowledge-work-plugins
+      path: engineering/skills/code-review
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: testing-strategy
+      summary: 'Decide what to test, at which level, and what proves it.'
+      repo: anthropics/knowledge-work-plugins
+      path: engineering/skills/testing-strategy
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: webapp-testing
+      summary: 'Test a web app in a real browser with Playwright.'
+      repo: anthropics/skills
+      path: skills/webapp-testing
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0

@@ -4,7 +4,15 @@ import { join } from 'node:path';
 import { carried, effects } from '../../../store.ts';
 import { refusal } from '../../__setup__/said.ts';
 
-const kinds = new Set(['agents', 'images', 'packs', 'plugins', 'teams', 'templates']);
+const kinds = new Set([
+    'agents',
+    'images',
+    'machinefiles',
+    'packs',
+    'plugins',
+    'teams',
+    'templates',
+]);
 
 // value: every file of a folder, as a path from the store, but what installing the workspace laid in it.
 function filesOf(folder: string, from: string): string[] {
@@ -44,7 +52,7 @@ describe('carried', () => {
         // When - each is named as a file the program carries
         const said = files.map((path) => refusal(() => carried(path)));
 
-        // Then - exactly the files of the six folders are carried, README files and manifests alike, and the manifests are among them
+        // Then - exactly the files of the seven folders are carried, README files and manifests alike, and the manifests are among them
         expect(files.filter((_, at) => said[at] === undefined)).toStrictEqual(
             files.filter(
                 (path) =>
@@ -54,6 +62,7 @@ describe('carried', () => {
         );
         expect(files).toContain('plugins/git-signing.yaml');
         expect(files).toContain('images/ubuntu-24.04.yaml');
+        expect(carried('machinefiles/developer.yaml')).toBe('machinefiles/developer.yaml');
         expect(files).toContain('zone.yaml');
     });
 });
