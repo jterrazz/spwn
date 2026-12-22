@@ -105,14 +105,15 @@ export class Terminal implements Seat {
 
     // invariant: a question is the help of the input, then its name, on the stream of refusals; its answer is the line
     // typed, its spaces cut. Interrupted, it waits for no line and answers none.
-    async ask(context: Context, input: Input): Promise<string> {
+    async ask(context: Context, input: Input, about = ''): Promise<string> {
         const { signal } = context;
         const { promise, resolve } = Promise.withResolvers<string>();
         const interrupted = (): void => {
             resolve('');
         };
+        const said = about === '' ? '' : `${about}\n`;
         signal.addEventListener('abort', interrupted, { once: true });
-        this.#err.write(`${input.help}\n${input.name}: `);
+        this.#err.write(`${said}${input.help}\n${input.name}: `);
         try {
             const typed = await Promise.race([this.#in(), promise]);
             return signal.aborted ? '' : typed.trim();

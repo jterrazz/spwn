@@ -8,8 +8,10 @@ import { editorsOf } from '../../../infrastructure/outbound/desktop/editors.ts';
 import { homeOf, left, seatIn } from '../__setup__/device.ts';
 import { cleared, opened } from '../__setup__/files.ts';
 
-afterEach(left);
-afterEach(cleared);
+afterEach(async () => {
+    await left();
+    cleared();
+});
 
 const place = '.config/spwn-next/preferences.yaml';
 
@@ -135,7 +137,10 @@ describe('editor', () => {
 
         // Then - it is said the first time alone, and opened on the file each time
         const line = `# ${code} --wait ${join(home, place)}\n`;
-        expect([exits, said]).toStrictEqual([[0, 0], [true, false]]);
+        expect([exits, said]).toStrictEqual([
+            [0, 0],
+            [true, false],
+        ]);
         expect(readFileSync(join(home, place), 'utf8')).toBe(`editor: code --wait\n${line}${line}`);
     });
 });

@@ -13,6 +13,7 @@ import type { Uses } from '../gateway/uses.ts';
 import { asked, asksHelp, local } from './local.ts';
 import { reached } from './reach.ts';
 import { refuse, say } from './refused.ts';
+import { heldBack } from './unnamed.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
 
 // value: what the command line is composed of. `name` is the name the program answers to; `notOpen`, `opening` and
@@ -218,7 +219,7 @@ export class Run {
     }
 
     // value: the choice this terminal keeps, none for words that name every machine, wherever their flag stands on the
-    // line, or a terminal with no name.
+    // line, or a terminal with no name; one the system does not name is refused while a choice may be its own.
     private async kept(context: Context, args: readonly string[]): Promise<Choice | undefined> {
         const { terminal, uses } = this.composed;
         if (uses === undefined || this.everywhere(args)) {
@@ -227,7 +228,13 @@ export class Run {
         if (!(await uses.chosen())) {
             return undefined;
         }
-        const named = (await terminal?.()) ?? '';
+        let named = '';
+        try {
+            named = (await terminal?.()) ?? '';
+        } catch (error) {
+            await heldBack(uses, context, error);
+            return undefined;
+        }
         return terminalName.test(named) ? await uses.read(context, named) : undefined;
     }
 

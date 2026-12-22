@@ -73,7 +73,8 @@ async function lookedFor(given: Given, name: string): Promise<string | undefined
 // the owner. A file that is not one path found keeps none, so the name is looked for again, and said again.
 async function kept(given: Given, context: Context): Promise<Found | undefined> {
     try {
-        const { bytes } = await (await given.files()).read(context, keptIn(given), most);
+        const files = await given.files();
+        const { bytes } = await files.read(context, keptIn(given), most);
         const held: unknown = JSON.parse(new TextDecoder().decode(bytes));
         const [name, path] =
             typeof held === 'object' && held !== null
@@ -107,7 +108,7 @@ async function keep(given: Given, context: Context, found?: Found): Promise<void
         const data = new TextEncoder().encode(`${JSON.stringify(found)}\n`);
         await files.write(context, name, { data, mode: 0o600, seen });
     } catch {
-        // The program found opens.
+        // invariant: the program found opens, kept or not.
     }
 }
 
@@ -156,6 +157,6 @@ export function editorsOf(given: Given): (context: Context) => Promise<Opening> 
         if (gone !== undefined || editor === undefined) {
             return { editor: await configured(context), gone: gone ?? name };
         }
-        return { editor: [...editor, ...words], ...(found === undefined ? {} : { found }) };
+        return { editor: [editor, ...words].flat(), ...(found === undefined ? {} : { found }) };
     };
 }

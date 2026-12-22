@@ -84,6 +84,42 @@ describe('seat', () => {
         expect(read).toStrictEqual([true, false, false, false, false, false]);
     });
 
+    test('a question says what it is about before the help of its input', async () => {
+        // Given - a person at a terminal that keeps every word written to it
+        let written = '';
+        const seat = new Terminal({
+            door: { attend: async () => await Promise.resolve(0) },
+            env: [],
+            err: {
+                write: (text) => {
+                    written += text;
+                },
+            },
+            here: true,
+            line: async () => await Promise.resolve('macos\n'),
+        });
+        const input = {
+            argument: false,
+            help: 'type the name of the image',
+            many: false,
+            name: 'replace',
+            on: false,
+            optional: false,
+            rest: false,
+            short: '',
+            switch: false,
+        };
+
+        // When - the name is asked
+        const typed = await seat.ask(input, 'macos: the guest macos is deleted');
+
+        // Then - the person read what goes before typing
+        expect([typed, written]).toStrictEqual([
+            'macos',
+            'macos: the guest macos is deleted\ntype the name of the image\nreplace: ',
+        ]);
+    });
+
     // invariant: `ssh` and an editor run at the terminal are handed the home, the kind of the terminal and the language
     // the owner's environment says, and no other of its variables (plan amendment 112, the re-check's findings 5, 6).
     test('a program run at the terminal is handed the home, TERM and LANG alone', async () => {
