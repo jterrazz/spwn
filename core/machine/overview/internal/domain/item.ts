@@ -5,7 +5,7 @@ import type { Row } from '../../contract/rows.ts';
 // value: what is known of one app a plugin installs, on one machine: whether the file the machine follows names it;
 // the manager Spwn's record holds it by, the name it holds it by and the version read after its install, none for an
 // app Spwn did not install; whether it is seen on the machine with no record; the manager that holds or would install
-// an app with no record, and the name it is asked by; the manager the file now picks for an app kept by another; the newest version its manager names; why its install is not whole; and why it could
+// an app with no record, and the name it is asked by; the manager the file now picks for an app kept by another; the newest version its manager names; why its install is not whole; whether it is gone from the machine while its record stands; and why it could
 // not be read.
 export type Standing = {
     readonly plugin: string;
@@ -16,6 +16,7 @@ export type Standing = {
     readonly moves?: string;
     readonly rewritten?: boolean;
     readonly begun?: boolean;
+    readonly gone?: boolean;
     readonly latest?: string;
     readonly unread?: string;
 };
@@ -42,6 +43,14 @@ function keptRow(standing: Standing, head: Pick<Row, 'item' | 'kind'>): Row {
             fix: `${program} machinefile apply`,
             state: absent,
             why: 'its install did not reach its end',
+        };
+    }
+    if (standing.gone === true) {
+        return {
+            ...base,
+            fix: `${program} machinefile apply`,
+            state: absent,
+            why: 'Spwn installed it, and it is on the machine no longer: its record stands, and an apply brings it back',
         };
     }
     if (moves !== undefined) {

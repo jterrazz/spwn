@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { installing } from '../__setup__/asked.ts';
 import { plannedByKey } from '../__setup__/keyed.ts';
 import type { System } from '../__setup__/world.adapter.ts';
 import { context, record, tool, world } from './__setup__/standing.ts';
@@ -267,6 +268,26 @@ describe('standing', () => {
             // Then - both say which list could not be read
             const refusal = `cannot read package inventory with ${asked}`;
             expect(told.map((one) => one.includes(refusal))).toStrictEqual([true, true]);
+        },
+    );
+
+    test.each(['uv', 'bun', 'mise'])(
+        'a record of %s stands once it is taken off the machine by hand, and the apps say it is gone',
+        async (manager) => {
+            // Given - an Ubuntu Spwn installed the manager on
+            const plugin = `@spwn/${manager}`;
+            const { dev, read } = world({ plugins: JSON.stringify([plugin]) });
+            await dev.command(...installing(plugin));
+            const [there] = await read();
+
+            // When - a person takes it off, and the apps are read again
+            dev.held.delete(manager);
+            const [away] = await read();
+
+            // Then - the record is told in both, and only the second says its manager is gone
+            expect(there).toMatchObject({ kept: { manager: 'script' }, plugin });
+            expect(there?.gone).toBeUndefined();
+            expect(away).toStrictEqual({ ...there, gone: true });
         },
     );
 

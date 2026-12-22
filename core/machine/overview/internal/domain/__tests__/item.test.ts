@@ -14,6 +14,16 @@ describe('item', () => {
     ])[] = [
         ['held as the file asks', { kept, named: true }, { ...held, state: 'present' }],
         [
+            'recorded, and taken off the machine by hand',
+            { gone: true, kept, named: true },
+            {
+                ...held,
+                fix: 'spwn-next machinefile apply',
+                state: 'absent',
+                why: 'Spwn installed it, and it is on the machine no longer: its record stands, and an apply brings it back',
+            },
+        ],
+        [
             'found on the machine with no record',
             { named: true, picks: { manager: 'brew', pkg: 'ripgrep' }, seen: true },
             { state: 'present', why: 'Spwn does not know who installed it' },

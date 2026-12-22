@@ -4,7 +4,7 @@ import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { planned } from '../../../contract/documents.ts';
+import { planned, shown } from '../../../contract/documents.ts';
 import { installing, removal, updating } from '../__setup__/asked.ts';
 import { following, inWorld, planOf } from '../__setup__/store.ts';
 import type { World } from '../__setup__/world.adapter.ts';
@@ -123,5 +123,24 @@ describe('lost', () => {
             expect.stringContaining(`plugins.not-installed: ${tool}`),
         ]);
         expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
+    });
+
+    // invariant: a tool its manager holds is shown as there though Spwn keeps no record of it, and a manager taken off
+    // the machine by hand is shown as not there though its record stands.
+    test.each(managers)('a tool of %s is shown as there, and the manager only while it is', async (manager, line) => {
+        // Given - a machine that holds both, before and after its manager is taken off it
+        const { dev } = await installed(manager, line);
+        const installedOf = async (plugin: string): Promise<boolean> => {
+            const [, output] = await dev.command('plugins', 'show', '--on', 'dev', plugin);
+            return strict(output, shown).installed;
+        };
+
+        // When - each is shown
+        const both = [await installedOf(tool), await installedOf(`@spwn/${manager}`)];
+        dev.held.delete(manager);
+        const after = await installedOf(`@spwn/${manager}`);
+
+        // Then - both are there, then the manager is not
+        expect([both, after]).toStrictEqual([[true, true], false]);
     });
 });

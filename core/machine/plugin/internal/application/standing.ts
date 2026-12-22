@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install, Standing } from '../../contract/documents.ts';
-import { way } from '../domain/method.ts';
+import { managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { newer } from '../domain/ordering.ts';
 import { providerOf } from '../domain/providers/registry.ts';
@@ -9,7 +9,7 @@ import { managed } from '../domain/steps.ts';
 import { own } from './archive.ts';
 import { newest } from './exact.ts';
 import { followedPolicies } from './followed.ts';
-import { created, heldOf, heldUnlessAbsent, seenBy } from './held.ts';
+import { created, heldOf, heldUnlessAbsent, lost, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
@@ -94,6 +94,31 @@ async function managerHolds(context: Context, machine: Machine, method: Method):
     });
 }
 
+// value: whether what a record says Spwn installed is a manager the machine lacks now (`lost`).
+async function gone(context: Context, machine: Machine, one: Chosen, at: Install): Promise<boolean> {
+    const { manifest, method, name } = one;
+    return (
+        method !== undefined &&
+        at.begun !== true &&
+        (await lost(context, machine, { brings: managersOf(manifest), method, name }))
+    );
+}
+
+// invariant: a plugin is shown as installed when its script ran whole and what it brought is there still, or when the
+// machine holds it, whoever installed it.
+export async function present(
+    context: Context,
+    machine: Machine,
+    one: Chosen,
+    at: Install | undefined,
+): Promise<boolean> {
+    if (at?.way === 'script' && one.method !== undefined && way(one.method) === 'script') {
+        return at.begun !== true && !(await gone(context, machine, one, at));
+    }
+    const { seen } = await unheld(context, machine, one);
+    return seen === true;
+}
+
 // invariant: an app no record holds is seen on the machine as its plan sees it: by its script's or its app's
 // `installed-if`, or by the manager its method names, the one that keeps it, which holds every name it asks. One kept
 // by another manager than the file now picks says which the file picks (`moves`), as a recorded one does (decided
@@ -143,9 +168,12 @@ export async function standings(
     const standing: Standing[] = [];
     for (const one of apps) {
         const at = records.find((record) => record.plugin === one.name);
-        standing.push(
-            at === undefined ? await unheld(context, machine, one) : held(one, at, latest),
-        );
+        if (at === undefined) {
+            standing.push(await unheld(context, machine, one));
+            continue;
+        }
+        const away = await gone(context, machine, one, at);
+        standing.push({ ...held(one, at, latest), ...(away ? { gone: true } : {}) });
     }
     const listed = new Set(chosen.map((one) => one.name));
     for (const at of records.filter((record) => !listed.has(record.plugin))) {
