@@ -99,6 +99,7 @@ describe('offered', () => {
 
     test.each([
         ['another image', 'dev', 'spwn images delete macos --confirm macos'],
+        ['a copy of it', 'macos', 'spwn images delete next-macos --confirm next-macos'],
         ['a build', 'macos', 'spwn images build machines/macos.yaml'],
     ])('a doubt that names %s offers nothing', async (_what, asked, command) => {
         // Given - a refusal the act of the window does not answer

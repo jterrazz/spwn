@@ -83,6 +83,7 @@ describe('lingering', () => {
         const before = lists().length;
         timer.pass(600_000);
         turn(false);
+        turn(true);
         const away = lists().length;
 
         // Then - shown at the return, and nothing is asked once the wait is over
