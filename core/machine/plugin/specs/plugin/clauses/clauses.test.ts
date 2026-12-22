@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bench, digest, installing, recordOf, removal, simulates } from '../__setup__/bench.ts';
+import { archived, bench, installing, recordOf, removal, simulates } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
@@ -101,24 +101,33 @@ describe('clauses', () => {
 
     test('a removal takes of what its record added only the names the machine holds now', async () => {
         // Given - a record of plain that added plain and gone, and dev holding plain alone
-        const { dev, root, shelf } = bench();
-        shelf.lay(
-            'plain on dev',
-            `{"kind":"install","machine":"dev","plugin":"plain","way":"apt","names":["plain","gone"],"added":["plain","gone"],"source":"${digest}"}`,
+        const { dev, root } = bench();
+        root.library.set(
+            'plain',
+            (root.library.get('plain') ?? '').replace('[plain]', '[plain, gone]'),
         );
-        root.hold('plain', true);
+        archived(dev, 'gone');
+        const [started] = await dev.command(...installing('plain'));
+        expect(started).toBe(0);
         root.hold('gone', false);
+        root.asked.splice(0);
+        dev.ran.splice(0);
         simulates(dev, 'plain');
 
         // When - plain is removed
         const told = await dev.command(...removal('plain'));
 
-        // Then - apt was asked to simulate as the user, and root to remove plain alone
+        // Then - apt simulated as the user for the plan and before the step, and root removed plain alone
         expect([
             told[0],
             told[2],
             dev.ran.filter((line) => line.startsWith('apt-get ')),
             root.asked.flat(),
-        ]).toStrictEqual([0, '', ['apt-get -s remove plain'], ['apt-get remove -y -qq plain']]);
+        ]).toStrictEqual([
+            0,
+            '',
+            ['apt-get -s remove plain', 'apt-get -s remove plain'],
+            ['apt-get remove -y -qq plain'],
+        ]);
     });
 });

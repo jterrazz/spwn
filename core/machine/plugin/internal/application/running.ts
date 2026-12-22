@@ -11,7 +11,7 @@ import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { Changed, Done } from '../../contract/documents.ts';
+import type { Changed, Done, Install } from '../../contract/documents.ts';
 import {
     escalates,
     rootKept,
@@ -26,7 +26,9 @@ import { asUser, titleOf } from './guarding.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
+import { installedBy } from './receipts.ts';
 import { lists } from './refreshed.ts';
+import { after, before } from './settling.ts';
 import { osOf } from './system.ts';
 
 // value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, whether it is a
@@ -36,7 +38,7 @@ export type Carried = {
     readonly outputs: readonly string[];
     readonly failed: Error | undefined;
     readonly unsupervised: boolean;
-    readonly ran: readonly Act[];
+    readonly records: readonly Install[];
 };
 
 export function command(step: Step): Command {
@@ -89,16 +91,7 @@ function unsupervised(error: unknown): boolean {
     return false;
 }
 
-async function ranOf(
-    context: Context,
-    given: {
-        readonly handed: Handed;
-        readonly machine: Machine;
-        readonly mac: boolean;
-        readonly root: AsRoot;
-    },
-    act: Act,
-): Promise<Ran> {
+async function ranOf(context: Context, given: Execution, act: Act): Promise<Ran> {
     if (act.step.root()) {
         return await given.root(context, act.step);
     }
@@ -122,81 +115,90 @@ export function doneOf(act: Act): Done {
     };
 }
 
-// invariant: a step of Homebrew, which installs no cask nor formula at a version, asks Homebrew again just before it
-// runs: a cask or a formula no longer held at the version the plan named refuses it, and nothing runs after it.
-async function stillHeld(context: Context, machine: Machine, act: Act): Promise<Error | undefined> {
-    if (!brewed(act.exact?.way ?? '')) {
-        return undefined;
+type Execution = {
+    readonly handed: Handed;
+    readonly machine: Machine;
+    readonly mac: boolean;
+    readonly root: AsRoot;
+    readonly update?: boolean | undefined;
+};
+
+async function execute(context: Context, given: Execution, act: Act): Promise<Ran> {
+    const done = await ranOf(context, given, act).catch((error: unknown) => {
+        throw unsupervised(error)
+            ? rootUnsupervised.because(given.machine.name(), error)
+            : stepFailed.because(`${act.plugin}: ${titleOf(act.step)}`, error);
+    });
+    if (!act.step.unknown()[1] && act.data !== true) {
+        managerOutput(context, done);
     }
-    try {
-        await still(context, machine, [act]);
-        return undefined;
-    } catch (error) {
-        return errorOf(error);
+    if (done.exit !== 0) {
+        throw (
+            signedOutStep(given.machine, act, done.output) ??
+            stepFailed.of(`${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`)
+        );
+    }
+    return done;
+}
+
+// invariant: a step can also bring, as a dependency, a package a later step names. Each new copy gets its receipt now.
+async function received(
+    context: Context,
+    given: Execution,
+    records: Map<string, Install>,
+    step: Readonly<Record<'brought' | 'mine', (one: Act) => boolean>> & {
+        readonly acts: readonly Act[];
+    },
+): Promise<void> {
+    for (const [at, act] of step.acts.entries()) {
+        const { exact, plugin } = act;
+        const row = records.get(plugin);
+        const capture = step.mine(act) && step.brought(act);
+        if (row && exact && (capture || at === 0)) {
+            records.set(plugin, await after(context, given, row, { exact, capture }));
+        }
     }
 }
 
-// invariant: the steps run in order, an admin step through root alone and on a Mac a script confined, and the first
-// that does not succeed stops the rest; what ran is answered with the failure, `plugins.signed-out` when its manager
-// says no account is signed in (`signedOutStep`). An admin step whose guard was killed
-// is `plugins.root-unsupervised`: nothing runs after it. A step of Homebrew asks it again first, and a step whose
-// manager an earlier step installed asks it for the first time there (`checked`), refused before it runs.
+// invariant: save the receipt before the next step. A lost guard stops all further reads.
 export async function carry(
     context: Context,
-    given: {
-        readonly handed: Handed;
-        readonly machine: Machine;
-        readonly mac: boolean;
-        readonly root: AsRoot;
-    },
+    given: Execution,
     acts: readonly Act[],
+    installs: readonly Install[] = [],
 ): Promise<Carried> {
     const steps: Done[] = [];
     const outputs: string[] = [];
-    const ran: Act[] = [];
-    const answer = (failed: Error | undefined, killed = false): Carried => ({
-        changed: { machine: given.machine.name(), steps },
+    const records = new Map(installs.map((record) => [record.plugin, record]));
+    const { machine, update = false } = given;
+    let failed: Error | undefined;
+    try {
+        for (const [at, planned] of acts.entries()) {
+            const act = await checked(context, machine, planned);
+            if (planned.later === undefined && brewed(act.exact?.way ?? '')) {
+                await still(context, machine, [act]);
+            }
+            const record = records.get(act.plugin);
+            const mine = await before(context, machine, act, { record, update });
+            const done = await execute(context, given, act);
+            steps.push(doneOf(act));
+            outputs.push(done.output.trim());
+            await received(context, given, records, {
+                acts: [act, ...acts.slice(at + 1)],
+                brought: ({ exact }) => exact !== undefined && installedBy(exact, done, update),
+                mine,
+            });
+        }
+    } catch (error) {
+        failed = errorOf(error);
+    }
+    return {
+        changed: { machine: machine.name(), steps },
         failed,
         outputs,
-        ran,
-        unsupervised: killed,
-    });
-    for (const planned of acts) {
-        let act: Act;
-        try {
-            act = await checked(context, given.machine, planned);
-        } catch (error) {
-            return answer(errorOf(error));
-        }
-        const moved =
-            planned.later === undefined ? await stillHeld(context, given.machine, act) : undefined;
-        if (moved !== undefined) {
-            return answer(moved);
-        }
-        let done: Ran;
-        try {
-            done = await ranOf(context, given, act);
-        } catch (error) {
-            return unsupervised(error)
-                ? answer(rootUnsupervised.because(given.machine.name(), error), true)
-                : answer(stepFailed.because(`${act.plugin}: ${titleOf(act.step)}`, error));
-        }
-        if (!act.step.unknown()[1] && act.data !== true) {
-            managerOutput(context, done);
-        }
-        if (done.exit !== 0) {
-            return answer(
-                signedOutStep(given.machine, act, done.output) ??
-                    stepFailed.of(
-                        `${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`,
-                    ),
-            );
-        }
-        steps.push(doneOf(act));
-        outputs.push(done.output.trim());
-        ran.push(act);
-    }
-    return answer(undefined);
+        records: [...records.values()],
+        unsupervised: unsupervised(failed),
+    };
 }
 
 async function authorized(
@@ -222,19 +224,15 @@ async function authorized(
     }
 }
 
-// invariant: a plan with admin steps names them all and asks the port of root of the machine named, once, before its
-// first step: refused, no step runs. Its steps run in order, the first that fails stops the rest, and the rights are
-// given back however it ends. On a Mac a script that is no admin step runs confined by macOS's sandbox, so nothing it
-// starts reaches root or draws a password dialog; with no confinement handed, such a plan is refused. A manager's
-// step, brew's or apt's, is not confined: macOS refuses Homebrew's own sandbox inside another. `ready` asks each
-// manager again before root is asked, or once a refresh of its lists ran; `begun` writes the plan's records only once
-// the rights were given, so a plan refused root leaves none begun; either refusing refuses the call, the rights back.
+// invariant: one exact authorization covers the refresh and all manager steps. Release it on every exit.
 export async function run(
     context: Context,
     handed: Handed,
     machine: Machine,
     plan: Readonly<Record<'begun' | 'ready', () => Promise<void>>> & {
         readonly acts: readonly Act[];
+        readonly records?: readonly Install[];
+        readonly update?: boolean;
     },
 ): Promise<Carried> {
     const { acts, begun, ready } = plan;
@@ -266,12 +264,11 @@ export async function run(
         await rights?.end(context).catch(() => undefined);
         throw error;
     }
-    const later = await carry(context, given, rest);
+    const later = await carry(context, { ...given, update: plan.update }, rest, plan.records);
     const did: Carried = {
         ...later,
         changed: { ...later.changed, steps: [...listed.changed.steps, ...later.changed.steps] },
         outputs: [...listed.outputs, ...later.outputs],
-        ran: [...listed.ran, ...later.ran],
     };
     try {
         await rights?.end(context);
@@ -281,11 +278,4 @@ export async function run(
             : did;
     }
     return did;
-}
-
-// value: whether every step of a plugin ran to its end in a plan.
-export function finished(acts: readonly Act[], changed: Changed): (plugin: string) => boolean {
-    return (plugin) =>
-        changed.steps.filter((step) => step.plugin === plugin).length ===
-        acts.filter((act) => act.plugin === plugin).length;
 }

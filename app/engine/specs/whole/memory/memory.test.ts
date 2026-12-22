@@ -51,6 +51,19 @@ async function call(place: Place, line: string): Promise<string> {
     return said;
 }
 
+// value: an install from before package receipts.
+const earlierInstall = new TextEncoder().encode(
+    JSON.stringify({
+        kind: 'install',
+        machine: 'dev',
+        plugin: 'tool',
+        way: 'apt',
+        names: ['tool', 'git'],
+        added: ['tool'],
+        source: `sha256:${'0'.repeat(64)}`,
+    }),
+);
+
 function oldJournal(place: Place, stamp: number): Uint8Array {
     mkdirSync(place.state, { mode: 0o700, recursive: true });
     const file = join(place.state, 'memory.db');
@@ -64,6 +77,11 @@ function oldJournal(place: Place, stamp: number): Uint8Array {
             'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID',
         );
         db.run(`PRAGMA user_version = ${String(stamp)}`);
+        db.run('INSERT INTO row VALUES (?, ?, ?)', [
+            'plugins.installs',
+            'tool on dev',
+            earlierInstall,
+        ]);
         db.run('INSERT INTO row VALUES (?, ?, ?)', [
             'journal.lines',
             at.replace('Z', '000000Z/000000'),
@@ -105,7 +123,7 @@ async function upgradedJournal(stamp: number): Promise<void> {
     );
     try {
         expect(db.query('PRAGMA user_version').get()).toStrictEqual({
-            user_version: 1_154_421_698,
+            user_version: 372_442_385,
         });
         const rows = db
             .query<{ document: Uint8Array }, []>(
@@ -114,6 +132,12 @@ async function upgradedJournal(stamp: number): Promise<void> {
             .all();
         expect(rows).toHaveLength(2);
         expect(rows[0]?.document).toStrictEqual(bytes);
+        const plugin = db
+            .query<{ document: Uint8Array }, []>(
+                "SELECT document FROM row WHERE store = 'plugins.installs' AND key = 'tool on dev'",
+            )
+            .get();
+        expect(plugin?.document).toStrictEqual(earlierInstall);
     } finally {
         db.close();
     }
@@ -122,9 +146,9 @@ async function upgradedJournal(stamp: number): Promise<void> {
 describe('memory', () => {
     test.each([
         458_718_312, 200_704_365, 484_085_861, 157_050_867, 1_405_154_838, 220_679_002, 303_869_782,
-        108_223_761, 74_867_634,
+        108_223_761, 74_867_634, 1_154_421_698,
     ])(
-        'a journal at stamp %i survives the real SQLite upgrade byte for byte',
+        'journal and install records at stamp %i survive the real SQLite upgrade byte for byte',
         upgradedJournal,
         60_000,
     );

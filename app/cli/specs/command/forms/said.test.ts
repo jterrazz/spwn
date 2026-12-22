@@ -276,4 +276,21 @@ describe('said', () => {
     test('a validation says each refusal as one sentence on its row', validationRows);
 
     test('an empty journal says so, and the memory is printed as text', journalAndMemory);
+
+    test('a removal without a receipt says what stayed in both terminal answers', () => {
+        // Given - an approved plan that can run no package command
+        const says = 'left tool, no receipt. To remove it yourself, run `sudo apt-get remove tool`';
+
+        // Then - the owner can read the command without JSON
+        expect(
+            said('machinefile.apply', {
+                ...planned,
+                steps: [],
+                notices: [{ key: 'plugins', says }],
+            }),
+        ).toContain(says);
+        expect(said('plugins.remove', { machine: 'dev', steps: [], notices: [says] })).toContain(
+            says,
+        );
+    });
 });

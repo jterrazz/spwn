@@ -67,8 +67,7 @@ A forbidden move gives `plugins.manager-forbidden`. Changing a preference
 does not move the item. Switching may require removal and a new apply.
 
 **`plugins move` can remove the old copy before installation fails.**
-Despite the help text, the [operation](internal/application/plugins.ts)
-calls remove first. It needs a record and a compatible target method
+The [operation](internal/application/plugins.ts) needs a record and a compatible target method
 that records package names. It has no typed confirmation or automatic
 rollback. Check both managers after a failure.
 
@@ -199,7 +198,7 @@ fail authorization because its approved words lacked that version.
   `name@version`. [uv](internal/domain/providers/uv.ts) looks up a
   normalized project name at PyPI and requests `name==version`.
   Existing globals from `bun pm ls -g` or `uv tool list` can skip the
-  install. A failed list can count as empty.
+  install. A failed list stops the plan.
 
 ### Which other installers need attention?
 
@@ -242,35 +241,52 @@ A later install reads its current declaration. Check separate file marks.
 
 ### What can survive a failed install?
 
-After authorization and any initial list refresh, the engine can write
-several `begun` records before the package steps. A failed write can
-leave some in place. At [settlement](internal/application/settling.ts)
-it asks what remains. It can forget a package record if none of its
-names appear present. For names still present it can save the last
-version requested by a completed step, or keep the previous version.
-That is no independent check of the installed bytes.
+After authorization the engine can write several `begun` records before
+the package steps. A failed write can leave some in place. If the
+[admin guard dies](specs/plugin/guards/) or guest admin work times out,
+earlier work might still be running. Inspect the machine before retrying.
+A script record names the URL or command. Forgetting it does not reverse
+the script's writes.
 
-An install retried with a record can retain earlier package claims.
-A script record names the URL or command and has no added packages.
-It can stay begun on failure. A successful removal can forget it
-without reversing the script's writes.
-
-`spwn plugins list --on dev` shows install records. `plugins show` does
-not count a begun record as installed. If the [admin guard dies](specs/plugin/guards/)
-or guest admin work times out, later steps can stop while earlier work
-keeps running. Ordinary settlement is skipped. A removal record can
-remain unchanged. Narrowing a begun record to the names reached can
-itself fail. Returning rights can fail too, sometimes behind an earlier
-error. Inspect the machine before retrying. An install can repeat steps.
+`spwn plugins list --on dev` shows records. For APT and Homebrew,
+`plugins show` checks the current method against the machine. At
+[settlement](internal/application/settling.ts) every required package
+must be installed, including ones an earlier attempt reached. A version
+alone can survive a partial install. An unreadable list stops the check.
+Retrying an unchanged plugin repairs missing packages. Even an approved
+Machinefile apply with no commands left verifies the requirements and
+can finish a record. Previewing that apply leaves the record alone.
 
 ### What will removal leave?
 
-- [Removal](specs/plugin/install/) considers names marked as added, still
-  detected and unclaimed by another remaining record. The [initial check](internal/application/held.ts)
-  excludes names it sees before installation. It can miss an existing item.
-  For example, a failed `dpkg-query` can count as absence.
+For APT, Homebrew formulae and casks, Spwn saves a [receipt](internal/application/receipts.ts)
+when its own command reports installing a new package. A package already
+present gets no receipt. An interrupted install or an unfamiliar manager
+response can leave a working package without a receipt. A package that
+one step brings as a dependency gets one if a later step of the same key
+names it.
+
+- APT uses the installed version and the device, inode and change time
+  of dpkg's package file list. Residual configuration can prevent a new
+  claim after an interrupted removal.
+- Homebrew uses the install time and the same file details from
+  `INSTALL_RECEIPT.json` in the formula's keg or the cask's
+  `.metadata` directory. Multiple kegs make the copy ambiguous.
+- Spwn checks each receipt again just before the removal command.
+  A missing, changed or unreadable receipt leaves the package in place.
+  The answer names it and explains why. If a copy changes after approval,
+  the command stops, including other packages in the same APT command.
+  Avoid running another installer at the same time. The check and the
+  manager command are separate operations.
+- A Spwn update renews a matching receipt. An outside upgrade, a reinstall
+  of the same version or leftovers from an interrupted removal can leave
+  packages for you to review. An older record with only an `added` list
+  grants no permission to remove anything. The plan gives the command
+  you can run yourself, such as `sudo apt-get remove jq`,
+  `brew uninstall --formula jq` or `brew uninstall --cask zed`.
 - [Simulation](internal/application/simulated.ts) can refuse an APT removal
-  that names extra packages. Removing one formula asks `brew uses --installed`
+  that names extra packages. It runs while planning and again just before
+  the command. Removing one formula asks `brew uses --installed`
   first. A listed dependent blocks it. A build-only dependency can escape
   this check and the uninstall can still fail.
 - Homebrew install, upgrade and removal steps set `HOMEBREW_NO_AUTO_UPDATE=1`
@@ -305,8 +321,8 @@ key. Merely listing a pack for apply does not bake its plugins.
   A plugin already installed by a pack may leave no `plugins` record
   if that key had no steps. Removal can then depend on the pack record.
   Check both records before editing the file.
-- With `--remove` the keys try to preserve plugins still wanted under
-  either key or required by them. A shared record can leave removal to
+- With `--remove` the keys preserve packages required by incoming
+  plugins and packs, including their dependencies. A shared record can leave removal to
   `plugins`. Dropping a plugin does not automatically remove everything
   it required. The package rules above still apply.
 

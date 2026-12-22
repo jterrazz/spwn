@@ -88,8 +88,9 @@ export function seenOf(
         read.pins,
     );
     if (read.remove === true || (seen === null && (what === 'plan' || every.length > 0))) {
+        const notices = read.remove === true ? (noticesOf(read.keys).notices ?? []) : [];
         const preview = unseen.of(
-            `${named}, the ${what} of ${read.file} on ${machine.name()}: ${told(said)}`,
+            `${named}, the ${what} of ${read.file} on ${machine.name()}: ${[told(said), ...notices.map((one) => one.says)].join('; ')}`,
         );
         if (read.remove === true && !fitsEcho(preview.subject)) {
             throw previewTooLarge.of('');

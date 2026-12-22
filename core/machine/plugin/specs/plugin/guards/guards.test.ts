@@ -10,7 +10,6 @@ import {
     bench,
     escalates,
     installing,
-    laid,
     recordOf,
     removal,
     Shelf,
@@ -205,12 +204,12 @@ describe('guards', () => {
         const told = await dev.command(...installing('tool'));
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - unsupervised, nothing ran after it, the rights went back, and the record stays begun with tool
+        // Then - unsupervised, nothing ran after it, the rights went back, and the record stays begun without a receipt
         expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get'],
             ['apt-get update -qq', 'apt-get install -y -qq tool=1.0'],
             1,
-            ['tool'],
+            [],
             true,
         ]);
     });
@@ -229,7 +228,7 @@ describe('guards', () => {
             [1, '', 'plugins.root-unsupervised: dev: system.too-long: apt-get'],
             ['apt-get update -qq', 'apt-get install -y -qq tool=1.0'],
             1,
-            ['tool'],
+            [],
             true,
         ]);
     });
@@ -256,7 +255,7 @@ describe('guards', () => {
         expect([failed?.message, root.ran, record?.added, record?.begun]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.too-long: apt-get',
             ['apt-get update -qq', 'apt-get install -y -qq other=1.0'],
-            ['other'],
+            [],
             true,
         ]);
     });
@@ -303,7 +302,7 @@ describe('guards', () => {
             'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get',
             true,
             ['apt-get update -qq', 'apt-get install -y -qq other=1.0'],
-            ['other'],
+            [],
         ]);
     });
 
@@ -335,9 +334,10 @@ describe('guards', () => {
 
     test('an admin step is asked of the port of the machine named alone, and a step of the user runs on that machine alone', async () => {
         // Given - dev, and a removal of plain, which apt takes as root
-        const { dev, root, shelf } = bench();
-        shelf.lay('plain on dev', laid('plain'));
-        root.hold('plain', true);
+        const { dev, root } = bench();
+        const [started] = await dev.command(...installing('plain'));
+        expect(started).toBe(0);
+        root.asked.splice(0);
         simulates(dev, 'plain');
 
         // When - tool is installed, then plain removed
@@ -372,6 +372,7 @@ describe('guards', () => {
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 0, 'brew', 'list', '--cask')
             .answer('1.4.5\n', 0, 'bun', '--version')
+            .answer('', 0, 'bun', 'pm', 'ls', '-g')
             .answer('{"name":"tool","version":"3.1.0"}\n', 0, 'bun', 'pm', 'view', 'tool', '--json')
             .answer('', 0, 'bun', 'add', '-g', 'tool@3.1.0');
 
