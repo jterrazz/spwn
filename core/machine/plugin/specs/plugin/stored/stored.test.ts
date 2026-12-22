@@ -12,6 +12,7 @@ import { document } from '../../../../../plugin/manifest.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { compose } from '../../../composition.ts';
 import { noSystem, silent } from '../../../contract/modes.ts';
+import { lookup } from '../../../internal/application/held.ts';
 import { osOf, systemOf } from '../../../internal/application/system.ts';
 import type { Waiting } from '../../../internal/application/system.ts';
 import { brings, way } from '../../../internal/domain/method.ts';
@@ -112,7 +113,7 @@ describe('stored', () => {
             .answer('', 0, 'brew', 'list', '--cask');
         const bare = newMachine('mac', part)
             .answer('Darwin\n', 0, 'uname', '-s')
-            .answer('', 1, '/bin/sh', '-c', 'command -v "$1"', 'sh', 'brew');
+            .answer('absent\n', 0, ...lookup('brew'));
 
         // When - each is read for the plan
         const systems = [

@@ -14,6 +14,7 @@ import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
 import { masAnswers } from './mas.adapter.ts';
 import { miseAnswers, pkgAnswers } from './mise.adapter.ts';
+import { pathAnswers, shellAnswers } from './sh.adapter.ts';
 import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
@@ -94,9 +95,15 @@ const installers = new Map([
     [served(miseInstaller), 'mise'],
 ]);
 
-// value: the program a script puts on the machine, by its served bytes or the address of Bun's maker it fetches.
+// value: the program each written script of the store puts on the machine, by the address of its maker it fetches.
+const written = [
+    [`${bunInstaller} `, 'bun'],
+    ['https://astral.sh/uv/install.sh ', 'uv'],
+] as const;
+
+// value: the program a script puts on the machine, by its served bytes or the address of a maker it fetches.
 function installedBy(body: string): string | undefined {
-    return installers.get(body) ?? (body.includes(`${bunInstaller} `) ? 'bun' : undefined);
+    return installers.get(body) ?? written.find(([address]) => body.includes(address))?.[1];
 }
 
 // value: the words a step that is no admin step is confined by on a Mac of the proofs, before its own.
@@ -110,7 +117,7 @@ export type System = 'bare macos' | 'linux' | 'macos';
 // name, by that name, where it answers otherwise than the one package of that very name at 1.0.0, the version apt's
 // archive holds a name at where it is not 1.0, the commands that fail, by their first words, the names apt and
 // Homebrew no longer hold, which fail a read of several names whole, the exit Bun reads its
-// global packages with, and whether it is a Mac that had no Homebrew.
+// global packages with, whether it is a Mac that had no Homebrew, and its system.
 type Held = {
     readonly scripts: Map<string, () => Ran>;
     readonly held: Set<string>;
@@ -120,6 +127,7 @@ type Held = {
     readonly unknown: ReadonlySet<string>;
     readonly listExit: number;
     readonly bare: boolean;
+    readonly os: System;
     readonly homeFiles: Home;
     readonly packages: ReadonlySet<string>;
 };
@@ -182,31 +190,6 @@ function listedOrInstalled(state: Held, brewed: readonly string[]): Ran | undefi
         return poured(kind.slice(2), name, String(verb));
     }
     return undefined;
-}
-
-// value: what the machine answers of a path asked as the user and read only, a file or a folder (`test -e`, `test -d`,
-// `test -x`): there when the state holds it as `path:<path>`.
-function pathAnswers(state: Held, argv: readonly string[]): Ran | undefined {
-    const [program, flag, path] = argv;
-    return program === 'test' && ['-d', '-e', '-x'].includes(flag ?? '') && path !== undefined
-        ? { exit: state.held.has(`path:${path}`) ? 0 : 1, output: '' }
-        : undefined;
-}
-
-// value: what the shell named from the root answers of a path written from the home, read under `$HOME`, there when
-// the state holds it as `path:~/<path>`; and of a command the user's PATH finds (`command -v`), there when it holds it
-// as `command:<name>`.
-function shellAnswers(state: Held, argv: readonly string[]): Ran | undefined {
-    const [program, flag, line = '', , asked] = argv;
-    if (program !== '/bin/sh' || flag !== '-c' || asked === undefined) {
-        return undefined;
-    }
-    const held = /^test -[dex] "\$HOME\/\$1"$/u.test(line)
-        ? `path:~/${asked}`
-        : line === 'command -v "$1"'
-          ? `command:${asked}`
-          : undefined;
-    return held === undefined ? undefined : { exit: state.held.has(held) ? 0 : 1, output: '' };
 }
 
 // value: what a manager of the world answers of the words given, none for words no manager is asked.
@@ -278,12 +261,14 @@ export class World extends Machine {
     listExit = 0;
     readonly homeFiles: Home = new Map();
     readonly bare: boolean;
+    readonly os: System;
     // value: whether its programs speak French.
     french = false;
 
     constructor(name: string, of: Extension, os: System) {
         super(name, of);
         this.bare = os === 'bare macos';
+        this.os = os;
         const told = said.get(os) ?? new Map<string, Ran>();
         Object.defineProperty(this, 'run', {
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
