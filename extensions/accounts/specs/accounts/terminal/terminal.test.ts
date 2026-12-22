@@ -129,7 +129,7 @@ describe('terminal', () => {
         // Then - Claude alone is read, and the other name is refused
         expect(listed).toStrictEqual([
             0,
-            '{"machine":"dev","signins":[{"provider":"claude","label":"Claude","state":"signed-out","who":""}],"at":"1970-01-01T00:00:00.000Z"}\n',
+            '{"machine":"dev","signins":[{"provider":"claude","label":"Claude","state":"signed-out","who":"","terminal":true}],"at":"1970-01-01T00:00:00.000Z"}\n',
             '',
         ]);
         expect(none).toStrictEqual([2, '', 'accounts.no-provider: eas']);

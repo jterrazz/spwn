@@ -1,12 +1,14 @@
 import { failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
 
-// value: one sign-in a machine is offered, who is signed in to it, and, when it is unread, why.
+// value: one sign-in a machine is offered, who is signed in to it, when it is unread, why, and `terminal` when a person
+// answers it at a terminal of the machine, as its entry says; the field is absent for any other.
 export const account = wire.document('', {
     provider: wire.text(),
     label: wire.text(),
     state: wire.text(),
     who: wire.text(),
     why: wire.sometimes(wire.text()),
+    terminal: wire.sometimes(wire.bool()),
 });
 
 // value: every sign-in a machine is offered, and when the reading began, by the engine's clock.
