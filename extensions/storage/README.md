@@ -72,8 +72,9 @@ a Mac the mounted disk is left, and the folder counts as one that stayed.
 
 ## Is a program using the folder?
 
-Spwn looks once for each folder, at the files the programs of that user hold
-open. Some programs keep data in `.cache` that they cannot fetch again.
+Some programs keep data in `.cache` that they cannot fetch again. For each
+folder, Spwn looks at the files the programs of that user hold open there. On
+Linux it also looks at the folder they work in and the files they have mapped.
 
 | Who is there                 | A program is using the folder                          | Spwn cannot tell                       |
 | ---------------------------- | ------------------------------------------------------ | -------------------------------------- |
@@ -84,10 +85,23 @@ open. Some programs keep data in `.cache` that they cannot fetch again.
 A folder left by the night does not fail it. `spwn machinefile list` shows
 what the night left. The next night looks again.
 
+Spwn cannot tell when the look fails, is refused, takes too long or shows only
+part of the programs. On Linux a program can hide its files from its own user.
+Spwn then says that it cannot tell, except for the ones a session runs under,
+such as `sshd`, `ssh-agent` and `(sd-pam)`.
+
+With nobody there, the folder is first renamed to `.spwn-emptying-…` beside
+its place, and looked at again. A program that opens the folder from then on
+makes a new one, which stays. If a program came in just before, the folder
+takes its name back. If that program also made a new folder, both are kept and
+the step fails with the path of the first. After a power cut in the middle,
+look for a `.spwn-emptying-…` folder. Spwn never removes one it finds.
+
 **A file that is closed is not seen.** A program can use a cache without
-holding it open at that moment, as a browser between two pages. A program
-that starts just after the look is not seen either. A program of another
-user is not looked for. If you are not sure, look inside `.cache` first.
+holding it open at that moment, as a browser between two pages. A program of
+another user, or inside a container, is not looked for. When you say yes
+yourself, a program that starts after the question is not seen either. If you
+are not sure, look inside `.cache` first.
 
 The Machinefile key `storage` plans the same cleanup when free space falls
 below the requested amount. The plan has one step for each folder, with its
