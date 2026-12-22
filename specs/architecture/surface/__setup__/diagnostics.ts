@@ -181,6 +181,9 @@ const guidance = new Map(
     }),
 );
 
+// value: a failure a person meets only inside another, whose exit it takes, by the code of that other.
+const inside = new Map([['engine.unknown-extension', 'machinefile.key-refused']]);
+
 export function diagnostics(tree: Tree, shown: readonly Meta[]): string {
     const errors = shown.flatMap((meta) => meta.errors);
     const exits = new Map(errors.map((mode) => [mode.code, String(exit(mode.type))] as const));
@@ -194,14 +197,14 @@ export function diagnostics(tree: Tree, shown: readonly Meta[]): string {
         const file = files.get(code);
         return [
             file === undefined ? name : `[${name}](../../${file})`,
-            exits.get(code) ?? '',
+            exits.get(inside.get(code) ?? code) ?? '',
             guidance.get(code) ?? conditions.get(code) ?? '',
         ];
     });
     return [
         '\n## What does this failure mean?',
         'Linked codes lead to their declarations. Each condition describes one operation. Even if that operation made no change, an earlier step or another key may have changed the machine. This index includes internal diagnostics and the example extension. A declaration alone does not make a feature available. For example, the [protocol between engines](../../core/engine/link/README.md) defines failures even though the app has no device-key transport.',
-        'An exit number is the [default status](../../core/kernel/failure/failure.ts) for a failure declared by a command above. Other failures can be caught, translated or reported inside a result. Read the actual exit status. Check the target after a failure, especially after interruption, a change to system settings or a step with administrator rights. A diagnostic cannot prove that cleanup succeeded.',
+        'An exit number is the [default status](../../core/kernel/failure/failure.ts) for a failure declared by a command above, or always reported inside one. Other failures can be caught, translated or reported inside a result. Read the actual exit status. Check the target after a failure, especially after interruption, a change to system settings or a step with administrator rights. A diagnostic cannot prove that cleanup succeeded.',
         table(['Failure', 'Exit', 'Condition or next check'], rows),
     ].join('\n\n');
 }

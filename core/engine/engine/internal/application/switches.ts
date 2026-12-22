@@ -1,5 +1,6 @@
 import { Key } from '../../../../extension/key.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
+import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from as failure } from '../../../../kernel/failure/mode.ts';
 import { damaged, declare, kept as keeping, open } from '../../../../kernel/record/record.ts';
@@ -233,22 +234,21 @@ export class Switches {
     }
 
     // invariant: the key `extensions` is planned like every key of a file, and its plan runs nothing on the machine: a
-    // machine that follows the file is switched by reading it. A value that is no switch is refused at the plan, where
-    // its writer is; a name of no extension of this build, as a newer one's, is said by the plan and stops nothing.
+    // machine that follows the file is switched by reading it. A line that cannot be read is refused at the plan and at
+    // the apply of a person, who is there to correct it. A run nobody watches, as the night's, leaves the line unread, as
+    // the engine that runs does, and applies every other key: its need alone says it (`linesCheck`).
     key(): Key {
         return new Key({
             name: switchesKey,
-            prepare: async (_context, _machine, wanted) => {
+            prepare: async (context, _machine, wanted) => {
                 const { said, strangers } = entriesOf(wanted, this.#given.names);
-                const wrong = [...said.values()].find((one) => typeof one !== 'boolean');
-                if (wrong !== undefined) {
+                const wrong =
+                    [...said.values()].find((one) => typeof one !== 'boolean') ??
+                    strange(strangers);
+                if (wrong !== undefined && !isWithheld(context)) {
                     throw wrong;
                 }
-                return await Promise.resolve({
-                    notices: strangers.map(strange),
-                    removes: [],
-                    steps: [],
-                });
+                return await Promise.resolve({ removes: [], steps: [] });
             },
         });
     }
