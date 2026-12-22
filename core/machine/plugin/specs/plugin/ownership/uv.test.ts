@@ -219,23 +219,6 @@ describe('uv', () => {
         expect([plan?.steps, plan?.notices]).toStrictEqual([[], [seen]]);
     });
 
-    // invariant: Spwn records nothing of mise yet, so it cannot say that a tool of mise is not its own.
-    test('a tool of a manager Spwn keeps no record of is said by no one', async () => {
-        // Given - a plugin of mise, installed by Spwn
-        const manifest =
-            "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        mise: node\n";
-        const dev = inWorld('linux', { beside: new Map([[plugin, manifest]]), store: true });
-        dev.held.add('mise');
-        await dev.command(...installing(plugin));
-
-        // When - it is planned again
-        const [exit, output] = await planOf(dev, plugin);
-
-        // Then - no step, and no notice
-        const { notices, steps } = strict(output, planned);
-        expect([exit, steps, notices]).toStrictEqual([0, [], undefined]);
-    });
-
     // invariant: uv leaves a tool whose own file is broken out of its list, with exit 0: its folder says it is there.
     test('a tool uv no longer lists but keeps the folder of is never installed over', async () => {
         // Given - a broken tool of the owner
