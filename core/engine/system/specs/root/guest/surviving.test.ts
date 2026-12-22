@@ -40,13 +40,13 @@ describe('surviving', () => {
     // invariant: the bound of a step ends the program this Mac runs, and nothing the step began in a session of its
     // own, as a command in a guest is: the refusal says it may still run, and it does.
     test('a step past its bound ends here, and the work it began elsewhere is still there, as its refusal says', async () => {
-        // Given - a step whose program waits, once the work it began in a session of its own is there
+        // Given - a step whose program waits, once the work it began has a session of its own and says so
         const place = places.place();
         const [work, waits] = [join(place, 'work'), join(place, 'waits')];
         const program = join(place, 'step');
         install(
             program,
-            `#!/bin/sh\nperl -e 'use POSIX; POSIX::setsid(); sleep 60' >/dev/null 2>&1 </dev/null &\necho $! > '${work}'\necho $$ > '${waits}'\nexec sleep 60\n`,
+            `#!/bin/sh\nperl -e 'use POSIX; POSIX::setsid(); open(F, ">", $ARGV[0]); print F "$$\\n"; close(F); sleep 60' '${work}' >/dev/null 2>&1 </dev/null &\nuntil [ -s '${work}' ]; do sleep 0.01; done\necho $$ > '${waits}'\nexec sleep 60\n`,
         );
         const clock = {
             now: () => 0,
