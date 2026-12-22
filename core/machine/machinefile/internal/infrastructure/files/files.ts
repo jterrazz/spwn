@@ -201,8 +201,8 @@ export function imaging(files: Files): Files {
 
 // invariant: a Library name is read from the Library alone, never from the project, a shared source at the commit its
 // record holds, and a path from the project alone, `./` before it said and left: `./machines/dev.yaml` is the project's
-// `machines/dev.yaml`. A file of the Library says its kind and its summary, the Library's own words, which no key owns:
-// one of kind `image` is read as its build, one of another kind than `machinefile` is refused, and the two are left out
+// `machines/dev.yaml`. A file of the Library says its kind, its summary and its title, the Library's own words, which no key owns:
+// one of kind `image` is read as its build, one of another kind than `machinefile` is refused, and the three are left out
 // of what it declares. With no Library, a Library name is a file nobody gives.
 export function sourced(project: Files, library: Library | undefined): Files {
     return {
@@ -229,6 +229,7 @@ export function sourced(project: Files, library: Library | undefined): Files {
             }
             keys.delete('kind');
             keys.delete('summary');
+            keys.delete('title');
             return [keys, true, commit, origin];
         },
     };
