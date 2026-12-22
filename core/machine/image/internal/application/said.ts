@@ -13,6 +13,7 @@ import {
     occupied,
     running,
     unpinned,
+    unproved,
 } from '../../contract/modes.ts';
 
 // value: the words of a build, as Go's `strings.Fields` splits them.
@@ -24,6 +25,7 @@ export function fieldsOf(words: string): readonly string[] {
 const own: readonly Mode[] = [
     running,
     occupied,
+    unproved,
     nameHeld,
     noImage,
     noRecipe,
