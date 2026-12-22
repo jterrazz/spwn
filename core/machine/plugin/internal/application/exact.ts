@@ -1,17 +1,15 @@
-import type { Machine } from '../../../../extension/machine.ts';
+import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import { climbsOnHost, noSuchPackage, storeSignedOut } from '../../contract/modes.ts';
+import { climbsOnHost, noSuchPackage, stepFailed, storeSignedOut } from '../../contract/modes.ts';
 import type { Asking } from '../../contract/provider.ts';
 import { named } from '../domain/places.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
+import { isVersion } from '../domain/versioned.ts';
 import { quoted } from '../domain/written.ts';
 import { own, reading } from './archive.ts';
 import type { Lists } from './archive.ts';
-
-// value: a version as a manager prints one: letters, digits and `.+~:_-`, which a sentence of a plan may hold.
-const version = /^[\w.+~:-]+$/u;
 
 // value: the manager of a way, as its provider asks it whether it holds a name, and how a sentence names it and one
 // of its packages; none for a way with no manager to ask.
@@ -28,6 +26,7 @@ function managerFor(way: string): Asked | undefined {
               one: provider.one,
               says: provider.says,
               climbs: asking.climbs,
+              unheard: asking.unheard,
           };
 }
 
@@ -87,6 +86,29 @@ export function signedOutStep(
         : undefined;
 }
 
+type Of = { readonly plugin: string; readonly way: string; readonly lists: Lists };
+
+// invariant: a read that was cut on its way is said so, never taken for a name the manager does not hold.
+async function answerOf(
+    context: Context,
+    machine: Machine,
+    of: Of & { readonly manager: Asked },
+    name: string,
+): Promise<Ran | undefined> {
+    if (!named(of.way, name)) {
+        return undefined;
+    }
+    const options = of.way === 'apt' ? await of.lists.options(context, of.plugin) : [];
+    const ran = await machine
+        .run(context, ...inC(of.manager.asks(name, options)))
+        .catch(() => undefined);
+    const cut = ran === undefined ? undefined : of.manager.unheard?.(name, ran.exit);
+    if (cut !== undefined) {
+        throw stepFailed.of(`${of.plugin}: ${cut}`);
+    }
+    return ran;
+}
+
 // invariant: before any step asks a manager for a name, the manager says, asked as the user, that it holds exactly
 // one package of that very name, and at which version: the plan then names the package it installs. A name the
 // manager would read otherwise (a pattern, another package, a removal), one it does not hold, one it answers with
@@ -97,7 +119,7 @@ export function signedOutStep(
 export async function exactly(
     context: Context,
     machine: Machine,
-    of: { readonly plugin: string; readonly way: string; readonly lists: Lists },
+    of: Of,
     names: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
     const confirmed = new Map<string, string>();
@@ -106,15 +128,9 @@ export async function exactly(
         return confirmed;
     }
     for (const name of new Set(names)) {
-        const options =
-            of.way === 'apt' && named(of.way, name)
-                ? await of.lists.options(context, of.plugin)
-                : [];
-        const ran = named(of.way, name)
-            ? await machine.run(context, ...inC(manager.asks(name, options))).catch(() => undefined)
-            : undefined;
+        const ran = await answerOf(context, machine, { ...of, manager }, name);
         const at = ran?.exit === 0 ? manager.holds(name, ran.output) : '';
-        if (!version.test(at)) {
+        if (!isVersion(of.way, at)) {
             throw noSuchPackage.of(
                 `${of.plugin}: ${manager.says} holds no ${manager.one} named exactly ${quoted(name)}`,
             );
@@ -145,7 +161,7 @@ export async function newest(
             .catch(() => undefined);
         if (ran?.exit === 0) {
             return new Map(
-                [...batch.holds(asking, ran.output)].filter(([, at]) => version.test(at)),
+                [...batch.holds(asking, ran.output)].filter(([, at]) => isVersion(of.way, at)),
             );
         }
     }

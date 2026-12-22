@@ -63,13 +63,11 @@ describe('language', () => {
         // When - it is planned by a Machinefile
         const plan = await key?.prepare?.(context, dev, '["@fleet/tool"]', []);
 
-        // Then - the messages are asked in C, and no other part of the locale is set
+        // Then - the messages are asked in English, and no part of the locale is set or taken away
         const install = plan?.steps.find((one) => one.does().includes('install tool'));
-        expect(install?.run().slice(0, 7)).toStrictEqual([
+        expect(install?.run().slice(0, 5)).toStrictEqual([
             'env',
-            '-u',
-            'LC_ALL',
-            'LC_MESSAGES=C',
+            'LANGUAGE=C',
             'apt-get',
             'install',
             '-y',

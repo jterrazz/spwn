@@ -148,8 +148,8 @@ function runInstaller(state: Held, body: string): Ran {
 // ends well, and the store's written script of Bun puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
-    if (program === 'curl' && args.length === 7 && args[3] === '=https' && args[5] === '=https') {
-        return { exit: 0, output: served(args[6] ?? '') };
+    if (program === 'curl' && args.length === 13 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(args[12] ?? '') };
     }
     if (
         (program === '/bin/sh' || program === '/bin/bash') &&
