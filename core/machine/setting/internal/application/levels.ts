@@ -5,41 +5,26 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { badLevel, notSet } from '../../contract/errors.ts';
 import type { Changes, Levels } from '../../contract/levels.ts';
 import type { Applied, Cleared, Removal, Scope, SetInput } from '../../contract/settings.ts';
-import { decide, replacing } from '../domain/level.ts';
-import type { Shared as Upper } from '../domain/level.ts';
+import { replacing } from '../domain/level.ts';
 import { declarations } from './declarations.ts';
-import type { Born, Shelf } from './gateway/contract.ts';
+import { Foretelling } from './foretelling.ts';
 import { inspect, tracked } from './inheritance.ts';
-import type { Choices } from './inheritance.ts';
 import { release } from './release.ts';
 import { perform, shared } from './review.ts';
-import type { Step } from './review.ts';
-import { checkPublic, scopeOf, wanted, watched } from './scope.ts';
-import type { Settings } from './settings.ts';
-
-export type Fleet = {
-    readonly names: (context: Context) => Promise<readonly string[]>;
-    readonly born: Born;
-    readonly wanted: (context: Context, name: string) => Promise<string>;
-    readonly stopped: (context: Context, name: string) => Promise<boolean>;
-};
-type Inputs = Fleet & {
-    readonly open: (context: Context, name: string) => Promise<Machine>;
-    readonly choices: Choices;
-    readonly shelf: Shelf;
-    readonly settings: Settings;
-    readonly effects: readonly string[];
-};
-type Place = { readonly machine: string; readonly name: string };
-type Row = Levels['settings'][number]['machines'][number];
-type Change = Changes[number];
+import { checkPublic, scopeOf, watched } from './scope.ts';
+import { Steps } from './steps.ts';
+import type { Inputs, Row } from './steps.ts';
 
 export class Inheritance {
+    readonly plans: Foretelling;
     readonly #over: Inputs;
+    readonly #steps: Steps;
     #last: Promise<void> = Promise.resolve();
 
     constructor(over: Inputs) {
         this.#over = over;
+        this.#steps = new Steps(over);
+        this.plans = new Foretelling(over, this.#steps);
     }
 
     async serial<T>(run: () => Promise<T>): Promise<T> {
@@ -54,39 +39,6 @@ export class Inheritance {
         }
     }
 
-    async #upper(context: Context, name: string): Promise<Upper> {
-        const { get } = this.#over.choices;
-        return {
-            all: await get(context, `all:${name}`),
-            withMachines: await get(context, `with:${name}`),
-        };
-    }
-
-    async #row(
-        context: Context,
-        place: Place & { readonly followed?: Fleet['wanted'] },
-        upper: Upper,
-        before: Upper = upper,
-    ) {
-        const { machine, name, followed = this.#over.wanted } = place;
-        const state = await inspect(this.#over, context, place);
-        const host = machine === thisMac;
-        const file = wanted(await followed(context, machine), name);
-        const local = file ?? state.local;
-        const decision = decide({ host, device: local, machine: local }, before, upper);
-        const { resolved, from, changed } = decision;
-        const pending = state.interrupted || (file === undefined && resolved !== state.current);
-        const row: Row = {
-            machine,
-            device: thisMac,
-            from,
-            ...(local === undefined ? {} : { value: local }),
-            ...(resolved === undefined ? {} : { resolved }),
-            ...(pending ? { pending: true } : {}),
-        };
-        return { state, row, file, changed, snapshot: [state.identity, file, decision] };
-    }
-
     async read(context: Context, only: string): Promise<Levels> {
         const machines = await this.#over.names(context);
         const { view, list, followed } = await declarations(context, this.#over, only);
@@ -99,11 +51,11 @@ export class Inheritance {
                 }
                 continue;
             }
-            const upper = await this.#upper(context, name);
+            const upper = await this.#steps.upper(context, name);
             const rows: Row[] = [];
             for (const machine of machines) {
                 try {
-                    const { row } = await this.#row(context, { machine, name, followed }, upper);
+                    const { row } = await this.#steps.row(context, { machine, name, followed }, upper);
                     rows.push(row);
                 } catch {
                     rows.push({
@@ -132,68 +84,13 @@ export class Inheritance {
         return { settings };
     }
 
-    async #step(context: Context, place: Place, upper: Upper, before?: Upper): Promise<Step> {
-        const { machine, name } = place;
-        const { settings, stopped, open } = this.#over;
-        const { state, row, file, changed, snapshot } = await this.#row(
-            context,
-            place,
-            upper,
-            before,
-        );
-        const value = row.resolved;
-        const apply = async (): Promise<Change> => {
-            if (before !== undefined && !changed) {
-                return { machine, status: 'unchanged' };
-            }
-            if (file !== undefined || state.current === value) {
-                await state.repair();
-                return { machine, status: 'unchanged' };
-            }
-            if (await stopped(context, machine)) {
-                return { machine, status: 'not reached' };
-            }
-            const handle = await open(context, machine);
-            if (handle.name() !== machine) {
-                throw badLevel.of(name);
-            }
-            const under = { reviewed: state.reviewed };
-            await state.write(value, true, async () =>
-                value === undefined
-                    ? await settings.unset(context, handle, { name }, under)
-                    : await settings.set(context, handle, { name, value }, under),
-            );
-            return { machine, status: 'set' };
-        };
-        return { machine, changed, apply, snapshot };
-    }
-
-    async #plan(context: Context, name: string, before: Upper, after: Upper): Promise<Step[]> {
-        const steps: Step[] = [];
-        for (const machine of await this.#over.names(context)) {
-            try {
-                steps.push(await this.#step(context, { machine, name }, after, before));
-            } catch (error) {
-                steps.push({
-                    machine,
-                    changed: undefined,
-                    snapshot: ['unknown'],
-                    apply: async () => {
-                        throw error;
-                    },
-                });
-            }
-        }
-        return steps;
-    }
-
     async question(
         context: Context,
         machine: Machine,
         name: string,
         scope?: string,
     ): Promise<string | undefined> {
-        const before = await this.#upper(context, name);
+        const before = await this.#steps.upper(context, name);
         if (scope === undefined) {
             if (before.all === undefined && before.withMachines === undefined) {
                 return undefined;
@@ -202,7 +99,7 @@ export class Inheritance {
             return plan.question;
         }
         await checkPublic(this.#over.settings, name);
-        const steps = await this.#plan(context, name, before, replacing(before, scope));
+        const steps = await this.#steps.all(context, name, before, replacing(before, scope));
         return shared(`${scope}:${name}`, before, steps).question;
     }
 
@@ -213,10 +110,10 @@ export class Inheritance {
     ): Promise<{ machines: Changes }> {
         watched(context);
         await checkPublic(this.#over.settings, name);
-        const step = await this.#step(
+        const step = await this.#steps.step(
             context,
             { machine: machine.name(), name },
-            await this.#upper(context, name),
+            await this.#steps.upper(context, name),
         );
         return { machines: [await step.apply()] };
     }
@@ -229,7 +126,7 @@ export class Inheritance {
     ): Promise<Changes> {
         const value = 'value' in change ? change.value : undefined;
         await checkPublic(this.#over.settings, name, value);
-        const before = await this.#upper(context, name);
+        const before = await this.#steps.upper(context, name);
         const key = `${scope}:${name}`;
         if (
             value === undefined &&
@@ -237,7 +134,7 @@ export class Inheritance {
         ) {
             throw notSet.of(name);
         }
-        const steps = await this.#plan(context, name, before, replacing(before, scope, value));
+        const steps = await this.#steps.all(context, name, before, replacing(before, scope, value));
         if ('seen' in change) {
             shared(key, before, steps).check(change.seen);
         }
@@ -270,7 +167,7 @@ export class Inheritance {
             const machines = await this.#change(context, name, scope, { seen: input.seen });
             return { name, machine: machine.name(), effect: 'forgotten', machines };
         }
-        const upper = await this.#upper(context, name);
+        const upper = await this.#steps.upper(context, name);
         if (upper.all !== undefined || upper.withMachines !== undefined) {
             watched(context);
             const plan = await release(this.#over, context, { machine, name }, upper);

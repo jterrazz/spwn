@@ -1,0 +1,44 @@
+description: a setting says the value there, the one written and the one taken back, and changes nothing
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: settings set timezone utc --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Set timezone to "utc" on dev, which has no value of it
+          writes
+          settings.values/dev/timezone
+      stderr: ''
+    - command: settings show timezone --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"settings.not-set","type":"not-found","subject":"timezone","when":"the setting was never set on this machine","repair":"check `settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `settings set <name> <value> --on <machine>`"}}
+      stderr: ''
+    - command: settings set timezone utc --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","name":"timezone","value":"utc","effect":"kept"},"citation":null,"machine":"dev"}
+      stderr: ''
+    - command: settings unset timezone --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Forget timezone on dev, which has "utc"
+          writes
+          settings.values/dev/timezone
+      stderr: ''
+    - command: settings refresh timezone --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Leave dev as it is, at "utc"
+          writes
+          none
+      stderr: ''
+    - command: settings show timezone --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","name":"timezone","value":"utc"},"citation":null,"machine":"dev"}
+      stderr: ''

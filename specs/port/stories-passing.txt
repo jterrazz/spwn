@@ -123,6 +123,7 @@ app/cli/specs/stories/rules/automatic-deletion.spec.yaml
 app/cli/specs/stories/settings/closed-timezone.spec.yaml
 app/cli/specs/stories/settings/damaged-linux.spec.yaml
 app/cli/specs/stories/settings/inaccessible-linux.spec.yaml
+app/cli/specs/stories/settings/plans-linux.spec.yaml
 app/cli/specs/stories/settings/target-linux.spec.yaml
 app/cli/specs/stories/settings/unset-consent.spec.yaml
 app/cli/specs/stories/settings/values-linux.spec.yaml

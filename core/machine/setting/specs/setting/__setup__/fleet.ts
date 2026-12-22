@@ -1,11 +1,11 @@
-import { newMachine } from '../../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { thisMac } from '../../../../../../extension/machine.ts';
-import { inProcess } from '../../../../../../kernel/record/process.ts';
-import { Effect } from '../../../../../../plugin/plugin.ts';
-import type { Shelf } from '../../../../composition.ts';
-import { composed } from '../../../../composition.ts';
-import { atHome, awake, wallpaper } from '../../__setup__/proofs.ts';
-import { Store } from '../../__setup__/shelf.adapter.ts';
+import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { Effect } from '../../../../../plugin/plugin.ts';
+import type { Shelf } from '../../../composition.ts';
+import { composed } from '../../../composition.ts';
+import { atHome, awake, wallpaper } from './proofs.ts';
+import { Store } from './shelf.adapter.ts';
 
 export function fleet(
     guest = 'dev',

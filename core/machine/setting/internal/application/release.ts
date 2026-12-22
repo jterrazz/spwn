@@ -5,7 +5,7 @@ import { notSet } from '../../contract/errors.ts';
 import { decide } from '../domain/level.ts';
 import type { Shared } from '../domain/level.ts';
 import { inspect } from './inheritance.ts';
-import type { Fleet } from './levels.ts';
+import type { Fleet } from './steps.ts';
 import { review } from './review.ts';
 import { checkPublic, wanted } from './scope.ts';
 
@@ -34,7 +34,9 @@ export async function release(
         ['local', name, target, upper, state.identity, file, decision],
     );
     return {
+        changed,
         question: shown.question,
+        resolved,
         apply: async (seen: null | string) => {
             shown.check(seen);
             const effect = await state.write(resolved, true, async () => {
