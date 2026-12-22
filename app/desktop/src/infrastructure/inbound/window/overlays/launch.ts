@@ -1,8 +1,9 @@
 import { pressWord } from '../../../../application/fleet/foreseen.ts';
 import type { Guest, Job, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Operation } from '../../../../application/fleet/model.ts';
-import { finishSetup, imaged, STAGES } from '../../../../application/fleet/setup.ts';
-import type { Setup } from '../../../../application/fleet/setup.ts';
+import { finishSetup, imaged } from '../../../../application/fleet/setup.ts';
+import { STAGES } from '../../../../application/fleet/stage.ts';
+import type { Setup } from '../../../../application/fleet/stage.ts';
 import { opened, returned } from './focus.ts';
 import type { Creation } from './journey.tsx';
 import type { Around } from './layered.tsx';

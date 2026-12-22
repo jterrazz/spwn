@@ -114,7 +114,7 @@ export const planOf: Reads<typeof fileInput, Plan> = {
     summary: 'Say what would bring a machine to what its file declares, and change nothing.',
 };
 
-export const apply: Confirms<typeof applyInput, Applied> = {
+export const apply: Plans<typeof applyInput, Applied> = {
     answers: applied,
     confirm: (input) => {
         let removes =
@@ -168,13 +168,13 @@ export const apply: Confirms<typeof applyInput, Applied> = {
     far: true,
     here: (input) => projectPath(input.machinefile),
     inputs: applyInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machinefile.apply',
     summary:
         'Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.',
 };
 
-export const update: Confirms<typeof updateInput, Applied> = {
+export const update: Plans<typeof updateInput, Applied> = {
     answers: applied,
     confirm: (input) =>
         input.seen === null
@@ -207,7 +207,7 @@ export const update: Confirms<typeof updateInput, Applied> = {
     far: true,
     here: (input) => projectPath(input.machinefile),
     inputs: updateInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machinefile.update',
     summary:
         'Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.',

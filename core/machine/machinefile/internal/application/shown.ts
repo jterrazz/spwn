@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import type { Machine } from '../../../../extension/machine.ts';
+import type { Plan as Foretold } from '../../../../kernel/call/call.ts';
 import { byBytes, Raw } from '../../../../kernel/call/json.ts';
 import { fitsEcho } from '../../../../kernel/failure/failure.ts';
 import { changed, present } from '../../contract/documents.ts';
@@ -83,28 +84,60 @@ function stepsAndLeft(
     return [told(said), ...notices.map((one) => one.says)].join('; ');
 }
 
+// value: what an apply or an update read, before its digest is known.
+type Unseen = Pick<Read, 'file' | 'keys'> & {
+    readonly remove?: boolean;
+    readonly phase?: string;
+    readonly pins: readonly Pin[];
+    readonly selection?: Selection;
+};
+
+function namedOf(machine: Machine, read: Unseen, what: 'plan' | 'update'): string {
+    const { file, keys, phase, pins, selection } = read;
+    return digest({ file, machine: machine.name(), phase, selection }, flat(keys), what, pins);
+}
+
+// invariant: the plan of an apply or of an update says the very steps it runs, in their order, and the digest it is
+// given back with; one asked with a digest that is no longer its own is refused as the act is.
+export function foretold(
+    machine: Machine,
+    read: Unseen,
+    seen: null | string,
+    what: 'plan' | 'update',
+): Foretold {
+    const named = namedOf(machine, read, what);
+    if (seen !== null && seen !== named) {
+        throw (what === 'update' ? updateChanged : planChanged).of(seen);
+    }
+    const steps = flat(read.keys);
+    const says = steps.map(({ key, removes, step }) => {
+        const [why, unknown] = step.unknown();
+        const root = step.root() ? ', as root' : '';
+        const kind = removes ? `${key}, taken back` : key;
+        return `${kind}: ${step.does()}${root}${unknown ? ` (${why})` : ''}`;
+    });
+    return {
+        steps: [
+            ...says,
+            ...(noticesOf(read.keys).notices ?? []).map((one) => `${one.key}: ${one.says}`),
+            ...(says.length === 0 ? [] : [`Run these steps alone with --seen ${named}`]),
+        ],
+        writes: [...new Set(steps.flatMap(({ step }) => step.files()))],
+    };
+}
+
 // invariant: what runs is the plan of the digest given, or nothing: none given shows the plan with its digest, and a
 // digest that is no longer the plan's is refused, before any step and before the rights are asked. An update with
 // nothing to move needs no digest: it runs nothing either way, and answers so.
 export function seenOf(
     machine: Machine,
-    read: Pick<Read, 'file' | 'keys'> & {
-        readonly remove?: boolean;
-        readonly phase?: string;
-        readonly pins: readonly Pin[];
-        readonly selection?: Selection;
-    },
+    read: Unseen,
     seen: null | string,
     what: 'plan' | 'update',
 ): Read {
     const every = flat(read.keys);
     const said = shown(every);
-    const named = digest(
-        { machine: machine.name(), file: read.file, phase: read.phase, selection: read.selection },
-        every,
-        what,
-        read.pins,
-    );
+    const named = namedOf(machine, read, what);
     if (read.remove === true || (seen === null && (what === 'plan' || every.length > 0))) {
         const preview = unseen.of(
             `${named}, the ${what} of ${read.file} on ${machine.name()}: ${stepsAndLeft(read, said)}`,

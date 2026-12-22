@@ -1,6 +1,6 @@
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { fleet } from './__setup__/fleet.ts';
+import { fleet } from '../__setup__/fleet.ts';
 
 async function checkResult(): Promise<void> {
     const { mac } = fleet();

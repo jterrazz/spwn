@@ -68,6 +68,7 @@ app/cli/specs/stories/machinefile/follow-without-schedule-linux.spec.yaml
 app/cli/specs/stories/machinefile/invalid-linux.spec.yaml
 app/cli/specs/stories/machinefile/plan-of-no-phase.spec.yaml
 app/cli/specs/stories/machinefile/plan-outside-its-project.spec.yaml
+app/cli/specs/stories/machinefile/plans-linux.spec.yaml
 app/cli/specs/stories/machinefile/review-update-linux.spec.yaml
 app/cli/specs/stories/machinefile/selection-linux.spec.yaml
 app/cli/specs/stories/machines/absent-target-linux.spec.yaml
@@ -115,6 +116,7 @@ app/cli/specs/stories/plugins/empty-linux.spec.yaml
 app/cli/specs/stories/plugins/import-unknown-machine.spec.yaml
 app/cli/specs/stories/plugins/inline-linux.spec.yaml
 app/cli/specs/stories/plugins/missing-library-entry-linux.spec.yaml
+app/cli/specs/stories/plugins/plans-linux.spec.yaml
 app/cli/specs/stories/plugins/unavailable-linux.spec.yaml
 app/cli/specs/stories/plugins/update-manager-linux.spec.yaml
 app/cli/specs/stories/preferences/edit-needs-a-terminal.spec.yaml
@@ -132,6 +134,7 @@ app/cli/specs/stories/rules/automatic-deletion.spec.yaml
 app/cli/specs/stories/settings/closed-timezone.spec.yaml
 app/cli/specs/stories/settings/damaged-linux.spec.yaml
 app/cli/specs/stories/settings/inaccessible-linux.spec.yaml
+app/cli/specs/stories/settings/plans-linux.spec.yaml
 app/cli/specs/stories/settings/target-linux.spec.yaml
 app/cli/specs/stories/settings/unset-consent.spec.yaml
 app/cli/specs/stories/settings/values-linux.spec.yaml
@@ -169,6 +172,7 @@ extensions/ports/specs/stories/full-linux.spec.yaml
 extensions/ports/specs/stories/missing-linux.spec.yaml
 extensions/ports/specs/stories/not-open.spec.yaml
 extensions/ports/specs/stories/offline-linux.spec.yaml
+extensions/ports/specs/stories/plans-linux.spec.yaml
 extensions/ports/specs/stories/public-linux.spec.yaml
 extensions/ports/specs/stories/retained-linux.spec.yaml
 extensions/ports/specs/stories/routes.spec.yaml
