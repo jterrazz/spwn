@@ -304,7 +304,7 @@ describe('retry', () => {
             const result = await trial(phase, at, true, true);
             const { fault, message, name, next, retried, snapshot } = result;
 
-            // Then - manual recovery is explicit, a provisional record never permits replacement
+            // Then - manual recovery is explicit, and only a guest whose identity was kept is cleared by the next request
             const baseLeft = phase === 'bake' || phase === devGuest;
             const guest = baseLeft ? devGuest : name;
             expect([
@@ -323,8 +323,8 @@ describe('retry', () => {
                 baseLeft ? guest : '',
                 baseLeft ? '' : guest,
                 false,
-                true,
-                baseLeft ? '' : guest,
+                phase !== 'bake',
+                phase === devGuest ? '' : name,
             ]);
         },
     );
