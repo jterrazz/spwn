@@ -88,7 +88,14 @@ async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
             housed: async (where) => await housed(kernel, door, where),
             keychain: door.keychain,
             now: () => kernel.clock.now(),
-            peer: async (connection) => await door.peercred(connection),
+            peer: async (connection) => {
+                const user = await door.peercred(connection);
+                if ('errno' in user) {
+                    return user;
+                }
+                const pid = await door.peerpid(connection);
+                return 'errno' in pid ? user : { pid: pid.value, value: user.value };
+            },
             pid: kernel.self.pid,
             signalled: (handler) => kernel.self.signalled(['SIGTERM', 'SIGINT'], handler),
             uid: kernel.self.uid,

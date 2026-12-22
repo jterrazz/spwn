@@ -123,6 +123,7 @@ export type Door = {
         mode: number,
     ) => Promise<Answer<number>>;
     readonly peercred: (connection: object) => Promise<Answer<number>>;
+    readonly peerpid: (connection: object) => Promise<Answer<number>>;
     readonly readdir: (fd: number) => Promise<Answer<readonly string[]>>;
     readonly readlinkat: (dir: number, name: string) => Promise<Answer<string>>;
     readonly renameat: (
@@ -208,11 +209,14 @@ export type Child = {
 export type Sent = 0 | 'SIGINT' | 'SIGKILL' | 'SIGTERM';
 
 // value: one connection accepted on a socket: its bytes read, nothing once it ended; bytes written in order; its
-// closing once what waits is written; and the runtime's own socket, whose peer the door is asked.
+// closing once what waits is written; its cutting, which drops what waits; how many bytes wait for its reader; and the
+// runtime's own socket, whose peer the door is asked.
 export type Connection = {
     readonly close: () => void;
+    readonly cut: () => void;
     readonly raw: object;
     readonly read: () => Promise<Uint8Array | undefined>;
+    readonly waiting: () => number;
     readonly write: (bytes: Uint8Array) => void;
 };
 

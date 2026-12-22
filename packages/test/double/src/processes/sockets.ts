@@ -62,6 +62,7 @@ function connected(uid: number): { readonly connection: Connection; readonly han
     return {
         connection: {
             close: hangup,
+            cut: hangup,
             raw: { peer: uid },
             read: async () => {
                 if (ended) {
@@ -71,6 +72,7 @@ function connected(uid: number): { readonly connection: Connection; readonly han
                 waiting = resolve;
                 return await promise;
             },
+            waiting: () => 0,
             write: (bytes: Uint8Array): void => {
                 if (ended) {
                     refused('a write to a connection its dialler hung up');

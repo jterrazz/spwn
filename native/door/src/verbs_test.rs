@@ -61,6 +61,14 @@ fn the_peer_of_a_local_socket_is_the_user_it_runs_as() {
 }
 
 #[test]
+fn the_peer_of_a_local_socket_is_the_process_that_connected() {
+    let (one, _other) = UnixStream::pair().unwrap();
+    assert_eq!(verbs::peerpid(one.as_raw_fd()), Ok(std::process::id() as c_int));
+    let network = UdpSocket::bind("127.0.0.1:0").unwrap();
+    assert_eq!(verbs::peerpid(network.as_raw_fd()), Err(libc::EOPNOTSUPP));
+}
+
+#[test]
 fn a_descriptor_that_is_no_local_socket_has_no_peer() {
     let held = Held::new();
     assert_eq!(verbs::peercred(held.dir), Err(libc::ENOTSOCK));

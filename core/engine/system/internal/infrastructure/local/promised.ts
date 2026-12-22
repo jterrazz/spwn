@@ -75,6 +75,14 @@ export function promised(
                     : { errno: constants.EBADF },
             );
         },
+        peerpid: async (connection) => {
+            const descriptor: unknown = Reflect.get(connection, 'fd');
+            return await Promise.resolve(
+                typeof descriptor === 'number'
+                    ? native.peerpid(descriptor)
+                    : { errno: constants.EBADF },
+            );
+        },
         readdir: async (fd) => await Promise.resolve(native.readdir(fd)),
         readlinkat: async (dir, name) => await Promise.resolve(native.readlinkat(dir, name)),
         renameat: async (dir, from, to, flags) =>

@@ -161,6 +161,36 @@ fn credentials(fd: c_int) -> Answer<u32> {
     Ok(held.cr_uid)
 }
 
+// invariant: the process at the other end is asked under the same rules as its user, and is the one that connected.
+pub fn peerpid(fd: c_int) -> Answer<c_int> {
+    peercred(fd)?;
+    let pid = process(fd)?;
+    if pid <= 0 {
+        return Err(libc::ENOTCONN);
+    }
+    Ok(pid)
+}
+
+#[cfg(target_os = "linux")]
+fn process(fd: c_int) -> Answer<c_int> {
+    let mut held = libc::ucred { pid: 0, uid: u32::MAX, gid: u32::MAX };
+    let mut size = mem::size_of::<libc::ucred>() as libc::socklen_t;
+    done(unsafe {
+        libc::getsockopt(fd, libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut held).cast::<c_void>(), &mut size)
+    })?;
+    Ok(held.pid)
+}
+
+#[cfg(target_os = "macos")]
+fn process(fd: c_int) -> Answer<c_int> {
+    let mut held: libc::pid_t = 0;
+    let mut size = mem::size_of::<libc::pid_t>() as libc::socklen_t;
+    done(unsafe {
+        libc::getsockopt(fd, libc::SOL_LOCAL, libc::LOCAL_PEERPID, (&raw mut held).cast::<c_void>(), &mut size)
+    })?;
+    Ok(held)
+}
+
 // invariant: a name is opened one step from the folder held open, and a file is made right under it alone, through
 // no link: the system would make it where a link at that name points, so making is refused unless no link is followed.
 // No descriptor the door opens is left to a program this process starts.

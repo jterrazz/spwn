@@ -105,7 +105,15 @@ a log entry. The [SSH agent](agent.ts), when present, checks peers too.
 [Buffered writes](../../core/engine/system/internal/infrastructure/local/listened.ts)
 are limited to 8 MiB **per connection**. A slow reader can lose its connection.
 A closing connection with pending bytes can be cut after five seconds.
-This limit does not bound the combined memory of every reader.
+
+Each program, known by its process, holds at most [256 connections and
+64 MiB](shares.ts) of what it asked or has not read. A connection past the
+first is answered `engine.busy` with that program's pid and closed. Past the
+second its heaviest connection goes: told the same, or cut when it does not
+read. What it asked may still run. Other programs, the window and the command
+line keep theirs. There is no total, so many programs together can hold more.
+The log names a refused program once, until it holds nothing. The SSH agent
+closes a program's connections past 256 with no answer.
 
 Reads and watches can run beside changes. Changes can wait for shared or
 exclusive [locks](locks.ts). The default [60-second wait](bounded.ts) for

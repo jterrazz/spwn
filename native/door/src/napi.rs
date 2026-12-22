@@ -294,6 +294,7 @@ macro_rules! verb {
 }
 
 verb!(peercred, call, call.number(call.descriptor(0).and_then(verbs::peercred).map(f64::from)));
+verb!(peerpid, call, call.number(call.descriptor(0).and_then(verbs::peerpid).map(f64::from)));
 verb!(writer, call, call.number(call.descriptor(0).and_then(verbs::writer).map(f64::from)));
 verb!(getsid, call, call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from)));
 verb!(getpgid, call, call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from)));
@@ -430,8 +431,9 @@ unsafe fn prompt(call: Call, field: bool) -> Value {
 }
 
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 28] = [
+const VERBS: [(&CStr, Verb); 29] = [
     (c"peercred", peercred),
+    (c"peerpid", peerpid),
     (c"openat", openat),
     (c"fstatat", fstatat),
     (c"mkdirat", mkdirat),
