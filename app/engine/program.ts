@@ -18,7 +18,7 @@ import { compose as composeJournal, store as journalStore } from '@spwn/primitiv
 import type { Journal } from '@spwn/primitives/journal';
 import { compose as composeLibrary } from '@spwn/primitives/library';
 import type { Folder } from '@spwn/primitives/library';
-import { carried } from '@spwn/store';
+import { carried, titles } from '@spwn/store';
 import { join } from 'node:path';
 
 import { cloneFor, pinnedOf } from './cloned.ts';
@@ -162,6 +162,7 @@ export function program(grounds: Grounds): Program {
                 root,
                 shipped: shipped(store),
                 sources: recordOf(sourcesOf(given.shelf)),
+                titles,
             });
             return {
                 calls: [...journal.calls, ...library.calls],

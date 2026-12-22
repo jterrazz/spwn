@@ -25,13 +25,15 @@ export type Kept = {
 };
 
 // value: whether a Mac is kept from sleeping, and how it is powered, as it was read: whether it has a battery, its
-// charge in percent, none without one, and whether it draws from it now; `kept` is null when nothing holds it.
+// charge in percent, none without one, and whether it draws from it now; `kept` is null when nothing holds it; `at`,
+// which `awake.show` alone says, is when it was read, by the engine's clock.
 export type Awake = {
     readonly machine: string;
     readonly battery: boolean;
     readonly percent: number;
     readonly 'on-battery': boolean;
     readonly kept?: Kept | null;
+    readonly at?: string;
 };
 
 const kept = wire.document('', {
@@ -49,6 +51,7 @@ export const awake: Wired<Awake> = wire.document('', {
     percent: wire.integer(),
     'on-battery': wire.bool(),
     kept: wire.sometimes(kept),
+    at: wire.sometimes(wire.text()),
 });
 
 export const outOfBounds = new Mode({
