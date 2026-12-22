@@ -172,7 +172,7 @@ what is done and what is not:
 
 | Command | When one fails |
 | --- | --- |
-| `images update`, `images build`, `sources update` with no name, `machines cleanup` | It tries the others, then fails once: what is done, what is not, and why for each |
+| `images update`, `images build`, `sources update` with no name, `machines cleanup` | It tries the others, then fails once: what is done, what is not, and why for each. A `sources update` interrupted halfway also names the ones not tried |
 | `quit --stop-machines` | It stops there, since Spwn stays open: it names the machines already stopped and the ones not asked |
 | `plugins install`, `plugins update` on one machine | It stops there, since a later step can need the one that failed: it names the plugins not tried |
 

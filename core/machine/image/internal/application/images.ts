@@ -152,7 +152,7 @@ export class Images {
                 (made ? fetched : current).push(name);
             });
         }
-        bare.ended(fetched);
+        bare.ended(fetched, 'updated');
         return { current, fetched };
     }
 
@@ -201,7 +201,7 @@ export class Images {
                 done.push(recipe.name);
             });
         }
-        bare.ended(done);
+        bare.ended(done, 'built');
         return { built: done, current };
     }
 

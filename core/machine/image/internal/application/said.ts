@@ -79,7 +79,7 @@ export class Bare {
         }
     }
 
-    ended(made: readonly string[]): void {
+    ended(made: readonly string[], done: 'built' | 'updated'): void {
         const [first, ...more] = this.#missed;
         if (first === undefined) {
             return;
@@ -90,7 +90,7 @@ export class Bare {
         const names = this.#missed.map((one) => one.name).join(', ');
         throw several(
             this.#missed.map((one) => from(one.error)),
-            `${made.length === 0 ? '' : `${made.join(', ')} updated, `}${names} not updated`,
+            `${made.length === 0 ? '' : `${made.join(', ')} ${done}, `}${names} not ${done}`,
         );
     }
 }

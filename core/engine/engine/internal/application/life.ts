@@ -1,7 +1,9 @@
 import { bind, bindFollow, bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Plan } from '../../../../kernel/call/call.ts';
+import { isPanic } from '../../../../kernel/call/panic.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { FailureError, held as heldBy, refused } from '../../../../kernel/failure/failure.ts';
+import { unexpected } from '../../../../kernel/failure/mode.ts';
 import { beatOf, jobFailed } from '../../contract/beat.ts';
 import type { Beat } from '../../contract/beat.ts';
 import {
@@ -72,6 +74,15 @@ function sofar(ran: readonly string[], unasked: readonly string[]): string {
     ].join('; ');
 }
 
+// value: why a stop ended the quit: the machine kept when it was refused, the failure it declares, and for any other
+// error one that can name the machines already stopped; the words of a slip of the code are never said.
+function unstopped(name: string, error: unknown): FailureError {
+    if (error instanceof FailureError && error.mode.type === refused) {
+        return machineKept.of(name);
+    }
+    return heldBy(error) ?? (isPanic(error) ? unexpected.of('') : unexpected.because('', error));
+}
+
 // invariant: asked to stop the machines, the quit lists them, and each one that runs is stopped first, its disk kept:
 // machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays open; one whose stop is
 // refused is said as kept. The quit is off from there, so no other is stopped for it: the failure names the ones
@@ -91,9 +102,10 @@ async function stopped(context: Context, life: Life): Promise<readonly string[]>
                 ran.push(name);
             }
         } catch (error) {
-            const kept = error instanceof FailureError && error.mode.type === refused;
-            const failure = kept ? machineKept.of(name) : heldBy(error);
-            throw failure === undefined ? error : failure.adding(sofar(ran, sorted.slice(at + 1)));
+            if (heldBy(error) === undefined && ran.length === 0) {
+                throw error;
+            }
+            throw unstopped(name, error).adding(sofar(ran, sorted.slice(at + 1)));
         }
     }
     return ran;

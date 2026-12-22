@@ -17,9 +17,13 @@ import { hostFailed, noImage, occupied, running } from '../../../contract/modes.
 import { Images } from '../../../internal/application/images.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
 import {
+    base,
     bookOn,
+    builder,
     clock,
     code,
+    devFile,
+    from,
     images,
     older,
     pinned,
@@ -123,6 +127,24 @@ describe('images', () => {
         expect(none).toContain('image.host-failed: macos, macos-xcode not updated');
         expect(none).toContain('next-macos is out of reach');
         expect(none).toContain('next-macos-xcode is out of reach');
+    });
+
+    test('a bare build says which images it built and which it did not', async () => {
+        // Given - dev and web built, then both files changed, web's to a base the registry does not hold
+        const files = new Map([
+            [devFile, from(base)],
+            ['machines/web.yaml', from(base)],
+        ]);
+        const [i] = builder(new Technology(), inProcess(), files);
+        await i.build(context, { machinefile: `${devFile} machines/web.yaml` });
+        files.get(devFile)?.set('plugins', '["git","node"]');
+        files.set('machines/web.yaml', from(base.replace(/.{8}$/u, '00000000')));
+
+        // When - every image is built
+        const said = await i.build(context, { machinefile: '' }).then(() => '', String);
+
+        // Then - dev is said built and web not built
+        expect(said).toContain('dev built, web not built');
     });
 
     test('testADeletedImageLeavesNoEntry', async () => {
