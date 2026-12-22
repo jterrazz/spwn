@@ -159,13 +159,15 @@ describe('swap', () => {
         await images.list(context, {});
         const refused = [await code(ask(name)), await code(ask(name))];
 
-        // Then - only the delete the owner types removes it
+        // Then - no delete takes it either, and the name serves again once its owner removed it
         expect([refused, await technology.identity(context, name)]).toStrictEqual([
             [occupied.code, occupied.code],
             byHand,
         ]);
-        const deleted = await images.delete(context, { image: name });
-        expect([deleted, await code(ask(name))]).toStrictEqual([{ name }, '']);
+        const deleted = await code(images.delete(context, { image: name, unproved: name }));
+        const stands = await technology.identity(context, name);
+        await technology.delete(context, name);
+        expect([deleted, stands, await code(ask(name))]).toStrictEqual([occupied.code, byHand, '']);
     });
 
     test.each(['a guest made by hand', 'a machine', 'another image'])(

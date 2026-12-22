@@ -57,26 +57,41 @@ Spwn writes in the guest's folder, then the device and the number the disk
 gives that folder and the guest's disk file. [Three answers](../hypervisor/contract/hypervisor.ts)
 follow, and only the first lets Spwn delete a guest on its own.
 
-| What is read                               | Answer               | What Spwn does                   |
-| ------------------------------------------ | -------------------- | -------------------------------- |
-| The same mark, folder and disk             | It is the same guest | Replaces it when asked           |
-| Another mark                               | It is another guest  | Leaves it, and says so           |
-| No mark, or the same mark in another place | Nothing is proved    | Leaves it, and says to ask again |
+| What is read                               | Answer               | What Spwn does                                |
+| ------------------------------------------ | -------------------- | --------------------------------------------- |
+| The same mark, folder and disk             | It is the same guest | Deletes or replaces it when asked             |
+| Another mark, or no record of that guest   | It is another guest  | Never deletes it, whatever is typed           |
+| No mark, or the same mark in another place | Nothing is proved    | Deletes it only once a person types it may go |
 
 A restart or a macOS update can number the disk's device again. That alone
 changes nothing. A guest moved to another disk or restored from a backup
-keeps its mark in another place, so it is no longer proved. `images delete`
-by its name is then the way to a fresh image. An image recorded before
-identities were kept is trusted until a read finds its guest gone.
+keeps its mark in another place, so it is no longer proved. An image of
+v0.1.0 has no identity at all.
+
+### What if Spwn cannot tell?
+
+**It asks, and only a person answers.** A delete, an update or a build that
+would remove such a guest gives `image.unproved` and says how much disk
+would go for good. At a terminal the command then asks for the name again.
+Anywhere else nothing happens until that name is given for this doubt, such
+as `spwn images delete macos --confirm macos --unproved macos`. The nightly
+clean-up never does it. To keep the guest, rename it with Tart first.
+
+`images list` says the doubt in `unproved`: `unkept` when no identity was
+kept, `unread` when it could not be compared. An update answered this way
+gives the guest an identity, so it is asked once.
+
+[One verdict](internal/infrastructure/own/verdict.ts) decides for every
+route: the delete, the update, the end of an interrupted one and what a
+build left.
 
 ### Who can hold the name already?
 
 A name held by a machine, or by a guest Spwn did not make, gives
 `image.name-held`. Nothing is removed. Use another filename for the recipe
 or delete the machine of that name. `macos` and `macos-xcode` have no other
-filename, so typing `images delete macos --confirm macos` also removes a
-guest made by hand under that name, with its disk. To keep that disk,
-rename the guest with Tart first.
+filename, so a guest made by hand under one of them gives `image.occupied`.
+Rename that guest, or delete it yourself, with Tart.
 
 Give `images build` at least one file. The
 [command parser](../../kernel/command/words.ts) requires the
@@ -172,8 +187,8 @@ opens. Until then `images list` says the image is `interrupted`, and its
 A guest under `next-<image>` that is not proved to be the copy stops the
 update with `image.build-left`, and nothing is removed. Ask again first,
 since a read can fail once. If nothing of yours is in it, run
-`spwn images delete next-<image> --confirm next-<image>`. It removes that
-guest alone. This also covers an engine that died in the moment between the
+the command its row in `images list` says. It removes that guest alone. A
+guest that is not Spwn's is yours to rename or delete with Tart. This also covers an engine that died in the moment between the
 end of a copy and the keeping of its identity.
 
 A crash, a full disk or a guest removed with Tart can leave a record, a
@@ -195,17 +210,15 @@ A guest with another identity, or a build cut before its identity was
 kept, proves nothing. Spwn never touches it, since another channel or a
 person may have made it. `images list` says it as `interrupted` under its
 own name with its `repair`, `doctor` and `needs list` name it too, and a
-build of that image is refused with `image.build-left`. If nothing of yours is in it, run
-`spwn images delete build-<image> --confirm build-<image>`. It removes that
-guest alone.
+build of that image is refused with `image.build-left`. The `repair` of that
+row says how it goes.
 
 ### What needs a delete?
 
 A guest that is there keeps the name. `images delete` removes it with its
 record, finished or not, and the guest `build-<image>` an interrupted build
-left, which it stops first, unless that guest is known to be another one
-now. A copy beside the image goes too when it is proved. The image's own
-guest is never stopped for a delete. A guest no record holds is left alone, except under a pinned name.
+left, which it stops first, when each is proved. A copy beside the image goes too when it is proved. The image's own
+guest is never stopped for a delete. A guest no record holds is left alone.
 See [who holds a name](internal/infrastructure/own/naming.ts).
 
 [Rollback](internal/infrastructure/own/build.ts) checks the build guest
@@ -215,8 +228,7 @@ does not repeat a dispatched stop or deletion. A mismatch or continued
 uncertainty blocks cleanup with that receipt. Failure to remove a verified
 build guest can leave it running with its record retained. Failure to
 clean up a fetch can leave a guest behind. No record stays with it, so
-nothing takes it for an image. `images delete` still frees a pinned name
-or `next-<image>`. Under another name, remove the guest with Tart.
+nothing takes it for an image or for Spwn's. Remove that guest with Tart.
 
 **A completed record can outlive the guest it described.** A missing
 or different guest marks the record, and the identity stays in it, so no

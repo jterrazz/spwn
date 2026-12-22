@@ -2,7 +2,7 @@ import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
 import { libraryName } from '../../machinefile/contract/machinefile.ts';
 import { built, deleted, image, images, updated } from './documents.ts';
 import type { Built, Deleted, Image, Images, Updated } from './documents.ts';
-import { buildInput, imageInput, noInput, updateInput } from './inputs.ts';
+import { buildInput, deleteInput, imageInput, noInput, updateInput } from './inputs.ts';
 import {
     buildFailed,
     buildLeft,
@@ -14,6 +14,7 @@ import {
     occupied,
     running,
     unpinned,
+    unproved,
 } from './modes.ts';
 
 // value: the states of an image on this Mac: held at the digest this build pins, not held, held at another, being
@@ -57,6 +58,7 @@ export const update: Acts<typeof updateInput, Updated> = {
         buildLeft,
         running,
         occupied,
+        unproved,
         noRoom,
         nameHeld,
         hostFailed,
@@ -82,6 +84,7 @@ export const build: Acts<typeof buildInput, Built> = {
         buildLeft,
         running,
         occupied,
+        unproved,
         noRoom,
         nameHeld,
         hostFailed,
@@ -100,34 +103,35 @@ export const build: Acts<typeof buildInput, Built> = {
         'Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is replaced only once the new one is whole.',
 };
 
-// value: the names this build fetches, which no Machinefile may take.
-export const fixedNames: readonly string[] = ['macos', 'macos-xcode'];
-
-// value: what a delete of that image takes, said before it: under a name this build fetches, a guest made by hand too;
-// under the name of a build guest or of a copy, the guest an interrupted build or update left.
+// value: what a delete of that image takes, said before it: under the name of a build guest or of a copy, the guest an
+// interrupted build or update left.
 function lost(name: string): string {
     if (name.startsWith('build-')) {
         return `what has the name ${name}, with its disk: the guest an interrupted build left, or the image of that name`;
     }
     if (name.startsWith('next-')) {
-        return `what has the name ${name}, with its disk: the new copy an interrupted update left, a guest Spwn did not make, or the image of that name`;
+        return `what has the name ${name}, with its disk: the new copy an interrupted update left, or the image of that name`;
     }
-    const byHand = fixedNames.includes(name)
-        ? `. A guest named ${name} that Spwn did not make goes too, with its disk`
-        : '';
-    return `the image ${name}, until it is fetched or built again${byHand}`;
+    return `the image ${name}, until it is fetched or built again`;
 }
 
 // value: Go's `Delete`, named `remove` here since `delete` is a word of the language.
-export const remove: Confirms<typeof imageInput, Deleted> = {
+export const remove: Confirms<typeof deleteInput, Deleted> = {
     answers: deleted,
     confirm: (input) => ({ consequence: lost(input.image) }),
-    errors: [noImage, running, hostFailed],
+    errors: [noImage, buildLeft, running, occupied, unproved, hostFailed],
     example: 'images delete macos --confirm macos',
     far: true,
-    inputs: imageInput,
+    inputs: deleteInput,
     mark: 'confirm',
     name: 'images.delete',
     names: 'image',
     summary: 'Delete an image from this Mac; the machines made from it keep their own disks.',
 };
+
+// value: the refusals a face with a person asks the name of the image for, then calls again with it.
+export const asking = [update, build, remove].map(({ name }) => ({
+    call: name,
+    input: 'unproved',
+    refused: unproved,
+}));
