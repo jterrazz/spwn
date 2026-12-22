@@ -2,6 +2,7 @@ import type { Action } from '../confirmation/confirmation.ts';
 import type { Mode } from '../failure/mode.ts';
 import type { Wired } from '../schema/schema.ts';
 import type { InputOf, Inputs } from './inputs.ts';
+import type { Undone } from './undone.ts';
 
 type PathOf<I extends Inputs> = {
     [K in keyof I]: I[K] extends { readonly path: true } ? true : never;
@@ -18,7 +19,8 @@ type Here<I extends Inputs> = [PathOf<I>] extends [never]
 // are derived: `name` is `<brick>.<verb>`, `example` the words after the program's name, and a call `far` a paired Mac
 // may ask; one not marked is answered at this Mac alone. `answers` is the document it answers, declared as a value, so
 // what two builds compare of the call and the type its handler answers are one declaration. A call that says `secret`
-// names a secret of this Mac in its line of the journal, which no other device is ever told.
+// names a secret of this Mac in its line of the journal, which no other device is ever told. A call for several machines
+// says by `undone` which of them its answer did not do: it is answered whole, and the command that asked it fails.
 type Stated<I extends Inputs, Out> = Here<I> & {
     readonly answers: Wired<Out>;
     readonly errors: readonly Mode[];
@@ -28,6 +30,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
     readonly name: string;
     readonly secret?: true;
     readonly summary: string;
+    readonly undone?: Undone;
 };
 
 // value: how a call that destroys asks its word: `names` the argument typed again after `--confirm`, `word` the word

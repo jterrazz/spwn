@@ -5,6 +5,7 @@ import type { Wired } from '../schema/schema.ts';
 import { callNameRefusal, documentOf, inputsOf, once } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
+import type { Undone } from './undone.ts';
 
 // value: what a call that changes something would do, said before anything changes: its steps in their order, and
 // the files it would write.
@@ -40,6 +41,8 @@ export type Meta = {
     // value: the call names a secret in its line of the journal (declaration.ts, `Stated`); absent for every other.
     readonly secret?: true;
     readonly summary: string;
+    // value: the machines an answer did not do (declaration.ts, `Stated`).
+    readonly undone?: Undone;
     readonly watch: boolean;
     readonly when: string;
     readonly word: string;
@@ -133,6 +136,7 @@ export type Shape = {
     readonly names?: string;
     readonly secret?: true;
     readonly summary: string;
+    readonly undone?: Undone;
     readonly when?: string;
     readonly word?: string;
     readonly yesFor?: readonly string[];
@@ -240,11 +244,14 @@ export function markRefusal(d: Shape, plans: boolean): string {
     return paths && !d.here ? 'takes a path of the Mac that answers, and says no `here`' : '';
 }
 
-function said({ lasts, secret, yesFor }: Shape): Pick<Meta, 'lasts' | 'secret' | 'yesFor'> {
+type Said = Pick<Meta, 'lasts' | 'secret' | 'undone' | 'yesFor'>;
+
+function said({ lasts, secret, undone, yesFor }: Shape): Said {
     return {
         ...(yesFor === undefined ? {} : { yesFor }),
         ...(lasts === undefined ? {} : { lasts }),
         ...(secret === undefined ? {} : { secret }),
+        ...(undone === undefined ? {} : { undone }),
     };
 }
 

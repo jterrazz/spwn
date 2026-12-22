@@ -84,7 +84,7 @@ const story: readonly Step[] = [
         exit: 0,
         stderr: '',
         stdout:
-            '{"data":{"id":"dev","name":"dev","state":"running","seen":"<mark>","pages":[' +
+            '{"data":{"id":"dev","name":"dev","state":"running","seen":"<mark>","proof":"proved","pages":[' +
             '{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},' +
             '{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},' +
             '{"id":"plugins","title":"Plugins","icon":"plug","order":3,"pattern":"table","call":"plugins.list"},' +

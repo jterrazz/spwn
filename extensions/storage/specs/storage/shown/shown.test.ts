@@ -87,9 +87,9 @@ describe('shown', () => {
         const held = await here.home();
         const swapping: Home = {
             ...held,
-            erase: async (asked, folder, identity) => {
+            erase: async (during, folder, identity) => {
                 replaced(root);
-                await held.erase(asked, folder, identity);
+                await held.erase(during, folder, identity);
             },
         };
         Object.assign(here, { home: async () => await Promise.resolve(swapping) });

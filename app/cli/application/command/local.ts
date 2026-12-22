@@ -178,7 +178,11 @@ function questioned(run: Run, args: readonly string[], refusal: unknown) {
 // value: a command asked again: its words, and the context that holds what the person typed.
 type Again = { readonly args: readonly string[]; readonly context: Context };
 
-const itsName = { help: 'Type its name to go on, or nothing to leave it as it is.', name: 'name' };
+const itsName = {
+    help: 'Type its name to go on, or nothing to leave it as it is.',
+    name: 'name',
+    switch: false,
+};
 
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
 // input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as
@@ -186,7 +190,8 @@ const itsName = { help: 'Type its name to go on, or nothing to leave it as it is
 // words a person reads: with `--json`, which a program reads though it sits at a terminal, for a `--plan`, with no
 // person here, nothing typed, or any other refusal, the refusal stands, and it names the option. A refusal that carries
 // a mark is a question about the very thing it names: the name typed goes back with that mark, as no option of the
-// command, so a script has no words for it.
+// command, so a script has no words for it. A switch is asked nothing: that a person is here to be asked is its answer,
+// as a sign-in held at a terminal needs.
 export async function asked(
     run: Run,
     context: Context,
@@ -201,6 +206,9 @@ export async function asked(
     const input = seen === '' ? questioned(run, args, refusal) : itsName;
     if (input === undefined) {
         return undefined;
+    }
+    if (input.switch) {
+        return { args: [...args, `--${input.name}`], context };
     }
     let typed = '';
     try {

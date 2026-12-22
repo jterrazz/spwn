@@ -3,7 +3,7 @@ import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
-import { several } from '../../../../kernel/failure/several.ts';
+import { became, several } from '../../../../kernel/failure/several.ts';
 import {
     buildFailed,
     buildLeft,
@@ -55,42 +55,58 @@ export async function saying<T>(name: string, asked: Promise<T>): Promise<T> {
     }
 }
 
+// value: a call for every image: what it does to one, the names it goes through in order, and the ones made so far.
+export type Every = {
+    readonly done: 'built' | 'updated';
+    readonly made: readonly string[];
+    readonly names: readonly string[];
+};
+
 // invariant: a bare call tries every image before it fails, so one image that needs its owner never holds back the
-// others, and says every one it could not make beside the ones it made. A named one, or a call its caller ended, stops
-// at once.
+// others, and says every one it could not make beside the ones it made. One its caller ended stops there and says the
+// ones it never tried too. A named one, which has no `every`, stops at once.
 export class Bare {
-    readonly #bare: boolean;
     readonly #context: Context;
+    readonly #every: Every | undefined;
     readonly #missed: { readonly error: unknown; readonly name: string }[] = [];
 
-    constructor(context: Context, bare: boolean) {
-        this.#bare = bare;
+    constructor(context: Context, every: Every | undefined) {
         this.#context = context;
+        this.#every = every;
     }
 
     async tried(name: string, act: () => Promise<void>): Promise<void> {
         try {
             await act();
         } catch (error) {
-            if (!this.#bare || this.#context.signal.aborted) {
+            if (this.#every === undefined) {
                 throw error;
             }
             this.#missed.push({ error, name });
+            if (this.#context.signal.aborted) {
+                const { names } = this.#every;
+                this.ended(names.slice(names.indexOf(name) + 1));
+            }
         }
     }
 
-    ended(made: readonly string[], done: 'built' | 'updated'): void {
+    ended(untried: readonly string[] = []): void {
         const [first, ...more] = this.#missed;
-        if (first === undefined) {
+        if (first === undefined || this.#every === undefined) {
             return;
         }
-        if (more.length === 0 && made.length === 0) {
+        const { done, made } = this.#every;
+        if (more.length + made.length + untried.length === 0) {
             throw first.error;
         }
-        const names = this.#missed.map((one) => one.name).join(', ');
+        const subject = became(
+            [made, done],
+            [this.#missed.map((one) => one.name), `not ${done}`],
+            [untried, 'not tried'],
+        );
         throw several(
             this.#missed.map((one) => from(one.error)),
-            `${made.length === 0 ? '' : `${made.join(', ')} ${done}, `}${names} not ${done}`,
+            subject,
         );
     }
 }

@@ -4,8 +4,9 @@ import { typedOf } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { markOf, recognised } from '../../../../kernel/confirmation/known.ts';
 import type { Known } from '../../../../kernel/confirmation/known.ts';
+import type { Detail } from '../../contract/documents.ts';
 import type { Machine } from '../domain/machine.ts';
-import type { Host } from './gateway/host.ts';
+import type { Host, Judged } from './gateway/host.ts';
 import type { Machines } from './machines.ts';
 import { hosting } from './shown.ts';
 
@@ -13,6 +14,21 @@ import { hosting } from './shown.ts';
 export async function seenOf(context: Context, host: Host, one: Machine): Promise<string> {
     const creation = (await host.creation?.(context, one.id)) ?? '';
     return creation === '' ? '' : markOf(creation, one.name);
+}
+
+// value: what a machine shown says for the question of its delete: its mark, whose its guest is, and the mark of a doubt about it. A reading that fails
+// is said unread, never proved, and leaves the machine shown.
+export async function askedOf(
+    context: Context,
+    host: Host,
+    one: Machine,
+): Promise<Pick<Detail, 'doubt' | 'proof' | 'seen'>> {
+    const seen = await seenOf(context, host, one);
+    const judged =
+        one.state === 'not-made'
+            ? undefined
+            : await host.proof?.(context, one).catch((): Judged => ({ proof: 'unread' }));
+    return { ...(seen === '' ? {} : { seen }), ...judged };
 }
 
 // value: a machine as a person and a program each know it, beside the fleet it is in: a build guest is no other

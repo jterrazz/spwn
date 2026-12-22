@@ -1,4 +1,5 @@
 import { planning } from '../../../../../kernel/call/call.ts';
+import { undoneOf } from '../../../../../kernel/call/undone.ts';
 import { given, named, typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -7,7 +8,7 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over } from '../../../composition.ts';
-import { cleanup, create, remove } from '../../../contract/machines.ts';
+import { cleanup, create, list, remove, read as show } from '../../../contract/machines.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
 import { owned } from '../__setup__/owned.ts';
 
@@ -70,6 +71,13 @@ async function refusal(asked: Promise<unknown>) {
     const error = await asked.then(() => undefined, held);
     const { mode, repair = '', seen = '', subject = '' } = error ?? {};
     return { code: mode?.code ?? '', repair, seen, subject };
+}
+
+// value: the mark of the doubt a machine shown holds, empty when it holds none.
+function shownBy(answer: unknown): { readonly doubt: string } {
+    const doubt =
+        typeof answer === 'object' && answer !== null && 'doubt' in answer ? answer.doubt : '';
+    return { doubt: typeof doubt === 'string' ? doubt : '' };
 }
 
 // invariant: no guest that is not proved to be the one Spwn made goes with nothing typed for that very guest.
@@ -146,6 +154,72 @@ describe('guests', () => {
         ]);
     });
 
+    test.each(rows)('machines show of %s says what its delete then does', async (what, one) => {
+        // Given - the record of dev over that guest, and how often its identity is read
+        const { ask, technology } = ground(one.guest, one.kept);
+        let reads = 0;
+        const identity = technology.identity.bind(technology);
+        technology.identity = async (...asked: Parameters<typeof identity>) => {
+            reads += 1;
+            return await identity(...asked);
+        };
+
+        // When - the fleet is listed, dev shown, then deleted by its name
+        await ask(list, context, {});
+        const listed = reads;
+        const shown = await ask(show, context, { name: 'dev' });
+        const first = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+
+        // Then - a list reads no identity, and the word shown is the one the delete goes by
+        const proof = {
+            'another one': 'other',
+            'one no identity was kept of': 'unproved',
+            'one that cannot be read': 'unread',
+            'one with the same mark in another place': 'unproved',
+            'the one Spwn made': 'proved',
+        }[what];
+        const codes = { other: 'machine.not-ours', proved: '' } as const;
+        expect([listed, shown]).toMatchObject([0, { id: 'dev', proof }]);
+        expect(first.code).toBe(
+            proof === 'other' || proof === 'proved' ? codes[proof] : 'machine.unproved',
+        );
+    });
+
+    test('the name typed for a doubt shown deletes that very guest, and never one put in its place', async () => {
+        // Given - two machines no identity was kept of, each shown, the second's guest then swapped
+        const [same, swapped] = [ground(spwns, undefined), ground(spwns, undefined)];
+        const asks = [];
+        for (const { ask } of [same, swapped]) {
+            const { doubt } = shownBy(await ask(show, context, { name: 'dev' }));
+            asks.push(
+                async () => await refusal(ask(remove, word('Build Box', doubt), { name: 'dev' })),
+            );
+        }
+        swapped.technology.identity = async () => await Promise.resolve('else/1/12/1/22');
+
+        // When - the name is typed for each, with the mark it was shown by
+        const ends = [];
+        for (const asked of asks) {
+            ends.push(await asked());
+        }
+
+        // Then - the first goes in one call, and the second is asked about again
+        expect(ends.map((one) => one.code)).toStrictEqual(['', 'machine.unproved']);
+        expect([await same.stands(), await swapped.stands()]).toStrictEqual([false, true]);
+    });
+
+    test('a guest whose reading fails is shown unread, never proved', async () => {
+        // Given - the guest Spwn made, whose files cannot be read
+        const { ask, technology } = ground(spwns, spwns);
+        technology.identity = async () => await Promise.reject(new Error('no such file'));
+
+        // When - dev is shown
+        const shown = await ask(show, context, { name: 'dev' });
+
+        // Then - it is still shown, and says it was not read
+        expect(shown).toMatchObject({ id: 'dev', proof: 'unread' });
+    });
+
     test('a clean-up handed the mark of a doubt takes that guest only on its name', async () => {
         // Given - a doubtful throwaway, shown to a person
         const { ask, stands } = ground(spwns, undefined, true);
@@ -156,6 +230,20 @@ describe('guests', () => {
 
         // Then - it stays, and is said to be left
         expect([done, await stands()]).toMatchObject([{ deleted: [], left: ['dev'] }, true]);
+    });
+
+    test.each([
+        ['a doubtful throwaway', undefined, 'call.some-not-done: dev'],
+        ['a proved throwaway', spwns, undefined],
+    ])('a clean-up of %s ends by what it left', async (_what, kept, says) => {
+        // Given - a throwaway whose guest is that one
+        const { ask } = ground(spwns, kept, true);
+
+        // When - the throwaways are cleaned up
+        const done = await ask(cleanup, given(context), {});
+
+        // Then - what is left is named as not done, and a clean-up that left nothing is done
+        expect(undoneOf(cleanup.undone, done)?.message).toBe(says);
     });
 
     test('a disk whose size was not read has no size in the question', async () => {

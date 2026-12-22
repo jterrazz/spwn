@@ -5,6 +5,8 @@ export type Bench = {
     readonly guest?: string;
     readonly manual?: boolean;
     readonly id: string;
+    // value: the name a person knows it by, its id when none is said.
+    readonly name?: string;
     readonly image: string;
     readonly made: string;
     readonly completed: string;

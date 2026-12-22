@@ -17,7 +17,9 @@ import { freed, stored } from './storage.ts';
 
 function unmarked(document: unknown): unknown {
     return typeof document === 'object' && document !== null
-        ? Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'seen'))
+        ? Object.fromEntries(
+              Object.entries(document).filter(([key]) => !['doubt', 'proof', 'seen'].includes(key)),
+          )
         : document;
 }
 
@@ -68,7 +70,7 @@ const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.plan': ['run'],
     'machinefile.preview': ['run'],
     'machinefile.update': ['output'],
-    'machines.show': ['seen'],
+    'machines.show': ['doubt', 'proof', 'seen'],
     'storage.free': ['free'],
     'storage.show': ['free', 'images', 'size', 'used', 'why'],
 };

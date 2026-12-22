@@ -74,8 +74,8 @@ function reached(one: unknown): readonly Cell[] {
     ];
 }
 
-// invariant: a choice for every machine is one short row for each, and each linked Mac it leaves out. It ends well even
-// when a machine still holds what it was to let go, so the command that asks it again is the last line. The answer for
+// invariant: a choice for every machine is one short row for each, and each linked Mac it leaves out. When a machine
+// still holds what it was to let go, or was not read, the command that asks it again is the last line. The answer for
 // one machine is drawn as it is.
 export function chosen(verb: 'off' | 'on' | 'unset'): (document: unknown, program: string) => View {
     return (document, program) => {
@@ -86,7 +86,9 @@ export function chosen(verb: 'off' | 'on' | 'unset'): (document: unknown, progra
         const extension = text(document, 'extension');
         const machines = list(widely, 'machines');
         const says = text(widely, 'says');
-        const again = machines.some((one) => text(one, 'held') !== '')
+        const again = machines.some(
+            (one) => text(one, 'held') !== '' || text(one, 'state') === 'unread',
+        )
             ? [cell(`ask again: \`${program} extensions ${verb} ${extension} --all\``, 'warn')]
             : [];
         const lines = [...(says === '' ? [] : [plain(says)]), ...again];

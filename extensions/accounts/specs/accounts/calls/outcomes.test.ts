@@ -12,7 +12,7 @@ const noProvider = 'accounts.no-provider: eas';
 const unplugged = 'accounts.machine-failed: off: the machine does not answer';
 const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n';
 
-type On = 'dev' | 'off' | 'seen';
+type On = 'dev' | 'guest' | 'off' | 'seen';
 
 // value: every declared outcome of every call, once: the call, the outcome, the machine asked, the words typed, and
 // the exit, the document and the refusal it answers exactly.
@@ -42,6 +42,24 @@ const outcomes: readonly (readonly [
         1,
         '',
         unplugged,
+    ],
+    [
+        'accounts.list',
+        'accounts.no-provider',
+        'dev',
+        ['accounts', 'list', '--on', 'dev', '--service', 'eas'],
+        2,
+        '',
+        noProvider,
+    ],
+    [
+        'accounts.sign-in',
+        'accounts.needs-terminal',
+        'guest',
+        ['accounts', 'sign-in', '--on', 'guest', 'claude'],
+        2,
+        '',
+        'accounts.needs-terminal: claude',
     ],
     [
         'accounts.sign-in',
@@ -127,7 +145,7 @@ const outcomes: readonly (readonly [
 ];
 
 // value: `seen`, an Ubuntu of the kit signed in to one provider of two; `dev`, held in memory, since no model says yet
-// what a sign-in or a sign-out prints; and `off`, which does not answer.
+// what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; and `off`, which does not answer.
 function machines(): Readonly<Record<On, Machine>> {
     const e = accounts();
     const signed = { 'a-token-github-takes': 'ada@example.com' };
@@ -137,6 +155,7 @@ function machines(): Readonly<Record<On, Machine>> {
             .answer('', 0, 'gh', 'auth', 'logout')
             .answer('npm error code ENEEDAUTH\n', 1, 'npm', 'whoami', '--logs-max=0')
             .answer('1A2B-3C4D\n', 0, 'npm', 'login'),
+        guest: newMachine('guest', e).hosted(),
         off: newMachine('off', e).unplug(),
         seen: newMachine('seen', e).on(grounded(ubuntu, { '.config/gh/hosts.yml': hosts }, signed)),
     };
@@ -185,6 +204,7 @@ describe('outcomes', () => {
                         errors: `npm error code ${code}\nprivate diagnostic`,
                     }),
             }),
+            { service: null },
         );
 
         // Then - only the state is reported

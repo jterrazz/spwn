@@ -90,7 +90,8 @@ export class FailureError extends Error {
         this.#suggestion = suggestion;
     }
 
-    // value: the same failure about more, said after its own subject: what it left undone. It keeps the mark it carries.
+    // value: the same failure about more, said after its own subject: what it left undone. All else it holds is kept, the
+    // mark of its question too, so it can still be answered.
     adding(more: string): FailureError {
         const subject = [this.subject, more].filter((said) => said !== '').join('; ');
         const own = this.#suggestion === undefined ? {} : { suggestion: this.#suggestion };
