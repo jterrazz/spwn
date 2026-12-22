@@ -10,6 +10,7 @@ import { wire } from '../../kernel/schema/schema.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { levels, refresh } from './contract/levels.ts';
 import { get, set, singleSet, singleUnset, unset } from './contract/settings.ts';
+import { setting, taking } from './internal/application/foretold.ts';
 import type {
     Born,
     Data,
@@ -20,9 +21,9 @@ import type {
 } from './internal/application/gateway/contract.ts';
 import { named, prepare } from './internal/application/key.ts';
 import { Inheritance } from './internal/application/levels.ts';
-import type { Fleet } from './internal/application/levels.ts';
 import { counted } from './internal/application/question.ts';
 import { Settings } from './internal/application/settings.ts';
+import type { Fleet } from './internal/application/steps.ts';
 import { lead as led, take } from './internal/domain/block.ts';
 import { forgotten, Kept } from './internal/infrastructure/files/kept.ts';
 import { Store } from './internal/infrastructure/files/store.ts';
@@ -45,59 +46,75 @@ export type {
     Values,
 } from './internal/application/gateway/contract.ts';
 
-function callsOf(settings: Settings, inheritance: Inheritance | undefined) {
-    const show = defineCall({
+function showing(settings: Settings) {
+    return defineCall({
         declaration: get,
         run: async (context, machine, input) => await settings.get(context, machine, input),
     });
-    return inheritance === undefined
-        ? [
-              defineCall({
-                  declaration: singleSet,
-                  run: async (context, machine, input) =>
-                      await settings.set(context, machine, input),
-              }),
-              show,
-              defineCall({
-                  declaration: singleUnset,
-                  run: async (context, machine, input) =>
-                      await settings.unset(context, machine, input),
-              }),
-          ]
-        : [
-              defineCall({
-                  declaration: set,
-                  run: async (context, machine, input) =>
-                      await inheritance.serial(
-                          async () => await inheritance.set(context, machine, input),
-                      ),
-              }),
-              show,
-              counted(
-                  defineCall({
-                      declaration: unset,
-                      run: async (context, machine, input) =>
-                          await inheritance.serial(
-                              async () => await inheritance.unset(context, machine, input),
-                          ),
-                  }),
-                  inheritance,
-              ),
-              defineCall({
-                  declaration: levels,
-                  run: async (context, _machine, input) =>
-                      await inheritance.serial(
-                          async () => await inheritance.read(context, input.name),
-                      ),
-              }),
-              defineCall({
-                  declaration: refresh,
-                  run: async (context, machine, input) =>
-                      await inheritance.serial(
-                          async () => await inheritance.refresh(context, machine, input.name),
-                      ),
-              }),
-          ];
+}
+
+function callsAlone(settings: Settings) {
+    return [
+        defineCall({
+            declaration: singleSet,
+            plan: async (context, machine, input) =>
+                await setting(settings, { context, machine }, input),
+            run: async (context, machine, input) => await settings.set(context, machine, input),
+        }),
+        showing(settings),
+        defineCall({
+            declaration: singleUnset,
+            plan: async (context, machine, input) =>
+                await taking(settings, { context, machine }, input.name),
+            run: async (context, machine, input) => await settings.unset(context, machine, input),
+        }),
+    ];
+}
+
+function callsOf(settings: Settings, inheritance: Inheritance) {
+    const { plans } = inheritance;
+    return [
+        defineCall({
+            declaration: set,
+            plan: async (context, machine, input) =>
+                await inheritance.serial(async () => await plans.set(context, machine, input)),
+            run: async (context, machine, input) =>
+                await inheritance.serial(
+                    async () => await inheritance.set(context, machine, input),
+                ),
+        }),
+        showing(settings),
+        counted(
+            defineCall({
+                declaration: unset,
+                plan: async (context, machine, input) =>
+                    await inheritance.serial(
+                        async () => await plans.unset(context, machine, input),
+                    ),
+                run: async (context, machine, input) =>
+                    await inheritance.serial(
+                        async () => await inheritance.unset(context, machine, input),
+                    ),
+            }),
+            inheritance,
+        ),
+        defineCall({
+            declaration: levels,
+            run: async (context, _machine, input) =>
+                await inheritance.serial(async () => await inheritance.read(context, input.name)),
+        }),
+        defineCall({
+            declaration: refresh,
+            plan: async (context, machine, input) =>
+                await inheritance.serial(
+                    async () => await plans.refresh(context, machine, input.name),
+                ),
+            run: async (context, machine, input) =>
+                await inheritance.serial(
+                    async () => await inheritance.refresh(context, machine, input.name),
+                ),
+        }),
+    ];
 }
 
 export function over(
@@ -131,7 +148,7 @@ export function composed(
         summary:
             'The settings of a machine, each one a named value that is set, read and taken back.',
         grants: [runOnMachine],
-        calls: callsOf(settings, inheritance),
+        calls: inheritance === undefined ? callsAlone(settings) : callsOf(settings, inheritance),
         keys: [
             defineKey({
                 name: 'settings',
