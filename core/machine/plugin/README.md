@@ -262,8 +262,8 @@ fail authorization because its approved words lacked that version.
   Planning [refreshes](internal/application/archive.ts) lists of its own,
   about 60 MB in `~/.cache/spwn/apt` on the machine (`spwn-next` for the
   Next channel), and never touches the system's. It runs as the user all
-  along, never as root. The folder is that user's alone (0700), or the
-  plan is refused. Installation asks for `name=version`. An install or
+  along, never as root. The folder is that user's alone (0700) and below
+  their home once every link is followed, or the plan is refused. Installation asks for `name=version`. An install or
   update that needs another package removed is refused when its step
   runs. The answer names that package.
 
@@ -273,7 +273,13 @@ fail authorization because its approved words lacked that version.
     A source that answers and is refused (its signature, its key, its dates,
     a 4xx) refuses the plan. One that does not answer, or answers 5xx, beside
     others that do is passed over, and a plan says the age of its list once
-    it is over a day. apt ignores a Release older than the one it holds: it
+    it is over a day.
+
+    A server apt could not connect to at all is not asked again for an hour,
+    so a dead one slows one plan and not each. Each plan of that hour names it
+    and says when it is asked again. `spwn plugins update` asks it at once.
+    One that sent anything, even an error or too slowly, is asked each time.
+    apt ignores a Release older than the one it holds: it
     keeps the newer list and says nothing, so the plan reads the newer.
 
 - [Homebrew](internal/domain/providers/homebrew.ts) checks `brew info`.
@@ -287,7 +293,11 @@ fail authorization because its approved words lacked that version.
   `name@version`. [uv](internal/domain/providers/uv.ts) looks up a
   normalized project name at PyPI and requests `name==version`.
   Existing globals from `bun pm ls -g` or `uv tool list` can skip the
-  install. A failed list stops the plan.
+  install. A failed list stops the plan. So does a tool uv keeps a folder of
+  and does not list, as it does when the tool's own file is broken.
+  An update of everything and `plugins list` [set apart](internal/application/typed.ts)
+  a plugin whose manager is absent or fails, name it, and go on with the others.
+  uv is also found in `~/.local/bin`, where its installer puts it.
 
 ### Which other installers need attention?
 
@@ -349,7 +359,7 @@ can finish a record. Previewing that apply leaves the record alone.
 
 ### What will removal leave?
 
-For APT, Homebrew formulae and casks, Spwn saves a [receipt](internal/application/receipts.ts)
+For APT, Homebrew formulae, casks and uv tools, Spwn saves a [receipt](internal/application/receipts.ts)
 when its own command reports installing a new package. A package already
 present gets no receipt. An interrupted install or an unfamiliar manager
 response can leave a working package without a receipt. A package that
@@ -362,6 +372,21 @@ names it.
 - Homebrew uses the install time and the same file details from
   `INSTALL_RECEIPT.json` in the formula's keg or the cask's
   `.metadata` directory. Multiple kegs make the copy ambiguous.
+- uv uses the version with the inode and change time of two files: uv's own
+  `uv-receipt.toml` and the package's `RECORD`, and a sum of the names and
+  versions of the packages beside it. A reinstall, an install with `--with` or
+  a package you add, move or remove inside the tool each change one of them. The
+  receipt is taken when the tool was absent just before the command and is
+  there after it, never from uv's words. `uv tool upgrade` rewrites the first
+  file even when no version moved: the tool is then left to you.
+- A tool uv already holds with no record is [left as it is](internal/application/sighted.ts).
+  The plan, `plugins list`, an update, a removal and the night say so, with the
+  command to update it and the one to give it to Spwn. Nothing is recorded.
+  Spwn never passes `--force`: a command of that name already there refuses
+  the install, which names it.
+- A uv tool Spwn installed for one plugin is shared by the next plugin that
+  names it, now or in a later apply: no step, and a record of its own. Only a
+  copy that still matches its receipt is shared.
 - Spwn checks each receipt again just before the removal command, and just
   before [each update command](internal/application/sharing.ts), by hand or by night.
   A missing, changed or unreadable receipt leaves the package in place. An
@@ -424,7 +449,7 @@ names it.
 - Homebrew install, upgrade and removal steps set `HOMEBREW_NO_AUTO_UPDATE=1`
   and `HOMEBREW_NO_AUTOREMOVE=1`. The record names requested items.
   Dependencies installed by Homebrew or APT can remain.
-- Bun, uv, mise, pkg and mas [keep no package install record](internal/domain/steps.ts).
+- Bun, mise, pkg and mas [keep no package install record](internal/domain/steps.ts).
   A record-based removal, update or check for outdated software can miss
   those installs. Review [file marks](specs/plugin/files/) separately.
 

@@ -36,6 +36,7 @@ handed:
     - state
     - tell
     - thisMac
+    - unplaced
     - warn
 publishes:
     calls:

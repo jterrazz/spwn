@@ -27,6 +27,7 @@ import { exec, ssh } from './reach.ts';
 import type { Reaching } from './reaching.ts';
 import { closed, retain } from './rebuild.ts';
 import { silenced } from './silenced.ts';
+import type { Unplaced } from './unplaced.ts';
 
 // value: what a fleet of the engine's own is composed with beside its host: the way into its machines and whether Spwn
 // made each, the owner's home a copy reaches, the folder a path of this Mac that is not absolute is read from, how the
@@ -43,10 +44,11 @@ export type Given = Making & {
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
+    readonly unplaced?: undefined | Unplaced;
 };
 
-// value: the state of a machine whose make wrote its record and never its guest: no part beats or checks it.
-const notMade = 'not-made';
+// value: the states of a machine whose guest was never made or cannot be read: no part beats or checks it.
+const absent: ReadonlySet<string> = new Set(['not-made', 'unread']);
 
 // value: the fleet as the engine holds it: the calls anyone asks, and what only the engine does for the parts it hosts
 // and itself: finding a machine, naming the machines that are there, a machine not made left out, running a command on one and stopping it; the
@@ -150,6 +152,7 @@ function fleetOf(
     const machines: Machines = new Machines({
         host,
         pages,
+        unplaced: given.unplaced,
         unshared,
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),
         ...withKeep(proved ?? keeping(given, () => machines)),
@@ -187,7 +190,7 @@ function fleetOf(
         made,
         names: async (context) => {
             const fleet = await machines.list(context, {});
-            return fleet.machines.filter((one) => one.state !== notMade).map((one) => one.id);
+            return fleet.machines.filter((one) => !absent.has(one.state)).map((one) => one.id);
         },
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
         run: async (context, name, command) => await machines.run(context, name, command),

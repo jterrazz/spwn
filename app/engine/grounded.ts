@@ -1,5 +1,6 @@
 import type { Grounds } from '@spwn/core';
 import type { Local } from '@spwn/core/engine/system/contract';
+import { unread } from '@spwn/primitives/library';
 
 type Kernel = Grounds['kernel'];
 type System = Grounds['system'];
@@ -15,8 +16,8 @@ type Home = {
 // the project, each folder opened through the one door of the system opened for the state, the guest programs this
 // build ships, as they were handed, whether it runs on a Mac, This Mac a machine of the fleet then, the program that asks
 // the owner the rights of an administrator when a face names one, the folder the values
-// of the settings are kept in when it is not the project, and what the program composes beside the core with the stores
-// it keeps. The account
+// of the settings are kept in when it is not the project, what the program composes beside the core with the stores
+// it keeps, and how a read of the Library is refused. The account
 // a share is held to is the home the system's list of users gives the engine's account, read through the same door
 // each time the home is opened, so a HOME set above it shares nothing of it.
 export function grounded(
@@ -67,5 +68,6 @@ export function grounded(
         state: given.state,
         ...(given.stores === undefined ? {} : { stores: given.stores }),
         system: given.system,
+        unread,
     };
 }

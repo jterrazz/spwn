@@ -48,6 +48,21 @@ export function homed(
     return { home: guestHome('dev', shell(home, ran, hostile)), ran };
 }
 
+// value: the same home, where another folder takes the name of the one an erase judged right before it is renamed away.
+export function swapped(home: string): Home {
+    const run = shell(home, []);
+    const renamed = '/bin/mv -- "$f" "$d"';
+    const swap = '/bin/mv -- "$f" "$f.first"; /bin/mkdir -- "$f"; echo other > "$f/b"';
+    return guestHome(
+        'dev',
+        async (context, command) =>
+            await run(
+                context,
+                command.map((word) => word.replace(renamed, () => `{ ${swap}; ${renamed}; }`)),
+            ),
+    );
+}
+
 // value: the files of the home of a guest held by this computer's own shell, as a setting writes them.
 export function filed(home: string | undefined, hostile = false): HomeFiles {
     return guestFiles('dev', shell(home, [], hostile));
