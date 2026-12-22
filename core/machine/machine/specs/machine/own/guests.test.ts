@@ -134,6 +134,25 @@ describe('guests', () => {
         ]);
     });
 
+    test('a guest that is proved once its name is typed is asked about again', async () => {
+        // Given - the guest Spwn made, shown to a person while its identity could not be read
+        const { ask, stands, technology } = ground(spwns, spwns);
+        const read = technology.identity.bind(technology);
+        technology.identity = async () => await Promise.reject(new Error('unread'));
+        const shown = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+        technology.identity = read;
+
+        // When - its name is typed for the doubt
+        const { code } = await refusal(ask(remove, word('Build Box', shown.seen), { name: 'dev' }));
+
+        // Then - nothing went on an answer to another question
+        expect([shown.code, code, await stands()]).toStrictEqual([
+            'machine.unproved',
+            'confirmation.changed',
+            true,
+        ]);
+    });
+
     test('a machine made from now on keeps the identity of its guest, so its delete asks nothing more', async () => {
         // Given - a machine Spwn makes to be kept
         const { ask, technology } = ground(spwns, spwns);
