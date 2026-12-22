@@ -15,8 +15,12 @@ const name = /^[a-z][a-z0-9-]{0,62}$/u;
 const kinds: ReadonlySet<string> = new Set(['password', 'token', 'key']);
 export const defaultKind = 'token';
 
+export function validName(secret: string): boolean {
+    return name.test(secret);
+}
+
 export function named(secret: string): void {
-    if (!name.test(secret)) {
+    if (!validName(secret)) {
         throw badName.of(secret);
     }
 }
@@ -41,7 +45,13 @@ export function held(secret: string): string {
     return `vault:${secret}`;
 }
 
-// value: the book of the vault: the secrets in the order kept, each with the machines it is granted to.
+// value: the id of the machine a grant names: a grant is of a creation, `<id>@<when it was made>`, and one a build
+// before this one wrote is the bare id, which no creation equals, so it reaches no machine.
+export function grantee(grant: string): string {
+    const at = grant.indexOf('@');
+    return at === -1 ? grant : grant.slice(0, at);
+}
+
 export class Book {
     readonly secrets: readonly Entry[];
 
@@ -84,33 +94,36 @@ export class Book {
         return [new Book(this.secrets.filter((one) => one.name !== secret)), entry];
     }
 
-    // invariant: a grant names a secret the vault keeps and a machine of this Mac, once; the machines are kept sorted.
-    grant(secret: string, machine: string): Book {
+    // invariant: a grant names a secret the vault keeps and one creation of a machine of this Mac, once; it takes the
+    // place of a grant an earlier machine of that id left; the grants are kept sorted.
+    grant(secret: string, creation: string): Book {
+        const machine = grantee(creation);
         return this.#change(secret, (entry) => {
-            if (entry.granted.includes(machine)) {
+            if (entry.granted.includes(creation)) {
                 throw alreadyGranted.of(`${secret} to ${machine}`);
             }
-            return { ...entry, granted: [...entry.granted, machine].toSorted(byBytes) };
+            const others = entry.granted.filter((one) => grantee(one) !== machine);
+            return { ...entry, granted: [...others, creation].toSorted(byBytes) };
         });
     }
 
     revoke(secret: string, machine: string): Book {
         return this.#change(secret, (entry) => {
-            if (!entry.granted.includes(machine)) {
+            if (!entry.granted.some((one) => grantee(one) === machine)) {
                 throw notGranted.of(`${secret} to ${machine}`);
             }
-            return { ...entry, granted: entry.granted.filter((one) => one !== machine) };
+            return { ...entry, granted: entry.granted.filter((one) => grantee(one) !== machine) };
         });
     }
 
-    // invariant: a secret reaches a machine only while the book grants it there.
-    grants(secret: string, machine: string): void {
+    // invariant: a secret reaches a creation of a machine only while the book grants it that very one.
+    grants(secret: string, creation: string): void {
         const entry = this.find(secret);
         if (entry === undefined) {
             throw unknown.of(secret);
         }
-        if (!entry.granted.includes(machine)) {
-            throw notGranted.of(`${secret} to ${machine}`);
+        if (!entry.granted.includes(creation)) {
+            throw notGranted.of(`${secret} to ${grantee(creation)}`);
         }
     }
 

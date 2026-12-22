@@ -1,5 +1,7 @@
+import { planning } from '../../../../../kernel/call/meta.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { thrown } from '../../../../device/specs/device/__setup__/mac.ts';
+import { device } from '../../../../device/specs/device/__setup__/lines.ts';
+import { ask, code, thrown } from '../../../../device/specs/device/__setup__/mac.ts';
 import type { Files } from '../../../../system/contract/files.ts';
 import { keptIn } from '../../../composition.ts';
 import type { Standing } from '../../../internal/infrastructure/devices/devices.ts';
@@ -23,6 +25,41 @@ function standing(uid: number): () => Promise<Standing> {
 }
 
 describe('key', () => {
+    test('no read and no plan makes the key of a Mac that holds none, and a signature is refused', async () => {
+        // Given - a Mac whose folder of state holds no device key, and each call that acts on nothing
+        const mac = newMac();
+        const calls = [
+            [planning(context), 'devices.pair', { channels: '', key: device(), name: 'phone' }],
+            [planning(context), 'devices.link', { name: 'mini' }],
+            [planning(context), 'devices.forget', { device: 'phone' }],
+            [context, 'devices.list', {}],
+            [context, 'devices.show', {}],
+            [context, 'devices.show', { device: 'phone' }],
+        ] as const;
+
+        // When - each is asked, a stranger says hello, and a message is to be signed
+        const said: string[] = [];
+        for (const [asking, name, input] of calls) {
+            const { error } = await ask(mac.brick.calls, asking, name, input);
+            said.push(code(error));
+        }
+        const hello = await thrown(async () => await mac.brick.recognize(context, device()));
+        const signed = await thrown(async () => await mac.brick.sign(context, Uint8Array.of(1)));
+
+        // Then - each answered or was refused as it should be, no key was made, and no file written
+        expect([...said, hello, signed]).toStrictEqual([
+            '',
+            'device.door-closed',
+            'device.unknown',
+            '',
+            '',
+            'device.unknown',
+            'device.unpaired',
+            'device.no-key',
+        ]);
+        expect([mac.enclave.made, mac.file.writes]).toStrictEqual([0, 0]);
+    });
+
     test('a Mac with no file of its key makes one key in its enclave, keeps its wrapping, and signs by it', async () => {
         // Given - a Mac whose folder of state holds no device key
         const mac = newMac();

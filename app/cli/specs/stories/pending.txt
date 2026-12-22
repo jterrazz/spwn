@@ -1,8 +1,6 @@
 option overview --all
 option reset --plan
 option needs fix --plan
-option devices pair --plan
-option devices forget --plan
 option library show --text
 option library new --plan
 option library copy --plan
@@ -207,12 +205,12 @@ failure system.too-much-output
 failure system.two-names
 failure system.unsigned
 failure vault.already-granted
+failure vault.appeared
 failure vault.blank
 failure vault.duplicate
 failure vault.far
 failure vault.no-keychain
 failure vault.no-presence
-failure vault.not-granted
 failure vault.presence-refused
 failure vault.unknown-machine
 finding a socket is left at the place of the engine, and no engine answers on it: …

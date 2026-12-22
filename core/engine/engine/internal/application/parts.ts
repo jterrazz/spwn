@@ -50,6 +50,8 @@ import type { Declared } from './switches.ts';
 export type Parts = {
     readonly calls: readonly Handler[];
     readonly wake?: (() => void) | undefined;
+    // value: the creation of the machine a word names (`Fleet.creation`).
+    readonly creation: (context: Context, machine: string) => Promise<string>;
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
     readonly checks: readonly Check[];
     readonly configuration: Resolved;
@@ -235,6 +237,7 @@ export function composeParts(given: Holding): Parts {
             linesCheck(async (context, machine) => await switches.declared(context, machine)),
         ],
         configuration,
+        creation: keys.creation,
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
         ...namedOf(() => settled.fleet),

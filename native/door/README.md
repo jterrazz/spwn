@@ -125,6 +125,8 @@ A different build signature can affect access.
   temporary Rust bytes. The buffer still contains the value.
 - Keeping a nonempty value updates the account or adds it with that
   account as label. Deleting one account leaves the rest alone.
+- Adding a value never changes an item that is there. It then reads the new
+  item back and compares it inside the addon. A difference is a refusal.
 - Forget searches first and deletes matching items individually. It
   reports a count on success. A failure can leave some items deleted.
 
