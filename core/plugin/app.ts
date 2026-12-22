@@ -105,7 +105,7 @@ const families: Type<'debian' | 'linux'> = enumOf(
     { says: 'every Linux', value: 'linux' },
 );
 
-const paths: Type<readonly string[]> = list(filled, atLeast(1), orOne());
+const oneOrMore: Type<readonly string[]> = list(filled, atLeast(1), orOne());
 
 const installedIf: Type<InstalledIf> = object(
     'a sign',
@@ -119,7 +119,7 @@ const installedIf: Type<InstalledIf> = object(
         ),
         path: arm(
             seen,
-            paths,
+            oneOrMore,
             'The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere. Of a list, any one is enough.',
             effect,
         ),
@@ -171,8 +171,6 @@ const scripted: Type<Scripted> = object(
 
 const scripts: Type<readonly Scripted[]> = list(scripted, atLeast(1));
 
-const aptNames: Type<readonly string[]> = list(filled, atLeast(1), orOne());
-
 const pkg: Type<Pkg> = object(
     'an installer package',
     "An installer package of macOS, fetched from its address and installed by macOS's `installer` as root.",
@@ -195,7 +193,7 @@ const install: Type<Install> = object(
     'The app named once per manager that can install it: each key a manager, whose order means nothing.',
     {
         apt: optional(
-            aptNames,
+            oneOrMore,
             'The packages asked of apt: a list, or one package written alone, `apt: ripgrep` for `apt: [ripgrep]`.',
             effect,
         ),

@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { App } from '../../../../plugin/manifest.ts';
+import type { App, Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { managersOf } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
@@ -78,7 +78,7 @@ type Apped = {
     readonly brings: readonly string[];
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
-    readonly why?: string | undefined;
+    readonly manifest: Pick<Manifest, 'why'>;
 };
 
 type Against = {
@@ -156,7 +156,7 @@ async function plannedOne(
     const { acts, notices } = await actsOf(context, machine, { ...one, method }, given);
     forbids(one, acts.length > 0);
     const already = at === undefined && against.marks !== true ? there : undefined;
-    const words = { already, fresh, from: fetchedFrom(method), why: one.why, ...marked };
+    const words = { already, fresh, from: fetchedFrom(method), why: one.manifest.why, ...marked };
     const besides = takenUp(one.name, at, acts, loose);
     const kept = recorded({ at, record }, acts, notices);
     return [worded(one.name, acts, words), kept, [...notices, ...left], besides];
@@ -216,13 +216,7 @@ export async function installs(
                 const [steps, record, said, yours] = await plannedOne(
                     context,
                     reads.machine,
-                    {
-                        ...one,
-                        app,
-                        brings: managersOf(one.manifest),
-                        method: one.method,
-                        why: one.manifest.why,
-                    },
+                    { ...one, app, brings: managersOf(one.manifest), method: one.method },
                     { ...given, brought, lists, earlier: records },
                 );
                 acts.push(...steps);
