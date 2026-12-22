@@ -108,7 +108,7 @@ describe('extension', () => {
         expect(result.content.text.match(/24\sh\s*max/gu)?.length).toBe(2);
         expect(result.html.text).toMatch(/aria-pressed="true"[^>]*>24 h</u);
         expect(result.content.text).toMatch(
-            /max 100\s%[\s\S]*Every 2 s while watched, 60 s otherwise/u,
+            /max 100%[\s\S]*Every 2 s while watched, 60 s otherwise/u,
         );
         expect(result.errors.text).toBe('');
     });
@@ -198,7 +198,7 @@ describe('extension', () => {
         // Then - the figure and the rest of its value were said, it may sleep once stopped, one act with its line
         expect(result.content.text).toContain('Until 18:00');
         expect(got.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn-next settings set awake off --on mac-mini' },
+            { line: 'spwn-next awake off --on mac-mini' },
         ]);
         expect(got.failed).toStrictEqual([]);
     });

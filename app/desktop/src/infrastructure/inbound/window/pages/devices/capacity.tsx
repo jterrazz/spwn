@@ -20,8 +20,11 @@ function Allocation({
     return (
         <section>
             <h3>{label}</h3>
-            <div>
-                <b>{gb(used)}</b> of {gb(total)}
+            <div className="space-figures">
+                <span>
+                    <b>{gb(used)}</b> of {gb(total)}
+                </span>
+                <span>{gb(total - used)} free</span>
             </div>
             <div aria-hidden="true" className="share">
                 <i style={{ width: `${String((100 * used) / total)}%`, background: 'var(--t2)' }} />

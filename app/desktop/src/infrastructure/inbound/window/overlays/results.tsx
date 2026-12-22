@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.ts';
@@ -46,12 +46,32 @@ function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
     return { left, run };
 }
 
+function Result({
+    dismiss,
+    said,
+}: {
+    readonly dismiss: () => void;
+    readonly said: string;
+}): ReactElement {
+    return (
+        <aside aria-label="Action result" className="act-result">
+            <span>{said}</span>
+            <button className="btn sm" onClick={dismiss} type="button">
+                Dismiss
+            </button>
+        </aside>
+    );
+}
+
 // invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(
     source: Fleet,
-): readonly [Fleet, null | ReactElement, (message: string) => void] {
+): readonly [Fleet, null | ReactElement, (message: string) => void, (message: string) => void] {
     const [said, show] = useState('');
+    const withdraw = useCallback((message: string) => {
+        show((now) => (now === message ? '' : now));
+    }, []);
     const { begin } = useMemo(
         () =>
             working((error) => {
@@ -91,19 +111,14 @@ export function useResults(
     return [
         fleet,
         said === '' ? null : (
-            <aside aria-label="Action result" className="act-result">
-                <span>{said}</span>
-                <button
-                    className="btn sm"
-                    onClick={() => {
-                        show('');
-                    }}
-                    type="button"
-                >
-                    Dismiss
-                </button>
-            </aside>
+            <Result
+                dismiss={() => {
+                    show('');
+                }}
+                said={said}
+            />
         ),
         show,
+        withdraw,
     ];
 }
