@@ -10,9 +10,9 @@ const homes: string[] = [];
 
 // value: the program the jobs ask their tools through, as the installer of the job writes it.
 const program =
-    /cat > tools\/bin\/job-check <<'LAUNCH'\n(?<text>[\s\S]*?)\n *LAUNCH\n/u
-        .exec(readFileSync(join(plugins, 'job-workspace.yaml'), 'utf8'))
-        ?.groups?.text?.replaceAll(/^ {18}/gmu, '') ?? '';
+    /cat > tools\/bin\/job-check <<'LAUNCH'\n(?<text>[\s\S]*?)\nLAUNCH\n/u.exec(
+        readFileSync(join(plugins, 'job-workspace/scripts/install.sh'), 'utf8'),
+    )?.groups?.text ?? '';
 
 function guest() {
     const home = mkdtempSync(join(tmpdir(), 'job-check-'));

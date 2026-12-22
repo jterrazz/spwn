@@ -78,9 +78,32 @@ rollback. Check both managers after a failure.
 name and the ordered steps as displayed. On `plugins install`, `--confirm @spwn/git`
 gives consent by name. Add `--seen` with the digest to compare the new plan
 before any install step runs. Without it, a confirmed install can run the
-plan it computes now. The comparison covers neither the notices nor everything
-a step will read. For example, the description of an inline script
-can name the plugin without showing the shell text.
+plan it computes now. The comparison excludes notices.
+
+A [file installer](../../plugin/README.md#how-do-i-add-an-installer-file) shows
+its path, the plugin sum and every line of the command. The reader checks all
+declared scripts, including other platforms, before choosing a method. Each
+must be nonblank UTF-8 text without NUL and at most 64 KiB. A bare local
+plugin whose installer path also exists under the same name in the built-in
+store is refused because the engine can return the built-in copy. Use a
+distinct plugin name or a qualified shared source.
+
+The plugin sum covers the raw manifest, placed files, MCP file and installer
+files in declaration order. Changing a script, even its last newline, changes
+that sum. When a script step displays the sum, the old `--seen` stops the
+install. A manager step can omit the sum. For Git on Linux, editing the
+unused macOS script can leave the APT plan and its digest unchanged.
+Missing scripts block the plan. The prepared step passes the reviewed text
+to `/bin/sh -c` without reopening the file. The script has unknown writes
+and needs consent. The usual [file marks](#how-does-spwn-recognize-its-changes)
+cover declared placements only. They cannot protect a file from arbitrary shell
+commands. A legacy inline `run` still works and shows the plugin sum and its lines.
+
+When an installer fails, the answer ends with the last lines it wrote to standard
+error, in text, under `cause` with `--json` and in the journal. They are screened,
+cut to five lines and 600 characters, and control characters are escaped. The
+shell's own trace of the script is left out. Its standard output is not shown.
+Write the path and the next action there, for example "move it aside, then plan again".
 
 Direct install and removal take the requested plugin name or names
 again with `--confirm`. Bare `--yes` is insufficient. A direct update
@@ -93,7 +116,7 @@ shows the URL and the plugin sum without fetching the script. The source check
 covers the plugin file and files it references in the store. It does not cover
 the response from the URL. An install can run different bytes at the same
 address under the same digest. A [direct update](internal/application/updating.ts)
-fetches and trusts the script again. An inline script has no such update step.
+fetches and trusts the script again. Inline scripts and local installer files have no such update step.
 
 A confirmed install can [download](internal/application/fetching.ts) the
 body while recomputing the plan, before checking `--seen` or asking for

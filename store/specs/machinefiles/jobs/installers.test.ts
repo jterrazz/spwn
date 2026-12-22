@@ -28,15 +28,7 @@ const installers = [
 ] as const;
 
 function scriptOf(name: string): string {
-    const plugin = Bun.YAML.parse(readFileSync(join(plugins, `${name}.yaml`), 'utf8'));
-    let part: unknown = plugin;
-    for (const key of ['app', 'install', 'script', '0', 'run']) {
-        part = typeof part === 'object' && part !== null ? Reflect.get(part, key) : undefined;
-    }
-    if (typeof part !== 'string') {
-        throw new TypeError(name);
-    }
-    return part;
+    return readFileSync(join(plugins, name, 'scripts/install.sh'), 'utf8');
 }
 
 // value: the folder a script installs into, by the name it gives.
@@ -46,7 +38,7 @@ function rootOf(script: string): string {
 
 // value: the part of a script that builds its tools, and the part that places them, the same in every script.
 function partsOf(script: string): readonly [string, string] {
-    const place = script.indexOf('\n# place\n') + 1;
+    const place = script.indexOf('\n# invariant: a folder is placed whole') + 1;
     return [script.slice(script.indexOf('names='), place), script.slice(place)];
 }
 
@@ -100,13 +92,19 @@ function guest() {
     }
     const env = { HOME: home, PATH: `${stubs}:/usr/bin:/bin` };
     const run = (script: string) => Bun.spawnSync(['sh', '-c', script], { env }).exitCode;
+    const lastWord = (script: string) =>
+        Bun.spawnSync(['sh', '-c', script], { env })
+            .stderr.toString()
+            .trimEnd()
+            .split('\n')
+            .at(-1) ?? '';
     const stopped = (script: string, at: number) =>
         Bun.spawnSync(['bash', '-c', cut + script], { env: { ...env, STOP: String(at) } }).exitCode;
     const downloads = () => {
         const log = join(home, 'downloads');
         return existsSync(log) ? readFileSync(log, 'utf8').split('\n').length - 1 : 0;
     };
-    return { bin, downloads, home, run, share, stopped };
+    return { bin, downloads, home, lastWord, run, share, stopped };
 }
 
 // value: where each command leads, relative to the folder of the home's tools.
@@ -263,6 +261,12 @@ describe('installers', () => {
         expect(each.map((one) => [one.run(script) !== 0, one.downloads()])).toStrictEqual(
             each.map(() => [true, 0]),
         );
+        expect(each.map((one) => one.lastWord(script).replace(/^\S+ /u, ''))).toStrictEqual([
+            'is not from this job. Move it, then apply the job again.',
+            'leads somewhere else. Move it, then apply the job again.',
+            'is not from this job. Move it, then apply the job again.',
+            'is not from this job. Move it, then apply the job again.',
+        ]);
         expect([
             readFileSync(join(program.bin, command), 'utf8'),
             readlinkSync(join(link.bin, command)),
@@ -278,8 +282,11 @@ describe('installers', () => {
             writeFileSync(join(at.home, 'doubles', sum), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
         }
 
-        // Then - nothing is installed
+        // Then - nothing is installed and the last line says why
         expect(at.run(scriptOf(name))).not.toBe(0);
+        expect(at.lastWord(scriptOf(name))).toEndWith(
+            'Nothing was installed. Apply the job again later.',
+        );
         expect(existsSync(at.share) ? readdirSync(at.share) : []).toStrictEqual([]);
     });
 });

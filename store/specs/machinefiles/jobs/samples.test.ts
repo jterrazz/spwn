@@ -1,11 +1,4 @@
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -31,18 +24,7 @@ function guest() {
 }
 
 function installer(name: string) {
-    const plugin = Bun.YAML.parse(readFileSync(join(plugins, `${name}.yaml`), 'utf8'));
-    let part: unknown = plugin;
-    for (const key of ['app', 'install', 'script', '0', 'run']) {
-        if (typeof part !== 'object' || part === null) {
-            throw new TypeError(name);
-        }
-        part = Reflect.get(part, key);
-    }
-    if (typeof part !== 'string') {
-        throw new TypeError(name);
-    }
-    return part;
+    return readFileSync(join(plugins, name, 'scripts/install.sh'), 'utf8');
 }
 
 afterEach(() => {
