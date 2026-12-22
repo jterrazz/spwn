@@ -1,0 +1,16 @@
+description: a rename changes the listed name while the guest stays running
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machines edit dev --name studio
+      exit: 0
+      stdout: |
+          name	studio
+          state	running
+      stderr: ''
+    - command: machines list
+      exit: 0
+      stdout: |
+          studio	running
+      stderr: ''

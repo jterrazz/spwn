@@ -41,7 +41,13 @@ const declared: readonly Case[] = [
     ],
     ['a declared failure', ['specimen', 'greet', ''], 2, '', 'specimen.nobody'],
     ['an unknown command', ['specimen', 'shout'], 2, '', 'command.unknown: specimen shout'],
-    ['a missing argument', ['specimen', 'greet'], 2, '', greetUsage],
+    [
+        'a missing argument',
+        ['specimen', 'greet'],
+        2,
+        '',
+        'command.bad-usage: missing <name>. Usage: demo specimen greet <name> [--voice <voice>] [--json]',
+    ],
     ['an unknown flag', ['specimen', 'greet', 'ada', '--colour', 'red'], 2, '', greetUsage],
     [
         'a flag with no value',

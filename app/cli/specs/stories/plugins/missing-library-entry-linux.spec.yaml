@@ -1,0 +1,18 @@
+description: the plugin lookup suggests available alternatives and lists no installed plugins
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: plugins show missing --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          a plugin to install, or one it requires, is held by no source of the Library: missing. Did you mean @spwn/mise, @spwn/discord, @spwn/mas?
+            repair: try @spwn/mise, @spwn/discord, @spwn/mas, or name a plugin `spwn-next library list` shows, or add the source that holds it
+    - command: plugins list --on dev --all
+      exit: 0
+      stdout: |
+          machine	dev
+          plugins
+          none
+      stderr: ''

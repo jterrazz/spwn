@@ -2,7 +2,7 @@ import type { Input, Meta } from '../call/call.ts';
 import { marshal, marshalMap } from '../call/json.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { badUsage } from './modes.ts';
-import { on, usage } from './usage.ts';
+import { on, usage, written } from './usage.ts';
 
 // value: the flags given, by name, each with every value typed for it in its order.
 export type Flags = Map<string, string[]>;
@@ -69,8 +69,33 @@ export function parse(
 }
 
 // value: the value a flag given once holds: the last one typed when it was given again.
-export function last(values: readonly string[]): string {
+function last(values: readonly string[]): string {
     return values.at(-1) ?? '';
+}
+
+// value: the flags of the machinery, taken out of what a command reads: its help, its yes, its plan, and the text typed
+// after `--confirm` when it was typed.
+export type Machinery = {
+    readonly help: boolean;
+    readonly named: boolean;
+    readonly plan: boolean;
+    readonly typed: string;
+    readonly yes: boolean;
+};
+
+export function machinery(flags: Flags): Machinery {
+    const confirmed = flags.get('confirm');
+    const said = {
+        help: flags.has('help'),
+        named: confirmed !== undefined,
+        plan: flags.has('plan'),
+        typed: last(confirmed ?? []),
+        yes: flags.has('yes'),
+    };
+    for (const name of ['help', 'yes', 'plan', 'confirm']) {
+        flags.delete(name);
+    }
+    return said;
 }
 
 function machine(flags: Flags): Held | undefined {
@@ -138,7 +163,11 @@ export function input(
         if (one.on) {
             held = machine(flags);
         } else if (one.argument) {
-            held = argued(one, left, refused);
+            held = argued(one, left, () =>
+                badUsage.of(
+                    `missing ${written(one)}. Usage: ${usage(said.program, meta, said.typed)}`,
+                ),
+            );
         } else {
             held = flagged(one, flags, refused);
         }
