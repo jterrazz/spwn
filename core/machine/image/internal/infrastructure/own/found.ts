@@ -77,7 +77,9 @@ export async function removed(
     name: string,
     identity?: string,
 ): Promise<void> {
-    const thrown = await attempt(at.opened.delete(context, name, identity));
+    const thrown = await attempt(
+        at.opened.delete(context, name, identity === '' ? undefined : identity),
+    );
     if (thrown !== undefined) {
         throw refused(name, thrown);
     }
