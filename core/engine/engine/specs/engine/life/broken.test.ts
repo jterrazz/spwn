@@ -32,6 +32,21 @@ describe('broken', () => {
         ]);
     });
 
+    test('one that is missing is said once, and what an update left is not asked of it', async () => {
+        // Given - a missing tart under a list that answers none, and images that cannot be read without it
+        const left = async () => await Promise.reject(refused);
+        const running = { answers: () => true, held: () => true };
+        const names = async () => await Promise.resolve([]);
+
+        // When - the doctor is asked, then asked again with a tart that stands
+        const gone = await doctor(context, { path: '' }, { broken: missing, left, names, process: running });
+        const there = await doctor(context, { path: '' }, { left, names, process: running });
+
+        // Then - only the second speaks of the images
+        expect(gone.findings.map((one) => one.check)).toStrictEqual(['hypervisor']);
+        expect(there.findings.map((one) => one.check)).toStrictEqual(['images']);
+    });
+
     test('a list refused for another reason keeps the words of the refusal', async () => {
         // Given - a space that knows nothing of the refusal
         const said = await asked(
