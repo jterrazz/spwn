@@ -5,7 +5,6 @@ import {
     aMac,
     archived,
     bench,
-    bunned,
     cask,
     confine,
     inArchive,
@@ -16,6 +15,7 @@ import {
     simulates,
     updating,
 } from '../__setup__/bench.ts';
+import { bunned } from '../__setup__/bunned.ts';
 
 const context = background();
 

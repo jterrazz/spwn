@@ -10,7 +10,6 @@ import {
     archived,
     bench,
     brewing,
-    bunned,
     cask,
     confine,
     installing,
@@ -19,6 +18,7 @@ import {
     updating,
     zed,
 } from '../__setup__/bench.ts';
+import { bunned } from '../__setup__/bunned.ts';
 
 const context = background();
 
