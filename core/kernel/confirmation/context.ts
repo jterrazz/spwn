@@ -30,6 +30,26 @@ export function withCancel(context: Context): readonly [Context, () => void] {
     ];
 }
 
+const stopKey = Symbol('context.stop');
+
+// invariant: a stop is what a person asks of an act, and never what a hang-up, a cut line or an engine that ends says:
+// those end the signal of the context alone. An act that can stop half way reads it; any other runs to its end.
+export function withStop(context: Context): readonly [Context, () => void] {
+    const asked = new AbortController();
+    return [
+        withValue(context, stopKey, asked.signal),
+        () => {
+            asked.abort();
+        },
+    ];
+}
+
+// value: the signal that says a person asked this act to stop; none for an act nobody can ask it of.
+export function stopOf(context: Context): AbortSignal | undefined {
+    const held = value(context, stopKey);
+    return held instanceof AbortSignal ? held : undefined;
+}
+
 const readingKey = Symbol('context.reading');
 
 // value: how long a command run on a guest as a reading is given to answer, in milliseconds: an agent that answers
