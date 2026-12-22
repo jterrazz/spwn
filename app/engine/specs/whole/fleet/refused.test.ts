@@ -55,7 +55,7 @@ describe('refused', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - each form says the path and what to do, and nothing is left to install
+        // Then - each form says the path and what to do, the journal what apt unpacked first, and nothing is left to install
         const words = `ohmyzsh: ${home}/.oh-my-zsh is there without oh-my-zsh.sh: move it aside, then plan again`;
         const when =
             'a command failed during planning or installation. Check the machine for partial changes';
@@ -76,7 +76,12 @@ describe('refused', () => {
                 stdout: `${JSON.stringify({ error: { code: 'plugins.step-failed', type: 'failed', subject, when, repair, cause: `exit 1: ${words}` } })}\n`,
             },
         ]);
-        expect(outputsOf(journal.stdout)).toStrictEqual([undefined, words, words]);
+        const unpacked = 'Unpacking git (1.0) ...\n\nUnpacking zsh (1.0) ...';
+        expect(outputsOf(journal.stdout)).toStrictEqual([
+            undefined,
+            `${unpacked}\n\n${words}`,
+            words,
+        ]);
         expect([planned, installed, left].map((one) => outcome(one))).toStrictEqual([
             [0, ''],
             [0, ''],

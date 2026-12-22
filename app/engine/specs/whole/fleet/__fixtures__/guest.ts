@@ -530,7 +530,8 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
 
 
 // value: the probes a plan asks in one run of the shell, each answered as it is asked alone; one with no answer alone is
-// written down as refused.
+// written down as refused. A path from the root is there when the system ships it (`shipped`), so a Linux guest holds no
+// folder of a Mac's own system.
 function together(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const [, flag, line = '', , ...looked] = argv;
     if (flag !== '-c' || !line.startsWith('while [ "$#" -gt 1 ]; do\n')) {

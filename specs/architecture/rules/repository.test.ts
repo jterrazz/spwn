@@ -6,7 +6,7 @@ import core from '../../../core/studio.config.ts';
 import extensions from '../../../extensions/studio.config.ts';
 import primitives from '../../../primitives/studio.config.ts';
 import store from '../../../store/studio.config.ts';
-import { filesOnDisk } from '../../__setup__/files.ts';
+import { filesOnDisk, readOnce } from '../../__setup__/files.ts';
 import { debtsOf, judged, owed } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { fieldOf } from '../__setup__/fields.ts';
@@ -21,7 +21,7 @@ function declared(config: unknown): unknown {
 }
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const tree = load(filesOnDisk(root));
+const tree = load(readOnce(filesOnDisk(root)));
 const debts = readFileSync(fileURLToPath(new URL('../baseline.txt', import.meta.url)), 'utf8');
 const baseline = debtsOf(debts);
 

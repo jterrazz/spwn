@@ -1,8 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { thrown } from '../../../../device/specs/device/__setup__/mac.ts';
 import { devicesOf } from '../../../composition.ts';
+import { Keychain } from '../__setup__/keychain-door.adapter.ts';
 import { Enclave } from './__setup__/enclave-door.adapter.ts';
-import { Keychain } from './__setup__/keychain-door.adapter.ts';
 import { login } from './__setup__/mac.ts';
 import { File } from './__setup__/wrapped.adapter.ts';
 

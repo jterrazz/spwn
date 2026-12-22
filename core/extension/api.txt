@@ -1316,6 +1316,7 @@ export type Input = {
     readonly rest: boolean;
     readonly short: string;
     readonly switch: boolean;
+    readonly unsaid?: true;
 };
 export type InputOf<I extends Inputs> = {
     readonly [K in keyof I]: ValueOf<I[K]>;
@@ -1327,6 +1328,7 @@ type Declared = {
     readonly how: How;
     readonly path?: true;
     readonly short?: string;
+    readonly unsaid?: true;
 };
 type Held = 'list' | 'optional' | 'text';
 type ValueOf<D extends Declared> = D extends {

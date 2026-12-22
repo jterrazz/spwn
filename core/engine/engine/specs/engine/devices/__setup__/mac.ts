@@ -7,8 +7,8 @@ import { clock } from '../../../../../device/specs/device/__setup__/fake.ts';
 import { device } from '../../../../../device/specs/device/__setup__/lines.ts';
 import { ask, code, families } from '../../../../../device/specs/device/__setup__/mac.ts';
 import { devicesOf } from '../../../../composition.ts';
+import { Keychain } from '../../__setup__/keychain-door.adapter.ts';
 import { Enclave } from './enclave-door.adapter.ts';
-import { Keychain } from './keychain-door.adapter.ts';
 import { File } from './wrapped.adapter.ts';
 
 export const login = '/Users/you/Library/Keychains/login.keychain-db';
