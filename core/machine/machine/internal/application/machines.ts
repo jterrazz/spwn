@@ -1,6 +1,5 @@
 import { readingWithin, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Known } from '../../../../kernel/confirmation/known.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { from, silent } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
@@ -27,16 +26,17 @@ import { cleanup, create, remove, restart, stop } from '../../contract/machines.
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
-import type { Machine, Order } from '../domain/machine.ts';
+import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
-import { knownIn, seenOf } from './known.ts';
+import { seenOf } from './known.ts';
 import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
+import type { Editing } from './shown.ts';
+import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import { unkept } from './unkept.ts';
 
 export class Machines {
@@ -109,9 +109,10 @@ export class Machines {
     // invariant: a machine is resized only stopped, and its disk only grows; a rename changes its name alone, never its
     // id, so it is given running or stopped, under a name no other machine holds, their case aside. Everything asked is
     // read before the host is asked anything, so a size or a name that does not read changes nothing.
-    private async edited(context: Context, input: EditInput): Promise<Shown> {
+    async editing(context: Context, input: EditInput): Promise<Editing> {
         const fleet = await this.fleet(context, input.machine);
         const machine = acted(fleet, called(input.machine));
+        changes(machine.name, input);
         const wanted = sized(input.cpus, input.memory, input.disk);
         const name = input.name === '' ? machine.name : named(input.name);
         unheld(fleet, name, machine.id);
@@ -119,11 +120,17 @@ export class Machines {
             ...wanted,
             disk: disk(machine.name, machine.system ?? '', machine.disk ?? 0, wanted.disk),
         };
+        const resizes = sizes(size) || input.name === '';
+        if (resizes && machine.state === 'running') {
+            throw resizeRunning.of(machine.name);
+        }
+        return { machine, name, resizes, size };
+    }
+
+    private async edited(context: Context, input: EditInput): Promise<Shown> {
+        const { machine, name, resizes, size } = await this.editing(context, input);
         let edited = machine;
-        if (sizes(size) || input.name === '') {
-            if (machine.state === 'running') {
-                throw resizeRunning.of(machine.name);
-            }
+        if (resizes) {
             try {
                 await this.host.resize(context, machine.id, size);
             } catch (error) {
@@ -146,16 +153,24 @@ export class Machines {
         return await this.start(context, { name: machine.id });
     }
 
-    // invariant: a cleanup deletes throwaways alone, the stopped ones, one at a time in the order of the names, and
-    // names the ones that run, which stay; a machine named that is kept refuses the whole cleanup before anything is
-    // deleted, and the first refusal of the host ends it.
+    // invariant: a cleanup deletes the stopped throwaways alone, in the order of their names, until the host refuses one.
     async cleanup(context: Context, input: CleanupInput): Promise<Cleaned> {
+        const [, selected] = await this.cleaning(context, input);
+        return await measured(context, this.host, selected);
+    }
+
+    // value: the fleet a cleanup reads, and what it chooses of it: the throwaways that run are named and stay, and a
+    // machine named that is kept refuses the whole cleanup before anything is deleted.
+    async cleaning(
+        context: Context,
+        input: CleanupInput,
+    ): Promise<readonly [fleet: readonly Machine[], chosen: Cleanup]> {
         const only =
             input.machine === ''
                 ? undefined
                 : await this.target(context, cleanup.name, input.machine);
-        const selected = clean(await this.fleet(context, ''), only === undefined ? [] : [only.id]);
-        return await measured(context, this.host, selected);
+        const fleet = await this.fleet(context, '');
+        return [fleet, clean(fleet, only === undefined ? [] : [only.id])];
     }
 
     async starting(context: Context, input: NameInput): Promise<Machine> {
@@ -262,13 +277,6 @@ export class Machines {
         }
         const fleet = await this.fleet(context, wanted);
         return guests ? find(fleet, wanted) : acted(fleet, wanted);
-    }
-
-    // value: a machine as a person and a program each know it, for the name typed to act on it.
-    async known(context: Context, raw: string): Promise<Known> {
-        const machine = await this.machine(context, raw);
-        const seen = await seenOf(context, this.host, machine);
-        return knownIn(await this.fleet(context, raw), machine, seen);
     }
 
     private async target(context: Context, call: string, name: string): Promise<Machine> {

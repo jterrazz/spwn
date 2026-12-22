@@ -24,6 +24,22 @@ const documents: Readonly<Record<string, unknown>> = {
         since: '2026-11-30T14:02:00Z',
         terminal: 't1',
     },
+    'extensions.state': {
+        extensions: [
+            {
+                choices: { default: 'on', switch: 'off' },
+                from: 'switch',
+                name: 'storage',
+                off: ['storage is already off on dev'],
+                state: 'off',
+            },
+            { name: 'ports', says: 'the file is gone', state: 'unread' },
+        ],
+        file: 'Machinefile',
+        machine: 'dev',
+        stopped: true,
+        unread: ['a line of the file is not read: `telescope`'],
+    },
     'journal.show': {
         damaged: ['2026-11-30T09:02:00.000000000Z/000002'],
         lines: [
@@ -125,6 +141,7 @@ const documents: Readonly<Record<string, unknown>> = {
         ],
     },
     'machines.restart': { name: 'dev', state: 'running' },
+    'machines.show': { name: 'dev', seen: '5e1f0c3a5e1f0c3a', state: 'running' },
     'machines.start': { name: 'dev', state: 'running' },
     'machines.stop': { name: 'dev', state: 'stopped' },
     'machines.watch': { machines: [{ name: 'dev', state: 'running' }] },

@@ -1,9 +1,8 @@
-import { configurationOf, thisMac, writesUnknown } from '@spwn/core/extension';
+import { configurationOf, isWithheld, thisMac, writesUnknown } from '@spwn/core/extension';
 import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
 
-import { rebuilt } from '../../contract/acts.ts';
+import { cacheFolder, emptied } from '../../contract/acts.ts';
 import {
-    cacheFolder,
     configuration,
     couldNotRead,
     homeCache,
@@ -20,6 +19,15 @@ import type {
     Wanted,
 } from '../../contract/storage.ts';
 import {
+    clearing,
+    clearingUnused,
+    emptiedOn,
+    leftBy,
+    mountedIn,
+    notThere,
+    within,
+} from '../domain/clearing.ts';
+import {
     absent,
     caches,
     home as homeOf,
@@ -34,17 +42,6 @@ import {
 import type { Disk as Read, Sized } from '../domain/disk.ts';
 import type { Bound } from './gateway/bound.ts';
 import type { Images } from './gateway/images.ts';
-
-// value: the one line a free runs, each folder a word of its own below the home: every folder of the table, or on This
-// Mac the home's `.cache` alone, the one folder its owner typed (plan amendment 97).
-function clean(machine: Machine): readonly string[] {
-    const folders = machine.name() === thisMac ? [cacheFolder] : rebuilt;
-    return ['sh', '-c', 'for folder; do rm -rf -- "$HOME/$folder"; done', 'sh', ...folders];
-}
-
-function within(home: string, folder: string): string {
-    return home === '/' ? `/${folder}` : `${home}/${folder}`;
-}
 
 // invariant: the system is the one the machine's facts name, never asked of it, so a Mac's disk is read on the volume
 // its data is on and a guest that answers no command costs no probe; a machine whose facts name no system, or one
@@ -163,31 +160,84 @@ export class Disk {
     }
 }
 
+// value: what a free did so far, each folder by its whole path: the ones cleared, and the ones left, each with why.
+type Progress = { readonly cleared: readonly string[]; readonly left: readonly string[] };
+
+// value: the way out of a folder with a mount in it, which no later cleanup empties either.
+const byHand =
+    'emptying by hand the folder with something mounted in it, which Spwn never does, and lowering `storage` in a Machinefile that asks for its space';
+
+function told(machine: Machine, { cleared, left }: Progress): string {
+    const gone = cleared.length === 0 ? 'nothing else is gone' : `gone: ${cleared.join(', ')}`;
+    return `${machine.name()}: not cleared whole: ${left.join(', ')}; ${gone}`;
+}
+
+// invariant: every folder is tried whatever became of the one before it, and one left fails the free, by name; a
+// machine that stops answering ends it there, the folders after it said not tried.
+async function clear(
+    context: Context,
+    machine: Machine,
+    folders: readonly string[],
+    home: string,
+): Promise<readonly string[]> {
+    const cleared: string[] = [];
+    const left: string[] = [];
+    let mounted = false;
+    for (const [at, folder] of folders.entries()) {
+        const path = within(home, folder);
+        let ran: { readonly exit: number; readonly output: string };
+        try {
+            ran = await machine.run(context, ...clearing(home, folder));
+        } catch (error) {
+            const untried = folders.slice(at + 1).map((one) => `${within(home, one)} (not tried)`);
+            left.push(`${path} (no answer)`, ...untried);
+            throw notFreed.because(told(machine, { cleared, left }), error);
+        }
+        mounted ||= ran.exit === mountedIn;
+        if (ran.exit !== 0) {
+            left.push(`${path} (${leftBy(ran.exit)})`);
+        } else if (ran.output.trim() !== notThere) {
+            cleared.push(path);
+        }
+    }
+    if (left.length > 0) {
+        throw notFreed.of(told(machine, { cleared, left }), mounted ? byHand : undefined);
+    }
+    return cleared;
+}
+
 // invariant: on This Mac the home's `.cache` holds the caches of every program of its owner, so a free empties it only
-// when the owner types its name as `--folder .cache`, beside the yes the call asks, and nothing but it goes; a yes alone
-// empties nothing there. Another machine empties every folder of the table, its `.cache` named or not.
+// when the owner types its name as `--folder .cache`, beside the yes the call asks; a yes alone empties nothing there.
+// A folder typed is the one folder emptied, on every machine, and none typed is every folder of the table: what the
+// question names is what goes. The space free is said only once every folder went.
 export async function free(context: Context, machine: Machine, input: FolderInput): Promise<Freed> {
     const named = input.folder === cacheFolder;
     if ((input.folder !== '' && !named) || (machine.name() === thisMac && !named)) {
         throw homeCache.of(
-            `${machine.name()}: the home's .cache holds the caches of every program of its owner`,
+            input.folder !== '' && !named
+                ? `${machine.name()}: ${JSON.stringify(input.folder)} is no folder a free empties alone`
+                : `${machine.name()}: the home's .cache holds the caches of every program of its owner`,
         );
     }
-    let exit: number;
+    const home = await asked(context, machine);
+    const cleared = await clear(context, machine, emptied(input.folder), home);
+    const gone =
+        cleared.length === 0 ? 'nothing was there to empty' : `gone: ${cleared.join(', ')}`;
     try {
-        ({ exit } = await machine.run(context, ...clean(machine)));
+        const disk = await measured(context, machine);
+        return { machine: machine.name(), free: disk.free };
     } catch (error) {
-        throw notFreed.because(machine.name(), error);
+        throw unreadable.because(
+            `${machine.name()}: ${gone}; the space free after is not known`,
+            error,
+        );
     }
-    if (exit !== 0) {
-        throw notFreed.of(`${machine.name()}: exit ${String(exit)}`);
-    }
-    const disk = await measured(context, machine);
-    return { machine: machine.name(), free: disk.free };
 }
 
-// value: the key `storage` of a Machinefile. The plan is one step, when the machine has less free than the file
-// declares; the core runs it.
+// value: the key `storage` of a Machinefile: when the machine has less free than the file declares, one step for each
+// folder a free empties there, named by its whole path, so the plan reviewed is the list removed and a folder left
+// stops the steps after it by name. It says what the home's `.cache` is shared by, and that an apply repeats it. With
+// nobody there, each step leaves a folder a program is using, and is said by `leftWhole`.
 export async function plan(
     context: Context,
     machine: Machine,
@@ -197,14 +247,17 @@ export async function plan(
     if (disk.free >= wanted.free) {
         return [];
     }
-    const does = `free the caches of ${machine.name()}: ${String(disk.free)} MB free, ${String(wanted.free)} wanted`;
-    return [
-        writesUnknown(
-            does,
-            clean(machine),
-            'the caches it frees are whatever the system holds then',
-        ),
-    ];
+    const home = await asked(context, machine);
+    const again = `every apply, a scheduled one too, does it again while under ${String(wanted.free)} MB is free, but a scheduled one leaves a folder a program is using; exit ${String(mountedIn)} says something is mounted in it, so nothing went: empty it by hand, or lower \`storage\` in the file`;
+    const command = isWithheld(context) ? clearingUnused : clearing;
+    return emptiedOn(machine.name() === thisMac).map((folder) => {
+        const shared = folder === cacheFolder ? ', which every program of the user shares' : '';
+        return writesUnknown(
+            `empty ${within(home, folder)}${shared}; ${again}`,
+            command(home, folder),
+            'everything in the folder goes, whatever it holds then',
+        );
+    });
 }
 
 export async function nearlyFull(context: Context, machine: Machine): Promise<readonly Finding[]> {

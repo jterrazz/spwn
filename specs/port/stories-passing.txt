@@ -19,6 +19,7 @@ app/cli/specs/stories/doctor/shadowed-open.spec.yaml
 app/cli/specs/stories/doctor/shadowed.spec.yaml
 app/cli/specs/stories/extensions/followed-linux.spec.yaml
 app/cli/specs/stories/extensions/off-and-on.spec.yaml
+app/cli/specs/stories/extensions/scopes.spec.yaml
 app/cli/specs/stories/extensions/show-no-extension.spec.yaml
 app/cli/specs/stories/extensions/switch-no-machine.spec.yaml
 app/cli/specs/stories/help/typed.spec.yaml
@@ -78,6 +79,7 @@ app/cli/specs/stories/machines/identity-linux.spec.yaml
 app/cli/specs/stories/machines/interrupted-linux.spec.yaml
 app/cli/specs/stories/machines/limits-linux.spec.yaml
 app/cli/specs/stories/machines/missing-guest-linux.spec.yaml
+app/cli/specs/stories/machines/plans-linux.spec.yaml
 app/cli/specs/stories/machines/rebuild-unavailable.spec.yaml
 app/cli/specs/stories/machines/rename-running-linux.spec.yaml
 app/cli/specs/stories/machines/requests-linux.spec.yaml

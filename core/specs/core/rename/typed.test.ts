@@ -79,12 +79,12 @@ function markIn(told: string): string {
     return /"seen":"(?<mark>[^"]+)"/u.exec(told)?.groups?.mark ?? 'none';
 }
 
-// value: the same line, sent again with the mark of the question the engine answered it by, as a window does: these
-// guests are of before identities were kept.
-async function answered(on: Fleet, line: object): Promise<string> {
+// value: the same line, its word taken, then sent again with the exact name, or the id when it was typed, and
+// the mark of the question the engine answered it by, as a window does: these guests are of before identities were kept.
+async function answered(on: Fleet, line: { readonly typed?: string }): Promise<string> {
     const told = await asked(on, line);
     return told.includes('"machine.unproved"')
-        ? await asked(on, { ...line, seen: markIn(told) })
+        ? await asked(on, { ...line, seen: markIn(told), typed: line.typed === box.id ? box.id : box.name })
         : told;
 }
 
@@ -225,5 +225,22 @@ describe('typed', () => {
             [2, '', 'confirmation.mismatch: Old Box, where the command acts on Build Box'],
             [2, ''],
         ]);
+    });
+
+    test('the name in another case never answers a doubt, though the command was written with it', async () => {
+        // Given - dev, shown as Build Box, and the question a delete written in small letters raised
+        const [on] = await ground();
+        const line = { call: 'machines.delete', target: 'build box', typed: 'build box' };
+        const doubt = markIn(await asked(on, line));
+
+        // When - that same text answers the question, then the name it has
+        const small = await asked(on, { ...line, seen: doubt });
+        const exact = await asked(on, { ...line, seen: doubt, typed: 'Build Box' });
+
+        // Then - only the exact name is the word
+        expect([doubt.startsWith('doubt:'), small.includes('confirmation.mismatch')]).toStrictEqual(
+            [true, true],
+        );
+        expect(JSON.parse(exact)).toStrictEqual(deleted);
     });
 });

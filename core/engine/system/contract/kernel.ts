@@ -83,13 +83,14 @@ export type Account = { readonly home: string; readonly name: string };
 export type Kept<Value> = { readonly status: number } | { readonly value: Value };
 
 // value: the keychain's acts of the door, each on the keychain file at a whole path, each item a generic password of
-// spwn's own service named by its account, and none drawing a prompt: an item's value read, kept (changed, or added
-// when there is none), added (never changed, and read back and compared by the door itself: errSecDuplicateItem -25299
-// where one is there, errSecDecode -26275 where the keychain holds another value than the one handed), deleted, and every item of the service deleted, counted.
+// spwn's service named by its account, none drawing a prompt: one read, one said there by a status and no value, one
+// kept (changed or added), one added (never changed: -25299 where one is there; then read back by the door itself:
+// -25316 where it could not be, -26275 where it differs), one deleted, and every one deleted, counted.
 export type KeychainDoor = {
     readonly add: (path: string, item: string, value: Uint8Array) => Promise<Kept<undefined>>;
     readonly delete: (path: string, item: string) => Promise<Kept<undefined>>;
     readonly forget: (path: string) => Promise<Kept<number>>;
+    readonly holds: (path: string, item: string) => Promise<Kept<undefined>>;
     readonly keep: (path: string, item: string, value: Uint8Array) => Promise<Kept<undefined>>;
     readonly read: (path: string, item: string) => Promise<Kept<Uint8Array>>;
 };
@@ -174,9 +175,8 @@ export type Boot = {
 };
 
 // value: a program to start: named from the root, its arguments, its environment whole (no name empty or holding
-// `=`, EINVAL otherwise), the folder it runs in, whether
-// it leads a session of its own (so a group, and no terminal to ask through), and whether it is handed pipes or the
-// three streams of this process, its terminal.
+// `=`, EINVAL otherwise), the folder it runs in, whether it leads a session of its own (so a group, and no terminal to
+// ask through), and whether it is handed pipes or the three streams of this process, its terminal.
 export type Spawn = {
     readonly args: readonly string[];
     readonly environment: Readonly<Record<string, string>>;

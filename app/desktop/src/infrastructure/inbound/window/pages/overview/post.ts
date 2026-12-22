@@ -145,7 +145,7 @@ export type Segment = { readonly name: string; readonly share: number; readonly 
 // value: a device's card (F4 A): its name, what its name's tooltip says, the free memory or its as-of, its running
 // value: machines as shares, and the share kept for macOS.
 export type Room = {
-    readonly free: string;
+    readonly free?: string;
     readonly measured: boolean;
     readonly id: string;
     readonly kept?: { readonly name: string; readonly share: number };
@@ -212,8 +212,11 @@ function vitalsOf(device: Device, operations: readonly Operation[]): string {
     ].join(' · ');
 }
 
-// invariant: a device that does not answer keeps its last room, said as of the day it was last seen, never as free; a
-// invariant: room whose memory is not served says so in words and draws no bar.
+// value: what a device card says to a screen reader when its free memory was not read; the page says why once.
+export const UNREAD_MEMORY = 'free memory not read';
+
+// invariant: a device that does not answer says since when, and nothing it last had; a room whose memory is not served
+// invariant: has no figure and draws no bar.
 export function roomOf(device: Device, operations: readonly Operation[]): Room {
     const memory = servedOf(device.memory);
     const kept = servedOf(device.kept);
@@ -221,17 +224,19 @@ export function roomOf(device: Device, operations: readonly Operation[]): Room {
     const free = away ? undefined : freeMemory(device, operations);
     const seen = servedOf(device.lastSeen);
     const said = away
-        ? `as of ${seen === undefined ? '—' : day(seen)}`
+        ? seen === undefined
+            ? 'Away'
+            : `Away since ${day(seen)}`
         : free === undefined
-          ? 'Free memory unknown'
-          : `${gb(free)} free`;
+          ? undefined
+          : `${gb(free)} memory free`;
     return {
-        free: said,
+        ...(said === undefined ? {} : { free: said }),
         id: device.id,
         ...(memory === undefined || kept === undefined
             ? {}
             : { kept: { name: `kept for macOS · ${gb(kept)}`, share: kept / memory } }),
-        label: `${device.name}: ${away ? 'unreachable' : said}`,
+        label: `${device.name}: ${away ? 'unreachable' : (said ?? UNREAD_MEMORY)}`,
         measured: memory !== undefined,
         name: device.name,
         segments: memory === undefined ? [] : segmentsOf(device, operations, memory),

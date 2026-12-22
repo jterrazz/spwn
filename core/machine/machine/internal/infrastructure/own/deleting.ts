@@ -3,7 +3,7 @@ import { answered, changed, doubtOf } from '../../../../../kernel/confirmation/k
 import type { FailureError } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Hypervisor, Proof } from '../../../../hypervisor/contract/hypervisor.ts';
 import { running as active } from '../../../../hypervisor/contract/modes.ts';
 import { strange, unproved } from '../../../contract/guests.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
@@ -28,8 +28,8 @@ type Deleting = {
 
 // invariant: a guest whose identity is the one kept is deleted. One of another identity never is, whatever is typed. One
 // nothing can tell, as a machine made before identities were kept, goes only once a person typed its name for the guest
-// they were shown, so neither a clean-up, a night, a script nor a paired device takes it. It answers the identity the
-// hypervisor checks again as it deletes.
+// they were shown, here or at the terminal of a paired Mac, so neither a clean-up, a night nor a script takes it. It
+// answers the identity the hypervisor checks again as it deletes.
 async function owned(
     context: Context,
     host: Deleting,
@@ -44,17 +44,27 @@ async function owned(
     }
     const guest = now === '' ? await stamped(context, opened, id) : now;
     const mark = doubtOf(id, name, kept?.made ?? '', guest, String(disk));
-    worded(
-        context,
-        proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark),
-    );
+    const question =
+        proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark);
+    worded(context, question, [name, id]);
     return now === '' ? undefined : now;
 }
 
-// invariant: the word given for a doubt is for the guest it was asked about alone. A proved guest needs none.
-function worded(context: Context, question: FailureError): void {
-    const word = answered(context);
-    const needed = word !== '' || question.mode.code === unproved.code;
+// value: whose the guest of a machine is, for a plan, which changes nothing.
+export async function proofOf(
+    host: Pick<Deleting, 'book' | 'open'>,
+    context: Context,
+    id: string,
+): Promise<Proof> {
+    const [kept] = await host.book.get(context, id);
+    return provedBy(kept?.guest ?? '', await identityOf(await host.open(context), context, id));
+}
+
+// invariant: the word given for a doubt is the name or the id of the machine, for the guest it was asked about alone. A
+// proved guest needs none.
+function worded(context: Context, question: FailureError, names: readonly string[]): void {
+    const word = names.map((name) => answered(context, name)).find((one) => one !== '') ?? '';
+    const needed = answered(context) !== '' || question.mode.code === unproved.code;
     if (needed && word !== question.seen) {
         throw question;
     }
@@ -65,8 +75,10 @@ async function stamped(context: Context, opened: Hypervisor, id: string): Promis
     return (await opened.stamp?.(context, id).catch(() => undefined)) ?? '';
 }
 
+// value: what is asked about a guest nothing proves, its disk's size said only when it was read.
 function asked(name: string, disk: number): string {
-    return `${name}: the guest there may not be the one Spwn made. It would go for good with its disk of ${disk} GB`;
+    const size = disk === 0 ? '' : ` of ${disk} GB`;
+    return `${name}: the guest there may not be the one Spwn made. It would go for good with its disk${size}`;
 }
 
 // invariant: only a stopped guest can be deleted. Its record stays until the guest is gone.

@@ -179,6 +179,7 @@ face core/extension/index.ts
     hostFiles  core/extension/extension.ts
     icons  core/kernel/page/icon.ts
     instant  core/kernel/page/cells.ts
+    isWithheld  core/kernel/confirmation/confirmation.ts
     item  core/kernel/page/facts.ts
     keyIcon  core/extension/page.ts
     layersIcon  core/extension/page.ts
@@ -364,14 +365,22 @@ export declare function defineKind<Document>(definition: KindDefinition<Document
 export declare function entriesOf<Document>(document: Wired<Document>, context: Context, machine: Machine, kind: string): Promise<Document[]>;
 export declare function historyOf<Document>(document: Wired<Document>, context: Context, machine: Machine, history: string): Promise<Document[]>;
 export declare function remember(context: Context, machine: Machine, history: string, document: unknown): Promise<void>;
-type CallDefinition<I extends Inputs, Out> = {
-    readonly declaration: Unplanned<I, Out>;
+type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
     readonly command?: Omit<Command, 'call'>;
+    readonly sees?: (context: Context, machine: Machine, input: InputOf<I>) => Promise<string>;
 };
+type CallDefinition<I extends Inputs, Out> = (Answers<I, Out> & {
+    readonly declaration: Unplanned<I, Out>;
+    readonly plan?: never;
+}) | Foretold<I, Out>;
 type ConfigurationDefinition<F extends Fields> = {
     readonly fields: F;
     readonly summary: string;
+};
+type Foretold<I extends Inputs, Out> = Answers<I, Out> & {
+    readonly declaration: Plans<I, Out>;
+    readonly plan: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Plan>;
 };
 type KindDefinition<Document> = {
     readonly name: string;
@@ -837,6 +846,8 @@ export declare class Key {
     readonly accepts: Keyed['accepts'];
     readonly update: Planned | undefined;
     readonly prepare: Prepares | undefined;
+    readonly notices: Notes | undefined;
+    readonly left: Keyed['left'];
     constructor(given: Keyed, changed?: Partial<Keyed>);
 }
 export declare const phaseApply: Phase;
@@ -858,7 +869,8 @@ export type Prepared = {
     readonly notices?: readonly string[];
     readonly carry?: (context: Context, root: AsRoot) => Promise<readonly [
         readonly Carried[],
-        Error | undefined
+        Error | undefined,
+        (readonly string[])?
     ]>;
 };
 export type Removal = {
@@ -874,7 +886,9 @@ type KeyBase<Wanted> = {
 type Keyed = {
     readonly accepts?: ((wanted: string) => Error | undefined) | undefined;
     readonly items?: ((document: string) => readonly string[]) | undefined;
+    readonly left?: ((output: string) => string | undefined) | undefined;
     readonly name: string;
+    readonly notices?: Notes | undefined;
     readonly phase?: Phase | undefined;
     readonly plan?: Planned | undefined;
     readonly prepare?: Prepares | undefined;
@@ -882,10 +896,13 @@ type Keyed = {
     readonly update?: Planned | undefined;
     readonly waits?: readonly string[];
 };
+type Notes = (context: Context, machine: Machine, wanted: string) => Promise<readonly string[]>;
 type Planned = (context: Context, machine: Machine, wanted: string) => Promise<readonly Step[]>;
 type PlannedKey<Wanted> = KeyBase<Wanted> & {
     readonly plan: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly Step[]>;
     readonly items?: (document: Wanted) => readonly string[];
+    readonly notices?: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly string[]>;
+    readonly left?: (output: string) => string | undefined;
     readonly remove?: (context: Context, machine: Machine, items: readonly string[]) => Promise<readonly Removal[]>;
     readonly prepare?: never;
 };
@@ -1295,6 +1312,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
     readonly far?: boolean;
     readonly inputs: I;
     readonly name: string;
+    readonly secret?: true;
     readonly summary: string;
 };
 type Worded = {
@@ -1363,11 +1381,16 @@ export type Meta = {
     readonly names: string;
     readonly plans: boolean;
     readonly reads: Wired<unknown>;
+    readonly secret?: true;
     readonly summary: string;
     readonly watch: boolean;
     readonly when: string;
     readonly word: string;
     readonly yesFor?: readonly string[];
+};
+export type Plan = {
+    readonly steps: readonly string[];
+    readonly writes: readonly string[];
 };
 
 file core/kernel/configuration/configuration.ts
@@ -1406,6 +1429,7 @@ file core/kernel/configuration/place.ts
 export declare const program: string;
 
 file core/kernel/confirmation/confirmation.ts
+export declare function isWithheld(context: Context): boolean;
 export type Action = {
     readonly consequence: string;
     readonly shows?: true;

@@ -1,3 +1,4 @@
+import { planning } from '../../../../../kernel/call/call.ts';
 import { given, named, typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -114,6 +115,63 @@ describe('guests', () => {
             goes ? { deleted: ['dev'] } : { deleted: [], left: ['dev'] },
             !goes,
         ]);
+    });
+
+    test.each(rows)('the plans of machines delete and cleanup of %s', async (_what, one) => {
+        // Given - the record of a throwaway over that guest
+        const { ask, stands } = ground(one.guest, one.kept, true);
+
+        // When - each is planned
+        const deletes = await ask(remove, planning(context), { name: 'dev' }).catch(held);
+        const cleans = await ask(cleanup, planning(context), {});
+
+        // Then - each foretells what it would do of that guest, and nothing went
+        const proved = one.takes === 'its delete';
+        const [asks, takes] = ['Ask a person its name first', 'Delete Build Box (dev)'];
+        const steps = { 'a name typed': [asks, takes], 'its delete': [takes], nothing: [] };
+        const { mode } = held(deletes) ?? {};
+        const leads = (plan: unknown): readonly string[] =>
+            steps[one.takes].filter((lead) => JSON.stringify(plan).includes(lead));
+        const foretold = JSON.stringify(cleans);
+        expect([
+            mode?.code,
+            leads(deletes),
+            foretold.includes(proved ? takes : 'Leave Build Box (dev), whose guest may not'),
+            await stands(),
+        ]).toStrictEqual([
+            one.takes === 'nothing' ? 'machine.not-ours' : undefined,
+            steps[one.takes],
+            true,
+            true,
+        ]);
+    });
+
+    test('a clean-up handed the mark of a doubt takes that guest only on its name', async () => {
+        // Given - a doubtful throwaway, shown to a person
+        const { ask, stands } = ground(spwns, undefined, true);
+        const { seen } = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+
+        // When - the throwaways are cleaned up with that mark and any other word
+        const done = await ask(cleanup, given(word('anything', seen)), {});
+
+        // Then - it stays, and is said to be left
+        expect([done, await stands()]).toMatchObject([{ deleted: [], left: ['dev'] }, true]);
+    });
+
+    test('a disk whose size was not read has no size in the question', async () => {
+        // Given - a doubtful guest whose disk Tart says nothing of
+        const { ask, technology } = ground(spwns, undefined);
+        const guests = technology.guests.bind(technology);
+        technology.guests = async () => {
+            const laid = await guests();
+            return laid.map((one) => ({ ...one, disk: 0 }));
+        };
+
+        // When - it is deleted by its name
+        const { subject } = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+
+        // Then - the loss is said with no figure
+        expect(subject.endsWith('It would go for good with its disk')).toBe(true);
     });
 
     test('a guest swapped between the question and the name typed stays', async () => {

@@ -65,6 +65,7 @@ function spacesOf(on: Ground, handed: (given: Handed) => void): Spaces {
                 }
                 return await Promise.resolve(name === thisMac ? name : 'dev');
             },
+            listed: async () => await Promise.resolve([thisMac, 'dev']),
             names: async () => await Promise.resolve(['dev']),
             stopped: async () => await Promise.resolve(on.stopped === true),
         }),

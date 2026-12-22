@@ -1,0 +1,82 @@
+description: each command that changes a machine says its steps and what it writes, and changes nothing
+
+fixture: [../__fixtures__/open/, ./__fixtures__/fleet/]
+
+runs:
+    - command: machines stop dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Stop dev (dev), its disk kept; what runs on it and was not saved is lost
+          writes
+          none
+      stderr: ''
+    - command: machines stop rest --plan
+      exit: 0
+      stdout: |
+          steps
+          Leave rest (rest) stopped, and settle what an interrupted start left on it
+          writes
+          none
+      stderr: ''
+    - command: machines edit rest --name night --cpus 2 --plan
+      exit: 0
+      stdout: |
+          steps
+          Give rest (rest) 2 CPUs
+          Rename rest (rest) to night, its id kept
+          writes
+          machine.machines/rest
+      stderr: ''
+    - command: machines delete rest --plan
+      exit: 0
+      stdout: |
+          steps
+          Ask a person its name first: Spwn cannot tell whether it made the guest of rest (rest)
+          Delete rest (rest), its disk and everything on it, and forget what Spwn kept about it
+          writes
+          machine.machines/rest
+          vms/vms/rest
+      stderr: ''
+    - command: machines cleanup --plan
+      exit: 0
+      stdout: |
+          steps
+          Leave tmp (tmp), whose guest may not be the one Spwn made
+          writes
+          none
+      stderr: ''
+    - command: machines start rest --plan
+      exit: 0
+      stdout: |
+          steps
+          Boot rest (rest) behind this Mac
+          Verify the host key of rest
+          writes
+          {{any}}
+      stderr: ''
+    - command: machines restart dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Stop dev (dev), its disk kept; what runs on it and was not saved is lost
+          Boot dev (dev) behind this Mac
+          Verify the host key of dev
+          writes
+          {{any}}
+      stderr: ''
+    - command: machines create demo --image base --plan
+      exit: 0
+      stdout: |
+          steps
+          {{any}}
+          writes
+          {{any}}
+      stderr: ''
+    - command: machines list
+      exit: 0
+      stdout: |
+          dev	running
+          rest	stopped
+          tmp	stopped
+      stderr: ''

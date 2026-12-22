@@ -7,12 +7,13 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { closed as closedError } from '../gateway/engine.ts';
 import type { Answer, Desktop, Engine } from '../gateway/engine.ts';
 import type { Message, Output } from '../gateway/output.ts';
-import type { Header, Question, Seat, Shells, Waiting } from '../gateway/terminal.ts';
+import type { Header, Opening, Question, Seat, Shells, Waiting } from '../gateway/terminal.ts';
 import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
 import { asked, asksHelp, local, waited } from './local.ts';
 import { reached } from './reach.ts';
-import { refuse, say } from './refused.ts';
+import { interrupted, refuse, say } from './refused.ts';
+import { heldBack } from './unnamed.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
 
 // value: what the command line is composed of. `name` is the name the program answers to; `notOpen`, `opening` and
@@ -23,17 +24,19 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // empty outside one, read when a command needs it alone, `uses` where its choice is kept, `on` whether the words name a call that acts on a machine and
 // whether they give `--on`, `header` what is said first of a command `use` redirected, and `now` the clock a choice is
 // dated by; `shells` the scripts of `completion`, `seat` the person at this terminal, `editor` and `preferences` the
-// editor his environment names and his preferences file, empty with no home, `prepare` the making of its folder,
+// editor that opens and the owner's preferences file, empty with no home, `prepare` the making of its folder,
 // `needsTerminal` what is said when a command needs a person and none is here, `questions` the refusals a question
-// answers and `inputs` the inputs each call declares; `waiting` the refusal a person waits past, and its line; `ssh` the system's own ssh, none to run none, and `reaches` the
-// declarations of the calls answered by running it.
+// answers and `inputs` the inputs each call declares; `waiting` the refusal a person waits past, and its line; `ssh` the
+// system's own ssh, none to run none, and `reaches` the declarations of the calls answered by running it; `saved` the
+// text of the preferences file, none when it cannot be read, and `strayed` whether the folder the command is typed in
+// names a program under a key, which is never run.
 export type Composed = {
     readonly alone?: Engine;
     readonly closed?: readonly string[];
     readonly data: Output;
     readonly desktop?: Desktop;
     readonly drawn: Output;
-    readonly editor?: string;
+    readonly editor?: (context: Context) => Promise<Opening>;
     readonly engine?: Engine;
     readonly header?: Header;
     readonly importing?: () => void;
@@ -52,9 +55,11 @@ export type Composed = {
     readonly prepare?: (context: Context) => Promise<void>;
     readonly questions?: readonly Question[];
     readonly reaches?: readonly Meta[];
+    readonly saved?: () => Promise<string | undefined>;
     readonly seat?: Seat;
     readonly shells?: Shells;
     readonly ssh?: string;
+    readonly strayed?: (key: string) => Promise<boolean>;
     readonly terminal?: () => Promise<string>;
     readonly uses?: Uses;
     readonly waiting?: Waiting;
@@ -62,9 +67,6 @@ export type Composed = {
 
 // value: the option every command takes that picks the output, and no call reads.
 const asData = '--json';
-
-// value: the status of a command interrupted, as `messages.yaml` lists it: nothing more is printed.
-const interrupted = 130;
 
 // value: the words of a command before a lone `--`, where its flags are, and the rest from that `--` on, words the
 // command line never reads as a flag.
@@ -124,7 +126,7 @@ export class Run {
         for (const answered of [opened, use, local, reached]) {
             const exit = await answered(this, context, out, args);
             if (exit !== undefined) {
-                return exit;
+                return answered === local && context.signal.aborted ? interrupted : exit;
             }
         }
         return await this.asked(context, out, this.judged(this.composed.placed?.(args) ?? args));
@@ -148,7 +150,10 @@ export class Run {
             }
             await engine?.ask(context, sent, answer);
         });
-        const again = error === undefined ? undefined : await asked(this, context, error, sent);
+        const again =
+            error === undefined
+                ? undefined
+                : await asked(this, context, out, { args: sent, refusal: error });
         if (again !== undefined && engine !== undefined) {
             error = await attempted(async () => {
                 await engine.ask(again.context, again.args, answer);
@@ -231,7 +236,7 @@ export class Run {
     }
 
     // value: the choice this terminal keeps, none for words that name every machine, wherever their flag stands on the
-    // line, or a terminal with no name.
+    // line, or a terminal with no name; one the system does not name is refused while a choice may be its own.
     private async kept(context: Context, args: readonly string[]): Promise<Choice | undefined> {
         const { terminal, uses } = this.composed;
         if (uses === undefined || this.everywhere(args)) {
@@ -240,7 +245,13 @@ export class Run {
         if (!(await uses.chosen())) {
             return undefined;
         }
-        const named = (await terminal?.()) ?? '';
+        let named = '';
+        try {
+            named = (await terminal?.()) ?? '';
+        } catch (error) {
+            await heldBack(uses, context, error);
+            return undefined;
+        }
         return terminalName.test(named) ? await uses.read(context, named) : undefined;
     }
 

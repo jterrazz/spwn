@@ -43,7 +43,8 @@ const space = wire.document('Space', {
 });
 
 export type Cleaned = {
-    // value: the throwaways that stay because nothing proves Spwn made their guest; a delete of each by its name asks.
+    // value: the throwaways that stay, by their ids, because their guest is not proved to be the one Spwn made. A delete
+    // of one asks its name when nothing can tell, and refuses when the guest is known to be another.
     readonly left?: readonly string[];
     readonly space?: readonly Space[];
     readonly deleted: readonly string[];

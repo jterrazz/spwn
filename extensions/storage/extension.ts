@@ -14,10 +14,13 @@ import {
 } from '@spwn/core/extension';
 import type { Call, Command, Extension } from '@spwn/core/extension';
 
+import { rebuilt } from './contract/acts.ts';
 import { configuration, erase, free, move, usageOf, wanted } from './contract/storage.ts';
 import { erase as erasing, move as moving } from './internal/application/acts.ts';
 import { Disk, free as freed, nearlyFull, plan } from './internal/application/disk.ts';
 import { storage as drawn } from './internal/application/page.ts';
+import { InUse } from './internal/application/use.ts';
+import { leftWhole } from './internal/domain/using.ts';
 import { Host } from './internal/infrastructure/local/folder.ts';
 import { sizing, within } from './internal/infrastructure/timer/bound.ts';
 
@@ -41,8 +44,8 @@ const freeing: Commanded = {
     on: onMachine,
     plans: true,
     question: {
-        detail: 'What the machine can rebuild is deleted from its disk.',
-        loses: 'Caches and downloads, which are fetched or built again.',
+        detail: `With no folder typed, everything in ${rebuilt.join(', ')} of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one.`,
+        loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache. Close what uses it first.',
         title: 'Free this space?',
     },
     refuses: ['storage.unreadable', 'storage.not-freed', 'storage.home-cache'],
@@ -54,7 +57,7 @@ const erasingData: Commanded = {
     on: onMachine,
     plans: true,
     question: {
-        detail: 'What the plugin keeps in the home of This Mac is deleted.',
+        detail: 'What the plugin keeps in the home of the machine is deleted.',
         loses: 'Its data, which nothing rebuilds.',
         title: 'Erase the data of this plugin?',
     },
@@ -81,7 +84,7 @@ const movingLeft: Commanded = {
     ],
 };
 
-function calls(disk: Disk): readonly Call[] {
+function calls(disk: Disk, use: InUse): readonly Call[] {
     return [
         defineCall({
             command: shown,
@@ -92,6 +95,7 @@ function calls(disk: Disk): readonly Call[] {
             command: freeing,
             declaration: free,
             run: freed,
+            sees: use.asking,
         }),
         defineCall({ command: erasingData, declaration: erase, run: erasing }),
         defineCall({ command: movingLeft, declaration: move, run: moving }),
@@ -99,15 +103,16 @@ function calls(disk: Disk): readonly Call[] {
 }
 
 // value: the extension that reads what a machine's disk keeps, frees what it can rebuild, and erases or moves what
-// the home of This Mac keeps, ported from `extensions/storage/extension.go`.
+// the home of the machine keeps, ported from `extensions/storage/extension.go`.
 export function storage(): Extension {
     const disk = new Disk({ bound: within(sizing), images: new Host() });
+    const use = new InUse(within(sizing));
     return defineExtension({
-        calls: calls(disk),
+        calls: calls(disk, use),
         checks: [{ name: 'nearly-full', read: nearlyFull }],
         configuration,
         grants: [runOnMachine, hostFiles],
-        keys: [defineKey({ name: 'storage', plan, wanted })],
+        keys: [defineKey({ left: leftWhole, name: 'storage', notices: use.planned, plan, wanted })],
         name: 'storage',
         pages: [
             {
@@ -123,6 +128,6 @@ export function storage(): Extension {
         ],
         space: machineSpace,
         summary:
-            'See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.',
+            'See what a machine keeps, free what it can rebuild, and erase or move what the home of the machine keeps.',
     });
 }

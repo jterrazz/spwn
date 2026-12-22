@@ -7,6 +7,7 @@ import type { Known } from '../../../../kernel/confirmation/known.ts';
 import type { Machine } from '../domain/machine.ts';
 import type { Host } from './gateway/host.ts';
 import type { Machines } from './machines.ts';
+import { hosting } from './shown.ts';
 
 // value: the mark of a machine as it is now: its creation and its name; empty where no record says when it was made.
 export async function seenOf(context: Context, host: Host, one: Machine): Promise<string> {
@@ -29,6 +30,14 @@ export function knownIn(fleet: readonly Machine[], one: Machine, seen: string): 
     };
 }
 
+// value: the machine a word names as a person and a program each know it.
+export async function knownBy(machines: Machines, context: Context, raw: string): Promise<Known> {
+    const machine = await machines.machine(context, raw);
+    const seen = await seenOf(context, machines.host, machine);
+    const fleet = await hosting(machine.name, machines.host.machines(context));
+    return knownIn(fleet, machine, seen);
+}
+
 // invariant: a name typed for a call that acts on a machine is judged against that machine as it is now, before the
 // call runs; a call with nothing typed waits for its word as it did.
 export function knowing(handler: Handler, machines: Machines): Handler {
@@ -38,7 +47,7 @@ export function knowing(handler: Handler, machines: Machines): Handler {
             const judged =
                 typedOf(context) === ''
                     ? context
-                    : recognised(context, await machines.known(context, field(raw, knows)));
+                    : recognised(context, await knownBy(machines, context, field(raw, knows)));
             return await handler.invoke(judged, raw, each);
         },
         meta: () => handler.meta(),

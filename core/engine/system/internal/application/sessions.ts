@@ -26,13 +26,18 @@ export class Sessions implements Read {
     }
 
     async here(): Promise<Session | undefined> {
+        const numbers = await this.numbers();
+        return numbers === undefined ? undefined : { booted: await this.booted(), ...numbers };
+    }
+
+    async numbers(): Promise<Omit<Session, 'booted'> | undefined> {
         for (const fd of sessionStreams) {
             const terminal = await this.#kernel.isatty(fd);
             if ('value' in terminal && terminal.value) {
                 const described = this.#told(await this.#kernel.boot.fstat(fd), 'its terminal');
                 const door = await this.#door();
                 const id = this.#told(await door.getsid(this.#kernel.self.pid), 'its session');
-                return { booted: await this.booted(), device: described.rdev, id };
+                return { device: described.rdev, id };
             }
         }
         return undefined;

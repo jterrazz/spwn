@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Hypervisor } from '../../../../application/gateway/engine.ts';
+import { lined } from '../fleet/__tests__/bench.ts';
+import type { Lined } from '../fleet/__tests__/bench.ts';
 import { hypervisorOf } from '../hypervisor.ts';
-import type { Heard, Transport, Word } from '../watched.ts';
+import type { Heard, Word } from '../watched.ts';
 
 // value: the calls asked of an engine that holds each until a proof tells it what to say.
 type Held = {
@@ -12,14 +14,14 @@ type Held = {
     readonly word: undefined | Word;
 };
 
-function holding(): { readonly asked: Held[]; readonly transport: Transport } {
+function holding(): { readonly asked: Held[]; readonly transport: Lined } {
     const asked: Held[] = [];
     return {
         asked,
-        transport: (call, input, tell, word) => {
+        transport: lined((call, input, tell, word) => {
             asked.push({ call, input, tell, word });
             return () => undefined;
-        },
+        }),
     };
 }
 
@@ -28,7 +30,7 @@ function line(value: unknown): Heard {
 }
 
 // value: what a hypervisor read hears, each answer in its order.
-function heardBy(transport: Transport): (Hypervisor | undefined)[] {
+function heardBy(transport: Lined): (Hypervisor | undefined)[] {
     const shown: (Hypervisor | undefined)[] = [];
     hypervisorOf(transport)((one) => {
         shown.push(one);

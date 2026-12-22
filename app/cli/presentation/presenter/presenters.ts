@@ -2,7 +2,9 @@ import type { View } from '../ui/view.ts';
 import { blocks, isPage } from './blocks.ts';
 import { keyed } from './devices.ts';
 import { drawn } from './document.ts';
+import { stood } from './extensions.ts';
 import { covered, previewed } from './foreseen.ts';
+import { isForetold } from './foretold.ts';
 import { shown } from './journal.ts';
 import { applied, plan, validated } from './machinefile.ts';
 import { fleet, machine } from './machines.ts';
@@ -24,6 +26,7 @@ function unmarked(document: unknown): unknown {
 const presenters: Readonly<Record<string, (document: unknown, program: string) => View>> = {
     'devices.key': keyed,
     'engine.notices': noticed,
+    'extensions.state': stood,
     'journal.show': shown,
     'machinefile.apply': applied,
     'machinefile.covered': covered,
@@ -48,10 +51,11 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
 
 // value: the keys of a call's document its text says in short, each with why: what a manager ran and wrote is the
 // machinery of a step, which a person reads by what the step does and its last line; a size in megabytes is said in
-// gigabytes to a tenth, as the Storage page says it; why a folder was not sized in words, never its code;
-// the mark of a machine as it was shown, which a window sends back and no person types. `--json`
-// carries each whole.
+// gigabytes to a tenth, as the Storage page says it; what turning an extension off would do is said of one asked alone;
+// why a folder was not sized in words, never its code; the mark of a machine as it was shown, which a window sends back
+// and no person types. `--json` carries each whole.
 const summarised: Readonly<Record<string, readonly string[]>> = {
+    'extensions.state': ['choices', 'off'],
     'machinefile.apply': ['output'],
     'machinefile.covered': ['run'],
     'machinefile.plan': ['run'],
@@ -73,7 +77,8 @@ export function shortened(call: string): readonly string[] {
 }
 
 // invariant: a document of blocks is drawn by the one generic presenter, whoever answered it, a brick or an extension;
-// a document of a call of the table by its presenter; any other document as it is, key by key, so the text of a
+// a plan is drawn as a plan before the presenter of its call is looked up, its steps then what it writes; a document of
+// a call of the table is drawn by its presenter; any other document as it is, key by key, so the text of a
 // command never prints the JSON of `--json`. No document at all is not drawn here. A command the presenter writes
 // itself is named by the program a person runs.
 export function present(call: string, document: unknown, program = 'spwn'): undefined | View {
@@ -82,6 +87,9 @@ export function present(call: string, document: unknown, program = 'spwn'): unde
     }
     if (!isDocument(document)) {
         return undefined;
+    }
+    if (isForetold(document)) {
+        return drawn(document);
     }
     return (presenters[call] ?? drawn)(document, program);
 }

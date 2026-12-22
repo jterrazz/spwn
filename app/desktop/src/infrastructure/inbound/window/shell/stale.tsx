@@ -50,13 +50,15 @@ export function Stale({
 }): ReactElement {
     const state = read.kind === 'read' ? read.refresh : read;
     return (
-        <div className="t3" role="status" style={{ padding: 'var(--sp2) var(--gutter)' }}>
-            {state?.kind === 'unread' ? null : (
-                <>
-                    <span>Refreshing machines…</span>{' '}
-                </>
-            )}
-            <span>{words(read, now)}</span>{' '}
+        <>
+            <span role="status">
+                {state?.kind === 'unread' ? null : (
+                    <>
+                        <span>Refreshing machines…</span>{' '}
+                    </>
+                )}
+                <span>{words(read, now)}</span>
+            </span>
             {state?.retry ? (
                 <button
                     className="btn sm"
@@ -69,7 +71,7 @@ export function Stale({
                     {again}
                 </button>
             ) : null}
-        </div>
+        </>
     );
 }
 

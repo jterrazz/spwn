@@ -13,6 +13,8 @@ import {
     folder,
     groups,
     judge,
+    labelled,
+    notOf,
     own,
     program,
     read as readJobs,
@@ -48,16 +50,17 @@ async function gone(context: Context, machine: Machine, job: Job): Promise<boole
         return false;
     }
     const plist = await unless(async () => await machine.read(context, folder, name));
-    const runs = plist === undefined ? '' : program(new TextDecoder().decode(plist));
-    if (!runs.startsWith('/')) {
+    const held = plist === undefined ? '' : new TextDecoder().decode(plist);
+    const runs = program(held);
+    if (labelled(held) !== job.label || !runs.startsWith('/')) {
         return false;
     }
     return (await unless(async () => await machine.installed(context, runs))) === false;
 }
 
 // invariant: a machine whose shell has no `launchctl` has no job manager of a Mac, and is refused. A job is an orphan
-// when its file, in the user's `~/Library/LaunchAgents`, names a program that is not installed; a job whose file is
-// not read there, on a machine the engine holds no door to among them, is not judged an orphan.
+// when its file, in the user's `~/Library/LaunchAgents`, carries its label and names a program that is not
+// installed; a job whose file is not read there, on a machine the engine holds no door to among them, is not judged an orphan.
 async function read(context: Context, machine: Machine): Promise<readonly Job[]> {
     let answered: { readonly exit: number; readonly output: string };
     try {
@@ -158,12 +161,29 @@ async function ran(
     }
 }
 
+async function fileOf(
+    context: Context,
+    machine: Machine,
+    label: string,
+    name: string,
+): Promise<Uint8Array> {
+    try {
+        return await machine.read(context, folder, name);
+    } catch (error) {
+        throw outside.because(`${machine.name()}: ${label}`, error);
+    }
+}
+
+function same(one: Uint8Array, other: Uint8Array): boolean {
+    return one.length === other.length && one.every((byte, at) => byte === other[at]);
+}
+
 // invariant: a job is removed only when its label is one the job manager lists for the machine's user and is not
 // Spwn's own, refused before anything runs, and when its file is a plain file of one name right in the user's
 // `~/Library/LaunchAgents`, read through the one door of files with no link followed, before anything runs: a job of
 // every user from `/Library/LaunchAgents`, a link, a linked folder or a file that is not there is refused, and nothing
-// is stopped. Then it is taken out of the user's own domain, and its file removed through the same door as it was
-// read. Nothing runs as root: a job of the whole system is refused with the line its administrator types.
+// is stopped; so is a file that gives another label, which is another job's. Then it is taken out of the user's own
+// domain, and its file removed through the same door as it was read, unless it changed since. Nothing runs as root: a job of the whole system is refused with the line its administrator types.
 export async function remove(
     context: Context,
     machine: Machine,
@@ -183,14 +203,19 @@ export async function remove(
     } catch (error) {
         throw outside.because(machine.name(), error);
     }
-    try {
-        await machine.read(context, folder, name);
-    } catch (error) {
-        throw outside.because(`${machine.name()}: ${label}`, error);
+    const held = await fileOf(context, machine, label, name);
+    const plist = new TextDecoder().decode(held);
+    if (labelled(plist) !== label) {
+        throw outside.of(`${machine.name()}: ${label}: ${folder}/${name} ${notOf(plist)}`);
     }
     const uid = await said(context, machine, numbered);
     await ran(context, machine, 'launchctl', 'bootout', `gui/${uid}/${label}`);
     try {
+        if (!same(held, await machine.read(context, folder, name))) {
+            throw new Error(
+                'the job is stopped, and its file changed since it was read, so the file stays',
+            );
+        }
         await machine.remove(context, folder, name);
     } catch (error) {
         throw notRemoved.because(`${machine.name()}: ${label}`, error);
