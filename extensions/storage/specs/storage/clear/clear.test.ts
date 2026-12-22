@@ -43,9 +43,10 @@ const locked = [
 ] as const;
 
 describe('clear', () => {
-    afterEach(settled);
-
-    afterEach(unlocked);
+    afterEach(() => {
+        settled();
+        unlocked();
+    });
 
     test('a free empties the three folders of the home and leaves the files beside them', async () => {
         // Given - a home that keeps the three caches, each beside a file of the owner

@@ -42,8 +42,8 @@ commands:
           - storage.home-cache
       question:
           title: 'Free this space?'
-          detail: 'What the machine can rebuild is deleted from its disk.'
-          loses: 'Caches and downloads, which are fetched or built again.'
+          detail: 'Everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home is deleted.'
+          loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache.'
     - call: storage.erase
       on: machine
       plans: true

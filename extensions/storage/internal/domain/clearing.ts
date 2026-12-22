@@ -10,7 +10,7 @@ export const throughLink = 3;
 const walk = [
     'cd -- "$1" || exit 1',
     'at=$2',
-    'while [ "$at" != "${at#*/}" ]; do one=${at%%/*}; at=${at#*/}; [ ! -L "$one" ] || exit 3; [ -e "$one" ] || exit 0; cd -- "./$one" || exit 1; done',
+    `while [ "$at" != "\${at#*/}" ]; do one=\${at%%/*}; at=\${at#*/}; [ ! -L "$one" ] || exit 3; [ -e "$one" ] || exit 0; cd -- "./$one" || exit 1; done`,
     '[ ! -L "$at" ] || exit 3',
     '[ -e "$at" ] || exit 0',
     'find "$at" -xdev -delete',
@@ -32,8 +32,7 @@ export function leftBy(exit: number): string {
     return exit === throughLink ? 'a link stands there' : `exit ${String(exit)}`;
 }
 
-// value: the folders a machine's free empties when none is typed: every one of the table, or on This Mac the home's
-// `.cache` alone.
+// value: the folders a machine's Machinefile empties, on This Mac `.cache` alone.
 export function emptiedOn(owned: boolean): readonly string[] {
     return owned ? [cacheFolder] : rebuilt;
 }

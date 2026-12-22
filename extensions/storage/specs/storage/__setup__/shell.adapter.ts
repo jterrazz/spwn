@@ -2,7 +2,7 @@ import type { System } from '@spwn/core/engine/extensiontest';
 import { chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleared as removed, laid } from './homes.ts';
+import { cleared, laid } from './homes.ts';
 
 export const xcodeFolder = 'Library/Developer/Xcode/DerivedData';
 export const npmFolder = '.npm/_cacache';
@@ -45,7 +45,7 @@ export function unlocked(): void {
             chmodSync(at, 0o700);
         }
     }
-    removed();
+    cleared();
 }
 
 // value: a system whose every command is run by this computer's own shell with that home, from the root of its disk;

@@ -82,43 +82,58 @@ function unescaped(text: string): string {
         .replaceAll('&amp;', '&');
 }
 
+type Reading = { depth: number; key: string; text: string; readonly words: Map<string, string> };
+
+function opens(reading: Reading, tag: string, name: string | undefined): void {
+    reading.text = '';
+    if (name === 'dict' && !tag.endsWith('/>')) {
+        reading.depth += 1;
+    }
+}
+
+function closes(reading: Reading, name: string | undefined): void {
+    if (name === 'dict') {
+        reading.depth -= 1;
+    }
+    if (reading.depth !== 1) {
+        return;
+    }
+    if (name === 'key') {
+        reading.key = reading.text.trim();
+    } else if (name === 'string' && reading.key !== '') {
+        reading.words.set(reading.key, reading.text.trim());
+        reading.key = '';
+    }
+}
+
 // value: what each key of a job's file says first in words, read from the XML a property list is written in: the keys of
 // the job itself, never those of a dictionary it holds, a comment aside; a file in another form says nothing.
-function said(plist: string): ReadonlyMap<string, string> {
-    const words = new Map<string, string>();
-    let depth = 0;
-    let key = '';
-    let text = '';
+function wordsOf(plist: string): ReadonlyMap<string, string> {
+    const reading: Reading = { depth: 0, key: '', text: '', words: new Map() };
     for (const found of plist.replaceAll(/<!--[\s\S]*?-->/gu, '').matchAll(element)) {
         const { chars, closing, name } = found.groups ?? {};
         if (chars !== undefined) {
-            text += unescaped(chars);
-        } else if (closing !== '/') {
-            text = '';
-            depth += name === 'dict' && !found[0].endsWith('/>') ? 1 : 0;
-        } else if (name === 'dict') {
-            depth -= 1;
-        } else if (name === 'key' && depth === 1) {
-            key = text.trim();
-        } else if (name === 'string' && depth === 1 && key !== '') {
-            words.set(key, text.trim());
-            key = '';
+            reading.text += unescaped(chars);
+        } else if (closing === '/') {
+            closes(reading, name);
+        } else {
+            opens(reading, found[0], name);
         }
     }
-    return words;
+    return reading.words;
 }
 
 // invariant: the program a job's file runs is its `Program`, else the first of its `ProgramArguments`; a file that
 // names no program says none.
 export function program(plist: string): string {
-    const words = said(plist);
+    const words = wordsOf(plist);
     const named = words.get('Program') ?? '';
     return named === '' ? (words.get('ProgramArguments') ?? '') : named;
 }
 
 // value: the label a job's file gives the job, none when it gives none.
 export function labelled(plist: string): string {
-    return said(plist).get('Label') ?? '';
+    return wordsOf(plist).get('Label') ?? '';
 }
 
 function count(word: string): number | undefined {

@@ -40,13 +40,22 @@ function field(document: unknown, name: string): unknown {
         : undefined;
 }
 
+function sampleOf(document: unknown): Sample {
+    const [at, busy, unread] = ['at', 'busy', 'unread'].map((name) => field(document, name));
+    return {
+        at: String(at),
+        ...(typeof busy === 'number' ? { busy } : {}),
+        ...(typeof unread === 'string' ? { unread } : {}),
+    };
+}
+
 // value: the samples the engine answers of the machine over a day, the newest last.
-async function sampled(place: Place): Promise<readonly Sample[]> {
+async function sampled(place: Place): Promise<Sample[]> {
     const answered: unknown = JSON.parse(
         await call(place, '{"call":"activity.show","input":{"machine":"dev","span":"24h"}}'),
     );
     const samples = field(field(answered, 'answer'), 'samples');
-    return Array.isArray(samples) ? samples : [];
+    return Array.isArray(samples) ? samples.map((one: unknown) => sampleOf(one)) : [];
 }
 
 async function beat(place: Place): Promise<void> {
@@ -65,7 +74,8 @@ function programs(place: Place): string {
 // value: a place whose own tart holds the image `base`, with the programs of the proof inside its guests.
 function grounded(): { readonly place: Place; readonly project: string } {
     const place = placed();
-    ownTart(place, guests(join(homed(), 'tart-runs')));
+    const runs = join(homed(), 'tart-runs');
+    ownTart(place, guests(runs));
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });

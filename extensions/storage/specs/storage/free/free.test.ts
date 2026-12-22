@@ -39,6 +39,16 @@ function told(said: readonly [number, string, string], machine: Machine): unknow
     return { answer, exit, ran: machine.ran, refused: refused.split(':')[0] ?? '' };
 }
 
+// value: what a free that ended well is told as, by the lines it ran.
+function done(...ran: readonly string[]): unknown {
+    return {
+        answer: '{"machine":"dev","free":5120}\n',
+        exit: 0,
+        ran: ['printenv HOME', ...ran, 'df -Pk /'],
+        refused: '',
+    };
+}
+
 describe('free', () => {
     afterEach(settled);
 
@@ -110,15 +120,9 @@ describe('free', () => {
         }
 
         // Then - the first empties every folder, the second .cache alone, the third runs nothing
-        const freed = (...ran: readonly string[]): unknown => ({
-            answer: '{"machine":"dev","free":5120}\n',
-            exit: 0,
-            ran: ['printenv HOME', ...ran, 'df -Pk /'],
-            refused: '',
-        });
         expect(said).toStrictEqual([
-            freed(...lines),
-            freed(typedLine),
+            done(...lines),
+            done(typedLine),
             { answer: '', exit: 2, ran: [], refused: 'storage.home-cache' },
         ]);
     });
