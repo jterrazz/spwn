@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
@@ -91,6 +99,29 @@ describe('folder', () => {
         // Then - only the first is swept
         expect(sweep(at)).toStrictEqual([gone]);
         expect(readdirSync(at).toSorted()).toStrictEqual([backup, living].toSorted());
+    });
+
+    test('sweeps what a killed run left closed by its mode, and leaves what it cannot read', () => {
+        // Given - two folders of runs that ended: one holds a folder of mode 000, the other is of that mode itself
+        const at = root();
+        const { pid } = spawnSync('/bin/sh', ['-c', 'exit 0']);
+        const inside = `t${String(pid)}.inside`;
+        const whole = `t${String(pid)}.closed`;
+        for (const name of [inside, whole]) {
+            mkdirSync(join(at, name, 'shut', 'deep'), { recursive: true });
+            writeFileSync(join(at, name, 'shut', 'deep', 'file'), '');
+            writeFileSync(join(at, name, '.run'), `${String(pid)}\n`);
+        }
+        chmodSync(join(at, inside, 'shut'), 0);
+        chmodSync(join(at, whole), 0);
+
+        // When - a run opens beside them
+        const swept = sweep(at);
+        chmodSync(join(at, whole), 0o700);
+
+        // Then - the first is gone, the second is left, and the run goes on
+        expect(swept).toStrictEqual([inside]);
+        expect(readdirSync(at)).toStrictEqual([whole]);
     });
 
     test('makes a lasting folder inside the temporary folder of the run', () => {

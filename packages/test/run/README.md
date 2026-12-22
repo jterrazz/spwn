@@ -16,7 +16,8 @@ shared module as it loads runs only for the first file that imports it. Rule
 ## What if a run is killed?
 
 The next run sweeps the folder of any run whose process is gone. It asks the mark a run writes inside, `.run`. A
-folder that only bears such a name stays.
+folder that only bears such a name stays. A folder a test closed by its mode is opened again first. What still cannot
+be removed is named on stderr and left. It never fails the run.
 
 ## What is not watched?
 

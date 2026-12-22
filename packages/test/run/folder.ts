@@ -1,5 +1,6 @@
 import {
     appendFileSync,
+    chmodSync,
     existsSync,
     lstatSync,
     mkdtempSync,
@@ -62,6 +63,48 @@ function alive(pid: number): boolean {
     }
 }
 
+// value: every folder under one, itself first, opened to its owner again; a link is never followed.
+function openedAgain(folder: string): void {
+    chmodSync(folder, 0o700);
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+            openedAgain(join(folder, entry.name));
+        }
+    }
+}
+
+// invariant: a folder of a run is removed though a test closed one inside it, by its mode, and was killed before it
+// opened it again. What still cannot be removed is said and left: a folder of another run never fails this one.
+export function removed(folder: string): boolean {
+    try {
+        try {
+            rmSync(folder, { force: true, recursive: true });
+        } catch {
+            openedAgain(folder);
+            rmSync(folder, { force: true, recursive: true });
+        }
+        return true;
+    } catch (error) {
+        passedOver(folder, error);
+        return false;
+    }
+}
+
+function passedOver(folder: string, error: unknown): void {
+    const why = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`left as it is, a folder of a run that is gone: ${folder}: ${why}\n`);
+}
+
+// value: the process a folder's mark names; none when it holds no mark or cannot be read, which is said.
+function ownerOf(folder: string): string {
+    try {
+        return markedIn(folder)[0] ?? '';
+    } catch (error) {
+        passedOver(folder, error);
+        return '';
+    }
+}
+
 // invariant: only the folder of a run whose process is gone, a real folder of this account whose mark names that same
 // process, is swept: one a killed run could not remove. A folder that only bears such a name, a run beside this one, or
 // another account's, is left as it is.
@@ -72,8 +115,7 @@ export function sweep(root: string): readonly string[] {
         const at = join(root, name);
         const stat = pid === 0 || alive(pid) ? undefined : lstatSync(at, { throwIfNoEntry: false });
         const own = stat?.isDirectory() === true && stat.uid === process.getuid?.();
-        if (own && markedIn(at)[0] === String(pid)) {
-            rmSync(at, { force: true, recursive: true });
+        if (own && ownerOf(at) === String(pid) && removed(at)) {
             swept.push(name);
         }
     }
@@ -91,6 +133,6 @@ export function opened(root: string): string {
 export function closed(folder: string): readonly string[] {
     const lasting = new Set([mark, ...markedIn(folder)]);
     const left = readdirSync(folder).filter((name) => !lasting.has(name));
-    rmSync(folder, { force: true, recursive: true });
+    removed(folder);
     return left.toSorted();
 }
