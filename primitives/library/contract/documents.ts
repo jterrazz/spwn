@@ -1,9 +1,11 @@
 import { wire } from '@spwn/core/kernel/schema/schema';
 
-// value: one file of the Library as a tree lists it: its name, which says its source, and its one sentence.
+// value: one file of the Library as a tree lists it: its name, which says its source, its one sentence, and the name a
+// person reads when it has one.
 export type File = {
     readonly name: string;
     readonly summary: string;
+    readonly title?: string;
     readonly icon?: string;
     readonly proof?: 'preview' | 'proven';
     readonly sector?: string;
@@ -18,6 +20,7 @@ const accounts = wire.map(wire.text());
 export const file = wire.document('File', {
     name: wire.text(),
     summary: wire.text(),
+    title: wire.sometimes(wire.text()),
     icon: wire.sometimes(wire.text()),
     proof: wire.sometimes(wire.words('preview', 'proven')),
     sector: wire.sometimes(wire.text()),
@@ -40,13 +43,24 @@ export type Tree = { readonly sources: readonly Source[] };
 
 export const tree = wire.document('Tree', { sources: wire.list(source) });
 
-// value: one file: where it comes from, what it names, which files of the Library name it, and its text as written.
+// value: how a job that ships starts: the accounts its own work waits for, each by its key in the job's `accounts`, and
+// what its sample does before any of them is signed in, in one sentence.
+export type Start = { readonly sample?: string; readonly waits: readonly string[] };
+
+const start = wire.document('Start', {
+    waits: wire.list(wire.text()),
+    sample: wire.sometimes(wire.text()),
+});
+
+// value: one file: where it comes from, what it names, which files of the Library name it, and its text as written;
+// and, for a job that ships, how it starts.
 export type Shown = {
     readonly kind: string;
     readonly name: string;
     readonly names: readonly string[];
     readonly path: string;
     readonly source: string;
+    readonly start?: Start;
     readonly summary: string;
     readonly text: string;
     readonly usedBy: readonly string[];
@@ -61,6 +75,7 @@ export const shown = wire.document('Shown', {
     names: wire.list(wire.text()),
     usedBy: wire.list(wire.text()),
     text: wire.text(),
+    start: wire.sometimes(start),
 });
 
 // value: a file of yours the Library wrote, and where; nothing points at it until you write its name.

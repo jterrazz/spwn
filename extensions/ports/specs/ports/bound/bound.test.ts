@@ -50,6 +50,7 @@ function hungOn(hung: string): { readonly handle: Handle; readonly machine: Mach
         home: machine.home,
         installed: machine.installed,
         name: machine.name,
+        now: machine.now,
         read: machine.read,
         remember: machine.remember,
         remove: machine.remove,
