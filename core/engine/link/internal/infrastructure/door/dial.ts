@@ -12,6 +12,7 @@ import {
     askChallenge,
     askGreet,
     askSend,
+    askStop,
     channelType,
     handshake,
     read,
@@ -124,26 +125,27 @@ export class Way implements Transport {
                 throw new Error('the context ended');
             }
             this.#channel.write(write(op, body));
-            const next = await this.#answer();
-            if (next.done === true) {
-                throw new UnansweredError(
-                    context.signal.aborted
-                        ? 'the context ended before a reply'
-                        : 'the channel ended before a reply',
-                );
-            }
-            const reply = readReply(next.value);
-            if (
-                (reply.body === undefined || reply.body.length === 0) &&
-                reply.refused !== undefined
-            ) {
-                throw new Error(reply.refused);
-            }
-            return reply.body ?? new Uint8Array();
+            return await this.#replied(context);
         } finally {
             context.signal.removeEventListener('abort', cut);
             done.resolve(undefined);
         }
+    }
+
+    async #replied(context: Context): Promise<Uint8Array> {
+        const next = await this.#answer();
+        if (next.done === true) {
+            throw new UnansweredError(
+                context.signal.aborted
+                    ? 'the context ended before a reply'
+                    : 'the channel ended before a reply',
+            );
+        }
+        const reply = readReply(next.value);
+        if ((reply.body === undefined || reply.body.length === 0) && reply.refused !== undefined) {
+            throw new Error(reply.refused);
+        }
+        return reply.body ?? new Uint8Array();
     }
 
     // value: the next reply, or what broke the channel while one was waited for, which leaves the ask unanswered.
@@ -166,6 +168,12 @@ export class Way implements Transport {
 
     async send(context: Context, frame: Uint8Array): Promise<Uint8Array> {
         return await this.#ask(context, askSend, frame);
+    }
+
+    // invariant: a stop does not wait for the ask it stops: it is written behind it, and its reply is the one after.
+    async stop(context: Context, frame: Uint8Array): Promise<Uint8Array> {
+        this.#channel.write(write(askStop, frame));
+        return await this.#replied(context);
     }
 
     close(): void {

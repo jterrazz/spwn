@@ -111,7 +111,7 @@ describe('seat', () => {
         };
 
         // When - the name is asked
-        const typed = await seat.ask(input, 'macos: the guest macos is deleted');
+        const typed = await seat.ask(background(), input, 'macos: the guest macos is deleted');
 
         // Then - the person read what goes before typing
         expect([typed, written]).toStrictEqual([

@@ -12,7 +12,7 @@ The process of the program: it holds the composed core while the program is open
 
 ## Owns
 
-- The choice of real services, program parts and [face declarations](faces.ts).
+- The choice of real services and program parts.
 - The running process, its local connection and the connection to the desktop that starts it.
 - The declarations tools can inspect without running a machine.
 
@@ -162,7 +162,7 @@ when done.
 
 With a journal attached, [dispatch](guarded.ts) records calls that ask for
 confirmation, plus `images.build`, `images.update`, `machines.create`,
-`needs.fix` and `upkeep.set`. Planning bypasses this recording. Ordinary
+`needs.fix`, `upkeep.set`, `vault.add` and `vault.grant`. Planning bypasses this recording. Ordinary
 reads, panics and the beat itself have no journal entry here. Dispatch
 records `rules.enable` even when that rule needs no confirmation. Only an
 input covered by the call's confirmation can trigger a long-action notice.

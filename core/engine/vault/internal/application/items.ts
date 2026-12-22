@@ -4,9 +4,11 @@ import type { Book as Stored } from '../../../../kernel/record/record.ts';
 import { hold } from '../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import { appeared, duplicate, noKeychain, unknown } from '../../contract/modes.ts';
+import { remove } from '../../contract/vault.ts';
 import type { BookDocument, Removed } from '../../contract/vault.ts';
 import { Book, held, item, validName } from '../domain/book.ts';
-import { different, taken } from './gateway/gateway.ts';
+import { noted } from './bounds.ts';
+import { different, taken, unread } from './gateway/gateway.ts';
 import type { Added, Keychain } from './gateway/gateway.ts';
 import { bookKey, rowOf, written } from './store.ts';
 
@@ -63,9 +65,11 @@ export class Items {
         if (told === taken) {
             throw appeared.of(name);
         }
-        if (told === different) {
+        if (told === different || told === unread) {
             throw noKeychain.of(
-                `${name}: the keychain did not give back what was typed`,
+                told === different
+                    ? `${name}: the keychain did not give back what was typed`
+                    : `${name}: the keychain took the value and could not be read back, so the item ${item(name)} is left in it and no listing names it`,
                 `run \`spwn vault remove ${name} --yes\`, then add it again`,
             );
         }
@@ -119,6 +123,7 @@ export class Items {
     // invariant: only a confirmed removal of the same name can clear this marker.
     async remove(context: Context, book: Book, name: string): Promise<Removed> {
         const result = await this.removal(context, book, name);
+        noted(context, remove.name, name);
         try {
             await this.#book.put(context, removing(name), written(new Book()));
             await this.#keys.drop(context, item(name));

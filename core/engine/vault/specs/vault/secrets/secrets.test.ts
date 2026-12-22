@@ -48,6 +48,7 @@ function failing(said: (value: string) => string): KeychainDoor {
         add: async (_path, _item, value) => await fail(decoder.decode(value)),
         delete: async () => await fail(),
         forget: async () => await fail(),
+        holds: async () => await fail(),
         keep: async (_path, _item, value) => await fail(decoder.decode(value)),
         read: async () => await fail(),
     };
@@ -66,7 +67,7 @@ describe('secrets', () => {
     test('no failure of the keychain carries the value, in its text, its cause or its print', async () => {
         // Given - a door that refuses every act with a status, and a door that fails saying the value
         const refusing = new Keys();
-        refusing.refuses = { add: -34, delete: -34, forget: -34, keep: -34, read: -34 };
+        refusing.refuses = { add: -34, delete: -34, forget: -34, holds: -34, keep: -34, read: -34 };
         const value = hold('deploy-token', typed);
 
         // When - every act of the keychain fails, through each

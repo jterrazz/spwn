@@ -16,7 +16,11 @@ function kept(): Uses {
     ]);
     const renames = new Map<string, string>();
     return {
+        among: async () => await Promise.resolve([]),
         chosen: async () => await Promise.resolve(true),
+        forget: async () => {
+            await Promise.resolve();
+        },
         read: async (_context, terminal) => await Promise.resolve(chosen.get(terminal)),
         renamed: async (_context, machine) => await Promise.resolve(renames.get(machine)),
         write: async (_context, terminal, choice) => {
@@ -30,7 +34,8 @@ describe('use', () => {
     // invariant: a command that acts on a machine, typed with no `--on` in a terminal that used one, is asked with that
     // machine and says it on the stream of refusals first, in the plain line for a pipe; the answer stays as it is. A
     // command that acts on no machine, one that gives `--on` or `--all-machines`, a terminal that chose none, one that
-    // came back to This Mac and one with no name say nothing and send none.
+    // came back to This Mac and one with no name say nothing and send none. The `--all` of the ports asks more of one
+    // machine, not every machine, so it runs where the terminal chose.
     test('testACommandRunsWhereUseChoseAndSaysIt', async () => {
         // Given - `t1` uses `build`, `t2` chose none, `t3` came back to This Mac, and a terminal with no name
         const said: (readonly [number, string, string])[] = [];
@@ -44,6 +49,7 @@ describe('use', () => {
             ['t1', ['settings', '--with-machines', 'unset', 'timezone', '--yes']],
             ['t1', ['settings', 'set', 'timezone', 'utc', '--all', '--on', 'dev']],
             ['t1', ['settings', 'set', 'timezone', 'utc']],
+            ['t1', ['ports', 'list', '--all']],
             ['t1', ['status']],
             ['t2', ['plugins', 'list']],
             ['t3', ['plugins', 'list']],
@@ -67,6 +73,7 @@ describe('use', () => {
             [0, 'settings --with-machines unset timezone --yes\n', ''],
             [0, 'settings set timezone utc --all --on dev\n', ''],
             [0, 'settings set timezone utc --on build\n', header],
+            [0, 'ports list --all --on build\n', header],
             [0, 'status\n', ''],
             [0, 'plugins list\n', ''],
             [0, 'plugins list\n', ''],
