@@ -18,6 +18,7 @@ import { rebuilt } from './contract/acts.ts';
 import { configuration, erase, free, move, usageOf, wanted } from './contract/storage.ts';
 import { erase as erasing, move as moving } from './internal/application/acts.ts';
 import { Disk, free as freed, nearlyFull, plan } from './internal/application/disk.ts';
+import { Foretold } from './internal/application/foretold.ts';
 import { storage as drawn } from './internal/application/page.ts';
 import { InUse } from './internal/application/use.ts';
 import { leftWhole } from './internal/domain/using.ts';
@@ -85,6 +86,7 @@ const movingLeft: Commanded = {
 };
 
 function calls(disk: Disk, use: InUse): readonly Call[] {
+    const foretold = new Foretold(disk);
     return [
         defineCall({
             command: shown,
@@ -94,11 +96,17 @@ function calls(disk: Disk, use: InUse): readonly Call[] {
         defineCall({
             command: freeing,
             declaration: free,
+            plan: foretold.free,
             run: freed,
             sees: use.asking,
         }),
-        defineCall({ command: erasingData, declaration: erase, run: erasing }),
-        defineCall({ command: movingLeft, declaration: move, run: moving }),
+        defineCall({
+            command: erasingData,
+            declaration: erase,
+            plan: foretold.erase,
+            run: erasing,
+        }),
+        defineCall({ command: movingLeft, declaration: move, plan: foretold.move, run: moving }),
     ];
 }
 
