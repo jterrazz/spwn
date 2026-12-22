@@ -6,7 +6,7 @@ import type { InstalledIf } from '../../../../../plugin/manifest.ts';
 import { homeOf } from '../../../internal/application/agentry.ts';
 import { refreshing } from '../../../internal/application/archive.ts';
 import { fetched } from '../../../internal/application/fetching.ts';
-import { signProbe } from '../../../internal/application/held.ts';
+import { signProbes } from '../../../internal/application/held.ts';
 import { blocksServer, entersServer, placesSkill } from '../../../internal/domain/agented.ts';
 import { ownPath } from '../../../internal/domain/pathed.ts';
 import { apt } from '../../../internal/domain/providers/apt.ts';
@@ -70,8 +70,8 @@ describe('own', () => {
 
     // invariant: whether a command is there is a question about the person's PATH, and stays one.
     test.each<[InstalledIf, number]>([
-        [{ path: '/bin/sh' }, 0],
-        [{ path: '/no/such/path' }, 1],
+        [{ path: ['/bin/sh'] }, 0],
+        [{ path: ['/no/such/path'] }, 1],
         [{ command: 'theirs-alone' }, 0],
     ])(
         'the probe of %j runs no program of the person, and sees their commands',
@@ -82,7 +82,7 @@ describe('own', () => {
             chmodSync(join(home, 'bin', 'theirs-alone'), 0o755);
 
             // When - the probe runs
-            const ran = await machine.run(background(), ...(signProbe(sign) ?? []));
+            const ran = await machine.run(background(), ...(signProbes(sign)[0] ?? []));
 
             // Then - it answers, and nothing of the person's ran
             expect(ran.exit).toBe(exit);

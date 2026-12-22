@@ -4,32 +4,81 @@ import { strict } from '../../../../../extension/strict.ts';
 import { planned } from '../../../contract/documents.ts';
 import { following, inWorld, planOf } from '../__setup__/store.ts';
 
-// value: what a plan of the store's Node by mise does on a fresh machine that holds mise.
-async function steps(os: 'linux' | 'macos') {
+// value: what a plan of the store's Node by mise answers on a fresh machine that holds mise and what is given: its steps,
+// or its refusal, and whether apt was asked anything.
+async function plannedOn(os: 'linux' | 'macos', ...held: readonly string[]) {
     const file = following({ plugins: '[{"name":"@spwn/node","via":"mise"}]' });
     const dev = inWorld(os, undefined, undefined, file);
-    dev.held.add('mise');
-    const [exit, answer] = await planOf(dev, '@spwn/node');
-    return { does: strict(answer, planned).steps.map((step) => step.does), exit };
+    for (const one of ['mise', ...held]) {
+        dev.held.add(one);
+    }
+    const [exit, answer, refusal] = await planOf(dev, '@spwn/node');
+    const steps = exit === 0 ? strict(answer, planned).steps : [];
+    return {
+        apt: dev.ran.some((words) => /\bapt-(?:cache|get)\b/u.test(words)),
+        does: steps.map((step) => step.does),
+        exit,
+        refusal,
+    };
 }
 
+const why = 'Node needs the libatomic library to start';
+const node = 'install node (1.0.0) with mise for @spwn/node';
+
+// invariant: Node 26 starts only where the system has libatomic, which Ubuntu 24.04 does not ship and mise does not bring:
+// `node: error while loading shared libraries: libatomic.so.1` (mise 2026.12.15, Node 26.15.1).
 describe('node', () => {
     afterEach(settled);
 
-    // invariant: Node 26 starts only where the system has libatomic, which Ubuntu 24.04 does not ship and mise does not
-    // bring: `node: error while loading shared libraries: libatomic.so.1` (mise 2026.12.15, Node 26.15.1).
-    test('on Ubuntu the library Node needs is installed before Node, and a Mac is asked for none', async () => {
-        // Given - a fresh Ubuntu and a fresh Mac, whose file installs Node by mise
+    test('a Linux with apt that lacks the library installs it first, and the step says why', async () => {
+        // Given - a fresh Ubuntu
 
-        // When - each is planned
-        const [ubuntu, mac] = [await steps('linux'), await steps('macos')];
+        // When - Node by mise is planned
+        const { does, exit } = await plannedOn('linux');
 
-        // Then - the library comes first on Ubuntu, and the Mac installs Node alone
-        const library = ubuntu.does.findIndex((step) => step.includes('libatomic1'));
-        const node = ubuntu.does.findIndex((step) => step.includes('with mise'));
-        expect([ubuntu.exit, mac.exit]).toStrictEqual([0, 0]);
-        expect([library >= 0, library < node]).toStrictEqual([true, true]);
-        expect(mac.does.filter((step) => step.includes('libatomic'))).toStrictEqual([]);
-        expect(mac.does.some((step) => step.includes('with mise'))).toBe(true);
+        // Then - the library comes before Node, with its reason
+        expect(exit).toBe(0);
+        expect(does).toStrictEqual([
+            `install libatomic1 (1.0) with apt for @spwn/node-libraries: ${why}`,
+            node,
+        ]);
+    });
+
+    test.each([
+        ['with apt', []],
+        ['without apt', ['no-apt']],
+    ])('a Linux %s that has the library installs Node alone and asks apt nothing', async (_case, held) => {
+        // Given - a Linux whose library another put there
+        const library = 'path:/usr/lib/aarch64-linux-gnu/libatomic.so.1';
+
+        // When - Node by mise is planned
+        const { apt, does, exit } = await plannedOn('linux', library, ...held);
+
+        // Then - nothing but Node is planned
+        expect([exit, apt]).toStrictEqual([0, false]);
+        expect(does).toStrictEqual([node]);
+    });
+
+    test('a Linux without apt that lacks the library is refused with its name', async () => {
+        // Given - a Linux with no apt
+
+        // When - Node by mise is planned
+        const { exit, refusal } = await plannedOn('linux', 'no-apt');
+
+        // Then - the refusal names what to install
+        expect(exit).not.toBe(0);
+        expect(refusal).toContain(why);
+        expect(refusal).toContain("install it with the machine's own package manager");
+    });
+
+    test('a Mac installs Node alone', async () => {
+        // Given - a fresh Mac
+
+        // When - Node by mise is planned
+        const { does, exit } = await plannedOn('macos');
+
+        // Then - no library is planned
+        expect(exit).toBe(0);
+        expect(does).toStrictEqual([node]);
     });
 });

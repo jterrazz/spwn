@@ -29,6 +29,13 @@ export const noMethod = new Mode({
     when: 'the app of the plugin names no manager that installs it on the system of the machine',
 });
 
+export const neededByHand = new Mode({
+    code: 'plugins.needed-by-hand',
+    repair: "install it with the machine's own package manager, then ask again",
+    type: refused,
+    when: 'the machine lacks something the plugins asked for need to run, and no manager Spwn installs it with runs there',
+});
+
 export const noManager = new Mode({
     code: 'plugins.no-manager',
     repair: 'install one of the managers the refusal lists, or name one in the Machinefile under `managers: { prefer }` so the plan installs it',

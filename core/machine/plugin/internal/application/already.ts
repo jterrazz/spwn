@@ -1,4 +1,4 @@
-import { writes } from '../../../../kernel/step/step.ts';
+import { writes, writesUnknown } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Install } from '../../contract/documents.ts';
 import { managerOf } from './exact.ts';
@@ -13,6 +13,16 @@ type Has = ((name: string) => boolean) | undefined;
 function setting(step: Step, { name, version, way }: Exact, plugin: string): Step {
     const does = `set ${name} to ${version} with ${managerOf(way)} for ${plugin}, already on the machine`;
     const said = writes(does, step.run(), ...step.files());
+    return step.root() ? said.asRoot() : said;
+}
+
+// value: a step followed by why it is there, in the words of a plugin that says it.
+function because(step: Step, why: string): Step {
+    const does = `${step.does()}: ${why.replace(/\.$/u, '')}`;
+    const [reason, unknown] = step.unknown();
+    const said = unknown
+        ? writesUnknown(does, step.run(), reason)
+        : writes(does, step.run(), ...step.files());
     return step.root() ? said.asRoot() : said;
 }
 
@@ -33,14 +43,21 @@ function standing(
 export function worded(
     plugin: string,
     acts: readonly Act[],
-    of: Pick<Act, 'changed' | 'from'> & { readonly already: Has; readonly fresh: Has },
+    of: Pick<Act, 'changed' | 'from'> & {
+        readonly already: Has;
+        readonly fresh: Has;
+        readonly why?: string | undefined;
+    },
 ): readonly Act[] {
-    const { already, fresh, ...marked } = of;
-    return acts.map((act) => ({
-        ...act,
-        ...marked,
-        ...(act.exact ? standing(act.step, act.exact, { already, fresh, plugin }) : {}),
-    }));
+    const { already, fresh, why, ...marked } = of;
+    return acts.map((act) => {
+        const said = {
+            ...act,
+            ...marked,
+            ...(act.exact ? standing(act.step, act.exact, { already, fresh, plugin }) : {}),
+        };
+        return why === undefined ? said : { ...said, step: because(said.step, why) };
+    });
 }
 
 // value: a sentence for each version already there that the steps of a first install take into use.

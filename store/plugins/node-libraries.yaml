@@ -1,7 +1,14 @@
 kind: plugin
-summary: 'The library Node.js 26 needs on a fresh Ubuntu, which does not ship it. A Mac has its own.'
+summary: 'The library Node.js 26 needs to start, which a fresh Ubuntu does not ship. A Mac has its own.'
+why: 'Node needs the libatomic library to start.'
 internal: true
 app:
-    installed-if: { path: /System/Library/Fonts }
+    installed-if:
+        path:
+            - /System/Library/Fonts
+            - /usr/lib/aarch64-linux-gnu/libatomic.so.1
+            - /usr/lib/x86_64-linux-gnu/libatomic.so.1
+            - /usr/lib64/libatomic.so.1
+            - /usr/lib/libatomic.so.1
     install:
         apt: libatomic1

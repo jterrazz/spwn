@@ -2,7 +2,7 @@ import { noMachine } from '../../../../engine/host/host.ts';
 import { atHome, unmade } from '../../../../engine/host/told.ts';
 import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { shownAddress, shownWords } from '../../../../kernel/secret/address.ts';
-import { aptCache, curl, dpkgQuery } from '../domain/pathed.ts';
+import { aptCache, aptGet, curl, dpkgQuery } from '../domain/pathed.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
@@ -92,7 +92,7 @@ function served(command: readonly string[]): Ran | undefined {
         : undefined;
 }
 
-// value: the single reads of whether a program or a path is there, on a guest that holds neither. Another, the
+// value: the single reads of whether a program or a path is there, on a guest that holds neither, but its apt. Another, the
 // look-up of a program (`lookup`), says `absent` in words, so that a guest that answers nothing is never read as one
 // that lacks it.
 const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"', 'test -e "$1"']);
@@ -104,7 +104,7 @@ const looks = new Set(['command', 'home', 'path']);
 function presence(command: readonly string[]): Ran | undefined {
     const [program, flag, line = ''] = command;
     if (spelt(command) === spelt(lookup(command.at(-1) ?? ''))) {
-        return { exit: 0, output: 'absent\n' };
+        return command.at(-1) === aptGet ? done : { exit: 0, output: 'absent\n' };
     }
     const shell = program === '/bin/sh' && flag === '-c';
     if (shell && line === probing) {

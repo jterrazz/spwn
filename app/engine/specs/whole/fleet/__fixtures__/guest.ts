@@ -494,9 +494,9 @@ function placing(state: State, argv: readonly string[]): Ran | undefined {
 }
 
 // value: the paths from the root the files of a plugin ask for that a fresh guest holds: a Mac its zsh and its fonts, as
-// macOS ships them, and Homebrew, as the image of the emulated guest does; a Linux none.
+// macOS ships them, and Homebrew, as the image of the emulated guest does; a Linux its apt.
 const shipped: Readonly<Record<State['system'], ReadonlySet<string>>> = {
-    linux: new Set(),
+    linux: new Set(['/usr/bin/apt-get']),
     macos: new Set(['/bin/zsh', '/System/Library/Fonts', '/opt/homebrew/bin/brew']),
 };
 
@@ -527,7 +527,9 @@ function sought(state: State, argv: readonly string[]): Ran | undefined {
     ) {
         return undefined;
     }
-    const there = state.held.includes(name) || shipped[state.system].has(`/opt/homebrew/bin/${name}`);
+    const ships = shipped[state.system];
+    const there =
+        state.held.includes(name) || ships.has(name) || ships.has(`/opt/homebrew/bin/${name}`);
     return { exit: 0, output: there ? '' : 'absent\n' };
 }
 

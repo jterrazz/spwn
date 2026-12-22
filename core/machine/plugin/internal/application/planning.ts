@@ -78,6 +78,7 @@ type Apped = {
     readonly brings: readonly string[];
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
+    readonly why?: string | undefined;
 };
 
 type Against = {
@@ -155,7 +156,7 @@ async function plannedOne(
     const { acts, notices } = await actsOf(context, machine, { ...one, method }, given);
     forbids(one, acts.length > 0);
     const already = at === undefined && against.marks !== true ? there : undefined;
-    const words = { already, fresh, from: fetchedFrom(method), ...marked };
+    const words = { already, fresh, from: fetchedFrom(method), why: one.why, ...marked };
     const besides = takenUp(one.name, at, acts, loose);
     const kept = recorded({ at, record }, acts, notices);
     return [worded(one.name, acts, words), kept, [...notices, ...left], besides];
@@ -182,7 +183,7 @@ async function followed(
 }
 
 // value: the commands each plugin of a plan promises, by its name.
-function promised(chosen: Awaited<ReturnType<typeof read>>): Planned['provides'] {
+function promised(chosen: Awaited<ReturnType<typeof read>>): NonNullable<Planned['provides']> {
     return new Map(chosen.map(({ manifest, name }) => [name, manifest.provides ?? []] as const));
 }
 
@@ -215,7 +216,13 @@ export async function installs(
                 const [steps, record, said, yours] = await plannedOne(
                     context,
                     reads.machine,
-                    { ...one, app, brings: managersOf(one.manifest), method: one.method },
+                    {
+                        ...one,
+                        app,
+                        brings: managersOf(one.manifest),
+                        method: one.method,
+                        why: one.manifest.why,
+                    },
                     { ...given, brought, lists, earlier: records },
                 );
                 acts.push(...steps);

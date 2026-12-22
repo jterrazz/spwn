@@ -28,10 +28,10 @@ export type Script = {
 };
 
 // value: how Spwn sees that an app is already on a machine, one way of three (ADR-030): the command it answers to on
-// the user's PATH, the path the system holds it at, or a script that answers 0 once it is there.
+// the user's PATH, the path the system holds it at, or one of several, or a script that answers 0 once it is there.
 export type InstalledIf = {
     readonly command?: string;
-    readonly path?: string;
+    readonly path?: readonly string[];
     readonly script?: string;
 };
 
@@ -105,6 +105,8 @@ const families: Type<'debian' | 'linux'> = enumOf(
     { says: 'every Linux', value: 'linux' },
 );
 
+const paths: Type<readonly string[]> = list(filled, atLeast(1), orOne());
+
 const installedIf: Type<InstalledIf> = object(
     'a sign',
     'How Spwn sees that the app is already on the machine, one way of three; it never installs.',
@@ -117,8 +119,8 @@ const installedIf: Type<InstalledIf> = object(
         ),
         path: arm(
             seen,
-            filled,
-            'The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere.',
+            paths,
+            'The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere. Of a list, any one is enough.',
             effect,
         ),
         script: arm(

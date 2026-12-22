@@ -20,7 +20,7 @@ function seated(home: string, command: readonly string[]): { exit: number; outpu
     return { exit: done.exitCode, output: done.stdout.toString() };
 }
 
-describe('a command a person runs in a machine', () => {
+describe('asked', () => {
     // invariant: a command a person runs in a machine with no terminal finds what the machine's own shell and Spwn find,
     // and one that no folder holds is said, as any shell says it.
     test('a command run by ssh is found in the fixed folders, and an absent one is said', () => {
