@@ -1,3 +1,5 @@
+import { settled } from '@spwn/test/double';
+
 import { released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import { covered, create, file, pressing, preview } from './__setup__/pressing.ts';
@@ -10,6 +12,7 @@ async function tried(on: Fleet, ...words: readonly string[]) {
 }
 
 describe('refused', () => {
+    afterEach(settled);
     afterEach(released);
 
     // invariant: a create that names a preview is made only while that preview is what this engine showed of the file as
