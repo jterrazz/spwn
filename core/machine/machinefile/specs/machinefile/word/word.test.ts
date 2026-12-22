@@ -10,7 +10,7 @@ const stop =
     'run `spwn machinefile follow --on dev @studio/dev --no-nightly` if you want no night at all';
 const nothing = 'Spwn updated what is installed and added nothing new from @studio/dev: ';
 const allow = '; run `spwn machinefile follow --on dev @studio/dev` to allow it';
-const done = 'machinefile.nightly dev done';
+const done = `machinefile.nightly dev done: ${went}; ${stop}`;
 const refused = 'machinefile.nightly dev machinefile.night-unpinned';
 
 const shelf = (): Shelf => ({
@@ -50,19 +50,17 @@ describe('word', () => {
         await followedBefore(on);
         await on.night('2026-12-01T12:00');
 
-        // Then - the new work ran, and the list, the needs and the journal say it that night alone
+        // Then - the new work ran, and the list and the journal say it that night alone, never as a need
         const first = await slept(on, '2026-12-02T03:00');
         expect(first).toStrictEqual([
             ['say done', 'say hello'],
             [{ key: '', says: `${went}; ${stop}` }],
         ]);
         const needs = await on.needs();
-        expect(needs).toStrictEqual([{ repair: stop, says: `Last night: ${went}` }]);
         files['@studio/dev'] = { ...extended, text: 'words: [more]\n' };
         const second = await slept(on, '2026-12-03T03:00');
         expect(second).toStrictEqual([['say done', 'say more'], undefined]);
-        const later = await on.needs();
-        expect([later, on.journal]).toStrictEqual([[], [done]]);
+        expect([needs, on.journal]).toStrictEqual([[], [done]]);
     });
 
     test('a source added between the upgrade and the first night is part of what the file is then', async () => {
@@ -198,6 +196,7 @@ describe('word', () => {
         // Then - the second try ends with the same sentence, once
         const [, left] = await slept(on, '2026-12-02T03:01');
         expect(left).toStrictEqual([{ key: '', says: `${went}; ${stop}` }]);
+        expect(on.journal).toStrictEqual(['machinefile.nightly dev machinefile.night-cut', done]);
     });
 
     test('a file of the project followed by v0.1.0 has its updates alone', async () => {
