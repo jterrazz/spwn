@@ -16,7 +16,7 @@ import { refreshed } from './refreshed.ts';
 import { asked, carry, onMac } from './running.ts';
 import { settled } from './settling.ts';
 import { rightful } from './sharing.ts';
-import { updatedAll } from './updating.ts';
+import { goneOf, updatedAll } from './updating.ts';
 
 // value: a record an update leaves where it is, and the sentence that says why, naming its plugin.
 type Left = { readonly plugin: string; readonly says: string };
@@ -26,6 +26,26 @@ type Sorted = { readonly moving: readonly Install[]; readonly left: readonly Lef
 
 // value: the words that close a sentence of what the night leaves for a person: the item is behind, and needs you.
 const needsYou = 'it is behind, and needs you by day';
+
+// value: why an update leaves a record of a plugin the file names, none for one it moves.
+function stays(
+    { plugin, way }: Install,
+    at: {
+        readonly changed: boolean;
+        readonly forbidden: string | undefined;
+        readonly night: boolean;
+    },
+): string | undefined {
+    if (at.changed) {
+        return `${plugin}: it changed since its install, so it moves only by the day's apply of the plan that shows it, and nothing of it is fetched`;
+    }
+    if (at.forbidden !== undefined) {
+        return `${plugin}: held by ${way}; ${at.forbidden}, and an update never runs it: remove it, then apply`;
+    }
+    return at.night && way === 'script'
+        ? `${plugin}: its script is fetched and run again only on a person's word, which the night never gives; ${needsYou}`
+        : undefined;
+}
 
 // invariant: an update moves only what Spwn recorded of the plugins the file the machine follows names, under
 // `plugins` or in its packs, with what they require, and never a record begun, which an apply finishes. A plugin
@@ -50,23 +70,13 @@ async function sorted(context: Context, handed: Handed, machine: Machine): Promi
         if (one === undefined || record.begun === true) {
             continue;
         }
-        if (one.source !== record.source) {
-            left.push({
-                plugin: record.plugin,
-                says: `${record.plugin}: it changed since its install, so it moves only by the day's apply of the plan that shows it, and nothing of it is fetched`,
-            });
-        } else if (forbidden !== undefined) {
-            left.push({
-                plugin: record.plugin,
-                says: `${record.plugin}: held by ${record.way}; ${forbidden}, and an update never runs it: remove it, then apply`,
-            });
-        } else if (night && record.way === 'script') {
-            left.push({
-                plugin: record.plugin,
-                says: `${record.plugin}: its script is fetched and run again only on a person's word, which the night never gives; ${needsYou}`,
-            });
-        } else {
+        const gone = record.way === 'script' ? await goneOf(context, machine, one) : undefined;
+        const says =
+            gone ?? stays(record, { changed: one.source !== record.source, forbidden, night });
+        if (says === undefined) {
             moving.push(record);
+        } else {
+            left.push({ plugin: record.plugin, says });
         }
     }
     return { left, moving };
