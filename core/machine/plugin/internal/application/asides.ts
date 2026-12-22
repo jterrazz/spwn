@@ -59,18 +59,35 @@ type Aside = { readonly copies: boolean; readonly says: string };
 // value: a dry run that could not be asked at all.
 const unasked: Ran = { exit: 1, output: '' };
 
-// invariant: an install whose dry run would remove a package says so, and one whose dry run failed or ended with no
-// word says its doubt. A manager that is not there yet holds nothing to replace, so nothing is in doubt.
-function unsure(dry: Dry, way: string, { exit, output }: Ran): Aside | undefined {
+// value: what stands in the way of an install, by the packages its dry run would remove.
+function obstacle(dry: Dry, way: string, { output }: Ran): Aside | undefined {
     const removed = dry.removes?.(output) ?? [];
-    if (removed.length > 0) {
-        return { copies: false, says: obstructed(way, removed) };
-    }
+    return removed.length === 0 ? undefined : { copies: false, says: obstructed(way, removed) };
+}
+
+// invariant: a dry run that failed or ended with no word leaves its doubt. A manager that is not there yet holds nothing
+// to replace, so it leaves none.
+function doubt(dry: Dry, way: string, { exit, output }: Ran): Aside | undefined {
     const heard = exit === 0 && output.trim() !== '' && dry.moves(output) !== undefined;
     return heard || exit === missing ? undefined : { copies: true, says: doubting(way) };
 }
 
-// value: what one manager's dry run of the names asked says beside them, none when it says nothing.
+// value: the copies a dry run says it would replace that Spwn did not install.
+async function replacement(
+    context: Context,
+    at: Asked,
+    asked: readonly Exact[],
+    moved: readonly Moved[],
+): Promise<Aside | undefined> {
+    const foreign = await foreignOf(context, at, asked, moved);
+    const way = asked[0]?.way ?? '';
+    return foreign.length === 0
+        ? undefined
+        : { copies: true, says: replacing(way, foreign, at.update) };
+}
+
+// value: what one manager's dry run of the names asked says beside them, none when it says nothing. An update says the
+// copies it would replace alone.
 async function asideOf(
     context: Context,
     at: Asked,
@@ -84,15 +101,9 @@ async function asideOf(
         return undefined;
     }
     const ran = (await rehearsed(context, at.machine, asked, { options, update })) ?? unasked;
-    const doubt = update ? undefined : unsure(dry, way, ran);
-    if (doubt !== undefined) {
-        return doubt;
-    }
+    const unsure = update ? undefined : (obstacle(dry, way, ran) ?? doubt(dry, way, ran));
     const moved = ran.exit === 0 ? dry.moves(ran.output) : undefined;
-    const foreign = await foreignOf(context, at, asked, moved ?? []);
-    return foreign.length === 0
-        ? undefined
-        : { copies: true, says: replacing(way, foreign, update) };
+    return unsure ?? (await replacement(context, at, asked, moved ?? []));
 }
 
 // invariant: a copy Spwn did not install can still be replaced, when what a step brings needs it: a person reads its
