@@ -1,6 +1,6 @@
 import type { Extension } from '../../../../extension/extension.ts';
-import { nowhere } from '../../../host/calls.ts';
 import { status } from '../../../host/host.ts';
+import { nowhere } from '../../../host/nowhere.ts';
 import { noExtension } from '../../contract/extensions.ts';
 import type { Build, ListedExtension, ListedPage } from '../../contract/extensions.ts';
 

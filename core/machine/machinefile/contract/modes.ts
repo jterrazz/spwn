@@ -1,5 +1,6 @@
 import { failed, needsConfirmation, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { Unread } from '../../../kernel/failure/unread.ts';
 
 export const noFile = new Mode({
     code: 'machinefile.no-file',
@@ -189,6 +190,10 @@ class UpdateChanged extends Mode {
 }
 
 export const updateChanged = new UpdateChanged(planChanged);
+
+export const planUnread = new Unread(planChanged);
+
+export const updateUnread = new Unread(updateChanged);
 
 export const noRow = new Mode({
     code: 'machinefile.no-row',

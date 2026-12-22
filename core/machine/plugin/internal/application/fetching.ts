@@ -2,7 +2,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { shownAddress } from '../../../../kernel/secret/address.ts';
 import { scriptTooLarge, stepFailed } from '../../contract/modes.ts';
-import { unheard, within } from '../domain/bounded.ts';
+import { addressed, unheard, within } from '../domain/bounded.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { mostBody } from '../domain/steps.ts';
@@ -16,7 +16,7 @@ const tooLarge = 63;
 const bound = { bytes: mostBody, seconds: 60 };
 
 // invariant: a script's body is fetched once per act, as the user, into the engine, which hands the very same bytes to
-// the step that runs them: nothing between the fetch and the run is read again, from the address or from a file. No file is written, since a machine's run takes words and no input; so a body past the most a
+// the step that runs them: nothing between the fetch and the run is read again, from the address or from a file. No file is written, and a script's body is a word of its step; so a body past the most a
 // machine takes in one word refuses the plan here, before anything of it runs. curl reads the address as it is
 // written, never as a pattern of several (`--globoff`), and over https alone, its redirects too.
 export async function fetched(
@@ -28,8 +28,9 @@ export async function fetched(
     const said = shownAddress(address);
     let got: Awaited<ReturnType<Machine['run']>>;
     try {
-        got = await machine.run(
+        got = await machine.runGiven(
             context,
+            addressed(address),
             'curl',
             '-fsSL',
             '--globoff',
@@ -38,7 +39,8 @@ export async function fetched(
             '--proto-redir',
             '=https',
             ...within(bound),
-            address,
+            '-K',
+            '-',
         );
     } catch (error) {
         throw stepFailed.because(`${plugin}: curl ${said}`, error);

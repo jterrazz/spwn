@@ -3,14 +3,16 @@ import { writesUnknown } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
 import type { Pkg } from '../../../../../plugin/manifest.ts';
 import type { Provider } from '../../../contract/provider.ts';
+import { addressed, restGiven } from '../bounded.ts';
 
 // invariant: an installer package is fetched and installed in one admin step, so no other account of the machine can
 // swap its bytes between the fetch and the install: fetched over https alone into a folder of root's own, then handed
 // to macOS's `installer`, and the folder removed. Every program is named from the root, so none found earlier on a PATH
-// runs in its place (plan amendment 204); the address is handed as a word of its own, never read by the shell.
+// runs in its place (plan amendment 204); the address is handed on the step's input, which curl alone reads, and as it is shown
+// in the one word the refusal names it by.
 // A stalled server is given up after a minute, any other after 25 minutes or 4 GiB, and the refusal names the address.
 const fetching =
-    '/usr/bin/curl -fsSL --proto =https --proto-redir =https -o "$tmp/package.pkg" --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1500 --max-filesize 4294967296 "$1" || { s=$?; echo "$1 could not be fetched whole within 25 minutes and 4 GiB" >&2; exit "$s"; }';
+    '/usr/bin/curl -fsSL --proto =https --proto-redir =https -o "$tmp/package.pkg" --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1500 --max-filesize 4294967296 -K - || { s=$?; echo "$1 could not be fetched whole within 25 minutes and 4 GiB" >&2; exit "$s"; }';
 const installing = [
     'set -eu',
     'tmp=$(/usr/bin/mktemp -d /private/tmp/spwn-pkg.XXXXXX)',
@@ -52,16 +54,21 @@ export const accountName = /^[A-Za-z_][\w.-]{0,31}$/u;
 // package that installs for one account, that account, so the owner consents to both before the one authorization of
 // the plan.
 export function packaged(plugin: string, pkg: Pkg, user?: string): Step {
-    const sentence = `install the package ${shownAddress(pkg.url)} with macOS's installer for ${plugin}`;
+    const said = shownAddress(pkg.url);
+    const sentence = `install the package ${said} with macOS's installer for ${plugin}${restGiven(pkg.url)}`;
     const why = 'it runs an installer package of macOS, whose writes are its own';
     if (pkg.homebrew === true) {
         return writesUnknown(
             `${sentence}, for the account ${user ?? ''}`,
-            ['/bin/sh', '-c', forUser, 'sh', pkg.url, user ?? ''],
+            ['/bin/sh', '-c', forUser, 'sh', said, user ?? ''],
             why,
-        ).asRoot();
+        )
+            .asRoot()
+            .given(addressed(pkg.url));
     }
-    return writesUnknown(sentence, ['/bin/sh', '-c', installing, 'sh', pkg.url], why).asRoot();
+    return writesUnknown(sentence, ['/bin/sh', '-c', installing, 'sh', said], why)
+        .asRoot()
+        .given(addressed(pkg.url));
 }
 
 // value: macOS's `installer`, which every Mac holds: it installs the package its plugin names by address, as root, so

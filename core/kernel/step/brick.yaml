@@ -3,4 +3,5 @@ purpose: 'One thing to do on a machine, shown before it is run, with the files i
 status: living
 language: go
 ring: vocabulary
-needs: []
+needs:
+    - core/kernel/secret

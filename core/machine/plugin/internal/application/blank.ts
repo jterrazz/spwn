@@ -2,6 +2,8 @@ import { noMachine } from '../../../../engine/host/host.ts';
 import { atHome, unmade } from '../../../../engine/host/told.ts';
 import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { shownAddress, shownWords } from '../../../../kernel/secret/address.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
+import { addressIn } from '../domain/bounded.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
@@ -73,12 +75,12 @@ function rehearsal(command: readonly string[]): Ran | undefined {
         : undefined;
 }
 
-// value: what stands for the body of a script fetched from its address: a comment, which is no body a maker serves, so a
-// step that holds it says what it waits for and never matches the step of the guest that read the address.
-function served(command: readonly string[]): Ran | undefined {
-    const at = shownAddress(command.at(-1) ?? '');
+// value: the address of a script a guest is asked to fetch, as it is shown. What stands for its body is a comment, which
+// is no body a maker serves, so a step that holds it says what it waits for and never matches the step of the guest that
+// read the address.
+function served(command: readonly string[], input: Value): string | undefined {
     return command[0] === 'curl' && command.includes('--proto-redir')
-        ? { exit: 0, output: `# the script ${at} serves, read once the machine exists` }
+        ? shownAddress(addressIn(input))
         : undefined;
 }
 
@@ -149,6 +151,10 @@ function tabled(command: readonly string[]): Ran | undefined {
 // value: one moment for every preview, so the same file read twice is the same preview.
 const never = '1970-01-01T00:00:00.000Z';
 
+function unmarked(): never {
+    throw noMachine.of('a new guest');
+}
+
 async function nowhere(): Promise<never> {
     return await Promise.reject(noMachine.of('a new guest'));
 }
@@ -169,6 +175,7 @@ export function blank(facts: Traits): Blank {
         history: async () => await Promise.resolve([]),
         home: nowhere,
         installed: nowhere,
+        mark: unmarked,
         name: () => unmade,
         now: () => {
             unanswered.set('the moment its plan is read', 'command');
@@ -180,11 +187,6 @@ export function blank(facts: Traits): Blank {
         root: nowhere,
         run: async (_context, ...words) => {
             const command = bare(words);
-            const body = served(command);
-            if (body !== undefined) {
-                unanswered.set(`the script ${shownAddress(command.at(-1) ?? '')} serves`, 'script');
-                return await Promise.resolve(body);
-            }
             const kept = homeFile(command);
             if (kept !== undefined) {
                 unanswered.set(
@@ -201,6 +203,20 @@ export function blank(facts: Traits): Blank {
                 );
             }
             return await Promise.resolve(answered ?? standIn(command) ?? missing);
+        },
+        runGiven: async (_context, input, ...words) => {
+            const command = bare(words);
+            const at = served(command, input);
+            if (at === undefined) {
+                const said = shownWords(command).join(' ').slice(0, 120);
+                unanswered.set(`what the command ${said} answers`, 'command');
+                return await Promise.resolve(missing);
+            }
+            unanswered.set(`the script ${at} serves`, 'script');
+            return await Promise.resolve({
+                exit: 0,
+                output: `# the script ${at} serves, read once the machine exists`,
+            });
         },
         turn: nowhere,
         fileNaming: async () => await Promise.resolve(''),

@@ -82,6 +82,7 @@ export function watching(
         home: held.home,
         installed: held.installed,
         name: held.name,
+        mark: held.mark,
         now: held.now,
         ran: held.ran,
         read: held.read,
@@ -99,6 +100,7 @@ export function watching(
             }
             return await ran(context, command);
         },
+        runGiven: held.runGiven,
         turn: held.turn,
         fileNaming: held.fileNaming,
         turnedHere: held.turnedHere,

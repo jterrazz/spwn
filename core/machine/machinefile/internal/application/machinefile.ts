@@ -63,7 +63,7 @@ export class Machinefiles {
         const asked = { phase: input.phase, remove: false };
         const [all, pins] = await planKeys(context, this.#at(machine), file, asked);
         const pick = picked(all, input.only, this.#owners);
-        return planDocument(machine.name(), file, input.phase, { ...pick, pins });
+        return planDocument(machine, file, input.phase, { ...pick, pins });
     }
 
     // invariant: check the whole selection and digest before authorizing any step.
@@ -166,7 +166,7 @@ export class Machinefiles {
                 update: async (file, same, leave) => {
                     const { keys, pins } = await movingKeys(context, scoped.#at(machine), file);
                     leave(noticesOf(keys).notices ?? []);
-                    const seen = nightDigest({ file, keys, machine: machine.name(), pins });
+                    const seen = nightDigest({ file, keys, machine, pins });
                     if (seen !== '') {
                         await same();
                         const input = { machinefile: file, same, seen };

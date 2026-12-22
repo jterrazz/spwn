@@ -9,7 +9,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Exit } from '../../../../kernel/failure/failure.ts';
 import { calls, entries, homeless, noMachine, scoped, section } from '../../../host/host.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
-import { doorOf, heldAt, laid, roleOnly } from './home.ts';
+import { doorOf, heldAt, laid, mark, roleOnly } from './home.ts';
 import type { Laid } from './home.ts';
 import { admitting, reaching } from './root.ts';
 import { servedLine } from './served.ts';
@@ -40,8 +40,7 @@ export interface System {
 
 type Booted = ReturnType<System['boot']>;
 
-// value: a machine in memory answers commands as told or through its system's models, shelves extension entries
-// and records each command in order.
+// value: a machine in memory answers as told or by its system's models, shelves entries and records each command.
 export class Machine implements Handle {
     readonly ran: string[] = [];
     commandContext?: Context;
@@ -220,6 +219,9 @@ export class Machine implements Handle {
         }
         return await Promise.resolve(this.#answers.get(line) ?? { exit: 127, output: '' });
     };
+    readonly mark = mark;
+    readonly runGiven: Handle['runGiven'] = async (context, input, ...given) =>
+        await this.run(context, ...given, '<', new TextDecoder().decode(input.reveal()).trim());
 
     readonly entries = async (context: Context, kind: string): Promise<readonly Entry[]> => {
         const declared = (this.#of.kinds ?? []).find((one) => one.name === kind);

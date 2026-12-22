@@ -10,7 +10,6 @@ import type {
     Detail,
     Fleet,
     Page,
-    Ran,
     Machine as Shown,
 } from '../../contract/documents.ts';
 import type {
@@ -28,7 +27,7 @@ import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
 import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
-import type { Host, Sized } from './gateway/host.ts';
+import type { Host, Running, Sized } from './gateway/host.ts';
 import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
 import { Names } from './names.ts';
@@ -86,18 +85,19 @@ export class Machines {
         };
     }
 
-    async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
+    readonly run: Running = async (context, name, command, input) => {
         const machine = await this.machine(context, name, true);
         runs(machine);
         try {
-            return await this.host.run(context, machine.id, command, machine.system);
+            const { id, system } = machine;
+            return await this.host.run(context, id, command, { input, system });
         } catch (error) {
             const reading = readingWithin(context) !== undefined;
             throw reading && from(error).mode === silent
                 ? error
                 : hostFailed.because(machine.name, error);
         }
-    }
+    };
 
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
         return await listed(this.host, this.#unplaced, context, this.fleet(context, ''));

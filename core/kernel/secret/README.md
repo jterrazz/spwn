@@ -9,6 +9,8 @@ need separate protection. Screening cannot recognize all private text.
 
 - A [held value](value.ts) that prints its name or a marker. Code that needs the value
   has to ask for it explicitly.
+- The [mark](mark.ts) of a private input: how a plan's digest binds it. It is keyed by what the engine drew at random,
+  so it ends with the engine and helps nobody guess the input.
 - [Screening](screen.ts) for the [shapes](shapes.ts) and [issued values](issued.ts)
   that should stay out of output, and for a value [said beside its name](given.ts).
 - [What is shown of an address](address.ts): its scheme, host and path. Its user part, its

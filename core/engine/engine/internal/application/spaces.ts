@@ -7,6 +7,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Button } from '../../../../kernel/page/button.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
+import type { Mark } from '../../../../kernel/secret/mark.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
@@ -93,6 +94,7 @@ export type Given = {
     readonly creation: (context: Context, machine: string) => Promise<string>;
     readonly called: (context: Context) => Promise<string>;
     readonly listed: (context: Context) => Promise<readonly string[]>;
+    readonly mark: Mark;
     readonly now: () => Date;
     readonly briefs: readonly Briefed[];
     readonly effects: readonly Effect[];
@@ -126,6 +128,7 @@ export type Reach = {
     readonly follow: (context: Context, from: string, to: string) => Promise<void>;
     readonly forget: (context: Context, creation: string) => Promise<number>;
     readonly homed: (() => Promise<Home>) | undefined;
+    readonly mark: Mark;
     readonly now: () => Date;
     readonly own: (context: Context) => Promise<string>;
     readonly pages: readonly Shown[];

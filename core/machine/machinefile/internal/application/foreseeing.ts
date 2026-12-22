@@ -7,6 +7,7 @@ import type { Machine, Traits } from '../../../../extension/machine.ts';
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
+import type { Mark } from '../../../../kernel/secret/mark.ts';
 import { applies, nights } from '../../contract/documents.ts';
 import type { Plan } from '../../contract/documents.ts';
 import { keyRefused, noTarget } from '../../contract/modes.ts';
@@ -29,11 +30,12 @@ import type { Files } from './gateway/files.ts';
 import type { Foresee } from './gateway/foresee.ts';
 import { fileOf, lastFollowed, recordOf } from './history.ts';
 import { updateAt } from './night.ts';
-import { flat, noticesOf, ownersOf, planned, shown, summed } from './planning.ts';
+import { flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { lasting } from './presses.ts';
 import type { Press, Presses, Shown } from './presses.ts';
 import { planDocument, valuesOf } from './shown.ts';
+import { summed } from './summing.ts';
 import { archOf, elsewhere, systems, unspoken } from './targets.ts';
 
 // value: whether a key was refused because it plans on the machine alone, somewhere down its reasons.
@@ -52,9 +54,9 @@ function machineOnly(error: unknown): boolean {
     return false;
 }
 
-function stepsOf(keys: readonly Keyed[], witness: Witness): readonly Held[] {
+function stepsOf(keys: readonly Keyed[], witness: Witness, mark: Mark): readonly Held[] {
     const steps = flat(keys);
-    return summed(steps).map((sum, index) => {
+    return summed(steps, mark).map((sum, index) => {
         const step = steps[index]?.step;
         const asked = step === undefined ? undefined : witness.asked(step);
         const plugin = step === undefined ? undefined : witness.owner(step);
@@ -160,7 +162,7 @@ export class Foreseeing {
             ...noticesOf(keys),
         };
         const coverable = unreadOf(read.unknown).length === 0;
-        const steps = stepsOf(keys, witness);
+        const steps = stepsOf(keys, witness, this.#seer.mark);
         const digest = createHash('sha256')
             .update(marshal({ ...read, held: steps }))
             .digest('hex');
@@ -183,18 +185,15 @@ export class Foreseeing {
         const file = await fileOf(context, machine, '');
         const witness = new Witness();
         const [keys, plan] = await this.#plan(witnessed(context, witness), machine, file);
-        const seen = this.#seer.presses.shown(preview);
+        const { mark, presses, unchosen } = this.#seer;
+        const seen = presses.shown(preview);
         const pressed = await this.#pressed(context, machine, { file, preview, word });
         if (seen === undefined) {
             const says = 'this engine showed no preview of that digest: read the preview again';
             const changes = [...changedOf('press', machine.name(), says), ...pressed];
             return { ...told(changes), machine: machine.name(), preview, absent: [], plan };
         }
-        const { absent, strange } = uncovered(
-            seen.steps,
-            stepsOf(keys, witness),
-            this.#seer.unchosen,
-        );
+        const { absent, strange } = uncovered(seen.steps, stepsOf(keys, witness, mark), unchosen);
         const usual = pressed.length === 0 ? witness.usual(strange.length === 0) : none;
         const changes = [
             ...pressed,
@@ -262,7 +261,7 @@ export class Foreseeing {
             record: async () => await recordOf(context, machine, file),
             recorded: undefined,
         });
-        return [keys, planDocument(machine.name(), file, '', { keys, pins: pinned(pins) })];
+        return [keys, planDocument(machine, file, '', { keys, pins: pinned(pins) })];
     }
 
     async #pressed(
