@@ -115,16 +115,12 @@ describe('enclaving', () => {
         const key = join(state, 'device.key');
         const wrapping = Uint8Array.of(1, 2, 3);
 
-        // When - the file read twice, written twice and read, each act asked, then a link left at its name and read
+        // When - the file read twice, laid twice and read, each act asked, then a link left at its name and read
         const answered = [
             await failed(async () => await kept.read(context)),
             await failed(async () => await kept.read(context)),
-            await failed(async () => {
-                await kept.write(context, wrapping);
-            }),
-            await failed(async () => {
-                await kept.write(context, Uint8Array.of(4, 5));
-            }),
+            await failed(async () => await kept.lay(context, wrapping)),
+            await failed(async () => await kept.lay(context, Uint8Array.of(4, 5))),
             await failed(async () => await kept.read(context)),
             await acts.ask('let phone in'),
             said(await acts.create()),
@@ -143,14 +139,14 @@ describe('enclaving', () => {
         const linked = await failed(async () => await kept.read(context));
         const moved = [...readFileSync(join(home, 'moved.key'))];
 
-        // Then - the refusal first, a file not there is none, its owner's alone, one widened or a link refused
+        // Then - the refusal first, a file not there is none, one that stands is never replaced, its owner's alone, one widened or a link refused
         expect([answered, asked, mode, refusals, typeof linked, moved]).toStrictEqual([
             [
                 'the folder of state is not yours',
                 undefined,
-                undefined,
-                undefined,
-                Uint8Array.of(4, 5),
+                true,
+                false,
+                wrapping,
                 'declined',
                 'create',
                 'public',
@@ -163,7 +159,7 @@ describe('enclaving', () => {
                 "device.no-key: this Mac: device.key is not its owner's alone at 0600",
             ],
             'string',
-            [4, 5],
+            [1, 2, 3],
         ]);
     });
 

@@ -1,6 +1,6 @@
-import { bind as bindCall } from '../kernel/call/call.ts';
-import type { InputOf, Inputs } from '../kernel/call/call.ts';
-import type { Unplanned } from '../kernel/call/declaration.ts';
+import { bind as bindCall, bindPlan } from '../kernel/call/call.ts';
+import type { InputOf, Inputs, Plan } from '../kernel/call/call.ts';
+import type { Plans, Unplanned } from '../kernel/call/declaration.ts';
 import { marshal } from '../kernel/call/json.ts';
 import { declare, read as readSection } from '../kernel/configuration/configuration.ts';
 import type { Fields, Shaped } from '../kernel/configuration/configuration.ts';
@@ -14,17 +14,26 @@ import type { Machine } from './machine.ts';
 import { named, refusal, strict } from './strict.ts';
 import type { Handler, Section } from './vocabulary.ts';
 
-// value: a call as it is defined: its declaration, what answers it, and how the command line offers it, the name of the
-// call written once, by its declaration.
-type CallDefinition<I extends Inputs, Out> = {
-    readonly declaration: Unplanned<I, Out>;
+type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
     readonly command?: Omit<Command, 'call'>;
 };
 
-// invariant: a handler reads a document and the machine it is called for, and answers a document.
+type Foretold<I extends Inputs, Out> = Answers<I, Out> & {
+    readonly declaration: Plans<I, Out>;
+    readonly plan: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Plan>;
+};
+
+// value: a call as it is defined: its declaration, what answers it, and how the command line offers it, the name of the
+// call written once, by its declaration; and, for a declaration marked `plans`, what it would do, which `--plan` answers.
+type CallDefinition<I extends Inputs, Out> =
+    | (Answers<I, Out> & { readonly declaration: Unplanned<I, Out>; readonly plan?: never })
+    | Foretold<I, Out>;
+
+// invariant: a handler reads a document and the machine it is called for, and answers a document. A call bound with a
+// plan its declaration does not mark, or marked with a plan it does not give, is refused when it is bound.
 export function defineCall<const I extends Inputs, Out>(definition: CallDefinition<I, Out>): Call {
-    closed('defineCall', 'a call', definition, ['command', 'declaration', 'run']);
+    closed('defineCall', 'a call', definition, ['command', 'declaration', 'plan', 'run']);
     const { command, declaration, run } = definition;
     if (command !== undefined) {
         closedCommand(
@@ -34,7 +43,16 @@ export function defineCall<const I extends Inputs, Out>(definition: CallDefiniti
         );
     }
     const bound = (machine: Machine): Handler =>
-        bindCall(declaration, async (context, input) => await run(context, machine, input));
+        definition.plan === undefined
+            ? bindCall(
+                  definition.declaration,
+                  async (context, input) => await run(context, machine, input),
+              )
+            : bindPlan(
+                  definition.declaration,
+                  async (context, input) => await run(context, machine, input),
+                  async (context, input) => await definition.plan(context, machine, input),
+              );
     return command === undefined
         ? bound
         : Object.assign(bound, { command: { ...command, call: declaration.name } });
