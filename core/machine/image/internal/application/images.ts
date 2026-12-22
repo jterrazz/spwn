@@ -135,7 +135,7 @@ export class Images {
             if (input.image !== '' && input.image !== image.name) {
                 continue;
             }
-            await bare.tried(async () => {
+            await bare.tried(image.name, async () => {
                 const { disk, name, source } = image;
                 if (input.image === '' && !(await saying(name, this.#kept(context, name)))) {
                     return;
@@ -152,7 +152,7 @@ export class Images {
                 (made ? fetched : current).push(name);
             });
         }
-        bare.ended();
+        bare.ended(fetched);
         return { current, fetched };
     }
 
@@ -196,12 +196,12 @@ export class Images {
         }
         const bare = new Bare(context, input.machinefile.trim() === '');
         for (const recipe of recipes) {
-            await bare.tried(async () => {
+            await bare.tried(recipe.name, async () => {
                 await saying(recipe.name, this.#built(context, recipe, { again: true, ...input }));
                 done.push(recipe.name);
             });
         }
-        bare.ended();
+        bare.ended(done);
         return { built: done, current };
     }
 

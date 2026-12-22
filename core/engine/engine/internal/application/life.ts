@@ -1,7 +1,7 @@
 import { bind, bindFollow, bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { FailureError, refused } from '../../../../kernel/failure/failure.ts';
+import { FailureError, held as heldBy, refused } from '../../../../kernel/failure/failure.ts';
 import { beatOf, jobFailed } from '../../contract/beat.ts';
 import type { Beat } from '../../contract/beat.ts';
 import {
@@ -65,9 +65,17 @@ const unwritten: Log = {
     },
 };
 
+function sofar(ran: readonly string[], unasked: readonly string[]): string {
+    return [
+        ...(ran.length === 0 ? [] : [`already stopped: ${ran.join(', ')}`]),
+        ...(unasked.length === 0 ? [] : [`not asked: ${unasked.join(', ')}`]),
+    ].join('; ');
+}
+
 // invariant: asked to stop the machines, the quit lists them, and each one that runs is stopped first, its disk kept:
 // machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays open; one whose stop is
-// refused is said as kept. The process is asked to end once the call answered.
+// refused is said as kept. The quit is off from there, so no other is stopped for it: the failure names the ones
+// already stopped, which stay so, and the ones never asked. The process is asked to end once the call answered.
 async function stopped(context: Context, life: Life): Promise<readonly string[]> {
     let names: readonly string[];
     try {
@@ -76,16 +84,16 @@ async function stopped(context: Context, life: Life): Promise<readonly string[]>
         throw machinesUnread.because('machines', error);
     }
     const ran: string[] = [];
-    for (const name of names.toSorted()) {
+    const sorted = names.toSorted();
+    for (const [at, name] of sorted.entries()) {
         try {
             if (await life.machines.stop(context, name)) {
                 ran.push(name);
             }
         } catch (error) {
-            if (error instanceof FailureError && error.mode.type === refused) {
-                throw machineKept.of(name);
-            }
-            throw error;
+            const kept = error instanceof FailureError && error.mode.type === refused;
+            const failure = kept ? machineKept.of(name) : heldBy(error);
+            throw failure === undefined ? error : failure.adding(sofar(ran, sorted.slice(at + 1)));
         }
     }
     return ran;

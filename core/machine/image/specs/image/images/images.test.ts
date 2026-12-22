@@ -97,6 +97,34 @@ describe('images', () => {
         ]);
     });
 
+    test('a bare update says every image it could not make, each with why, beside the ones it made', async () => {
+        // Given - macos and macos-xcode held at another digest, and a registry that has the new macos alone
+        const technology = new Technology();
+        const shelf = inProcess();
+        const i = images(technology, shelf);
+        for (const name of ['macos', 'macos-xcode']) {
+            await fake(technology).fetch(context, name, older);
+            const guest = await technology.identity(context, name);
+            plant(shelf, { fetched: '2026-10-01T09:00:00Z', guest, name, source: older });
+        }
+
+        // When - every image held is updated, then again once the registry answers for neither
+        const some = await i.update(context, { image: '' }).then(() => '', String);
+        technology.fetch = async (_context, name) => {
+            throw new Error(`${name} is out of reach`);
+        };
+        const guest = await technology.identity(context, 'macos');
+        plant(shelf, { fetched: '2026-10-01T09:00:00Z', guest, name: 'macos', source: older });
+        const none = await i.update(context, { image: '' }).then(() => '', String);
+
+        // Then - the first names the one made and the one not; the second names both, each with its own cause
+        expect(some).toContain('image.host-failed: macos updated, macos-xcode not updated');
+        expect(some).toContain('is not in the registry');
+        expect(none).toContain('image.host-failed: macos, macos-xcode not updated');
+        expect(none).toContain('next-macos is out of reach');
+        expect(none).toContain('next-macos-xcode is out of reach');
+    });
+
     test('testADeletedImageLeavesNoEntry', async () => {
         // Given - macos fetched
         const technology = new Technology();

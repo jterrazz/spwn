@@ -23,7 +23,7 @@ reads one. A Library entry can appear before it has ever been built.
 | Command after `spwn`                  | Effect                                                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `images update macos`                 | Fetch the pinned image. One held at another digest is replaced once the new copy is whole.                   |
-| `images update`                       | Do the same for each pinned image this Mac already holds. One that is refused holds back no other.           |
+| `images update`                       | Do the same for each pinned image this Mac already holds. One that is refused holds back no other, and each one not updated is named with why. |
 | `images update ubuntu-24.04`          | Build the Library image if it is missing, or replace the one built from an earlier recipe.                   |
 | `images build @spwn/ubuntu-24.04`     | Build from the named Library file, and replace the image of that name.                                       |
 | `images build machines/dev.yaml`      | Build `dev` from the current project, and replace the image of that name.                                    |
