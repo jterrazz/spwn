@@ -127,7 +127,10 @@ describe('uninstall', () => {
 
         // Then - each refusal took nothing and said what goes and what stays, and the word took the app
         expect(refusals).toStrictEqual([
-            [2, 'command.bad-usage: --yes is not an option here. Usage: spwn uninstall [--plan] [--confirm uninstall] [--json]'],
+            [
+                2,
+                'command.bad-usage: --yes is not an option here. Usage: spwn uninstall [--plan] [--confirm uninstall] [--json]',
+            ],
             [
                 2,
                 'confirmation.word-needed: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay',

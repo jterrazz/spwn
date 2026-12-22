@@ -308,7 +308,8 @@ describe('installers', () => {
         const script = scriptOf(name);
         const root = rootOf(script);
         const [command] = commands;
-        const during = (words: string) => script.replace('    sync -f .\n', `    sync -f .\n${words}\n`);
+        const during = (words: string) =>
+            script.replace('    sync -f .\n', `    sync -f .\n${words}\n`);
         const program = guest();
         const folder = guest();
 
@@ -321,7 +322,9 @@ describe('installers', () => {
         // Then - it stops, and each is as the person left it
         expect(refused).toStrictEqual([1, 0]);
         expect(readFileSync(join(program.bin, command), 'utf8')).toBe('owner\n');
-        expect(readFileSync(join(folder.share, `${root}.aside-1`, 'mine.txt'), 'utf8')).toBe('mine\n');
+        expect(readFileSync(join(folder.share, `${root}.aside-1`, 'mine.txt'), 'utf8')).toBe(
+            'mine\n',
+        );
     });
 
     test.each(installers)('%s fetches and builds away from the settings of the person', (name) => {

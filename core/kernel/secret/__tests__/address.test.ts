@@ -1,4 +1,11 @@
-import { failedWords, shownAddress, shownAddresses, shownWords, userPart, withoutAddress } from '../address.ts';
+import {
+    failedWords,
+    shownAddress,
+    shownAddresses,
+    shownWords,
+    userPart,
+    withoutAddress,
+} from '../address.ts';
 
 // value: a secret of no shape the screen knows, so only what hides a whole part of an address hides it.
 const planted = ['orchid', 'lantern', 'velvet'].join('-');

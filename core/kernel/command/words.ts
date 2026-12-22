@@ -123,7 +123,11 @@ function argued(one: Input, left: string[], refused: () => FailureError): Held |
     return left.shift();
 }
 
-function flagged(one: Input, flags: Flags, refused: (why?: string) => FailureError): Held | undefined {
+function flagged(
+    one: Input,
+    flags: Flags,
+    refused: (why?: string) => FailureError,
+): Held | undefined {
     const letter = one.short === '' ? undefined : flags.get(`-${one.short}`);
     let values = flags.get(one.name);
     if (letter !== undefined) {

@@ -67,7 +67,13 @@ const refreshed: readonly Case[] = [
         '',
         'confirmation.name-needed: everything is refreshed',
     ],
-    ['none named, a yes', [...refreshing, '--on', 'dev', '--yes'], 2, '', wrong(refreshUsage, '--yes is not an option here')],
+    [
+        'none named, a yes',
+        [...refreshing, '--on', 'dev', '--yes'],
+        2,
+        '',
+        wrong(refreshUsage, '--yes is not an option here'),
+    ],
     [
         'on This Mac, none named, a name typed',
         [...refreshing, '--confirm', 'macbook'],

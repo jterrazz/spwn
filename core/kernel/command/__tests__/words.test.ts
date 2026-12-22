@@ -149,7 +149,13 @@ const turned: readonly Case[] = [
     ['by its name', ['specimen', 'turn', 'lamp', '--machine', 'dev'], 0, lamp, ''],
     ['the letter before a word', ['specimen', 'turn', '-m', 'dev', 'lamp'], 0, lamp, ''],
     ['both', ['specimen', 'turn', 'lamp', '-m', 'dev', '--machine', 'lab'], 2, '', turnUsage],
-    ['a letter it does not say', ['specimen', 'turn', 'lamp', '-x', 'dev'], 2, '', wrong(turnUsage, '-x is not an option here')],
+    [
+        'a letter it does not say',
+        ['specimen', 'turn', 'lamp', '-x', 'dev'],
+        2,
+        '',
+        wrong(turnUsage, '-x is not an option here'),
+    ],
     [
         'its letter with no value',
         ['specimen', 'turn', 'lamp', '-m'],

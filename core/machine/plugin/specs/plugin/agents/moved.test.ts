@@ -60,7 +60,11 @@ describe('moved', () => {
     });
 
     test.each([
-        ['the owner has a folder of that name in the shared place', '.agents/skills/lore', marked()],
+        [
+            'the owner has a folder of that name in the shared place',
+            '.agents/skills/lore',
+            marked(),
+        ],
         ['no mark says Spwn placed it', undefined, undefined],
         ['another plugin placed it', undefined, marked('@fleet/other')],
     ])('the older copy stays when %s', async (_why, owned, mark) => {

@@ -86,9 +86,7 @@ async function planRefused(plan: () => Promise<unknown>): Promise<readonly Refus
 function repairOf(files: readonly Validated[]): string {
     const all = new Set(files.flatMap((one) => one.refused.map((no) => no.write)));
     const causes = [...all].filter((one) => one !== unknownKey.repair && one !== keyRefused.repair);
-    return causes.length === all.size
-        ? causes.join('; ')
-        : [...causes, invalid.repair].join('; ');
+    return causes.length === all.size ? causes.join('; ') : [...causes, invalid.repair].join('; ');
 }
 
 // invariant: a validation reads each file the words name where its word says, the project or the Library; a file every

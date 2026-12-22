@@ -89,10 +89,7 @@ export { computerNamed } from './internal/domain/name.ts';
 // engine answered where to reach: a login to a machine, a command run in one, and the unlock of a paired Mac's disk.
 // No face answers one through here: each refuses, so a face that has no reach of its own never runs one.
 export function reaches(): readonly Meta[] {
-    return [
-        bind(ssh, unreached).meta(),
-        bind(exec, unreached).meta(),
-    ];
+    return [bind(ssh, unreached).meta(), bind(exec, unreached).meta()];
 }
 
 async function unreached(): Promise<never> {
