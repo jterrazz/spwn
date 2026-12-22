@@ -16,6 +16,9 @@ export type Here = {
     readonly spot: Spot;
 };
 
+export const notRead = (here: Here, word: string): string =>
+    `Spwn could not read ${word} on ${here.spot.name}.`;
+
 export const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 
 // invariant: a body no read serves says so in its empty state with no command: commandOf forms the lines of acts, and

@@ -1,0 +1,70 @@
+import { Button, Dot } from '@spwn/components/graphite';
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
+import type { ReactElement } from 'react';
+
+import type { PageContext } from '../shell/context.tsx';
+
+// value: why the last act was refused, and how to ask it again when the list it was judged on was old.
+export type Refused = { readonly again: (() => void) | undefined; readonly said: string };
+
+export type Refuse = (said?: string, again?: () => void) => void;
+
+// invariant: a refusal belongs to the place it was asked from, and the next act that passes takes it away.
+export function useRefused(place = ''): {
+    readonly refuse: Refuse;
+    readonly refused: Refused | undefined;
+} {
+    const [last, setLast] = useState<Refused & { readonly place: string }>();
+    const refuse = useCallback<Refuse>(
+        (said, again) => {
+            setLast(said === undefined ? undefined : { again, place, said });
+        },
+        [place],
+    );
+    return { refuse, refused: last?.place === place ? last : undefined };
+}
+
+// invariant: an act refused on an old list is asked again only once the list was read again.
+export function onceRead(
+    { begin, fleet }: Pick<PageContext, 'begin' | 'fleet'>,
+    act: () => void,
+): () => void {
+    return () => {
+        begin(async () => {
+            if ((await fleet.fresh?.()) !== false) {
+                act();
+            }
+        });
+    };
+}
+
+// value: takes back the window's own notice of a result, for the page that says it in place.
+export const Withdrawing = createContext<(said: string) => void>(() => undefined);
+
+// invariant: a refusal is said once: where the act was asked from, and not again in the corner of the window.
+export function Refusal({
+    refused,
+}: {
+    readonly refused: Refused | undefined;
+}): null | ReactElement {
+    const withdraw = useContext(Withdrawing);
+    useLayoutEffect(() => {
+        if (refused !== undefined) {
+            withdraw(refused.said);
+        }
+    }, [refused, withdraw]);
+    if (refused === undefined) {
+        return null;
+    }
+    return (
+        <p className="st refusal" role="alert">
+            <Dot tone="bad" />
+            {refused.said}
+            {refused.again === undefined ? null : (
+                <Button press={refused.again} small>
+                    Try again
+                </Button>
+            )}
+        </p>
+    );
+}

@@ -5,8 +5,6 @@ import { NB } from '../../../../../application/fleet/said.ts';
 import { heard, last, line, readNow, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
-const GB = 1024 ** 3;
-
 describe('exposed', () => {
     test('storage.show is asked of the machine, and its megabytes are said in GB: its caches, the rest, what is free', () => {
         // Given - an engine that knows development-linux
@@ -38,6 +36,10 @@ describe('exposed', () => {
         expect(valueOf(last(reads))).toStrictEqual({
             free: 50,
             parts: [{ name: 'Caches', size: 3 }],
+            rebuilt: [
+                { name: 'the npm cache', size: 2 },
+                { name: 'the bun cache', size: 1 },
+            ],
             rest: { name: 'Everything else', size: 67 },
             total: 120,
         });
@@ -247,52 +249,6 @@ describe('exposed', () => {
         });
     });
 
-    test('activity.show serves the usage series: how busy it was and the memory it held, a sample never read a gap', () => {
-        // Given - an engine that knows development-linux
-        const { engine, fleet } = told();
-        const samples = [
-            { at: '2026-12-13T09:57:00Z', busy: 12, memory: { total: 16 * GB, used: 4 * GB } },
-            { at: '2026-12-13T09:58:00Z', unread: 'the machine did not answer' },
-            { at: '2026-12-13T09:59:00Z', busy: 140, memory: { total: 16 * GB, used: 8 * GB } },
-        ];
-        const answer = { machine: 'development-linux', rates: [], samples, span: '6m' };
-
-        // When - its CPU then its memory are read over six minutes
-        const cpu = heard(fleet.usage('m1', 'cpu', '6m'));
-        engine.of('activity.show')[0]?.tell(line({ answer }));
-        const memory = heard(fleet.usage('m1', 'memory', '6m'));
-        expect(engine.of('activity.show')).toHaveLength(1);
-
-        // Then - asked by its span; the gap named, never a zero; the same capacity scale for every reading
-        expect(engine.of('activity.show')[0]?.input).toStrictEqual({ machine: 'm1', span: '6m' });
-        const [at, every, gaps] = [Date.parse('2026-12-13T09:59:00Z'), 60_000, [1]];
-        const load = { bars: [12, 12, 140], every, gaps, max: 300, sample: { at, value: 140 } };
-        const ram = { bars: [4, 4, 8], every, gaps, max: 16, sample: { at, value: 8 } };
-        expect([valueOf(last(cpu)), valueOf(last(memory))]).toStrictEqual([load, ram]);
-    });
-
-    test('a day of samples is drawn in sixty bars, each the peak of its minutes', () => {
-        // Given - an engine that kept a day of samples, one a minute
-        const { engine, fleet } = told();
-        const samples = Array.from({ length: 1440 }, (_, at) => ({
-            at: '2026-12-13T09:59:00Z',
-            busy: at % 24 === 23 ? 90 : 10,
-        }));
-
-        // When - its CPU is read over a day
-        const cpu = heard(fleet.usage('m1', 'cpu', '24h'));
-        engine
-            .of('activity.show')[0]
-            ?.tell(line({ answer: { machine: 'x', rates: [], samples, span: '24h' } }));
-
-        // Then - sixty bars, each its bucket's peak
-        const series = valueOf(last(cpu));
-        if (isUnserved(series)) {
-            throw new Error('served');
-        }
-        expect([series.bars.length, new Set(series.bars)]).toStrictEqual([60, new Set([90])]);
-    });
-
     test('a read the engine refuses is unread in its sentence, and one it breaks on keeps nothing', () => {
         // Given - an engine that knows development-linux
         const { engine, fleet } = told();
@@ -344,57 +300,36 @@ describe('exposed', () => {
         expect(asked.every((one) => JSON.stringify(one.word) === '{}')).toBe(true);
     });
 
-    test('one activity read serves both graphs, repeats once a minute and stops with its last subscriber', () => {
-        // Given - concurrent charts of the same machine
-        const { engine, fleet, timer } = told();
-        const cpu = heard(fleet.usage('m1', 'cpu', '1h'));
-        const memory = heard(fleet.usage('m1', 'memory', '1h'));
-        const size = { total: 16 * 1024 ** 3, used: 4 * 1024 ** 3 };
-        engine
-            .of('activity.show')[0]
-            ?.tell(
-                line({ answer: { cores: 18, samples: [{ busy: 182, memory: size }], disk: size } }),
-            );
-        // Then - busy is already a share of the whole machine, including queued work
-        expect(engine.of('activity.show')).toHaveLength(1);
-        expect(valueOf(last(cpu))).toMatchObject({
-            bars: [182],
-            max: 300,
-            cores: 18,
-            disk: { free: 12, total: 16 },
-        });
-        expect(valueOf(last(memory))).toMatchObject({ bars: [4] });
-        timer.pass(60_000);
-        expect(engine.of('activity.show')).toHaveLength(2);
-    });
-
-    test('a sleeping window pauses the shared Load and Memory clock', () => {
-        // Given - the same linked reader feeding both graphs
-        let change: ((on: boolean) => void) | undefined;
-        const visibility = {
-            current: () => true,
-            listen: (listener: (on: boolean) => void) => {
-                change = listener;
-                return () => {
-                    change = undefined;
-                };
+    test('an answer is as old as its reading, or as its hearing when the engine gives no time it can have been', () => {
+        // Given - a keep-awake of two hours read a quarter of an hour ago, one undated, one from a clock ahead
+        const { engine, fleet } = told();
+        const held = { battery: true, kept: { for: 7200, left: 7200 }, percent: 80 };
+        const reads = ['2026-12-13T09:45:00.000Z', undefined, '2026-12-13T11:00:00.000Z'].map(
+            (at, index) => {
+                const all = heard(fleet.awake('this-mac'));
+                engine.of('awake.show')[index]?.tell(
+                    line({
+                        answer: {
+                            ...held,
+                            kept: { ...held.kept, battery: false, lid: false },
+                            machine: 'this-mac',
+                            'on-battery': false,
+                            ...(at === undefined ? {} : { at }),
+                        },
+                    }),
+                );
+                return last(all);
             },
-        };
-        const { engine, fleet, timer } = told(visibility);
-        const stopCpu = fleet.usage('m1', 'cpu', '1h')(() => undefined);
-        const stopMemory = fleet.usage('m1', 'memory', '1h')(() => undefined);
-        const answer = line({ answer: { samples: [{ busy: 101, cores: 18 }] } });
-        engine.of('activity.show')[0]?.tell(answer);
-        change?.(false);
-        timer.pass(120_000);
-        // Then - no reads in the background, one on wake, none after release
-        expect(engine.of('activity.show')).toHaveLength(1);
-        change?.(true);
-        expect(engine.of('activity.show')).toHaveLength(2);
-        engine.of('activity.show')[1]?.tell(answer);
-        stopCpu();
-        stopMemory();
-        timer.pass(60_000);
-        expect(engine.of('activity.show')).toHaveLength(2);
+        );
+
+        // Then - the first is dated and ends from its reading, the others from the answer
+        const minute = (read: (typeof reads)[number]) =>
+            read?.kind === 'read' ? new Date(read.at).toISOString().slice(11, 16) : undefined;
+        expect(reads.map(minute)).toStrictEqual(['09:45', '10:00', '10:00']);
+        expect(reads.map((read) => /:(?:00|45)"/u.exec(JSON.stringify(read))?.[0])).toStrictEqual([
+            ':45"',
+            ':00"',
+            ':00"',
+        ]);
     });
 });

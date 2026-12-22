@@ -12,11 +12,14 @@ import type {
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
-import { ago, day, gb, plural } from '../../../../../application/fleet/said.ts';
+import { ago, day, gb, plural, stamp } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { lastNight } from '../journal/lines.ts';
 import { identity } from '../library/title.ts';
 import { capitalised, jobName, pct } from './said.ts';
+
+// value: how much older than the checks a list is before its own time is said.
+const MINUTE = 60_000;
 
 export function valueOf<T>(read: Read<T>): T | undefined {
     return read.kind === 'read' ? read.value : undefined;
@@ -119,13 +122,17 @@ export function lastCheck(health: readonly MachineChecks[] | undefined): number 
     return instants.length === 0 ? undefined : Math.max(...instants);
 }
 
-// invariant: the calm verdict rests on the checks and on an empty list of needs: it is as old as the older of them.
-export function lastRead(
+// invariant: the calm verdict rests on the checks and on an empty list of needs: it is as old as the older of them. The
+// invariant: time of the list is when it was read, never when a fact of it was checked, so it is said in its own words.
+export function verdictAge(
     health: readonly MachineChecks[] | undefined,
     needs: Read<unknown>,
-): number | undefined {
+    now: number,
+): string {
     const checked = lastCheck(health);
-    return checked === undefined || needs.kind !== 'read' ? checked : Math.min(checked, needs.at);
+    return checked !== undefined && needs.kind === 'read' && needs.at < checked - MINUTE
+        ? `List read at ${stamp(needs.at, now)}`
+        : lastChecked(checked, now);
 }
 
 export function checkedAgo(at: number | undefined, now: number): string {

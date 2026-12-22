@@ -6,8 +6,8 @@ import { reviewed } from '../../../../application/fleet/reviewed.ts';
 import { nextEngine } from '../engine.ts';
 import { clock, FLEET, heard, holding, last, line, valueOf } from '../fleet/__tests__/bench.ts';
 import { told } from '../fleet/__tests__/told.ts';
-import { seriesOf } from '../fleet/exposed.ts';
 import { engineFleet } from '../fleet/fleet.ts';
+import { seriesOf } from '../fleet/series.ts';
 import { hypervisorOf } from '../hypervisor.ts';
 import { actsOf } from '../watched.ts';
 

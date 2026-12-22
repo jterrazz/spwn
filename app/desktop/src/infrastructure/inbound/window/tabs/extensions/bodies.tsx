@@ -1,70 +1,21 @@
-import { Dot, Section, ShareBar } from '@spwn/components/graphite';
-import type { Slot } from '@spwn/components/graphite';
+import { Dot, Section } from '@spwn/components/graphite';
 import { useMemo, useState } from 'react';
 import type { ComponentType, CSSProperties, ReactElement } from 'react';
 
-import type {
-    Account,
-    Storage as Held,
-    Secret,
-    Serving,
-} from '../../../../../application/fleet/exposed.ts';
+import { lineAt } from '../../../../../application/fleet/commands.ts';
+import type { Account, Secret, Serving } from '../../../../../application/fleet/exposed.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { gb, hm } from '../../../../../application/fleet/said.ts';
+import { hm } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { CommandLine } from '../../parts/line.tsx';
 import { Awake, Virtual } from './devices.tsx';
 import { DASH, Exposed } from './exposed.tsx';
-import { Unserved } from './here.tsx';
+import { notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Jobs } from './jobs.tsx';
 import { Network } from './network.tsx';
+import { Storage } from './storage.tsx';
 import { Usage } from './usage.tsx';
-
-const notRead = (here: Here, word: string): string =>
-    `Spwn could not read ${word} on ${here.spot.name}.`;
-
-const SLOTS: readonly Slot[] = ['k1', 'k2', 'k3', 'k4'];
-
-function Disk({ storage }: { readonly storage: Held }): ReactElement {
-    const parts = [
-        ...storage.parts.map((one, at) => ({ ...one, slot: SLOTS[at % SLOTS.length] ?? 'rest' })),
-        ...(storage.rest === undefined ? [] : [{ ...storage.rest, slot: 'rest' as const }]),
-    ];
-    return (
-        <Section description={`${gb(storage.total)} in all`} pad title="What its disk holds">
-            <ShareBar
-                parts={parts.map((one) => ({
-                    name: `${one.name}: ${gb(one.size)}`,
-                    share: one.size / storage.total,
-                    slot: one.slot,
-                }))}
-                size="big"
-            />
-            <div className="legend">
-                {parts.map((one) => (
-                    <span key={one.name}>
-                        <i style={{ background: `var(--${one.slot})` }} />
-                        {one.name} <b>{gb(one.size)}</b>
-                    </span>
-                ))}
-                <span>
-                    <i style={{ background: 'var(--s3)' }} />
-                    Free <b>{gb(storage.free)}</b>
-                </span>
-            </div>
-        </Section>
-    );
-}
-
-function Storage({ here }: { readonly here: Here }): ReactElement {
-    const { fleet } = here.held;
-    const follow = useMemo(() => fleet.storage(here.spot.id), [fleet, here.spot.id]);
-    return (
-        <Exposed follow={follow} unserved={notRead(here, 'what its disk holds')}>
-            {(storage) => <Disk storage={storage} />}
-        </Exposed>
-    );
-}
 
 function SignedIn({
     accounts,
@@ -226,6 +177,20 @@ function Figures({
     );
 }
 
+function NoServer({ here }: { readonly here: Here }): ReactElement {
+    return (
+        <Section pad title="Server">
+            <div className="fig" style={{ font: 'var(--f-verdict)' }}>
+                {`${here.spot.name} is not a server`}
+            </div>
+            <p className="t2">
+                As a server, it has a health check Spwn asks for you. Make it one from a terminal:
+            </p>
+            <CommandLine line={lineAt('servers enable --on {place}', here.spot.id)} />
+        </Section>
+    );
+}
+
 function Servers({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.servers(here.spot.id), [fleet, here.spot.id]);
@@ -235,7 +200,7 @@ function Servers({ here }: { readonly here: Here }): ReactElement {
                 serving.server ? (
                     <Figures here={here} serving={serving} />
                 ) : (
-                    <Unserved sentence={`${here.spot.name} is not a server.`} />
+                    <NoServer here={here} />
                 )
             }
         </Exposed>

@@ -3,14 +3,14 @@ import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import { UNSERVED } from '../../../../../application/fleet/read.ts';
-import { seriesOf } from '../../../../outbound/engine/fleet/exposed.ts';
+import { seriesOf } from '../../../../outbound/engine/fleet/series.ts';
 import { Overlaying } from '../../overlays/__tests__/given.tsx';
 import { module as devices } from '../../pages/devices/page.tsx';
-import { module as extensions } from '../../pages/extensions/page.tsx';
 import { fixture, flat, hosted, NOW } from '../../pages/journal/__tests__/hosted.tsx';
 import { cpuOf } from '../../pages/machines/load.ts';
 import { module as post } from '../../pages/overview/page.tsx';
-import { historyOf, latest, observed } from '../activity.ts';
+import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
+import { historyOf, latest, observed, sinceOf, sparkOf, strainOf } from '../activity.ts';
 
 const GB = 1024 ** 3;
 type End = 'gap' | 'low' | 'old';
@@ -34,6 +34,11 @@ function history(end: End) {
     };
 }
 
+const activityTab: typeof post = {
+    Page: () => <ExtensionTab id="usage" machine="This Mac" />,
+    routes: ['machine'],
+};
+
 async function screens(end: End) {
     const answer = history(end);
     const usage: Fleet['usage'] = (_, metric) => (receive) => {
@@ -49,7 +54,7 @@ async function screens(end: End) {
     const render = async (page: typeof post, route: string) =>
         await component.render(<Overlaying seen={[]}>{hosted(page, route, { fleet })}</Overlaying>);
     const command = await render(post, '#/overview');
-    const activity = await render(extensions, '#/extensions/activity');
+    const activity = await render(activityTab, '#/machine/This%20Mac/usage');
     const capacity = await render(devices, '#/devices');
     return {
         command: flat(command.content.text),
@@ -58,6 +63,19 @@ async function screens(end: End) {
         capacity: flat(capacity.content.text),
     };
 }
+
+const run = (values: readonly number[], extra: object = {}) =>
+    seriesOf(
+        {
+            cores: 8,
+            samples: values.map((busy, i) => ({
+                at: new Date(NOW - (values.length - 1 - i) * 60_000).toISOString(),
+                busy,
+            })),
+            ...extra,
+        },
+        'cpu',
+    );
 
 describe('activity', () => {
     test.each(['gap', 'low', 'old'] as const)('last sample after a peak, ending %s', (end) => {
@@ -69,6 +87,7 @@ describe('activity', () => {
         expect(cpu?.sample).toStrictEqual({
             at: end === 'old' ? NOW - 3_600_000 : NOW,
             value: end === 'gap' ? undefined : 12,
+            ...(end === 'gap' ? { read: NOW - 30_000 } : {}),
         });
         expect(seriesOf(answer, 'memory')?.sample?.value).toBe(end === 'gap' ? undefined : 4);
         expect(cpu?.disk).toStrictEqual(end === 'gap' ? undefined : { total: 100, free: 60 });
@@ -78,10 +97,13 @@ describe('activity', () => {
         // Given - the last pair reads 171% and 12%
         const { command, activity, chart, capacity } = await screens('low');
         // Then - current figures across screens and a neutral historical peak
-        expect(command).toContain('Load 12% Calm 100% Memory 25%');
+        expect(command).toContain('Load Calm 12% 100% Memory 25%');
         expect(activity).toContain('Calm · 12%');
         expect(activity).toContain('Peak 171 %');
-        expect(chart).not.toContain('class="hi"');
+        expect([chart.includes('class="hi"'), chart.includes('class="peak"')]).toStrictEqual([
+            false,
+            true,
+        ]);
         expect(capacity).toContain('4 GB of 16 GB');
     });
 
@@ -90,18 +112,19 @@ describe('activity', () => {
         async (end) => {
             // Given - a missing or stale final sample
             const { command, activity, chart, capacity } = await screens(end);
-            const time = end === 'old' ? '09:00' : '10:00';
-            // Then - historical bars stay dated, including the final peak
+            const [time, read] = end === 'old' ? ['09:00', '09:00'] : ['10:00', '09:59'];
+            // Then - no bare hour in the place of a figure, and historical bars stay dated
             expect(command).not.toMatch(/171%|88%|Calm|memory free|60 GB free|12%/u);
             expect(capacity).not.toMatch(/Memory in use|Disk in use/u);
             expect(activity).not.toMatch(/Calm|Overloaded|% now/u);
             expect(chart).not.toMatch(/>now<\/span>|class="hi"/u);
             expect([
-                command.includes(time),
+                command.includes(`Load Last read ${read} No reading`),
+                activity.includes(`No reading Last read ${read}`),
                 command.includes('Free memory unknown'),
                 activity.includes(time),
                 activity.includes('Peak 171 %'),
-            ]).toStrictEqual([true, true, true, true]);
+            ]).toStrictEqual([true, true, true, true, true]);
         },
     );
 
@@ -166,7 +189,7 @@ describe('activity', () => {
         // Then - every bucket peaks above capacity, none contains a sustained overload
         expect(cpu?.bars).toStrictEqual(Array.from({ length: 60 }, () => 170));
         expect(cpu?.high).toBeUndefined();
-        expect(cpuOf(cpu)?.high).toBe(false);
+        expect(cpuOf(cpu)?.strain).toBe('Calm');
     });
 
     test.each([
@@ -182,7 +205,48 @@ describe('activity', () => {
             busy,
         }));
         // Then - only three successive readings above capacity warn
-        expect(cpuOf(seriesOf({ cores: 8, samples }, 'cpu'))?.high).toBe(high);
-        expect(cpuOf(seriesOf({ samples }, 'cpu'))?.high).toBe(false);
+        expect(cpuOf(seriesOf({ cores: 8, samples }, 'cpu'))?.strain === 'Overloaded').toBe(high);
+        expect(cpuOf(seriesOf({ samples }, 'cpu'))?.strain).not.toBe('Overloaded');
+    });
+
+    test('the tallest bar is never the quiet one: what stands over the line is tinted, what lasted is tinted whole', () => {
+        // Given - a lone peak of 243 %, then a run of three just over the line, two samples to a bar
+        const series = run([40, 40, 243, 40, 104, 105, 106, 50]);
+        if (series === undefined) {
+            throw new Error('a series');
+        }
+
+        // Then - the peak is tinted from the line up, the run whole, and the rest is not
+        const bars = sparkOf(series, true);
+        expect(bars.map((bar) => bar.tint)).toStrictEqual([undefined, 'peak', 'hi', 'hi']);
+        expect(bars[1]?.line).toBeCloseTo(41.15, 1);
+        expect(sparkOf(series, false).every((bar) => bar.tint === undefined)).toBe(true);
+    });
+
+    test('an overload is the word of the engine, then its need, then three samples over capacity', () => {
+        // Given - the same busy minutes, judged by an engine, by its need, and by neither
+        const busy = [95, 96, 97];
+
+        // Then - its verdict wins over both the need and the samples
+        expect([
+            strainOf(run(busy, { limit: 90, overloaded: true })),
+            strainOf(run([120, 130, 140], { limit: 200, overloaded: false }), true),
+            strainOf(run(busy), true),
+            strainOf(run(busy)),
+            strainOf(run([120, 130, 140])),
+        ]).toStrictEqual(['Overloaded', 'Busy', 'Overloaded', 'Busy', 'Overloaded']);
+    });
+
+    test('an overload says since when, unless it was there before the history', () => {
+        // Given - a run that began three minutes ago, one with no beginning, and none at all
+        const said = [
+            run([50, 91, 95, 96, 97], { limit: 90, overloaded: true }),
+            run([120, 130, 140]),
+            run([50, 60, 70]),
+        ].map((series) => sinceOf(series, NOW));
+
+        // Then - the hour of its first sample, or nothing
+        expect(said[0]).toMatch(/^Since \d\d:57$/u);
+        expect(said.slice(1)).toStrictEqual([undefined, undefined]);
     });
 });

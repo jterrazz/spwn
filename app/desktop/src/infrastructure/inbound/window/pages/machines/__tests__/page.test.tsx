@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
-import type { Answer } from '../../../../../../application/fleet/gateway.ts';
+import type { Answer, Fleet } from '../../../../../../application/fleet/gateway.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
@@ -228,14 +228,62 @@ describe('page', () => {
         expect(result.html.text).not.toContain('class="bm"');
     });
 
-    test('explains the load next to the machine', async () => {
+    test('says an overload in the row of its machine, and names its three meters', async () => {
         // Given - the only machine is the measuring Mac
         at('#/machines');
         const result = await component.render(machines(undefined, 'real'), async (visitor) => {
             await visitor.see(heading('Machines'));
         });
-        // Then - a load above capacity is explained
-        expect(result.content.text).toContain('Overloaded');
-        expect(result.content.text).toContain('100%');
+
+        // Then - the word is in the State cell, once, and each figure has its name and its value
+        expect(result.html.text).toMatch(/<td class="stc">(?:(?!<\/td>).)*Overloaded/u);
+        expect(result.content.text.match(/Overloaded/gu)).toHaveLength(1);
+        expect(result.content.text.replaceAll(/\s+/gu, ' ')).toMatch(
+            /Load Memory Disk .*113 % 7\d % 56 %/u,
+        );
+    });
+
+    test('an act refused on an old list offers to try again, once the list was read again', async () => {
+        // Given - a fleet that refuses the first stop on its old list
+        at('#/machines');
+        const ran: string[] = [];
+        const fleet: Fleet = {
+            ...quick,
+            fresh: async () => {
+                ran.push('read again');
+                return await Promise.resolve(true);
+            },
+            run: async (call) => {
+                ran.push(call.name);
+                return await Promise.resolve(
+                    ran.length === 1
+                        ? { kind: 'refused', old: true, said: 'Refresh the machines first.' }
+                        : { kind: 'done', said: 'Stopped it' },
+                );
+            },
+        };
+        const result = await component.render(
+            <Overlaying seen={[]}>
+                <Composed
+                    ask={yes}
+                    clock={() => NOW}
+                    find={() => undefined}
+                    fleet={fleet}
+                    pages={[module]}
+                    tabs={[]}
+                />
+            </Overlaying>,
+            async (visitor) => {
+                await visitor.hover(within(main(), button('development-linux')));
+                await visitor.click(button('Stop development-linux'));
+                await visitor.see(content('Refresh the machines first.', { exact: false }));
+                await visitor.click(button('Try again'));
+                await visitor.see(content('Stopped it'));
+            },
+        );
+
+        // Then - refused, read again, asked again, and the refusal is gone
+        expect(ran).toStrictEqual(['machines.stop', 'read again', 'machines.stop']);
+        expect(result.html.text).not.toContain('role="alert"');
     });
 });

@@ -1,0 +1,111 @@
+import { button, component, content } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
+
+import type { Ask } from '../../../../../application/fleet/acts.ts';
+import type { Answer, Fleet } from '../../../../../application/fleet/gateway.ts';
+import { Overlaying } from '../../overlays/__tests__/given.tsx';
+import { Overlaid } from '../../overlays/overlaid.tsx';
+import { fixture, NOW } from '../../pages/journal/__tests__/hosted.tsx';
+import { module as machine } from '../../pages/machine/page.tsx';
+import { module as post } from '../../pages/overview/page.tsx';
+import { Composed } from '../../shell/composed.tsx';
+import type { PageModule } from '../../shell/modules.ts';
+
+const yes: Ask = async () => {
+    await Promise.resolve();
+    const answer: Answer = { kind: 'yes' };
+    return answer;
+};
+
+// value: a fleet that refuses its first act, on an old list or for good, and does the next one.
+function refusing(ran: string[], old: boolean): Fleet {
+    return {
+        ...fixture('drawn'),
+        fresh: async () => {
+            ran.push('read again');
+            return await Promise.resolve(true);
+        },
+        run: async (call) => {
+            ran.push(call.name);
+            return await Promise.resolve(
+                ran.length === 1
+                    ? { kind: 'refused', said: 'It was refused.', ...(old ? { old } : {}) }
+                    : { kind: 'done', said: 'Done it' },
+            );
+        },
+    };
+}
+
+function drawn(page: PageModule, address: string, fleet: Fleet) {
+    globalThis.history.replaceState(null, '', address);
+    return (
+        <Overlaying seen={[]}>
+            <Composed
+                ask={yes}
+                clock={() => NOW}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[page]}
+                tabs={[]}
+            />
+        </Overlaying>
+    );
+}
+
+describe('refused', () => {
+    test.each([
+        ['Command post', post, '#/overview'],
+        ['a machine', machine, '#/machine/tmp-desktop1-build/overview'],
+    ] as const)(
+        '%s shows a refusal, and tries again once the list was read',
+        async (_, page, at) => {
+            // Given - a restart refused on an old list
+            const ran: string[] = [];
+            const result = await component.render(
+                drawn(page, at, refusing(ran, true)),
+                async (visitor) => {
+                    await visitor.click(button('Restart…'));
+                    await visitor.see(content('It was refused.', { exact: false }));
+                    await visitor.click(button('Try again'));
+                    await visitor.see(content('Done it'));
+                },
+            );
+
+            // Then - refused, the list read, the same act asked again, and nothing left in the way
+            expect(ran).toStrictEqual(['machines.restart', 'read again', 'machines.restart']);
+            expect(result.html.text).not.toContain('role="alert"');
+        },
+    );
+
+    test('a refusal on a fresh list is said without a button that could not help', async () => {
+        // Given - a restart the engine refuses for good
+        const result = await component.render(
+            drawn(post, '#/overview', refusing([], false)),
+            async (visitor) => {
+                await visitor.click(button('Restart…'));
+                await visitor.see(content('It was refused.', { exact: false }));
+            },
+        );
+
+        // Then - its sentence alone
+        expect(result.html.text).toContain('role="alert"');
+        expect(result.content.text).not.toContain('Try again');
+    });
+
+    test('a refusal said in the page is not said again in the corner of the window', async () => {
+        // Given - the whole window, on an engine that refuses a restart
+        globalThis.history.replaceState(null, '', '#/overview');
+        const result = await component.render(
+            <Overlaid clock={() => NOW} fleet={refusing([], false)} pages={[post]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.click(button('Restart…'));
+                await visitor.click(button('Restart'));
+                await visitor.see(content('It was refused.', { exact: false }));
+            },
+        );
+
+        // Then - one sentence, where the act was asked from
+        expect(result.content.text.split('It was refused.')).toHaveLength(2);
+        expect(result.html.text).not.toContain('act-result');
+    });
+});

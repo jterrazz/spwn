@@ -32,7 +32,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         ],
         [`${MAC}storage`, /392/u, /Setting/u],
         ['settings', /Open at login/u, /Show in the menu bar|Tell me when/u],
-        ['extensions', /Open Activity/u, /engine call|Plugin settings/u],
+        ['extensions', /Storage[\s\S]*Open on Mac Mini/u, /engine call|Plugin settings|May sleep/u],
         ['machines', /113\s*%/u, /Can't check/u],
         [
             'devices',

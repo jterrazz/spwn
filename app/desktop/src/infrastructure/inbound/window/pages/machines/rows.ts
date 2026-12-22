@@ -5,6 +5,7 @@ import type {
     Machine,
     MachineChecks,
     Metric,
+    Need,
     Operation,
     Series,
 } from '../../../../../application/fleet/model.ts';
@@ -13,7 +14,7 @@ import type { Served } from '../../../../../application/fleet/read.ts';
 import { deviceState, freeMemory, machineState } from '../../../../../application/fleet/rules.ts';
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
-import { latest } from '../../parts/activity.ts';
+import { latest, overloadNeeded } from '../../parts/activity.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import type { Step } from '../../parts/operation.tsx';
 import { cpuOf, diskOf, gauge, MEMORY_HIGH } from './load.ts';
@@ -25,6 +26,7 @@ export type Seen = {
     readonly devices: readonly Device[];
     readonly health: Served<readonly MachineChecks[]> | undefined;
     readonly library: readonly LibraryEntry[];
+    readonly needs?: readonly Need[];
     readonly now: number;
     readonly operations: readonly Operation[];
     readonly usage: (id: string, metric: Metric) => Series | undefined;
@@ -181,6 +183,14 @@ const KINDS: Readonly<Record<string, readonly [IconName, string]>> = {
     macos: ['vmmac', 'macOS virtual machine'],
 };
 
+const loadOf = (seen: Seen, id: string) =>
+    cpuOf(seen.usage(id, 'cpu'), overloadNeeded(seen.needs ?? [], id));
+
+const needOf = (seen: Seen, id: string) => {
+    const need = seen.needs?.find((one) => one.machine === id)?.text;
+    return need === undefined ? {} : { need };
+};
+
 function deviceRow(seen: Seen, device: Device): Row {
     const state = deviceState(device);
     const on = state.key === 'running';
@@ -197,7 +207,7 @@ function deviceRow(seen: Seen, device: Device): Row {
         kind: 'host',
         kindName: 'Device',
         load: {
-            cpu: on ? cpuOf(seen.usage(device.id, 'cpu')) : undefined,
+            cpu: on ? loadOf(seen, device.id) : undefined,
             disk: diskOf(disk?.total ?? device.disk, disk?.free ?? device.diskFree),
             memory: on
                 ? gauge(
@@ -209,6 +219,7 @@ function deviceRow(seen: Seen, device: Device): Row {
         },
         machinefile: machinefileName(seen, device.machinefile),
         name: device.name,
+        ...needOf(seen, device.id),
         spawned: false,
         state,
     };
@@ -217,7 +228,7 @@ function deviceRow(seen: Seen, device: Device): Row {
 function guestLoad(seen: Seen, machine: Machine, live: boolean): Row['load'] {
     const disk = seen.usage(machine.id, 'cpu')?.disk;
     return {
-        cpu: live ? cpuOf(seen.usage(machine.id, 'cpu')) : undefined,
+        cpu: live ? loadOf(seen, machine.id) : undefined,
         disk: diskOf(disk?.total ?? machine.disk, disk?.free ?? machine.diskFree),
         memory: live
             ? gauge(latest(seen.usage(machine.id, 'memory')), servedOf(machine.memory), MEMORY_HIGH)
@@ -247,6 +258,7 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
         load: guestLoad(seen, machine, live),
         machinefile: machinefileName(seen, machine.machinefile),
         name: machine.name,
+        ...needOf(seen, machine.id),
         ...(spawn === undefined ? {} : { spawn }),
         spawned: spawnedOf(seen, machine.id),
         state,

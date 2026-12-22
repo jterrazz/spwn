@@ -186,13 +186,10 @@
 }
 .spark i {
     flex: 1;
-    background: var(--t4);
+    background: var(--bar);
     background-clip: padding-box;
     border-right: 2px solid transparent;
     min-height: 2px;
-}
-.spark i.hi {
-    background-color: var(--warn);
 }
 @container pg (max-width:760px) {
     .wg {
@@ -471,8 +468,12 @@
     color: var(--t2);
     border-bottom: 1px solid var(--hair);
 }
-.reach-review {
-    color: var(--warn);
+.tscroll + details {
+    padding: var(--sp3) var(--sp4);
+    border-top: 1px solid var(--hair);
+}
+.tscroll + details .tscroll {
+    margin: var(--sp3) calc(-1 * var(--sp4)) calc(-1 * var(--sp3));
 }
 .vault-access {
     display: grid;
@@ -574,4 +575,65 @@
     width: 40px;
     height: 40px;
     stroke-width: 1;
+}
+
+.strained[data-strain='Overloaded'] {
+    color: var(--warn);
+}
+.row > .cmdline {
+    flex: 1;
+}
+.jobs-verdict {
+    font: var(--f-title);
+}
+.job-states {
+    border-top: 1px solid var(--hair);
+}
+.catalogue {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: var(--gap);
+}
+.xcard {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: center;
+    gap: var(--sp2) var(--sp3);
+    padding: 20px;
+    text-align: left;
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    font-size: 14px;
+    transition: box-shadow 0.15s;
+}
+button.xcard:hover {
+    box-shadow: inset 0 0 0 1px var(--strong);
+}
+.xcard[aria-current] {
+    box-shadow: inset 0 0 0 1px var(--t2);
+}
+.xcard b {
+    font: var(--f-title);
+}
+.xcard > .t2,
+.xcard > .way {
+    grid-column: 1/-1;
+}
+.xcard > .way {
+    display: flex;
+    align-items: center;
+    align-self: end;
+    gap: var(--sp1);
+    padding-top: var(--sp2);
+    color: var(--t3);
+    font: var(--f-label);
+}
+.xcard:hover > .way {
+    color: var(--t1);
+}
+.xcard .way svg {
+    width: 12px;
+    height: 12px;
 }

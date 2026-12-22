@@ -93,6 +93,7 @@ export type Need = {
     readonly band: Band;
     readonly id: string;
     readonly machine?: string;
+    readonly overloaded?: true;
     readonly resolution: Resolution;
     readonly sentence: string;
     readonly text: string;
@@ -281,9 +282,8 @@ export type Permission = {
 // value: one step of an operation: its name, and how long it usually takes when the source knows.
 export type OperationStep = { readonly name: string; readonly usual: Served<number> };
 
-// value: an act that lasts: its target, its label while it runs, the word said when it ends, its steps, the step it is
-// value: on, when it started and when that step started, when it ended, what the live line said, and whether it may be
-// value: cancelled.
+// value: an act that lasts: its target, its label while it runs, its steps, the one it is on, when each started, when
+// value: the act ended, what the live line said, and whether it may be cancelled.
 export type Operation = {
     readonly state?: string;
     readonly cancellable: boolean;

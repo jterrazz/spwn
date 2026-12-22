@@ -3,15 +3,18 @@ import type { Slot } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
+import { lineAt } from '../../../../../application/fleet/commands.ts';
 import type {
     Awake as AwakeRead,
     Kept as KeptOf,
 } from '../../../../../application/fleet/exposed.ts';
+import type { Call } from '../../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { CommandLine } from '../../parts/line.tsx';
 import { useRead } from '../../shell/context.tsx';
 import { DASH } from './exposed.tsx';
 import { capital, powerOf, Unread, Unserved } from './here.tsx';
@@ -36,6 +39,51 @@ function figureOf(kept: KeptOf | undefined): string {
         return `Until ${kept.at}`;
     }
     return kept.kind === 'awake' ? 'Awake now' : 'May sleep';
+}
+
+// value: the line that keeps the device awake for a while, or the one that lets it sleep again.
+function Hold({ kept, place }: { readonly kept: boolean; readonly place: string }): ReactElement {
+    return (
+        <>
+            <p className="t2">
+                {kept
+                    ? 'Let it sleep again from a terminal:'
+                    : 'Spwn is not keeping it awake. Hold it for a while from a terminal:'}
+            </p>
+            <CommandLine
+                line={lineAt(kept ? 'awake off --on {place}' : 'awake keep 4h --on {place}', place)}
+            />
+        </>
+    );
+}
+
+// value: what the owner can do about it: the act where the engine carries it, the line to run where it does not.
+function Way({
+    here,
+    kept,
+}: {
+    readonly here: Here;
+    readonly kept: KeptOf['kind'];
+}): null | ReactElement {
+    const stopping: Call = {
+        inputs: { bare: 'yes', for: here.spot.id, name: 'awake', value: 'off' },
+        name: 'settings.set',
+    };
+    if (!here.held.fleet.built(stopping.name, stopping)) {
+        return <Hold kept={kept !== 'may-sleep'} place={here.spot.id} />;
+    }
+    return kept === 'until' ? (
+        <button
+            className="btn sm foot"
+            onClick={() => {
+                here.held.run(stopping);
+            }}
+            style={{ alignSelf: 'flex-start' }}
+            type="button"
+        >
+            Stop keeping awake…
+        </button>
+    ) : null;
 }
 
 function Kept({
@@ -63,21 +111,7 @@ function Kept({
             </div>
             {rest === '' ? null : <div className="mt">{rest}</div>}
             {stamp === undefined ? null : <div className="mt mono">{stamp}</div>}
-            {awake?.kept.kind === 'until' ? (
-                <button
-                    className="btn sm foot"
-                    onClick={() => {
-                        here.held.run({
-                            inputs: { bare: 'yes', for: here.spot.id, name: 'awake', value: 'off' },
-                            name: 'settings.set',
-                        });
-                    }}
-                    style={{ alignSelf: 'flex-start' }}
-                    type="button"
-                >
-                    Stop keeping awake…
-                </button>
-            ) : null}
+            {awake === undefined ? null : <Way here={here} kept={awake.kept.kind} />}
         </Section>
     );
 }

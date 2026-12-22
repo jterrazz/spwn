@@ -6,6 +6,10 @@ export type StoragePart = { readonly name: string; readonly size: number };
 // value: what the disk of a place holds, in GB: its parts, everything else it holds when the source says it, what is
 // value: free, and its whole.
 export type Storage = {
+    // value: what its tools can rebuild, each by what goes when it is freed, the largest first; and the folders whose
+    // value: size could not be read.
+    readonly rebuilt?: readonly StoragePart[];
+    readonly unsized?: number;
     readonly free: number;
     readonly parts: readonly StoragePart[];
     readonly rest?: StoragePart;
@@ -21,7 +25,13 @@ export type Port = {
 };
 
 // value: how a place is reached: the ports that listen on it, and how one signs in to it.
-export type BackgroundJob = { readonly name: string; readonly state: string };
+// value: a job that runs with no window, or a group of them with their count; `broken` when its last run failed or its
+// value: program is gone.
+export type BackgroundJob = {
+    readonly broken?: true;
+    readonly name: string;
+    readonly state: string;
+};
 export type Network = { readonly ports: readonly Port[]; readonly signIn: Served<string> };
 
 // value: one service a place is offered a sign-in to: its id, its name, whether it is signed in, and the sentence

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
@@ -9,9 +9,12 @@ import { useAttempt } from '../parts/review.ts';
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(
     source: Fleet,
-): readonly [Fleet, null | ReactElement, (message: string) => void] {
+): readonly [Fleet, null | ReactElement, (message: string) => void, (message: string) => void] {
     const { start } = useAttempt();
     const [said, show] = useState('');
+    const withdraw = useCallback((message: string) => {
+        show((now) => (now === message ? '' : now));
+    }, []);
     const { begin } = useMemo(
         () =>
             working((error) => {
@@ -64,5 +67,6 @@ export function useResults(
             </aside>
         ),
         show,
+        withdraw,
     ];
 }

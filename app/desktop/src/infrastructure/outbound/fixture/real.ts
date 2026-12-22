@@ -171,7 +171,15 @@ function extensions(machine: string) {
             ],
         },
         'servers.list': { servers: [] },
-        'storage.show': { used: 501 * 1024, free: 392 * 1024, rebuilt: [{ size: 4500 }] },
+        'storage.show': {
+            used: 501 * 1024,
+            free: 392 * 1024,
+            rebuilt: [
+                { goes: 'derived data', plugin: 'xcode', size: 3100 },
+                { goes: 'npm cache', plugin: 'npm', size: 1400 },
+            ],
+            unread: [],
+        },
         'ports.list': {
             listening: [
                 ...Array.from({ length: 30 }, (_, i) => ({ port: 4336 + i, reach: 'local' })),

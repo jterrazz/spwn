@@ -271,6 +271,17 @@ describe('command', () => {
         expect(result.content.text).not.toContain('in order');
     });
 
+    test('a Mac without checks is told so once, with one way forward', async () => {
+        // Given - the unconfigured Mac, with Machinefiles to start from
+        const result = await component.render(windowAt('#/overview', 'real'), async (visitor) => {
+            await visitor.see(heading('Command post'));
+        });
+
+        // Then - the starts, with no second button to the Library
+        expect(result.content.text).toContain('follows no Machinefile. Start with one:');
+        expect(result.content.text).not.toContain('Browse Machinefiles');
+    });
+
     test('holds back the verdict until the first read', async () => {
         // Given - no answer from devices
         const result = await component.render(

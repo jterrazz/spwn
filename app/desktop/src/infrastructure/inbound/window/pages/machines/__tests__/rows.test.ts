@@ -67,10 +67,10 @@ describe('rows', () => {
         };
         // Then - a gap is never drawn as a measurement
         expect(cpuOf(series)?.bars).toStrictEqual([
-            { height: 60, high: true },
-            { height: 0, high: false },
-            { height: 0, high: false },
-            { height: 30, high: false },
+            { height: 60, tint: 'hi' },
+            { height: 0 },
+            { height: 0 },
+            { height: 30 },
         ]);
     });
 
@@ -213,15 +213,15 @@ describe('rows', () => {
         // Given - the meter already divides load by all processors
         const sample = { bars: [182], max: 182, sample: { at: NOW, value: 182 } };
         // Then - a legacy reading is neutral, a gap is absent, a busy Mac is marked
-        expect(cpuOf(sample)?.high).toBe(false);
+        expect(cpuOf(sample)?.strain).toBe('Busy');
         const load = [90, 91, 100, 101].map(
             (value) =>
-                cpuOf({ ...sample, bars: [value], sample: { at: NOW, value }, cores: 18 })?.high,
+                cpuOf({ ...sample, bars: [value], sample: { at: NOW, value }, cores: 18 })?.strain,
         );
-        expect(load).toStrictEqual([false, false, false, false]);
+        expect(load).toStrictEqual(['Busy', 'Busy', 'Busy', 'Busy']);
         expect(
-            cpuOf({ ...sample, cores: 18, sample: { at: NOW, value: 182, high: true } })?.high,
-        ).toBe(true);
+            cpuOf({ ...sample, cores: 18, sample: { at: NOW, value: 182, high: true } })?.strain,
+        ).toBe('Overloaded');
         expect(
             cpuOf({ ...sample, cores: 18, sample: { at: NOW, value: undefined }, gaps: [0] }),
         ).toBeUndefined();

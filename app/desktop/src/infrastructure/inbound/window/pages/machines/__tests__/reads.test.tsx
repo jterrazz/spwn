@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
-import { seriesOf } from '../../../../../outbound/engine/fleet/exposed.ts';
+import { seriesOf } from '../../../../../outbound/engine/fleet/series.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { fixture, NOW } from '../../journal/__tests__/hosted.tsx';

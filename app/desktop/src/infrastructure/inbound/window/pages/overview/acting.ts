@@ -4,6 +4,8 @@ import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { onceRead, useRefused } from '../../parts/refused.tsx';
+import type { Refused } from '../../parts/refused.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { valueOf } from './post.ts';
 
@@ -40,23 +42,36 @@ export function usePost() {
 }
 
 // invariant: an act is asked first (ADR-023) with the words and the command line fleet forms from its call; it runs
-// only on the owner's answer, and what it became is said in the live region, a failure too, never dropped.
-export function useAct(view: View): (call: Call) => void {
+// only on the owner's answer, and what it became is said in the live region, a refusal in place, never dropped.
+export function useAct(view: View): {
+    readonly act: (call: Call) => void;
+    readonly refused: Refused | undefined;
+} {
     const { announce, ask, begin, fleet } = usePage();
-    return useCallback(
-        (call: Call): void => {
+    const { refuse, refused } = useRefused();
+    const act = useCallback(
+        function perform(call: Call): void {
+            const again = onceRead({ begin, fleet }, () => {
+                perform(call);
+            });
             begin(async () => {
-                const act = actOf(call, view, fleet.built);
-                const answer = await ask(act);
+                const said = actOf(call, view, fleet.built);
+                const answer = await ask(said);
                 if (answer === undefined) {
                     return;
                 }
-                const ran = await fleet.run(act.call, answer);
-                announce(ran.said);
+                const ran = await fleet.run(said.call, answer);
+                if (ran.kind === 'refused') {
+                    refuse(ran.said, ran.old === true ? again : undefined);
+                } else {
+                    refuse();
+                    announce(ran.said);
+                }
             });
         },
-        [announce, ask, begin, fleet, view],
+        [announce, ask, begin, fleet, refuse, view],
     );
+    return { act, refused };
 }
 
 export function useView(): View {

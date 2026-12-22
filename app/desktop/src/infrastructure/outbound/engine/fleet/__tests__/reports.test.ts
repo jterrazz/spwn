@@ -15,4 +15,19 @@ describe('reports', () => {
             { name: 'Known apps', state: '4' },
         ]);
     });
+
+    test('a job whose last run failed or whose program is gone is told broken, and no other', () => {
+        // Given - one of each, and one that runs
+        const jobs = jobsOf({
+            automations: ['failing', 'orphan', 'spwn'].map((group) => ({
+                group,
+                label: group,
+                run: 'waiting',
+            })),
+            folded: [],
+        });
+
+        // Then - the two that need a look
+        expect(jobs?.map((job) => job.broken === true)).toStrictEqual([true, true, false]);
+    });
 });

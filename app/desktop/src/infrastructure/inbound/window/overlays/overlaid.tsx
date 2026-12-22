@@ -16,6 +16,7 @@ import type { Shell } from '../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { parsed } from '../../../../application/routes/route.ts';
 import { Opening } from '../pages/machine/openers.tsx';
+import { Withdrawing } from '../parts/refused.tsx';
 import { Composed } from '../shell/composed.tsx';
 import type { PageModule, TabModule } from '../shell/modules.ts';
 import { useVoice } from '../shell/voice.ts';
@@ -199,7 +200,7 @@ type Drawn = {
 // invariant: whole window. What they say is said by the window's one voice, in the shell's live region.
 function useWindow(props: Drawn) {
     const { children, clock, ...app } = props;
-    const [fleet, result, report] = useResults(props.fleet);
+    const [fleet, result, report, withdraw] = useResults(props.fleet);
     const [asked, again] = useReducer((count: number) => count + 1, 0);
     const around = useAround(fleet, clock, useHere(), asked);
     const latest = useLatest(around);
@@ -252,6 +253,7 @@ function useWindow(props: Drawn) {
         opener,
         shut,
         toasts,
+        withdraw,
     };
 }
 
@@ -259,20 +261,22 @@ export function Overlaid(props: Drawn): ReactElement {
     const drawn = useWindow(props);
     const { app, clock, fleet, voice, acting, palette, pages } = drawn;
     const { children, overlays, openers, journey, ovl, layer, layered, menued } = drawn;
-    const { around, doing, layering, paletted, opener, shut, result, toasts } = drawn;
+    const { around, doing, layering, paletted, opener, shut, result, toasts, withdraw } = drawn;
     return (
         <OverlaysGiven.Provider value={overlays}>
             <Opening.Provider value={openers}>
                 <JourneyGiven.Provider value={journey}>
-                    <Composed
-                        {...app}
-                        ask={acting.ask}
-                        clock={clock}
-                        find={palette}
-                        fleet={fleet}
-                        pages={pages}
-                        voice={voice}
-                    />
+                    <Withdrawing.Provider value={withdraw}>
+                        <Composed
+                            {...app}
+                            ask={acting.ask}
+                            clock={clock}
+                            find={palette}
+                            fleet={fleet}
+                            pages={pages}
+                            voice={voice}
+                        />
+                    </Withdrawing.Provider>
                 </JourneyGiven.Provider>
             </Opening.Provider>
             {children}

@@ -2,15 +2,19 @@ import type { Series } from '../../../../../application/fleet/model.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
-import { latest, sparkOf } from '../../parts/activity.ts';
+import { latest, sparkOf, strainOf } from '../../parts/activity.ts';
+import type { Bar, Strain } from '../../parts/activity.ts';
 
 // value: a meter of the Load column: the share it fills, whether it is past its threshold, and the value its tooltip
 // value: says; none when the value is unmeasured, drawn as an empty track.
 export type Gauge = { readonly high: boolean; readonly share: number; readonly text: string };
 
-export type Bar = { readonly height: number; readonly high: boolean };
-
-export type Cpu = { readonly high: boolean; readonly bars: readonly Bar[]; readonly value: number };
+export type Cpu = {
+    readonly bars: readonly Bar[];
+    readonly since?: number;
+    readonly strain: Strain;
+    readonly value: number;
+};
 
 export type Load = {
     readonly cpu: Cpu | undefined;
@@ -45,13 +49,18 @@ export function gauge(
     };
 }
 
-export function cpuOf(series: Series | undefined): Cpu | undefined {
-    const value = latest(series);
-    if (series === undefined || value === undefined) {
+export function cpuOf(series: Series | undefined, needed = false): Cpu | undefined {
+    const [value, strain] = [latest(series), strainOf(series, needed)];
+    if (series === undefined || value === undefined || strain === undefined) {
         return undefined;
     }
-    const bars = sparkOf(series, true).slice(-SPARK_BARS);
-    return { bars, value, high: series.sample?.high === true };
+    const since = strain === 'Overloaded' ? series.sample?.since : undefined;
+    return {
+        bars: sparkOf(series, true).slice(-SPARK_BARS),
+        ...(since === undefined ? {} : { since }),
+        strain,
+        value,
+    };
 }
 
 export function diskOf(disk: Served<number>, free: Served<number>): Gauge | undefined {

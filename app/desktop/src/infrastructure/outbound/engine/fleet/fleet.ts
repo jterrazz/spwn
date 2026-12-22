@@ -9,7 +9,7 @@ import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
-import { answered, askedOnce, heardAt, textOf } from './asked.ts';
+import { answered, askedOnce, heardAt, takenAt, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
@@ -97,7 +97,7 @@ function exposedOf<T>(
                     ? {}
                     : { machine: placed.machine }),
             },
-            read: (answer) => asked.read(answer, placed, heardAt(link)),
+            read: (answer) => asked.read(answer, placed, takenAt(link, answer)),
             what: asked.what,
         })(heard);
     };
@@ -146,6 +146,12 @@ function exposed(
         usage: usageOf(link, known),
     };
 }
+
+const OLD = {
+    kind: 'refused',
+    old: true,
+    said: 'Refresh the machines before acting on one.',
+} as const;
 
 // invariant: the fleet as the engine of this tree serves it, through the transport the window already holds: the
 // machines and the operations are followed, needs.list, machinefile.list and machinefile.plan are asked once per
@@ -198,7 +204,7 @@ export function engineFleet(source: Link): Fleet {
         }),
         run: async (call, answer, attempt, progress) => {
             if (gate.held(call)) {
-                return { kind: 'refused', said: 'Refresh the machines before acting on one.' };
+                return OLD;
             }
             const sent = gate.built(call.name, call);
             const ran = await run(link, gate.acting(), call, { answer, attempt, progress });

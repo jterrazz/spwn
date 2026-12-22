@@ -104,6 +104,10 @@ function creating(call: Call): string {
         : each(names.map((name) => `machines create ${shell(name)}${from}${sizes}`));
 }
 
+// value: the line an owner runs for an act the window does not carry: `{place}` stands where the command takes it.
+export const lineAt = (words: string, spot: string): string =>
+    `${program} ${words.replaceAll('{place}', () => shell(spot))}`;
+
 export function followWords(file: string, machine: string): string {
     return `machinefile follow ${shell(file)} --on ${shell(machine)}`;
 }

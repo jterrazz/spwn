@@ -66,6 +66,7 @@ export function jobsOf(answer: unknown): readonly BackgroundJob[] | undefined {
             return;
         }
         return {
+            ...(group === 'failing' || group === 'orphan' ? { broken: true as const } : {}),
             name,
             state:
                 group === 'failing'
