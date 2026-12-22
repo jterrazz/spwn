@@ -1,7 +1,9 @@
 import { settled } from '@spwn/test/double';
+import { join } from 'node:path';
 
+import { lay } from '../__setup__/laid.ts';
 import { released } from '../__setup__/machines.ts';
-import { covered, create, pressing, preview } from './__setup__/pressing.ts';
+import { covered, create, file, pressing, preview } from './__setup__/pressing.ts';
 import type { Covered, Pressing } from './__setup__/pressing.ts';
 
 afterEach(settled);
@@ -14,13 +16,14 @@ const named =
 const doubt =
     'apt did not say what else this install would replace: it may replace copies Spwn did not install';
 
-// value: what apt prints when it would have to remove packages and is told never to, read of a real apt.
+// value: what apt prints when it would have to remove packages and is told never to, in the words of a real one.
 const removes =
     'The following additional packages will be installed:\n  libtool\nThe following packages will be REMOVED:\n  old-tool other-tool*\nThe following NEW packages will be installed:\n  tool\n0 upgraded, 2 newly installed, 2 to remove and 0 not upgraded.\n';
 
 // value: the plan of a machine just made from a preview, held to it, whose apt ends its dry run so.
 async function pressed(exit: number, output: string): Promise<Pressing & { said: Covered }> {
     const world = await pressing();
+    lay(join(world.on.project, file), "image: '@studio/ubuntu-24.04'\nplugins: [tool]\n");
     world.guest.dry = { errors: '', exit, output };
     const { digest } = await preview(world.on);
     await create(world.on, digest);
@@ -49,12 +52,12 @@ describe('replaced', () => {
 
         // When - the plan is applied by its own digest
         const apply = ['machinefile', 'apply', '--on', 'dev', '--seen', said.plan.digest, '--yes'];
-        const [exit, out] = await on.run(...apply);
+        const [exit, out, told] = await on.run(...apply);
 
         // Then - it was covered with no difference, and both answers name the package
         expect(said).toMatchObject({ changes: [], covered: true, differences: [] });
         expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says: named }]);
-        expect([exit, out.includes(named)]).toStrictEqual([0, true]);
+        expect([exit, told, out.includes(named)]).toStrictEqual([0, '', true]);
     });
 
     test('a new machine whose apt would have to remove a package is not covered, and each one is named', async () => {
