@@ -62,7 +62,7 @@ describe('foretold', () => {
         expect(engine.of('machinefile.apply')).toHaveLength(0);
     });
 
-    test('what is left is asked as a sentence, after a wait said on the page itself', async () => {
+    test('what differs is asked as a first review, after a wait said on the page itself', async () => {
         // Given - an owner who continues while the list of software still comes
         let [waiting, notices, asked, page] = ['', -1, '', ''];
         await spawn('foreseen moved coming', async (visitor, { time }) => {
@@ -81,9 +81,24 @@ describe('foretold', () => {
         // Then - one place to look at, then the page as it was under the question
         expect(waiting).toMatch(/Preparing the installation.*This can take several minutes/u);
         expect(notices).toBe(0);
-        expect(asked).toContain('Install the rest on Lab?');
+        expect(asked).toContain('Apply its Machinefile to Lab?');
         expect(asked).toContain('Marked steps need administrator rights inside Lab');
         expect(page).toContain('Something changed');
+    });
+
+    test('only what a stopped installation left is called the rest', async () => {
+        // Given - an installation that stops, and an owner who continues
+        let [page, asked] = ['', ''];
+        await spawn('foreseen stopped', async (visitor) => {
+            await visitor.click(button('Continue'));
+            await visitor.see(button('Apply 3 steps', { exact: false }));
+            page = document.querySelector('main')?.textContent ?? '';
+            asked = document.querySelector('[role=alertdialog]')?.textContent ?? '';
+        });
+
+        // Then - the page says what stays, and the question names the computer
+        expect(page).toContain('What was already installed stays.');
+        expect(asked).toContain('Install the rest on Lab?');
     });
 
     test('a creation the engine never showed makes nothing and gives the list again', async () => {

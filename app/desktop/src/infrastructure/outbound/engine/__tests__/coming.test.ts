@@ -85,7 +85,7 @@ describe('coming', () => {
         const timer = clock();
         const read = once(
             { timer, transport: engine.transport, waits: waitsOf() },
-            { call: 'machinefile.apply', input: { machine: 'lab' }, word: { yes: true } },
+            { call: 'machinefile.apply', input: { machine: 'lab' }, word: { confirmed: true } },
         );
         timer.pass(1500);
         engine.of('machinefile.apply')[0]?.tell(coming);

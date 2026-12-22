@@ -4,8 +4,8 @@ import type { Consequence } from './viewed.ts';
 
 const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 
-// value: the engine's word for a version its manager picks.
-const NEWEST = 'chosen at install';
+// value: the engine's word for a version its manager picks, said as it is: no newer one is promised.
+const CHOSEN = 'chosen at install';
 
 // value: a plugin by its title in the Library. A program with none keeps its own spelling.
 function nameOf(plugin: string, library: readonly LibraryEntry[]): string {
@@ -21,7 +21,7 @@ function lineOf(
     library: readonly LibraryEntry[],
 ): Consequence {
     const name = plugin === undefined ? undefined : nameOf(plugin, library);
-    const at = version === NEWEST ? ', newest version' : version === undefined ? '' : ` ${version}`;
+    const at = version === CHOSEN ? `, version ${CHOSEN}` : version === undefined ? '' : ` ${version}`;
     const text =
         name === undefined
             ? capital(says)

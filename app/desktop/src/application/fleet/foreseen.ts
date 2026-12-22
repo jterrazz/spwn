@@ -38,7 +38,9 @@ const addressOf = (text: string, written: RegExp): string => {
 // value: the scripts a job runs, by the host each comes from. One the engine names twice is one.
 function scriptsOf({ steps, unknown }: Foreseen): readonly string[] {
     const addresses = new Set([
-        ...steps.filter(({ does }) => FETCHED.test(does)).map(({ does }) => addressOf(does, FETCHED)),
+        ...steps
+            .filter(({ does }) => FETCHED.test(does))
+            .map(({ does }) => addressOf(does, FETCHED)),
         ...unknown
             .filter(({ kind }) => kind === 'script')
             .map(({ says }) => addressOf(says, ADDRESS)),
