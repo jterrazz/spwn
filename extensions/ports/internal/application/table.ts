@@ -3,6 +3,7 @@ import type { Context, Machine } from '@spwn/core/extension';
 
 import { audience, unreadable } from '../../contract/ports.ts';
 import type { Ports as Answered } from '../../contract/ports.ts';
+import type { Entry } from '../domain/ports.ts';
 import { Table } from '../domain/table.ts';
 import { shown } from '../domain/url.ts';
 
@@ -61,12 +62,26 @@ export async function save(context: Context, machine: Machine, table: Table): Pr
 
 // value: what a call answers of a table: its shares, its declarations and its entries owed, and no port that
 // listens, which the list alone reads. A declaration's URL is answered to its path alone, and not at all when the one
-// kept is no URL a declaration takes (`shown`).
-export function answer(machine: string, table: Table): Answered {
+// kept is no URL a declaration takes (`shown`). A share and an entry owed name the machine that serves them when it is
+// another one, as `through` says it.
+export function answer(
+    machine: string,
+    table: Table,
+    through: (entry: Entry | undefined) => string | undefined,
+): Answered {
+    const served = (entry: Entry | undefined): { readonly through?: string } => {
+        const by = through(entry);
+        return by === undefined ? {} : { through: by };
+    };
     return {
         machine,
         https: !table.plain,
-        shares: table.shares.map((one) => ({ port: one.port, to: one.to, link: one.link })),
+        shares: table.shares.map((one) => ({
+            port: one.port,
+            to: one.to,
+            link: one.link,
+            ...served(one.entry),
+        })),
         declared: table.declared.map((one) => {
             const url = shown(one.url ?? '');
             return { port: one.port, via: one.via, ...(url === undefined ? {} : { url }) };
@@ -75,6 +90,7 @@ export function answer(machine: string, table: Table): Answered {
             port: one.port,
             served: one.served,
             to: one.funnel ? audience.public : audience.private,
+            ...served(one),
         })),
         listening: [],
     };

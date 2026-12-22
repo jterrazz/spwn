@@ -27,7 +27,7 @@ import { Networks } from './networks.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
 import { answer, save, tableOf } from './table.ts';
-import { still } from './tailscale.ts';
+import { instead, still } from './tailscale.ts';
 
 // value: who reaches a port that listens, in the words of the list, by its reach from the narrowest.
 const reaches: readonly string[] = [audience.local, audience.private, needsYou];
@@ -75,7 +75,7 @@ export class Ports {
                 ...(one.program === undefined ? {} : { program: one.program }),
                 reach: reaches[Math.min(one.reach(), widest)] ?? needsYou,
             }));
-        return { ...answer(machine.name(), table), listening };
+        return { ...this.#answer(machine, table), listening };
     }
 
     // invariant: a share reaches the audience it names, and the private network when it names none, as the command's
@@ -103,6 +103,12 @@ export class Ports {
             throw unknownAudience.of(input.to);
         }
         return await this.#alone(async () => await this.#shared(context, machine, shared, to));
+    }
+
+    // value: the name of the Mac that would serve a share of the machine beyond itself, none when the machine would.
+    async through(context: Context, machine: Machine): Promise<string | undefined> {
+        const server = await this.#networks.server(context, machine);
+        return server === machine ? undefined : server.name();
     }
 
     // invariant: `off` serves every private share of the machine, those made after it included, over plain http, and
@@ -134,7 +140,7 @@ export class Ports {
             for (const one of moving) {
                 table = await this.#moved(context, machine, { one, plain, table });
             }
-            return answer(machine.name(), table);
+            return this.#answer(machine, table);
         });
     }
 
@@ -163,10 +169,10 @@ export class Ports {
                 (await this.#networks.removed(context, machine, current.entry))
             ) {
                 await save(context, machine, left);
-                return answer(name, left);
+                return this.#answer(machine, left);
             }
             await save(context, machine, left.owing(current.entry));
-            throw still(name, shared, current.to);
+            throw still(name, current, this.#networks.through(current.entry));
         });
     }
 
@@ -190,7 +196,7 @@ export class Ports {
             const before = await tableOf(context, machine);
             const table = before.declaring({ port: declared, via: input.via, ...url });
             await save(context, machine, table);
-            return answer(machine.name(), table);
+            return this.#answer(machine, table);
         });
     }
 
@@ -210,7 +216,7 @@ export class Ports {
             }
             const left = table.undeclaring(declared);
             await save(context, machine, left);
-            return answer(machine.name(), left);
+            return this.#answer(machine, left);
         });
     }
 
@@ -244,16 +250,17 @@ export class Ports {
         let table = await tableOf(context, machine);
         const current = table.share(shared);
         if (current?.to === to) {
-            return answer(name, table);
+            return this.#answer(machine, table);
         }
         const server =
             to === audience.local ? machine : await this.#networks.server(context, machine);
         if (to !== audience.local) {
-            await this.#runner.signedIn(context, server);
+            const said = server === machine ? name : instead(server.name(), name, shared);
+            await this.#runner.signedIn(context, server, said);
         }
         if (current?.entry !== undefined) {
             if (!(await this.#networks.removed(context, machine, current.entry))) {
-                throw still(name, shared, current.to);
+                throw still(name, current, this.#networks.through(current.entry));
             }
             table = table.without(shared);
             await save(context, machine, table);
@@ -261,13 +268,13 @@ export class Ports {
         if (to === audience.local) {
             table = table.with({ link: `http://localhost:${String(shared)}`, port: shared, to });
             await save(context, machine, table);
-            return answer(name, table);
+            return this.#answer(machine, table);
         }
         const sharing = { shared, table, to };
         const { entry, said } = await this.#networks.place(context, machine, server, sharing);
         table = table.with({ entry, link: said, port: shared, to });
         await save(context, machine, table);
-        return answer(name, table);
+        return this.#answer(machine, table);
     }
 
     async #moved(
@@ -279,7 +286,7 @@ export class Ports {
         const aimed = await this.#networks.aimedAgain(context, machine, one.entry);
         const at = await this.#networks.takenBack(context, machine, one.entry);
         if (at === undefined) {
-            throw still(machine.name(), one.port, one.to);
+            throw still(machine.name(), one, this.#networks.through(one.entry));
         }
         const left = table.without(one.port);
         await save(context, machine, left);
@@ -289,6 +296,10 @@ export class Ports {
         const next = left.with({ entry, link: said, port: one.port, to: one.to });
         await save(context, machine, next);
         return next;
+    }
+
+    #answer(machine: Machine, table: Table): Answered {
+        return answer(machine.name(), table, this.#networks.through);
     }
 
     async #alone<T>(change: () => Promise<T>): Promise<T> {
