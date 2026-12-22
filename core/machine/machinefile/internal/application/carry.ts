@@ -62,10 +62,10 @@ function unsupervised(error: unknown): boolean {
 class Carrying {
     readonly done: Done[] = [];
     readonly failed: string[] = [];
+    readonly left: Notice[] = [];
     readonly stopped = new Set<string>();
     readonly on = new Map<string, string>();
     readonly waited = new Map<string, number>();
-    readonly left: Notice[] = [];
     halted: unknown;
 
     waiting(key: string, waits: readonly string[]): string | undefined {
@@ -197,6 +197,10 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
         return;
     }
     carrying.done.push({ key: p.key, does: p.step.does(), output: ran.output.trim() });
+    const says = given.keys.find((k) => k.key === p.key)?.left?.(ran.output);
+    if (says !== undefined) {
+        carrying.left.push({ key: p.key, says });
+    }
 }
 
 // invariant: the steps of the keys run in their order, each through the handle or, an admin step, through the one

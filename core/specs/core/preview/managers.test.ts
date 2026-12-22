@@ -1,6 +1,5 @@
-import { join } from 'node:path';
-
 import { settled } from '@spwn/test/double';
+import { join } from 'node:path';
 
 import { lay } from '../__setup__/laid.ts';
 import { released } from '../__setup__/machines.ts';

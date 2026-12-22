@@ -163,7 +163,7 @@ export class Machinefiles {
                 },
                 apply: async (machinefile, same, seen) => {
                     const input = { ...every, machinefile, remove: '', same, seen };
-                    await scoped.apply(context, machine, input);
+                    return await scoped.apply(context, machine, input);
                 },
                 hour,
                 plan: async (machinefile) =>
