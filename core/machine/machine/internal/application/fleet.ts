@@ -1,6 +1,7 @@
 import { bind, bindPlan, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Known } from '../../../../kernel/confirmation/known.ts';
 import type { Program as Kept, Page, Fleet as Snapshot } from '../../contract/documents.ts';
 import {
     copy,
@@ -19,6 +20,7 @@ import type { Home } from './copy.ts';
 import { copying } from './copying.ts';
 import type { Guests } from './gateway/guest.ts';
 import type { Host, Running } from './gateway/host.ts';
+import { knowing, knownBy } from './known.ts';
 import { Machines } from './machines.ts';
 import { changing } from './planned.ts';
 import type { Making } from './planned.ts';
@@ -57,7 +59,7 @@ const absent: ReadonlySet<string> = new Set(['not-made', 'unread']);
 // read a path of this Mac that is not absolute from the folder of a project.
 export type Fleet = {
     // value: one public guest, excluding build guests, with its id and display name from the same record.
-    readonly resolve: (context: Context, name: string) => Promise<{ id: string; name: string }>;
+    readonly resolve: (context: Context, name: string) => Promise<Known>;
     readonly calls: readonly Handler[];
     readonly watching: (
         compose?: (context: Context, guests: Snapshot) => Promise<Snapshot>,
@@ -171,10 +173,7 @@ function fleetOf(
     const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
     return {
         watching,
-        resolve: async (context, name) => {
-            const found = await machines.machine(context, name);
-            return { id: found.id, name: found.name };
-        },
+        resolve: async (context, name) => await knownBy(machines, context, name),
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),
@@ -182,7 +181,7 @@ function fleetOf(
             ...retention(machines),
             planned.start,
             planned.stop,
-            planned.remove,
+            knowing(planned.remove, machines),
             planned.edit,
             planned.restart,
             planned.cleanup,

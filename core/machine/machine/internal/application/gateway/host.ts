@@ -1,10 +1,13 @@
 import type { Plan } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
-import type { Leftover, Ran } from '../../../contract/documents.ts';
+import type { Detail, Leftover, Ran, Standing } from '../../../contract/documents.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 
 export type { Ran } from '../../../contract/documents.ts';
+
+// value: whose the guest of a machine is, and the mark of the doubt when it is not known.
+export type Judged = Pick<Detail, 'doubt'> & { readonly proof: Standing };
 
 // value: the processors and the memory in megabytes a machine holds now, each left out when what runs it says none.
 export type Sized = { readonly cpus?: number; readonly memory?: number };
@@ -61,6 +64,8 @@ export type Host = {
         order: Order,
     ) => Promise<Plan & { readonly id: string }>;
     readonly previewStart?: (context: Context, name: string) => Promise<Plan>;
+    // value: the creation of a machine by its id, as its record says; empty when none does.
+    readonly creation?: (context: Context, id: string) => Promise<string>;
     readonly space?: (
         context: Context,
     ) => Promise<undefined | { readonly device: string; readonly free: number }>;
@@ -78,6 +83,8 @@ export type Host = {
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     // invariant: a running machine is refused, `machine.running`, and never stopped for it.
     readonly delete: (context: Context, name: string) => Promise<void>;
+    // value: whether the guest of a machine is proved to be the one Spwn made, read without changing it.
+    readonly proof?: (context: Context, machine: Machine) => Promise<Judged>;
     // invariant: a machine, running or stopped, takes the new name and keeps its id and everything the host keeps of
     // it under the id; one not there is `machine.no-machine`.
     readonly rename: (context: Context, id: string, name: string) => Promise<void>;

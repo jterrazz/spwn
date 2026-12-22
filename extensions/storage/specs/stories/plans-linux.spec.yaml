@@ -1,0 +1,36 @@
+description: a plan of a free, an erase and a move changes nothing on the guest
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/plans/]
+
+runs:
+    - command: storage free --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Leave /srv/dev/Library/Developer/Xcode/DerivedData on dev: exit 64, so the free fails
+          Leave /srv/dev/.npm/_cacache on dev: exit 64, so the free fails
+          Leave /srv/dev/.cache on dev: exit 64, so the free fails
+          Keep everything else in the home, and stop nothing
+          writes
+          none
+      stderr: ''
+    - command: storage erase npm --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Delete .npm in the home of dev: 2 MB
+          Keep everything else in the home, and stop nothing
+          writes
+          .npm
+      stderr: ''
+    - command: storage move npm --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Copy .npm to new-cache in the home of dev: 2 MB
+          Check each file at new-cache, then delete .npm
+          Keep everything else in the home, and stop nothing
+          writes
+          new-cache
+          .npm
+      stderr: ''

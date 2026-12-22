@@ -278,3 +278,11 @@ export function decode(
     }
     return document;
 }
+
+// value: why a call's name is not one, or nothing when it is.
+export function callNameRefusal(name: string): string {
+    const dot = name.indexOf('.');
+    return dot <= 0 || dot === name.length - 1
+        ? `${JSON.stringify(name)} is not named <brick>.<verb>`
+        : '';
+}
