@@ -11,12 +11,16 @@ const quiet = '"(sd-pam)"|systemd|sshd|sshd-session|ssh-agent|fusermount|fusermo
 
 // invariant: a look on Linux reads, for every program of the user, the files it holds open, the folder it works in and
 // the files it has mapped. It answers that it cannot tell when it did not see this very shell, when a program of the
-// user hides its files, or when no link of one could be read, so what was not read is never taken for nothing.
+// user hides its files, when no link of one could be read, when a listing was not there or was cut (126 and over: another
+// account's files alone end one lower), or when who the user is was not said, so what was not read is never taken for
+// nothing.
 const linux = [
-    '{ ls -l /proc/[0-9]*/fd; ls -ld /proc/[0-9]*/cwd; grep -lF -- "$here/" /proc/[0-9]*/maps; } 2>/dev/null | {',
-    'seen=; pid=; told=" "; shut=" "; open=" "',
+    'whole() { [ "$1" -ge 126 ] || echo "whole $2"; }',
+    '{ ls -l /proc/[0-9]*/fd; whole $? fd; ls -ld /proc/[0-9]*/cwd; whole $? cwd; grep -lF -- "$here/" /proc/[0-9]*/maps; whole $? maps; } 2>/dev/null | {',
+    'seen=; read=; pid=; told=" "; shut=" "; open=" "',
     `says() { case "$told" in (*" $1 "*) ;; (*) told="$told$1 "; name=; { read -r name < "/proc/$1/comm"; } 2>/dev/null; echo "${held}$name";; esac; }`,
     'while IFS= read -r line; do case "$line" in',
+    `("whole "*) read="$read\${line#whole } ";;`,
     `(/proc/*/fd:) pid=\${line#/proc/}; pid=\${pid%/fd:}; [ "$pid" != "$$" ] || seen=1;;`,
     `(/proc/*/maps) one=\${line#/proc/}; says "\${one%/maps}";;`,
     `(*"/cwd -> $here"|*"/cwd -> $here/"*) one=\${line%%/cwd -> *}; says "\${one##*/}";;`,
@@ -25,7 +29,7 @@ const linux = [
     '(l*" -> "*) open="$open$pid ";;',
     '(l*) shut="$shut$pid ";;',
     'esac; done',
-    'me=$(id -u); command -v grep >/dev/null || seen=',
+    '[ "$read" = "fd cwd maps " ] || seen=; me=$(id -u) && [ -n "$me" ] || seen=',
     `for one in /proc/[0-9]*; do pid=\${one#/proc/}`,
     'if [ -r "$one/fd" ]; then case "$shut" in (*" $pid "*) ;; (*) continue;; esac; case "$open" in (*" $pid "*) continue;; esac; fi',
     'state=; user=; { while read -r key a b rest; do case "$key" in (State:) state=$a;; (Uid:) user=$b; break;; esac; done < "$one/status"; } 2>/dev/null',

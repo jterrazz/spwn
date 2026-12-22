@@ -9,7 +9,8 @@ import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
 import type { Facts, Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
-import { handHeld, installedOn, listing, seenBy } from './held.ts';
+import { handHeld, installedOn, seenBy } from './held.ts';
+import { listing } from './listed.ts';
 
 function failureOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));
@@ -42,7 +43,7 @@ function policyOf(name: string, policies: Policies | undefined): Policy {
 // value: what a resolution of one plugin reads besides its app: the machine it is read on, its system, the policy, the
 // managers the plugins its plan names bring, read once and only when a resolution would bring a manager, the manager
 // each recorded plugin was installed by, and what the machine answered of each manager and of the globals of each,
-// each read once per plan.
+// each read once per plan, with the managers that are there and fail (`failing`).
 export type Resolving = {
     readonly machine: Machine;
     readonly system: System;
@@ -50,8 +51,14 @@ export type Resolving = {
     readonly named: () => Promise<readonly string[]>;
     readonly recorded: ReadonlyMap<string, string>;
     readonly seen: Map<string, Promise<boolean>>;
+    readonly failing: Set<string>;
     readonly globals: Map<string, Promise<readonly string[]>>;
 };
+
+// value: what a plan keeps of the managers it asks, empty at its start.
+export function unasked(): Pick<Resolving, 'failing' | 'globals' | 'seen'> {
+    return { failing: new Set(), globals: new Map(), seen: new Map() };
+}
 
 // value: what was read once per plan, kept by its key.
 async function once<T>(
@@ -87,6 +94,9 @@ async function detected(
         const { detect } = provider;
         const answers = await once(given.seen, one.manager, async () => {
             const ran = await given.machine.run(context, ...detect).catch(() => undefined);
+            if (ran !== undefined && ran.exit !== 0 && ran.exit !== 127) {
+                given.failing.add(one.manager);
+            }
             return ran?.exit === 0;
         });
         if (answers) {
@@ -236,7 +246,7 @@ async function resolved(
     if (seen) {
         return { method: undefined, seen: true };
     }
-    const facts = { held, named: [] as readonly string[], system };
+    const facts = { failing: given.failing, held, named: [] as readonly string[], system };
     const by = { named: given.named, policy: policyOf(name, given.policies) };
     const resolution = await sticky(context, { app, facts, name, ways }, { ...given, ...by });
     const { forbidden, method, moves } = resolution;
