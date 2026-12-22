@@ -98,6 +98,11 @@ async function advance(
     return call.name === 'machines.start' ? applying(id) : checking(id);
 }
 
+// invariant: a computer the press just made is still in that press until its setup takes it, so no second way forward
+// invariant: is offered between the two.
+const held = (job: Creation | undefined): Setup | undefined =>
+    job?.approved === true && job.done !== true ? doing['machines.start'] : undefined;
+
 export function useResume({ job, journey, machine }: Resumed) {
     const { ask, begin, fleet } = usePage();
     const { start } = useAttempt();
@@ -105,7 +110,7 @@ export function useResume({ job, journey, machine }: Resumed) {
     const [local, setLocal] = useState<Setup>();
     const { view, shown, record } = journey;
     const { id } = machine;
-    const setup = job?.setup ?? local;
+    const setup = job?.setup ?? held(job) ?? local;
     const file = view.machinefiles?.[id];
     const next = nextStep(machine, file, setup);
     const step = (value: Setup): void => {

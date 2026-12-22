@@ -1,10 +1,13 @@
-import { button, content } from '@jterrazz/test';
+import { button, content, dialog, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { difference, seenDigest } from './foreseen.ts';
 import { digest } from './oneclick.ts';
 import { spawn } from './pressed.tsx';
+
+// value: the sentence in the sheet itself. The window also speaks it to a screen reader.
+const asked = within(dialog('Developer'), content('Check the steps again', { exact: false }));
 
 describe('foretold', () => {
     test('one press covers a job with a pack and a script once the engine foresees them', async () => {
@@ -57,7 +60,7 @@ describe('foretold', () => {
         // Given - an engine that no longer holds the preview on screen
         let said = '';
         const { engine } = await spawn('foreseen stale', async (visitor) => {
-            await visitor.see(content('Check the steps again.', { exact: false }));
+            await visitor.see(asked);
             said = document.querySelector('.spw')?.textContent ?? '';
             await visitor.click(button('Spawn it', { exact: false }));
             await visitor.see(button('Open terminal'));

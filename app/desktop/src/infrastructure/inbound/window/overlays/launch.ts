@@ -161,13 +161,30 @@ export async function launch(
     await create(around, pending, tied(call, job, pending.count));
 }
 
+// value: a creation that made nothing: back on the sheet, with the list read again when the one shown is no longer held.
+async function unmade(
+    around: Around,
+    pending: ReturnType<typeof submitting>,
+    ran: Extract<Ran, { kind: 'refused' }>,
+    job: Job | undefined,
+): Promise<void> {
+    if (ran.stale === true && job) {
+        again(around, pending, job.file, await read(around, job.file));
+        return;
+    }
+    const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
+    if (around.shown({ kind: 'spawn', spawn: retry }, pending.request)) {
+        around.announce(retry.refusal);
+    }
+}
+
 async function create(
     around: Around,
     pending: ReturnType<typeof submitting>,
     pressed: Pressed,
 ): Promise<void> {
     const { call, job } = pressed;
-    const { announce, fleet, shown } = around;
+    const { fleet, shown } = around;
     const submission = track(around, pending, {
         file: pending.machinefile,
         ...(job ? { approved: true } : {}),
@@ -195,15 +212,8 @@ async function create(
         }
         return;
     }
-    if (ran.kind === 'refused' && ran.stale === true && job) {
-        again(around, pending, job.file, await read(around, job.file));
-        return;
-    }
     if (ran.kind === 'refused') {
-        const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
-        if (shown({ kind: 'spawn', spawn: retry }, pending.request)) {
-            announce(retry.refusal);
-        }
+        await unmade(around, pending, ran, job);
         return;
     }
     if (shown(null, pending.request)) {

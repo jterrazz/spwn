@@ -24,7 +24,7 @@ type Status = {
 };
 
 function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
-    const { job, journey, machine } = props;
+    const { journey, machine } = props;
     const { busy, setup } = state;
     const operation = runningOn(journey.view, machine.id);
     if (setup?.busy === true) {
@@ -33,11 +33,6 @@ function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
     // invariant: a computer that is ready stays so while it is looked at again.
     if (setup?.ready === true && machine.power === 'running') {
         return { label: 'Ready', ready: true };
-    }
-    // invariant: a computer the press just made is still in that press until its setup takes it, so no second way
-    // invariant: forward is offered between the two.
-    if (job?.approved === true && job.done !== true) {
-        return { label: 'Starting', active: true };
     }
     if (operation || busy) {
         return { label: operation?.label ?? 'Waiting for review', active: true };
