@@ -39,10 +39,14 @@ function installer(name: string) {
     const plugin = Bun.YAML.parse(readFileSync(join(plugins, `${name}.yaml`), 'utf8'));
     let part: unknown = plugin;
     for (const key of ['app', 'install', 'script', '0', 'run']) {
-        if (typeof part !== 'object' || part === null) throw new Error(name);
+        if (typeof part !== 'object' || part === null) {
+            throw new Error(name);
+        }
         part = Reflect.get(part, key);
     }
-    if (typeof part !== 'string') throw new Error(name);
+    if (typeof part !== 'string') {
+        throw new Error(name);
+    }
     return part;
 }
 
