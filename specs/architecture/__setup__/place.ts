@@ -101,12 +101,20 @@ function configures(tree: Tree, path: string): boolean {
     );
 }
 
+const scripts = new WeakMap<Tree, readonly string[]>();
+
 // value: every TypeScript file of the zones, zone after zone in the order of their paths, the configuration of the
-// workspace's tools aside.
+// workspace's tools aside, walked once per tree.
 export function zoneScripts(tree: Tree): readonly string[] {
-    return zonePaths(tree).flatMap((zone) =>
+    const known = scripts.get(tree);
+    if (known !== undefined) {
+        return known;
+    }
+    const found = zonePaths(tree).flatMap((zone) =>
         walk(tree, zone, (path) => isScript(path) && !configures(tree, path)),
     );
+    scripts.set(tree, found);
+    return found;
 }
 
 export function underSpecs(path: string): boolean {

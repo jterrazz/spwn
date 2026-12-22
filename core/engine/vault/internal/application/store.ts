@@ -3,10 +3,10 @@ import { declare, kept, open } from '../../../../kernel/record/record.ts';
 import type { Shelf, Book as Stored } from '../../../../kernel/record/record.ts';
 import { bookOf } from '../../contract/vault.ts';
 import type { BookDocument, Entry, Row } from '../../contract/vault.ts';
+import { grantee } from '../domain/book.ts';
 import type { Book } from '../domain/book.ts';
 
-// value: the store of the book, one document under one key: the names, the kinds and the grants, never a value. Only
-// the owner can type a secret or grant one again, so a reset never reaches it.
+// value: one book of names, kinds and grants plus an empty book per unfinished removal. No value is stored here.
 export const store = declare('vault.book', kept, bookOf);
 
 export const bookKey = 'book';
@@ -28,5 +28,10 @@ export function rfc3339(moment: Date): string {
 }
 
 export function rowOf(entry: Entry): Row {
-    return { name: entry.name, kind: entry.kind, granted: [...entry.granted], added: entry.added };
+    return {
+        name: entry.name,
+        kind: entry.kind,
+        granted: entry.granted.map(grantee).toSorted(),
+        added: entry.added,
+    };
 }

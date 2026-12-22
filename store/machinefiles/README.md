@@ -134,8 +134,16 @@ see one rendered.
 A check never reads the sample, and it runs none of your files. Each tool
 starts in an empty folder that is also its home, so a `json.py`, a startup
 file or an `.npmrc` of yours stays out. Claude alone sees your home, to say
-whether it is signed in. The sample and the installers work the same way.
+whether it is signed in. Where a machine runs no program from `/tmp`, the small
+program the compiler built runs from a scratch folder in `~/.local/share`.
 Docker is asked at its usual address, whatever context you chose.
+
+The installers and the sample look for a command in the system folders first,
+then in `~/.local/bin`, so a `tar` or an `env` of yours there is not the one that
+runs. While an installer builds, the package managers have an empty home and
+read none of your settings. The notebook uses the Python that uv downloads for
+it, never the one of the system. The sample runs in your home and writes in
+`~/work/sample`.
 
 ## Privacy and sign-in
 

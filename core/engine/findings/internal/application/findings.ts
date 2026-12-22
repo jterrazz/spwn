@@ -56,6 +56,8 @@ function names(reporters: readonly Reporter[]): readonly string[] {
 }
 
 export class Findings {
+    // value: the engine's clock, which dates a listing; none dates nothing.
+    readonly #clock: undefined | { readonly now: () => Date };
     // invariant: every check the program was given is read on every machine that is there, in the order it was
     // given; none is known here by name.
     readonly #checks: readonly Check[];
@@ -83,6 +85,7 @@ export class Findings {
         readonly book?: Book;
         readonly checks: readonly Check[];
         readonly cleared: Cleared;
+        readonly clock?: undefined | { readonly now: () => Date };
         readonly digest: Digest;
         readonly mac?: Mac;
         readonly machines?: ((context: Context) => Promise<readonly string[]>) | undefined;
@@ -91,6 +94,7 @@ export class Findings {
         readonly stopped?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     }) {
         this.#checks = given.checks;
+        this.#clock = given.clock;
         this.#machines = given.machines;
         this.#reporters = given.reporters;
         this.#cleared = given.cleared;
@@ -104,6 +108,7 @@ export class Findings {
     // invariant: a need cleared at this Mac leaves the list and every count, and is listed again, marked, only when
     // every need is asked for.
     async list(context: Context, input: ListInput): Promise<Needs> {
+        const at = this.#clock?.now().toISOString();
         const machines = await this.#listed(context);
         const read: Need[] = [];
         for (const machine of machines) {
@@ -114,7 +119,11 @@ export class Findings {
             ...(await this.#reported(context)),
         ]);
         const left = await this.#cleared.left(context, needs);
-        return { needs: ranked(input.all === '' ? left : needs), counts: counted(machines, left) };
+        return {
+            needs: ranked(input.all === '' ? left : needs),
+            counts: counted(machines, left),
+            ...(at === undefined ? {} : { at }),
+        };
     }
 
     // invariant: an id names one need or none: an id two needs share, however they came to share it, is refused, so a
