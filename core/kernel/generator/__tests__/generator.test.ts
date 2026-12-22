@@ -101,13 +101,14 @@ describe('generator', () => {
             weakened(schema).map(([where, less]) => [where, witness(lamps, less, near)]),
         );
 
-        // Then - each has its witness, but the type of what is a text or an object whatever the document says
+        // Then - each has its witness, but where the rest already says it
+        const silent = {
+            '/properties/places/propertyNames/type': 'a name of a map is always a text',
+            '/properties/tones/items/type': 'every tone listed is a text',
+            '/type': 'only maps of keys are judged',
+        };
         const unseen = [...shown].filter(([, one]) => one === undefined).map(([where]) => where);
-        expect(unseen.toSorted()).toStrictEqual([
-            '/properties/places/propertyNames/type',
-            '/properties/tones/items/type',
-            '/type',
-        ]);
+        expect(unseen.toSorted()).toStrictEqual(Object.keys(silent));
         expect(shown.size).toBeGreaterThan(30);
 
         // Then - each witness is the document with the one thing the schema stopped saying, and nothing beside
