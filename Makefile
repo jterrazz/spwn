@@ -154,6 +154,11 @@ skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's ga
 SEALED = --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json
 STRIKE := bun specs/shipped/__setup__/strike.ts
 
+# value: the flags that build a program to start from bytecode, each module and the functions it declares compiled ahead;
+# left empty, the programs start from their source again. The engine and the command line take them, and the guests'
+# programs, which the engine embeds, do not. The check after the build refuses a program that was to hold bytecode and does not.
+AHEAD := --bytecode --format=esm --bytecode-depth=1
+
 # invariant: every program is built as one channel, CHANNEL=release or next (next unless named), baked in by the
 # bundler, and every name it owns on a Mac is drawn from that word (`core/kernel/configuration/channels.ts`); a word of
 # no channel is refused before anything is built. The word is named on the command line of make alone: one a shell
@@ -181,13 +186,13 @@ channeled: ## Refuse a word of no channel, and a release while a file still name
 # channel, so the Rust's `env!` reads them and a build handed none fails; each part is signed under the channel's id.
 NAMED = words=$$(bun specs/shipped/__setup__/words.ts $(CHANNEL)) && eval "$$words"
 
-# value: one program built for a target and checked at the line after, given the target, the folder, `<name>:<entry>`
-# and the files it embeds by their own names, if any.
+# value: one program built for a target and checked at the line after, given the target, the folder, `<name>:<entry>`,
+# the files it embeds by their own names, if any, and the flags of a program that starts from bytecode, if it is one.
 define shipped
 @$(CHANNELED)
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
-bun build --compile $(SEALED) $(BAKED) $(BUILT) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] $(strip $(4)))
-$(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
+bun build --compile$(if $(strip $(5)), $(strip $(5))) $(SEALED) $(BAKED) $(BUILT) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] $(strip $(4)))
+$(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json$(if $(strip $(5)), $(2)/runtime)
 
 endef
 
@@ -236,8 +241,8 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 	$(STRIKE) bun-darwin-arm64 .artifacts/bun/darwin-arm64/runtime
 	$(call door-signed,.artifacts/door/darwin-arm64.door)
 	$(call guard-signed,.artifacts/door/darwin-arm64.supervise)
-	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,engine:app/engine/engine.bin.ts,$(GUESTS))
-	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,spwn:app/cli/spwn.bin.ts)
+	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,engine:app/engine/engine.bin.ts,$(GUESTS),$(AHEAD))
+	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,spwn:app/cli/spwn.bin.ts,,$(AHEAD))
 	$(GUARD) .artifacts/door/darwin-arm64.supervise .artifacts/bun/darwin-arm64
 	$(call signed,.artifacts/bun/darwin-arm64/engine)
 	$(call cli-signed,.artifacts/bun/darwin-arm64/spwn)
@@ -380,7 +385,7 @@ port-differential: bun door ## In tmp-bench4 or tmp-desktop1-build alone: the po
 	$(STRIKE) host .artifacts/port/runtime
 	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
 	@$(CHANNELED)
-	bun build --compile $(SEALED) $(BAKED) $(BUILT) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	bun build --compile$(if $(AHEAD), $(AHEAD)) $(SEALED) $(BAKED) $(BUILT) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/port
 	$(call signed,.artifacts/port/engine)
 	bun test $(PORT_GUEST)
@@ -469,8 +474,8 @@ weight-host:
 weight: weight-host bun door guest-programs ## On a marked Linux guest alone: the engine with the guests' programs embedded and the command line, built for this guest, weighed against specs/shipped/weight/budgets.txt
 	mkdir -p $(WEIGHED)/linux-arm64
 	$(STRIKE) bun-linux-arm64 $(WEIGHED)/linux-arm64/runtime
-	$(call shipped,bun-linux-arm64,$(WEIGHED)/linux-arm64,engine:app/engine/engine.bin.ts,$(GUEST_FOLDER)/*.program.zst $(GUEST_FOLDER)/*.sha256)
-	$(call shipped,bun-linux-arm64,$(WEIGHED)/linux-arm64,spwn:app/cli/spwn.bin.ts)
+	$(call shipped,bun-linux-arm64,$(WEIGHED)/linux-arm64,engine:app/engine/engine.bin.ts,$(GUEST_FOLDER)/*.program.zst $(GUEST_FOLDER)/*.sha256,$(AHEAD))
+	$(call shipped,bun-linux-arm64,$(WEIGHED)/linux-arm64,spwn:app/cli/spwn.bin.ts,,$(AHEAD))
 	$(GUARD) .artifacts/door/linux-arm64.supervise $(WEIGHED)/linux-arm64
 	$(WEIGHT) linux $(WEIGHED)/linux-arm64/engine $(WEIGHED)/linux-arm64/spwn
 
