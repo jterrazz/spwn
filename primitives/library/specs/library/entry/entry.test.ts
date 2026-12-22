@@ -12,11 +12,11 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
-import { errNoFile, errNoFolder } from '../../../contract/ports.ts';
+import { errExists, errNoFile, errNoFolder } from '../../../contract/ports.ts';
 import type { Folder, Git, Kept, Record } from '../../../contract/ports.ts';
 import { unreached } from '../__setup__/clones.adapter.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
@@ -29,6 +29,19 @@ function door(root: string): Folder {
     return {
         create: async (_context, name, data) => {
             writeFileSync(at(name), data, { flag: 'wx' });
+            await Promise.resolve();
+        },
+        createEntry: async (_context, { beside, files, folder }) => {
+            if (existsSync(at(folder)) || (beside !== undefined && existsSync(at(beside.name)))) {
+                throw errExists;
+            }
+            for (const [name, data] of files) {
+                mkdirSync(dirname(at(`${folder}/${name}`)), { recursive: true });
+                writeFileSync(at(`${folder}/${name}`), data, { flag: 'wx' });
+            }
+            if (beside !== undefined) {
+                writeFileSync(at(beside.name), beside.data, { flag: 'wx' });
+            }
             await Promise.resolve();
         },
         list: async (_context, folder) => {
@@ -121,6 +134,51 @@ function laid(above: string, marker: string): string {
 }
 
 describe('entry', () => {
+    // invariant: a copy is the whole entry, in either form of a plugin, and one that cannot be read whole copies nothing.
+    test('a copy brings every file of the entry under its new name, and a link among them copies nothing', async () => {
+        // Given - a plugin with a folder beside it, one written as its folder, and one whose folder holds a link
+        const above = mkdtempSync(join(tmpdir(), 'library-copy-'));
+        try {
+            const root = laid(above, join(above, 'ran'));
+            mkdirSync(join(root, 'plugins/inside/scripts'), { recursive: true });
+            writeFileSync(join(root, 'plugins/inside/plugin.yaml'), 'kind: plugin\nsummary: In.\n');
+            writeFileSync(join(root, 'plugins/inside/scripts/install.sh'), 'true\n');
+            const library = compose(given(root));
+            const asked = new Program({ calls: library.calls, name: 'spwn' });
+
+            // When - each is copied, and one onto a name whose folder already stands
+            const exits = [];
+            for (const [from, to] of [
+                ['x', 'mine'],
+                ['inside', 'other'],
+                ['y', 'leaked'],
+                ['x', 'other'],
+            ] as const) {
+                const [exit] = await asked.told(context, ['library', 'copy', from, to]);
+                exits.push(exit);
+            }
+            const mine = await library.files(context, 'mine');
+            const other = await library.files(context, 'other');
+
+            // Then - both copies hold their companions, and neither refusal left a file
+            expect(exits).toStrictEqual([0, 0, 1, 2]);
+            expect([...mine.keys()]).toStrictEqual([
+                'plugins/mine.yaml',
+                'plugins/mine/bin/run.sh',
+                'plugins/mine/effect.ts',
+            ]);
+            expect([...other.keys()]).toStrictEqual([
+                'plugins/other/plugin.yaml',
+                'plugins/other/scripts/install.sh',
+            ]);
+            expect(readdirSync(join(root, 'plugins')).toSorted()).toStrictEqual(
+                ['inside', 'mine', 'mine.yaml', 'other', 'x', 'x.yaml', 'y', 'y.yaml'].toSorted(),
+            );
+        } finally {
+            rmSync(above, { force: true, recursive: true });
+        }
+    });
+
     test('six readers share the shipped index across kinds and see changes in the project', async () => {
         // Given - two shipped kinds and an initially empty project
         const root = mkdtempSync(join(tmpdir(), 'entries-'));
@@ -208,5 +266,43 @@ describe('entry', () => {
         } finally {
             rmSync(above, { force: true, recursive: true });
         }
+    });
+
+    test('a file of a shared source is answered with its commit and where the source comes from', async () => {
+        // Given - a source kept in the record, whose copy stands at its commit
+        const root = mkdtempSync(join(tmpdir(), 'spwn-origin-'));
+        const commit = 'a'.repeat(40);
+        const kept = { address: 'https://git.test/studio.git', commit, folder: '', name: 'studio' };
+        const answers = [];
+        for (const folder of ['', 'fleet']) {
+            const at = join(root, '.copies', 'studio', folder, 'plugins');
+            mkdirSync(at, { recursive: true });
+            writeFileSync(join(at, 'lint.yaml'), 'kind: plugin\nsummary: Lint.\n');
+            const library = compose({
+                ...given(root),
+                copies: {
+                    at: join(root, '.copies'),
+                    open: async (path) => await Promise.resolve(door(path)),
+                },
+                git: {
+                    ...unasked,
+                    head: async () => await Promise.resolve(commit),
+                    status: async () => await Promise.resolve([]),
+                },
+                sources: {
+                    ...none,
+                    get: async () => await Promise.resolve([{ ...kept, folder }, true] as const),
+                },
+            });
+            const [, ...pinned] = await library.pinned(context, '@studio/lint');
+            answers.push(pinned);
+        }
+        rmSync(root, { force: true, recursive: true });
+
+        // Then - another address or another folder of it is another origin
+        expect(answers).toStrictEqual([
+            [commit, 'https://git.test/studio.git'],
+            [commit, 'https://git.test/studio.git fleet'],
+        ]);
     });
 });

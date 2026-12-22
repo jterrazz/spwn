@@ -1,6 +1,7 @@
+import { progressOf } from '../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { behind, bridged, current, identityOf, verified } from '../../contract/hypervisor.ts';
+import { behind, identityOf } from '../../contract/hypervisor.ts';
 import type {
     Hypervisor as Contract,
     Expected,
@@ -11,7 +12,6 @@ import type {
     Size,
     Sized,
     Start,
-    Stopped,
 } from '../../contract/hypervisor.ts';
 import { unaddressed, unguarded, unlocked, unpinned, unstopped } from '../../contract/modes.ts';
 import { meaningful } from '../domain/console.ts';
@@ -21,8 +21,9 @@ import { pinned, shared } from '../domain/source.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
 import type { Technology } from './gateway/technology.ts';
-import { boots, interfaceOf, unread, withoutCancel } from './opened.ts';
-import { bootBuild, halt, made, running } from './operations.ts';
+import { guarded, settled, unsettled } from './guarded.ts';
+import { boots, checked, interfaceOf, withoutCancel } from './opened.ts';
+import { addressed, bootBuild, halt, made, removable, running } from './operations.ts';
 
 // value: seconds to wait for an address.
 const leaseWait = 120;
@@ -31,29 +32,48 @@ const foundWait = 5;
 // value: a start onto the network once its interface is read and its run counted.
 type Bridging = { readonly onto: string; readonly run: number; readonly shares: readonly Share[] };
 
+// value: a private boot asked: what is told as it begins, the lockdown it runs, and where the guest boots next, empty
+// for behind the Mac.
+type Private = {
+    readonly booting: () => void;
+    readonly lockdown: Lockdown;
+    readonly onto: string;
+    readonly shares: readonly Share[];
+};
+
 // value: the guests of this Mac as the engine runs them; the proofs of lockdown it read stay in its memory alone.
 export class Hypervisor implements Contract {
     readonly technology: Technology;
+    readonly nativeGuests: boolean;
     readonly #runs = new Map<string, number>();
     readonly #proofs = new Map<string, Proof>();
     readonly #booted = new Booted();
 
     constructor(technology: Technology) {
         this.technology = technology;
+        this.nativeGuests = technology.nativeGuests !== false;
     }
 
     readonly identity: NonNullable<Contract['identity']> = async (context, name, issue) =>
         await identityOf(this.technology, context, name, issue);
+    async stamp(context: Context, name: string): Promise<string | undefined> {
+        return await this.technology.stamp?.(context, name);
+    }
+
     async guests(context: Context): Promise<readonly Guest[]> {
         return await this.technology.guests(context);
     }
 
-    // invariant: every start onto the network runs behind the Mac first, its lockdown run and its marker read on THAT
-    // run, and the proof it gives is taken by the boot onto the network that follows, or dropped: a proof outlives no
-    // start, so a refused boot onto the network leaves none, and the next start runs behind the Mac again.
+    readonly space = async (context: Context) => await this.technology.space?.(context);
+
+    readonly settle = async (context: Context, name: string) => {
+        await settled(this.technology, context, name);
+    };
+
     async start(context: Context, name: string, asked: Start): Promise<void> {
         const { lockdown, network, shares } = asked;
         shared(name, shares);
+        await unsettled(this.technology, context, name);
         if (network === behind && lockdown === undefined) {
             if (asked.receipt) {
                 await bootBuild(this.technology, context, name, asked.receipt);
@@ -67,40 +87,50 @@ export class Hypervisor implements Contract {
         if (lockdown === undefined) {
             throw unguarded.of(name);
         }
-        if (network === behind) {
-            await this.#behind(context, name, asked, lockdown);
-            return;
+        const onto = network === behind ? '' : await interfaceOf(this.technology, context, name);
+        if (onto !== '') {
+            await this.#booted.alone(context, this.technology, { name, onto });
         }
-        const onto = await interfaceOf(this.technology, context, name);
-        await this.#booted.alone(context, this.technology, { name, onto });
-        const run = await this.#next(context, name);
-        await boots(name, this.technology.boot(context, name, []));
-        this.#proofs.set(name, await this.#locked(context, name, run, lockdown));
-        try {
-            await halt(this.technology, context, name);
-        } catch (error) {
-            await this.#drop(context, name);
-            throw error;
-        }
-        const boot = await beforeBoot(context, this.technology, { name, onto }).catch(
-            async (error: unknown) => {
-                await this.#drop(context, name);
-                throw error;
-            },
-        );
-        await this.#onNetwork(context, name, { onto, run, shares });
-        await this.#booted.made(context, this.technology, name, boot);
+        context.signal.throwIfAborted();
+        await guarded(context, this.technology, name, async (booting) => {
+            await this.#guarded(context, name, { booting, lockdown, onto, shares });
+        });
     }
 
-    // invariant: a start behind the Mac with a lockdown runs it on a run with no share, read there, and keeps the guest
-    // there, never onto the network; one handed folders is stopped once read, and booted behind the Mac with them.
-    async #behind(context: Context, name: string, asked: Start, lockdown: Lockdown): Promise<void> {
+    async #guarded(context: Context, name: string, asked: Private): Promise<void> {
+        const { booting, lockdown, onto, shares } = asked;
+        const progress = progressOf(context);
         const run = await this.#next(context, name);
+        progress.step(`private boot ${name}`);
+        context.signal.throwIfAborted();
+        booting();
         await boots(name, this.technology.boot(context, name, []));
-        await this.#locked(context, name, run, lockdown);
-        if (asked.shares.length > 0) {
-            await halt(this.technology, context, name);
-            await boots(name, this.technology.boot(context, name, asked.shares));
+        progress.step(`verify lockdown ${name}`);
+        const proof = await this.#locked(context, name, run, lockdown);
+        if (onto !== '') {
+            this.#proofs.set(name, proof);
+        }
+        try {
+            if (onto !== '' || shares.length > 0) {
+                progress.step(`stop private boot ${name}`);
+                await halt(this.technology, context, name);
+                context.signal.throwIfAborted();
+                if (onto === '') {
+                    progress.step(`boot with shares ${name}`);
+                    context.signal.throwIfAborted();
+                    await boots(name, this.technology.boot(context, name, shares));
+                } else {
+                    const boot = await beforeBoot(context, this.technology, { name, onto });
+                    progress.step(`bridge ${name} on ${onto}`);
+                    context.signal.throwIfAborted();
+                    await this.#onNetwork(context, name, { onto, run, shares });
+                    await this.#booted.made(context, this.technology, name, boot);
+                }
+            }
+        } finally {
+            if (this.#proofs.get(name) === proof) {
+                this.#proofs.delete(name);
+            }
         }
     }
 
@@ -187,14 +217,7 @@ export class Hypervisor implements Contract {
         if (typeof expected !== 'object') {
             await this.#drop(context, name);
         }
-        if (typeof expected === 'object') {
-            await verified(this, context, name, { receipt: expected, running: false });
-        } else if (expected !== undefined) {
-            const guest = await current(this, context, name, expected);
-            if (guest?.running !== false || context.signal.aborted) {
-                throw new Error('The guest changed before removal.');
-            }
-        }
+        await removable(this, context, name, expected);
         await this.technology.delete(context, name, expected);
         if (typeof expected === 'object') {
             await this.#drop(context, name);
@@ -221,18 +244,10 @@ export class Hypervisor implements Contract {
         if (booted !== undefined) {
             return booted;
         }
-        for (const network of [bridged, behind]) {
-            const found = await this.technology.address(context, name, network, foundWait);
-            if (found !== '') {
-                return found;
-            }
-        }
-        return '';
+        return await addressed(this.technology, context, name, foundWait);
     }
 
-    // invariant: the address a share of This Mac reaches a guest at is the lease list's alone, never the wire's, which a
-    // guest can answer in a neighbour's name (plan amendment 141), and none for a guest that is not running, whose lease
-    // outlives it.
+    // invariant: only the lease of a running guest is trusted for a share (plan amendment 141).
     async leased(context: Context, name: string): Promise<string> {
         if (!(await running(this.technology, context, name))) {
             return '';
@@ -251,27 +266,14 @@ export class Hypervisor implements Contract {
         return why;
     }
 
-    async opened(
-        context: Context,
-        onNetwork: readonly string[],
-        lockdown: Lockdown | undefined,
-    ): Promise<readonly Stopped[]> {
-        const guests = await this.technology.guests(context);
-        const stopped: Stopped[] = [];
-        for (const guest of guests) {
-            if (!guest.running || !onNetwork.includes(guest.name)) {
-                continue;
-            }
-            this.#booted.found(guest.name);
-            const why = await unread(this.technology, context, guest.name, lockdown);
-            if (why === '') {
-                continue;
-            }
-            await this.stop(withoutCancel(context), guest.name);
-            stopped.push({ cause: why, name: guest.name });
-        }
-        return stopped;
-    }
+    readonly opened: Contract['opened'] = async (context, onNetwork, lockdown) =>
+        await checked(context, onNetwork, lockdown, {
+            technology: this.technology,
+            found: (name) => {
+                this.#booted.found(name);
+            },
+            stop: this.stop.bind(this),
+        });
 
     async #next(context: Context, name: string): Promise<number> {
         await this.#drop(context, name);

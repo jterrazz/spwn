@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { digestOf, planning, seeing } from '../__setup__/asked.ts';
 import {
     address,
     aMac,
@@ -214,6 +215,40 @@ describe('fetched', () => {
             curls(dev.ran),
             dev.ran.some(shellRan),
         ]).toStrictEqual([true, false, 0, 0, false]);
+    });
+
+    // invariant: a plan reads the script its maker serves, and its digest holds those bytes: an install given it runs
+    // them or asks for another review.
+    test('an address that serves other bytes than the plan read refuses the install given its digest, and a new review runs them', async () => {
+        // Given - a plan of the fetched plugin, then another script at the same address
+        const { dev, root, shelf } = bench();
+        root.library.set('fetched', fetchedPlugin);
+        serve(dev, 'echo first\n');
+        const reviewed = await dev.command(...planning('fetched'));
+        const first = await recordOf(shelf, context, 'fetched');
+        serve(dev, 'echo second\n');
+
+        // When - it is installed by the first plan, planned again, then installed by the second
+        const stale = await dev.command(...seeing(digestOf(reviewed), 'fetched'));
+        const ranStale = dev.ran.some((line) => line.startsWith('/bin/sh -c echo '));
+        const again = await dev.command(...planning('fetched'));
+        const installed = await dev.command(...seeing(digestOf(again), 'fetched'));
+
+        // Then - the plan ran and recorded nothing, the first digest is refused, and the second runs what it read
+        expect([
+            reviewed[0],
+            first,
+            reviewed[1].includes('this plan read its script at sha256:'),
+        ]).toStrictEqual([0, undefined, true]);
+        expect([stale[2].startsWith('plugins.plan-changed'), ranStale]).toStrictEqual([
+            true,
+            false,
+        ]);
+        expect([
+            installed[0],
+            dev.ran.includes('/bin/sh -c echo second\n'),
+            dev.ran.includes('/bin/sh -c echo first\n'),
+        ]).toStrictEqual([0, true, false]);
     });
 
     // invariant: an update of a plugin installed by the script its maker serves fetches that script again and runs it,

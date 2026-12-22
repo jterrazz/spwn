@@ -141,7 +141,7 @@ type Reached = {
     readonly shell: Pick<Shell, 'mac'>;
 };
 
-// invariant: the steps are followed while the Guide is drawn, and the tree with them.
+// invariant: the steps are followed while the Guide is drawn.
 function following(reached: Reached, heard: (walked: Walked) => void): () => void {
     const { engine, fleet, held, shell } = reached;
     let hypervisor: Walked['hypervisor'];
@@ -161,7 +161,6 @@ function following(reached: Reached, heard: (walked: Walked) => void): () => voi
     };
     const keys: readonly Key[] = ['name', 'network', 'notifications', 'login'];
     const stops = [
-        engine.navigate(() => undefined),
         ...keys.map((key) =>
             engine.read(STEPS[key], {}, (read) => {
                 hear(key, read);

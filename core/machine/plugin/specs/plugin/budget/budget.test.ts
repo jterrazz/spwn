@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
@@ -82,7 +83,7 @@ function bigWorld(alone = false) {
             await trip;
             try {
                 const ran = await run(...given);
-                return alone && grouped(given.slice(1).map(String)) ? { exit: 127, output: '' } : ran;
+                return alone && grouped(wordsOf(given)) ? { exit: 127, output: '' } : ran;
             } finally {
                 busy.now -= 1;
             }

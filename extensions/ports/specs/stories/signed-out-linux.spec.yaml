@@ -1,0 +1,11 @@
+description: a guest signed out of Tailscale, on a host with no Mac to share for it, is refused by its own name
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/signed-out/]
+
+runs:
+    - command: ports share 8000 --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn could not confirm that Tailscale is signed in on this machine: dev
+            repair: run `tailscale status` on the machine and check the connection before sharing again

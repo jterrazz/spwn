@@ -16,6 +16,7 @@ export default defineConfig({
         roots: {
             agents: 'a kind of the store: the agents it carries, declared and not ported yet, so the folder holds no TypeScript',
             images: 'a kind of the store: what a machine starts from',
+            machinefiles: 'a kind of the store: ready-to-plan computers for individual jobs',
             packs: 'a kind of the store: the plugin packs',
             plugins:
                 'a kind of the store: one manifest per plugin, and the effect of the few whose setting needs a procedure',

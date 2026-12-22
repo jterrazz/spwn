@@ -1,0 +1,103 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { Machines } from '../../../internal/application/machines.ts';
+import { unshared } from '../../../internal/domain/machine.ts';
+import { Host } from '../__setup__/host.adapter.ts';
+
+const context = background();
+
+function cleanup(after: number | undefined, fail: boolean, device = '/dev/test') {
+    const host = new Host(
+        { name: 'first', ephemeral: true, disk: 256, state: 'stopped' },
+        { name: 'second', ephemeral: true, disk: 256, state: 'stopped' },
+        { name: 'neighbor', state: 'stopped' },
+    );
+    const calls: string[] = [];
+    const remove = host.delete.bind(host);
+    const measured = Object.assign(host, {
+        space: async () => {
+            const first = calls.length === 0;
+            const free = first ? 1024 : after;
+            calls.push('sample');
+            return await Promise.resolve(
+                free === undefined ? undefined : { device: first ? '/dev/test' : device, free },
+            );
+        },
+    });
+    host.delete = async (asked, name) => {
+        calls.push(name);
+        if (fail && name === 'second') {
+            throw new Error('removal failed');
+        }
+        await remove(asked, name);
+    };
+    const machines = new Machines({ host: measured, pages: [], unshared });
+    return {
+        calls,
+        host,
+        run: async () => await machines.cleanup(context, { machine: '' }),
+    };
+}
+
+describe('space', () => {
+    test.each([1024, 4096, undefined])(
+        'one shared device is measured once around cleanup, ending at %s',
+        async (after) => {
+            // Given - two throwaways on one device with potentially shared blocks
+            const { calls, run } = cleanup(after, false);
+
+            // When - both are removed
+            const result = await run();
+
+            // Then - only the measured bytes are reported, even at zero or with an unreadable second sample
+            expect([calls, result]).toStrictEqual([
+                ['sample', 'first', 'second', 'sample'],
+                {
+                    deleted: ['first', 'second'],
+                    running: [],
+                    space:
+                        after === undefined
+                            ? []
+                            : [{ device: '/dev/test', before: 1024, after, change: after - 1024 }],
+                },
+            ]);
+        },
+    );
+
+    test('two samples of two devices say nothing of the space freed', async () => {
+        // Given - the store of the machines moved to another device while two throwaways are deleted
+        const { run } = cleanup(4096, false, '/dev/other');
+
+        // When - both are removed
+        const result = await run();
+
+        // Then - both deletions are told, and no difference between two unrelated disks
+        expect(result).toStrictEqual({ deleted: ['first', 'second'], running: [], space: [] });
+    });
+
+    test('a partial cleanup retains the failure and the measurement', async () => {
+        // Given - only the first throwaway can be removed
+        const { calls, host, run } = cleanup(4096, true);
+
+        // When - the second deletion fails
+        const failure = await run().then(() => '', String);
+
+        const remaining = await host.machines();
+
+        // Then - the failure names what was removed and the neighbor survives
+        expect([
+            calls,
+            failure.includes('removed first'),
+            failure.includes('removal failed'),
+            failure.includes('/dev/test'),
+            failure.includes('3072'),
+            remaining.map((machine) => machine.id),
+        ]).toStrictEqual([
+            ['sample', 'first', 'second', 'sample'],
+            true,
+            true,
+            true,
+            true,
+            ['neighbor', 'second'],
+        ]);
+    });
+});

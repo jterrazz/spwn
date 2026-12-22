@@ -365,4 +365,20 @@ describe('host', () => {
         // Then - it failed as a step whose processes may still run as root
         expect(told).toBe(rootUnsupervised.code);
     });
+
+    test('a step run by env whose guard was killed is named by every word, never by env alone', async () => {
+        // Given - a host whose sudo answers 137, and a step whose messages alone are asked in English
+        const { start } = host(0, 0, 137);
+        const words = ['LC_MESSAGES=C', 'apt-get', 'install', 'git'] as const;
+        const authorized = await roots()
+            .hostOf(start, '/opt/spwn/ask')
+            .authorize(context, [admin('install git', 'env', ...words)]);
+
+        // When - the step runs
+        const told = await authorized.run(context, command('env', ...words)).catch(String);
+        await authorized.end(context);
+
+        // Then - the failure says what may still run
+        expect(told).toContain('env LC_MESSAGES=C apt-get install git');
+    });
 });

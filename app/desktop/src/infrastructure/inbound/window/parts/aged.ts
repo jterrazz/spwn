@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import type { Read } from '../../../../application/fleet/read.ts';
 import { asOf } from '../../../../application/fleet/said.ts';
 import { usePage } from '../shell/context.tsx';
+import { onSeen, unseen } from './unseen.ts';
 
-// value: how long an answer is said with no date: two regular sampling intervals.
-export const FRESH = 120_000;
+// value: how long an answer is said with no date.
+const FRESH = 120_000;
 
 const MINUTE = 60_000;
 
@@ -18,9 +19,8 @@ export function agedOf(read: Read<unknown>, now: number): string | undefined {
 }
 
 // invariant: "3 min ago" and the freshness of a figure move with the clock, not with the next answer. The page is
-// invariant: drawn again each minute while it is seen, at once when it is seen again, and never while it is hidden.
-export function useNow(): number {
-    const { clock } = usePage();
+// invariant: drawn again at each interval while it is seen, at once when it is seen again, and never while it is not.
+export function useTicks(every: number): void {
     const [, redraw] = useState(0);
     useEffect(() => {
         let ticking: ReturnType<typeof setInterval> | undefined;
@@ -29,20 +29,24 @@ export function useNow(): number {
         };
         const follow = () => {
             globalThis.clearInterval(ticking);
-            ticking = document.hidden ? undefined : globalThis.setInterval(tick, MINUTE);
-        };
-        const seen = () => {
-            follow();
-            if (!document.hidden) {
-                tick();
-            }
+            ticking = unseen() ? undefined : globalThis.setInterval(tick, every);
         };
         follow();
-        document.addEventListener('visibilitychange', seen);
+        const off = onSeen(() => {
+            follow();
+            if (!unseen()) {
+                tick();
+            }
+        });
         return () => {
             globalThis.clearInterval(ticking);
-            document.removeEventListener('visibilitychange', seen);
+            off();
         };
-    }, []);
+    }, [every]);
+}
+
+export function useNow(): number {
+    const { clock } = usePage();
+    useTicks(MINUTE);
     return clock();
 }

@@ -13,7 +13,7 @@ import {
     show,
     update,
 } from '../../../contract/images.ts';
-import { hostFailed, noImage, running } from '../../../contract/modes.ts';
+import { hostFailed, noImage, occupied, running } from '../../../contract/modes.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
 import {
@@ -69,7 +69,7 @@ describe('images', () => {
         ]);
     });
 
-    test('testAnImageHeldAtAnotherDigestIsOlderAndReplacedByThePinnedOne', async () => {
+    test('a bare update preserves an older image until replacement is safe', async () => {
         // Given - macos held at another digest, with the record of its fetch
         const technology = new Technology();
         const shelf = inProcess();
@@ -79,14 +79,15 @@ describe('images', () => {
 
         // When - its state is read, every image held is updated, and its state read again
         const before = await state(i);
-        await i.update(context, { image: '' });
+        const refusal = await code(i.update(context, { image: '' }));
         const after = await state(i);
 
-        // Then - it was older, and is here once replaced, stopped, by the pinned one
-        expect([before, after, technology.asked()]).toStrictEqual([
+        // Then - the old image remains usable and no guest was removed
+        expect([before, refusal, after, technology.asked()]).toStrictEqual([
             olderState,
-            here,
-            [`fetch macos ${older}`, 'delete macos', `fetch macos ${pinned}`],
+            occupied.code,
+            olderState,
+            [`fetch macos ${older}`],
         ]);
     });
 
@@ -144,16 +145,16 @@ describe('images', () => {
         const technology = new Technology({ disk: 80, name: 'macos' });
         const i = images(technology, inProcess());
 
-        // When - its state is read, it is updated, then deleted
+        // When - its state is read, it is updated, by its name then with every image held
         const shown = await state(i);
         const updated = await code(i.update(context, { image: 'macos' }));
-        const deleted = await code(i.delete(context, { image: 'macos' }));
+        const every = await i.update(context, { image: '' });
 
-        // Then - it reads absent, the update is refused, the delete finds no image, and the hypervisor was asked nothing
-        expect([shown, updated, deleted, technology.asked()]).toStrictEqual([
+        // Then - it reads absent, only the update that names it is refused, and the hypervisor was asked nothing
+        expect([shown, updated, every, technology.asked()]).toStrictEqual([
             absent,
-            hostFailed.code,
-            noImage.code,
+            occupied.code,
+            { current: [], fetched: [] },
             [],
         ]);
     });
@@ -166,16 +167,14 @@ describe('images', () => {
         await fake(technology).fetch(context, 'macos', older);
         plant(shelf, { fetched: '', name: 'macos', source: older });
 
-        // When - its state is read, it is deleted, then updated
+        // When - its state is read, then it is updated
         const before = await state(i);
-        const deleted = await code(i.delete(context, { image: 'macos' }));
         const updated = await code(i.update(context, { image: 'macos' }));
 
-        // Then - it reads absent and neither delete nor update may touch the guest
-        expect([before, deleted, updated, await state(i), technology.asked()]).toStrictEqual([
+        // Then - it reads absent and the update may not touch the guest
+        expect([before, updated, await state(i), technology.asked()]).toStrictEqual([
             absent,
-            noImage.code,
-            hostFailed.code,
+            occupied.code,
             absent,
             [`fetch macos ${older}`],
         ]);
@@ -189,16 +188,14 @@ describe('images', () => {
         await fake(technology).fetch(context, 'macos', pinned);
         plantAt(shelf, 'macos', { fetched: '2026-10-01T09:00:00Z', name: 'dev', source: pinned });
 
-        // When - its state is read, it is updated, then deleted
+        // When - its state is read, then it is updated
         const shown = await state(i);
         const updated = await code(i.update(context, { image: 'macos' }));
-        const deleted = await code(i.delete(context, { image: 'macos' }));
 
-        // Then - it reads absent, the update is refused as a guest not Spwn's, the delete finds no image, and nothing else was asked
-        expect([shown, updated, deleted, technology.asked().slice(1)]).toStrictEqual([
+        // Then - it reads absent, the update is refused, and nothing else was asked
+        expect([shown, updated, technology.asked().slice(1)]).toStrictEqual([
             absent,
-            hostFailed.code,
-            noImage.code,
+            occupied.code,
             [],
         ]);
     });

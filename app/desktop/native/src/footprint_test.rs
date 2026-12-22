@@ -1,4 +1,5 @@
-const SOURCES: [(&str, &str); 11] = [
+const SOURCES: [(&str, &str); 12] = [
+    ("calls.rs", include_str!("calls.rs")),
     ("main.rs", include_str!("main.rs")),
     ("login.rs", include_str!("login.rs")),
     ("engine_child.rs", include_str!("engine_child.rs")),

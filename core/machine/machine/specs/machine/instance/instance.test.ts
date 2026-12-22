@@ -1,5 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { keys } from '../../../composition.ts';
 import type { CreateInput } from '../../../contract/inputs.ts';
 import type { Machinefiles } from '../../../internal/application/gateway/host.ts';
@@ -67,6 +68,28 @@ const linuxDev = {
 };
 
 describe('instance', () => {
+    test('a CPU count keeps the size code and gives no storage advice', () => {
+        // Given - the same key reads counts and storage sizes
+        const size = keys().find((key) => key.name === 'size');
+
+        // When - a CPU count is fractional or text and memory is a number
+        const reasons = ['{"cpus":1.5}', '{"cpus":"2"}', '{"memory":4}'].map((raw) => {
+            const failure = held(size?.accepts?.(raw));
+            return [
+                failure?.mode.code,
+                failure?.repair.includes('positive whole number'),
+                failure?.repair.includes('8G'),
+            ];
+        });
+
+        // Then - each repair describes only the invalid quantity
+        expect(reasons).toStrictEqual([
+            ['machine.bad-size', true, false],
+            ['machine.bad-size', true, false],
+            ['machine.bad-size', false, true],
+        ]);
+    });
+
     // invariant: a machine made `--from` a Machinefile is an instance of it (ADR-029, I1): the file's image and size are
     // its defaults (K7), and it follows the file once made, nothing applied.
     test("a create --from takes the file's image and size, then follows the file", async () => {
@@ -111,6 +134,36 @@ describe('instance', () => {
         expect(host.orders.map((one) => one.size)).toStrictEqual([
             { cpus: 16, disk: 256, memory: 32_768 },
         ]);
+    });
+
+    test.each([
+        '{"cpus":0}',
+        '{"cpus":-2}',
+        '{"cpus":9007199254740992}',
+        '{"memory":"0G"}',
+        '{"memory":"1KB"}',
+        '{"disk":"999M"}',
+        '{"disk":"1000000G"}',
+    ])('a default of %s makes nothing, until flags replace it', async (size) => {
+        // Given - a file whose size no machine could have
+        const host = new Ordered();
+        const read = files({ bad: { ...linuxDev, size } });
+        const machines = new Machines({ host, pages: [], unshared });
+        const making = async (flags: Partial<CreateInput>) =>
+            await instance(machines, read, context, asked({ from: 'bad', ...flags }));
+
+        // When - a machine is made from it, then again with a flag for each quantity
+        const [bare] = await Promise.allSettled([making({})]);
+        const before = [...host.orders];
+        const made = await making({ cpus: '1', disk: '256G', memory: '4G' });
+
+        // Then - the first is refused with nothing cloned, and the second is made and follows the file
+        expect([
+            bare.status === 'rejected' && String(bare.reason).includes('machine.bad-size'),
+            before,
+            made.id,
+            read.followed,
+        ]).toStrictEqual([true, [], 'dev', ['dev bad']]);
     });
 
     // invariant: a file whose defaults are no image or no size makes nothing and follows nothing; a file that cannot be

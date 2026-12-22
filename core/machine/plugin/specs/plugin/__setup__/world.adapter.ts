@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { spoken, translated } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
@@ -277,6 +278,8 @@ export class World extends Machine {
     listExit = 0;
     readonly homeFiles: Home = new Map();
     readonly bare: boolean;
+    // value: whether its programs speak French.
+    french = false;
 
     constructor(name: string, of: Extension, os: System) {
         super(name, of);
@@ -284,11 +287,11 @@ export class World extends Machine {
         const told = said.get(os) ?? new Map<string, Ran>();
         Object.defineProperty(this, 'run', {
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
-                const [, ...command] = given;
-                this.ran.push(command.join(' '));
-                return await Promise.resolve(
-                    this.held.receipt(command) ?? answered(this, told, command),
-                );
+                const [, ...words] = given;
+                const { argv, english } = spoken(words);
+                this.ran.push(argv.join(' '));
+                const ran = this.held.receipt(argv) ?? answered(this, told, argv);
+                return await Promise.resolve(this.french && !english ? translated(ran) : ran);
             },
         });
     }

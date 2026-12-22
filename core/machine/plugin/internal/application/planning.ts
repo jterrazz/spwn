@@ -3,26 +3,26 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { entries, managersOf, way } from '../domain/method.ts';
+import { managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
-import { asked, names, removes, removesAsRoot } from '../domain/steps.ts';
+import { asked, names } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
-import { agentActs, agentTakings, manifestOf } from './giving.ts';
+import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, inventoryOf } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { copies, heldBefore, legacy, unlessTaken } from './receipts.ts';
+import { heldBefore, legacy, unlessTaken } from './receipts.ts';
 import type { Left } from './receipts.ts';
 import type { Policies } from './resolving.ts';
-import { simulated } from './simulated.ts';
+import { takings } from './taking.ts';
 import { wholeOf } from './whole.ts';
 import type { Beside } from './whole.ts';
 
@@ -247,7 +247,7 @@ export async function installs(
     });
 }
 
-// invariant: only matching receipts for packages nobody else needs can reach simulation.
+// invariant: a record that leaves keeps the receipts of what others need until they pass on (`inherited`).
 export async function removals(
     context: Context,
     handed: Handed,
@@ -273,24 +273,9 @@ export async function removals(
             continue;
         }
         const needed = shared(record, others);
-        const { taken, stays } = await copies(context, machine, record, needed);
-        left.push(...stays);
-        await simulated(context, machine, record, taken);
-        const manifest = await manifestOf(context, handed.library, name);
-        const app = manifest?.app;
-        const asRoot =
-            app !== undefined && removesAsRoot(app, record.way, record.names, entries(app));
-        acts.push(
-            ...removes(name, record.way, taken, asRoot).map((step, index) => ({
-                taking: {
-                    record,
-                    names: record.way === 'apt' ? taken : taken.slice(index, index + 1),
-                },
-                fetched: false,
-                plugin: name,
-                step,
-            })),
-        );
+        const took = await takings(context, { handed, machine }, record, needed);
+        left.push(...took.stays);
+        acts.push(...took.acts);
         const kept = (record.receipts ?? []).filter((one) => needed(one.name));
         removing.push(withReceipts(record, kept));
     }

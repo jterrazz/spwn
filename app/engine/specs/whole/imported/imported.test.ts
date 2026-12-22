@@ -40,6 +40,9 @@ const answered: ReadonlyMap<string, string> = new Map([
     ],
 ]);
 
+// value: how a read whose words Spwn parses begins, asked in English on every Mac.
+const inC = /^env \[LC_ALL=C\] \[(?<program>[^\]]+)\]/u;
+
 // value: the reads an import may ask of a Mac beside those answered: whether it holds mas, Bun, uv and mise.
 const detects: ReadonlySet<string> = new Set([
     recorded(['mas', 'version']),
@@ -55,7 +58,7 @@ function recorder(runs: string[]): Runner {
         run: async (_context, command) => {
             const line = recorded([command.program, ...(command.args ?? [])]);
             runs.push(line);
-            const output = answered.get(line);
+            const output = answered.get(line.replace(inC, '$<program>'));
             return await Promise.resolve(
                 output === undefined
                     ? { errors: '', exit: 127, output: '' }
@@ -152,7 +155,9 @@ describe('imported', () => {
             headed:
                 draft.startsWith('# ') && !draft.includes('kind:') && !draft.includes('summary:'),
             toSort: readFileSync(join(home, 'spwn-import', 'to-sort.yaml'), 'utf8'),
-            unpinned: imported.filter((line) => !answered.has(line) && !detects.has(line)),
+            unpinned: imported
+                .map((line) => line.replace(inC, '$<program>'))
+                .filter((line) => !answered.has(line) && !detects.has(line)),
         }).toStrictEqual({
             dumps: 2,
             draft: "plugins:\n    - '@spwn/ripgrep'\n",

@@ -7,12 +7,15 @@ import { echoed } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import { night as nightDocument, nights } from '../../contract/documents.ts';
 import type { Notice, Plan } from '../../contract/documents.ts';
+import { planChanged } from '../../contract/modes.ts';
 import type { Journal } from './gateway/journal.ts';
 import { lastFollowed } from './history.ts';
 
-const stopped = 'the night stopped before it finished: ';
-const waiting = 'new work waits for you, since the night applies no file of a project: ';
-const behind = 'an admin step, which the night never takes; it is behind, and needs you by day';
+const stopped = 'Spwn stopped before the end: ';
+const waiting = 'new work from the file of your project waits for you: ';
+const behind = 'it needs an administrator, so the night left it for you';
+const before = 'as it did before this version; a source that joins it later will wait for you';
+const added = 'Spwn updated what is installed and added nothing new from ';
 const asks = '; run `';
 
 function word(said: string): string {
@@ -23,11 +26,15 @@ function whole(says: string): Notice {
     return { key: '', says };
 }
 
-// value: a failure as a notice says it: its code then its words, screened and cut to `echo` characters.
+// value: a failure as a person reads it: its sentence, then what it failed on, screened and cut to `echo` characters.
 function told(error: unknown): string {
     const failure = from(error);
-    const words = [failure.subject, failure.said()].filter((one) => one !== '').join(': ');
-    return words === '' ? failure.mode.code : `${failure.mode.code}: ${echoed(words)}`;
+    const on = [failure.subject, failure.said()].filter((one) => one !== '').join(': ');
+    const says =
+        failure.mode.code === planChanged.code
+            ? 'the file or the machine changed while Spwn worked'
+            : failure.mode.when;
+    return on === '' ? says : `${says} (${echoed(on)})`;
 }
 
 function review(machine: Machine): string {
@@ -38,9 +45,9 @@ export function adminLeft(step: Plan['steps'][number]): Notice {
     return { key: step.key, says: `${step.does}: ${behind}` };
 }
 
-export function updateFailed(error: unknown): Notice {
+export function updateFailed(machine: Machine, error: unknown): Notice {
     return whole(
-        `the night's update failed, leaving the plan for review: ${told(error)}; run \`spwn machinefile update\` by day to see it again`,
+        `the update of what is installed failed, so nothing else ran: ${told(error)}; run \`spwn machinefile update --on ${word(machine.name())}\` by day to try it again`,
     );
 }
 
@@ -49,13 +56,25 @@ export function stoppedLeft(machine: Machine, error: unknown): Notice {
 }
 
 export function cutLeft(machine: Machine): Notice {
-    return whole(`the night was interrupted twice before it finished; ${review(machine)}`);
+    return whole(`Spwn was interrupted twice and left the work for you; ${review(machine)}`);
 }
 
-export function unpinnedLeft(machine: Machine, file: string): Notice {
+function followAgain(machine: Machine, file: string): string {
+    return `spwn machinefile follow --on ${word(machine.name())} ${word(file)}`;
+}
+
+export function unpinnedLeft(machine: Machine, file: string, why: string): Notice {
+    return whole(`${added}${file}: ${why}; run \`${followAgain(machine, file)}\` to allow it`);
+}
+
+export function grantedLeft(machine: Machine, file: string): Notice {
     return whole(
-        `the night no longer applies new work on its own: nobody allowed it to for ${file} as it is shared now; run \`spwn machinefile follow --on ${word(machine.name())} ${word(file)}\` to turn it on again`,
+        `Spwn went on applying everything in ${file}, ${before}; run \`${followAgain(machine, file)} --no-nightly\` if you want no night at all`,
     );
+}
+
+export function isGranted({ says }: Notice): boolean {
+    return says.includes(before);
 }
 
 export function waitsLeft(machine: Machine, plan: Plan): Notice {
@@ -83,14 +102,21 @@ async function drop(
     }
 }
 
+// invariant: following the file again answers what the night said of its word, and a night turned off, or another file,
+// answers everything a night left as a whole.
 export async function followedAgain(
     context: Context,
     machine: Machine,
-    file: string,
-    was: string,
+    now: { readonly nightly?: string; readonly same: boolean },
 ): Promise<void> {
-    const { says } = unpinnedLeft(machine, file);
-    await drop(context, machine, (one) => file !== was || one.says === says);
+    await drop(
+        context,
+        machine,
+        (one) =>
+            !now.same ||
+            (one.key === '' &&
+                (now.nightly === undefined || one.says.startsWith(added) || isGranted(one))),
+    );
 }
 
 export async function appliedByDay(context: Context, machine: Machine): Promise<void> {

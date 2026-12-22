@@ -26,6 +26,7 @@ import {
     unnamed,
     unshare,
 } from '../../contract/ports.ts';
+import { foretold } from './foretold.ts';
 import { Ports } from './ports.ts';
 import type { Bound } from './runner.ts';
 import { brief, kept } from './table.ts';
@@ -44,7 +45,7 @@ const shareCommand = {
     on: onMachine,
     plans: true,
     question: {
-        detail: 'Anyone on the internet reaches the port once it is shared; a private share asks nothing.',
+        detail: 'Anyone on the internet reaches the port once it is shared, through its Mac when a guest has no Tailscale signed in; a private share asks nothing.',
         loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.',
         title: 'Share this port with the internet?',
     },
@@ -54,6 +55,7 @@ const shareCommand = {
         'ports.unknown-audience',
         'ports.no-tailscale',
         'ports.signed-out',
+        'ports.tailscale-unclear',
         'ports.taken',
         'ports.no-funnel-port',
         'ports.still-shared',
@@ -118,11 +120,14 @@ function calls(used: Ports): readonly Call[] {
             declaration: list,
             run: async (context, machine, input) => await used.list(context, machine, input),
         }),
-        defineCall({
-            command: shareCommand,
-            declaration: share,
-            run: async (context, machine, input) => await used.share(context, machine, input),
-        }),
+        foretold(
+            used,
+            defineCall({
+                command: shareCommand,
+                declaration: share,
+                run: async (context, machine, input) => await used.share(context, machine, input),
+            }),
+        ),
         defineCall({
             command: unshareCommand,
             declaration: unshare,

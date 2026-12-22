@@ -108,7 +108,8 @@ describe('devices', () => {
 
         // Then - kept, and unread with the window's words for an absent engine
         expect(last(keptReads)).toMatchObject({ kept: true, kind: 'read' });
-        expect(last(unreadReads)).toStrictEqual({ kind: 'unread', said: 'no engine answers' });
+        expect(last(unreadReads)).toMatchObject({ kind: 'unread', said: 'no engine answers' });
+        expect(last(unreadReads)).toHaveProperty('retry');
     });
 
     test("a refusal of the watch is said in the engine's words", () => {
@@ -124,7 +125,8 @@ describe('devices', () => {
             );
 
         // Then - its sentence
-        expect(last(reads)).toStrictEqual({ kind: 'unread', said: 'the host is unplugged' });
+        expect(last(reads)).toMatchObject({ kind: 'unread', said: 'the host is unplugged' });
+        expect(last(reads)).toHaveProperty('retry');
     });
 
     // invariant: a watch the engine refused, as for a Mac with no hypervisor installed, is not asked again every two
@@ -222,16 +224,13 @@ async function retryAfterAct(): Promise<void> {
             },
         }),
     );
-    const stopped = fleet.run(
-        { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
-        { kind: 'yes' },
-    );
-    engine
-        .of('machines.stop')[0]
-        ?.tell(line({ answer: { id: 'm1', name: 'development-linux', state: 'stopped' } }));
-    await stopped;
-    const afterStop = engine.of('machines.watch').length;
+    const kept = fleet.run({ inputs: { at: '03:00' }, name: 'upkeep.set' }, { kind: 'yes' });
+    engine.of('upkeep.set')[0]?.tell(line({ answer: { at: '03:00' } }));
+    await kept;
+    const afterUpkeep = engine.of('machines.watch').length;
     timer.pass(60_000);
 
-    expect([afterInstall, afterStop, engine.of('machines.watch').length]).toStrictEqual([2, 3, 3]);
+    expect([afterInstall, afterUpkeep, engine.of('machines.watch').length]).toStrictEqual([
+        2, 3, 3,
+    ]);
 }

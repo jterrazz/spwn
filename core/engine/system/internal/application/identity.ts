@@ -78,6 +78,20 @@ export async function fileIdentity(reach: Reach, name: string): Promise<Identity
     }
 }
 
+// invariant: a stamp can trigger another read. It never authorizes an operation on the file.
+export async function fileStamp(reach: Reach, name: string): Promise<string> {
+    const pair = await opened(reach, name);
+    try {
+        const { dir, file } = pair;
+        const parent = await reach.fstat(dir, name);
+        const lock = await reach.door.writer?.(file.fd);
+        const writer = lock === undefined ? undefined : reach.sure(name, lock);
+        return JSON.stringify([String(file.stat.ino), file.stat.mtime, parent.mtime, writer]);
+    } finally {
+        await close(reach, pair);
+    }
+}
+
 // invariant: the descriptors prevent reuse of either number for as long as a caller can act on it.
 export async function holdFile(reach: Reach, root: string, name: string): Promise<HeldFile> {
     if (!(await rooted(reach, root))) {

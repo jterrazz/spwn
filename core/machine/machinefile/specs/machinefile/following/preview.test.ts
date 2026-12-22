@@ -28,11 +28,50 @@ describe('preview', () => {
         const after = await dev.command('machinefile', 'list', '--on', 'dev');
         expect([preview, after, dev.ran]).toStrictEqual([
             {
-                steps: ['dev will follow next.yaml instead of old.yaml. Nightly at 03:00.'],
+                steps: [
+                    'dev will follow next.yaml instead of old.yaml. Nightly at 03:00. The night only updates what is installed, and new work waits for you.',
+                ],
                 writes: ['machinefile.follows on dev'],
             },
             before,
             [],
+        ]);
+    });
+
+    test('a follow preview of a shared file says the night will also apply its new work', async () => {
+        // Given - a file whose whole chain is shared
+        const project = await projectOf({});
+        const text = new TextEncoder().encode('kind: machinefile\nwords: [hi]\n');
+        const part = compose(
+            project.files,
+            [words],
+            undefined,
+            async () =>
+                await Promise.resolve([text, true, 'a'.repeat(40), 'https://git.test/s'] as const),
+        );
+        const dev = machineOf('dev', part);
+        const follow = part.calls
+            ?.map((bind) => bind(dev))
+            .find((call) => call.meta().name === 'machinefile.follow');
+        const steps = [];
+        const context = planning(background());
+        for (const asked of [
+            '{"machinefile":"@studio/dev","nightly":"03:00"}',
+            '{"machinefile":"@studio/dev"}',
+        ]) {
+            steps.push(await follow?.invoke(context, asked));
+        }
+
+        // Then - it is said where an hour is set, and only there
+        const writes = ['machinefile.follows on dev'];
+        expect(steps).toStrictEqual([
+            {
+                steps: [
+                    'dev will follow @studio/dev. Nightly at 03:00. The night then also applies new work from @studio, without asking you again.',
+                ],
+                writes,
+            },
+            { steps: ['dev will follow @studio/dev. No nightly update.'], writes },
         ]);
     });
 });

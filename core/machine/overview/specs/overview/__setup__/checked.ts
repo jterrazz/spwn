@@ -8,7 +8,35 @@ import { expecting } from './library.ts';
 // value: what the tools of a machine print, by the words they are run with, one print per state the tool can be in:
 // the fake machines a check that names its read is run on. A Mac's as macOS 26 prints them, gh's as gh 2 does, and
 // Linux's as Ubuntu 24.04 does, `ffmpeg -version` and `fc-list --format=present` read there (2026-12-15).
-const prints: ReadonlyMap<string, readonly string[]> = new Map([
+type Print = string | { output: string; errors: string; exit: number };
+
+// value: what a run that printed it answers: a text alone is the output of a run that ended well.
+function ranOf(print: Print): Exclude<Print, string> {
+    return typeof print === 'string' ? { errors: '', exit: 0, output: print } : print;
+}
+
+const prints = new Map<string, readonly Print[]>([
+    ['job-check browser-ready', ['browser-ready: works\n', 'browser-ready: broken\n']],
+    [
+        'job-check claude-auth',
+        ['claude-auth: signed in\n', 'claude-auth: signed out\n', 'claude-auth: broken\n'],
+    ],
+    ['job-check compiler-ready', ['compiler-ready: works\n', 'compiler-ready: broken\n']],
+    ['job-check docker-daemon', ['docker-daemon: works\n', 'docker-daemon: broken\n']],
+    ['job-check duckdb-answers', ['duckdb-answers: works\n', 'duckdb-answers: broken\n']],
+    ['job-check encoder-ready', ['encoder-ready: works\n', 'encoder-ready: broken\n']],
+    ['job-check fonts-ready', ['fonts-ready: works\n', 'fonts-ready: broken\n']],
+    [
+        'job-check hyperframes-doctor',
+        ['hyperframes-doctor: works\n', 'hyperframes-doctor: broken\n'],
+    ],
+    [
+        'job-check hyperframes-telemetry',
+        ['hyperframes-telemetry: works\n', 'hyperframes-telemetry: broken\n'],
+    ],
+    ['job-check jupyter-kernel', ['jupyter-kernel: works\n', 'jupyter-kernel: broken\n']],
+    ['job-check ocr-ready', ['ocr-ready: works\n', 'ocr-ready: broken\n']],
+    ['job-check spreadsheet-ready', ['spreadsheet-ready: works\n', 'spreadsheet-ready: broken\n']],
     [
         'csrutil status',
         [
@@ -26,7 +54,11 @@ const prints: ReadonlyMap<string, readonly string[]> = new Map([
         'gh auth status',
         [
             'github.com\n  ✓ Logged in to github.com account octocat (keyring)',
-            'You are not logged into any GitHub hosts. To log in, run: gh auth login',
+            {
+                exit: 1,
+                output: '',
+                errors: 'You are not logged into any GitHub hosts. To log in, run: gh auth login\n',
+            },
         ],
     ],
     ['spctl --status', ['assessments enabled', 'assessments disabled']],
@@ -41,7 +73,7 @@ export function unread(given: NonNullable<ReturnType<typeof askedOf>>, name: str
     if (states === undefined) {
         return `${name}: no fake machine holds \`${words.join(' ')}\``;
     }
-    const read = states.map((output) => given.value([{ exit: 0, output }], new Date(0)));
+    const read = states.map((state) => given.value([ranOf(state)], new Date(0)));
     if (read.includes(undefined)) {
         return `${name}: a state of \`${words.join(' ')}\` is read as none of its values`;
     }
@@ -71,8 +103,14 @@ export async function judgedBy(
 ): Promise<readonly (readonly [string | undefined, string])[]> {
     const judge = judging({ ...onlyOf('@spwn/case', text), declared: expecting({ [name]: want }) });
     const rows: (readonly [string | undefined, string])[] = [];
-    for (const output of prints.get(words.join(' ')) ?? []) {
-        const dev = newMachine('dev', compose(undefined, [])).answer(output, 0, ...words);
+    for (const print of prints.get(words.join(' ')) ?? []) {
+        const { errors, exit, output } = ranOf(print);
+        // value: a machine in memory answers both streams as one text, as its system's models do.
+        const dev = newMachine('dev', compose(undefined, [])).answer(
+            output + errors,
+            exit,
+            ...words,
+        );
         const { rows: read } = await judge(background(), dev);
         rows.push(...read.map((row) => [row.have, row.state] as const));
     }

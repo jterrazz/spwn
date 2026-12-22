@@ -15,7 +15,7 @@ runs:
             restart: Close and open Spwn again: every call it took answers first, then its engine starts again in the same process, and the machines that run keep running.
             doctor: Check that Spwn can work on this Mac, open or not: what is wrong is said with its repair, and the checks that need Spwn open are named when it is not.
             logs: Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not, and the lines it writes next while it follows.
-            notices: Watch what Spwn tells you: each long act as it ends, and each need as it appears, in the words a notification shows.
+            notices: Watch what Spwn tells you: each long act as it ends, each need as it appears and when one leaves, in the words a notification shows.
             uninstall: Take Spwn away from this Mac while it is closed: its app, its command on PATH and what it keeps for itself; the disks of your machines are left, and said where.
             permissions list: List the permissions the program asks of this Mac: why each, whether it is required, how it stands.
             permissions ask: Ask this Mac for a permission: open the place of System Settings where its owner gives it.
@@ -38,7 +38,7 @@ runs:
             images list: List the images this build knows, each with whether this Mac holds it.
             images show: Read one image: its system, its source pinned by digest, and whether this Mac holds it.
             images update: Fetch the image named, or each one this Mac holds, by the digest this build pins, unless held at it already; an image of the Library is built from its file instead, unless built from it as it reads now.
-            images build: Build from one or more Machinefiles with a digest pinned in `vm.image.from`. Can replace a stopped image without confirmation.
+            images build: Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is never replaced.
             images delete: Delete an image from this Mac; the machines made from it keep their own disks.
             machines unlock: Reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
             machines wake: Wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
@@ -99,7 +99,7 @@ runs:
             automations list: List the jobs that run by themselves on a machine: failing first, then orphans, then Spwn's own, known apps', unknown.
             automations remove: Remove a job of the machine's user: stop it, then delete its file.
             ports list: List every listening port by who can reach it: needs you, public, private, this machine only.
-            ports share: Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.
+            ports share: Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens. A guest with no Tailscale signed in is shared through its Mac, which the answer names.
             ports unshare: Stop sharing a port, and do not share it again until asked.
             ports declare: Say that a port is made public by something outside Spwn, so it is listed as such.
             ports undeclare: Take a declaration back.

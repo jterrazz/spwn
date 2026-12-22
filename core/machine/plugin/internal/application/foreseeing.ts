@@ -7,6 +7,7 @@ import { entries, fits, way } from '../domain/method.ts';
 import type { System } from '../domain/method.ts';
 import { named } from '../domain/places.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import { inC } from '../domain/spoken.ts';
 import { managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';
 import type { Library } from './gateway/gateway.ts';
@@ -112,7 +113,7 @@ async function several(
     if (names.length < 2 || exact?.apart === undefined || newest === undefined) {
         return new Map();
     }
-    const ran = await machine.run(context, ...newest.asks(names, options));
+    const ran = await machine.run(context, ...inC(newest.asks(names, options)));
     if (ran.exit === 0) {
         return exact.apart(names, ran.output);
     }
@@ -177,9 +178,10 @@ function foreseeNames(
     if (exact === undefined) {
         return;
     }
-    const byKey = new Map(names.map((name) => [JSON.stringify(exact.asks(name, options)), name]));
+    const asks = (name: string): Words => inC(exact.asks(name, options));
+    const byKey = new Map(names.map((name) => [JSON.stringify(asks(name)), name]));
     reads.foresee(
-        names.map((name) => exact.asks(name, options)),
+        names.map(asks),
         async (context, machine, open) => {
             const still = open.flatMap((words) => byKey.get(JSON.stringify(words)) ?? []);
             const asked = await missing(context, machine, provider, still);
@@ -187,12 +189,12 @@ function foreseeNames(
                 return await apiece(
                     context,
                     machine,
-                    asked.map((name) => exact.asks(name, options)),
+                    asked.map(asks),
                 );
             }
             const answered = await several(context, machine, provider, { names: asked, options });
             return [...answered].map(
-                ([name, output]): Answer => [exact.asks(name, options), { exit: 0, output }],
+                ([name, output]): Answer => [asks(name), { exit: 0, output }],
             );
         },
     );

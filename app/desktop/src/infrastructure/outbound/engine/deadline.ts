@@ -8,7 +8,7 @@ import type { Heard, Link, Told } from './watched.ts';
 type Stop = () => void;
 type Options = {
     readonly report?: ((read: Pending) => void) | undefined;
-    readonly resumeAfter?: number;
+    readonly resumeAfter?: () => number;
     readonly ready?: () => boolean;
     readonly stream?: boolean;
     readonly quiet?: boolean;
@@ -111,7 +111,7 @@ export function request(
             clear();
             close();
             if (options.resumeAfter !== undefined) {
-                resume = link.timer.after(options.resumeAfter, retry);
+                resume = link.timer.after(options.resumeAfter(), retry);
             }
             if (options.expired && !options.attempt) {
                 waiting = false;
@@ -194,6 +194,9 @@ function channel(link: Link, asked: Request, options: Options) {
             }
             first = false;
             receive(told);
+            if (told.kind === 'absent' || told.kind === 'lost') {
+                link.waits?.broke();
+            }
         };
         hang = link.transport(asked.call, asked.input, hear, asked.word);
         if (closed) {

@@ -49,7 +49,7 @@ Make a machine from an image of this Mac, stopped, kept unless it is a throwaway
 spwn-next machines create 'Dev Linux' --image base-ubuntu --disk 100G
 ```
 
-Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--mount <mount>] [--network <network>] [--json]`
+Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--mount <mount>] [--network <network>] [--plan] [--json]`
 
 - `<name>`: the name of the new machine, as you write it; its id is made from it
 - `--from`: the Machinefile it is an instance of, by its Library name or a path of the project: its image and size are the defaults, and the machine follows it once made
@@ -60,6 +60,7 @@ Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ep
 - `--disk`: disk, like 256G, never under the image's; the Machinefile's, else the image's, when left out
 - `--mount`: folders of your home it shares at each start, by their path from it, apart by commas, like code/app,notes; never the home whole, a link, nor a folder of keys or of Spwn
 - `--network`: nat, behind this Mac, or bridged, on your network, for a machine running macOS; nat when left out
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
@@ -72,6 +73,7 @@ When it fails:
 - `machine.bad-network` (refused, exit 2): the network asked is neither `nat` nor `bridged`, or is `bridged` for a machine whose image is not locked down before it reaches the network. Repair: ask `--network nat`, or `--network bridged` for a machine running macOS.
 - `machine.taken` (refused, exit 2): another machine is already known by that name or that id, case aside. Repair: run `machines list` and choose a different name.
 - `machine.no-image` (not-found, exit 2): this Mac has no image of that name to make the machine from. Repair: run `images list` and choose an image available on this Mac.
+- `machine.no-key` (refused, exit 2): this Mac has no device key, and the image's own login is locked, so nothing could ever open a session on the machine; nothing was made or started. Repair: open the Spwn app, whose signed build holds this Mac's device key, then ask again; `spwn devices key` prints the key once it is there.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.bad-machinefile` (refused, exit 2): the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made. Repair: read what it says with `machinefile validate <file>`, change the file, then make the machine again.
 - `machine.unfollowed` (failed, exit 1): the machine was made from a Machinefile, then could not follow it, so it follows none. Repair: the machine is kept: make it follow the file with `machinefile follow <file> --on <machine>` once it can, or delete it.
@@ -85,9 +87,10 @@ Start a machine that is stopped.
 spwn-next machines start dev
 ```
 
-Usage: `spwn-next machines start <name> [--json]`
+Usage: `spwn-next machines start <name> [--plan] [--json]`
 
 - `<name>`: the machine, by its id or its name
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
@@ -100,6 +103,8 @@ When it fails:
 - `machine.unlocked` (failed, exit 1): the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network. Repair: delete it with `machines delete <machine> --confirm <machine>`, then make it again.
 - `machine.unpinned` (refused, exit 2): Spwn could not verify the identity of this machine, so it refused the connection. Repair: if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `machines start <machine>` so Spwn can read the key through Tart.
 - `machine.unreached` (failed, exit 1): this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine. Repair: start the machine again with `machines start <machine>`; when it fails again, the words after its name say why.
+- `machine.interrupted` (refused, exit 2): Spwn ended in the middle of an earlier start of this machine, before it could see whether it was stopped, so it is not started over. Repair: run `spwn machines stop <machine> --yes`, which checks that it is stopped, then `spwn machines start <machine>`.
+- `machine.no-key` (refused, exit 2): this Mac has no device key, and the image's own login is locked, so nothing could ever open a session on the machine; nothing was made or started. Repair: open the Spwn app, whose signed build holds this Mac's device key, then ask again; `spwn devices key` prints the key once it is there.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
 ## machines stop
@@ -360,12 +365,12 @@ spwn-next machines unlock mini
 
 Usage: `spwn-next machines unlock <mac> [--json]`
 
-- `<mac>`: the paired Mac
+- `<mac>`: a paired Mac at preboot with a known address. The separate preboot host key is accepted on first use. Current pairings supply no address
 
 When it fails:
 
 - `machine.no-mac` (refused, exit 2): no Mac is paired under that name, so Spwn knows nowhere to reach. Repair: check the pairing name with `devices list`. Wake or unlock the Mac locally because this build cannot reach paired Macs for either action.
-- `machine.unaddressed` (refused, exit 2): the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it. Repair: wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network.
+- `machine.unaddressed` (refused, exit 2): the pairing cannot provide the requested wake, return notification or preboot login. Repair: use the Mac itself. Current pairings cannot send wake packets, detect a return or supply a preboot address.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
 ## machines wake
@@ -378,13 +383,13 @@ spwn-next machines wake mini --tell
 
 Usage: `spwn-next machines wake <mac> [--tell] [--no-packet] [--json]`
 
-- `<mac>`: the paired Mac
-- `--tell`: be told once, by a notification, when it answers again
-- `--no-packet`: send nothing; only be told when it answers again, with --tell
+- `<mac>`: a paired Mac with a wake address and sender. Current pairings supply neither
+- `--tell`: notify once if the engine answers again. Current pairings cannot detect a return
+- `--no-packet`: send nothing. Requires --tell and a provider that can detect the return
 
 When it fails:
 
 - `machine.bad-wake` (refused, exit 2): --no-packet sends nothing, so without --tell the command would do nothing at all. Repair: wake the Mac locally or use another wake service you already have. This build cannot send a wake packet or notify you when the Mac answers.
 - `machine.no-mac` (refused, exit 2): no Mac is paired under that name, so Spwn knows nowhere to reach. Repair: check the pairing name with `devices list`. Wake or unlock the Mac locally because this build cannot reach paired Macs for either action.
-- `machine.unaddressed` (refused, exit 2): the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it. Repair: wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network.
+- `machine.unaddressed` (refused, exit 2): the pairing cannot provide the requested wake, return notification or preboot login. Repair: use the Mac itself. Current pairings cannot send wake packets, detect a return or supply a preboot address.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.

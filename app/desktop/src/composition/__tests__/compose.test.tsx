@@ -161,10 +161,13 @@ describe('compose', () => {
 
         // When - three of the window's waits pass
         await clock.advance(3 * READ_AGAIN);
+        const initial = reads;
+        await clock.advance(54_000);
         stop();
 
         // Then - read once at the first line, then again at each wait
-        expect([first, reads - first]).toStrictEqual([1, 3]);
+        expect([first, initial - first]).toStrictEqual([1, 3]);
+        expect(reads).toBe(7);
     });
 
     test('the window tells the shell it drew, draws no Guide once walked, and keeps each route it moves to', async () => {

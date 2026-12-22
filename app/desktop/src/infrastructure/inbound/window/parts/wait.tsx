@@ -4,12 +4,18 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 import type { Pending, Read } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
 import { usePage } from '../shell/context.tsx';
+import { Stale } from '../shell/stale.tsx';
+
+function useWaiting(except?: readonly string[]): Pending | undefined {
+    const { fleet } = usePage();
+    const [waiting, setWaiting] = useState<Pending>();
+    useEffect(() => fleet.waiting?.(setWaiting, except), [fleet, except]);
+    return waiting;
+}
 
 export function Waiting(): null | ReactElement {
-    const { fleet, clock } = usePage();
-    const [waiting, setWaiting] = useState<Pending>();
-    useEffect(() => fleet.waiting?.(setWaiting), [fleet]);
-    return notice(waiting, clock());
+    const { clock } = usePage();
+    return notice(useWaiting(), clock());
 }
 
 function notice(read: Pending | undefined, now: number): null | ReactElement {
@@ -31,40 +37,46 @@ function notice(read: Pending | undefined, now: number): null | ReactElement {
     );
 }
 
-function Refreshing({
-    read,
-}: {
-    readonly read: Extract<Read<unknown>, { kind: 'read' }>;
-}): ReactElement {
+// value: the reads the devices are drawn from, whose one notice is the list's while it is stale.
+const DEVICES = ['machines.watch', 'machines.show', 'devices.list'];
+
+// invariant: a stale list has its own notice, and every other read shares one: a chart and a meter waiting on the same
+// invariant: request never offer two retries. A list that offers its retry presses the other's too, so an engine gone
+// invariant: silent is one button, and an act still running is said beside it.
+function Refreshing({ read }: { readonly read: Read<unknown> }): ReactElement {
     const { clock } = usePage();
     const now = clock();
+    const other = useWaiting(DEVICES);
+    const state = read.kind === 'read' ? read.refresh : read;
+    const acting = other?.acting;
+    const only: Pending | undefined =
+        acting === undefined ? undefined : { acting, kind: 'waiting' };
     return (
-        <div className="t3" style={{ padding: 'var(--sp2) var(--gutter)' }}>
-            {notice(read.refresh && { ...read.refresh, last: read.at }, now) ?? (
-                <div role="status">
-                    <span>Refreshing machines…</span> Last read at {stamp(read.at, now)}.
-                </div>
-            )}
-        </div>
+        <>
+            <Stale also={other?.retry} now={now} read={read} />
+            {notice(state?.retry === undefined ? other : only, now)}
+        </>
     );
 }
 
-// invariant: small readings share one notice. A chart and a meter waiting on the same
-// invariant: request never offer two retries. The retained page cannot act during revalidation.
+// invariant: only the page of a guest is inert, while the list is asked.
 export function PageReads({
     children,
+    guest,
     page,
     refreshing,
 }: {
     readonly children: ReactNode;
+    readonly guest: boolean;
     readonly page: RefObject<HTMLDivElement | null>;
-    readonly refreshing: Extract<Read<unknown>, { kind: 'read' }> | undefined;
+    readonly refreshing: Read<unknown> | undefined;
 }): ReactElement {
+    const waiting = refreshing?.kind === 'read' && refreshing.refresh?.kind !== 'unread';
     return (
         <>
             {refreshing === undefined ? <Waiting /> : <Refreshing read={refreshing} />}
-            <div aria-busy={refreshing?.refresh?.kind === 'waiting'} className="pg" ref={page}>
-                <div className="in" inert={refreshing !== undefined}>
+            <div aria-busy={waiting} className="pg" ref={page}>
+                <div className="in" inert={waiting && guest}>
                     {children}
                 </div>
             </div>

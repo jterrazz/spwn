@@ -47,10 +47,37 @@ even outside the Guide. An unread permission tells you nothing about access.
 
 A missing engine reading stays unmeasured. Do not fill it from a fixture.
 If the engine cannot start, the [window](src/composition/refused.ts) checks
-the shell's reason every two seconds while waiting. Only certain refusals
+the shell's reason after two seconds. After three such waits it doubles
+the interval up to one minute. Only certain refusals
 offer [memory recovery](native/README.md#when-can-i-set-the-memory-aside).
 The startup and quit questions need their own tests beyond the demo.
 The [Linux entry](src/linux.ts) is an outline. No Linux desktop ships.
+
+### When does the window ask again?
+
+The window suspends its watches when hidden, covered, minimized, closed
+or locked. On return the page stays open with its last readings and Keep
+choices. **Refreshing machines…** means the window is waiting for a fresh
+fleet before it accepts an action on a guest. If the list keeps failing, the
+window says when the machines were last read and why, with **Try again**.
+Until a list arrives it refuses actions that name a guest. This Mac,
+operations, needs, rules, upkeep and settings stay available. An action
+already sent can still finish.
+
+Every read has one [bounded reader](src/infrastructure/outbound/engine/deadline.ts).
+It says it is slow after four seconds and stops after thirty. The machine
+list is then asked again on its own. A linked device can be unlinked while
+the list of devices is fresh, even if the machine list fails.
+
+While no engine answers, a visible window looks for it at least every four
+seconds. A list that fails on a running engine backs off to a minute.
+Readers share the fleet, operations and engine watches. The status check
+settles at half a minute, and asks at once when any call loses the engine.
+A hung engine leaves **Engine ready** within 34 seconds. CPU and memory charts for one
+machine and span share an Activity read and refresh once a minute. Their
+figures stay through a normal refresh and leave when it is slow.
+The engine keeps collecting history independently of the window. A seen
+window also reads its own clock, so a wake with no event counts as a return.
 
 ## How do I check an action?
 

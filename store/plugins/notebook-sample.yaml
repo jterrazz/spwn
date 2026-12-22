@@ -1,0 +1,67 @@
+kind: plugin
+summary: DuckDB, JupyterLab, Matplotlib and skills for working with tables and charts.
+provides: [jupyter-lab, duckdb]
+requires:
+    - '@spwn/job-uv'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/job-notebook-2.0.1-4.7.0-3.11.2-f4e1e87e/.whole }
+files:
+    - from: start.md
+      to: ~/work/start.md
+    - from: notebook.sh
+      to: ~/.local/share/job-sample/run.sh
+skills:
+    - name: explore-data
+      summary: 'Profile a dataset before analysing it.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/explore-data
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: write-query
+      summary: 'Write the SQL that answers a question.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/write-query
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: statistical-analysis
+      summary: 'Test whether a difference is real.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/statistical-analysis
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: data-visualization
+      summary: 'Chart a result so it reads at a glance.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/data-visualization
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: validate-data
+      summary: 'Check the numbers before they are reported.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/validate-data
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: xlsx
+      summary: 'Read, write and recalculate a spreadsheet.'
+      repo: anthropics/skills
+      path: skills/xlsx
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0
+    - name: pdf
+      summary: 'Read, fill, merge and split a PDF.'
+      repo: anthropics/skills
+      path: skills/pdf
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0
+checks:
+    - name: duckdb-answers
+      summary: 'Whether DuckDB answers a small question.'
+      read: [job-check, duckdb-answers]
+      values:
+          ok: 'duckdb-answers: works'
+          broken: 'duckdb-answers: broken'
+      fix: 'In the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-notebook-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/notebook-sample --on <machine> --confirm @spwn/notebook-sample`, then apply the job again.'
+    - name: jupyter-kernel
+      summary: 'Whether a Python notebook runs, draws a chart and gives the right answer.'
+      read: [job-check, jupyter-kernel]
+      values:
+          python3: 'jupyter-kernel: works'
+          broken: 'jupyter-kernel: broken'
+      fix: 'In the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-notebook-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/notebook-sample --on <machine> --confirm @spwn/notebook-sample`, then apply the job again.'

@@ -4,8 +4,17 @@ import type { Ground, Machine } from './machine.ts';
 import { pkg, placed, server } from './machine.ts';
 
 const refresh = ['apt-get', 'update', '-qq'];
-const apt = ['apt-get', 'install', '-y', '-qq', 'clock=1.0'];
-const brew = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1', 'brew', 'install'];
+const inC = ['env', 'LC_ALL=C'];
+const messages = ['env', '-u', 'LC_ALL', 'LC_MESSAGES=C'];
+const apt = [...messages, 'apt-get', 'install', '-y', '-qq', '--no-remove', 'clock=1.0'];
+const brew = [
+    ...messages,
+    'env',
+    'HOMEBREW_NO_AUTO_UPDATE=1',
+    'HOMEBREW_NO_AUTOREMOVE=1',
+    'brew',
+    'install',
+];
 const sh = ['/bin/sh', '-c', 'install-clock'];
 const address = 'https://example.org/clock.sh';
 const fetch = ['curl', '-fsSL', '--globoff', '--proto', '=https', '--proto-redir', '=https'];
@@ -116,12 +125,17 @@ async function manager({ machine, text }: Input): Promise<void> {
     const formula = [...brew, '--formula', 'clock'];
     deepStrictEqual(steps, [script, formula]);
     deepStrictEqual(admin, []);
-    deepStrictEqual(ran, [
+    // invariant: the installer reads what Homebrew holds before the formula, then the receipt of the copy it installed.
+    const receipt = ran.findIndex((argv) => argv[3] === '-ec');
+    match(ran[receipt]?.[4] ?? '', /INSTALL_RECEIPT\.json/u);
+    deepStrictEqual(ran.with(receipt, ran[receipt]?.toSpliced(4, 1) ?? []), [
         ['uname', '-s'],
         ['/usr/bin/sandbox-exec', '-p', 'profile', ...script],
-        ['brew', 'info', '--formula', '--json=v2', 'clock'],
+        [...inC, 'brew', 'info', '--formula', '--json=v2', 'clock'],
+        [...inC, 'brew', 'list', '--formula'],
         formula,
-        ['brew', 'list', '--formula'],
+        [...inC, '/bin/sh', '-ec', 'sh', 'brew', 'clock'],
+        [...inC, 'brew', 'list', '--formula'],
     ]);
     deepStrictEqual([...dev.held], ['brew', 'formula:clock']);
     // invariant: the word names the plugin's command, so only the keys the file gives it reach the formula's record.
@@ -202,6 +216,7 @@ export const trials = new Map<string, (input: Input) => Promise<void>>([
                 { root: true, held: ['mas', 'mas-account'], system: 'macos' },
                 [
                     [
+                        ...messages,
                         '/bin/sh',
                         '-c',
                         'exec "$0" "$@" 2>&1',

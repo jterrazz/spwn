@@ -104,8 +104,8 @@ export class Keeper {
     }
 
     // invariant: the program is written only into a running machine this Mac's engine made, by its record on this
-    // Mac, and only over a dial its pinned host key answered; a machine that answers this build's version is left as
-    // it is, and its program is never read. Only a write reads the program, once, and holds it no longer than the
+    // Mac, and only over a dial its pinned host key answered; a matching version skips a write only when the installed bytes
+    // also match this build's sum. Only a write borrows the embedded program, once, for the duration of the
     // write: bytes that cannot be read or do not hold to the sum the build recorded are never written. The program is
     // written beside its place, summed there and held to the sum the build recorded before it replaces anything: a copy
     // that differs is taken away. It then takes the program's place in one rename, the program before
@@ -142,7 +142,19 @@ export class Keeper {
         try {
             const answered = await this.#hello(context, shell);
             if (answered.said === '' && answered.error === undefined) {
-                return { machine: machine.name, version: this.program.version, written: false };
+                let installed: Said;
+                try {
+                    installed = await run(context, shell, sum(machine.system ?? '', programPath));
+                } catch (error) {
+                    throw unverified.because(machine.name, error);
+                }
+                const digest = summed(decoder.decode(installed.output));
+                if (!digest) {
+                    throw unverified.of(machine.name);
+                }
+                if (digest === this.program.sum) {
+                    return { machine: machine.name, version: this.program.version, written: false };
+                }
             }
             await this.#write(context, shell, machine, answered.error === undefined);
             return { machine: machine.name, version: this.program.version, written: true };

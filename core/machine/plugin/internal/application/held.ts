@@ -6,6 +6,7 @@ import { heldForbidden, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import { inC } from '../domain/spoken.ts';
 
 type Inventory = {
     readonly installed: (name: string) => boolean;
@@ -54,7 +55,7 @@ export async function listing(
     machine: Machine,
     ...words: string[]
 ): Promise<string> {
-    const ran = await machine.run(context, ...words).catch((error: unknown) => {
+    const ran = await machine.run(context, ...inC(words)).catch((error: unknown) => {
         if (held(error) !== undefined) {
             throw error;
         }

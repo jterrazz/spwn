@@ -1,4 +1,5 @@
 import { Machine } from '../../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { wordsOf } from '../../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import type { Extension } from '../../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../../extension/machine.ts';
 import { Copies, poured } from '../../__setup__/copies.adapter.ts';
@@ -41,7 +42,7 @@ export class Brewed extends Machine {
         const told = this.run;
         Object.defineProperty(this, 'run', {
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
-                const [, ...command] = given;
+                const command = wordsOf(given);
                 const line = command.join(' ');
                 const answered =
                     this.#copies.receipt(command) ??

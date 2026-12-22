@@ -1,0 +1,268 @@
+import { describe, expect, test } from 'vitest';
+
+import { ABSENT, clock, FLEET, heard, last, line } from '../fleet/__tests__/bench.ts';
+import { countedTimer } from '../tauri.ts';
+import { windowed } from './windowed.ts';
+
+const GOOD = line({ answer: { compatible: true, pid: 1 } });
+
+// value: a window whose engine line is ready and steady, a minute after it opened, its streams held open.
+function steady() {
+    const window = windowed();
+    const { engine, fleet, timer } = window;
+    const lines = heard(fleet.engine);
+    heard(fleet.devices);
+    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    const polls = () => engine.asked.filter(({ call }) => call.startsWith('engine.'));
+    let told = 0;
+    const answer = (heardAs = GOOD): void => {
+        for (const one of polls().slice(told)) {
+            told += 1;
+            one.tell(heardAs);
+        }
+    };
+    const ready = (): boolean => {
+        const read = last(lines);
+        return read?.kind === 'read' && read.value.state === 'running';
+    };
+    const seconds = (count: number, then: () => void): void => {
+        for (let second = 0; second < count; second += 1) {
+            timer.pass(1000);
+            then();
+        }
+    };
+    answer();
+    seconds(60, answer);
+    return { ...window, answer, polls, ready, seconds };
+}
+
+describe('visible', () => {
+    test('a window probe counts its own timers and never counts a cancelled tick', () => {
+        // Given - two windows use the same clock, the first cancels one pending read
+        const base = clock();
+        const first = countedTimer(base);
+        const second = countedTimer(base);
+        const cancel = first.after(10, () => undefined);
+        first.after(20, () => undefined);
+        second.after(30, () => undefined);
+        const pending = first.counts();
+        cancel();
+        base.pass(20);
+
+        // Then - each pending count and tick belongs to the window that scheduled it
+        expect(pending).toStrictEqual([2, 0]);
+        expect(first.counts()).toStrictEqual([0, 1]);
+        expect(second.counts()).toStrictEqual([1, 0]);
+    });
+
+    test('unavailable feeds back off even while the window stays visible', () => {
+        // Given - the socket stays unavailable for a minute
+        const { engine, fleet, timer } = windowed();
+        heard(fleet.devices);
+        heard(fleet.operations);
+        let answered = 0;
+        for (let second = 0; second < 60; second += 1) {
+            for (const one of engine.asked.slice(answered)) {
+                one.tell(ABSENT);
+            }
+            answered = engine.asked.length;
+            timer.pass(1000);
+        }
+
+        // Then - one attempt per feed at 0, 1 and 3 seconds, then every four
+        expect(
+            ['machines.watch', 'operations.list'].map((name) => engine.of(name).length),
+        ).toStrictEqual([17, 17]);
+    });
+
+    test('an engine that returns after a long outage is found within four seconds in front and never asked behind', () => {
+        // Given - over ten minutes without an engine, every visible read left unanswered
+        const { engine, fleet, show, timer } = windowed();
+        heard(fleet.devices);
+        heard(fleet.operations);
+        heard(fleet.engine);
+        heard(fleet.needs);
+        const names = ['machines.watch', 'operations.list', 'engine.status', 'needs.list'];
+        let answered = 0;
+        const away = (seconds: number): void => {
+            for (let second = 0; second < seconds; second += 1) {
+                for (const one of engine.asked.slice(answered)) {
+                    one.tell(ABSENT);
+                }
+                answered = engine.asked.length;
+                timer.pass(1000);
+            }
+        };
+        away(610);
+        const before = names.map((name) => engine.of(name).length);
+        away(4);
+        const after = names.map((name) => engine.of(name).length);
+        show(false);
+        const hidden = engine.asked.length;
+        timer.pass(600_000);
+
+        // Then - each feed asked once more within four seconds, and none while hidden
+        expect(after.map((count, at) => count - (before[at] ?? 0))).toStrictEqual([1, 1, 1, 1]);
+        expect(engine.asked).toHaveLength(hidden);
+    });
+
+    test('an act wakes a quiet watch immediately', () => {
+        // Given - one healthy fleet watch
+        const { engine, fleet, acts } = windowed();
+        heard(fleet.devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        acts.answered();
+
+        // Then - only the fresh watch remains
+        expect(engine.of('machines.watch').map((one) => one.hung())).toStrictEqual([true, false]);
+    });
+
+    test('three readers share one connection per feed, including the last answer', () => {
+        // Given - the shell, overlay and page in a single window
+        const { engine, fleet } = windowed();
+        const stops = Array.from({ length: 2 }, () => fleet.devices(() => undefined));
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        const late = heard(fleet.devices);
+        for (let reader = 0; reader < 3; reader += 1) {
+            heard(fleet.operations);
+            heard(fleet.engine);
+        }
+        for (const stop of stops) {
+            stop();
+        }
+
+        // Then - one watch stays up and the late reader already has the fleet
+        expect(
+            ['machines.watch', 'operations.list', 'engine.status', 'engine.judge'].map(
+                (call) => engine.of(call).length,
+            ),
+        ).toStrictEqual([1, 1, 1, 1]);
+        expect(engine.of('machines.watch')[0]?.hung()).toBe(false);
+        expect(last(late)?.kind).toBe('read');
+    });
+
+    test('a hidden minute has no live watch or retry, reveal reads once', () => {
+        // Given - a watch, an engine line and an absent read
+        const { engine, fleet, show, timer } = windowed();
+        heard(fleet.devices);
+        heard(fleet.engine);
+        heard(fleet.needs);
+        engine.of('needs.list')[0]?.tell(ABSENT);
+        engine.of('engine.status')[0]?.tell(line({ answer: { pid: 1 } }));
+        show(false);
+        const before = engine.asked.length;
+        heard(fleet.operations);
+        timer.pass(60_000);
+
+        // Then - no new asks, and fresh subscriptions on reveal
+        expect([
+            engine.asked.length - before,
+            engine.of('machines.watch')[0]?.hung(),
+        ]).toStrictEqual([0, true]);
+        show(true);
+        expect(
+            ['machines.watch', 'operations.list', 'needs.list', 'engine.status'].map(
+                (call) => engine.of(call).length,
+            ),
+        ).toStrictEqual([2, 1, 2, 2]);
+    });
+
+    test('a stable visible minute asks at most six status and verdict calls together', () => {
+        // Given - an engine that keeps answering
+        const { engine, fleet, timer } = windowed();
+        heard(fleet.engine);
+        let answered = 0;
+        for (let second = 0; second < 60; second += 1) {
+            for (const one of engine.asked.slice(answered)) {
+                one.tell(line({ answer: { compatible: true, pid: 1 } }));
+            }
+            answered = engine.asked.length;
+            timer.pass(1000);
+        }
+
+        // Then - a quick first recheck backs off
+        expect(answered).toBe(6);
+    });
+
+    test('no visible minute asks more than two rounds once the engine line is steady', () => {
+        // Given - ten more minutes of good answers, counted by the second
+        const { answer, polls, seconds } = steady();
+        const counts = [polls().length];
+        seconds(600, () => {
+            answer();
+            counts.push(polls().length);
+        });
+
+        // Then - a status and a verdict every half minute, in whichever minute is measured
+        const minutes = counts.slice(60).map((count, at) => count - (counts[at] ?? 0));
+        expect(new Set(minutes)).toStrictEqual(new Set([4]));
+    });
+
+    test('a killed engine withdraws ready in one round trip, and its absence starts no storm', () => {
+        // Given - a steady window, then its open stream lost between two polls
+        const { answer, engine, polls, ready, timer } = steady();
+        timer.pass(1000);
+        const before = polls().length;
+        engine.of('machines.watch')[0]?.tell({ kind: 'lost', said: 'the engine closed' });
+        const woken = polls().length;
+        answer(ABSENT);
+
+        // Then - each poll asked once at once, then only on its own search
+        expect([woken - before, ready(), polls().length - woken]).toStrictEqual([2, false, 0]);
+        timer.pass(1000);
+        expect(polls().length - woken).toBe(2);
+    });
+
+    test('a hung engine is never said ready past thirty-four seconds', () => {
+        // Given - sockets left open and no answer from just after a poll
+        const { answer, polls, ready, seconds } = steady();
+        const asked = polls().length;
+        while (polls().length === asked) {
+            seconds(1, () => undefined);
+        }
+        answer();
+        let shown = 0;
+        seconds(60, () => {
+            shown += ready() ? 1 : 0;
+        });
+
+        // Then - half a minute to the next poll, then the slow notice
+        expect(shown).toBe(33);
+    });
+
+    test('an act refused before it is sent reads nothing again', async () => {
+        // Given - a healthy fleet and a guest it does not hold
+        const { engine, fleet } = windowed();
+        const devices = heard(fleet.devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        const asked = engine.asked.length;
+        const act = { inputs: { name: 'nobody' }, name: 'machines.stop' };
+        await expect(fleet.run(act, { kind: 'yes' })).resolves.toMatchObject({ kind: 'refused' });
+
+        // Then - no call left, and the list stays fresh
+        expect(engine.asked).toHaveLength(asked);
+        expect(last(devices)).toMatchObject({ kept: false, kind: 'read' });
+    });
+
+    test('a machine shares its activity read across charts for one minute', () => {
+        // Given - two metrics of the same span and one other machine
+        const { engine, fleet, timer, show } = windowed();
+        heard(fleet.devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        heard(fleet.usage('m1', 'cpu', '6m'));
+        heard(fleet.usage('m1', 'memory', '6m'));
+        heard(fleet.usage('m2', 'cpu', '6m'));
+        for (const one of engine.of('activity.show')) {
+            one.tell(line({ answer: { samples: [], rates: [] } }));
+        }
+        timer.pass(59_999);
+
+        // Then - two calls now, two at expiry and none while hidden
+        expect(engine.of('activity.show')).toHaveLength(2);
+        timer.pass(1);
+        expect(engine.of('activity.show')).toHaveLength(4);
+        show(false);
+        timer.pass(60_000);
+        expect(engine.of('activity.show')).toHaveLength(4);
+    });
+});

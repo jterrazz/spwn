@@ -1,5 +1,6 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Provider } from '../../../contract/provider.ts';
+import { saidInC } from '../spoken.ts';
 import { exactly, fields, lines } from './read.ts';
 
 const written = ['/usr', '/etc', '/var/lib/dpkg'];
@@ -60,7 +61,7 @@ export const apt: Provider = {
     install: ({ pkg, plugin, version }) =>
         writes(
             `install ${exactly(pkg, version)} with apt for ${plugin}`,
-            ['apt-get', 'install', '-y', '-qq', '--no-remove', `${pkg}=${version}`],
+            saidInC(['apt-get', 'install', '-y', '-qq', '--no-remove', `${pkg}=${version}`]),
             ...written,
         ),
     key: 'apt',
@@ -83,7 +84,7 @@ export const apt: Provider = {
     update: ({ pkg, plugin, version }) =>
         writes(
             `update ${exactly(pkg, version)} with apt for ${plugin}`,
-            [
+            saidInC([
                 'apt-get',
                 'install',
                 '-y',
@@ -91,7 +92,7 @@ export const apt: Provider = {
                 '--no-remove',
                 '--only-upgrade',
                 `${pkg}=${version}`,
-            ],
+            ]),
             ...written,
         ),
     writes: written,

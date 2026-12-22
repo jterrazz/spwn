@@ -1,5 +1,5 @@
 zone: store
-purpose: 'The built-in source of what a machine or an agent can have, in four sizes that nest: an image, a plugin, a plugin pack, a template.'
+purpose: 'The built-in Library of images, plugins, packs, templates and Machinefiles for specific jobs.'
 imports:
     - core/plugin
 holds:
@@ -26,3 +26,7 @@ kinds:
       purpose: 'A whole machine to start from: an image and plugin packs.'
       owner: core/machine/machinefile
       status: outline
+    - kind: machinefiles
+      purpose: 'A computer for a job, with its starting image, tools, skills and checks.'
+      owner: core/machine/machinefile
+      status: living

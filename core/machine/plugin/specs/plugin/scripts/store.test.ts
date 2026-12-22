@@ -8,8 +8,43 @@ import { folder, inWorld } from '../__setup__/store.ts';
 
 const context = background();
 
+// value: what a Machinefile that names Git plans on the machine.
+async function wanting(dev: ReturnType<typeof inWorld>) {
+    const plan = await dev.part.keys
+        ?.find((one) => one.name === 'plugins')
+        ?.prepare?.(context, dev, '["@spwn/git"]', []);
+    if (plan === undefined) {
+        throw new Error('no key plans plugins');
+    }
+    return plan;
+}
+
 describe('store', () => {
     afterEach(settled);
+
+    // invariant: on Linux, Git is APT's: a Machinefile that names it plans no script, and its record holds the package.
+    test('the Git a Machinefile names on Linux is installed by APT as root, and by no script', async () => {
+        // Given - the shipped manifest on a new Ubuntu
+        const dev = inWorld('linux');
+
+        // When - the key is planned and carried
+        const plan = await wanting(dev);
+        const git = plan.steps.filter((one) => one.does().includes('git'));
+        const carried = await plan.carry?.(context, async (rooted, step) => {
+            const ran = await dev.run(rooted, ...step.run());
+            return { errors: '', ...ran };
+        });
+
+        // Then - one admin step of apt-get, a receipt, and nothing left to plan
+        const record = await recordOf(dev.shelf, context, '@spwn/git');
+        const again = await wanting(dev);
+        expect(git.map((one) => [one.run()[4], one.root(), one.unknown()[1]])).toStrictEqual([
+            ['apt-get', true, false],
+        ]);
+        expect(carried?.[1]).toBeUndefined();
+        expect([record?.way, record?.added]).toStrictEqual(['apt', ['git']]);
+        expect(again.steps).toStrictEqual([]);
+    });
 
     test.each([
         ['bun', 'linux'],

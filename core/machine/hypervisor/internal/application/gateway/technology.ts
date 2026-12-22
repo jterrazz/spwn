@@ -23,6 +23,17 @@ export type Bridged = {
     readonly shares: readonly Share[];
 };
 
+// value: the reservation of a guest's private boot: whether one is held, one made and what takes it back, none where
+// nothing keeps it, and the one an earlier engine left taken away.
+export type Pending = {
+    readonly held: (context: Context, name: string) => Promise<boolean>;
+    readonly reserve: (
+        context: Context,
+        name: string,
+    ) => Promise<(() => Promise<void>) | undefined>;
+    readonly settle: (context: Context, name: string) => Promise<void>;
+};
+
 // value: the technology that runs guests on this Mac, as the brick asks it: one adapter each.
 //
 // - `guests`: the guests there are, sorted by name.
@@ -55,6 +66,14 @@ export type Bridged = {
 //   place of any kept before; none forgets it. A boot that could not be kept is a failure.
 // - `kept`: the boot kept of the guest; none when none was kept, or what is kept is no boot.
 export type Technology = {
+    // value: only native Tart guests use this Mac’s device identity. A Linux host runs no native Tart guests.
+    readonly nativeGuests?: boolean;
+    readonly space?: (
+        context: Context,
+    ) => Promise<undefined | { readonly device: string; readonly free: number }>;
+    readonly pending?: Pending;
+    // value: whether the guest is stopped and no run this engine started can still bring it up; stopped if it runs.
+    readonly quiet?: (context: Context, name: string) => Promise<boolean>;
     readonly address: (
         context: Context,
         name: string,
@@ -79,6 +98,7 @@ export type Technology = {
         purpose?: 'image',
     ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
+    readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;
     readonly wireless: (context: Context, onto: string) => Promise<boolean>;

@@ -7,7 +7,7 @@ import type { Hypervisor, System } from '../../../../hypervisor/contract/hypervi
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import type { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Builds } from '../../../composition.ts';
-import { Images } from '../../../internal/application/images.ts';
+import { digest, Images } from '../../../internal/application/images.ts';
 import { fetched as known } from '../../../internal/domain/image.ts';
 import { document, store, written } from '../../../internal/infrastructure/own/record.ts';
 import type { ImageRecord } from '../../../internal/infrastructure/own/record.ts';
@@ -79,6 +79,7 @@ export function images(technology: Technology, shelf: Shelf): Images {
 // whether the guest still ran, and whether it was Spwn's, then.
 export class Built {
     readonly made = new Map<string, string>();
+    readonly machines = new Set<string>();
     readonly baked: string[] = [];
     readonly marked: boolean[] = [];
     readonly sealed: string[] = [];
@@ -99,6 +100,10 @@ export class Built {
                 failing(this.fail);
                 await Promise.resolve();
             },
+            holds: async (_context, name) =>
+                await Promise.resolve(
+                    this.machines.has(name) ? 'machine' : this.made.has(name) ? 'build' : undefined,
+                ),
             mark: async (_context, guest, source) => {
                 if (this.made.has(guest)) {
                     throw new Error(`${guest} is taken`);
@@ -147,6 +152,22 @@ export function from(source: string): Map<string, string> {
         ['vm', `{"image":{"from":"${source}"}}`],
         ['plugins', '["git"]'],
     ]);
+}
+
+// value: a completed image built from the pinned Ubuntu source by the same recipe as the build proofs.
+export function builtBase() {
+    return {
+        store: store.name,
+        key: 'base',
+        document: written({
+            name: 'base',
+            source: base,
+            fetched: fetched.toJSON(),
+            machinefile: 'machines/base.yaml',
+            recipe: digest(from(base)),
+            system: 'linux',
+        }),
+    };
 }
 
 // value: the images of this build over a fake hypervisor whose registry holds the Ubuntu base by its digest, a memory

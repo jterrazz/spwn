@@ -13,6 +13,7 @@ import {
 } from '../../contract/errors.ts';
 import type { Read, Seen } from '../../contract/files.ts';
 import type { Described } from '../../contract/kernel.ts';
+import { chunks, readAll } from './chunks.ts';
 import type { Reach, Spot } from './reach.ts';
 
 // value: the most bytes of a file a write reads again to hold it against what was seen.
@@ -67,42 +68,6 @@ export async function openedFile(
         await reach.close(fd);
         throw error;
     }
-}
-
-// value: the bytes of a descriptor read whole, and their sum.
-export type Whole = { readonly bytes: Uint8Array; readonly sum: string };
-
-// invariant: the bytes of a descriptor are read from where its last read left, at most `most`, one chunk at a time,
-// each chunk summed as it comes: no sum of a whole file is made in one step, so a large file never holds the engine's
-// one thread longer than a chunk takes.
-export async function readAll(
-    reach: Reach,
-    fd: number,
-    most: number,
-    name: string,
-): Promise<Whole> {
-    const parts: Uint8Array[] = [];
-    const sum = createHash('sha256');
-    let total = 0;
-    while (total < most) {
-        const chunk = reach.sure(
-            name,
-            await reach.kernel.boot.read(fd, Math.min(most - total, 1_048_576)),
-        );
-        if (chunk.length === 0) {
-            break;
-        }
-        sum.update(chunk);
-        parts.push(chunk);
-        total += chunk.length;
-    }
-    const whole = new Uint8Array(total);
-    let at = 0;
-    for (const part of parts) {
-        whole.set(part, at);
-        at += part.length;
-    }
-    return { bytes: whole, sum: sum.digest('hex') };
 }
 
 // value: where bytes are written: the place in the file the first of them goes, and the name said.
@@ -262,7 +227,12 @@ export async function land(
     return temporary;
 }
 
-export async function readFile(reach: Reach, name: string, most: number): Promise<Read> {
+async function inspected<T>(
+    reach: Reach,
+    name: string,
+    most: number,
+    read: (file: Opened) => Promise<T>,
+): Promise<T> {
     const [dir, base] = await reach.folder(name);
     try {
         const file = await openedFile(reach, dir, base, name);
@@ -276,19 +246,31 @@ export async function readFile(reach: Reach, name: string, most: number): Promis
             if (file.stat.size > most) {
                 throw tooLarge.of(name);
             }
-            const data = await readAll(reach, file.fd, most + 1, name);
-            if (data.bytes.length > most) {
-                throw tooLarge.of(name);
-            }
-            return {
-                bytes: data.bytes,
-                owner: file.stat.uid,
-                seen: { sum: data.sum, there: true },
-            };
+            return await read(file);
         } finally {
             await reach.close(file.fd);
         }
     } finally {
         await reach.close(dir);
     }
+}
+
+export async function readFile(reach: Reach, name: string, most: number): Promise<Read> {
+    return await inspected(reach, name, most, async (file) => {
+        const data = await readAll(reach, file.fd, most + 1, name);
+        if (data.bytes.length > most) {
+            throw tooLarge.of(name);
+        }
+        return { bytes: data.bytes, owner: file.stat.uid, seen: { sum: data.sum, there: true } };
+    });
+}
+
+export async function digestFile(reach: Reach, name: string, most: number): Promise<string> {
+    return await inspected(reach, name, most, async (file) => {
+        const { sum, total } = await chunks(reach, file.fd, most + 1, { name });
+        if (total > most) {
+            throw tooLarge.of(name);
+        }
+        return sum;
+    });
 }

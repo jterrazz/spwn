@@ -121,6 +121,11 @@ export type Start = {
 // invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
 // again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
 export type Hypervisor = {
+    // value: only native Tart guests use this Mac’s device identity. A Linux host runs no native Tart guests.
+    readonly nativeGuests?: boolean;
+    readonly space?: (
+        context: Context,
+    ) => Promise<undefined | { readonly device: string; readonly free: number }>;
     readonly console: (context: Context, name: string, lines: number) => Promise<readonly string[]>;
     readonly create: (
         context: Context,
@@ -142,6 +147,7 @@ export type Hypervisor = {
         purpose?: 'image',
     ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
+    readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly leased: (context: Context, name: string) => Promise<string>;
     readonly located: (context: Context, name: string) => Promise<string>;
@@ -152,6 +158,9 @@ export type Hypervisor = {
     ) => Promise<readonly Stopped[]>;
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
+    // value: the doubt an engine that died in a private boot left on this guest, settled once it is seen stopped; none
+    // is left alone.
+    readonly settle?: (context: Context, name: string) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly start: (context: Context, name: string, asked: Start) => Promise<void>;
     readonly stop: (context: Context, name: string, expected?: Expected) => Promise<void>;

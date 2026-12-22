@@ -59,7 +59,12 @@ selected tree.
 
 `library new` and `library copy` create an owner's file only where
 nothing stands. A listed name already used in any kind blocks creation.
-Copying takes the one file, without companion files. `library edit`
+Copying takes the [whole entry](internal/application/writing.ts), a plugin
+with its `files/`, `scripts/` and `bin/`. It reads every file before it
+writes one, so a link or an unreadable file copies nothing. The program
+[lays the copy](../../app/engine/laying.ts) aside, then moves it to its name.
+A failure takes back what it wrote. A run cut short can leave the folder
+`.library-copy`, which no source reads and the next copy replaces. `library edit`
 returns a path for an owner's entry. `library validate` reports
 [layout and reference faults](internal/application/validate.ts).
 It neither repairs the files nor proves every kind-specific rule.
@@ -123,12 +128,11 @@ For a clone the update reads HEAD without fetching or checking out files.
 
 `spwn sources list` shows the recorded revisions. A clone can report
 a moved HEAD or a failure code. Compare revisions on different Macs
-yourself. An update of a clone takes its current HEAD. Check the
-origin again yourself if it might have changed. The update reads HEAD
-without repeating the origin check.
+yourself. An update of a clone takes its current HEAD. If its origin is no longer
+the one it was followed from, the update refuses with `library.taken`.
+Remove the source and add it again to follow the new one.
 
-`sources update` without a name visits all followed sources. If one
-fails, earlier updates can stand. `sources remove <name> --yes`
+`sources update` without a name visits all followed sources. If one fails, the ones before it stand, and the refusal names them. `sources remove <name> --yes`
 forgets the source and reports references it found in the owner's
 entries. It does not delete the checkout or repair those references.
 

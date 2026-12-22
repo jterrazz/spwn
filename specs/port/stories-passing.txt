@@ -23,6 +23,7 @@ app/cli/specs/stories/help/typed.spec.yaml
 app/cli/specs/stories/images/closed-image-management.spec.yaml
 app/cli/specs/stories/images/fetch-linux.spec.yaml
 app/cli/specs/stories/images/inventory-linux.spec.yaml
+app/cli/specs/stories/images/leftovers-linux.spec.yaml
 app/cli/specs/stories/images/recipes-linux.spec.yaml
 app/cli/specs/stories/images/unknown-image-linux.spec.yaml
 app/cli/specs/stories/init/refused.spec.yaml
@@ -72,6 +73,7 @@ app/cli/specs/stories/machines/create-sizes-linux.spec.yaml
 app/cli/specs/stories/machines/delete-asks-the-name.spec.yaml
 app/cli/specs/stories/machines/edit-sizes-linux.spec.yaml
 app/cli/specs/stories/machines/identity-linux.spec.yaml
+app/cli/specs/stories/machines/interrupted-linux.spec.yaml
 app/cli/specs/stories/machines/limits-linux.spec.yaml
 app/cli/specs/stories/machines/missing-guest-linux.spec.yaml
 app/cli/specs/stories/machines/rebuild-unavailable.spec.yaml
@@ -146,12 +148,15 @@ extensions/automations/specs/stories/agents-linux.spec.yaml
 extensions/automations/specs/stories/jobs.spec.yaml
 extensions/awake/specs/stories/guest.spec.yaml
 extensions/awake/specs/stories/unsupported.spec.yaml
+extensions/ports/specs/stories/asleep-linux.spec.yaml
 extensions/ports/specs/stories/full-linux.spec.yaml
 extensions/ports/specs/stories/missing-linux.spec.yaml
 extensions/ports/specs/stories/offline-linux.spec.yaml
+extensions/ports/specs/stories/public-linux.spec.yaml
 extensions/ports/specs/stories/retained-linux.spec.yaml
 extensions/ports/specs/stories/routes.spec.yaml
 extensions/ports/specs/stories/share.spec.yaml
+extensions/ports/specs/stories/signed-out-linux.spec.yaml
 extensions/servers/specs/stories/health.spec.yaml
 extensions/servers/specs/stories/policy.spec.yaml
 extensions/servers/specs/stories/switch.spec.yaml
