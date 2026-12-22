@@ -1,6 +1,5 @@
 option reset --plan
 option needs fix --plan
-option sources update --plan
 option machines create --ephemeral
 option machines cp --plan
 option machines cp --overwrite

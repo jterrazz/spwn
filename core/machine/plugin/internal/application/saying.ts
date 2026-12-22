@@ -5,6 +5,7 @@ import { brewed } from '../domain/method.ts';
 import { unsure } from '../domain/record.ts';
 import { needing, simulation, widened } from '../domain/simulation.ts';
 import { inC } from '../domain/spoken.ts';
+import type { Exact } from './exact.ts';
 import { byHand } from './identity.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Left, LeftCopy } from './receipts.ts';
@@ -14,6 +15,10 @@ const whys = {
     apart: [
         'the global packages of its manager and the files it keeps of them do not agree, so an update could touch the others',
         'the global packages of their manager and the files it keeps of them do not agree, so an update could touch the others',
+    ],
+    asked: [
+        'its manager kept it: another of its files asks for it, or a program still runs from it',
+        'their manager kept them: another of its files asks for them, or a program still runs from them',
     ],
     changed: ['the installed copy changed', 'the installed copies changed'],
     confirmed: ['it was confirmed for updates only', 'they were confirmed for updates only'],
@@ -157,7 +162,7 @@ function waits(old: readonly LeftCopy[]): string {
 }
 
 // value: the reasons no command of Spwn's settles, which a person looks into.
-const unsettled: ReadonlySet<Why> = new Set(['apart', 'closed', 'crowded', 'unclear']);
+const unsettled: ReadonlySet<Why> = new Set(['apart', 'asked', 'closed', 'crowded', 'unclear']);
 
 // invariant: what an update leaves is said in one sentence for each manager and reason, however many copies it is.
 export async function saidLeft(
@@ -178,6 +183,12 @@ export async function saidLeft(
         );
     }
     return [...said, ...(old.length === 0 ? [] : [waits(old)])];
+}
+
+// value: what a plan and its install say of a version a person had put there before, which Spwn's file now names.
+export function alreadyHis(plugin: string, { name, version, way }: Exact): string {
+    const give = `To give it to Spwn, run \`${byHand(way, [name])?.repair ?? ''}\`, then apply`;
+    return `${plugin}: ${name.replace(/(?<=.)@[^@/]+$/u, '')} ${version} was already on the machine, so it stays yours: Spwn uses it, and never updates or removes it. ${give}`;
 }
 
 const stays: ReadonlySet<Why> = new Set(['seen', 'confirmed', 'unfinished', 'unknown', 'unsure']);
