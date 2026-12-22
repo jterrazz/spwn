@@ -19,7 +19,11 @@ export type Opening = {
 // words, each at this terminal and ending with its status. Every program is run from its words alone, never through a
 // shell.
 export type Seat = {
-    readonly ask: (context: Context, input: Pick<Input, 'help' | 'name'>, about?: string) => Promise<string>;
+    readonly ask: (
+        context: Context,
+        input: Pick<Input, 'help' | 'name'>,
+        about?: string,
+    ) => Promise<string>;
     readonly edit: (context: Context, editor: Editor, file: string) => Promise<number>;
     readonly here: () => boolean;
     readonly session: (

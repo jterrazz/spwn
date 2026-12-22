@@ -247,9 +247,21 @@ describe('carried', () => {
     });
 
     test('a call asked of a far program carries the name typed and the mark it answers', async () => {
-        // Given - a call across a connection recorded as it is written
+        // Given - a call across a connection whose asking end is recorded as it is written
         const wire: string[] = [];
-        const [call] = recorded(failing('a word'), wire);
+        const handlers = failing('a word');
+        const [asks] = handlers;
+        const call =
+            asks &&
+            remote(asks.meta(), async () => {
+                const [here, there] = pipe();
+                void servedOn(there, handlers);
+                const write = (bytes: Uint8Array): void => {
+                    wire.push(decoder.decode(bytes));
+                    here.write(bytes);
+                };
+                return await Promise.resolve({ close: here.close, read: here.read, write });
+            });
 
         // When - a person answers a question with a name, and another call is asked with nothing typed
         const word = typed(shownAs(background(), 'doubt:5e1f0c3a5e1f0c3a'), 'Build Box');

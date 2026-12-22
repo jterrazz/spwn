@@ -32,6 +32,7 @@ runs:
       exit: 0
       stdout: |
           steps
+          Ask a person its name first: Spwn cannot tell whether it made the guest of rest (rest)
           Delete rest (rest), its disk and everything on it, and forget what Spwn kept about it
           writes
           machine.machines/rest
@@ -41,10 +42,9 @@ runs:
       exit: 0
       stdout: |
           steps
-          Delete tmp (tmp), its disk and everything on it, and forget what Spwn kept about it
+          Leave tmp (tmp), whose guest may not be the one Spwn made
           writes
-          machine.machines/tmp
-          vms/vms/tmp
+          none
       stderr: ''
     - command: machines start rest --plan
       exit: 0

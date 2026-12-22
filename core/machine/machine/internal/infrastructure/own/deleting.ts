@@ -44,7 +44,8 @@ async function owned(
     }
     const guest = now === '' ? await stamped(context, opened, id) : now;
     const mark = doubtOf(id, name, kept?.made ?? '', guest, String(disk));
-    const question = proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark);
+    const question =
+        proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark);
     worded(context, question, [name, id]);
     return now === '' ? undefined : now;
 }

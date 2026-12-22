@@ -49,7 +49,14 @@ function fleetOf() {
     keepOwn(shelf, 'rest', 'rest-guest', 'Rest');
     for (const id of ['tmp-1', 'tmp-2']) {
         const guest = `${id}-guest`;
-        const record = { ephemeral: true, guest, id, image, made: '2026-11-30T09:00:00Z', name: id };
+        const record = {
+            ephemeral: true,
+            guest,
+            id,
+            image,
+            made: '2026-11-30T09:00:00Z',
+            name: id,
+        };
         shelf.plant(store.name, id, written({ ...record, system: 'linux' }));
     }
     return over(shelf, technology);

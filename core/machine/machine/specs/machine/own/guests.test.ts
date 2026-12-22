@@ -162,7 +162,10 @@ describe('guests', () => {
         // Given - a doubtful guest whose disk Tart says nothing of
         const { ask, technology } = ground(spwns, undefined);
         const guests = technology.guests.bind(technology);
-        technology.guests = async () => (await guests()).map((one) => ({ ...one, disk: 0 }));
+        technology.guests = async () => {
+            const laid = await guests();
+            return laid.map((one) => ({ ...one, disk: 0 }));
+        };
 
         // When - it is deleted by its name
         const { subject } = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
