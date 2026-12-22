@@ -1,5 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
+import { several } from '../../../../kernel/failure/several.ts';
 import type { Cleaned, Space } from '../../contract/documents.ts';
 import { strange, unproved } from '../../contract/guests.ts';
 import { hostFailed } from '../../contract/modes.ts';
@@ -23,54 +25,79 @@ function delta(before: Sample | undefined, after: Sample | undefined): readonly 
     ];
 }
 
-// invariant: a clean-up asks nobody a name, so a throwaway whose guest nothing proves stays, and is said.
-async function gone(context: Context, host: Host, name: string): Promise<boolean> {
-    try {
-        await hosting(name, host.delete(context, name));
-        return true;
-    } catch (error) {
-        const code = held(error)?.mode.code;
-        if (code === strange.code || code === unproved.code) {
-            return false;
+function spaceSaid(before: Sample | undefined, after: Sample | undefined): string {
+    const [change] = delta(before, after);
+    return change
+        ? `${change.device} free bytes changed by ${change.change}`
+        : 'space change unknown';
+}
+
+// value: what became of each guest a cleanup selected: removed, left because it is not proved to be Spwn's, or why it
+// was not removed.
+type Removal = {
+    readonly deleted: readonly string[];
+    readonly left: readonly string[];
+    readonly missed: ReadonlyMap<string, FailureError>;
+};
+
+const doubts: ReadonlySet<string> = new Set([strange.code, unproved.code]);
+
+// invariant: each guest is removed whatever the others did, unless the caller ended the call. A clean-up asks nobody a
+// name, so a throwaway whose guest is not proved stays, and is said: it is no failure.
+async function removed(context: Context, host: Host, names: readonly string[]): Promise<Removal> {
+    const deleted: string[] = [];
+    const left: string[] = [];
+    const missed = new Map<string, FailureError>();
+    for (const name of names) {
+        try {
+            await hosting(name, host.delete(context, name));
+            deleted.push(name);
+        } catch (error) {
+            const failure = held(error) ?? hostFailed.because(name, error);
+            if (doubts.has(failure.mode.code)) {
+                left.push(name);
+            } else {
+                missed.set(name, failure);
+            }
+            if (context.signal.aborted) {
+                break;
+            }
         }
-        throw error;
     }
+    return { deleted, left, missed };
+}
+
+// value: the failure of a cleanup: what was removed, every guest that was not, and those left unproved, each apart. A
+// guest alone is its own failure.
+function partly({ deleted, left, missed }: Removal, names: readonly string[], space: string) {
+    const failures = [...missed.values()];
+    const [first] = failures;
+    if (first !== undefined && failures.length === 1 && deleted.length + left.length === 0) {
+        return first;
+    }
+    const stays = names.filter((name) => !deleted.includes(name) && !left.includes(name));
+    const said = [
+        ...(deleted.length === 0 ? [] : [`removed ${deleted.join(', ')}`, space]),
+        `not removed ${stays.join(', ')}`,
+        ...(left.length === 0 ? [] : [`left ${left.join(', ')}, not proved to be Spwn's`]),
+    ];
+    return several(failures, said.join(', '));
 }
 
 // invariant: the guests share one VM store. Measure that filesystem once on each side of the
 // operation. A missing sample or a different device cannot establish even a zero change.
 export async function measured(context: Context, host: Host, selected: Cleanup): Promise<Cleaned> {
-    const deleted: string[] = [];
-    const left: string[] = [];
-    const kept = () => (left.length === 0 ? {} : { left });
-    const { running } = selected;
-    if (selected.deleted.length === 0) {
-        return { deleted, running };
+    const { deleted: names, running } = selected;
+    if (names.length === 0) {
+        return { deleted: [], running };
     }
     const before = await host.space?.(context).catch(() => undefined);
-    try {
-        for (const name of selected.deleted) {
-            if (await gone(context, host, name)) {
-                deleted.push(name);
-            } else {
-                left.push(name);
-            }
-        }
-    } catch (error) {
-        if (deleted.length === 0 || !host.space) {
-            throw error;
-        }
-        const after = await host.space(context).catch(() => undefined);
-        const [change] = delta(before, after);
-        const detail = change
-            ? `${change.device} free bytes changed by ${change.change}`
-            : 'space change unknown';
-        const mode = held(error)?.mode ?? hostFailed;
-        throw mode.because(`removed ${deleted.join(', ')}, ${detail}`, error);
+    const removal = await removed(context, host, names);
+    const after = await host.space?.(context).catch(() => undefined);
+    if (removal.missed.size > 0) {
+        throw partly(removal, names, spaceSaid(before, after));
     }
-    if (!host.space) {
-        return { deleted, running, ...kept() };
-    }
-    const after = await host.space(context).catch(() => undefined);
-    return { deleted, running, space: delta(before, after), ...kept() };
+    const deleted = [...removal.deleted];
+    const left = removal.left.length === 0 ? {} : { left: removal.left };
+    return { deleted, running, ...left, ...(host.space ? { space: delta(before, after) } : {}) };
 }

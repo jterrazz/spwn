@@ -1470,6 +1470,7 @@ export declare class FailureError extends Error {
         readonly seen?: string;
         readonly suggestion?: string;
     });
+    adding(more: string): FailureError;
     error(): string;
     said(): string;
     unwrap(): unknown;

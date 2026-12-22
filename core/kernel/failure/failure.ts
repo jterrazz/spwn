@@ -69,6 +69,7 @@ export class FailureError extends Error {
     // nothing.
     readonly seen: string;
     readonly #cause: unknown;
+    readonly #suggestion: string | undefined;
 
     constructor(
         mode: Mode,
@@ -86,6 +87,13 @@ export class FailureError extends Error {
         this.repair =
             suggestion === undefined ? mode.repair : `try ${kept(suggestion)}, or ${mode.repair}`;
         this.#cause = cause;
+        this.#suggestion = suggestion;
+    }
+
+    // value: the same failure about more, said after its own subject: what it left undone.
+    adding(more: string): FailureError {
+        const subject = [this.subject, more].filter((said) => said !== '').join('; ');
+        return new FailureError(this.mode, subject, this.#cause, this.#suggestion);
     }
 
     error(): string {
