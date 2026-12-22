@@ -6,7 +6,6 @@ import { byLeaf } from '../../extension/filed.ts';
 import { defineKey } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
 import { thisMac } from '../../extension/machine.ts';
-import type { Page } from '../../extension/page.ts';
 import { dashboard, gridIcon } from '../../extension/page.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { brief, read } from './contract/overview.ts';
@@ -15,7 +14,7 @@ import type { Judged } from './contract/rows.ts';
 import { checksKey, expectedDocument, Judging } from './internal/application/checks.ts';
 import type { Declared, Items } from './internal/application/gateway/checks.ts';
 import { Overviews } from './internal/application/overview.ts';
-import type { Needs, Reads } from './internal/application/overview.ts';
+import type { Brief, Needs, Reads } from './internal/application/overview.ts';
 import { Library } from './internal/infrastructure/library/library.ts';
 import type { Plugins } from './internal/infrastructure/library/library.ts';
 import { create, every, fix, overview, pair } from './internal/infrastructure/page/overview.ts';
@@ -110,7 +109,7 @@ function expecting(expected: Judging): Pick<Extension, 'checks' | 'keys'> {
 // carries its call only as whether `needs fix` runs one: the overview runs nothing.
 export function compose(
     needs: Read | undefined,
-    briefs: readonly Page[],
+    briefs: readonly Brief[],
     stopped?: (context: Context, machine: string) => Promise<boolean>,
     reads?: Beside,
 ): Extension {

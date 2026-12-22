@@ -133,20 +133,20 @@ describe('switches', () => {
             '["example"]',
         ]) {
             try {
-                const steps = await key().plan?.(background(), nowhere, wanted);
-                planned.push([steps?.length ?? 0, '']);
+                const plan = await key().prepare?.(background(), nowhere, wanted, []);
+                planned.push([plan?.steps.length ?? -1, plan?.notices?.join(', ') ?? '']);
             } catch (error) {
                 planned.push([0, error instanceof Error ? error.message : String(error)]);
             }
         }
         const switched = await toldOf(run, 'extensions', 'off', 'example', '--machine', 'dev');
 
-        // Then - no step, and what is wrong refused whole by its first name, the switch too
+        // Then - no step, and a name of no extension said, any other wrong line refused by its name, the switch too
         expect(
             planned.map(([steps, said]) => [steps, said.split(': json')[0] ?? '']),
         ).toStrictEqual([
             [0, ''],
-            [0, 'engine.bad-switches: absent: no extension of this build'],
+            [0, '`absent` is no extension of this build, so its line is not read'],
             [0, 'engine.bad-switches: example: maybe'],
             [0, 'engine.bad-switches: extensions'],
         ]);
