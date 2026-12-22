@@ -175,8 +175,9 @@ describe('reduced', () => {
         const waiting = stat(11, 'dd', 0, 'D');
         const before = look([0, 0], stat(10, 'old', 900), waiting);
         const read = `${before}\n--\n${look([100, 0, 0, 3], again, waiting)}\n`;
+        const root = scratch();
 
         // Then - it is weighed by what it did itself, and the waits are the most either count says
-        expect(reducedBy(linuxReduced(scratch()), read)).toBe('cpu 100 0 0 4 2\n30 new\n');
+        expect(reducedBy(linuxReduced(root), read)).toBe('cpu 100 0 0 4 2\n30 new\n');
     });
 });
