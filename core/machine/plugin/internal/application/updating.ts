@@ -1,9 +1,9 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
-import { sourceChanged } from '../../contract/modes.ts';
+import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
-import { installs, updates } from '../domain/steps.ts';
+import { installs, names, updates } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
@@ -37,7 +37,7 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
     }
     const { script } = one.method;
     if (record.way === 'script' && way(one.method) === 'script' && script !== undefined) {
-        if ((script.run ?? '') !== '') {
+        if (script.run !== undefined) {
             return [];
         }
         const body = await fetched(context, machine, one.name, script.url ?? '');
@@ -46,6 +46,11 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
             held: new Map(),
             source: one.source,
         }).map((step) => ({ fetched: true, plugin: one.name, step }));
+    }
+    if (names(one.method).some((name) => !record.names.includes(name))) {
+        throw stepFailed.of(
+            `${record.plugin}: incomplete install record, run plugins install again`,
+        );
     }
     const held = await exactly(
         context,

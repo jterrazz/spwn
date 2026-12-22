@@ -70,6 +70,7 @@ export type Applied = {
     readonly machine: string;
     readonly file: string;
     readonly steps: readonly Done[];
+    readonly notices?: readonly Notice[];
     readonly digest: string;
 };
 
@@ -77,6 +78,7 @@ export const applied = wire.document('Applied', {
     machine: wire.text(),
     file: wire.text(),
     steps: wire.list(done),
+    notices: wire.sometimes(wire.list(notice)),
     digest: wire.text(),
 });
 
@@ -235,6 +237,17 @@ export type Followed = { readonly file: string; readonly nightly?: string };
 export const followed = wire.document('Followed', {
     file: wire.text(),
     nightly: wire.sometimes(wire.text()),
+});
+
+// value: the word that lets the night apply a file: the file, and the shared sources its chain read when the machine was
+// made to follow it. It is a history of its own, which an older engine never reads.
+export const shares = 'shares';
+
+export type Share = { readonly file: string; readonly sources: readonly string[] };
+
+export const share = wire.document('Share', {
+    file: wire.text(),
+    sources: wire.list(wire.text()),
 });
 
 // value: the history of the nightly update, the last night it took: the hour it was set to then, the night, the time

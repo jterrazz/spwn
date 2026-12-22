@@ -4,7 +4,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { refillable } from '../../../../../kernel/record/record.ts';
 import { asExpected, check, unknown, verdictOf } from '../../../../overview/contract/rows.ts';
-import { compose, listing, store } from '../../../composition.ts';
+import { compose, evidence, listing, store } from '../../../composition.ts';
 import { list, run } from '../../../contract/checks.ts';
 import type { Reader } from '../../../internal/application/checks.ts';
 
@@ -21,12 +21,14 @@ const judges: Reader['judges'] = async (asked, machine, only) => {
         if (only !== undefined && only !== item) {
             continue;
         }
-        const read = await machine.run(asked, program, 'status').then(
+        const reached = await machine.run(asked, program, 'status').then(
             () => true,
             () => false,
         );
         const head = { item, kind: check, want: 'on' };
-        rows.push(read ? { ...head, state: asExpected, have: 'on' } : { ...head, state: unknown });
+        rows.push(
+            reached ? { ...head, state: asExpected, have: 'on' } : { ...head, state: unknown },
+        );
     }
     return { rows, verdict: verdictOf(rows) };
 };
@@ -56,14 +58,14 @@ export function ground() {
         .answer('System Integrity Protection status: enabled.\n', 0, 'csrutil', 'status');
     const away = newMachine('away', part).unplug();
     const fleet = new Router();
-    fleet.list(
-        listing({
-            ...given,
-            names: async () => await Promise.resolve(['dev', 'away', 'new']),
-            device: async () => await Promise.resolve('mini'),
-        }),
-    );
+    const stored = {
+        ...given,
+        names: async () => await Promise.resolve(['dev', 'away', 'new']),
+        device: async () => await Promise.resolve('mini'),
+    };
+    fleet.list(listing(stored));
     return {
+        summary: async () => await evidence(stored)(context, 'dev'),
         dev,
         away,
         part,
@@ -73,8 +75,8 @@ export function ground() {
         follow: (next: string) => {
             file = next;
         },
-        advance: () => {
-            at = later;
+        advance: (next = later) => {
+            at = next;
         },
         reset: async () => {
             const emptied = store.keeping === refillable ? [store.name] : [];

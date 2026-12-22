@@ -1,0 +1,23 @@
+[
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "w \"$1\" || exit 1; [ -d \"$p\" ] || exit 1; exit 0",
+      "spwn-door",
+      ".npm"
+    ],
+    "exit": 0
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "n=$(/usr/bin/wc -c < \"$p\"); if [ $((n)) -gt 65536 ]; then exit 76; fi; /usr/bin/base64 < \"$p\"",
+      "spwn-door",
+      ".npmrc"
+    ],
+    "exit": 0,
+    "output": "Y2FjaGU9cmVsYXRpdmUK\n"
+  }
+]

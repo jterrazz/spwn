@@ -4,6 +4,7 @@ import type { Command } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, Authorized, RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Machine as Handle } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { Copies } from './copies.adapter.ts';
 import type { Shelf } from './shelf.adapter.ts';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
@@ -17,9 +18,10 @@ function said(command: Command): string {
 }
 
 // value: the port of root of the proofs. What it runs changes what the machine holds, as dpkg-query reads it: an
-// install of `tool` lands, one of `tool-data` exits 0 and lands nothing, and a removal takes what it names. Each
+// install of `tool` lands, one of `tool-data` lands unless its guard dies, and a removal takes what it names. Each
 // authorization sees the records the shelf holds at that moment. It holds the proof's own copy of the Library too,
-// and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a command, it answers it, once run, as a step whose guard was killed, or as one that ran past its bound in a guest.
+// and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a
+// command, it answers it, once run, as a step whose guard was killed or ran past its bound in a guest.
 // A refresh of apt's lists, a step of the plan it authorizes, is said in `refreshed` with how many commands the
 // machine had run by then, calls `refreshing` as it runs, so a proof may change what apt-cache answers after it, and
 // answers `refreshExit`.
@@ -29,12 +31,16 @@ export class Root implements RootPort {
     readonly seen: ReadonlyMap<string, string>[] = [];
     first: ReadonlyMap<string, string> | undefined;
     readonly ran: string[] = [];
+    readonly #statuses = new Map<string, string>();
+    readonly copies = new Copies();
     readonly held = new Map<string, boolean>();
     readonly machines: string[] = [];
     readonly library: Map<string, string>;
     readonly files = new Map<string, string>();
     ended = 0;
     unsupervised = '';
+    fails = '';
+    failing: (() => void) | undefined;
     tooLong = '';
     authorizing: (() => void) | undefined;
     readonly refreshed: number[] = [];
@@ -66,8 +72,50 @@ export class Root implements RootPort {
     };
 
     hold(name: string, held: boolean): void {
-        this.held.set(name, held);
+        this.dpkg(name, held ? 'install ok installed' : '');
+    }
+
+    dpkg(name: string, status: string): void {
+        const held = status !== '';
+        this.held.set(name, status === 'install ok installed');
+        if (held) {
+            this.copies.add(`apt:${name}`);
+        } else {
+            this.copies.delete(`apt:${name}`);
+        }
+        this.#statuses.set(name, status);
+        const listing = [...this.#statuses]
+            .filter(([, value]) => value !== '')
+            .map(([pkg, value]) => `${pkg}\t${value}\n`)
+            .join('');
+        this.machine?.answer(
+            listing,
+            0,
+            'dpkg-query',
+            '--show',
+            format.replace('Version', 'Package}\\t${Status'),
+        );
         this.machine?.answer('1.0\n', held ? 0 : 1, 'dpkg-query', '--show', format, name);
+    }
+
+    #apply(line: string, command: Command): void {
+        const name = /^apt-get install -y -qq --no-remove (?<name>[^ =]+)=/u.exec(line)?.groups
+            ?.name;
+        if (name !== undefined && name !== 'tool-data' && this.held.get(name) !== true) {
+            this.hold(name, true);
+        }
+        if (line.startsWith('apt-get remove -y -qq ')) {
+            for (const pkg of (command.args ?? []).slice(3)) {
+                this.hold(pkg, false);
+            }
+        }
+    }
+
+    #output(line: string, command: Command): string {
+        const [name = '', version] = command.args?.at(-1)?.split('=') ?? [];
+        return line.startsWith('apt-get install ') && this.held.get(name) !== true
+            ? `Unpacking ${name} (${version}) ...\n`
+            : '';
     }
 
     async #run(
@@ -82,20 +130,24 @@ export class Root implements RootPort {
             return { errors: '', exit: this.refreshExit, output: '' };
         }
         this.first ??= await this.#shelf.rows(context);
-        if (line === 'apt-get install -y -qq tool=1.0') {
-            this.hold('tool', true);
+        if (line === this.fails) {
+            this.failing?.();
+            return { errors: '', exit: 100, output: '' };
         }
-        if (line.startsWith('apt-get remove -y -qq ')) {
-            for (const name of (command.args ?? []).slice(3)) {
-                this.hold(name, false);
-            }
-        }
+        const output = this.#output(line, command);
+        this.#apply(line, command);
         if (line === this.unsupervised) {
             throw rootUnsupervised.of(command.program);
+        }
+        if (
+            line.startsWith('apt-get install -y -qq --no-remove tool-data=') &&
+            this.held.get('tool-data') !== true
+        ) {
+            this.hold('tool-data', true);
         }
         if (line === this.tooLong) {
             throw tooLong.of(command.program);
         }
-        return { errors: '', exit: 0, output: '' };
+        return { errors: '', exit: 0, output };
     }
 }

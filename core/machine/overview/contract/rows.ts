@@ -50,7 +50,7 @@ export const row = wire.document('OverviewRow', {
 });
 
 // value: the verdict of a machine, a count: how many rows differ from what the file asks, how many could not be
-// read, and the words that say it: `In order` when no row differs and every row was read.
+// read, and the words that say it: `In order` only with positive evidence.
 export type Verdict = {
     readonly says: string;
     readonly differ: number;
@@ -78,10 +78,17 @@ function inOrder(one: Row): boolean {
 // replaces one: it is computed here alone. A row that could not be read is never counted as one that
 // differs, and never lets the machine be said in order: what nobody read is said not read.
 export function verdictOf(rows: readonly Row[]): Verdict {
+    if (rows.length === 0) {
+        return { differ: 0, says: 'No observations', unread: 0 };
+    }
     const unread = rows.filter((one) => one.state === unknown).length;
     const differ = rows.filter((one) => !inOrder(one) && one.state !== unknown).length;
     if (differ > 0) {
         return { differ, says: `${differ} differ`, unread };
     }
     return { differ, says: unread > 0 ? `${unread} not read` : 'In order', unread };
+}
+
+export function passing(result: undefined | Verdict): boolean {
+    return result?.says === 'In order' && result.differ === 0 && result.unread === 0;
 }

@@ -65,8 +65,9 @@ public indirect enum Shape {
     case value
 }
 
-// invariant: a document is read strictly, as the engine reads one (`core/kernel/channel`): a word its shape does not
-// invariant: hold refuses it whole, so an engine of another version is said as such and never drawn half read.
+// invariant: a word the panel does not know is passed over, so an engine that says more is still read. A word it does
+// invariant: know is held to its form, and one it draws may not be missing: such an answer is refused whole, never drawn
+// invariant: half read.
 func fits(_ value: Any, _ shape: Shape) -> Bool {
     switch shape {
     case .value:
@@ -81,7 +82,7 @@ func fits(_ value: Any, _ shape: Shape) -> Bool {
     case let .object(words):
         guard let items = value as? [String: Any] else { return false }
         return items.allSatisfy { key, item in
-            guard let held = words[key] else { return false }
+            guard let held = words[key] else { return true }
             return item is NSNull || fits(item, held)
         }
     }
@@ -110,7 +111,7 @@ func read<Document: Decodable>(_ heard: Heard?, _ shape: Shape, as _: Document.T
         return .lost(why)
     case let .answer(data)?:
         guard let raw = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]), fits(raw, shape) else {
-            return .foreign("its answer holds a word this panel does not read")
+            return .foreign("its answer holds a word in a form this panel does not read")
         }
         do {
             return .read(try JSONDecoder().decode(Document.self, from: data))

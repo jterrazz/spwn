@@ -1,0 +1,44 @@
+{
+    "says": "An engine that says more than this panel knows: a new word in any answer is passed over, and every machine is still read.",
+    "heard": {
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock",
+                "version": "0.2.0"
+            }
+        },
+        "needs.list": {
+            "answer": {
+                "needs": [],
+                "counts": [
+                    { "machine": "dev", "needs": 0, "later": 1 },
+                    { "machine": "lab", "needs": 0 }
+                ]
+            }
+        },
+        "overview.read dev": {
+            "answer": {
+                "machine": "dev",
+                "needs": [],
+                "verdict": { "says": "1 of 2 checked", "differ": 0, "unread": 0, "later": [] },
+                "lines": [{ "page": "load", "title": "Load", "says": "CPU 12 %, memory 3.1 GB" }],
+                "cpus": 4,
+                "memory": 8192,
+                "title": "dev",
+                "later": { "anything": [1] }
+            }
+        },
+        "overview.read lab": {
+            "answer": {
+                "machine": "lab",
+                "needs": [],
+                "lines": [{ "page": "load", "title": "Load", "says": "not read while stopped" }],
+                "stopped": true
+            }
+        }
+    },
+    "unfolded": ["dev", "lab"]
+}

@@ -19,7 +19,7 @@ function errorOf(thrown: unknown): Error {
 function plainInstalls(benched: Bench): Bench {
     benched.dev
         .answer('', 0, 'apt-get', 'update', '-qq')
-        .answer('', 0, 'apt-get', 'install', '-y', '-qq', 'plain=1.0');
+        .answer('', 0, 'apt-get', 'install', '-y', '-qq', '--no-remove', 'plain=1.0');
     return benched;
 }
 
@@ -102,14 +102,14 @@ describe('packs', () => {
         expect([keyOf(benched, 'packs').waits, failed]).toStrictEqual([['plugins'], undefined]);
         expect(planned.steps.map((step) => step.run().join(' '))).toStrictEqual([
             'apt-get update -qq',
-            'apt-get install -y -qq plain=1.0',
+            'apt-get install -y -qq --no-remove plain=1.0',
         ]);
         expect(alone.steps.map((step) => step.run().join(' '))).toStrictEqual([
             'apt-get update -qq',
-            'apt-get install -y -qq tool=1.0',
-            'apt-get install -y -qq tool-data=1.0',
-            'apt-get install -y -qq git=1.0',
-            'apt-get install -y -qq plain=1.0',
+            'apt-get install -y -qq --no-remove tool=1.0',
+            'apt-get install -y -qq --no-remove tool-data=1.0',
+            'apt-get install -y -qq --no-remove git=1.0',
+            'apt-get install -y -qq --no-remove plain=1.0',
         ]);
         expect([recordedOf(planned), recordedOf(alone)]).toStrictEqual([
             '["tool","plain"]',
@@ -260,7 +260,7 @@ describe('packs', () => {
         ]).toStrictEqual([
             '["tool"]',
             undefined,
-            ['apt-get update -qq', 'apt-get install -y -qq plain=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove plain=1.0'],
             '["plain","tool"]',
         ]);
         expect([

@@ -1,0 +1,11 @@
+description: a guest without launchctl cannot list jobs
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/absent/]
+
+runs:
+    - command: automations list --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the machine has no `launchctl`: only a Mac's jobs are read yet: dev
+            repair: list the automations of a Mac

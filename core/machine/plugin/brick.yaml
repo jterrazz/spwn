@@ -82,6 +82,7 @@ publishes:
                 plugins.no-system,
                 plugins.silent,
                 plugins.record-unreadable,
+                plugins.step-failed,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -242,6 +243,7 @@ publishes:
                 plugins.library-unread,
                 plugins.no-system,
                 plugins.silent,
+                plugins.step-failed,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

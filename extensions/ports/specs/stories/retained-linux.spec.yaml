@@ -1,0 +1,31 @@
+description: the guest refuses a new share and keeps another after removal fails
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/retained/]
+
+runs:
+    - command: ports share 8000 --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          Tailscale refused to serve the port, in the words that follow, so nothing was shared: dev: permission denied
+            repair: do what Tailscale's words ask, such as making the machine's user its operator on Linux, then share the port again
+    - command: ports share 8001 --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          8001	private	https://dev.example:8001/
+          declared
+          none
+          owed
+          none
+          listening
+          none
+      stderr: ''
+    - command: ports unshare 8001 --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes: dev: 8001, still reached by private
+            repair: check that Tailscale runs on the machine; `ports list --on <machine>` says when the entry is gone

@@ -1,0 +1,9 @@
+[
+  {
+    "argv": [
+      "launchctl",
+      "list"
+    ],
+    "exit": 127
+  }
+]
