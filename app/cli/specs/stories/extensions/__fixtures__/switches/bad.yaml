@@ -1,1 +1,1 @@
-extensions: {storage: maybe}
+extensions: {storage: maybe, servers: perhaps}

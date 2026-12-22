@@ -18,6 +18,7 @@ import {
     checks,
     disable as disabling,
     enable as enabling,
+    enabling as foretold,
     list as listing,
 } from './internal/application/servers.ts';
 
@@ -43,6 +44,7 @@ function calls(): readonly Call[] {
                 refuses: ['servers.bad-check', 'servers.declared'],
             },
             declaration: enable,
+            plan: foretold,
             run: enabling,
         }),
         defineCall({
