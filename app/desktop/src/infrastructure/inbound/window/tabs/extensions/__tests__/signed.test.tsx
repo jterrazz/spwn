@@ -1,12 +1,16 @@
 import { button, component, content } from '@jterrazz/test';
+import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import type { Account } from '../../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { mac } from '../../../parts/__tests__/mac.ts';
+import { PageGiven, usePage } from '../../../shell/context.tsx';
 import { module as accounts } from '../../accounts/tab.tsx';
 import { fixture } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
+import type { Heard } from './drawn.tsx';
 
 const MACHINE = 'development-linux';
 const claude: Account = {
@@ -33,6 +37,28 @@ function read(...answers: readonly Account[]) {
     return { fleet, times: () => at };
 }
 
+// value: a page inside the app of a Mac.
+function Inside({
+    children,
+    shell,
+}: {
+    readonly children: ReactNode;
+    readonly shell: Shell;
+}): ReactElement {
+    return <PageGiven.Provider value={{ ...usePage(), shell }}>{children}</PageGiven.Provider>;
+}
+
+function tab(fleet: Fleet, got: Heard, { shell }: ReturnType<typeof mac>): ReactElement {
+    const { Tab } = accounts;
+    return drawn(
+        <Inside shell={shell}>
+            <Tab machine={MACHINE} />
+        </Inside>,
+        fleet,
+        got,
+    );
+}
+
 const row = (): string => document.querySelector('.sign-state')?.textContent ?? '';
 
 describe('signed', () => {
@@ -41,10 +67,9 @@ describe('signed', () => {
         const got = heard();
         const here = mac();
         const { fleet } = read(claude, { ...claude, said: 'Signed in', signedIn: true });
-        const { Tab } = accounts;
         let waits = '';
         await component.render(
-            drawn(<Tab machine={MACHINE} />, fleet, got, undefined, here.shell),
+            tab(fleet, got, here),
             async (visitor) => {
                 await visitor.click(button('Sign in to Claude'));
                 await visitor.see(content('Waiting for you to finish in Terminal.'));
@@ -64,10 +89,9 @@ describe('signed', () => {
         // Given - an owner who comes back too early
         const here = mac();
         const { fleet, times } = read(claude);
-        const { Tab } = accounts;
         let said = '';
         await component.render(
-            drawn(<Tab machine={MACHINE} />, fleet, heard(), undefined, here.shell),
+            tab(fleet, heard(), here),
             async (visitor) => {
                 await visitor.click(button('Sign in to Claude'));
                 await visitor.see(content('Waiting for you to finish in Terminal.'));
@@ -85,10 +109,9 @@ describe('signed', () => {
     test('an account nobody could read is offered a check, never a sign-in', async () => {
         // Given - Claude unread
         const { fleet } = read({ ...claude, said: 'Could not be read', unknown: true });
-        const { Tab } = accounts;
         let said = '';
         await component.render(
-            drawn(<Tab machine={MACHINE} />, fleet, heard(), undefined, mac().shell),
+            tab(fleet, heard(), mac()),
             async (visitor) => {
                 await visitor.see(button('Check again'));
                 said = row();

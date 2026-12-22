@@ -28,8 +28,8 @@ describe('machine', () => {
         const answers: ((opened: Opened) => void)[] = [];
         const open = held(async (machine, service) => {
             asked.push(`${service} on ${machine}`);
-            return await new Promise<Opened>((answer) => {
-                answers.push(answer);
+            return await new Promise<Opened>((resolve) => {
+                answers.push(resolve);
             });
         });
         const both = Promise.all([open('dev', 'claude'), open('dev', 'claude')]);

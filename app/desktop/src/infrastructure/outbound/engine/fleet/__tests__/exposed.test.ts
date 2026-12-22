@@ -148,7 +148,13 @@ describe('exposed', () => {
                     signins: [
                         { label: 'GitHub', provider: 'gh', state: 'signed-in', who: 'octo' },
                         { label: 'npm', provider: 'npm', state: 'signed-out', who: '' },
-                        { label: 'Claude', provider: 'claude', state: 'expired', terminal: true, who: '' },
+                        {
+                            label: 'Claude',
+                            provider: 'claude',
+                            state: 'expired',
+                            terminal: true,
+                            who: '',
+                        },
                         { label: 'Codex', provider: 'codex', state: 'unread', who: '' },
                     ],
                 },

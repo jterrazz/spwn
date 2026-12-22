@@ -10,6 +10,9 @@ const LAB = 'lab-2';
 
 const accounts = (): string => document.querySelector('.signins')?.textContent ?? '';
 
+const isHeld = (): boolean | undefined =>
+    document.querySelector<HTMLButtonElement>('.signins button')?.disabled;
+
 async function visited(
     { shell }: ReturnType<typeof mac>,
     visit: (visitor: Visitor) => Promise<void>,
@@ -53,8 +56,6 @@ describe('signing', () => {
         // Given - a Terminal that takes its time
         const here = mac('slow');
         const held: (boolean | undefined)[] = [];
-        const isHeld = () =>
-            document.querySelector<HTMLButtonElement>('.signins button')?.disabled;
         await visited(here, async (visitor) => {
             await visitor.click(button('Sign in to Claude'));
             await visitor.see(content('Opening Terminal.'));

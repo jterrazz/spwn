@@ -1,4 +1,4 @@
-import { Dot, Section } from '@spwn/components/graphite';
+import { Section } from '@spwn/components/graphite';
 import { useMemo, useState } from 'react';
 import type { ComponentType, CSSProperties, ReactElement } from 'react';
 
