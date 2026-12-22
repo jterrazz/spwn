@@ -1,11 +1,14 @@
 import { fieldOf, loginOf, over } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
 import type { Kept, KeychainDoor } from '@spwn/core/engine/system/contract';
+import { bind, field } from '@spwn/core/kernel/call/call';
+import type { Handler } from '@spwn/core/kernel/call/call';
 import { marshal } from '@spwn/core/kernel/call/json';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
-import { background } from '@spwn/core/kernel/confirmation/context';
+import { background, managerOutput, recordTarget } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { inProcess } from '@spwn/core/kernel/record/process';
+import { wire } from '@spwn/core/kernel/schema/schema';
 import { hidden, withoutSecrets } from '@spwn/core/kernel/secret/hidden';
 import { compose as journalOf } from '@spwn/primitives/journal';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
@@ -78,7 +81,7 @@ function doorOf(): KeychainDoor {
 }
 
 // value: the calls of the vault as the engine of a Mac composes and serves them, beside the journal it keeps.
-async function served() {
+async function served(beside: (vault: readonly Handler[]) => readonly Handler[] = () => []) {
     const { folder, uid } = await stateOf();
     const journal = journalOf(inProcess(), clock.now);
     const core = over(
@@ -106,11 +109,9 @@ async function served() {
     closing.unshift(async () => {
         await core.end(background());
     });
+    const vault = core.calls.filter((one) => one.meta().name.startsWith('vault.'));
     return guarded(new One(), background(), {
-        calls: [
-            ...core.calls.filter((one) => one.meta().name.startsWith('vault.')),
-            ...journal.calls,
-        ],
+        calls: [...vault, ...beside(vault), ...journal.calls],
         keep: journal.keep,
         log: { write: () => undefined },
         now: () => 0,
@@ -125,7 +126,48 @@ async function asked(calls: Awaited<ReturnType<typeof served>>, name: string, in
     }
 }
 
+// value: an act of another brick that hands a word on to the vault, says it in its line, and declares nothing of it.
+function lending(vault: readonly Handler[]): readonly Handler[] {
+    const lend = bind(
+        {
+            answers: wire.text(),
+            confirm: () => ({ consequence: 'the thing is lent' }),
+            errors: [],
+            example: 'machines lend thing',
+            inputs: { thing: { how: 'argument' } },
+            mark: 'confirm',
+            name: 'machines.lend',
+            summary: 'Lend a thing to a machine.',
+        },
+        async (context, input) => {
+            managerOutput(context, { output: `lent ${input.thing}` });
+            recordTarget(context, 'machines.lend', 'build');
+            await found(vault, 'vault.grant').invoke(
+                context,
+                marshal({ secret: input.thing, to: 'build' }),
+            );
+            return 'lent';
+        },
+    );
+    return [lend];
+}
+
 describe('vaulted', () => {
+    test('an act that reaches the vault and declares nothing leaves a line that names no secret, whatever its words', async () => {
+        // Given - an act of another brick, whose name and inputs say nothing of a secret
+        const calls = await served(lending);
+        await asked(calls, 'vault.add', { name: 'deploy-token' });
+
+        // When - it hands the name on to the vault, and its line is read
+        await asked(calls, 'machines.lend', { thing: 'deploy-token' });
+        const read = JSON.stringify(await asked(calls, 'journal.show', {}));
+        const line = /\{[^{}]*"machines\.lend"[^{}]*\}/u.exec(read)?.[0] ?? '{}';
+
+        // Then - the line is there with its outcome, and hides what it said and its machine from every reader
+        expect(line).toContain('"outcome":"done"');
+        expect([field(line, 'output'), field(line, 'target')]).toStrictEqual([hidden, hidden]);
+    });
+
     test.each(['deploy-token', 'password', 'api-key', 'secret'])(
         'every change of the vault leaves a line naming the secret %s and its machine, and nothing of the value',
         async (secret) => {

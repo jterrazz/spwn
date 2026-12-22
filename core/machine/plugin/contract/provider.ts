@@ -1,3 +1,4 @@
+import type { Ran } from '../../../extension/machine.ts';
 import type { Step } from '../../../kernel/step/step.ts';
 
 // value: what a manager can do, which the resolution and the plan read: whether it installs a version it is asked
@@ -25,7 +26,7 @@ export type Runs = {
 export type Asking = {
     readonly asks: (name: string, options: readonly string[]) => readonly string[];
     readonly holds: (name: string, output: string) => string;
-    readonly unheard?: ((name: string, exit: number) => string | undefined) | undefined;
+    readonly unheard?: ((name: string, ran: Ran) => string | undefined) | undefined;
     readonly climbs?: ((output: string) => boolean) | undefined;
     readonly apart?:
         | ((names: readonly string[], output: string) => ReadonlyMap<string, string>)
@@ -42,7 +43,8 @@ export type Newest = {
 
 // value: how a manager that lists its own globals says what it holds, asked as the user: the words it runs, the
 // names its answer lists, and, for a manager that lists a name otherwise than an item may write it, how it compares
-// two names (`normal`), as uv lists `my_tool` as `my-tool`, and the names it holds a part of and does not list (`broken`); and, for a manager that lists each version it holds, whether
+// two names (`normal`), as uv lists `my_tool` as `my-tool`, and the names it holds a part of and does not list (`broken`); why
+// nothing may be asked of it now, when its own files do not agree (`refuses`); and, for a manager that lists each version it holds, whether
 // one it lists meets a name pinned to a version (`meets`); and, for a manager whose own files pin what it runs, the names
 // another of its files pins, the owner's own, whose pin wins over Spwn's (`theirs`).
 export type Globals = {
@@ -50,8 +52,21 @@ export type Globals = {
     readonly names: (output: string) => readonly string[];
     readonly normal?: ((name: string) => string) | undefined;
     readonly broken?: ((output: string) => readonly string[]) | undefined;
+    readonly refuses?: ((output: string) => string | undefined) | undefined;
     readonly meets?: ((listed: string, name: string) => boolean) | undefined;
     readonly theirs?: ((output: string) => readonly Pinned[]) | undefined;
+};
+
+// value: how a manager that links the commands of its packages in one folder is asked, as the user, before a package
+// goes in: the commands a version of it brings (`brings`, none when its answer does not say them), and which of them are
+// there already as something else (`there`, whose answer `taken` reads), and the folder when the manager
+// cannot write there (`closed`).
+export type Commands = {
+    readonly asks: (name: string, version: string) => readonly string[];
+    readonly brings: (name: string, output: string) => readonly string[] | undefined;
+    readonly there: (name: string, commands: readonly string[]) => readonly string[];
+    readonly taken: (output: string) => readonly string[];
+    readonly closed: (output: string) => string | undefined;
 };
 
 // value: a package a step replaces besides the one it names, with the version there and the one that comes.
@@ -136,6 +151,7 @@ export type Provider = {
     readonly newest?: Newest | undefined;
     readonly found?: readonly string[] | undefined;
     readonly globals?: Globals | undefined;
+    readonly commands?: Commands | undefined;
     // value: the commands an install that failed says are there already, none when it says none.
     readonly taken?: ((said: string) => string | undefined) | undefined;
     readonly dry?: Dry | undefined;
