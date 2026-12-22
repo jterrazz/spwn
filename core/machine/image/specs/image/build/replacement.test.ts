@@ -85,9 +85,9 @@ async function interrupted(action: string, fault: string) {
 
 describe('replacement', () => {
     test.each(['dev', 'macos'])(
-        'refuses before withdrawing the stopped %s on every attempt',
+        'refuses an unfinished %s on every attempt, before anything is withdrawn',
         async (name) => {
-            // Given - a stopped disk, a second guest and completed records from the previous engine
+            // Given - a stopped disk whose fetch never ended, a second guest and its completed record
             const technology = new Technology({
                 name: 'neighbor',
                 disk: 40,
@@ -100,7 +100,7 @@ describe('replacement', () => {
                 throw new Error('missing receipt');
             }
             const fetched = '2026-10-01T09:00:00Z';
-            plant(shelf, { name, fetched, source: older, guest: receipt.identity });
+            plant(shelf, { name, fetched: '', source: older });
             plant(shelf, { name: 'neighbor', fetched, source: older, guest: 'other' });
             const before = await shelf.all(context);
             const files = new Map([[devFile, from(base)]]);

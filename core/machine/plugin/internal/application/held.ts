@@ -1,4 +1,4 @@
-import type { Machine } from '../../../../extension/machine.ts';
+import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { InstalledIf } from '../../../../plugin/manifest.ts';
@@ -67,17 +67,43 @@ export async function listing(
     return ran.output;
 }
 
+// value: the words that ask the shell whether it finds a program, which print `absent` where it does not. The status of
+// `command -v` alone says nothing sure: dash, the `/bin/sh` of Ubuntu, ends it 127, as a run that found no shell does,
+// and bash, a Mac's, ends it 1.
+export function lookup(program: string): readonly string[] {
+    return ['/bin/sh', '-c', 'command -v "$1" >/dev/null 2>&1 || echo absent', 'sh', program];
+}
+
+// invariant: a program is absent only when the shell ran whole and said the word, never by a status.
+export function saysAbsent(ran: Ran | undefined): boolean {
+    return ran?.exit === 0 && ran.output.trim() === 'absent';
+}
+
 // invariant: a manager is said absent only by the shell, which finds no program of its name: never by a list that
 // failed, whose reason is not known.
-export async function absent(
+async function absent(context: Context, machine: Machine, manager: string): Promise<boolean> {
+    const [program] = providerOf(manager)?.detect ?? [];
+    return (
+        program !== undefined &&
+        saysAbsent(await machine.run(context, ...lookup(program)).catch(() => undefined))
+    );
+}
+
+// invariant: a manager the machine lacks holds nothing; one that is there and cannot say what it holds refuses the read.
+export async function heldUnlessAbsent(
     context: Context,
     machine: Machine,
-    program: string,
+    manager: string,
+    holds: () => Promise<boolean>,
 ): Promise<boolean> {
-    const ran = await machine
-        .run(context, '/bin/sh', '-c', 'command -v "$1"', 'sh', program)
-        .catch(() => undefined);
-    return ran?.exit === 1;
+    try {
+        return await holds();
+    } catch (error) {
+        if (await absent(context, machine, manager)) {
+            return false;
+        }
+        throw error;
+    }
 }
 
 export async function inventoryOf(
@@ -147,6 +173,15 @@ export function pathProbe(path: string): readonly string[] {
         : ['test', '-e', path];
 }
 
+// value: the words that ask whether the sign of an app or a script is on the machine; none for a sign nothing asks.
+export function signProbe(sign: InstalledIf): readonly string[] | undefined {
+    const { command, path } = sign;
+    if (path !== undefined) {
+        return pathProbe(path);
+    }
+    return command === undefined ? undefined : ['/bin/sh', '-c', 'command -v "$1"', 'sh', command];
+}
+
 // invariant: an app or a script that says how it is seen (`installed-if:`) is seen on the machine, as the user and
 // reading only: by its command on the user's PATH, or by its path, each asked of the shell named from the root, as
 // the probe of a path is (`pathProbe`, plan amendment 204), so a command run before the owner's consent never takes a
@@ -157,13 +192,7 @@ export async function installedOn(
     sign: InstalledIf,
     machine: Machine,
 ): Promise<boolean> {
-    const { command, path } = sign;
-    const asked =
-        path === undefined
-            ? command === undefined
-                ? undefined
-                : ['/bin/sh', '-c', 'command -v "$1"', 'sh', command]
-            : pathProbe(path);
+    const asked = signProbe(sign);
     if (asked === undefined) {
         return false;
     }
@@ -189,6 +218,24 @@ export async function created(context: Context, machine: Machine, one: Kept): Pr
         return false;
     }
     return await installedOn(context, sign, machine);
+}
+
+// invariant: a manager Spwn installed by a script, whose program is on the machine no longer, is planned as on a machine
+// that never had it: the shell finds none of the programs it brings, and nothing the script says it is seen by is there.
+export async function lost(
+    context: Context,
+    machine: Machine,
+    one: Kept & { readonly brings: readonly string[] },
+): Promise<boolean> {
+    if (way(one.method) !== 'script' || one.brings.length === 0) {
+        return false;
+    }
+    for (const manager of one.brings) {
+        if (!(await absent(context, machine, manager))) {
+            return false;
+        }
+    }
+    return !(await created(context, machine, one));
 }
 
 // invariant: an item kept by a manager the policy now forbids, a `deny` of it or a `via` to another, that would run a

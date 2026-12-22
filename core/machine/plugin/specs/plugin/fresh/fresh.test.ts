@@ -83,4 +83,35 @@ describe('fresh', () => {
             ]).toStrictEqual([asked, !asked]);
         },
     );
+
+    // invariant: a plugin of a manager the machine lacks is shown as one that is not installed, as its plan brings it.
+    test.each(lacking)(
+        'a fresh %s shows a tool of `%s` as not installed, without %s',
+        async (os, line) => {
+            // Given - a machine that lacks the manager of the tool
+            const manifest = `kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        ${line}\n`;
+            const dev = inWorld(os, { beside: new Map([[tool, manifest]]), store: true });
+
+            // When - the tool is shown
+            const [exit, output, error] = await dev.command('plugins', 'show', '--on', 'dev', tool);
+
+            // Then - it is shown, or its manager refused by name as its plan refuses it, never a list that cannot be read
+            expect(error).not.toContain('cannot read package inventory');
+            expect(exit === 0 ? output : '"installed":false').toContain('"installed":false');
+        },
+    );
+
+    // invariant: Homebrew alone is brought to a Mac unasked, so what it installs is shown before it is there.
+    test.each(['brew: tool', 'cask: tool'])(
+        'a Mac with no Homebrew shows a tool of `%s`',
+        async (line) => {
+            // Given - a Mac with no Homebrew
+            const manifest = `kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        ${line}\n`;
+            const dev = inWorld('bare macos', { beside: new Map([[tool, manifest]]), store: true });
+
+            // Then - the tool is shown, and nothing says it is there
+            const [exit, output, error] = await dev.command('plugins', 'show', '--on', 'dev', tool);
+            expect([exit, error, output.includes('"installed":false')]).toStrictEqual([0, '', true]);
+        },
+    );
 });

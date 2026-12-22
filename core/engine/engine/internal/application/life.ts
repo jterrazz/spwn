@@ -15,14 +15,16 @@ import {
 import type { Quit, Restart } from '../../contract/life.ts';
 import { busy } from '../../contract/status.ts';
 import { doctor } from './doctor.ts';
+import type { Left } from './doctor.ts';
 import { asksFirst, written } from './ending.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
 import { logs } from './logs.ts';
 
 // value: the machines as the calls of the engine's life ask them: their names, the id of the one a word names, and one
-// stopped, its disk kept, answering whether it ran.
+// stopped, its disk kept, answering whether it ran; and what an interrupted build or update of an image left.
 export type Machines = {
+    readonly left?: Left;
     readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly stop: (context: Context, machine: string) => Promise<boolean>;
@@ -224,7 +226,7 @@ export function lifeCalls(
         bind(
             doctorOf,
             async (context, input) =>
-                await doctor(context, input, { names: life.machines.names, process: life.process }),
+                await doctor(context, input, { ...life.machines, process: life.process }),
         ),
         bindFollow(logsOf, async (context, input, each) => {
             await logs(context, input, each, life);

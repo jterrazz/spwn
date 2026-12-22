@@ -243,6 +243,33 @@ describe('standing', () => {
         expect(told).toContain('cannot read package inventory with bun');
     });
 
+    // invariant: only the shell's own word says a manager is not there: one it finds whose every run ends as a program not
+    // found does, and one the shell could not be asked of, each refuse the read.
+    test.each([
+        ['uv', '@fleet/global', 'uv'],
+        ['bun', '@fleet/global', 'bun'],
+        ['mise', '@fleet/node', '/bin/sh'],
+    ])(
+        'a machine that does not say it lacks %s refuses the read of the apps',
+        async (manager, plugin, asked) => {
+            // Given - one whose shell finds the program, which answers nothing, and one whose shell cannot look for it
+            const told = [];
+            for (const found of [true, false]) {
+                const { dev, read } = world({
+                    plugins: JSON.stringify([`@spwn/${manager}`, { name: plugin, via: manager }]),
+                });
+                (found ? dev.held : dev.fails).add(
+                    found ? `command:${manager}` : '/bin/sh -c command -v',
+                );
+                told.push(await read().then(() => '', String));
+            }
+
+            // Then - both say which list could not be read
+            const refusal = `cannot read package inventory with ${asked}`;
+            expect(told.map((one) => one.includes(refusal))).toStrictEqual([true, true]);
+        },
+    );
+
     test('testReadingTheAppsChangesNothing: no step runs and no record is written', async () => {
         // Given - an Ubuntu whose file names the tool, not installed
         const { dev, read, shelf } = world({ plugins: '["@fleet/tool"]' });

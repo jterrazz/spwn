@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { bind } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { importOf } from '../../../contract/plugins.ts';
+import { lookup } from '../../../internal/application/held.ts';
 import { allOf } from '../../../internal/application/managed.ts';
 import { toSortOf } from '../../../internal/domain/drafted.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
@@ -261,7 +262,7 @@ describe('imported', () => {
         const dev = machineOver(at, false)
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 127, 'brew', 'list', '--cask')
-            .answer('', 1, '/bin/sh', '-c', 'command -v "$1"', 'sh', 'brew');
+            .answer('absent\n', 0, ...lookup('brew'));
 
         // When - it is imported
         const [exit, , refused] = await imported(dev, '~/spwn-import');

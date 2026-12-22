@@ -3,6 +3,7 @@ import { withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { noSystem, silent, stepFailed } from '../../contract/modes.ts';
 import type { System } from '../domain/method.ts';
+import { lookup, saysAbsent } from './held.ts';
 
 // value: how long a machine is given to answer one probe of its system, in milliseconds: a guest whose agent cannot
 // answer, a Mac at its login window with nobody's session open, has its probe stopped then and killed, never waited on.
@@ -90,13 +91,7 @@ export async function systemOf(context: Context, machine: Machine, wait: Waiting
     }
     const listed = await probed(context, machine, ['brew', 'list', '--cask'], wait);
     if (listed.exit === 127) {
-        const lookup = await probed(
-            context,
-            machine,
-            ['/bin/sh', '-c', 'command -v "$1"', 'sh', 'brew'],
-            wait,
-        );
-        if (lookup.exit === 1) {
+        if (saysAbsent(await probed(context, machine, lookup('brew'), wait))) {
             return { families: [], os: 'macos', ways: [] };
         }
     }

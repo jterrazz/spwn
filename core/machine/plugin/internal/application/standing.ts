@@ -9,7 +9,7 @@ import { managed } from '../domain/steps.ts';
 import { own } from './archive.ts';
 import { newest } from './exact.ts';
 import { followedPolicies } from './followed.ts';
-import { absent, created, heldOf, seenBy } from './held.ts';
+import { created, heldOf, heldUnlessAbsent, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
@@ -84,19 +84,12 @@ async function managerHolds(context: Context, machine: Machine, method: Method):
     if (asking.length === 0 || provider === undefined) {
         return false;
     }
-    try {
-        if (provider.globals !== undefined) {
-            const { holds } = await globallyKept(context, machine, provider.globals, asking);
-            return holds;
-        }
-        return asking.every(await heldOf(context, machine, by));
-    } catch (error) {
-        const [program = ''] = provider.detect;
-        if (await absent(context, machine, program)) {
-            return false;
-        }
-        throw error;
-    }
+    const { globals } = provider;
+    return await heldUnlessAbsent(context, machine, by, async () =>
+        globals === undefined
+            ? asking.every(await heldOf(context, machine, by))
+            : (await globallyKept(context, machine, globals, asking)).holds,
+    );
 }
 
 // invariant: an app no record holds is seen on the machine as its plan sees it: by its script's or its app's

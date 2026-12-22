@@ -15,7 +15,7 @@ import { way } from '../domain/method.ts';
 import { names } from '../domain/steps.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
-import { heldOf } from './held.ts';
+import { heldOf, heldUnlessAbsent } from './held.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
@@ -51,7 +51,13 @@ async function present(
         return record?.way === 'script' && record.begun !== true;
     }
     const required = names(method);
-    return required.length > 0 && required.every(await heldOf(context, machine, way(method)));
+    const by = way(method);
+    return await heldUnlessAbsent(
+        context,
+        machine,
+        by,
+        async () => required.length > 0 && required.every(await heldOf(context, machine, by)),
+    );
 }
 
 export class Plugins {

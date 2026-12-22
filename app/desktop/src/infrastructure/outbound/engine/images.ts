@@ -3,7 +3,7 @@ import { UNSERVED } from '../../../application/fleet/read.ts';
 import { everyOf, isObject, textOf } from './fleet/asked.ts';
 
 // value: the words an image's state on this Mac is said in, as `images.list` says them.
-const STATES = ['absent', 'fetching', 'here', 'older'] as const;
+const STATES = ['absent', 'fetching', 'here', 'interrupted', 'older'] as const;
 
 // value: a name of an image as the window says one: a single word of at most 128 characters, with no space.
 const NAME = /^\S{1,128}$/u;

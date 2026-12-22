@@ -36,6 +36,12 @@ What a plugin brings to a machine: the order plugins are installed in, the metho
 4. Show the plan. [Install specs](specs/plugin/install/) and
    [consent specs](specs/plugin/consent/) cover the check before execution.
 
+A plan asks a machine each question once. The [readings](internal/application/reads.ts)
+are shared by the keys of one Machinefile plan and end with it, so an apply reads again.
+APT and Homebrew [answer several names](internal/application/foreseeing.ts) in one command.
+Bun, uv, mise and the App Store answer one name each, up to four at a time.
+The [budget specs](specs/plugin/budget/) limit the commands of a large plan.
+
 The [test setup](specs/plugin/__setup__/store.ts) can use in-memory
 records and [model systems](specs/plugin/__setup__/world.adapter.ts).
 Those cases cannot prove that a live package manager or administrator
@@ -58,6 +64,11 @@ may have to install a missing manager first. `via` allows no fallback.
 `managers.prefer` and `managers.deny` apply to all the install keys the
 manager covers, as do `--manager` and `--to`. For Homebrew, `brew` includes
 formulae and casks. `cask` covers only casks.
+
+A manager is absent only when the machine's shell [says so](internal/application/held.ts).
+It then holds nothing. A manager that is there and cannot list what it holds
+stops the read. If you delete a manager that Spwn installed by a script, the
+next plan shows the steps that bring it back.
 
 Direct plan, install, move and update read the [followed policy](internal/application/followed.ts)
 and pins if available. A record, even an unfinished one, or a detected

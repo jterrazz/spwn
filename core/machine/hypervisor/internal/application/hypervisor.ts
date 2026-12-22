@@ -272,6 +272,7 @@ export class Hypervisor implements Contract {
             found: (name) => {
                 this.#booted.found(name);
             },
+            settle: this.settle.bind(this),
             stop: this.stop.bind(this),
         });
 

@@ -75,7 +75,7 @@ async function interrupted() {
     Object.assign(opened, {
         delete: async (...args: Parameters<typeof erase>) => {
             const [entry] = await bookOn(given.shelf).get(context, id);
-            observed.push(entry?.guest ?? 'withdrawn');
+            observed.push(entry?.foreign === true ? 'withdrawn' : 'permitted');
             await erase(...args);
             throw new Error('interrupted after guest removal');
         },
@@ -147,7 +147,7 @@ async function manual() {
     Object.assign(opened, {
         delete: async (...args: Parameters<typeof erase>) => {
             const [entry] = await book.get(context, id);
-            observed.push(entry?.guest ?? 'withdrawn');
+            observed.push(entry?.foreign === true ? 'withdrawn' : 'permitted');
             await erase(...args);
             throw new Error('interrupted');
         },
@@ -180,11 +180,11 @@ async function missing() {
     await opened.rename(context, 'away', id);
     const later = await sunday(13);
     expect([
-        record?.guest,
+        record?.foreign,
         gap.includes('manual'),
         later.includes('manual'),
         await state(),
-    ]).toStrictEqual([undefined, true, true, [[id], id]]);
+    ]).toStrictEqual([true, true, true, [[id], id]]);
 }
 
 async function benchChanged() {
