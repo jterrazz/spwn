@@ -60,7 +60,8 @@ export function readable(verdict: Verdict): boolean {
 
 // value: what this Mac holds of a far Mac it dialed, out of every hand but the link's own: the key line, the way to it,
 // the challenge its hello answered and the count of the last frame sent on it, the other build's hello, the verdict of
-// the two hellos, tripped when a channel's mark lied, and its build's description of each channel whose mark differs.
+// the two hellos, tripped when a channel's mark lied, its build's description of each channel whose mark differs, and
+// the turn of the last call asked, which the next waits for.
 export type Held = {
     readonly challenge: Uint8Array;
     count: number;
@@ -69,6 +70,7 @@ export type Held = {
     there: Hello;
     theirs: ReadonlyMap<string, Description>;
     readonly transport: Transport;
+    turn: Promise<undefined>;
     verdict: Verdict;
 };
 
