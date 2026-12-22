@@ -50,6 +50,7 @@ import type { Guest, Home, SSH } from './machine/machine/composition.ts';
 import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     followed,
+    foreseeing,
     forFleet,
     composed as machinefile,
     placed,
@@ -57,7 +58,7 @@ import {
 } from './machine/machinefile/composition.ts';
 import { list } from './machine/machinefile/contract/machinefile.ts';
 import { backing, judging, compose as overview } from './machine/overview/composition.ts';
-import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
+import { blanks, store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
@@ -177,7 +178,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
     return {
         denied: upkeep.denied,
         calls: (given) => [
-            ...(upkeep.rules?.calls ?? []),
+            ...[upkeep.rules, builds.by].flatMap((one) => one?.calls ?? []),
             listing(observing(given)),
             ...showing({ ...grounds, installs: grounds.system.installs }),
             ...setup(setupOf(grounds, given)),
@@ -188,8 +189,8 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
-            const [root, { folder }] = [port(given.made), grounds];
-            const { images: shelf, library, journal } = besides(given);
+            const [root, { folder }, { open }] = [port(given.made), grounds, given];
+            const { born, images: shelf, library, journal } = besides(given);
             upkeep.setup(given, journal);
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
             const declared = declaredBy(given);
@@ -209,13 +210,12 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
                 ...given.keys,
-                ...defaultKeys(),
-                ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
+                ...[{ keys: defaultKeys() }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const judges = judging(checked);
-            const files = machinefile({ journal, judges, keys, library, project, root });
-            builds.by = forFleet({ folder, keys, library, open: given.open(files), project, root });
+            const [judges, seer] = [judging(checked), foreseeing(blanks, born, given)];
+            const files = machinefile({ journal, judges, keys, library, project, root, seer });
+            builds.by = forFleet({ folder, keys, library, open: open(files), project, root, seer });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checks = run({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checks];

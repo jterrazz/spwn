@@ -14,6 +14,7 @@ Each check belongs in one column. **Proved** means a case exercises it. **Declar
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------- |
 | `.`                                       | `no-kind` `other-kind` `unknown-key` `rule.holds-something` `rule.skills-once` `rule.defaults-once` `rule.checks-once` `rule.service-provides`              |                             |         |
 | `summary`                                 | `accepted` `wrong-type` `missing` `empty-text`                                                                                                              |                             |         |
+| `title`                                   | `accepted` `wrong-type` `absent` `empty-text`                                                                                                               |                             |         |
 | `internal`                                | `accepted` `wrong-type` `default`                                                                                                                           |                             |         |
 | `provides`                                | `accepted` `wrong-type` `absent` `one` `empty` `twice` `does-not-fit` `effect`                                                                              |                             |         |
 | `requires`                                | `accepted` `wrong-type` `absent` `one` `empty` `twice` `does-not-fit`                                                                                       |                             |         |
@@ -98,4 +99,5 @@ Each check belongs in one column. **Proved** means a case exercises it. **Declar
 | --------- | ---------------------------------------------------------------------- | --------------------------- | ------- |
 | `.`       | `no-kind` `other-kind` `unknown-key`                                   |                             |         |
 | `summary` | `accepted` `wrong-type` `missing` `empty-text`                         |                             |         |
+| `title`   | `accepted` `wrong-type` `absent` `empty-text`                          |                             |         |
 | `plugins` | `accepted` `wrong-type` `missing` `one` `empty` `twice` `does-not-fit` |                             |         |

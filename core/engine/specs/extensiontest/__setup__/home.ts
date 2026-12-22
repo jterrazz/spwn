@@ -35,6 +35,7 @@ export function shut(name: string, base: Handle): Handle {
         home: base.home,
         installed: async () => await Promise.resolve(unheld(name)),
         name: base.name,
+        now: base.now,
         read: async () => await Promise.resolve(unheld(name)),
         remember: base.remember,
         remove: async () => {

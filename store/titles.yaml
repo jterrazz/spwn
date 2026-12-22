@@ -1,0 +1,128 @@
+# value: the human name of each plugin the store carries. It is written here and not in the plugin's own file, whose
+# every byte a machine's record holds: a name written there would mark the plugin changed on each machine that has it.
+plugins:
+    actionlint: actionlint
+    age: age
+    agent-browser: Agent Browser
+    agent-desktop: Agent Desktop
+    analyst-skills: Analyst skills
+    ansible: Ansible
+    ansible-lint: Ansible Lint
+    ast-grep: ast-grep
+    authorized-key: Authorized SSH key
+    automatic-updates: Automatic security updates
+    bat: bat
+    bitwarden: Bitwarden
+    bookkeeper-sample: Bookkeeper tools and sample
+    bookkeeper-skills: Bookkeeper skills
+    browser-libraries: Browser libraries for Ubuntu
+    browser-shell: Chromium headless shell
+    browser-use: Browser Use
+    build-essential: C compiler and make
+    bun: Bun
+    ccusage: ccusage
+    claude-code: Claude Code
+    claude-desktop: Claude desktop app
+    clock-synced: Clock check
+    cocoapods: CocoaPods
+    compressor: Compressor
+    coreutils: GNU core utilities
+    developer-sample: Developer tools and sample
+    developer-skills: Developer skills
+    dia: Dia
+    difftastic: Difftastic
+    discord: Discord
+    disk-used: Disk space check
+    dock: Dock layout
+    docker: Docker
+    duckdb: DuckDB
+    eza: eza
+    fd: fd
+    ffmpeg: FFmpeg
+    filevault: FileVault check
+    final-cut-pro: Final Cut Pro
+    firewall: macOS firewall
+    font-jetbrains-mono: JetBrains Mono
+    fonts: Fonts for a headless Chrome
+    gatekeeper: Gatekeeper check
+    gh: GitHub CLI
+    ghostty: Ghostty
+    git: Git
+    git-filter-repo: git-filter-repo
+    git-identity: Git identity
+    git-signing: Git commit signing
+    github-mcp: GitHub MCP server
+    google-chrome: Google Chrome
+    gotestsum: gotestsum
+    gpg: GnuPG
+    hcloud: Hetzner Cloud CLI
+    helm: Helm
+    helmfile: Helmfile
+    herdr-app: Herdr
+    homebrew: Homebrew
+    hushlogin: Quiet login
+    hyperfine: hyperfine
+    hyperframes: HyperFrames
+    hyperframes-chrome: Chrome for HyperFrames
+    hyperframes-quiet: HyperFrames without telemetry
+    infisical: Infisical CLI
+    job-agent-browser: Agent Browser for jobs
+    job-node: Node.js for jobs
+    job-uv: uv for jobs
+    job-workspace: Job workspace
+    jq: jq
+    jump-desktop: Jump Desktop
+    jump-desktop-connect: Jump Desktop Connect
+    jupyterlab: JupyterLab
+    k3d: k3d
+    kubeconform: kubeconform
+    kubectl: kubectl
+    libreoffice: LibreOffice Calc
+    logic-pro: Logic Pro
+    mas: mas
+    mise: mise
+    never-sleeps: Never sleeps
+    node: Node.js
+    notebook-sample: Notebook tools and sample
+    notion: Notion
+    office-skills: Office skills
+    ohmyzsh: Oh My Zsh
+    passepartout: Passepartout
+    pending-updates: Pending updates check
+    pipifier: PiPifier
+    playwright-mcp: Playwright MCP server
+    poppler: Poppler
+    postgresql-client: PostgreSQL client
+    qmd: qmd
+    qrencode: qrencode
+    raindrop: Raindrop.io for Safari
+    rclone: Rclone
+    remote-login: Remote login check
+    remotion-skills: Remotion skills
+    restart-after-power-cut: Restart after a power cut
+    ripgrep: ripgrep
+    rtk: RTK
+    rustup: rustup
+    screen-lock: Screen lock check
+    sevenzip: 7-Zip
+    shellcheck: ShellCheck
+    sip: System Integrity Protection check
+    ssh-key: SSH key check
+    starship: Starship
+    support-sample: Support tools and sample
+    support-skills: Support skills
+    system: Name and clock
+    terraform: Terraform
+    tesseract: Tesseract
+    time-machine: Time Machine check
+    tmux: tmux
+    uv: uv
+    video-sample: Video tools and sample
+    watchman: Watchman
+    x: X
+    xcodegen: XcodeGen
+    yt-dlp: yt-dlp
+    zed: Zed
+    zoxide: zoxide
+    zsh: Zsh
+    zstd: Zstandard

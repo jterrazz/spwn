@@ -82,6 +82,7 @@ async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
             },
             enclave: door.enclave,
             exit: (code) => kernel.self.exit(code),
+            field: door.field,
             files: async (root) => await folder(kernel, door, root, kept),
             held: async (at) => await held(kernel, door, at),
             housed: async (where) => await housed(kernel, door, where),

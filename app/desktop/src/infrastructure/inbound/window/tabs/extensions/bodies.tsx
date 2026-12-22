@@ -141,7 +141,7 @@ function Vault({ here }: { readonly here: Here }): ReactElement {
                 }}
                 type="button"
             >
-                Vault access
+                Vault approvals
             </button>
             {shown ? <Passwords here={here} /> : null}
         </div>
@@ -156,6 +156,9 @@ const ROW_ICON: CSSProperties = { color: 'var(--t3)', display: 'flex', flex: 'no
 function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactElement {
     return (
         <Section title="Vault entries">
+            <div className="empty">
+                An approval is a record. No build of Spwn hands the value to a machine yet.
+            </div>
             {secrets.length === 0 ? <div className="empty">No vault entries listed.</div> : null}
             {secrets.map((one) => (
                 <div className="row" key={one.name}>
@@ -176,7 +179,7 @@ function Passwords({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.passwords(here.spot.id), [fleet, here.spot.id]);
     return (
-        <Exposed follow={follow} unserved={notRead(here, 'what it can read from the vault')}>
+        <Exposed follow={follow} unserved={notRead(here, 'what you approved it for in the vault')}>
             {(secrets) => <Readable secrets={secrets} />}
         </Exposed>
     );
