@@ -164,11 +164,10 @@ export async function waited(
 function questioned(run: Run, args: readonly string[], refusal: unknown) {
     const { inputs, named, questions = [] } = run.composed;
     const [call, found] = named?.(args) ?? ['', false];
-    if (!found) {
-        return undefined;
-    }
     const { code } = from(refusal).mode;
-    const question = questions.find((one) => one.call === call && one.refused.code === code);
+    const question = questions.find(
+        (one) => found && one.call === call && one.refused.code === code,
+    );
     return question === undefined || given(args, question.input)
         ? undefined
         : inputs?.(call).find((one) => one.name === question.input);
