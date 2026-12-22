@@ -58,9 +58,6 @@ export const unplanned: Readonly<Record<string, string>> = {
         'the command writes the name and the address it follows, and `sources remove` takes it back',
     'sources.remove':
         'its sentence names the source; nothing is deleted, and `sources add` follows it again',
-    'storage.erase': 'owed: the folders it erases and their size',
-    'storage.free': 'owed: what it frees, by its size',
-    'storage.move': 'owed: the folder it moves and where',
     'upkeep.set': 'one hour, which the command writes',
 };
 
