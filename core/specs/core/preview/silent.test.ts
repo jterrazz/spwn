@@ -1,7 +1,9 @@
 import { settled } from '@spwn/test/double';
+import { join } from 'node:path';
 
+import { lay } from '../__setup__/laid.ts';
 import { released } from '../__setup__/machines.ts';
-import { covered, create, pressing, preview } from './__setup__/pressing.ts';
+import { covered, create, file, pressing, preview, written } from './__setup__/pressing.ts';
 import type { Covered, Pressing } from './__setup__/pressing.ts';
 
 afterEach(settled);
@@ -19,12 +21,18 @@ const notAsked =
 const aged =
     'the package list of http://ppa.example/ubuntu noble on dev is 3 days old: it could not be refreshed';
 
+// value: a file that installs `tool` with apt and nothing else.
+const alone = "image: '@studio/ubuntu-24.04'\nplugins: [tool]\n";
+
 // value: the plan of a machine just made from a preview, held to it, whose refresh prints that; `edits` comes between.
+// The file is `text`, else the one of the bench, whose script no guest here can run to its end.
 async function pressed(
     lists: string,
     edits: (world: Pressing) => void = () => undefined,
+    text = written,
 ): Promise<Pressing & { said: Covered }> {
     const world = await pressing();
+    lay(join(world.on.project, file), text);
     world.guest.lists = lists;
     const { digest } = await preview(world.on);
     await create(world.on, digest);
@@ -45,10 +53,10 @@ describe('silent', () => {
         'a source that %s leaves the plan covered, and the plan and the apply name it',
         async (_how, lists, says) => {
             // Given - a machine just made with a preview, one source of which is silent
-            const { on, said } = await pressed(lists);
+            const { on, said } = await pressed(lists, undefined, alone);
 
             // When - the plan is applied by its own digest
-            const [exit, out] = await on.run(
+            const [exit, out, told] = await on.run(
                 'machinefile',
                 'apply',
                 '--on',
@@ -61,7 +69,7 @@ describe('silent', () => {
             // Then - it was covered with no difference, and both answers name the source
             expect(said).toMatchObject({ changes: [], covered: true, differences: [] });
             expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says }]);
-            expect([exit, out.includes(says)]).toStrictEqual([0, true]);
+            expect([exit, told, out.includes(says)]).toStrictEqual([0, '', true]);
         },
     );
 

@@ -121,13 +121,15 @@ when the file no longer reads as that preview, when that preview is not
 or was given before. `machinefile covered <digest> --press <word>` then reads the machine's plan. It is covered only when every
 source has the bytes the preview read, every step is one it showed,
 in its order, to the letter but for the version left to the manager,
-and the plan says nothing the preview did not. Two sentences are no
-difference: what an install replaces of the new machine's image, and,
-while the steps are the ones shown, a package source that is slow or silent.
+and the plan says nothing the preview did not.
 Otherwise each difference is named, and `changes` gives each one's kind
 and the plugin, the source or the machine it is about. An apply, an update, a follow or an
 unfollow ends the tie, whatever it did. So do an hour, a new machine
 under the name and an engine that started again.
+
+Two sentences of the plan are no difference: what an install replaces of
+the new machine's image, and, while the steps are the ones shown, a
+package source that is slow or silent.
 
 A preview grants nothing. `machinefile apply` still takes the digest of
 the plan and the word it asks. A paired Mac can ask neither call. An
