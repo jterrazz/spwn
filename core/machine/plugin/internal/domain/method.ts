@@ -143,7 +143,7 @@ export function shellOf(method: Method): 'bash' | 'sh' {
 }
 
 // invariant: the direct plan digest covers the displayed steps. Include the whole
-// source sum even for an inline installer whose command is absent from the title.
+// source sum and every line, for an inline installer as for a file.
 export function scriptedStep(name: string, method: Method, source: string): string {
     const { from, run, url } = method.script ?? {};
     if (from !== undefined && run !== undefined) {
@@ -155,6 +155,10 @@ export function scriptedStep(name: string, method: Method, source: string): stri
     const shell = shellOf(method);
     const by = shell === 'sh' ? '' : ` and run by ${shell}`;
     return url === undefined
-        ? `run the install script of ${name}:\ninline command from plugin ${source}`
+        ? [
+              `run the install script of ${name}:`,
+              `inline command from plugin ${source}:`,
+              ...changeOf('', `${(run ?? '').replace(/\n$/u, '')}\n`),
+          ].join('\n')
         : `run the install script of ${name}, fetched from ${url} as the install runs${by}, of the plugin ${source}`;
 }

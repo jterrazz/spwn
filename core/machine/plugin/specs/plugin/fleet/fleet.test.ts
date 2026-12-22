@@ -89,7 +89,12 @@ function filesOf(folder: string): ReadonlyMap<string, string> {
 
 function inline(name: string): string {
     const raw = readFileSync(join(fleet, 'plugins', `${name}.yaml`));
-    return `run the install script of @fleet/${name}:\ninline command from plugin ${source(raw, [])}`;
+    return `run the install script of @fleet/${name}:\ninline command from plugin ${source(raw, [])}:`;
+}
+
+// value: the two lines a step of an inline script opens with, before the lines of the script itself.
+function headOf(does: string, end = '\n'): string {
+    return does.split(end).slice(0, 2).join('\n');
 }
 
 // value: the admin steps of a plan, each with its exact command, as the Machinefile asks the rights for them.
@@ -269,11 +274,11 @@ describe('fleet', () => {
 
         // Then - all ran in order: gate-host-root as root, then gate-host; agent-browser after Bun, at its answer
         expect(prepared.steps.map((step) => step.does())).toContain(checkedLater);
-        const does = done.map((step) => step.does);
+        const does = done.map((step) => headOf(step.does));
         expect([failed, does.length]).toStrictEqual([undefined, prepared.steps.length]);
         const gate = prepared.steps
             .filter((step) => step.does().includes('gate-host'))
-            .map((step) => [step.does(), step.root()]);
+            .map((step) => [headOf(step.does()), step.root()]);
         expect([gate, does.filter((one) => one.includes('gate-host'))]).toStrictEqual([
             [
                 [inline('gate-host-root'), true],
@@ -283,7 +288,7 @@ describe('fleet', () => {
         ]);
         const shell = prepared.steps
             .filter((step) => step.does().includes('@fleet/guest-shell'))
-            .map((step) => [step.does(), step.root()]);
+            .map((step) => [headOf(step.does()), step.root()]);
         expect([
             shell,
             does.indexOf(inline('guest-shell')) >
@@ -323,8 +328,8 @@ describe('fleet', () => {
             exit,
             refused,
             does.some((one) => one.endsWith('for @spwn/docker')),
-            does.at(-1),
-        ]).toStrictEqual([0, '', true, inline('guest-shell').replaceAll('\n', String.raw`\n`)]);
+            headOf(does.at(-1) ?? '', String.raw`\n`),
+        ]).toStrictEqual([0, '', true, inline('guest-shell')]);
     });
 
     // invariant: the gate host's root part reaches root only as the admin step its `sudo: true` makes it; the same

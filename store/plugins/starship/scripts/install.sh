@@ -4,7 +4,7 @@ if [ -f "$tool" ] && [ -s "$tool" ] && [ -x "$tool" ]; then
     exit 0
 fi
 if [ -e "$tool" ] || [ -L "$tool" ]; then
-    echo "starship: check the existing $tool before installing" >&2
+    echo "starship: $tool is in the way and is no Starship that runs: move it aside, then plan again" >&2
     exit 1
 fi
 d=$(mktemp -d)

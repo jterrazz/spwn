@@ -71,7 +71,9 @@ async function installers(
             continue;
         }
         if (!name.includes('/') && (await kept?.(context, `@spwn/${name}`, from)) !== undefined) {
-            throw unfit.of(`${name}: installer ${quoted(from)} also exists in @spwn/${name}`);
+            throw unfit.of(
+                `${name}: installer ${quoted(from)} also exists in @spwn/${name}: rename this plugin, or name it by its source, @<source>/${name}`,
+            );
         }
         const bytes = await kept?.(context, name, from).catch(() => undefined);
         if (bytes !== undefined) {

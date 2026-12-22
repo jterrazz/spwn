@@ -12,7 +12,9 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { convert, folder } from '../__setup__/store.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installing, recordOf } from '../__setup__/bench.ts';
+import { convert, folder, inWorld, planOf } from '../__setup__/store.ts';
 
 const revision = 'dfbf8c510a15e4f824e46d2676eaed4e898449c5';
 const targets = [
@@ -59,7 +61,7 @@ exit 81
                 env: { HOME: home, PATH: `${bin}:/usr/bin:/bin`, TMPDIR: home },
             },
         );
-        return { exit: result.exitCode, output: result.stderr.toString() };
+        return { errors: result.stderr.toString(), exit: result.exitCode, output: '' };
     };
     return { body, home, run, target };
 }
@@ -119,7 +121,7 @@ describe('conversion', () => {
         },
     );
 
-    test.each(targets.filter(([plugin]) => plugin !== 'git'))(
+    test.each(targets.filter(([plugin]) => plugin !== 'git' && plugin !== 'hyperframes-chrome'))(
         '%s refuses a collision before invoking a publisher',
         (plugin, file) => {
             // Given - a directory, an incomplete file or a dangling link at the destination
@@ -157,7 +159,7 @@ describe('conversion', () => {
             }
 
             // Then - nothing is fetched and the link stays
-            expect(run()).toStrictEqual({ exit: 0, output: '' });
+            expect(run()).toStrictEqual({ errors: '', exit: 0, output: '' });
             expect([readFileSync(target, 'utf8'), existsSync(join(home, 'calls'))]).toStrictEqual([
                 'owner',
                 false,
@@ -201,5 +203,96 @@ describe('conversion', () => {
             'owner',
             false,
         ]);
+    });
+
+    test.each([
+        ['rustup', '.cargo/bin/rustup', '.cargo/registry/cache/one'],
+        ['rustup', '.cargo/bin/rustup', '.cargo/bin/ripgrep'],
+        ['rustup', '.cargo/bin/rustup', '.rustup/toolchains/stable/bin/rustc'],
+        ['rustup', '.cargo/bin/rustup', '.rustup/settings.toml'],
+        [
+            'hyperframes-chrome',
+            '.cache/hyperframes/chrome/one',
+            '.cache/hyperframes/chrome/chrome-headless-shell/left.zip',
+        ],
+    ])('%s installs beside what another program keeps, %s aside, at %s', (plugin, file, kept) => {
+        // Given - the folders of the installer used by another program, with nothing at the paths it writes
+        const { home, run } = fixture(plugin, file);
+        const owned = join(home, kept);
+        mkdirSync(dirname(owned), { recursive: true });
+        writeFileSync(owned, 'owner');
+
+        // Then - the publisher is asked and the owner's file stays
+        expect(run().errors).not.toContain('plan again');
+        expect([readFileSync(owned, 'utf8'), existsSync(join(home, 'calls'))]).toStrictEqual([
+            'owner',
+            true,
+        ]);
+    });
+
+    test.each(['.cargo/bin/cargo', '.cargo/bin/rust-gdb', '.cargo/env', '.cargo/env.fish'])(
+        'rustup names %s, which its publisher would replace, and leaves it',
+        (kept) => {
+            // Given - a program or a shell file of the owner at a path rustup writes
+            const { home, run } = fixture('rustup', '.cargo/bin/rustup');
+            const owned = join(home, kept);
+            writeFileSync(owned, 'owner');
+
+            // Then - the refusal names the path and what to do, and nothing is fetched
+            expect(run()).toStrictEqual({
+                errors: `rustup: its installer would replace ${owned}: move it aside, then plan again\n`,
+                exit: 1,
+                output: '',
+            });
+            expect([readFileSync(owned, 'utf8'), existsSync(join(home, 'calls'))]).toStrictEqual([
+                'owner',
+                false,
+            ]);
+        },
+    );
+
+    test('ohmyzsh clones into an empty folder', () => {
+        // Given - the folder made and left empty
+        const { home, run } = fixture('ohmyzsh', '.oh-my-zsh/oh-my-zsh.sh');
+
+        // Then - git is asked for the clone
+        expect(run().exit).toBe(81);
+        expect(existsSync(join(home, 'calls'))).toBe(true);
+    });
+
+    test('a refusal of an installer is read in the answer, and the next install succeeds once its cause is moved', async () => {
+        // Given - a folder of the owner where Oh My Zsh goes, and a git that clones
+        const { body, home, run, target } = fixture('ohmyzsh', '.oh-my-zsh/oh-my-zsh.sh');
+        const context = background();
+        const name = '@spwn/ohmyzsh';
+        const dev = inWorld('linux');
+        dev.scripts.set(body, run);
+        writeFileSync(join(home, '.oh-my-zsh/mine'), 'owner');
+        writeFileSync(
+            join(home, 'bin/git'),
+            '#!/bin/sh\nmkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh"\n',
+            { mode: 0o755 },
+        );
+
+        // When - it is installed, the folder is moved aside, and it is planned and installed again
+        const refused = await dev.command(...installing(name));
+        const begun = await recordOf(dev.shelf, context, name);
+        renameSync(join(home, '.oh-my-zsh'), join(home, 'aside'));
+        const plan = await planOf(dev, name);
+        const installed = await dev.command(...installing(name));
+        const next = await planOf(dev, name);
+
+        // Then - the first answer says what to do, and the last plan has nothing left
+        expect([refused[0], begun?.begun]).toStrictEqual([1, true]);
+        expect(refused[2]).toEndWith(
+            `: exit 1: ohmyzsh: ${home}/.oh-my-zsh is there without oh-my-zsh.sh: move it aside, then plan again`,
+        );
+        expect([plan[0], installed[0], installed[2]]).toStrictEqual([0, 0, '']);
+        expect(next[1]).toContain('"steps":[]');
+        expect([
+            readFileSync(target, 'utf8'),
+            readFileSync(join(home, 'aside/mine'), 'utf8'),
+            (await recordOf(dev.shelf, context, name))?.begun,
+        ]).toStrictEqual(['cloned\n', 'owner', undefined]);
     });
 });

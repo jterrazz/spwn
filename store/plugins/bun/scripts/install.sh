@@ -5,8 +5,8 @@ if [ -f "$tool" ] && [ -s "$tool" ] && [ -x "$tool" ]; then
     exit 0
 fi
 for path in "$base" "$base/bin" "$tool"; do
-    if [ -L "$path" ] || { [ -e "$path" ] && { [ "$path" = "$tool" ] || [ ! -d "$path" ]; }; }; then
-        echo "bun: check the existing $path before installing" >&2
+    if { [ -e "$path" ] || [ -L "$path" ]; } && { [ "$path" = "$tool" ] || [ ! -d "$path" ]; }; then
+        echo "bun: $path is in the way and is no Bun that runs: move it aside, then plan again" >&2
         exit 1
     fi
 done

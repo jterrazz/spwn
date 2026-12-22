@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Extension } from '../../../../../extension/extension.ts';
+import type { Ran } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
@@ -134,7 +135,7 @@ type Conversion = {
     readonly previous: string;
     readonly current: string;
     readonly body: string;
-    readonly run: () => { exit: number; output: string };
+    readonly run: () => Ran;
     readonly library?: ReadonlyMap<string, string>;
     readonly files?: ReadonlyMap<string, string>;
 };

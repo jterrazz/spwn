@@ -5,8 +5,8 @@ for shell in "$cache"/chrome-headless-shell/*/chrome-headless-shell-*/chrome-hea
         exit 0
     fi
 done
-if [ -L "$cache" ] || { [ -e "$cache" ] && { [ ! -d "$cache" ] || [ -n "$(ls -A "$cache")" ]; }; }; then
-    echo "hyperframes: check the incomplete Chrome cache at $cache" >&2
+if { [ -e "$cache" ] || [ -L "$cache" ]; } && [ ! -d "$cache" ]; then
+    echo "hyperframes: $cache is no folder: move it aside, then plan again" >&2
     exit 1
 fi
 PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"

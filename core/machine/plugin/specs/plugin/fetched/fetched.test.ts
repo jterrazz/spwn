@@ -115,7 +115,7 @@ describe('fetched', () => {
             [
                 2,
                 '',
-                `plugins.escalates: script: run the install script of script:\ninline command from plugin ${scriptSum}`,
+                `plugins.escalates: script: run the install script of script:\ninline command from plugin ${scriptSum}:\n+install-it`,
             ],
             false,
         ]);

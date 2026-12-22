@@ -25,6 +25,8 @@ const scriptSum = source(new TextEncoder().encode(plugins.get('script')), []);
 const context = background();
 const encoder = new TextEncoder();
 
+// value: whether a failure says, along its chain, that the guard of an admin step was killed, as the Machinefile
+// reads it to stop its whole plan.
 function unsupervised(error: unknown): boolean {
     for (let at: unknown = error; held(at) !== undefined; at = held(at)?.unwrap()) {
         if (held(at)?.mode.code === 'system.root-unsupervised') {
@@ -328,7 +330,7 @@ describe('guards', () => {
             dev.ran.includes('/bin/sh -c install-it'),
             [...rows.keys()],
         ]).toStrictEqual([
-            `plugins.unknown-writes: script: run the install script of script:\ninline command from plugin ${scriptSum}: it runs a script, whose writes are not declared`,
+            `plugins.unknown-writes: script: run the install script of script:\ninline command from plugin ${scriptSum}:\n+install-it: it runs a script, whose writes are not declared`,
             false,
             [],
         ]);

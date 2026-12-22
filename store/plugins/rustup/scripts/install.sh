@@ -4,9 +4,12 @@ tool="$base/bin/rustup"
 if [ -f "$tool" ] && [ -s "$tool" ] && [ -x "$tool" ]; then
     exit 0
 fi
-for path in "$base" "$HOME/.rustup"; do
+for name in rustup rustc rustdoc cargo rust-lldb rust-gdb rust-gdbgui rls cargo-clippy clippy-driver cargo-miri; do
+    set -- "$@" "$base/bin/$name"
+done
+for path in "$@" "$base/env" "$base/env.fish" "$base/env.nu" "$base/env.tcsh" "$base/env.xsh"; do
     if [ -e "$path" ] || [ -L "$path" ]; then
-        echo "rustup: check the existing $path before installing" >&2
+        echo "rustup: its installer would replace $path: move it aside, then plan again" >&2
         exit 1
     fi
 done

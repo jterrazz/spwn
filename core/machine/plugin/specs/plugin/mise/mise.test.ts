@@ -252,11 +252,14 @@ describe('mise', () => {
         },
     );
 
+    // invariant: an item that names a script and mise is installed by its script wherever no file pins it
+    // to mise, mise on the machine or not, and by mise where a file pins it there (`via: mise`), at the version mise
+    // resolves (R5).
     test.each([
         [
             'names it alone',
             '["@fleet/runtime"]',
-            `run the install script of @fleet/runtime:\ninline command from plugin ${source(new TextEncoder().encode(runtime), [])}`,
+            `run the install script of @fleet/runtime:\ninline command from plugin ${source(new TextEncoder().encode(runtime), [])}:\n+true`,
         ],
         [
             'pins it to mise',

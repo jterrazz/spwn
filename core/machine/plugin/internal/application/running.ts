@@ -21,6 +21,7 @@ import {
     unknownWrites,
 } from '../../contract/modes.ts';
 import { brewed } from '../domain/method.ts';
+import { lastSaid } from '../domain/said.ts';
 import { checked, signedOutStep, still } from './exact.ts';
 import { asUser, titleOf } from './guarding.ts';
 import type { Act } from './planning.ts';
@@ -89,6 +90,18 @@ function unsupervised(error: unknown): boolean {
     return false;
 }
 
+// invariant: a script that failed says why in its own words, the end of its errors (`lastSaid`), in the failure and in
+// the journal; what it printed on its output, its body and what it ran with are told in neither. A script that wrote
+// nothing there is told by its exit alone.
+function heard(context: Context, act: Act, ran: Ran): Ran {
+    const said = ran.exit === 0 || !act.step.unknown()[1] ? '' : lastSaid(ran.errors ?? '');
+    if (said === '') {
+        return ran;
+    }
+    managerOutput(context, { output: said });
+    throw new Error(`exit ${String(ran.exit)}: ${said}`);
+}
+
 async function ranOf(
     context: Context,
     given: {
@@ -100,13 +113,13 @@ async function ranOf(
     act: Act,
 ): Promise<Ran> {
     if (act.step.root()) {
-        return await given.root(context, act.step);
+        return heard(context, act, await given.root(context, act.step));
     }
     const { confine } = given.handed;
     if (given.mac && confined(act) && confine !== undefined) {
-        return await given.machine.run(context, ...confine(act.step.run()));
+        return heard(context, act, await given.machine.run(context, ...confine(act.step.run())));
     }
-    return await given.machine.run(context, ...act.step.run());
+    return heard(context, act, await given.machine.run(context, ...act.step.run()));
 }
 
 // value: one step as an answer says it, a plan's and a step that ran alike: the words a person approves, whether it
