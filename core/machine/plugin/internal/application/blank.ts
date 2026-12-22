@@ -4,6 +4,7 @@ import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
+import { probing } from './foreseeing.ts';
 
 // value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
 // the words of a step for the one the real guest's manager answers.
@@ -73,6 +74,10 @@ const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"']);
 function presence(command: readonly string[]): Ran | undefined {
     const [program, flag, line = ''] = command;
     const shell = program === '/bin/sh' && flag === '-c';
+    if (shell && line === probing) {
+        const looked = (command.length - 4) / 2;
+        return { exit: 0, output: `${String(absent.exit)}\n`.repeat(looked) };
+    }
     return (program === 'test' && flag === '-e') || (shell && probes.has(line))
         ? absent
         : undefined;
