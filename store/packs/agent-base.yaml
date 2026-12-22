@@ -1,4 +1,5 @@
 kind: pack
+title: Agent basics
 summary: 'What every job of the Library starts from: git and who its commits are by, the clock, the finders, the token-lean shell proxy, and Claude Code, the agent that does the job.'
 plugins:
     - '@spwn/git'

@@ -1,4 +1,5 @@
 kind: pack
+title: Job basics
 summary: 'Git, search, disk checks, Claude Code and RTK for the Ubuntu jobs.'
 plugins:
     - '@spwn/git'

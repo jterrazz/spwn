@@ -33,14 +33,14 @@ export type Fleet = {
 };
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries its kinds
-// ship, whether it is on there, the process the engine runs as when it runs on that machine, the values of the one
-// section of the configuration that part declared, the histories of the memory, the home of This Mac, as the engine
-// opened it once, none when the engine was handed no home, and the one port of root of the machine, none when no
-// space hands one. Its histories are kept under its creation, so a machine made again under its name reads none of
-// the ones of the machine deleted (plan amendment 206). The files of a guest's home, and the home itself, are reached through the guest's own commands
-// (`guestDoor`, `guestHome`, plan amendment 159); This Mac's plain files are not yet, so the handle refuses each there in
-// the words of what it lacks. Root is asked of the port alone, which refuses a far call a paired device asked
-// (`rooted`).
+// ship, whether it is on there, the process the engine runs as when it runs on that machine, the engine's one clock,
+// the values of the one section of the configuration that part declared, the histories of the memory, the home of
+// This Mac, as the engine opened it once, none when the engine was handed no home, and the one port of root of the
+// machine, none when no space hands one. Its histories are kept under its creation, so a machine made again under
+// its name reads none of the ones of the machine deleted (plan amendment 206). The files of a guest's home, and the
+// home itself, are reached through the guest's own commands (`guestDoor`, `guestHome`, plan amendment 159); This
+// Mac's plain files are not yet, so the handle refuses each there in the words of what it lacks. Root is asked of
+// the port alone, which refuses a far call a paired device asked (`rooted`).
 export type Handed = {
     readonly creation: string;
     readonly facts: Traits;
@@ -48,6 +48,7 @@ export type Handed = {
     readonly histories: Histories;
     readonly homed: (() => Promise<Home>) | undefined;
     readonly machine: string;
+    readonly now: () => Date;
     readonly of: Extension;
     readonly port: Port | undefined;
     readonly process: number;
@@ -98,13 +99,9 @@ export function handle(given: Handed): Machine {
         history: `${of.name}.${history}`,
         machine: creation,
     });
-    const door =
-        machine === thisMac
-            ? undefined
-            : guestDoor(
-                  machine,
-                  async (context, command) => await fleet.run(context, machine, command),
-              );
+    const run = async (context: Context, command: readonly string[]): Promise<Ran> =>
+        await fleet.run(context, machine, command);
+    const door = machine === thisMac ? undefined : guestDoor(machine, run);
     const opened: Machine = {
         address: async (context, name) =>
             name === thisMac ? '' : await fleet.address(context, name),
@@ -126,6 +123,7 @@ export function handle(given: Handed): Machine {
                 ? await Promise.reject(noDoor.of(machine))
                 : await door.installed(context, path),
         name: () => machine,
+        now: () => given.now().toISOString(),
         read: async (context, folder, name) =>
             door === undefined
                 ? await Promise.reject(noDoor.of(machine))
@@ -146,7 +144,7 @@ export function handle(given: Handed): Machine {
             }
             return await root(context, await port(context, opened), declared);
         },
-        run: async (context, ...command) => await fleet.run(context, machine, command),
+        run: async (context, ...command) => await run(context, command),
         turn: async (context, on) => await given.switches.own(context, machine, of.name, on),
         turnedOn: async (context) => await given.switches.turnedOn(context, machine, of.name),
     };

@@ -1,0 +1,73 @@
+import type { Extension } from '../../../../extension/extension.ts';
+import { bind } from '../../../../kernel/call/call.ts';
+import type { Handler } from '../../../../kernel/call/call.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { kept } from '../../../../kernel/secret/screen.ts';
+import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
+import { state } from '../../contract/state.ts';
+import type { Standing, Standings, StateInput } from '../../contract/state.ts';
+import { unnamed } from '../../contract/switches.ts';
+import { here } from './active.ts';
+import type { Gate } from './active.ts';
+import { build, shownExtension } from './build.ts';
+import type { Switches } from './switches.ts';
+
+// value: what a state is read with: the gate that starts the work of a part, the machines, and the switches.
+type Read = {
+    readonly gate: Gate;
+    readonly locate: (context: Context, machine: string) => Promise<string>;
+    readonly switches: Switches;
+};
+
+async function standingOf(
+    given: Pick<Read, 'gate' | 'switches'>,
+    context: Context,
+    part: Extension,
+    machine: string,
+): Promise<Standing> {
+    const { name } = part;
+    try {
+        if (!(await here(given.gate, context, part, machine))) {
+            return { name, state: 'absent' };
+        }
+        const { from, on } = await given.switches.decided(context, machine, name);
+        return { from, name, state: on ? 'on' : 'off' };
+    } catch (error) {
+        const said = error instanceof Error ? error.message : String(error);
+        return { name, says: kept(said), state: 'unread' };
+    }
+}
+
+// invariant: each extension is read on its own by the gate that starts its work, so what is said is what runs: one that
+// cannot be read is said so, with why, and hides no other. Nothing is written.
+function stateOf(
+    extensions: readonly Extension[],
+    given: Read,
+): (context: Context, input: StateInput) => Promise<Standings> {
+    return async (context, input) => {
+        if (input.machine === '') {
+            throw unnamed.of('');
+        }
+        const machine = await given.locate(context, input.machine);
+        return {
+            machine,
+            file: await given.switches.followed(context, machine),
+            extensions: await Promise.all(
+                extensions.map(async (part) => await standingOf(given, context, part, machine)),
+            ),
+        };
+    };
+}
+
+// value: the calls that say the extensions of the build, one of them, and how each stands on a machine.
+export function shownCalls(extensions: readonly Extension[], given: Read): readonly Handler[] {
+    return [
+        bind(extensionsOf, async () => await Promise.resolve(build(extensions))),
+        bind(
+            extensionOf,
+            async (_context, input) =>
+                await Promise.resolve(shownExtension(extensions, input.extension)),
+        ),
+        bind(state, stateOf(extensions, given)),
+    ];
+}

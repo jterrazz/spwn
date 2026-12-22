@@ -15,8 +15,8 @@ export class Field {
 
     present = true;
 
-    available(): boolean {
-        return this.present;
+    async available(): Promise<boolean> {
+        return await Promise.resolve(this.present);
     }
 
     async typed(_context: Context, reason: string): Promise<Value> {

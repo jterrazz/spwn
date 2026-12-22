@@ -5,6 +5,7 @@ import { settled, ubuntu } from '@spwn/test/double';
 
 import { followsItsMac } from '../../../contract/awake.ts';
 import { awake } from '../../../extension.ts';
+import { Awake } from '../../../internal/application/awake.ts';
 import {
     answering,
     batt,
@@ -92,6 +93,10 @@ describe('keep', () => {
             percent: 85,
         });
         expect(ran).toStrictEqual([batt, clock, 'caffeinate -i -t 14400']);
+        expect([left.at, gone.at]).toStrictEqual([
+            '1970-01-01T00:00:00.000Z',
+            '1970-01-01T00:00:00.000Z',
+        ]);
         expect([left.kept?.left, brief, gone.kept]).toStrictEqual([
             11_520,
             'Awake · 3 h 12 min left',
@@ -205,6 +210,26 @@ describe('keep', () => {
         expect(mac.ran).toContain('date +%z');
     });
 
+    test('a reading is dated before the Mac is asked anything', async () => {
+        // Given - a laptop, and an engine's clock that says how much of it was read when it was asked
+        const mac = newMachine('mac', awake()).on(laptop(85, false));
+        const read: number[] = [];
+        const dated = {
+            ...watched(mac),
+            now: () => {
+                read.push(mac.ran.length);
+                return mac.now();
+            },
+        };
+
+        // When - it is shown
+        await new Awake().show(background(), dated, {});
+
+        // Then - the moment was taken once, before its battery and its clock
+        expect(read).toStrictEqual([0]);
+        expect(mac.ran.length).toBeGreaterThan(0);
+    });
+
     test('testAwakeShowAnswersThroughItsCommand: `awake show` answers the read of a Mac nothing holds', async () => {
         // Given - a desktop Mac
         const mac = newMachine('mac', awake()).on(desktop());
@@ -215,7 +240,7 @@ describe('keep', () => {
         // Then - it says no battery and nothing kept
         expect(told).toStrictEqual([
             0,
-            '{"machine":"mac","battery":false,"percent":0,"on-battery":false,"kept":null}\n',
+            '{"machine":"mac","battery":false,"percent":0,"on-battery":false,"kept":null,"at":"1970-01-01T00:00:00.000Z"}\n',
             '',
         ]);
     });
