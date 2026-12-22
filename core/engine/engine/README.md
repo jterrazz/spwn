@@ -197,7 +197,9 @@ for status, doctor, logs and uninstall. Doctor uses the caller's search path
 only if supplied. With the engine open it names a `tart` that is missing, not
 trusted or unreadable, or that could not be put in place, with its own repair.
 While the engine still places it, doctor waits for nothing and counts no fault:
-its `note` says to try again in a moment. Doctor and log reads (including `logs --follow`) need no
+its `note` says to try again in a moment.
+
+Doctor and log reads (including `logs --follow`) need no
 running engine or exclusive startup lock. Uninstall refuses a live engine.
 Read the plan and inspect leftovers. Only a link to the recognised app
 and that app itself qualify for removal alongside state, caches, the
