@@ -1,8 +1,10 @@
+import type { Change } from '../../contract/preview.ts';
 import type { Sum } from './machinefile.ts';
 
-// value: a step as a preview keeps it and as a plan is held to it: what the digest sums of it, and the name it asks a
-// manager for, at the version its plan named.
+// value: a step as a preview keeps it and as a plan is held to it: what the digest sums of it, the plugin it is of, and
+// the name it asks a manager for, at the version its plan named.
 export type Held = Sum & {
+    readonly plugin?: string;
     readonly asked?: { readonly name: string; readonly version?: string; readonly way: string };
 };
 
@@ -30,14 +32,24 @@ export function unreadOf<T extends { readonly kind: string }>(unknown: readonly 
 }
 
 // value: each thing the plan says that the preview did not, and each step the preview left unread.
-export function unsaid(seen: Foreseen, notices: readonly Said[]): readonly string[] {
+export function unsaid(seen: Foreseen, notices: readonly Said[]): readonly Change[] {
     const shown = new Set(seen.notices.map((one) => JSON.stringify([one.key, one.says])));
     const named = ({ key, says }: Said): string => (key === '' ? says : `${key}: ${says}`);
     return [
-        ...unreadOf(seen.unknown).map((one) => `the preview could not show it: ${named(one)}`),
+        ...unreadOf(seen.unknown).map((one) => ({
+            about: one.key,
+            key: one.key,
+            kind: 'unread' as const,
+            says: `the preview could not show it: ${named(one)}`,
+        })),
         ...notices
             .filter((one) => !shown.has(JSON.stringify([one.key, one.says])))
-            .map((one) => `${named(one)}: the preview did not say it`),
+            .map((one) => ({
+                about: one.key,
+                key: one.key,
+                kind: 'notice' as const,
+                says: `${named(one)}: the preview did not say it`,
+            })),
     ];
 }
 
@@ -92,25 +104,20 @@ function headline(does: string): string {
     return (does.split('\n')[0] ?? '').replace(/:$/u, '');
 }
 
-// value: why a step of the plan is none of the preview: what changed of the previewed step nearest to it, the one that
-// opens with the same words or asks the same name, or that no step of the preview says it.
-function strangeness(real: Held, seen: readonly Held[], mark: string): string {
-    const near = seen
-        .map((one) => filled(one, real, mark))
-        .find(
-            (one) =>
-                one.key === real.key &&
-                (headline(one.does) === headline(real.does) ||
-                    (one.asked !== undefined && one.asked.name === real.asked?.name)),
-        );
-    const changed = near === undefined ? [] : changedIn(near, real);
-    const why =
-        near === undefined
-            ? 'the preview showed no such step'
-            : changed.length === 0
-              ? 'the preview showed it once, elsewhere in its order'
-              : `the preview showed it with a difference in ${changed.join(', ')}`;
-    return `${real.key}: ${headline(real.does)}: ${why}`;
+// value: the kind of a step's difference with the previewed one nearest to it, and why. It is of its version alone when
+// the previewed step, at the plan's version, is the plan's to the letter.
+function reasoned(near: Held, real: Held): readonly [Change['kind'], string] {
+    const changed = changedIn(near, real);
+    if (changed.length === 0) {
+        return ['order', 'the preview showed it once, elsewhere in its order'];
+    }
+    const was = near.asked?.version;
+    const same =
+        was !== undefined &&
+        plainVersion.test(was) &&
+        changedIn(filled(near, real, was), real).length === 0;
+    const why = `the preview showed it with a difference in ${changed.join(', ')}`;
+    return [same ? 'version' : 'command', why];
 }
 
 // value: where the preview shows the very step, from a place of its order on; -1 where it does not.
@@ -125,6 +132,57 @@ function shownAt(
     );
 }
 
+// value: why a step is added: the preview shows none, or shows it fewer times than the plan holds it.
+function addedBy(real: Held, seen: readonly Held[], mark: string): string {
+    return shownAt(seen, real, { from: 0, mark }) === -1
+        ? 'the preview showed no such step'
+        : 'the preview showed no such step once more';
+}
+
+// invariant: a step is a change of a previewed one only when the plan holds that one nowhere, so no command added beside
+// it reads as a change of it: the nearest is a step of the same plugin and key that nothing of the plan met, which
+// opens with the same words or asks the same name. It answers its place, -1 for none.
+function nearestOf(real: Held, seen: readonly Held[], met: ReadonlySet<number>): number {
+    return seen.findIndex(
+        (one, index) =>
+            !met.has(index) &&
+            one.key === real.key &&
+            one.plugin === real.plugin &&
+            (headline(one.does) === headline(real.does) ||
+                (one.asked !== undefined && one.asked.name === real.asked?.name)),
+    );
+}
+
+// value: why each step of the plan that is none of the preview's is not, in their order. A previewed step is the
+// nearest of one of them at most, and first of the one that is it to the letter, out of its order.
+function strangenesses(
+    strangers: readonly Held[],
+    seen: readonly Held[],
+    of: { readonly mark: string; readonly met: ReadonlySet<number> },
+): readonly Change[] {
+    const taken = new Set(of.met);
+    const left = (one: Held): readonly Held[] => seen.map((each) => filled(each, one, of.mark));
+    const moves = strangers.map((one) => {
+        const at = left(one).findIndex(
+            (each, index) => !taken.has(index) && changedIn(each, one).length === 0,
+        );
+        taken.add(at);
+        return at;
+    });
+    return strangers.map((one, index) => {
+        const move = moves[index] ?? -1;
+        const at = move === -1 ? nearestOf(one, seen, taken) : move;
+        taken.add(at);
+        const near = left(one)[at];
+        const [kind, why] =
+            near === undefined
+                ? (['added', addedBy(one, seen, of.mark)] as const)
+                : reasoned(near, one);
+        const says = `${one.key}: ${headline(one.does)}: ${why}`;
+        return { about: one.plugin ?? one.key, key: one.key, kind, says };
+    });
+}
+
 // invariant: a plan is covered when each of its steps is one of the preview's, to the letter but for the version the
 // guest's manager chose, each previewed step met once at most and in the preview's order. A previewed step the plan
 // does not hold is no difference, since it does less: it is said as absent.
@@ -132,48 +190,57 @@ export function uncovered(
     seen: readonly Held[],
     real: readonly Held[],
     mark: string,
-): { readonly absent: readonly string[]; readonly strange: readonly string[] } {
-    const strange: string[] = [];
+): { readonly absent: readonly string[]; readonly strange: readonly Change[] } {
+    const strangers: Held[] = [];
     const met = new Set<number>();
     let from = 0;
     for (const one of real) {
         const at = shownAt(seen, one, { from, mark });
         if (at === -1) {
-            strange.push(strangeness(one, seen, mark));
+            strangers.push(one);
         } else {
             met.add(at);
             from = at + 1;
         }
     }
+    const strange = strangenesses(strangers, seen, { mark, met });
     const absent = seen
         .filter((_, index) => !met.has(index))
         .map((one) => `${one.key}: ${headline(one.does)}`);
     return { absent, strange };
 }
 
-function byName(sources: Foreseen['sources']): ReadonlyMap<string, readonly string[]> {
-    const found = new Map<string, readonly string[]>();
-    for (const one of sources) {
-        const named = `the ${one.kind} ${one.name}`;
-        found.set(named, [...(found.get(named) ?? []), one.digest].toSorted());
+// value: a difference that is no step's nor any key's, alone in its list.
+export function changedOf(kind: Change['kind'], about: string, says: string): readonly [Change] {
+    return [{ about, key: '', kind, says }];
+}
+
+function byName(
+    sources: Foreseen['sources'],
+): ReadonlyMap<string, { readonly name: string; readonly sums: readonly string[] }> {
+    const found = new Map<string, { readonly name: string; readonly sums: readonly string[] }>();
+    for (const { digest, kind, name } of sources) {
+        const named = `the ${kind} ${name}`;
+        const sums = [...(found.get(named)?.sums ?? []), digest].toSorted();
+        found.set(named, { name, sums });
     }
     return found;
 }
 
 // value: each source that is not the preview's, said by its kind and its name.
-export function moved(seen: Foreseen['sources'], real: Foreseen['sources']): readonly string[] {
+export function moved(seen: Foreseen['sources'], real: Foreseen['sources']): readonly Change[] {
     const before = byName(seen);
     const now = byName(real);
-    return [...new Set([...before.keys(), ...now.keys()])].flatMap((name) => {
-        const [was, is] = [before.get(name), now.get(name)];
+    return [...new Map([...before, ...now])].flatMap(([named, { name }]) => {
+        const [was, is] = [before.get(named)?.sums, now.get(named)?.sums];
         if (was === undefined) {
-            return [`${name} was read, and the preview read none`];
+            return changedOf('source', name, `${named} was read, and the preview read none`);
         }
         if (is === undefined) {
-            return [`${name}, which the preview read, was not read`];
+            return changedOf('source', name, `${named}, which the preview read, was not read`);
         }
         return JSON.stringify(was) === JSON.stringify(is)
             ? []
-            : [`${name} changed since the preview`];
+            : changedOf('source', name, `${named} changed since the preview`);
     });
 }

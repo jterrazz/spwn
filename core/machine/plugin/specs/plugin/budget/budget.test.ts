@@ -3,6 +3,7 @@ import { settled } from '@spwn/test/double';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { asOne } from '../../../../../kernel/confirmation/sharing.ts';
 import { readsOf } from '../../../internal/application/reads.ts';
+import { archiveRead } from '../__setup__/bench.ts';
 import { bigWorld, count, parts, plannedBy } from './__setup__/big.ts';
 
 // invariant: a plan asks a machine as many commands as it has managers and tools of a manager that answers one name at a
@@ -22,15 +23,13 @@ describe('budget', () => {
         const { ran } = big.dev;
         expect(planned).not.toBeTypeOf('string');
         expect({
-            archive: count(ran, 'mktemp') + count(ran, 'mkdir') + count(ran, 'rm '),
             bun: count(ran, 'bun pm view'),
             dpkg: count(ran, 'dpkg-query'),
             mise: count(ran, 'mise -C / latest'),
             names: count(ran, 'apt-cache'),
             probes: count(ran, '/bin/sh -c while') + count(ran, '/bin/sh -c command'),
-            refresh: count(ran, 'apt-get'),
+            refresh: count(ran, archiveRead.update) + count(ran, 'apt-get'),
         }).toStrictEqual({
-            archive: 3,
             bun: parts.bun.length,
             dpkg: 1,
             mise: parts.mise.length,
@@ -39,7 +38,7 @@ describe('budget', () => {
             refresh: 1,
         });
         expect(ran.length - new Set(ran).size).toBe(0);
-        expect(ran.length).toBeLessThanOrEqual(38);
+        expect(ran.length).toBeLessThanOrEqual(35);
         expect(big.busy.most).toBeLessThanOrEqual(4);
     });
 
