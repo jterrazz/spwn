@@ -1,6 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { badSwitches, switchesKey } from '../../contract/switches.ts';
+import { nearest } from '../../../../kernel/schema/wording.ts';
+import { badSwitches, strangeName, switchesKey } from '../../contract/switches.ts';
 import type { Check } from './planned.ts';
 
 // value: what the key `extensions` of a file says, line by line: the switch of each extension of this build it names,
@@ -49,9 +50,21 @@ export function entriesOf(wanted: string, names: readonly string[]): Entries {
     return { said, strangers };
 }
 
-// value: what the plan of a file says of a line it holds and this build does not read.
-export function strange(name: string): string {
-    return `\`${name}\` is no extension of this build, so its line is not read`;
+// value: the refusal of the names a file holds that this build does not have, each with the nearest it does; none when
+// it has them all.
+export function strange(
+    strangers: readonly string[],
+    names: readonly string[],
+): FailureError | undefined {
+    const said = strangers.map((name) => {
+        const near = nearest(name, names);
+        return near === '' ? `\`${name}\`` : `\`${name}\`, the nearest it has is \`${near}\``;
+    });
+    return said.length === 0
+        ? undefined
+        : strangeName.of(
+              `no extension of this build: ${said.join('; ')}. A newer Spwn may know it`,
+          );
 }
 
 // invariant: each line of a followed file that is not read is one need of its machine, whether or not the extension

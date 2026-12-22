@@ -23,7 +23,7 @@ function told(what: string, name: string): string {
     return `held on ${name}`;
 }
 
-// value: a part that holds something on a machine: one job only ends the hold, another begins one, and its page says
+// value: a part that holds something on a machine: one job only ends the hold, which the program lists as releasing, another begins one, and its page says
 // a line of the machine.
 function holder(): Extension {
     return {
@@ -46,7 +46,6 @@ function holder(): Extension {
             {
                 every: 2,
                 name: 'guard',
-                releases: true,
                 run: async (_context, machine) => {
                     await Promise.resolve(told('lets go', machine.name()));
                 },
@@ -113,22 +112,25 @@ describe('contained', () => {
         expect(needs).toContain('machinefile unfollow --on dev');
     });
 
-    test('a file that names an extension of a newer build is planned, and its plan says the line it does not read', async () => {
+    test('a file that names no extension of this build is refused by its plan, with the nearest name and every one it holds', async () => {
         // Given - the key `extensions` as the engine gives it to the file
         const { key } = await composed(none());
 
-        // When - it plans a document that names one part of this build and one of a newer
-        const plan = await key().prepare?.(
-            background(),
-            nowhere,
-            '{"example":"off","gone":"on"}',
-            [],
-        );
+        // When - it plans a misspelt watcher beside a known name, and a name near none
+        const said: string[] = [];
+        for (const wanted of ['{"example":"off","watchr":"off"}', '{"telescope":"on"}']) {
+            try {
+                await key().prepare?.(background(), nowhere, wanted, []);
+                said.push('planned');
+            } catch (error) {
+                said.push(error instanceof Error ? error.message : String(error));
+            }
+        }
 
-        // Then - it has no step, and one sentence for the line
-        expect([plan?.steps, plan?.removes]).toStrictEqual([[], []]);
-        expect(plan?.notices).toStrictEqual([
-            '`gone` is no extension of this build, so its line is not read',
+        // Then - each is refused, never said beside a plan that goes on
+        expect(said).toStrictEqual([
+            'engine.unknown-extension: no extension of this build: `watchr`, the nearest it has is `watcher`. A newer Spwn may know it',
+            'engine.unknown-extension: no extension of this build: `telescope`. A newer Spwn may know it',
         ]);
     });
 

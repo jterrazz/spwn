@@ -141,12 +141,15 @@ describe('switches', () => {
         }
         const switched = await toldOf(run, 'extensions', 'off', 'example', '--machine', 'dev');
 
-        // Then - no step, and a name of no extension said, any other wrong line refused by its name, the switch too
+        // Then - no step, and each wrong line refused by its name, a name of no extension too
         expect(
             planned.map(([steps, said]) => [steps, said.split(': json')[0] ?? '']),
         ).toStrictEqual([
             [0, ''],
-            [0, '`absent` is no extension of this build, so its line is not read'],
+            [
+                0,
+                'engine.unknown-extension: no extension of this build: `absent`. A newer Spwn may know it',
+            ],
             [0, 'engine.bad-switches: example: maybe'],
             [0, 'engine.bad-switches: extensions'],
         ]);

@@ -233,22 +233,20 @@ export class Switches {
     }
 
     // invariant: the key `extensions` is planned like every key of a file, and its plan runs nothing on the machine: a
-    // machine that follows the file is switched by reading it. A value that is no switch is refused at the plan, where
-    // its writer is; a name of no extension of this build, as a newer one's, is said by the plan and stops nothing.
+    // machine that follows the file is switched by reading it. A value that is no switch and a name of no extension of
+    // this build are refused at the plan, where their writer is; the engine that runs only contains either.
     key(): Key {
         return new Key({
             name: switchesKey,
             prepare: async (_context, _machine, wanted) => {
                 const { said, strangers } = entriesOf(wanted, this.#given.names);
-                const wrong = [...said.values()].find((one) => typeof one !== 'boolean');
+                const wrong =
+                    [...said.values()].find((one) => typeof one !== 'boolean') ??
+                    strange(strangers, this.#given.names);
                 if (wrong !== undefined) {
                     throw wrong;
                 }
-                return await Promise.resolve({
-                    notices: strangers.map(strange),
-                    removes: [],
-                    steps: [],
-                });
+                return await Promise.resolve({ removes: [], steps: [] });
             },
         });
     }

@@ -108,11 +108,15 @@ Each [line of a followed file](internal/application/entries.ts) is read alone.
 A value that is neither `on` nor `off` stops its own extension and no other. A
 name of no extension of this build, as a newer one writes, is not read. Both
 are a need of the machine that names the ways back: correct the line, or
-`machinefile unfollow`. A plan refuses the first and only says the second.
+`machinefile unfollow`.
 
-A job marked `releases` begins nothing and only lets a hold go. It runs while
-the switch is off or unread too, so a kept Mac still ends its hold on a low
-battery.
+A plan and an apply refuse both, since a misspelt name would leave running what
+its writer wanted off. The refusal names the nearest extension this build has.
+The engine that runs contains the line and stops nothing else for it.
+
+The program lists the few jobs that only let a hold go (`World.releasing`).
+They run while the switch is off or unread too, so a kept Mac still ends its
+hold on a low battery. An extension cannot claim this for its own job.
 
 ### What does turning a switch do?
 
