@@ -1,10 +1,11 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../kernel/secret/value.ts';
 import type { Asked, EnclaveDoor } from './enclave.ts';
+import type { FieldDoor } from './field.ts';
 import type { Files } from './files.ts';
 import type { Connection, Hold, Kept, KeychainDoor, Listener, Stat } from './kernel.ts';
 
-export type { Asked, Connection, EnclaveDoor, Hold, Kept, KeychainDoor, Listener, Stat };
+export type { Asked, Connection, EnclaveDoor, FieldDoor, Hold, Kept, KeychainDoor, Listener, Stat };
 
 // value: what a file is, whatever its name: the device it is on and its number there.
 export type Identity = { readonly dev: bigint; readonly ino: bigint };
@@ -101,8 +102,8 @@ export type Housed = { readonly data: string; readonly home: string; readonly na
 // state is made and judged, then the folder `name` in it at 0700 through its descriptor, opened with no link followed:
 // nothing when both are the user's alone at 0700, else the sentence that refuses. `keychain` is the door's own acts on
 // a keychain file, which reach spwn's items alone and never draw a prompt. `enclave` is the door's own acts on a key
-// of this Mac's Secure Enclave and the sheet that asks its owner. `account` is the home the system's list of users gives
-// the account this process runs as, whatever HOME says, empty when the list names none. `alive` is whether a process of
+// of this Mac's Secure Enclave and the sheet that asks its owner. `field` is the door's own hidden field.
+// `account` is the home the system's list of users gives the account this process runs as, whatever HOME says, empty when the list names none. `alive` is whether a process of
 // that number stands, as `kill(pid, 0)` answers it: one the kernel finds, this user's or another's, and never a number
 // that is not a whole positive one.
 export type Local = {
@@ -111,6 +112,7 @@ export type Local = {
     readonly dial: (path: string) => Promise<{ readonly end: () => void }>;
     readonly enclave: EnclaveDoor;
     readonly exit: (code: number) => never;
+    readonly field: FieldDoor;
     readonly files: (root: string) => Promise<Files>;
     readonly held: (state: string) => Promise<Held | string>;
     readonly housed: (where: Housed) => Promise<string | undefined>;

@@ -1,5 +1,6 @@
 import { basename, dirname, isAbsolute, resolve } from 'node:path';
 
+import { tellSource } from '../../../../../engine/host/told.ts';
 import { noFolder, noFile as noSystemFile } from '../../../../../engine/system/contract/errors.ts';
 import type { Files as Door } from '../../../../../engine/system/contract/files.ts';
 import { marshalPlain } from '../../../../../kernel/call/plain.ts';
@@ -78,6 +79,7 @@ export function projectOf(door: Door): Files {
                 }
                 throw unreadable.because('', error);
             }
+            tellSource(context, 'file', name, bytes);
             return [keyed(bytes), true];
         },
     };
@@ -217,6 +219,7 @@ export function sourced(project: Files, library: Library | undefined): Files {
             if (!found) {
                 return [new Map(), false];
             }
+            tellSource(context, 'file', name, raw);
             const keys = new Map(keyed(raw));
             const kind = keys.get('kind') ?? '';
             if (kind === '"image"') {

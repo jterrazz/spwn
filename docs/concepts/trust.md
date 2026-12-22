@@ -19,16 +19,18 @@ Separate names give no protection from other programs running as that user.
 ## What protects a saved value?
 
 The [vault](../../core/engine/vault/internal/application/vault.ts) keeps a value in the
-Mac keychain. Its book records the entry and grants. Granting access asks for the owner's
-presence on this Mac. The delivery path checks the caller, the machine and the saved grant
-before asking for the value. The [engine](../../core/engine/engine/composition.ts)
+Mac keychain. You type it in a hidden field on this Mac. Its book records the entry and
+grants. Granting access asks for the owner's presence on this Mac and names one creation
+of a machine, never a later one under the same id. The delivery path checks the caller,
+the machine and the saved grant before asking for the value. The [engine](../../core/engine/engine/composition.ts)
 makes delivery available internally. No shipped call currently asks for it.
 
 `HOME` selects the [state directory and login keychain path](../../app/engine/shipped.ts).
-A program running as you can change records, including grants in `memory.db`.
+**Treat every saved value as readable by any program running as you.** No signed helper
+guards the items yet. Such a program can also change records, including grants in `memory.db`.
 The delivery check trusts those records and cannot tell who wrote them.
 Read [the vault's limits](../../core/engine/vault/README.md) before adding a
-value or reusing a machine id. A successful deletion can leave grants behind.
+value.
 
 The [keychain adapter](../../native/door/src/keychain.rs) targets a file and service
 and suppresses interaction during the operation. A build may fail to read an item kept by

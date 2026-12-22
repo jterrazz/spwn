@@ -1,3 +1,4 @@
+import { tellSource } from '../../../../../engine/host/told.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { document } from '../../../../../plugin/manifest.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
@@ -151,6 +152,7 @@ export function files(
         pack: async (context, name) => {
             const [raw, found] =
                 pack === undefined ? [new Uint8Array(), false] : await pack(context, name);
+            tellSource(context, 'pack', name, raw);
             return found ? pluginsOf(name, raw) : undefined;
         },
         plugin: async (context, name) => {

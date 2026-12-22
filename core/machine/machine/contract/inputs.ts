@@ -44,6 +44,14 @@ export const createInput = {
         help: 'nat, behind this Mac, or bridged, on your network, for a machine running macOS; nat when left out',
         how: 'flag',
     },
+    preview: {
+        help: 'with --from, the digest of the `machinefile preview` you read, which `machinefile covered` holds the plan to; none with an --image of your own',
+        how: 'flag',
+    },
+    press: {
+        help: 'with --preview, which needs it, a word of yours no other create was given; `machinefile covered` is then given it to tell this create from any other',
+        how: 'flag',
+    },
 } as const;
 
 export const editInput = {
