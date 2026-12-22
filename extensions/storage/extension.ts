@@ -42,7 +42,7 @@ const freeing: Commanded = {
     on: onMachine,
     plans: true,
     question: {
-        detail: `Everything in ${rebuilt.join(', ')} of the home is deleted.`,
+        detail: `With no folder typed, everything in ${rebuilt.join(', ')} of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one.`,
         loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache.',
         title: 'Free this space?',
     },

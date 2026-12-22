@@ -14,6 +14,7 @@ import {
     groups,
     judge,
     labelled,
+    notOf,
     own,
     program,
     read as readJobs,
@@ -203,9 +204,10 @@ export async function remove(
         throw outside.because(machine.name(), error);
     }
     const held = await fileOf(context, machine, label, name);
-    if (labelled(new TextDecoder().decode(held)) !== label) {
+    const plist = new TextDecoder().decode(held);
+    if (labelled(plist) !== label) {
         throw outside.of(
-            `${machine.name()}: ${label}: ${folder}/${name} is the file of another job`,
+            `${machine.name()}: ${label}: ${folder}/${name} ${notOf(plist)}`,
         );
     }
     const uid = await said(context, machine, numbered);

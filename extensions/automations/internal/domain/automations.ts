@@ -101,7 +101,9 @@ function closes(reading: Reading, name: string | undefined): void {
     if (name === 'key') {
         reading.key = reading.text.trim();
     } else if (name === 'string' && reading.key !== '') {
-        reading.words.set(reading.key, reading.text.trim());
+        if (!reading.words.has(reading.key)) {
+            reading.words.set(reading.key, reading.text.trim());
+        }
         reading.key = '';
     }
 }
@@ -134,6 +136,15 @@ export function program(plist: string): string {
 // value: the label a job's file gives the job, none when it gives none.
 export function labelled(plist: string): string {
     return wordsOf(plist).get('Label') ?? '';
+}
+
+// value: why a file is not the one of that job: it gives another label, or none Spwn can read, as a property list
+// written in binary does.
+export function notOf(plist: string): string {
+    if (plist.startsWith('bplist')) {
+        return 'is written in binary, so Spwn cannot read its label';
+    }
+    return labelled(plist) === '' ? 'gives no label Spwn can read' : 'is the file of another job';
 }
 
 function count(word: string): number | undefined {

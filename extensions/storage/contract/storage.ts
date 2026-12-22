@@ -196,9 +196,9 @@ export const usageOf = {
 
 export const homeCache = new Mode({
     code: 'storage.home-cache',
-    repair: 'run it again with --folder .cache and --yes to empty it whole',
+    repair: 'run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names',
     type: refused,
-    when: "on This Mac a free empties the home's .cache only when the owner types --folder .cache, never on a yes alone",
+    when: "--folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone",
 });
 
 // value: what a free takes: the folder of the home it empties, typed by the owner on This Mac.

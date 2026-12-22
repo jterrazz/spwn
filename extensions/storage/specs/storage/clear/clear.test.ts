@@ -138,6 +138,20 @@ describe('clear', () => {
         ]).toStrictEqual([0, true, true]);
     });
 
+    test('a folder that was never there is not said gone', async () => {
+        // Given - a home with npm's cache and .cache alone, the second one locked
+        const home = laid({ '.cache/tool/a': 'a', '.npm/_cacache/index': 'index' });
+        lock(home, '.cache/tool');
+
+        // When - it is freed
+        const [, , refused] = await freed(home);
+
+        // Then - npm's cache alone is said gone
+        expect(refused).toBe(
+            `storage.not-freed: dev: not cleared whole: ${home}/.cache (exit 1); gone: ${home}/${npmFolder}`,
+        );
+    });
+
     test('a disk that cannot be read once the folders went is said so, with what went', async () => {
         // Given - a home whose machine no longer says what its disk holds
         const home = cachesHome();
