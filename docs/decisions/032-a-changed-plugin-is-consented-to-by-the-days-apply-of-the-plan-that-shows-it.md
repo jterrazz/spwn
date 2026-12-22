@@ -16,6 +16,7 @@ A record of the plugin brick keeps the sum of every byte of the plugin's file an
 - The night never gives the word: the job `nightly` withholds it before it plans, whatever the beat that runs it was given (`engine beat --yes` included), so there the plugin is `plugins.source-changed`, before anything of the key runs, its record kept byte for byte.
 - A fetched body that is not the one its record ran, whether the plugin's file changed too or not, and a changed way, still refuse the whole plan; the refusal names the command that confirms the plugin again, `spwn plugins install <plugin> --on <machine> --confirm <plugin>`.
 - `plugins install` is unchanged: a changed plugin it reaches without its name is refused. So is `plugins update` of the plugins it names. One that names none leaves the changed plugin, says so with the command that confirms it again, and moves the others.
+- A plugin whose `summary`, `title` or comments alone changed is not a changed plugin: they run nothing, so it is neither planned again nor refused. A record keeps a second sum for it, of all the plugin holds but those words. A record without one takes any byte as a change.
 - One rule for `@spwn`, `@fleet` and any other source, a copy or a clone: each is pinned by a commit, and the plan shows what will run.
 
 ## Consequences
