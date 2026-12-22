@@ -7,18 +7,19 @@ runs:
       exit: 0
       stdout: |
           steps
-          {{any}}
+          plugins: run the install script of hello:
+          inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
+          +echo hello (it runs a script, whose writes are not declared)
+          Run these steps alone with --seen 54c1332c2d8cba1b
           writes
-          {{any}}
-      stderr: ''
+          none
     - command: machinefile update hello.yaml --on dev --plan
       exit: 0
       stdout: |
           steps
-          {{any}}
+          none
           writes
-          {{any}}
-      stderr: ''
+          none
     - command: machinefile apply empty.yaml --on dev --plan
       exit: 0
       stdout: |
@@ -26,7 +27,6 @@ runs:
           none
           writes
           none
-      stderr: ''
     - command: machinefile update empty.yaml --on dev --plan
       exit: 0
       stdout: |
@@ -34,9 +34,9 @@ runs:
           none
           writes
           none
-      stderr: ''
     - command: plugins list --on dev --all
       exit: 0
       stdout: |
-          {{any}}
-      stderr: ''
+          machine	dev
+          plugins
+          none

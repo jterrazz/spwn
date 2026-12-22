@@ -71,7 +71,7 @@ Usage: `spwn-next plugins install <plugin...> [--on <machine>] [--seen <seen>] [
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
 - `--seen`: the digest of the plan you read; only that plan runs, and the install is refused when the plan is no longer that one
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -121,7 +121,7 @@ Usage: `spwn-next plugins update [<plugin...>] [--on <machine>] [--manager <mana
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: only these
 - `--manager`: update everything one manager holds, every key it answers to: `brew` is formulae and casks, `cask` casks alone; not with names
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does, or the machine's name when no `<plugin>` is named. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -169,7 +169,7 @@ Usage: `spwn-next plugins remove <plugin...> [--on <machine>] [--plan] [--confir
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -218,7 +218,7 @@ Usage: `spwn-next plugins move <plugin> [--on <machine>] [--to <to>] [--plan] [-
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: a Library name
 - `--to`: the manager to move to, any key it answers to: `brew` is a formula or a cask, `cask` a cask alone
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 

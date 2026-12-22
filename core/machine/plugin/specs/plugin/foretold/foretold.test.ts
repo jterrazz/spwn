@@ -131,7 +131,7 @@ describe('foretold', () => {
         // Then - one plan for both, no step ran and no record was written
         expect([worded[0], worded[1]]).toStrictEqual([0, bare[1]]);
         expect(dev.ran.filter(changes)).toStrictEqual([]);
-        expect(await recordOf(dev.shelf, context, '@team/tool')).toBeUndefined();
+        await expect(recordOf(dev.shelf, context, '@team/tool')).resolves.toBeUndefined();
     });
 
     test('a step of the user that reaches root by itself is refused by the plan as by the install', async () => {

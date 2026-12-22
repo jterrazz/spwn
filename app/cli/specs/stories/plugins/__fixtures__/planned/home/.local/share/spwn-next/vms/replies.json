@@ -1,0 +1,13 @@
+[
+  {
+    "argv": [
+      "env",
+      "LC_ALL=C",
+      "dpkg-query",
+      "--show",
+      "--showformat=${Package}\\t${Status}\\n"
+    ],
+    "exit": 0,
+    "output": "base-files\tinstall ok installed\n"
+  }
+]
