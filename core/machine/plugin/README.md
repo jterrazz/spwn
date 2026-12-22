@@ -230,8 +230,10 @@ A deferred admin command whose arguments now include a version can
 fail authorization because its approved words lacked that version.
 
 - [APT](internal/domain/providers/apt.ts) uses `apt-cache show --no-all-versions`.
-  Planning can run `apt-get update` as the user with temporary lists
-  and cache. Cleanup can fail. Installation asks for `name=version`.
+  Planning [refreshes](internal/application/archive.ts) lists of its own
+  as the user, about 60 MB in `/tmp/spwn-apt-<uid>` on the machine, and
+  never touches the system's. A download longer than the read goes on,
+  and the next plan joins it. Installation asks for `name=version`.
   An install or update that needs another package removed is refused
   when its step runs. The answer names that package.
 - [Homebrew](internal/domain/providers/homebrew.ts) checks `brew info`.

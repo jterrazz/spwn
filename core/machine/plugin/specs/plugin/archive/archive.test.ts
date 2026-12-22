@@ -1,6 +1,9 @@
 import { settled } from '@spwn/test/double';
 
-import { archiveRead, bench, inLists, installing, pointed } from '../__setup__/bench.ts';
+import { counting } from '../../../../../kernel/confirmation/counting.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { reading } from '../../../internal/application/archive.ts';
+import { archiveRead, bench, folder, inLists, installing, pointed, readsTheArchive } from '../__setup__/bench.ts';
 
 // value: how many times a machine of the proofs asked apt-cache for one name, from the archive a plan reads or from
 // its own lists.
@@ -19,24 +22,24 @@ function asksLists(ran: readonly string[], name: string): number {
 
 // value: what the machine ran of a plan's read of apt's archive, and of apt itself, in their order.
 function archiveRan(ran: readonly string[]): readonly string[] {
-    return ran.filter(
-        (line) =>
-            line === archiveRead.made ||
-            line === archiveRead.room ||
-            line === archiveRead.removed ||
-            line.startsWith('apt-get '),
-    );
+    return ran.filter((line) => line === archiveRead.update || line.startsWith('apt-get '));
 }
+
+// value: what apt prints of a source it could not reach, beside one it did.
+const reachedNot = 'Err:1 http://me:secret@ppa.example/ubuntu noble InRelease\n  Could not connect\n';
+const reached = 'Hit:2 http://archive.ubuntu.com/ubuntu noble InRelease\n';
+const lostList =
+    'Err:3 http://archive.ubuntu.com/ubuntu noble/main Packages\n  Error writing to file - write (28: No space left on device)\n';
 
 const names = ['tool', 'tool-data', 'git'];
 
-// invariant: a plan reads apt's archive as it stands now, as the user, its lists and cache in a folder of its own
-// made, refreshed and removed by the plan, and never the machine's own lists, which it neither reads nor refreshes
+// invariant: a plan reads apt's archive as it stands now, as the user, its lists and cache in a folder
+// plans keep and refresh, and never the machine's own lists, which it neither reads nor refreshes
 // nor asks root for; the carry refreshes them as root, then pins the version shown (QA-FINAL's N2, amendment 156).
 describe('archive', () => {
     afterEach(settled);
 
-    test("a plan shows the version apt's archive holds now, read as the user into a folder of its own, never the machine's stale lists, which it leaves as they were", async () => {
+    test("a plan shows the version apt's archive holds now, read as the user into the folder plans keep, never the machine's stale lists, which it leaves as they were", async () => {
         // Given - dev, whose own lists still name tool at 0.9, as the image left them, when the archive holds 1.0
         const { dev, root } = bench();
         inLists(dev, 'Package: tool\nVersion: 0.9\n', 0, 'tool');
@@ -44,7 +47,7 @@ describe('archive', () => {
         // When - the install of tool is planned
         const [exit, answered, said] = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
 
-        // Then - tool at the archive's 1.0; the folder made, refreshed as the user and removed; the lists never asked, root never asked
+        // Then - tool at the archive's 1.0; the folder refreshed once, as the user; the lists never asked, root never asked
         expect([
             exit,
             said,
@@ -58,7 +61,7 @@ describe('archive', () => {
             '',
             true,
             false,
-            [archiveRead.made, archiveRead.room, archiveRead.update, archiveRead.removed],
+            [archiveRead.update],
             [0, 0, 0],
             [],
         ]);
@@ -93,15 +96,15 @@ describe('archive', () => {
         ]);
     });
 
-    test('an archive the user cannot refresh refuses the plan before anything is asked of apt, root or the record, and its folder is removed', async () => {
-        // Given - dev, whose apt cannot refresh the plan's folder from its archive
+    test('an archive the user cannot refresh refuses the plan before anything is asked of apt, root or the record', async () => {
+        // Given - dev, whose apt cannot refresh the lists its plans read
         const { dev, root } = bench();
-        dev.answer('', 100, ...archiveRead.update.split(' '));
+        readsTheArchive(dev, `${folder}\nE: Could not get lock\n`, 100);
 
         // When - the install of tool is planned
         const told = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
 
-        // Then - refused by the read, the folder removed, apt-cache and root never asked
+        // Then - refused by the read, in apt's words, apt-cache and root never asked
         expect([
             told,
             archiveRan(dev.ran),
@@ -111,15 +114,75 @@ describe('archive', () => {
             [
                 1,
                 '',
-                `plugins.step-failed: tool: apt's archive could not be read as the user: ${archiveRead.update} (exit 100)`,
+                `plugins.step-failed: tool: apt's archive could not be read as the user: Could not get lock`,
             ],
-            [archiveRead.made, archiveRead.room, archiveRead.update, archiveRead.removed],
+            [archiveRead.update],
             [0, 0, 0],
             [],
         ]);
     });
 
-    test('a plan that asks apt for nothing makes no folder and reads no archive', async () => {
+    // invariant: apt ends well on an archive it could not reach and keeps the lists it had, so what it printed decides.
+    test.each([
+        [
+            'reaches no source',
+            reachedNot,
+            'http://ppa.example/ubuntu noble InRelease: Could not connect',
+        ],
+        [
+            'loses a list on a full disk',
+            `${reached}${lostList}`,
+            'http://archive.ubuntu.com/ubuntu noble/main Packages: Error writing to file - write (28: No space left on device)',
+        ],
+    ])('a refresh that ends well but %s refuses the plan with why', async (_, output, why) => {
+        // Given - dev, whose apt ends well and says so of its refresh
+        const { dev } = bench();
+        readsTheArchive(dev, `${folder}\n${output}`);
+
+        // When - the install of tool is planned
+        const [exit, , said] = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
+
+        // Then - refused with apt's reason, no word of an address's user
+        expect([exit, said]).toStrictEqual([
+            1,
+            `plugins.step-failed: tool: apt's archive could not be read as the user: ${why}`,
+        ]);
+    });
+
+    test('a source of the owner that no longer answers leaves the plan to the ones that do', async () => {
+        // Given - dev, one of whose two sources does not answer
+        const { dev } = bench();
+        readsTheArchive(dev, `${folder}\n${reachedNot}${reached}`);
+
+        // When - the install of tool is planned
+        const [exit] = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
+
+        // Then - it is planned
+        expect(exit).toBe(0);
+    });
+
+    test('a read cut while the lists still download says so, by the machine, and when to ask again', async () => {
+        // Given - dev, whose refresh does not end
+        const { dev } = bench();
+        const refreshes = Promise.withResolvers<{ exit: number; output: string }>();
+        const slow = { ...dev, name: () => 'dev', run: async () => await refreshes.promise };
+        const [context, waits] = counting(background());
+
+        // When - a plan asks for the lists, then the refresh ends
+        const plan = reading(context, slow, async (lists) => await lists.options(context, 'tool'));
+        const during = waits();
+        refreshes.resolve({ exit: 0, output: archiveRead.current });
+        const options = await plan;
+
+        // Then - it said what it waited for while it waited, and reads the folder kept after
+        expect([during, waits(), options]).toStrictEqual([
+            "Ubuntu's package list is still downloading on dev. Ask again in a moment",
+            '',
+            [...pointed],
+        ]);
+    });
+
+    test('a plan that asks apt for nothing reads no archive', async () => {
         // Given - dev, and a plugin that installs by a script of its own
         const { dev } = bench();
 

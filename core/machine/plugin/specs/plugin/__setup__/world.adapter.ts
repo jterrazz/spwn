@@ -7,7 +7,7 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
 import { batchAnswers, probesIn } from './batch.adapter.ts';
-import { archiveRead, cask, folder } from './bench.ts';
+import { archiveRead, cask } from './bench.ts';
 import { bunAnswers } from './bun.adapter.ts';
 import { Copies, poured } from './copies.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
@@ -41,10 +41,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
         'linux',
         new Map<string, Ran>([
             ['uname -s', { exit: 0, output: 'Linux\n' }],
-            [archiveRead.made, { exit: 0, output: `${folder}\n` }],
-            [archiveRead.room, { exit: 0, output: '' }],
-            [archiveRead.update, { exit: 0, output: '' }],
-            [archiveRead.removed, { exit: 0, output: '' }],
+            [archiveRead.update, { exit: 0, output: archiveRead.current }],
             ['apt-get update -qq', { exit: 0, output: '' }],
         ]),
     ],

@@ -27,8 +27,9 @@ function bashOnly(body: string): boolean {
     return /\[\[|\bfunction\s+[\w-]+|^\s*[\w]+=\(/mu.test(body);
 }
 
-// value: the folder a plan reads apt's archive in, which the guest's `mktemp -d` names.
-const archive = '/tmp/spwn-apt.proof';
+// value: the folder the guest keeps the lists its plans read in, and how the script that refreshes them opens.
+const archive = '/tmp/spwn-apt-1000';
+const refreshing = '/bin/sh -c umask 077\nd="/tmp/spwn-apt-';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
@@ -82,17 +83,10 @@ const managed: readonly (readonly [RegExp, (names: readonly string[]) => string]
     ],
 ];
 
-// value: what every guest answers alike, by its words: its kernel, and the reads of apt's archive a plan makes.
+// value: what every guest answers alike, by its words: its kernel, and what its managers hold.
 function fixed(state: State): ReadonlyMap<string, Ran> {
     return new Map<string, Ran>([
         ['uname -s', { exit: 0, output: state.system === 'linux' ? 'Linux\n' : 'Darwin\n' }],
-        ['mktemp -d', { exit: 0, output: `${archive}\n` }],
-        [`mkdir -p ${archive}/lists/partial ${archive}/cache/archives/partial`, done],
-        [
-            `apt-get -qq -o Dir::State::Lists=${archive}/lists -o Dir::Cache=${archive}/cache update`,
-            done,
-        ],
-        [`rm -rf -- ${archive}`, done],
         ['apt-get update -qq', done],
         ['brew list --cask', done],
         ['brew list --formula', done],
@@ -472,6 +466,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
     }
     const line = argv.join(' ');
     const told =
+        (line.startsWith(refreshing) ? { exit: 0, output: `${archive}\n` } : undefined) ??
         fixed(state).get(line) ??
         bun(state, argv) ??
         mise(state, argv) ??
