@@ -27,6 +27,20 @@ function numbered(count: number, one: (i: number) => string, between: string): s
     return Array.from({ length: count }, (_, i) => one(i)).join(between);
 }
 
+// value: a document of that many lines that write the same key.
+function rewritten(lines: number): string {
+    return `${head}${steps}${'a: 1\n'.repeat(lines)}`;
+}
+
+// value: what four readings of 50,000 such lines cost together.
+function inParts(): number {
+    let spent = 0;
+    for (let part = 0; part < 4; part += 1) {
+        spent += timed(rewritten(50_000))[0];
+    }
+    return spent;
+}
+
 const directives = numbered(30_000, (i) => `%TAG !${i.toString(36)}! x`, '\n');
 
 // value: 400 kB of a document as a hostile writer shapes it, each a way a naive reading turns quadratic: one long
@@ -85,17 +99,19 @@ describe('tree', () => {
     });
 
     test('4 MB of one key written again and again are refused in the time their bytes cost', () => {
-        // Given - 800,000 lines that write the same key
-        const raw = `${head}${steps}${'a: 1\n'.repeat(800_000)}`;
-        const [took, said] = timed(raw);
+        // Given - 800,000 lines that write the same key, and half of them read in eight parts, four on each side
+        timed(rewritten(50_000));
+        const before = inParts();
+        const [took, said] = timed(rewritten(800_000));
+        const parts = before + inParts();
 
-        // Then - the first thousand are listed, the others counted
+        // Then - the first thousand are listed, the others counted, at about twice the cost of the parts, where a square is 32 times
         expect(said).toHaveLength(1001);
         expect(said.at(-1)).toBe(
             '1005:1: 799000 more are refused and not listed: a reading lists the first 1000',
         );
-        expect(took).toBeLessThan(4000);
-    });
+        expect(took / parts).toBeLessThan(3.5);
+    }, 30_000);
 
     test('a key a plain object answers for is a key like any other, and touches no prototype', () => {
         // Given - the keys every JavaScript object answers for
