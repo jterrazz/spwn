@@ -254,9 +254,10 @@ describe('guests', () => {
             const row = rows.find((one) => one.name === 'macos');
             const one = await images.show(context, { image: 'macos' });
 
-            // Then - the field is there for the two doubts alone
+            // Then - the field and its mark are there for the two doubts alone
             const doubt = doubtful.has(what) ? what : '';
             expect([row?.unproved ?? '', one.unproved ?? '']).toStrictEqual([doubt, doubt]);
+            expect([row?.doubt !== undefined, one.doubt]).toStrictEqual([doubt !== '', row?.doubt]);
         },
     );
 

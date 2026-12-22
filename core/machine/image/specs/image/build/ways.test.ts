@@ -82,6 +82,13 @@ describe('ways', () => {
                 undefined,
                 'unkept',
             ]);
+            expect(rows.map((row) => row?.doubt !== undefined)).toStrictEqual([
+                false,
+                false,
+                false,
+                false,
+                true,
+            ]);
         },
     );
 
