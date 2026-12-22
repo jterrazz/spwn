@@ -17,13 +17,15 @@ type Held = 'list' | 'optional' | 'text';
 // value: one input as a brick declares it, once: the value the command's options, the page's fields, the reference
 // and the refusals are derived from. `short` is the one small letter a flag or a switch may be written by; `path` says
 // the input may name a path of the Mac that answers the call, which a declaration then judges by its `here`, and which
-// the command line makes absolute from the folder it is typed in before it sends it (E2E-FIX-A #1).
+// the command line makes absolute from the folder it is typed in before it sends it (E2E-FIX-A #1). `unsaid` keeps an
+// input a call reads out of every help, reference and completion, for one no build can serve yet.
 type Declared = {
     readonly help?: string;
     readonly held?: Held;
     readonly how: How;
     readonly path?: true;
     readonly short?: string;
+    readonly unsaid?: true;
 };
 
 // value: the inputs of a call, in the order a command reads its arguments and a document lists them.
@@ -51,7 +53,13 @@ export type Input = {
     readonly rest: boolean;
     readonly short: string;
     readonly switch: boolean;
+    readonly unsaid?: true;
 };
+
+// value: the inputs a person is told of.
+export function told(inputs: readonly Input[]): readonly Input[] {
+    return inputs.filter((one) => one.unsaid !== true);
+}
 
 // value: the letters every command already takes for itself, the help, the answer yes and the quiet form, which no
 // input may be written by.
@@ -140,6 +148,7 @@ function inputOf(name: string, declared: Declared): Input {
         rest: declared.how === 'words',
         short: declared.short ?? '',
         switch: declared.how === 'switch',
+        ...(declared.unsaid === true ? { unsaid: true } : {}),
     };
 }
 

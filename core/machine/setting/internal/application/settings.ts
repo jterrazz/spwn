@@ -1,3 +1,4 @@
+import { unmade } from '../../../../engine/host/told.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { thisMac } from '../../../../extension/machine.ts';
@@ -272,6 +273,9 @@ export class Settings {
     }
 
     async #kept(machine: string, name: string): Promise<readonly [string, boolean]> {
+        if (machine === unmade) {
+            return ['', false];
+        }
         try {
             return await this.#values.get(machine, name);
         } catch (error) {
