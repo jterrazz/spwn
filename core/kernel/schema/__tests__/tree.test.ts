@@ -1,19 +1,16 @@
 import { largest } from '../schema.ts';
+import {
+    directives,
+    growth,
+    head,
+    hostile,
+    linear,
+    rewritten,
+    steps,
+} from './__setup__/hostile.ts';
 import { recipes } from './__setup__/recipes.ts';
 
-const head = 'kind: recipe\nname: soup\n';
-const steps = 'steps:\n    - boil: water\n';
-const tabs = '\t'.repeat(400_000);
 const separator = String.fromCodePoint(0x20_28);
-
-// value: what a reading of the document costs the thread that reads it, in milliseconds of that thread's processor
-// time, with the words it refused: the other programs of a loaded host do not lengthen it, as they do the wall clock.
-function timed(raw: string | Uint8Array): readonly [number, readonly string[]] {
-    const start = process.threadCpuUsage();
-    const refusals = recipes.parse('hostile.yaml', raw)[2];
-    const spent = process.threadCpuUsage(start);
-    return [(spent.user + spent.system) / 1000, refusals.sentences()];
-}
 
 function sentences(raw: string | Uint8Array): readonly string[] {
     return recipes.parse('hostile.yaml', raw)[2].sentences();
@@ -23,78 +20,37 @@ function boiled(written: string): string | undefined {
     return recipes.parse('read.yaml', `${head}steps:\n    - boil: ${written}`)[0]?.steps[0]?.boil;
 }
 
-function numbered(count: number, one: (i: number) => string, between: string): string {
-    return Array.from({ length: count }, (_, i) => one(i)).join(between);
-}
-
-const directives = numbered(30_000, (i) => `%TAG !${i.toString(36)}! x`, '\n');
-
-// value: 400 kB of a document as a hostile writer shapes it, each a way a naive reading turns quadratic: one long
-// text, one long key that is no key, many keys, many items, a JSON line of many keys, deep nestings, many anchors,
-// runs of tabs wherever a tab is written, comments, empty lines and marks of documents.
-const hostile = {
-    'a list nested 250 deep on every line': `${head}${steps}note:\n${`${'- '.repeat(250)}x\n`.repeat(790)}`,
-    'a long comment': `${head}${steps}# ${'c'.repeat(400_000)}\n`,
-    'a long key that is no key': `${head}${steps}${'a'.repeat(400_000)}: x\n`,
-    'a long text': `kind: recipe\nname: ${'a'.repeat(400_000)}\n${steps}`,
-    'a nesting as deep as the port reads': `${head}${steps}note: ${'['.repeat(250)}${'a'.repeat(380_000)}${']'.repeat(250)}\n`,
-    'a quoted text of many lines': `${head}${steps}note: "${'a\n  '.repeat(100_000)}"\n`,
-    'a run of tabs after a key': `${head}${steps}note:${tabs}x\n`,
-    'a run of tabs after a text': `${head}${steps}note: x${tabs}\n`,
-    'a run of tabs at the end': `${head}${steps}note:${tabs}`,
-    'a run of tabs inside a text': `${head}${steps}note: x${tabs}y\n`,
-    'a run of tabs inside brackets': `${head}${steps}tags: [a,${tabs}b]\n`,
-    'a run of tabs where a key may begin': `${head}${steps}${tabs}note: x\n`,
-    'a text of many empty lines': `${head}${steps}note: |\n${'\n'.repeat(400_000)}`,
-    'blanks before a comment after every item': `${head}${steps}tags: [${`a,${' '.repeat(500)}`.repeat(790)}a]\n`,
-    'brackets opened and never closed': `${head}${steps}note: ${'[a, '.repeat(100_000)}`,
-    'lines of a tab alone': `${head}${steps}${'\t\n'.repeat(200_000)}`,
-    'lines of a tab and a comment': `${head}${steps}#\n${'\t#\n'.repeat(130_000)}`,
-    'many anchors': `${head}${steps}tags: [${numbered(40_000, (i) => `&a${String(i)} x`, ', ')}]\n`,
-    'many comments': `${head}${steps}${'  # c\n# d\n'.repeat(40_000)}`,
-    'many directives of tags': `${directives}\n---\n${head}${steps}`,
-    'many items': `${head}${steps}tags: [${'x, '.repeat(130_000)}x]\n`,
-    'many keys': `${head}${steps}${numbered(40_000, (i) => `k${String(i)}: x`, '\n')}\n`,
-    'many keys written twice': `${head}${steps}${'twice: x\n'.repeat(45_000)}`,
-    'many keys written with a question mark': `${head}${steps}${'? a\n: b\n'.repeat(50_000)}`,
-    'many marks of a document': `${head}${steps}${'---\n'.repeat(100_000)}`,
-    'one JSON line of many keys': `{"kind": "recipe", "name": "soup", "steps": [{"boil": "x"}], ${numbered(30_000, (i) => `"k${String(i)}": "é😀"`, ', ')}}`,
-};
-
 describe('tree', () => {
-    test.each(Object.entries(hostile))('a reading stays linear on 400 kB of %s', (_does, raw) => {
-        // Given - 400 kB a hostile writer shaped, read once to warm, then timed
-        timed(raw);
-        const [took] = timed(raw);
+    test.each(Object.entries(hostile))('a reading stays linear on 400 kB of %s', (_does, shape) => {
+        // Given - 400 kB a hostile writer shaped, and a quarter of it
 
-        // Then - it is read whole under the bound
-        expect(raw.length).toBeGreaterThan(300_000);
-        expect(took).toBeLessThan(1500);
+        // Then - four times the size costs about four times as much
+        const [grown] = growth(shape);
+        expect(shape(4).length).toBeGreaterThan(300_000);
+        expect(grown).toBeLessThan(linear);
     });
 
-    test('100,000 directives of tags, 1.5 MB, are read far under the bound of a shape', () => {
-        // Given - a size at which a scan of the handles for each new one takes over ten times the bound
-        const raw = `${numbered(100_000, (i) => `%TAG !${i.toString(36)}! x`, '\n')}\n---\n${head}${steps}`;
-        timed(raw);
-        const [took, said] = timed(raw);
+    test('100,000 directives of tags, 1.5 MB, are read in the time their bytes cost', () => {
+        // Given - a size at which a scan of the handles for each new one takes most of the reading
+        const raw = directives(4);
+        const [grown, said] = growth(directives);
 
-        // Then - the document is read whole, under the bound of a shape
+        // Then - the document is read whole, and costs about four times a quarter of it
         expect(raw.length).toBeGreaterThan(1_300_000);
         expect(said).toStrictEqual([]);
-        expect(took).toBeLessThan(1500);
+        expect(grown).toBeLessThan(linear);
     });
 
-    test('4 MB of one key written again and again are refused in the time their bytes cost', () => {
-        // Given - 800,000 lines that write the same key
-        const raw = `${head}${steps}${'a: 1\n'.repeat(800_000)}`;
-        const [took, said] = timed(raw);
+    test('1 MB of one key written again and again are refused in the time their bytes cost', () => {
+        // Given - 200,000 lines that write the same key, and a quarter of them
+        const [grown, said] = growth(rewritten);
 
-        // Then - the first thousand are listed, the others counted
+        // Then - the first thousand are listed, the others counted, and they cost about four times a quarter of them
         expect(said).toHaveLength(1001);
         expect(said.at(-1)).toBe(
-            '1005:1: 799000 more are refused and not listed: a reading lists the first 1000',
+            '1005:1: 199000 more are refused and not listed: a reading lists the first 1000',
         );
-        expect(took).toBeLessThan(4000);
+        expect(grown).toBeLessThan(linear);
     });
 
     test('a key a plain object answers for is a key like any other, and touches no prototype', () => {
