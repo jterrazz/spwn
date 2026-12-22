@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { verdictOf } from '../../../overview/contract/rows.ts';
-import type { Judged } from '../../../overview/contract/rows.ts';
+import type { Judged, Verdict } from '../../../overview/contract/rows.ts';
 import { noCheck } from '../../contract/checks.ts';
 import type { Checked, Fleet, Last } from '../../contract/checks.ts';
 import { matching, merged } from '../domain/results.ts';
@@ -51,7 +51,44 @@ export async function checked(
     return answer;
 }
 
-async function last(
+// value: the two verdicts of a machine nothing is expected of: it follows no file, or its file expects no check.
+const followsNone = 'No Machinefile';
+const expectsNone = 'No checks expected';
+
+// invariant: counts describe only the rows shown (ADR-040). Coverage and age
+// qualify their verdict without inventing observations for missing checks.
+function observedVerdict(
+    known: Saved | undefined,
+    expected: ReadonlyMap<string, string> | undefined,
+    file: string,
+    now: Date,
+): Verdict {
+    const rows = known?.rows ?? [];
+    const result = verdictOf(rows);
+    if (file === '') {
+        return { ...result, says: followsNone };
+    }
+    if (expected === undefined) {
+        return { ...result, says: 'Machinefile unreadable' };
+    }
+    if (expected.size === 0) {
+        return { ...result, says: expectsNone };
+    }
+    if (rows.length === 0 || result.differ > 0 || result.unread > 0) {
+        return result;
+    }
+    const names = new Set(rows.map((one) => one.item));
+    if (names.size !== expected.size || names.size !== rows.length) {
+        return { ...result, says: `${names.size} of ${expected.size} checked` };
+    }
+    const stale = rows.filter((one) => {
+        const age = now.getTime() - Date.parse(known?.observed[one.item] ?? '');
+        return !(age >= 0 && age < 86_400_000);
+    }).length;
+    return stale === 0 ? result : { ...result, says: `${stale} stale` };
+}
+
+export async function last(
     given: Listing,
     context: Context,
     machine: string,
@@ -59,13 +96,14 @@ async function last(
 ): Promise<Last> {
     const machinefile = await given.file(context, machine);
     const saved = await given.get(context, await given.creation(context, machine));
-    let known: Saved | undefined;
-    if (saved?.machinefile === machinefile) {
-        const expected = await given.expected(context, machine, machinefile).catch(() => undefined);
-        if (expected !== undefined) {
-            known = matching(saved, expected);
-        }
-    }
+    const expected =
+        machinefile === ''
+            ? undefined
+            : await given.expected(context, machine, machinefile).catch(() => undefined);
+    const known =
+        expected !== undefined && saved?.machinefile === machinefile
+            ? matching(saved, expected)
+            : undefined;
     const rows = known?.rows ?? [];
     return {
         machine,
@@ -73,9 +111,20 @@ async function last(
         machinefile,
         rows,
         observed: known?.observed ?? {},
-        verdict: verdictOf(rows),
+        verdict: observedVerdict(known, expected, machinefile, given.clock()),
         ...(known === undefined || rows.length === 0 ? {} : { at: known.at }),
     };
+}
+
+// invariant: the overview carries the verdict of a machine only when a check is expected of it. With none there is
+// nothing to verify, so there is no verdict to miss.
+export async function expectedVerdict(
+    given: Listing,
+    context: Context,
+    machine: string,
+): Promise<undefined | Verdict> {
+    const { verdict } = await last(given, context, machine, '');
+    return [followsNone, expectsNone].includes(verdict.says) ? undefined : verdict;
 }
 
 export async function listed(given: Listing, context: Context): Promise<Fleet> {

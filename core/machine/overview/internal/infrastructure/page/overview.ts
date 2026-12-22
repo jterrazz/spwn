@@ -16,6 +16,7 @@ import {
     named,
     notice,
     ok,
+    plain,
     quantity,
     table,
     text,
@@ -31,6 +32,8 @@ import { wire } from '../../../../../kernel/schema/schema.ts';
 import { kept } from '../../../../../kernel/secret/screen.ts';
 import { overviewDocument } from '../../../contract/overview.ts';
 import type { Need } from '../../../contract/overview.ts';
+import { standingOf } from '../../domain/standing.ts';
+import type { Standing, Stood } from '../../domain/standing.ts';
 
 // value: the one act of the page: the call `needs fix` runs, by the id of a need.
 export const fix = 'needs.fix';
@@ -129,6 +132,11 @@ function noticed(needs: readonly Need[], before: string): readonly Block[] {
     );
 }
 
+// value: what a machine says of itself: its own words when it has some, else the count of what needs the owner.
+function summary(stood: Stood): string {
+    return stood.says === undefined ? counted(stood.things) : kept(stood.says);
+}
+
 // invariant: the presenter is pure: it folds what `overview.read` answered into the document of the Overview page,
 // in the shape the desktop draws it, and says nothing the answer did not give. Each need is a notice in its tone, its
 // words as the needs brick read them, screened since a tool may have written them, in their rank; a need `needs fix` runs a call for carries the one button that
@@ -146,12 +154,13 @@ export function overview(answer: string): Document {
                 none: `No page says anything of ${read.machine} yet.`,
             }),
         ],
-        says: `${read.machine} · ${counted(read.needs.length)}`,
+        says: `${read.machine} · ${summary(standingOf(read))}`,
     });
 }
 
 type Counts = {
     readonly listed: number;
+    readonly notices: number;
     readonly needs: number;
     readonly running: number;
     readonly unread: number;
@@ -174,7 +183,14 @@ function counting(counts: Counts): readonly Tile[] {
             title: 'Running',
         }),
         tile({
-            line: counts.needs === 0 ? 'nothing' : 'see the notices above',
+            line:
+                counts.notices > 0
+                    ? 'see the notices above'
+                    : counts.needs > 0
+                      ? 'see the machines below'
+                      : counts.unread > 0
+                        ? 'checks incomplete'
+                        : 'nothing',
             reads: measured({ amount: waiting }),
             title: 'Needs you',
         }),
@@ -190,18 +206,21 @@ function markOf(targets: readonly string[], at: number): Marked {
     return machineMarked(targets.slice(0, at).filter((one) => one !== thisMac).length);
 }
 
-// invariant: the Overview of every machine folds each row of the scope, in its order: each need of a machine read is
-// a notice under its machine's name, in its tone and rank, with the one button `needs fix` of a need this Mac fixes;
-// then the tiles as the approved demo draws them (plan amendment 145 (a), D12): "Running", the machines read and not
-// stopped of the machines listed, and "Needs you", what the machines read need; then the table "Fleet", one row per
-// machine, named by the title its read carries, the name the first run gave This Mac, else by its name, and opening it
-// by its name (QA-FINAL-B's F3), with the mark of its kind as the tree marks it (`markOf`, D23); then its Kind, This
-// Mac or a virtual machine, its count of needs, or, for a machine that could not be read, why, marked "Not read" and never counted as
-// needing nothing, its why screened; a machine stopped that needs nothing is "Stopped", not read while it is (plan
-// amendment 140 (c)). The head counts the needs of the machines read, then how many could not be read. The columns CPU
-// and Memory say what runs each machine holds at this reading, its processors and its memory, a dash for a machine that
-// holds none or could not be read (plan amendment 151); the demo's tiles CPU, Memory and Disk wait for a sample of use
-// no page of the core holds.
+// value: the badge of each standing. What is expected of no one is said in a plain word, never as a warning.
+const badges: Readonly<Record<Standing, Cell>> = {
+    fine: badge({ text: 'Fine', tone: ok }),
+    needs: badge({ text: 'Needs you', tone: warn }),
+    quiet: badge({ text: 'No checks', tone: plain }),
+    stopped: badge({ text: 'Stopped', tone: ok }),
+    unread: badge({ text: 'Not read', tone: warn }),
+};
+
+function stateOf(stood: Stood): readonly Cell[] {
+    const quiet = stood.says !== undefined;
+    return [text({ quiet, text: summary(stood) }), badges[stood.standing]];
+}
+
+// invariant: the fleet requires positive evidence for Fine, and counts each machine as it stands (`standingOf`).
 export function every(scoped: string): Document {
     const read = strict(scoped, scopedDocument);
     const notices: Block[] = [];
@@ -218,32 +237,16 @@ export function every(scoped: string): Document {
                 kind,
                 ...sized,
                 text({ quiet: true, text: kept(row.missed?.why ?? 'not read') }),
-                badge({ text: 'Not read', tone: warn }),
+                badges.unread,
             ];
         }
         const { needs } = row.answer;
         notices.push(...noticed(needs, `${row.target} · `));
-        if (row.answer.stopped === true && needs.length === 0) {
-            return [
-                machine,
-                kind,
-                ...sized,
-                text({ quiet: true, text: 'not read while stopped' }),
-                badge({ text: 'Stopped', tone: ok }),
-            ];
-        }
-        return [
-            machine,
-            kind,
-            ...sized,
-            text({ text: counted(needs.length) }),
-            needs.length > 0
-                ? badge({ text: 'Needs you', tone: warn })
-                : badge({ text: 'Fine', tone: ok }),
-        ];
+        return [machine, kind, ...sized, ...stateOf(standingOf(row.answer))];
     });
-    const needs = read.rows.reduce((sum, row) => sum + (row.answer?.needs.length ?? 0), 0);
-    const unread = read.rows.filter((row) => row.answer === undefined).length;
+    const stood = read.rows.map(({ answer }) => standingOf(answer));
+    const needs = stood.reduce((sum, one) => sum + one.things, 0);
+    const unread = stood.filter((one) => one.standing === 'unread').length;
     const running = read.rows.filter(
         (row) => row.answer !== undefined && row.answer.stopped !== true,
     ).length;
@@ -251,7 +254,15 @@ export function every(scoped: string): Document {
         actions: heads,
         blocks: [
             ...notices,
-            tiles({ tiles: counting({ listed: read.rows.length, needs, running, unread }) }),
+            tiles({
+                tiles: counting({
+                    listed: read.rows.length,
+                    needs,
+                    notices: notices.length,
+                    running,
+                    unread,
+                }),
+            }),
             table({
                 columns: ['Machine', 'Kind', 'CPU', 'Memory', 'Needs', 'State'],
                 none: 'No machine is listed.',
@@ -259,6 +270,6 @@ export function every(scoped: string): Document {
                 title: 'Fleet',
             }),
         ],
-        says: `${read.scope === everywhere ? everyLabel : read.scope} · ${countedOf(needs, unread)}`,
+        says: `${read.scope === everywhere ? everyLabel : read.scope} · ${read.rows.length === 0 ? 'No machines' : countedOf(needs, unread)}`,
     });
 }
