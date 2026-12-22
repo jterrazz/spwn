@@ -8,7 +8,19 @@ import { servedOf, UNSERVED } from './read.ts';
 import { gb } from './said.ts';
 import { levelTarget, levelTitle } from './scope.ts';
 import type { Said, View } from './viewed.ts';
-import { deviceName, drawn, placed, plain, ruled, size, switched, text } from './viewed.ts';
+import {
+    cancelling,
+    checked,
+    deviceName,
+    drawn,
+    guestRule,
+    placed,
+    plain,
+    ruled,
+    size,
+    switched,
+    text,
+} from './viewed.ts';
 
 // value: an act as its confirmation says it (ADR-023), with the call that runs once it is confirmed (the call the page
 // value: formed, and for an apply the digest of each plan drawn) and the command line that call is.
@@ -28,25 +40,6 @@ function levelName(view: View, level: string, call?: Call): string {
     }
     const { device, machine } = placed(view, level);
     return machine?.name ?? device?.name ?? level;
-}
-
-function checked(call: Call, view: View): Said {
-    const [machine, only] = [text(call, 'machine'), text(call, 'only')];
-    if (only === '') {
-        return plain(machine, {
-            body: 'Spwn reads every setting of its Machinefile once more. Nothing on it changes.',
-            title: `Check ${machine} now?`,
-            verb: 'Check now',
-        });
-    }
-    const name =
-        (servedOf(view.machinefiles?.[machine]?.checks ?? []) ?? []).find((one) => one.id === only)
-            ?.name ?? only;
-    return plain(machine, {
-        body: `Spwn reads this setting on ${machine} once more. Nothing on it changes.`,
-        title: `Check ${name} again?`,
-        verb: 'Check again',
-    });
 }
 
 function restarted(view: View, id: string): Said {
@@ -219,6 +212,8 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'machines.restart': (call, view) => restarted(view, text(call, 'name')),
     'machines.start': (call, view) => started(view, text(call, 'name')),
     'machines.stop': stopped,
+    'rules.choose': guestRule,
+    'operations.cancel': cancelling,
     'rules.disable': (call, view) => ruled(call, view, false),
     'rules.enable': (call, view) => ruled(call, view, true),
     'settings.refresh': (call) =>

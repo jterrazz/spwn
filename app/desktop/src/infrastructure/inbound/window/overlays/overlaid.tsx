@@ -15,7 +15,6 @@ import { placed } from '../../../../application/fleet/viewed.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { parsed } from '../../../../application/routes/route.ts';
-import type { Openers } from '../pages/machine/openers.tsx';
 import { Opening } from '../pages/machine/openers.tsx';
 import { Composed } from '../shell/composed.tsx';
 import type { PageModule, TabModule } from '../shell/modules.ts';
@@ -26,6 +25,7 @@ import type { Layering, MenuAt, Overlays } from './held.ts';
 import { useActing, useLayering, useOpener } from './held.ts';
 import type { Doing } from './items.ts';
 import { menuOf } from './items.ts';
+import { JourneyGiven, useJourneys } from './journey.tsx';
 import { Layered } from './layered.tsx';
 import { Menu } from './menu.tsx';
 import { Palette } from './palette.tsx';
@@ -33,6 +33,7 @@ import { runningIn, useQuitting } from './quitting.tsx';
 import type { Around } from './read.ts';
 import { useAround } from './read.ts';
 import { useResults } from './results.tsx';
+import { useOpeners } from './terminal.tsx';
 import { Toasts, useToasts } from './toasts.tsx';
 
 import sheet from './overlays.css?inline';
@@ -67,23 +68,6 @@ function useHere(): string | undefined {
         };
     }, []);
     return open;
-}
-
-// value: the openers a machine's header takes: its ⋯ menu and Spawn here through the overlays; a terminal is not
-// value: built yet and says so.
-function useOpeners(overlays: Overlays, announce: (said: string) => void): Openers {
-    return useMemo(
-        () => ({
-            menu: overlays.menu,
-            spawn: (device) => {
-                overlays.spawn({ on: device });
-            },
-            terminal: () => {
-                announce('Open terminal is unavailable.');
-            },
-        }),
-        [overlays, announce],
-    );
 }
 
 function useLatest(around: Around): RefObject<Around> {
@@ -213,9 +197,9 @@ type Drawn = {
 // invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
 // invariant: and its scrim, `.over.high` for the palette, shares no class with the top bar's `.top`, so it covers the
 // invariant: whole window. What they say is said by the window's one voice, in the shell's live region.
-export function Overlaid(props: Drawn): ReactElement {
+function useWindow(props: Drawn) {
     const { children, clock, ...app } = props;
-    const [fleet, result] = useResults(props.fleet);
+    const [fleet, result, report] = useResults(props.fleet);
     const [asked, again] = useReducer((count: number) => count + 1, 0);
     const around = useAround(fleet, clock, useHere(), asked);
     const latest = useLatest(around);
@@ -226,12 +210,15 @@ export function Overlaid(props: Drawn): ReactElement {
     const [paletted, palette, shut] = usePaletted(layering);
     const loose = useMemo(() => ({ again, palette, toast }), [again, palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
-    const openers = useOpeners(overlays, voice.announce);
+    const response = { report, begin: acting.begin, announce: voice.announce };
+    const openers = useOpeners(overlays, latest, app.shell, response);
     const ovl = useGrown(layering);
     const { close, layer, menued, opener, shown } = layering;
+    const [pages, journey] = useJourneys(app.pages, around.view, layering.shown);
     const layered = {
-        announce: voice.announce,
-        begin: acting.begin,
+        alive: journey.alive,
+        ...response,
+        record: journey.record,
         close,
         copy: useCopy(toast, acting.begin),
         fleet,
@@ -241,17 +228,52 @@ export function Overlaid(props: Drawn): ReactElement {
         toast,
         view: around.view,
     };
+    return {
+        children,
+        app,
+        clock,
+        fleet,
+        result,
+        voice,
+        acting,
+        palette,
+        overlays,
+        openers,
+        journey,
+        pages,
+        ovl,
+        layer,
+        layered,
+        menued,
+        around,
+        doing,
+        layering,
+        paletted,
+        opener,
+        shut,
+        toasts,
+    };
+}
+
+export function Overlaid(props: Drawn): ReactElement {
+    const drawn = useWindow(props);
+    const { app, clock, fleet, voice, acting, palette, pages } = drawn;
+    const { children, overlays, openers, journey, ovl, layer, layered, menued } = drawn;
+    const { around, doing, layering, paletted, opener, shut, result, toasts } = drawn;
     return (
         <OverlaysGiven.Provider value={overlays}>
             <Opening.Provider value={openers}>
-                <Composed
-                    {...app}
-                    ask={acting.ask}
-                    clock={clock}
-                    find={palette}
-                    fleet={fleet}
-                    voice={voice}
-                />
+                <JourneyGiven.Provider value={journey}>
+                    <Composed
+                        {...app}
+                        ask={acting.ask}
+                        clock={clock}
+                        find={palette}
+                        fleet={fleet}
+                        pages={pages}
+                        voice={voice}
+                    />
+                </JourneyGiven.Provider>
             </Opening.Provider>
             {children}
             <style href="window-overlays" precedence="overlays">

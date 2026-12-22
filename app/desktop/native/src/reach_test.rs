@@ -140,3 +140,25 @@ fn a_process_asks_for_the_first_time_once_whatever_the_ask_found() {
     // Then - not yet the first time alone, since only that one may have raised the prompt
     assert_eq!(said, ["not-yet", "refused-or-unreachable", "refused-or-unreachable"]);
 }
+
+#[test]
+fn an_overlapping_ask_shares_only_the_outstanding_probe() {
+    // Given - two callers and a blocked probe with no socket
+    let flight = super::Flight::new(None);
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| super::shared(&flight, || {
+            while flight.lock().unwrap().as_ref().is_some_and(|own| std::sync::Arc::strong_count(own) < 3) {
+                std::thread::yield_now();
+            }
+            "allowed"
+        }));
+        while flight.lock().unwrap().is_none() {
+            std::thread::yield_now();
+        }
+
+        // Then - both see the same reply and a later check runs again
+        assert_eq!(super::shared(&flight, || "allowed"), "allowed");
+        assert_eq!(first.join().unwrap(), "allowed");
+    });
+    assert_eq!(super::shared(&flight, || "unread"), "unread");
+}

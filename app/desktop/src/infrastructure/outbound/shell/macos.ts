@@ -172,12 +172,19 @@ async function reached(): Promise<Reached> {
 
 // invariant: one ask is in flight at a time: a press, a page and a return to the front that ask while one waits for
 // invariant: the owner's answer all hear that one; what it found is kept as the last, untried before any.
-export function networkOf(ask: () => Promise<Reached>, open: () => void): Network {
-    let last: Reached = 'untried';
+export function networkOf(
+    ask: () => Promise<Reached>,
+    open: () => void,
+    memory?: { readonly asked: () => boolean; readonly remember: () => void },
+): Network {
+    let last: Reached = memory?.asked() === true ? 'not-yet' : 'untried';
     let flying: Promise<Reached> | undefined;
     const landed = async (): Promise<Reached> => {
         try {
             last = await ask();
+            if (last === 'allowed') {
+                memory?.remember();
+            }
         } finally {
             flying = undefined;
         }
@@ -267,9 +274,18 @@ export function macosShell(work: Work, at: Placed, store: Store = webview): Shel
         },
         kept: () => kept(store, key),
         login: async (on) => await login(on, app),
-        network: networkOf(reached, () => {
-            work.begin(paned);
-        }),
+        network: networkOf(
+            reached,
+            () => {
+                work.begin(paned);
+            },
+            {
+                asked: () => kept(store, `${key} network`) === 'checked',
+                remember: () => {
+                    keep(store, `${key} network`, 'checked');
+                },
+            },
+        ),
         permissions: permitted,
         ...quitIn(work),
         refused,

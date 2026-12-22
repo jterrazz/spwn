@@ -183,7 +183,6 @@ export function spawnOf(around: Pick<Around, 'view'>, from?: Opening): Spawn {
         request: undefined,
         machinefile: entry?.id ?? '',
         name: '',
-        who: 'you',
     };
 }
 

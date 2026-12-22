@@ -17,7 +17,13 @@ List the rules, their latest runs and the upkeep hour.
 spwn-next rules list
 ```
 
-Usage: `spwn-next rules list [--json]`
+Usage: `spwn-next rules list [--machine <machine>] [--json]`
+
+- `--machine`: a local guest for difference, security or accounts
+
+When it fails:
+
+- `rules.unknown` (refused, exit 2): the rule id is unknown. Repair: choose an id from rules list.
 
 ## rules enable
 

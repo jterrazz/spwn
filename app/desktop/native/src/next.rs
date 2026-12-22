@@ -13,7 +13,7 @@ use tauri::State;
 // value: the reads used by the Guide, fleet, extensions, checks, rules, upkeep, journal and linked routes.
 // invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`
 // and some code of the window asks it, and no pattern, prefix or generated list ever adds one.
-pub const ASKED: [&str; 30] = [
+pub const ASKED: [&str; 31] = [
     "checks.list",
     "checks.run",
     "devices.reach",
@@ -33,6 +33,7 @@ pub const ASKED: [&str; 30] = [
     "hypervisor.show",
     "images.list",
     "library.list",
+    "machinefile.explain",
     "machinefile.list",
     "machinefile.plan",
     "machines.show",
@@ -60,8 +61,8 @@ pub const OWN: [&str; 2] = ["images.update", "setup.init"];
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: window acts outside the older lists. Only automatic deletion needs a yes to turn a rule on.
-pub const FLEET_ACTS: [&str; 11] =
-    ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"];
+pub const FLEET_ACTS: [&str; 12] =
+    ["devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word (plan amendment 195 (b)). The engine holds it in its memory alone.
@@ -158,6 +159,27 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     }
     if !input.is_object() {
         return Some(format!("the input of {call} is not an object"));
+    }
+    if call == "machinefile.explain" {
+        let library = input["file"].as_str().is_some_and(|file| {
+            let mut names = file.split('/');
+            let first = names.next().unwrap_or_default();
+            let part = |name: &str| !name.is_empty() && !name.starts_with('.') && !name.contains('\\');
+            if let Some(source) = first.strip_prefix('@') {
+                part(source) && names.next().is_some_and(part) && names.next().is_none()
+            } else {
+                part(first) && names.next().is_none()
+            }
+        });
+        let built_in = input["file"].as_str().is_some_and(|file| file.starts_with("@spwn/"));
+        let preview = match input["key"].as_str() {
+            Some("image" | "size") => true,
+            Some("plugins" | "packs") => built_in,
+            _ => false,
+        };
+        if !library || input["machine"] != "This Mac" || !preview || input.as_object().is_none_or(|fields| fields.len() != 3) {
+            return Some(String::from("Only Library sizes, images and built-in tool lists can be read"));
+        }
     }
     if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {
         let local_yes = word.confirmed && word.typed.is_none() && word.target.is_none();

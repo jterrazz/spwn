@@ -1,11 +1,15 @@
 import { ENGINE_ACTS, PAST, rebuildUnavailable } from '../../../../application/fleet/commands.ts';
-import type { Answer, Ran } from '../../../../application/fleet/gateway.ts';
+import type { Answer, Guest, Progress, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
-import type { Link, Told, Word } from '../watched.ts';
+import { operationOf as readOperation } from '../operation.ts';
+import type { Failure, Link, Told, Word } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import create from './create.generated.json' with { type: 'json' };
+import { operationOf } from './documents.ts';
+import { evidence } from './installed.ts';
+import { objection } from './leftovers.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { wiredOf } from './wired.ts';
@@ -27,6 +31,23 @@ function keptMachine(asking: Asking, code: string): boolean {
     return asking.call === 'machines.create' && code === create.unfollowed;
 }
 
+function claimed(raw: unknown, call: string): ReturnType<typeof operationOf> | undefined {
+    const operation = readOperation(raw);
+    return operation?.call === call &&
+        operation.target.kind === 'machine' &&
+        operation.id !== '' &&
+        operation.target.name !== ''
+        ? operationOf(operation)
+        : undefined;
+}
+
+const claims = (asking: Asking, index: number, progress?: Progress) => (raw: unknown) => {
+    const operation = claimed(raw, asking.call);
+    if (operation) {
+        progress?.(operation, index);
+    }
+};
+
 // invariant: an act no contract of the engine carries, in the form the window gave it, or made on a machine this
 // device does not hold, is never asked; every other is asked once per target with the owner's word, and what it became is the engine's: done, said in the window's
 // words, or refused in the engine's sentence.
@@ -34,7 +55,15 @@ export async function run(
     link: Link,
     known: Known,
     call: Call,
-    { answer, attempt }: { answer: Answer; attempt?: Attempt | undefined },
+    {
+        answer,
+        attempt,
+        progress,
+    }: {
+        readonly answer: Answer;
+        readonly attempt?: Attempt | undefined;
+        readonly progress?: Progress | undefined;
+    },
 ): Promise<Ran> {
     if (call.name === 'machines.rebuild') {
         return { kind: 'refused', said: rebuildUnavailable };
@@ -44,6 +73,8 @@ export async function run(
         return { kind: 'refused', said: 'not built yet' };
     }
     const done: string[] = [];
+    const guests: Guest[] = [];
+    let proof: ReturnType<typeof evidence> = {};
     const refused = (said: string): Ran => ({
         ...(call.name === 'machines.create' && done.length > 0 ? { completed: done.length } : {}),
         kind: 'refused',
@@ -51,24 +82,53 @@ export async function run(
     });
     for (const asking of askings) {
         try {
-            const told = await once(
-                link,
-                { call: asking.call, input: asking.input, word: wordOf(answer, asking) },
-                attempt,
-            );
+            const why =
+                call.reviewedDisk &&
+                (await objection(link, known, call, { answer, target: asking.target }));
+            if (why !== undefined) {
+                return refused(why);
+            }
+            const asked = { call: asking.call, input: asking.input, word: wordOf(answer, asking) };
+            const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
                 return failureOf(asking, told, done.length);
             }
+            proof = evidence(asking.call, told.answer, guests, progress);
             const result = answerOf(asking, told.answer);
             if (result !== undefined) {
-                return result;
+                return result.kind === 'done' ? { ...result, ...proof } : result;
             }
         } catch (error) {
             return refused(error instanceof Error ? error.message : String(error));
         }
-        done.push(asking.whole ?? `${PAST[call.name] ?? 'Done:'} ${asking.said}`.trim());
+        done.push(resultOf(asking, call.name));
     }
-    return { kind: 'done', said: done.join('; ') };
+    return {
+        kind: 'done',
+        said: done.join('; '),
+        ...proof,
+    };
+}
+
+function resultOf(asking: Asking, name: string): string {
+    return asking.whole ?? `${PAST[name] ?? 'Done:'} ${asking.said}`.trim();
+}
+
+function reason(failure: Failure): string {
+    if (
+        [failure.when, failure.subject, failure.said].some(
+            (value) => value?.includes('Virtualization is not available on this hardware') === true,
+        )
+    ) {
+        return 'Virtualization is not available on this hardware. Choose a Mac with virtualization support.';
+    }
+    const cause = failure.holds;
+    if (cause) {
+        return reason(cause);
+    }
+    const detail = failure.said ?? failure.subject ?? '';
+    const words = detail ? [failure.when, detail].join(' · ') : failure.when;
+    return failure.repair === undefined ? words : [words, failure.repair].join(' · ');
 }
 
 function failureOf(
@@ -82,6 +142,19 @@ function failureOf(
             said: told.failure.when,
             completed: completed + 1,
             unfollowed: true,
+        };
+    }
+    if (
+        told.kind === 'failure' &&
+        told.failure.code !== refusals.needed &&
+        ['machines.create', 'machines.start', 'machinefile.apply', 'checks.run'].includes(
+            asking.call,
+        )
+    ) {
+        return {
+            kind: 'refused',
+            said: reason(told.failure),
+            ...(completed > 0 ? { completed } : {}),
         };
     }
     const failure = refusalOf(told);
@@ -144,6 +217,12 @@ function settingResult(asking: Asking, answer: unknown): Ran {
 }
 
 function answerOf(asking: Asking, answer: unknown): Ran | undefined {
+    if (asking.call === 'checks.run' && isObject(answer)) {
+        const verdict = textOf(answer.verdict, 'says');
+        if (verdict !== undefined) {
+            return { kind: 'done', said: `${asking.said} · ${verdict}` };
+        }
+    }
     if (asking.call === 'devices.reach' && isObject(answer) && answer.answers === false) {
         return { kind: 'refused', said: textOf(answer, 'says') ?? 'No answer' };
     }

@@ -97,6 +97,11 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.',
         title: 'Share this port with the internet?',
     },
+    'rules.choose': {
+        detail: 'The choice applies only to this guest.',
+        loses: 'Its earlier choice for this rule.',
+        title: 'Change the rule for this machine?',
+    },
     'rules.disable': {
         detail: 'The rule stops running.',
         loses: 'Its protection until you enable it again.',
