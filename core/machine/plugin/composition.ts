@@ -189,7 +189,7 @@ function handedOf(given: Given): Handed {
 export type Standings = (context: Context, machine: Machine) => Promise<readonly Standing[]>;
 
 // value: the calls that change the plugins of a machine, each bound with the plan it then runs.
-function changing(plugins: Plugins): Extension['calls'] {
+function changing(plugins: Plugins): readonly Call[] {
     return [
         knownFirst(
             defineCall({

@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
-import { plan as shown } from '../../../contract/documents.ts';
+import { plan as planOf } from '../../../contract/documents.ts';
 import { refusedOf, shownDigest } from '../__setup__/proofs.ts';
 import { following } from '../__setup__/updating.ts';
 
@@ -45,7 +45,7 @@ describe('foretold', () => {
         const { dev } = await following('words: [hello]\n', undefined);
         const asked = ['machinefile', 'apply', '--on', 'dev', '--plan'];
         const [, read] = await dev.command('machinefile', 'plan', '--on', 'dev');
-        const planned = strict(read, shown);
+        const planned = strict(read, planOf);
 
         // When - the apply is asked for its plan, with no digest, its own, and another
         const [bare, seen, other] = [

@@ -1,6 +1,9 @@
 import { settled } from '@spwn/test/double';
 
+import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { changed } from '../../../contract/documents.ts';
 import { digestOf, installing, planning, removal, updating } from '../__setup__/asked.ts';
 import { recordOf } from '../__setup__/bench.ts';
 import { inWorld } from '../__setup__/store.ts';
@@ -15,18 +18,14 @@ const files = new Map([
     ],
 ]);
 
-type Done = { does: string; plugin: string; root?: boolean; unknown?: string };
-
-function stepsOf(answered: string): readonly unknown[] {
-    const read: unknown = JSON.parse(answered);
-    return typeof read === 'object' && read !== null && 'steps' in read && Array.isArray(read.steps)
-        ? read.steps
-        : [];
-}
+const foretold = wire.document('', {
+    steps: wire.list(wire.text()),
+    writes: wire.list(wire.text()),
+});
 
 // value: the steps an act says it ran, in the words its plan says them.
 function said(answered: string): readonly string[] {
-    return (stepsOf(answered) as readonly Done[]).map(
+    return strict(answered, changed).steps.map(
         ({ does, plugin, root, unknown }) =>
             `${plugin}: ${does}${root === true ? ', as root' : ''}${unknown === undefined ? '' : ` (${unknown})`}`,
     );
@@ -70,7 +69,7 @@ describe('foretold', () => {
         expect([plan[0], plan[2], done[0]]).toStrictEqual([0, '', 0]);
         expect(before.filter(changes)).toStrictEqual([]);
         expect(record).toBeUndefined();
-        expect(stepsOf(plan[1])).toStrictEqual(said(done[1]));
+        expect(strict(plan[1], foretold).steps).toStrictEqual(said(done[1]));
         expect(said(done[1]).length).toBeGreaterThan(2);
     });
 
@@ -82,30 +81,21 @@ describe('foretold', () => {
         const dev = machine();
         await dev.command(...installing('@team/set-up'));
         dev.archive.set('tool', '2.0');
-        dev.answer(
-            'Remv tool [1.0]\nRemv tool-data [1.0]\n',
-            0,
-            'apt-get',
-            '-s',
-            'remove',
-            'tool',
-            'tool-data',
-        );
         const ran = dev.ran.length;
         const records = JSON.stringify(await dev.shelf.all(context));
 
         // When - the act is asked for its plan, then runs
         const plan = await dev.command(...planOf(words));
-        const foretold = dev.ran.slice(ran);
+        const asked = dev.ran.slice(ran);
         const kept = JSON.stringify(await dev.shelf.all(context));
         const done = await dev.command(...words);
 
         // Then - the same steps, and none ran for the plan
         expect([plan[0], plan[2], done[0], done[2]]).toStrictEqual([0, '', 0, '']);
-        expect(foretold.filter(changes)).toStrictEqual([]);
-        expect(dev.ran.slice(ran + foretold.length).filter(changes)).not.toStrictEqual([]);
+        expect(asked.filter(changes)).toStrictEqual([]);
+        expect(dev.ran.slice(ran + asked.length).filter(changes)).not.toStrictEqual([]);
         expect(kept).toBe(records);
-        expect(stepsOf(plan[1])).toStrictEqual(said(done[1]));
+        expect(strict(plan[1], foretold).steps).toStrictEqual(said(done[1]));
     });
 
     test('an install asked for its plan with a digest that is another plan refuses as the install does', async () => {
