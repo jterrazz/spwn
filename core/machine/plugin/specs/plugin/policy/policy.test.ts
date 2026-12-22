@@ -233,7 +233,7 @@ describe('policy', () => {
     );
 
     // invariant: uv installs a tool written in Python at the version the Python index answers, asked as the user, and
-    // keeps no record: its plan asks the index first, and its step names the tool at that version (ADR-022: every
+    // Spwn records it with the receipt of its copy: its plan asks the index first, and its step names the tool at that version (ADR-022: every
     // provider ships its spec on the fake systems).
     test('uv on the machine installs a tool at the version the Python index answers', async () => {
         // Given - an Ubuntu of the world that holds uv, and a tool uv alone installs
@@ -251,7 +251,7 @@ describe('policy', () => {
             '@fleet/uv-tool',
         );
 
-        // Then - the index was asked, uv installed the tool at 1.0.0, and no record is kept of it
+        // Then - the index was asked, uv installed the tool at 1.0.0, and its record holds the receipt of that copy
         expect([
             planExit,
             answered.includes('install tool (1.0.0) with uv for @fleet/uv-tool'),
@@ -260,8 +260,9 @@ describe('policy', () => {
                 'curl -fsSL --globoff --connect-timeout 20 --max-time 60 --max-filesize 67108864 https://pypi.org/pypi/tool/json',
             ),
             dev.ran.includes('uv tool install tool==1.0.0'),
-            await recordOf(dev.shelf, context, '@fleet/uv-tool'),
-        ]).toStrictEqual([0, true, 0, true, true, undefined]);
+        ]).toStrictEqual([0, true, 0, true, true]);
+        const record = await recordOf(dev.shelf, context, '@fleet/uv-tool');
+        expect(record).toMatchObject({ added: ['tool'], receipts: [{ name: 'tool' }] });
     });
 
     // invariant: a tool uv already holds, though no record says so, stays with uv: the plan installs no second copy by

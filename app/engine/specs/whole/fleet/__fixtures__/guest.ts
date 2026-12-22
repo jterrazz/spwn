@@ -173,28 +173,57 @@ function bun(state: State, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
-// value: what uv answers once it is on the guest: its version, a tool it is asked to install, which it holds, and the
-// list of its tools; with no uv, a shell finds no program `uv`.
+// value: what uv answers once it is on the guest: its version, a tool it is asked to install or to remove, the list of
+// its tools, with the folder of each when Spwn's script asks (`folders`), and the two files a copy of a tool is told by,
+// new at each install (`uv-copy`); with no uv, a shell finds no program `uv`.
 function uv(state: State, argv: readonly string[]): Ran | undefined {
-    if (argv[0] !== 'uv') {
+    const [program, flag, body = '', , way, copied = ''] = argv;
+    const shell = program === '/bin/sh';
+    const folders = shell && flag === '-c' && way === undefined && argv[3] === 'uv';
+    const copy = shell && flag === '-ec' && way === 'uv' && body.includes('uv-receipt.toml');
+    if (program !== 'uv' && !folders && !copy) {
         return undefined;
     }
     if (!state.held.includes('uv')) {
         return { exit: 127, output: 'uv: command not found\n' };
     }
+    const tools = state.held.filter((one) => one.startsWith('uv:')).map((one) => one.slice(3));
+    if (copy) {
+        const version = tools.find((one) => one.startsWith(`${copied} v`))?.split(' v')[1];
+        const made = `${aptAt(state, 'uv-copy', copied).replace('.', '')}:1700000000.123456789\n`;
+        return version === undefined
+            ? { exit: 1, output: '' }
+            : { exit: 0, output: `${version}\n${made}${made}` };
+    }
     const line = argv.slice(1).join(' ');
-    if (line === '--version') {
-        return { exit: 0, output: 'uv 0.9.0\n' };
+    if (folders || line === 'tool list') {
+        const kept = folders ? tools.map((one) => `folder/${one.split(' ')[0] ?? ''}`) : [];
+        return { exit: 0, output: [...tools, ...kept].map((one) => `${one}\n`).join('') };
     }
-    if (line === 'tool list') {
-        const listed = state.held.filter((one) => one.startsWith('uv:'));
-        return { exit: 0, output: listed.map((one) => `${one.slice('uv:'.length)}\n`).join('') };
-    }
-    const asked = /^tool install (?<name>[^\s=]+)==(?<version>\S+)$/u.exec(line)?.groups;
+    return line === '--version' ? { exit: 0, output: 'uv 0.9.0\n' } : uvChanged(state, line);
+}
+
+// value: an install or a removal by uv, and what the guest holds of it after.
+function uvChanged(state: State, line: string): Ran | undefined {
+    const asked = /^tool (?<verb>install|uninstall) (?<name>[^\s=]+)(?:==(?<version>\S+))?$/u.exec(
+        line,
+    )?.groups;
     if (asked === undefined) {
         return undefined;
     }
-    state.held.push(`uv:${asked['name'] ?? ''} v${asked['version'] ?? ''}`);
+    const { name = '', verb, version } = asked;
+    const at = state.held.findIndex((one) => one.startsWith(`uv:${name} v`));
+    if (verb === 'install' && state.held[at] === `uv:${name} v${version ?? ''}`) {
+        return done;
+    }
+    if (at !== -1) {
+        state.held.splice(at, 1);
+    }
+    if (verb === 'uninstall') {
+        return at === -1 ? { exit: 2, output: '' } : done;
+    }
+    state.held.push(`uv:${name} v${version ?? ''}`);
+    aptSet(state, 'uv-copy', name, String(state.ran.length));
     return done;
 }
 

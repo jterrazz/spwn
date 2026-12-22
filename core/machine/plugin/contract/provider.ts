@@ -40,15 +40,16 @@ export type Newest = {
     readonly holds: (names: readonly string[], output: string) => ReadonlyMap<string, string>;
 };
 
-// value: how a manager that keeps no install record says what it holds, asked as the user: the words it runs, the
+// value: how a manager that lists its own globals says what it holds, asked as the user: the words it runs, the
 // names its answer lists, and, for a manager that lists a name otherwise than an item may write it, how it compares
-// two names (`normal`), as uv lists `my_tool` as `my-tool`; and, for a manager that lists each version it holds, whether
+// two names (`normal`), as uv lists `my_tool` as `my-tool`, and the names it holds a part of and does not list (`broken`); and, for a manager that lists each version it holds, whether
 // one it lists meets a name pinned to a version (`meets`); and, for a manager whose own files pin what it runs, the names
 // another of its files pins, the owner's own, whose pin wins over Spwn's (`theirs`).
 export type Globals = {
     readonly asks: readonly string[];
     readonly names: (output: string) => readonly string[];
     readonly normal?: ((name: string) => string) | undefined;
+    readonly broken?: ((output: string) => readonly string[]) | undefined;
     readonly meets?: ((listed: string, name: string) => boolean) | undefined;
     readonly theirs?: ((output: string) => readonly Pinned[]) | undefined;
 };

@@ -2,10 +2,11 @@ import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import type { Exact } from './exact.ts';
+import { copyOf } from './identity.ts';
 import type { Act } from './planning.ts';
 import { recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { copyOf, installedBy, whyLeft } from './receipts.ts';
+import { installedBy, whyLeft } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
 import { after } from './settling.ts';
 

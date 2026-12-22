@@ -12,17 +12,23 @@ import type { Act } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { saidLeft } from './receipts.ts';
+import type { LeftCopy } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, carry, onMac } from './running.ts';
 import { settled } from './settling.ts';
 import { rightful } from './sharing.ts';
-import { goneOf, updatedAll } from './updating.ts';
+import { sightedOf } from './sighted.ts';
+import { goneOf, updatedApart } from './updating.ts';
 
 // value: a record an update leaves where it is, and the sentence that says why, naming its plugin.
 type Left = { readonly plugin: string; readonly says: string };
 
 // value: the records an update moves, and the ones it leaves, each with why.
-type Sorted = { readonly moving: readonly Install[]; readonly left: readonly Left[] };
+type Sorted = {
+    readonly moving: readonly Install[];
+    readonly left: readonly Left[];
+    readonly seen: readonly LeftCopy[];
+};
 
 // value: the words that close a sentence of what the night leaves for a person: the item is behind, and needs you.
 const needsYou = 'it is behind, and needs you by day';
@@ -79,7 +85,11 @@ async function sorted(context: Context, handed: Handed, machine: Machine): Promi
             left.push({ plugin: record.plugin, says });
         }
     }
-    return { left, moving };
+    const seen = await sightedOf(context, machine, chosen, { records }).catch((error: unknown) => {
+        left.push({ plugin: '', says: errorOf(error).message });
+        return [];
+    });
+    return { left, moving, seen };
 }
 
 // invariant: a record moves when its manager names a newer version than the one it holds (`newer`), as the listing says it
@@ -116,8 +126,8 @@ export async function prepareUpdate(
     handed: Handed,
     machine: Machine,
 ): Promise<Prepared> {
-    const { left, moving } = await sorted(context, handed, machine);
-    const updates = await updatedAll(context, handed, machine, moving);
+    const { left, moving, seen } = await sorted(context, handed, machine);
+    const { acts: updates, left: unheard } = await updatedApart(context, handed, machine, moving);
     const { acts: all, left: others } = await rightful(
         context,
         { handed, machine },
@@ -128,13 +138,14 @@ export async function prepareUpdate(
     const rooted = new Set(all.filter((act) => night && act.step.root()).map((act) => act.plugin));
     const acts = refreshed(all.filter((act) => !rooted.has(act.plugin)));
     const notices = [
-        ...left.map((one) => one.says),
+        ...[...left, ...unheard].map((one) => one.says),
         ...saidLeft([
             ...waiting(
                 moving,
                 moving.map((one) => one.plugin),
             ),
             ...others.filter((one) => one.why !== 'unsure'),
+            ...seen,
         ]),
         ...[...rooted].map(
             (plugin) =>

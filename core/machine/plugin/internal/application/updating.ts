@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { installs, names, updates } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
@@ -10,7 +11,7 @@ import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { lost } from './held.ts';
 import type { Act, Notice } from './planning.ts';
-import { read } from './reading.ts';
+import { errorOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 
 // value: what an update of one record reads: the brick's handed ports, the machine, and the lists apt is asked from.
@@ -121,4 +122,29 @@ export async function updatedAll(
         }
         return acts;
     });
+}
+
+function distant(one: Install): boolean {
+    return providerOf(one.way)?.exact?.unheard !== undefined;
+}
+
+// invariant: a manager that asks its index over the network may not be heard one night. Its plugin is then left, and
+// said, and every other update goes on.
+export async function updatedApart(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    records: readonly Install[],
+): Promise<{ readonly acts: readonly Act[]; readonly left: readonly Notice[] }> {
+    const near = records.filter((one) => !distant(one));
+    const acts = [...(await updatedAll(context, handed, machine, near))];
+    const left: Notice[] = [];
+    for (const record of records.filter(distant)) {
+        try {
+            acts.push(...(await updatedAll(context, handed, machine, [record])));
+        } catch (error) {
+            left.push({ plugin: record.plugin, says: `${errorOf(error).message}; left as it is` });
+        }
+    }
+    return { acts, left };
 }

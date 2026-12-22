@@ -1,4 +1,5 @@
 import type { Ran } from '../../../../../extension/machine.ts';
+import { uvName } from './uv.adapter.ts';
 
 export function poured(kind: string, name: string, verb: string): Ran {
     const output =
@@ -6,6 +7,22 @@ export function poured(kind: string, name: string, verb: string): Ran {
             ? `🍺  ${name} was successfully ${verb === 'upgrade' ? 'upgraded' : 'installed'}!\n`
             : `🍺  /opt/homebrew/Cellar/${name}/1.0: 1 file\n`;
     return { exit: 0, output };
+}
+
+// value: the mark a machine of the proofs holds a package of a manager under.
+function keyOf(way = '', name = ''): string {
+    if (way === 'uv') {
+        return `uv:${uvName(name)}`;
+    }
+    return `${way === 'brew' ? 'formula' : way}:${name}`;
+}
+
+// value: what the reader of a manager prints of a copy: its version or its time, then each file it reads.
+function written(way: string | undefined, id: string): string {
+    if (way === 'uv') {
+        return `1.0\n${id}\n${id}\n`;
+    }
+    return `${way === 'apt' ? '1.0' : '1700000000'}\n${id}\n`;
 }
 
 // value: each install or reinstall creates new manager metadata, even at the same version
@@ -46,8 +63,9 @@ export class Copies extends Set<string> {
         ) {
             return undefined;
         }
-        const key = `${way === 'brew' ? 'formula' : way}:${name}`;
-        if (!this.has(key)) {
+        const key = keyOf(way, name);
+        // invariant: uv's reader asks uv for its folder, so it fails on a machine that lost uv.
+        if (!this.has(key) || (way === 'uv' && !this.has('uv'))) {
             return { exit: 1, output: '' };
         }
         const inode = this.#inodes.get(key);
@@ -56,7 +74,6 @@ export class Copies extends Set<string> {
             .replace('%i', String(inode))
             .replace(/%\.9(?:Z|Fc)/u, '1700000000.123456789')
             .replace('%z', `2023-11-14 22:13:20.123456789 ${this.zone}`);
-        const time = way === 'apt' ? '1.0' : '1700000000';
-        return { exit: 0, output: `${time}\n${id}\n` };
+        return { exit: 0, output: written(way, id) };
     }
 }

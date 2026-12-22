@@ -27,7 +27,7 @@ import { heard } from './hearing.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { installedBy } from './receipts.ts';
+import { broughtBy } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
 import { lists } from './refreshed.ts';
 import { after, before } from './settling.ts';
@@ -202,7 +202,7 @@ export async function carry(
             outputs.push(done.output.trim());
             await received(context, given, records, {
                 acts: [act, ...acts.slice(at + 1)],
-                brought: ({ exact }) => exact !== undefined && installedBy(exact, done, update),
+                brought: broughtBy(act, done, update),
                 mine,
             });
             await renewed(context, given, records, { done, exact: act.exact, holder });

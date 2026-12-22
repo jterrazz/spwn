@@ -2,13 +2,16 @@ import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { unsure } from '../domain/record.ts';
-import { inC } from '../domain/spoken.ts';
 import type { Exact } from './exact.ts';
+import { byHand, copyOf, evident } from './identity.ts';
 import type { Act, Notice } from './planning.ts';
 
 // invariant: success can mean already installed. An unrecognized or missing summary grants no receipt.
 export function installedBy(exact: Exact, ran: Ran, update: boolean): boolean {
     const { name, version, way } = exact;
+    if (evident(way)) {
+        return true;
+    }
     const lines = [ran.output, ran.errors ?? ''].join('\n').split(/\r?\n/u);
     if (way === 'apt') {
         const unpack = `Unpacking ${name} (${version})`;
@@ -27,72 +30,20 @@ export function installedBy(exact: Exact, ran: Ran, update: boolean): boolean {
     });
 }
 
-// invariant: neither a version, an integer install time nor a reusable inode alone identifies a copy. The time is
-// read from the epoch and the device left out, since a time zone or a reboot changes them under the same copy.
-const dollar = '$';
-const apt = [
-    `row=$(dpkg-query -W -f='${dollar}{binary:Package} ${dollar}{Version}\\n' "$2")`,
-    'set -- "$2" $row',
-    `[ "$#" = 3 ] && [ "${dollar}{2%%:*}" = "$1" ] || exit 1`,
-    'file="/var/lib/dpkg/info/$2.list"',
-    'test -f "$file" && test -r "$file" || exit 1',
-    'echo "$3"',
-    'stat -c "%i:%.9Z" -- "$file"',
-].join('\n');
-
-const homebrew = [
-    'if [ "$1" = cask ]; then',
-    '    root=$(brew --caskroom)',
-    '    file="$root/$2/.metadata/INSTALL_RECEIPT.json"',
-    'else',
-    '    root=$(brew --cellar)',
-    '    set -- "$root/$2"/*',
-    '    test "$#" = 1',
-    '    file="$1/INSTALL_RECEIPT.json"',
-    'fi',
-    'test -f "$file" && test ! -L "$file" || exit 1',
-    '/usr/bin/plutil -extract time raw -expect integer -o - "$file"',
-    '/usr/bin/stat -f "%i:%.9Fc" "$file"',
-].join('\n');
-
-export async function copyOf(
-    context: Context,
-    machine: Machine,
-    way: string,
-    name: string,
-): Promise<string | undefined> {
-    if (commandsOf(way) === undefined) {
-        return undefined;
-    }
-    const script = way === 'apt' ? apt : homebrew;
-    const ran = await machine
-        .run(context, ...inC(['/bin/sh', '-ec', script, 'sh', way, name]))
-        .catch(() => undefined);
-    const id = ran?.output.trim() ?? '';
-    return ran?.exit === 0 && /^[\w.+~:-]+\n\d+:\d+\.\d{9}$/u.test(id) ? id : undefined;
+// value: which packages a step brought: its own, and one of a later step its words name. A manager of evidence brings
+// the one tool its step names, and no word of it says another.
+export function broughtBy(act: Act, ran: Ran, update: boolean): (one: Act) => boolean {
+    return (one) =>
+        one.exact !== undefined &&
+        (one === act || !evident(one.exact.way)) &&
+        installedBy(one.exact, ran, update);
 }
-
-const commands = {
-    apt: {
-        repair: 'sudo apt-get remove',
-        update: { says: 'sudo apt-get install --only-upgrade' },
-    },
-    brew: {
-        repair: 'brew uninstall --formula',
-        update: { says: 'brew upgrade --formula' },
-    },
-    cask: { repair: 'brew uninstall --cask', update: { says: 'brew upgrade --cask' } },
-};
 
 const unknown = 'no receipt, so Spwn does not know who installed it';
 
-function commandsOf(way: string): (typeof commands)['apt'] | undefined {
-    return way === 'apt' || way === 'brew' || way === 'cask' ? commands[way] : undefined;
-}
-
 function manual(way: string, name: string, why = unknown): string {
-    const by = commandsOf(way);
-    return by === undefined ? why : `${why}. To remove it yourself, run \`${by.repair} ${name}\``;
+    const by = byHand(way, [name]);
+    return by === undefined ? why : `${why}. To remove it yourself, run \`${by.repair}\``;
 }
 
 // value: the names the machine held before this plugin. An old record says it by leaving them out of what it added.
@@ -137,6 +88,10 @@ const whys = {
     first: [
         first,
         'they were there before their plugins, and Spwn does not know who installed them',
+    ],
+    seen: [
+        'it is on the machine, and Spwn does not know who installed it',
+        'they are on the machine, and Spwn does not know who installed them',
     ],
     unknown: [unknown, 'no receipt, so Spwn does not know who installed them'],
     unreadable: [
@@ -200,6 +155,21 @@ function waits(old: readonly LeftCopy[]): string {
     return `Spwn installed ${names} before it kept receipts, so an update leaves what it cannot tell from another copy. Apply the file by day, or install again with the digest of the plan, to confirm that these copies are still its own: it then updates them again`;
 }
 
+// value: what a person can do of the copies left: update them, give them to Spwn, or either.
+function choices(way: string, why: Why, names: readonly string[]): readonly string[] {
+    const by = byHand(way, names);
+    if (by === undefined) {
+        return [];
+    }
+    const it = names.length > 1 ? 'them' : 'it';
+    const update = `To update ${it} yourself, run \`${by.update}\``;
+    const give = `To give ${it} to Spwn, run \`${by.repair}\`, then apply`;
+    if (why === 'seen') {
+        return [update, give];
+    }
+    return [why === 'first' ? update : give];
+}
+
 // invariant: what an update leaves is said in one sentence for each manager and reason, however many copies it is.
 export function saidLeft(left: readonly LeftCopy[]): readonly string[] {
     const old = left.filter((one) => one.why === 'unsure');
@@ -214,16 +184,19 @@ export function saidLeft(left: readonly LeftCopy[]): readonly string[] {
         const plugins = [...new Set(group.map((one) => one.plugin))].join(', ');
         const several = names.length > 1;
         const reason = why === 'unsure' ? '' : whys[why][several ? 1 : 0];
-        const by = commandsOf(way);
-        const it = several ? 'them' : 'it';
-        const act =
-            why === 'first'
-                ? `To update ${it} yourself, run \`${by?.update.says ?? ''} ${names.join(' ')}\``
-                : `To give ${it} to Spwn, run \`${by?.repair ?? ''} ${names.join(' ')}\`, then apply`;
+        const acts = choices(way, why, names);
         const all = `${plugins}: left ${names.join(', ')}, ${reason}`;
-        return by === undefined ? all : `${all}. ${act}`;
+        return [all, ...acts].join('. ');
     });
     return [...said, ...(old.length === 0 ? [] : [waits(old)])];
+}
+
+// value: what a removal says of the tools no record names, which it leaves.
+export function staysSeen(seen: readonly LeftCopy[]): readonly Notice[] {
+    return seen.map(({ name, plugin, way }) => ({
+        plugin,
+        says: `${plugin}: left ${name}, ${manual(way, name, whys.seen[0])}`,
+    }));
 }
 
 // value: a package a removal leaves, by its manager and name, and what is said of it.

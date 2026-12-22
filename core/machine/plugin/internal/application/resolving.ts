@@ -9,7 +9,8 @@ import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
 import type { Facts, Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
-import { handHeld, installedOn, listing, seenBy } from './held.ts';
+import { handHeld, installedOn, seenBy } from './held.ts';
+import { listing } from './listed.ts';
 
 function failureOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));

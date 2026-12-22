@@ -5,10 +5,11 @@ import { recordUnwritten, stepFailed } from '../../contract/modes.ts';
 import { withReceipts } from '../domain/record.ts';
 import type { Exact } from './exact.ts';
 import { inventoryOf } from './held.ts';
+import { copyOf } from './identity.ts';
 import { inherited } from './inheriting.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
-import { copyOf, leftBecause, saidLeft } from './receipts.ts';
+import { leftBecause, saidLeft } from './receipts.ts';
 import type { Carried, Execution } from './running.ts';
 import { simulated } from './simulated.ts';
 

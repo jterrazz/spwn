@@ -23,6 +23,10 @@ const managers = [
     ],
 ] as const;
 
+// value: what is said of a tool of uv, whose receipt cannot be read without uv.
+const left = `${tool}: left tool, the installed copy is missing or its receipt is unreadable`;
+const gives = 'To give it to Spwn, run `uv tool uninstall tool`, then apply';
+
 // value: what a run that changes the machine starts with, of the managers and of root.
 const acts = /tool install|use --path| add -g|uninstall|remove|sudo/u;
 
@@ -115,16 +119,20 @@ describe('lost', () => {
         const day = given(background());
         const plan = key === undefined ? undefined : await updatesOf(key)?.(day, dev);
 
-        // Then - each says the same, and no script is fetched or run
+        // Then - each says the same, and no script is fetched or run: uv's index alone is read, for its tool
         const says = `@spwn/${manager}: ${manager} is no longer on the machine, and an update never brings it back: an apply does`;
+        const all = manager === 'uv' ? [says, `${left}. ${gives}`] : [says];
         expect([named[0], whole[0], plan?.steps]).toStrictEqual([0, 0, []]);
         expect([
             strict(named[1], changed).notices,
             strict(whole[1], changed).notices,
             plan?.notices,
-        ]).toStrictEqual([[says], [says], [says]]);
+        ]).toStrictEqual([[says], all, [says]]);
         expect(
-            dev.ran.slice(from).filter((one) => acts.test(one) || one.startsWith('curl')),
+            dev.ran
+                .slice(from)
+                .filter((one) => acts.test(one) || one.startsWith('curl'))
+                .filter((one) => !one.endsWith(' https://pypi.org/pypi/tool/json')),
         ).toStrictEqual([]);
     });
 
@@ -155,9 +163,29 @@ describe('lost', () => {
         },
     );
 
+    // invariant: a tool of uv is Spwn's by a receipt that uv alone can show: with uv gone it is left, and said.
+    test('a tool of a lost uv is left by an update and by a removal, which say so', async () => {
+        // Given - a machine whose uv was taken off it by hand
+        const { dev } = await installed('uv', 'uv: tool');
+        dev.held.delete('uv');
+        const from = dev.ran.length;
+
+        // When - its tool is updated, then removed
+        const updated = await dev.command(...updating(tool));
+        const removed = await dev.command(...removal(tool));
+
+        // Then - each says it is left, exit 0, and nothing ran
+        expect([updated[0], strict(updated[1], changed).notices]).toStrictEqual([
+            0,
+            [`${left}. ${gives}`],
+        ]);
+        expect([removed[0], strict(removed[1], changed).notices]).toStrictEqual([0, [left]]);
+        expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
+    });
+
     // invariant: Spwn keeps no record of a tool of these managers, which hold their own: an update or a removal of it is
     // refused by its name, whether its manager is there or not, and runs nothing.
-    test.each(managers)(
+    test.each(managers.filter(([manager]) => manager !== 'uv'))(
         'a tool of a lost %s is updated and removed by no one',
         async (manager, line) => {
             // Given - a machine whose manager was taken off it by hand

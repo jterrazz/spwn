@@ -20,8 +20,9 @@ import { actsOf } from './later.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { heldBefore, legacy, unlessTaken } from './receipts.ts';
-import type { Left } from './receipts.ts';
+import type { Left, LeftCopy } from './receipts.ts';
 import type { Policies } from './resolving.ts';
+import { sightedOf } from './sighted.ts';
 import { takings } from './taking.ts';
 import { wholeOf } from './whole.ts';
 import type { Beside } from './whole.ts';
@@ -51,6 +52,8 @@ export type Planned = {
     readonly records: readonly Install[];
     readonly needed: readonly string[];
     readonly notices: readonly Notice[];
+    // value: the tools already there that no record names, which the plan leaves.
+    readonly seen?: readonly LeftCopy[];
 };
 
 export type Notice = { readonly plugin: string; readonly says: string };
@@ -217,6 +220,7 @@ export async function installs(
         const records: Install[] = [];
         const needed: string[] = [];
         const notices: Notice[] = [];
+        const seen: LeftCopy[] = [];
         const brought = new Set<string>();
         const chosen = await read(context, handed, reads.machine, {
             requiring: true,
@@ -227,7 +231,10 @@ export async function installs(
         for (const one of chosen) {
             needed.push(one.name);
             const { app } = one.manifest;
-            if (one.method !== undefined && app !== undefined) {
+            const known = { brought, records: given.records };
+            const there = await sightedOf(context, reads.machine, [one], known);
+            seen.push(...there);
+            if (one.method !== undefined && app !== undefined && there.length === 0) {
                 const [steps, record, said] = await plannedOne(
                     context,
                     reads.machine,
@@ -250,7 +257,7 @@ export async function installs(
         });
         acts.push(...agented.acts);
         notices.push(...agented.notices);
-        return { acts, needed, notices, records };
+        return { acts, needed, notices, records, seen };
     });
 }
 
