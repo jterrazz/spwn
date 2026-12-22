@@ -36,6 +36,7 @@ const fixtures = [
     'plugins/plans',
     'storage/changed',
     'storage/occupied',
+    'storage/plans',
     'storage/relative',
 ];
 
