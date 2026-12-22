@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { storage } from '../../../extension.ts';
 import { laid, mac, npmHome, npmNow, npmSettled, sums } from '../__setup__/homes.ts';
 import {
+    alone,
     cachesHome,
     holding,
     npmFolder,
@@ -19,7 +20,7 @@ import {
 const rest = 'Keep everything else in the home, and stop nothing';
 
 function on(home: string, name = 'dev'): Machine {
-    return newMachine(name, storage(), 'linux').on(shellOf(home)).homed(home);
+    return newMachine(name, storage(), 'linux').on(shellOf(home, undefined, alone())).homed(home);
 }
 
 async function planned(machine: Machine, ...words: readonly string[]): Promise<unknown> {
