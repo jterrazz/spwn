@@ -81,7 +81,8 @@ This Mac. The host supplies the machine. A handler cannot declare its own
 Use the [command description](command.ts) to state what the call supports.
 
 - `bare` allows the noun to stand alone. `Command.plans` is manifest metadata.
-  Only a bound plan enables `--plan`. [`defineCall`](bind.ts) supplies none.
+  Only a bound plan enables `--plan`. Mark the declaration `plans` and give
+  [`defineCall`](bind.ts) a `plan`, which answers its steps and what it writes.
   Check the command's `--help` before requesting a preview.
   `watches` describes a repeated read and `fans` a read over machines.
   `far` makes a call eligible for a link. The [shipped transport](../engine/link/README.md)
