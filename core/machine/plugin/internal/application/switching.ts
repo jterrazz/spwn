@@ -7,9 +7,10 @@ import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Receipt } from '../domain/record.ts';
 import { installs, names } from '../domain/steps.ts';
+import { afresh } from './afresh.ts';
 import { alone, besides, foundAgain, leaving, without } from './elsewhere.ts';
 import type { Copies } from './elsewhere.ts';
-import { acted, afresh, still } from './exact.ts';
+import { acted, still } from './exact.ts';
 import { inventoryOf } from './held.ts';
 import { inherited } from './inheriting.ts';
 import { accountOf, programOf } from './later.ts';
@@ -109,7 +110,8 @@ function startedOf(
     return besides(besides(known, { names: [], receipts: [], way: by }), given.behind);
 }
 
-// value: the steps that bring the new copy of a move, the names they bring, and what the machine holds of it already.
+// value: the steps that bring the new copy of a move, the names they bring, what the machine holds of it already, and
+// the sources that were not asked for it.
 async function bringing(context: Context, { machine }: At, moving: Moving) {
     const { app, old, source, to } = moving;
     const { plugin } = old;
@@ -119,7 +121,7 @@ async function bringing(context: Context, { machine }: At, moving: Moving) {
     const present = names(to).filter(inventory.installed);
     const found = await foundAgain(context, machine, old, { present, way: by });
     const method = { ...to, names: missing };
-    const held = await afresh(context, machine, { plugin, way: by }, missing);
+    const { held, stale } = await afresh(context, machine, { plugin, way: by }, missing);
     const steps =
         missing.length === 0
             ? []
@@ -132,7 +134,7 @@ async function bringing(context: Context, { machine }: At, moving: Moving) {
               });
     const acts = acted(plugin, steps, { fetched: false, held, names: missing, way: by });
     const before = heldBefore({ names: names(to), way: by }, old, inventory);
-    return { acts, before, found, missing };
+    return { acts, before, found, missing, stale };
 }
 
 async function installed(
@@ -192,13 +194,14 @@ async function takingBack(context: Context, at: At, { old, records, to }: Moving
     return { acts, leaves, staying };
 }
 
-// value: what a move would do, in its order: the new copy brought, then the old one taken back.
+// value: what a move would do, in its order: the new copy brought, then the old one taken back, and what it says of the
+// sources it did not ask.
 export async function foreseen(context: Context, at: At, moving: Moving) {
     const { acts, staying } = await takingBack(context, at, moving);
     const brought = await bringing(context, at, moving);
     return {
         acts: [...refreshed(brought.acts), ...acts],
-        notices: [...brought.found.says, ...(await staying())],
+        notices: [...brought.found.says, ...(await staying()), ...brought.stale],
     };
 }
 

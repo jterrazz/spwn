@@ -19,7 +19,7 @@ import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
-import { noted } from './noting.ts';
+import { noted, silences } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
@@ -191,8 +191,7 @@ export async function installs(
         const besides = await saidBeside(context, at, acts);
         notices.push(...besides, ...agented.notices);
         acts.push(...agented.acts);
-        const stale = await archive.stale();
-        notices.push(...stale.map((says) => ({ plugin: '', says })));
+        notices.push(...silences(context, await archive.stale()));
         noted(context, chosen, acts);
         const needed = chosen.map((one) => one.name);
         return { acts, besides, needed, notices, records, seen };

@@ -3,6 +3,7 @@ import type { Input } from '@spwn/core/kernel/call/call';
 import type { Program } from '@spwn/core/kernel/command/command';
 import { preferences } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { standing } from '@spwn/engine/declared';
 import { dirname, join } from 'node:path';
 
 import type { Opening, Question } from '../../../application/gateway/terminal.ts';
@@ -43,7 +44,7 @@ export function attended(given: Given): {
             const door = await files();
             await door.private(context, dirname(file));
         },
-        questions,
+        questions: [...questions, ...standing],
         saved: async () => await written(given),
         strayed: async (key) => await strayed(kernel, folder, key),
     };
