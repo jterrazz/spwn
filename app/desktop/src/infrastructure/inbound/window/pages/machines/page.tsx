@@ -192,7 +192,7 @@ function Head({ count }: { readonly count: number }): ReactElement {
 function Machines({ route }: { readonly route: Route }): ReactElement {
     const query: Query = 'query' in route ? route.query : {};
     const { filter, open } = usePage();
-    const { devices, slow, seen, view } = useFleetwide();
+    const { devices, seen, view } = useFleetwide();
     const { act, refused } = useActing(view);
     const rows = useMemo(() => rowsOf(seen), [seen]);
     const selection = useSelection(rows);
@@ -208,8 +208,8 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
             open({ machine: row.id, page: 'machine', tab: 'overview' });
         },
     };
-    if (devices.kind === 'waiting' || slow !== null) {
-        return slow ?? <Bones />;
+    if (devices.kind === 'waiting') {
+        return <Bones />;
     }
     if (devices.kind === 'unread') {
         return <p role="alert">{devices.said}</p>;

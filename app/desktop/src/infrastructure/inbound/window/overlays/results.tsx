@@ -2,16 +2,35 @@ import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import { working } from '../../../../application/gateway/work.ts';
+import { useAttempt } from '../parts/review.ts';
 
 // invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(source: Fleet): readonly [Fleet, null | ReactElement] {
+    const { start } = useAttempt();
     const [said, show] = useState('');
+    const { begin } = useMemo(
+        () =>
+            working((error) => {
+                show(error instanceof Error ? error.message : String(error));
+            }),
+        [],
+    );
     const fleet = useMemo<Fleet>(
         () => ({
             ...source,
             run: async (call, answer) => {
-                const ran = await source.run(call, answer);
+                const attempt =
+                    call.name === 'checks.run' || call.name === 'devices.reach'
+                        ? start(() => {
+                              begin(async () => await fleet.run(call, answer));
+                          })
+                        : undefined;
+                const ran = await source.run(call, answer, attempt);
+                if (attempt?.signal.aborted === true) {
+                    return ran;
+                }
                 if (
                     ran.kind === 'done' ||
                     (ran.seen === undefined && call.name !== 'machines.create')
@@ -21,7 +40,7 @@ export function useResults(source: Fleet): readonly [Fleet, null | ReactElement]
                 return ran;
             },
         }),
-        [source],
+        [begin, source, start],
     );
     return [
         fleet,

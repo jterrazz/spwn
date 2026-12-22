@@ -1,6 +1,7 @@
 import type { Hypervisor, HypervisorRead } from '../../../application/gateway/engine.ts';
-import { heardOnce } from './watched.ts';
-import type { Told, Transport } from './watched.ts';
+import { request } from './deadline.ts';
+import { windowTimer } from './tauri.ts';
+import type { Timer, Told, Transport } from './watched.ts';
 
 // value: the words a hypervisor's trust is said in, as the engine says them.
 const TRUSTS = ['not-placed', 'not-read', 'trusted', 'untrusted'] as const;
@@ -40,9 +41,18 @@ function hypervisorIn(told: Told): Hypervisor | undefined {
  * The hypervisor in use, asked of the engine of this tree once each time it is read, by `hypervisor.show`, a read with
  * no input and no word; none while the engine is absent, refuses, or answers what this desktop cannot read.
  */
-export function hypervisorOf(transport: Transport): HypervisorRead {
+export function hypervisorOf(transport: Transport, timer: Timer = windowTimer): HypervisorRead {
     return (heard) =>
-        heardOnce(transport, { call: 'hypervisor.show', input: {}, word: {} }, (told) => {
-            heard(hypervisorIn(told));
-        });
+        request(
+            { timer, transport },
+            { call: 'hypervisor.show', input: {}, word: {} },
+            (told) => {
+                heard(hypervisorIn(told));
+            },
+            {
+                expired: () => {
+                    heard(undefined);
+                },
+            },
+        );
 }

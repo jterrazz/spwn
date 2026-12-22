@@ -1,29 +1,32 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement, ReactNode, RefObject } from 'react';
 
-import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
+import type { Pending, Read } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
-import { PageGiven, usePage, useReading } from '../shell/context.tsx';
-import type { Delay, Delayed } from '../shell/context.tsx';
+import { usePage } from '../shell/context.tsx';
 
-// invariant: only the reader that owns the pending request can replace it. A refresh
-// invariant: keeps the date of the last answer, never its figures or its approval.
-export function useRetry<T>(follow: Follow<T>): [Read<T>, null | ReactElement] {
-    const { clock } = usePage();
-    const { read, last } = useReading(follow);
-    // invariant: the shell dates a retained fleet. A current list can still lack its plan.
-    const pending = read.kind === 'read' ? (read.kept ? undefined : read.refresh) : read;
-    return [read, pending === undefined ? null : notice(pending, last, clock())];
+export function Waiting(): null | ReactElement {
+    const { fleet, clock } = usePage();
+    const [waiting, setWaiting] = useState<Pending>();
+    useEffect(() => fleet.waiting?.(setWaiting), [fleet]);
+    return notice(waiting, clock());
 }
 
-function notice(read: Pending, last: number | undefined, now: number): null | ReactElement {
-    return read.retry === undefined ? null : (
+function notice(read: Pending | undefined, now: number): null | ReactElement {
+    if (!read || (!read.retry && read.acting === undefined)) {
+        return null;
+    }
+    return (
         <div className="row waiting" role="status">
-            {read.kind === 'waiting' ? 'This is taking longer than usual.' : read.said}
-            {last === undefined ? null : ` Last read at ${stamp(last, now)}.`}
-            <button className="btn sm" onClick={read.retry} type="button">
-                Try again
-            </button>
+            {read.acting}
+            {read.retry &&
+                (read.kind === 'waiting' ? 'This is taking longer than usual.' : read.said)}
+            {read.last === undefined ? null : ` Last read at ${stamp(read.last, now)}.`}
+            {read.retry ? (
+                <button className="btn sm" onClick={read.retry} type="button">
+                    Try again
+                </button>
+            ) : null}
         </div>
     );
 }
@@ -37,7 +40,7 @@ function Refreshing({
     const now = clock();
     return (
         <div className="t3" style={{ padding: 'var(--sp2) var(--gutter)' }}>
-            {notice(read.refresh ?? { kind: 'waiting' }, read.at, now) ?? (
+            {notice(read.refresh && { ...read.refresh, last: read.at }, now) ?? (
                 <div role="status">
                     <span>Refreshing machines…</span> Last read at {stamp(read.at, now)}.
                 </div>
@@ -57,26 +60,15 @@ export function PageReads({
     readonly page: RefObject<HTMLDivElement | null>;
     readonly refreshing: Extract<Read<unknown>, { kind: 'read' }> | undefined;
 }): ReactElement {
-    const given = usePage();
-    const [waiting, setWaiting] = useState<readonly Delay[]>([]);
-    const delayed = useCallback<Delayed>((one) => {
-        setWaiting((all) => [...all, one]);
-        return () => {
-            setWaiting((all) => all.filter((item) => item !== one));
-        };
-    }, []);
-    const context = useMemo(() => ({ ...given, delayed }), [given, delayed]);
-    const first = waiting[0];
-    const slow = first === undefined ? null : notice(first.read, first.last, given.clock());
     return (
-        <PageGiven.Provider value={context}>
-            {refreshing === undefined ? slow : <Refreshing read={refreshing} />}
+        <>
+            {refreshing === undefined ? <Waiting /> : <Refreshing read={refreshing} />}
             <div aria-busy={refreshing?.refresh?.kind === 'waiting'} className="pg" ref={page}>
                 <div className="in" inert={refreshing !== undefined}>
                     {children}
                 </div>
             </div>
-        </PageGiven.Provider>
+        </>
     );
 }
 

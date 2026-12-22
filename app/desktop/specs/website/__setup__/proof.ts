@@ -191,11 +191,31 @@ const TABS = import.meta.glob<TabModule>(
 // invariant: recovery requires the reader to hang up the silent call.
 function held(transport: Transport): Transport {
     const stall = ASKED.get('stall');
+    let samples = 0;
     let ready = false;
     const activity = stall === 'activity.refresh' || stall === 'activity.show';
-    const target = activity ? 'activity.show' : stall;
-    let skip = stall === 'activity.refresh';
+    const target = activity
+        ? 'activity.show'
+        : stall === 'status.refresh'
+          ? 'engine.status'
+          : stall;
+    let skip = stall === 'activity.refresh' || stall === 'status.refresh';
     return (call, input, tell, word) => {
+        if (stall === 'disk.gap' && call === 'activity.show' && input.span === '1h') {
+            samples += 1;
+            const disk = { total: 100 * 1024 ** 3, used: 60 * 1024 ** 3 };
+            const sample = {
+                busy: 20,
+                memory: { used: 4 * 1024 ** 3, total: 16 * 1024 ** 3 },
+                disk,
+            };
+            const latest = samples === 2 ? { unread: 'not running' } : sample;
+            tell({
+                kind: 'line',
+                line: JSON.stringify({ answer: { disk, samples: [sample, latest] } }),
+            });
+            return () => undefined;
+        }
         const span = location.hash === '#/machines' ? '1h' : '6m';
         if (ready || call !== target || (activity && input.span !== span)) {
             return transport(call, input, tell, word);

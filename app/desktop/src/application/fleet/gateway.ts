@@ -29,7 +29,7 @@ import type {
     Span,
     ThisDevice,
 } from './model.ts';
-import type { Follow, Served } from './read.ts';
+import type { Attempt, Follow, Served, Waiting } from './read.ts';
 
 // value: what the owner answered a confirmation: the yes, or the name typed for an act that asks one.
 export type Answer = { readonly kind: 'typed'; readonly name: string } | { readonly kind: 'yes' };
@@ -93,9 +93,11 @@ export type Fleet = {
         machine: string,
         only: string | undefined,
         remove: boolean,
+        attempt?: Attempt,
     ) => Promise<Plan>;
     readonly rules: Follow<Served<Rules>>;
-    readonly run: (call: Call, answer: Answer) => Promise<Ran>;
+    readonly waiting?: Waiting;
+    readonly run: (call: Call, answer: Answer, attempt?: Attempt) => Promise<Ran>;
     readonly servers: (place: string) => Follow<Served<Serving>>;
     readonly source: 'engine' | 'fixture';
     readonly storage: (place: string) => Follow<Served<Storage>>;

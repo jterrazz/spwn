@@ -190,7 +190,11 @@ function coresOf(answer: unknown, samples: readonly unknown[]) {
     return count !== undefined && count > 0 && Number.isSafeInteger(count) ? { cores: count } : {};
 }
 function volumeOf(answer: unknown, samples: readonly unknown[]) {
-    const volume = listOf(answer, 'disk') ?? listOf(samples.at(-1), 'disk');
+    const latest = samples.at(-1);
+    if (textOf(latest, 'unread') !== undefined) {
+        return {};
+    }
+    const volume = listOf(latest, 'disk') ?? listOf(answer, 'disk');
     const size = numberOf(volume, 'total');
     const used = numberOf(volume, 'used');
     return size !== undefined && size > 0 && used !== undefined && used >= 0 && used <= size

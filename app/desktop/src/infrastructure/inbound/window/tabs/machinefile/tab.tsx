@@ -18,7 +18,6 @@ import type { Read } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { useRetry } from '../../parts/wait.tsx';
 import type { Announce } from '../../shell/context.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { TabModule } from '../../shell/modules.ts';
@@ -197,7 +196,7 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
     const { announce, ask, begin, clock, fleet, open } = usePage();
     const { drawn, openers } = useOpeners();
     const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
-    const [file, slow] = useRetry<MachineMachinefile>(listed);
+    const file = useRead<MachineMachinefile>(listed);
     const machinefile = useChecked(machine, file);
     const reads = useReads(fleet);
     const picks = usePicks();
@@ -216,9 +215,6 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
             await asked({ announce, ask, fleet }, call, view);
         });
     };
-    if (slow) {
-        return slow;
-    }
     if (file.kind === 'read' && file.value.follows === false) {
         return <NoFile machine={machine} />;
     }
@@ -229,6 +225,9 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
             <style href="window-machinefile" precedence="tab">
                 {sheet}
             </style>
+            {file.kind === 'read' && file.refresh ? (
+                <p className="t2">{servedOf(file.value.file)}</p>
+            ) : null}
             <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
             {machinefile.kind === 'read' && machinefile.value.plan !== undefined ? (
                 <Selection

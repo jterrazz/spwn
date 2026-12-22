@@ -1,6 +1,6 @@
 import type { Choice, Fleet } from '../../../../application/fleet/gateway.ts';
+import { once } from '../deadline.ts';
 import { refusedOf } from '../refused.ts';
-import { once } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import { planOf } from './documents.ts';
@@ -54,19 +54,22 @@ function sentence(text: string): string {
 }
 
 export function previewOf(link: Link, mine: Mine): NonNullable<Fleet['preview']> {
-    return async (machine, only, remove) => {
+    return async (machine, only, remove, attempt) => {
         if (!mine(machine) || only === '') {
             throw new Error('Select a change on a local machine.');
         }
         const told = await once(
-            link.transport,
-            remove ? 'machinefile.apply' : 'machinefile.plan',
+            link,
             {
-                machine,
-                ...(only === undefined ? {} : { only }),
-                ...(remove ? { remove: 'true' } : {}),
+                call: remove ? 'machinefile.apply' : 'machinefile.plan',
+                input: {
+                    machine,
+                    ...(only === undefined ? {} : { only }),
+                    ...(remove ? { remove: 'true' } : {}),
+                },
+                word: {},
             },
-            {},
+            attempt,
         );
         const plan = remove
             ? removal(told)

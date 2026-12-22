@@ -69,3 +69,19 @@ export async function textOn(page: Page, text: RegExp | string): Promise<void> {
 export async function waitingFor(page: Page, state: 'hidden' | 'visible'): Promise<void> {
     await page.locator('main .waiting').waitFor({ state, timeout: 3000 });
 }
+
+export async function diskShown(
+    page: Page,
+    meter: boolean,
+    state: 'hidden' | 'visible',
+): Promise<void> {
+    if (meter) {
+        await page.locator('main .bm[aria-label^="Disk 60"]').waitFor({ state, timeout: 3000 });
+        return;
+    }
+    await page
+        .locator('main')
+        .getByText(/40\s*GB free/u)
+        .first()
+        .waitFor({ state, timeout: 3000 });
+}

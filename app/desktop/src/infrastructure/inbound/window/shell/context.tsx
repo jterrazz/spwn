@@ -2,14 +2,11 @@ import { createContext, useContext, useEffect, useState } from 'react';
 
 import type { Ask } from '../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
+import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import type { TabModule } from './modules.ts';
-
-export type Delay = { readonly read: Pending; readonly last: number | undefined };
-export type Delayed = (delay: Delay) => () => void;
 
 export type Announce = (said: string) => void;
 
@@ -22,7 +19,6 @@ export type PageContext = {
     readonly ask: Ask;
     readonly begin: Begin;
     readonly clock: () => number;
-    readonly delayed?: Delayed;
     readonly filter: (route: Route) => void;
     readonly fleet: Fleet;
     readonly open: (route: Route) => void;
@@ -43,51 +39,14 @@ export function usePage(): PageContext {
     return given;
 }
 
-// invariant: one subscription keeps one date. When a figure disappears its retry belongs to
-// invariant: the current page only until another answer, a new attempt or disposal.
-export function listening<T>(
-    follow: Follow<T>,
-    heard: (read: Read<T>, last: number | undefined) => void,
-    delayed?: Delayed,
-): () => void {
-    let last: number | undefined;
-    let clear: (() => void) | undefined;
-    const stop = follow((read) => {
-        clear?.();
-        clear = undefined;
-        if (read.kind === 'read') {
-            last = read.at;
-        }
-        const pending = read.kind === 'read' ? read.refresh : read;
-        if (pending?.retry !== undefined) {
-            clear = delayed?.({ read: pending, last });
-        }
-        heard(read, last);
-    });
-    return () => {
-        clear?.();
-        stop();
-    };
-}
-
-type Reading<T> = { readonly read: Read<T>; readonly last: number | undefined };
-
-export function useReading<T>(follow: Follow<T>, delayed?: Delayed): Reading<T> {
-    const [state, setState] = useState<Reading<T> & { follow: Follow<T> }>();
+export function useRead<T>(follow: Follow<T>, asked = 0): Read<T> {
+    const [state, setState] = useState<{ follow: Follow<T>; read: Read<T> }>();
     useEffect(
         () =>
-            listening(
-                follow,
-                (read, last) => {
-                    setState({ follow, read, last });
-                },
-                delayed,
-            ),
-        [follow, delayed],
+            follow((read) => {
+                setState({ follow, read });
+            }),
+        [follow, asked],
     );
-    return state?.follow === follow ? state : { read: { kind: 'waiting' }, last: undefined };
-}
-
-export function useRead<T>(follow: Follow<T>): Read<T> {
-    return useReading(follow, useContext(PageGiven)?.delayed).read;
+    return state?.follow === follow ? state.read : { kind: 'waiting' };
 }
