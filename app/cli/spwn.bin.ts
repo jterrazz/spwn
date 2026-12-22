@@ -12,7 +12,6 @@ import { build } from '@spwn/core/kernel/configuration/channels';
 import {
     here as channelled,
     program as named,
-    socket,
     state,
     version,
 } from '@spwn/core/kernel/configuration/place';
@@ -20,7 +19,6 @@ import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { alone, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
 import { extensions } from '@spwn/engine/extensions';
-import { join } from 'node:path';
 
 import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
@@ -29,7 +27,8 @@ import { Json } from './infrastructure/outbound/data/json.ts';
 import { Opener, openerOf } from './infrastructure/outbound/desktop/desktop.ts';
 import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
-import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
+import { engineAt } from './infrastructure/outbound/engine/composed.ts';
+import { dialBound } from './infrastructure/outbound/engine/engine.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
 import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
@@ -101,8 +100,8 @@ const bindings: readonly Handler[] = [
 // language alone, the variables K-01 lets its adapter read (`handed`). The machine a terminal chose is kept in the folder of
 // this channel's state by its session, and said on the stream of errors before a command that runs there. What each
 // stream says is drawn for a person when that stream is a terminal, and for a pipe otherwise. `open` and `preferences
-// edit` run the programs the command line's section of the configuration names, read from the file of the folder it runs in, handed that
-// environment alone (plan amendment 121 (c)). The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
+// edit` run the programs the owner's preferences name, never one the folder it runs in names, handed that environment
+// alone (plan amendment 121 (c)). The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
 // (a)), routed by every call the program declares; a terminal that sets none sends none, and the doctor judges none.
 const kernel = realKernel((code) => process.exit(code));
 const place = state((name) => (name === 'HOME' ? home() : undefined));
@@ -202,21 +201,6 @@ function announceImport(): void {
     err.write('Reading package managers and matching installed packages against the Library…\n');
 }
 
-// value: the engine of this home, asked through its socket, its answers read by the program that declares them.
-function engineOf(program: Program): Socket {
-    return new Socket({
-        bound,
-        look: async (path) => {
-            const looked = await kernel.boot.lstat(path);
-            return 'value' in looked ? looked.value : undefined;
-        },
-        listing: bindings,
-        path: place === '' ? '' : join(place, socket),
-        program,
-        uid: kernel.self.uid,
-    });
-}
-
 // value: the command line's run, over the program composed and the seat of this terminal, read once.
 async function runOf(): Promise<Run> {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
@@ -248,7 +232,7 @@ async function runOf(): Promise<Run> {
         data,
         drawn: drawnWith(said, answers, reader),
         desktop: opener,
-        engine: engineOf(engineProgram),
+        engine: engineAt({ bound, kernel, listing: bindings, place, program: engineProgram }),
         header: new Header({ err, hour, reader, said, screen }),
         name: named,
         named: (asked) => program.named(asked),
