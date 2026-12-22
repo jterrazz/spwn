@@ -159,6 +159,7 @@ extensions/accounts/specs/stories/guest.spec.yaml
 extensions/accounts/specs/stories/not-open.spec.yaml
 extensions/accounts/specs/stories/provider.spec.yaml
 extensions/accounts/specs/stories/sessions-linux.spec.yaml
+extensions/accounts/specs/stories/stopped-linux.spec.yaml
 extensions/accounts/specs/stories/unsupported.spec.yaml
 extensions/activity/specs/stories/span.spec.yaml
 extensions/automations/specs/stories/absent-linux.spec.yaml
