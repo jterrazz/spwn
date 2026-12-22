@@ -12,6 +12,7 @@ import {
     keychainKept,
     noRecord,
     readable,
+    twoResets,
     unsettled,
 } from '../../../contract/memory.ts';
 import { Memory } from '../../../internal/application/memory.ts';
@@ -271,7 +272,7 @@ describe('fresh', () => {
             readable.code,
             noRecord.code,
             noRecord.code,
-            'call.bad-input',
+            twoResets.code,
         ]);
         expect([dropped, left.map((row) => row.store)]).toStrictEqual([
             '',
