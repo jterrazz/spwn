@@ -11,14 +11,13 @@ import { still } from './exact.ts';
 import { asUser } from './guarding.ts';
 import { consented } from './judged.ts';
 import { installs, removals } from './planning.ts';
-import type { Act, Notice, Planned } from './planning.ts';
+import type { Act, Planned } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
 import type { Policies } from './resolving.ts';
 import { asked, carry, onMac } from './running.ts';
 import type { Carried } from './running.ts';
-import type { LeftCopy } from './receipts.ts';
 import { saidLeft, saidStays } from './saying.ts';
 import { put, settled } from './settling.ts';
 import { droppedOf } from './sighted.ts';
@@ -128,21 +127,29 @@ function ours(
     );
 }
 
-// value: what a plan says beside its steps, without what the other key says of its own plugins.
-function noticesOf(notices: readonly Notice[], theirs: readonly string[]): readonly string[] {
-    return notices.filter((one) => !theirs.includes(one.plugin)).map((one) => one.says);
-}
-
-// value: what is said of the tools no record names: those of the plugins a file names no longer, then those it names.
-async function unrecorded(
+// value: what a plan says beside its steps, without what the other key says of its own plugins (`theirs`): then of the
+// tools no record names, those of the plugins a file names no longer (`left`) and those of the plugins it names.
+async function noticesOf(
     context: Context,
     at: { readonly handed: Handed; readonly machine: Machine },
     records: readonly Install[],
-    of: { readonly dropped: readonly string[]; readonly seen: readonly LeftCopy[] },
+    of: {
+        readonly left: readonly string[];
+        readonly planned: Planned;
+        readonly taking: Planned;
+        readonly theirs: readonly string[];
+    },
 ): Promise<readonly string[]> {
-    const gone = await droppedOf(context, at, records, of.dropped);
+    const mine = ({ plugin }: { readonly plugin: string }): boolean => !of.theirs.includes(plugin);
+    const gone = await droppedOf(context, at, records, of.left);
     const stays = await saidStays(context, at.machine, gone, []);
-    return [...stays.map((one) => one.says), ...(await saidLeft(context, at.machine, of.seen))];
+    const seen = (of.planned.seen ?? []).filter(mine);
+    return [
+        ...[...of.planned.notices.filter(mine), ...of.taking.notices, ...stays].map(
+            (one) => one.says,
+        ),
+        ...(await saidLeft(context, at.machine, seen)),
+    ];
 }
 
 // invariant: both keys protect incoming requirements. The plugins key runs first, so a pack
@@ -181,9 +188,8 @@ export async function prepare(
     const dropped = gone.filter((name) => !wantedStill.has(name));
     const left = dropped.filter((name) => !(keyed.theirs ?? []).includes(name));
     const taking = await removals(context, handed, machine, { names: left, records, incoming });
-    const seen = (planned.seen ?? []).filter((one) => !theirs.includes(one.plugin));
-    const at = { handed, machine };
-    const others = await unrecorded(context, at, records, { dropped: left, seen });
+    const of = { left, planned, taking, theirs };
+    const notices = await noticesOf(context, { handed, machine }, records, of);
     const mine = planned.needed.filter((name) => !theirs.includes(name));
     const asking = await confirming(context, machine, records, mine);
     const plan: Plan = {
@@ -202,11 +208,7 @@ export async function prepare(
         },
         removes: removesOf(left, taking.acts),
         steps: [...asking.acts, ...plan.installs].map((act) => act.step),
-        notices: [
-            ...noticesOf(planned.notices, theirs),
-            ...taking.notices.map((one) => one.says),
-            ...others,
-        ],
+        notices,
     };
     return { dropped, plan: prepared };
 }

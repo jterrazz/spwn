@@ -103,6 +103,22 @@ describe('old', () => {
         ]).toStrictEqual([[], undefined, [`update the formula jq (1.0) for ${filter}`]]);
     });
 
+    // invariant: what a removal would take is asked of the manager by a removal, never by each plan of an old record.
+    test('a plan of old records says they stay, and simulates no removal', async () => {
+        // Given - the two records
+        const { dev, plan } = await old();
+
+        // When - an apply is planned
+        const planned = await plan(background());
+
+        // Then - each is said to stay, and Homebrew was not asked what else would go
+        expect(planned?.notices).toStrictEqual([
+            `${filter}: leave jq on removal, no receipt, so Spwn does not know who installed it. Removing the plugin gives the command to remove it yourself`,
+            `${editor}: leave zed on removal, no receipt, so Spwn does not know who installed it. Removing the plugin gives the command to remove it yourself`,
+        ]);
+        expect(dev.ran.filter((line) => line.includes('brew uses'))).toStrictEqual([]);
+    });
+
     // invariant: that yes never lets Spwn remove a copy, before an update of it or after: a person may have made it.
     test.each([false, true])(
         'a copy confirmed is never removed, updated since: %p',

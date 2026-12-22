@@ -317,7 +317,7 @@ function aptSet(state: State, mark: string, name: string, version: string): void
     }
 }
 
-// value: what apt, its archive and dpkg answer. An install says each package it unpacks, and none it holds already at
+// value: what apt, its archive and dpkg answer. A simulation says each package it would unpack. An install says each package it unpacks, and none it holds already at
 // that version; each unpacked copy is a new file of dpkg's, told by the run that wrote it (`apt-copy`).
 function apt(state: State, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
@@ -332,6 +332,16 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
                 .map((name) => `Package: ${name}\nVersion: ${aptAt(state, 'apt-archive', name)}\n\n`)
                 .join(''),
         };
+    }
+    if (/^apt-get (?:-o \S+ )*-s install /u.test(line)) {
+        const words = args.slice(args.indexOf('install') + 1).filter((one) => !one.startsWith('-'));
+        const told = words.flatMap((one) => {
+            const [name = one, version = '1.0'] = one.split('=');
+            const there = state.held.includes(`apt:${name}`);
+            const at = there ? ` [${aptAt(state, 'apt-at', name)}]` : '';
+            return at === ` [${version}]` ? [] : [`Inst ${name}${at} (${version} proof [all])\n`];
+        });
+        return { exit: 0, output: told.join('') };
     }
     if (program === 'apt-get' && args[0] === 'install') {
         const unpacked: string[] = [];

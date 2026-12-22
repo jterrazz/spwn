@@ -106,7 +106,9 @@ async function choice(
         return update;
     }
     if (why === 'unreadable') {
-        return 'An apply brings back what is missing';
+        return names.length > 1
+            ? 'If they are missing, an apply brings them back'
+            : 'If it is missing, an apply brings it back';
     }
     const purpose = `To give ${it} to Spwn`;
     const said = await removing(context, machine, { names, purpose, way });
@@ -195,22 +197,19 @@ export async function saidStays(
     return notices;
 }
 
-// value: what a plan says of the names a record from before receipts holds, which a removal will leave.
-export async function legacy(
-    context: Context,
-    machine: Machine,
-    record: Install | undefined,
-): Promise<readonly string[]> {
+// value: what a plan says of the names a record from before receipts holds, which a removal will leave. The removal
+// gives the command, and asks the manager then what else it would take: a plan asks nothing for it.
+export function legacy(record: Install | undefined): readonly string[] {
     const names = record === undefined ? [] : unsure(record);
     if (record === undefined || names.length === 0) {
         return [];
     }
-    const { plugin, way } = record;
-    const all = `${plugin}: leave ${names.join(', ')} on removal, ${reasonOf('unknown', names.length > 1)}`;
-    const purpose = `To remove ${names.length > 1 ? 'them' : 'it'} yourself`;
+    const it = names.length > 1 ? 'them' : 'it';
+    const gives =
+        byHand(record.way, names) === undefined
+            ? ''
+            : `. Removing the plugin gives the command to remove ${it} yourself`;
     return [
-        byHand(way, names) === undefined
-            ? all
-            : `${all}. ${await removing(context, machine, { names, purpose, way })}`,
+        `${record.plugin}: leave ${names.join(', ')} on removal, ${reasonOf('unknown', names.length > 1)}${gives}`,
     ];
 }

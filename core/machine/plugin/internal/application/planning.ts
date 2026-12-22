@@ -126,7 +126,7 @@ async function requirements(
         return { method, left: [] };
     }
     const record = { added: [], ...at, ...base, names: required };
-    const left = await legacy(context, machine, at);
+    const left = legacy(at);
     const inventory =
         by !== 'apt' && brought.has(by) ? undefined : await inventoryOf(context, machine, by);
     const retry = at?.source === one.source;

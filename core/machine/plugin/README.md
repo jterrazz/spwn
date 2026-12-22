@@ -402,16 +402,18 @@ names it.
 - An update that fails after APT unpacked the new version leaves the old
   receipt, which no longer matches. The package is then left to you.
 - A manager can replace more than the package a command names, such as a
-  library it needs. Just before the command, Spwn asks the manager for a
-  [dry run](internal/application/alongside.ts) and reads the receipts of what
-  would move. It renews those the manager then says it brought. A copy Spwn
+  library it needs. Spwn asks the manager for a
+  [dry run](internal/application/alongside.ts), once for all the installs of a
+  run and before each update, and reads the receipts of what would move just
+  before the command. It renews those the manager then says it brought. A copy Spwn
   did not install can be replaced this way too. An update names it with both
   versions, in the plan of `machinefile update` before your yes and in the
   answer of `plugins update`. The plan of an install does not name it.
 - A Spwn update renews a matching receipt. An outside upgrade, a reinstall
   of the same version or leftovers from an interrupted removal can leave
   packages for you to review. An older record with only an `added` list
-  grants no permission to remove anything. The plan gives the command
+  grants no permission to remove anything. The plan says so, and the removal
+  gives the command
   you can run yourself, such as `sudo apt-get remove jq`,
   `brew uninstall --formula jq` or `brew uninstall --cask zed`.
 - [Simulation](internal/application/simulated.ts) can refuse an APT removal
