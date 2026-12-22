@@ -2,6 +2,7 @@ import { keptOf, leafed, recordedOf, withDocuments } from '../../../../extension
 import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { asOne } from '../../../../kernel/confirmation/sharing.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Notice, Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
@@ -236,7 +237,8 @@ function accepted(declared: Declared, owners: Owners): void {
 // invariant: a plan reads the keys of one part of a machine's life, apply when none is named: a key planned in
 // another is left out of it. Asked to remove, every key of that part whose owner takes back what it installed is
 // read, the ones the file no longer holds included, each handed what the record of the file keeps for it. The record
-// is read for a plan that keeps none too when a key of it keeps its own record (`keeps`), which is handed it.
+// is read for a plan that keeps none too when a key of it keeps its own record (`keeps`), which is handed it. The keys
+// share what they read of the machine for this plan alone (`asOne`).
 export async function planned(
     context: Context,
     machine: Machine,
@@ -256,25 +258,31 @@ export async function planned(
         return owner !== undefined && inPhase(owner.phase, part) && keptOf(owner) !== undefined;
     });
     const record = recorded ?? (keeping ? await given.record() : new Map<string, string>());
-    const keys: Keyed[] = [];
-    for (const name of waiting(names, owners.waits)) {
-        const owner = owners.owner(name);
-        if (owner === undefined || !inPhase(owner.phase, part)) {
-            continue;
+    return await asOne(context, async (reading) => {
+        const keys: Keyed[] = [];
+        for (const name of waiting(names, owners.waits)) {
+            const owner = owners.owner(name);
+            if (owner === undefined || !inPhase(owner.phase, part)) {
+                continue;
+            }
+            const wanted = declared.get(name);
+            const k: Keyed = {
+                held: wanted !== undefined,
+                key: name,
+                removes: [],
+                steps: [],
+                wanted: wanted ?? '',
+            };
+            const kept = recorded === undefined ? undefined : (recorded.get(name) ?? '');
+            const read = await keyedOf(
+                { context: reading, declared, machine, owner, record },
+                k,
+                kept,
+            );
+            if (planning(read, record)) {
+                keys.push(read);
+            }
         }
-        const wanted = declared.get(name);
-        const k: Keyed = {
-            held: wanted !== undefined,
-            key: name,
-            removes: [],
-            steps: [],
-            wanted: wanted ?? '',
-        };
-        const kept = recorded === undefined ? undefined : (recorded.get(name) ?? '');
-        const read = await keyedOf({ context, declared, machine, owner, record }, k, kept);
-        if (planning(read, record)) {
-            keys.push(read);
-        }
-    }
-    return keys;
+        return keys;
+    });
 }
