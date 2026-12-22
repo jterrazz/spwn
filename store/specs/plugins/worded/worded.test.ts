@@ -19,16 +19,18 @@ const shipped = parsed(join(import.meta.dirname, 'shipped.json'));
 describe('worded', () => {
     test('no file of the store that the last release shipped changes by its words alone', () => {
         // Given - the files of that release the store still has
-        const files = Object.entries(shipped.files ?? {}).filter(([path]) =>
-            existsSync(join(root, path)),
-        );
+        const lines: unknown[] = Array.isArray(shipped.files) ? shipped.files : [];
+        const files = lines
+            .map((line) => String(line).split(' '))
+            .map(([file = '', does = '', path = '']) => ({ path, sums: `${file} ${does}` }))
+            .filter(({ path }) => existsSync(join(root, path)));
 
         // Then - each is as it was shipped, or does something else
-        const reworded = files.filter(([path, sums]) =>
-            onlyReworded(String(sums), readFileSync(join(root, path), 'utf8')),
+        const reworded = files.filter(({ path, sums }) =>
+            onlyReworded(sums, readFileSync(join(root, path), 'utf8')),
         );
         expect(files.length).toBeGreaterThan(80);
-        expect(reworded.map(([path]) => path)).toStrictEqual([]);
+        expect(reworded.map(({ path }) => path)).toStrictEqual([]);
     });
 
     test('the sums are those of the version the command line says', () => {

@@ -20,9 +20,8 @@ const version = typeof said === 'object' && said !== null && 'version' in said ?
 const paths = git('ls-tree', '-r', '--name-only', commit, '--', 'store')
     .split('\n')
     .filter((path) => path.endsWith('.yaml') && !path.startsWith('store/specs/'));
-const files = Object.fromEntries(
-    paths.map((path) => [path, sumsOf(git('show', `${commit}:${path}`))]),
-);
+// value: a line a file, its sums before its path: a scan for credentials takes a sum after a name like `ssh-key` for one.
+const files = paths.map((path) => `${sumsOf(git('show', `${commit}:${path}`))} ${path}`);
 await Bun.write(
     join(import.meta.dirname, '../shipped.json'),
     `${JSON.stringify({ commit, files, version }, undefined, 4)}\n`,
