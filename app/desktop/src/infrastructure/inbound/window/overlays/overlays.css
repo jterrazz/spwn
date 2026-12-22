@@ -833,7 +833,15 @@
     gap: var(--sp3);
     margin-top: var(--sp1);
 }
+.signins li:has(.line) {
+    align-items: start;
+}
+.signins li:has(.line) > .btn {
+    grid-column: 2;
+    justify-self: start;
+}
 .signins code {
+    white-space: nowrap;
     font: var(--f-mono);
     color: var(--t1);
     user-select: all;
