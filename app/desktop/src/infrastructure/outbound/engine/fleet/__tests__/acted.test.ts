@@ -5,6 +5,9 @@ import { engineFleet } from '../fleet.ts';
 import { clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
+const signins = (state: string) =>
+    line({ answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] } });
+
 async function stopped() {
     const { engine, fleet } = told();
     const run = fleet.run(
@@ -142,15 +145,13 @@ describe('acted', () => {
         heard(fleet.devices);
         engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
         const reads = heard(fleet.accounts('m1'));
-        const list = (state: string) =>
-            line({ answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] } });
         const lists = () => engine.of('accounts.list');
-        lists()[0]?.tell(list('signed-out'));
+        lists()[0]?.tell(signins('signed-out'));
         const inputs = { account: 'npm', on: 'm1' };
         const run = fleet.run({ name: 'accounts.sign-in', inputs }, { kind: 'yes' });
         engine.of('accounts.sign-in')[0]?.tell(line({ answer: { code: '' } }));
         await run;
-        lists()[1]?.tell(list('signed-in'));
+        lists()[1]?.tell(signins('signed-in'));
 
         // Then - the page says what became of it
         expect(lists()).toHaveLength(2);
