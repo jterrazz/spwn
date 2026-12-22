@@ -46,6 +46,19 @@ const documents: Readonly<Record<string, unknown>> = {
         machine: 'dev',
         steps: [{ does: 'greets', key: 'greeting', output: 'hello' }],
     },
+    'machinefile.covered': {
+        absent: ['plugins: install fonts'],
+        covered: false,
+        differences: ['the pack kit changed since the preview'],
+        machine: 'dev',
+        plan: {
+            digest: '',
+            file: 'Machinefile',
+            machine: 'dev',
+            steps: [{ does: 'greets', key: 'greeting', run: 'hello' }],
+        },
+        preview: '5e1f0c3a',
+    },
     'machinefile.plan': {
         notices: [
             { key: 'plugins', says: 'the owner pinned node' },
@@ -55,6 +68,27 @@ const documents: Readonly<Record<string, unknown>> = {
         file: 'Machinefile',
         machine: 'dev',
         steps: [{ does: 'greets', key: 'greeting', run: 'hello' }],
+    },
+    'machinefile.preview': {
+        digest: '5e1f0c3a',
+        file: '@spwn/developer',
+        plugins: [
+            {
+                admin: true,
+                fetches: ['https://tools.example/setup.tgz'],
+                manager: 'apt',
+                name: 'git',
+                packages: [{ name: 'git', version: 'chosen at install' }],
+                requires: ['curl'],
+                summary: 'Version control.',
+            },
+        ],
+        sources: [{ digest: 'sha256:2bm3', kind: 'pack', name: 'kit' }],
+        steps: [{ does: 'install git', key: 'plugins', root: true, run: 'apt-get install git' }],
+        target: { arch: 'arm64', distro: 'ubuntu', release: '24.04', system: 'linux' },
+        coverable: true,
+        unknown: [{ key: '', kind: 'held', says: 'what the image already holds' }],
+        values: [{ from: '@spwn/developer', key: 'image', value: '@spwn/ubuntu-24.04' }],
     },
     'machinefile.validate': {
         files: [
@@ -279,6 +313,29 @@ describe('forms', () => {
         // Then - every presenter has its document here, and no form leaves out what another says
         expect(unproved).toStrictEqual([]);
         expect(every.flatMap(([call, document]) => leftOut(call, document))).toStrictEqual([]);
+    });
+
+    test('a preview ends with the line that creates its machine, and a plan outside it says each difference first', () => {
+        // Given - a preview, and a coverage that holds one difference and one step left out
+        const lines = ['machinefile.preview', 'machinefile.covered'].map((call) => {
+            const view = present(call, documents[call]);
+            return view === undefined ? [] : cells(view);
+        });
+
+        // Then - the create names the previewed file and digest, and the coverage says no before its rows
+        expect(lines.map((one) => [one.slice(0, 2), one.at(-1)])).toStrictEqual([
+            [
+                ['file', '@spwn/developer'],
+                'create it: `spwn machines create <name> --from @spwn/developer --preview 5e1f0c3a --press <word>`',
+            ],
+            [['covered', 'no'], expect.any(String)],
+        ]);
+        expect(lines[1]?.slice(4, 8)).toStrictEqual([
+            'differs',
+            'the pack kit changed since the preview',
+            'left out',
+            'plugins: install fonts',
+        ]);
     });
 
     test("this Mac's device key is said alone on the first line, to be copied whole to the other Mac", () => {

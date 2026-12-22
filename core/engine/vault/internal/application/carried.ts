@@ -1,6 +1,7 @@
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Unnamed } from '../../../../kernel/record/forgotten.ts';
 import type { Move } from '../../../../kernel/record/record.ts';
+import { grantee } from '../domain/book.ts';
 import { bookKey, store } from './store.ts';
 
 // value: one secret as a rekey reads it, its grants absent when the document holds none.
@@ -79,12 +80,16 @@ function moved(entry: Read, from: string, to: string): Read {
 export const unnamed: Unnamed = {
     row: (key, document, id) => {
         const book = key === bookKey ? storedOf(document) : undefined;
-        if (book?.secrets.some((entry) => entry.granted?.includes(id) === true) !== true) {
+        if (
+            book?.secrets.some(
+                (entry) => entry.granted?.some((grant) => grantee(grant) === id) === true,
+            ) !== true
+        ) {
             return;
         }
         const secrets = book.secrets.map((entry) =>
-            entry.granted?.includes(id) === true
-                ? { ...entry, granted: entry.granted.filter((machine) => machine !== id) }
+            entry.granted?.some((grant) => grantee(grant) === id) === true
+                ? { ...entry, granted: entry.granted.filter((machine) => grantee(machine) !== id) }
                 : entry,
         );
         return encoder.encode(marshal({ kind: book.kind, secrets }));
@@ -92,9 +97,9 @@ export const unnamed: Unnamed = {
     store: store.name,
 };
 
-// invariant: a machine renamed takes every grant of the book, each to the new name, so a machine that takes the old
-// name later is granted nothing; a grant the new name already held is kept once. A book that names no grant of the
-// machine is left as it is.
+// invariant: a grant a build before this one wrote by the bare id follows a change of id, and reaches no machine under
+// either; a grant of one creation is never moved, so no approval follows a machine to another id. A book that names no
+// bare grant of the machine is left as it is.
 export function carried(from: string, to: string): Move {
     return {
         row: (key, document) => {

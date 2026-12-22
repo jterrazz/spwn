@@ -122,13 +122,14 @@ function whole(file: Uint8Array): Uint8Array | undefined {
     return file.subarray(start, start + length);
 }
 
-// invariant: this Mac's device key is one key of its Secure Enclave, for as long as the file of its wrapping stands.
-// The file holds the SHA-256 of the key's public point, then the wrapping after its length: a wrapping the enclave
-// refuses, one altered, cut short, grown by bytes after it, or made by another Mac's enclave, and a wrapping of any key but the one the file names are no
-// key at all (`device.no-key`), and no key is ever made in the place of one that was kept, since a new key is a new
-// Mac to every device paired. A key is made only when no file stands, and where no enclave makes one this Mac holds
-// no device key. The private half is never asked of the door, which has no verb that answers it.
-function keyOf(enclave: EnclaveDoor, kept: Wrapped): Key {
+// value: the key a file of this Mac wraps, none when no file stands, and a key made and its wrapping kept.
+function wrappingsOf(
+    enclave: EnclaveDoor,
+    kept: Wrapped,
+): {
+    readonly found: (context: Context) => Promise<Held | undefined>;
+    readonly made: (context: Context) => Promise<Held>;
+} {
     const proved = async (wrapping: Uint8Array, why: string): Promise<Uint8Array> => {
         const told = await enclave.public(wrapping);
         if ('status' in told) {
@@ -145,10 +146,10 @@ function keyOf(enclave: EnclaveDoor, kept: Wrapped): Key {
         await kept.write(context, Buffer.concat([sum(point), field(told.value)]));
         return { line: lined(point), wrapping: told.value };
     };
-    const found = async (context: Context): Promise<Held> => {
+    const found = async (context: Context): Promise<Held | undefined> => {
         const file = await kept.read(context);
         if (file === undefined) {
-            return await made(context);
+            return undefined;
         }
         const wrapping = whole(file);
         if (wrapping === undefined) {
@@ -160,9 +161,25 @@ function keyOf(enclave: EnclaveDoor, kept: Wrapped): Key {
         }
         return { line: lined(point), wrapping };
     };
+    return { found, made };
+}
+
+// invariant: this Mac's device key is one key of its Secure Enclave, for as long as the file of its wrapping stands.
+// The file holds the SHA-256 of the key's public point, then the wrapping after its length: a wrapping the enclave
+// refuses, one altered, cut short, grown by bytes after it, or made by another Mac's enclave, and a wrapping of any key but the one the file names are no
+// key at all (`device.no-key`), and no key is ever made in the place of one that was kept, since a new key is a new
+// Mac to every device paired. A key is made only when no file stands, and only as its line is asked by `public`: `kept`
+// looks for it, and a signature is never a reason to make one. Where no enclave makes one this Mac holds
+// no device key. The private half is never asked of the door, which has no verb that answers it.
+function keyOf(enclave: EnclaveDoor, kept: Wrapped): Key {
+    const { found, made } = wrappingsOf(enclave, kept);
+    const either = async (context: Context): Promise<Held> => {
+        const one = await found(context);
+        return one ?? (await made(context));
+    };
     let held: Promise<Held> | undefined;
     const own = async (context: Context): Promise<Held> => {
-        held ??= found(context);
+        held ??= either(context);
         try {
             return await held;
         } catch (error) {
@@ -170,14 +187,31 @@ function keyOf(enclave: EnclaveDoor, kept: Wrapped): Key {
             throw error;
         }
     };
+    const standing = async (context: Context): Promise<Held | undefined> => {
+        if (held !== undefined) {
+            return await own(context);
+        }
+        const one = await found(context);
+        if (one !== undefined) {
+            held ??= Promise.resolve(one);
+        }
+        return one;
+    };
     return {
+        kept: async (context) => {
+            const one = await standing(context);
+            return one?.line;
+        },
         public: async (context) => {
             const { line } = await own(context);
             return line;
         },
         sign: async (context, message) => {
-            const { wrapping } = await own(context);
-            const told = await enclave.sign(wrapping, message);
+            const one = await standing(context);
+            if (one === undefined) {
+                throw noKey.of('this Mac');
+            }
+            const told = await enclave.sign(one.wrapping, message);
             if ('status' in told) {
                 throw noKey.of(
                     `this Mac: its Secure Enclave refused to sign (${String(told.status)})`,

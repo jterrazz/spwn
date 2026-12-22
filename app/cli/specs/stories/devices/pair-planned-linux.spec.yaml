@@ -1,0 +1,15 @@
+description: a pairing planned is refused where the pairing would be, first of all with no device key
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: devices pair Phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone' --plan
+      exit: 2
+      stderr: |
+          a device is named with small letters, digits and dashes, a letter first, 63 at most: Phone
+            repair: name the device again, as `phone` or `mini`
+    - command: devices pair phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone' --plan
+      exit: 1
+      stderr: |
+          no device key seals the book here, since this build reaches no Secure Enclave: this Mac
+            repair: pair the device from a build of Spwn that holds this Mac's device key
