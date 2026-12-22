@@ -31,7 +31,7 @@ const cando = {
         'code-review',
         'testing-strategy',
     ],
-    'video-editor': ['hyperframes', 'hyperframes-cli', 'hyperframes-registry', 'media-use'],
+    'video-editor': ['hyperframes', 'hyperframes-cli', 'hyperframes-registry'],
 };
 
 const jobs = [
@@ -126,7 +126,7 @@ describe('jobs', () => {
                 answer: {
                     skills: [
                         { summary: 'Sort a ticket by urgency, topic and who owns it.' },
-                        { summary: 'Draft a reply that a person sends.' },
+                        { summary: 'Draft a reply for you to check and send.' },
                         { summary: 'Turn a solved ticket into a knowledge-base article.' },
                         { summary: 'Hand a ticket to a person with what they need to act.' },
                     ],

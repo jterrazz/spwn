@@ -1,0 +1,29 @@
+import { join } from 'node:path';
+
+import { sumsOf } from './sums.ts';
+
+const root = join(import.meta.dirname, '../../../../..');
+
+function git(...words: readonly string[]): string {
+    const ran = Bun.spawnSync(['git', ...words], { cwd: root });
+    if (ran.exitCode !== 0) {
+        throw new Error(`git ${words.join(' ')}: ${ran.stderr.toString()}`);
+    }
+    return ran.stdout.toString();
+}
+
+// value: the release to record: its commit, and the version its command line says.
+const commit = git('rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`).trim();
+const said: unknown = JSON.parse(git('show', `${commit}:app/cli/package.json`));
+const version = typeof said === 'object' && said !== null && 'version' in said ? said.version : '';
+
+const paths = git('ls-tree', '-r', '--name-only', commit, '--', 'store')
+    .split('\n')
+    .filter((path) => path.endsWith('.yaml') && !path.startsWith('store/specs/'));
+const files = Object.fromEntries(
+    paths.map((path) => [path, sumsOf(git('show', `${commit}:${path}`))]),
+);
+await Bun.write(
+    join(import.meta.dirname, '../shipped.json'),
+    `${JSON.stringify({ commit, files, version }, undefined, 4)}\n`,
+);

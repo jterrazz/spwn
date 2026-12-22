@@ -50,13 +50,13 @@ SHA-256 values from the publisher manifest and GitHub release respectively.
 The job plugins install these versions directly and leave the general-purpose
 store installers alone.
 
-| Job              | Additional verified downloads                                              | Still selected during setup                                                                                                           |
-| ---------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Developer        | Agent Browser 0.45.1, Chromium 1208, Node 24.22.2, Bun 1.5.0 and uv 0.14.0 | Ubuntu packages including the compiler, Docker and GitHub CLI                                                                         |
-| Customer support | Agent Browser 0.45.1 and Chromium 1208                                     | Ubuntu packages including browser libraries                                                                                           |
-| Data analyst     | uv 0.14.0, DuckDB 2.0.1, JupyterLab 4.7.0 and Matplotlib 3.11.2            | Ubuntu packages including PostgreSQL client, Python 3.12 patch release and the dependencies of JupyterLab and Matplotlib chosen by uv |
-| Bookkeeper       | Agent Browser 0.45.1, Chromium 1208 and uv 0.14.0                          | Ubuntu packages including Calc, Poppler and Tesseract                                                                                 |
-| Video editor     | Node 24.22.2, Chromium 1208 and HyperFrames 0.10.41                        | Ubuntu packages including fonts and FFmpeg, plus npm dependencies of HyperFrames                                                      |
+| Job              | Additional verified downloads                                              | Still selected during setup                                                                                                                                |
+| ---------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Developer        | Agent Browser 0.45.1, Chromium 1208, Node 24.22.2, Bun 1.5.0 and uv 0.14.0 | Ubuntu packages including the compiler, Docker and GitHub CLI                                                                                              |
+| Customer support | Agent Browser 0.45.1 and Chromium 1208                                     | Ubuntu packages including browser libraries                                                                                                                |
+| Data analyst     | uv 0.14.0, DuckDB 2.0.1, JupyterLab 4.7.0 and Matplotlib 3.11.2            | Ubuntu packages including PostgreSQL client and Python libraries, Python 3.12 patch release and the dependencies of JupyterLab and Matplotlib chosen by uv |
+| Bookkeeper       | Agent Browser 0.45.1, Chromium 1208 and uv 0.14.0                          | Ubuntu packages including Calc, Poppler, Tesseract and Python libraries                                                                                    |
+| Video editor     | Node 24.22.2, Chromium 1208 and HyperFrames 0.10.41                        | Ubuntu packages including fonts and FFmpeg, plus npm dependencies of HyperFrames                                                                           |
 
 Node uses the release SHA-256 list. The other pinned tools use GitHub
 release hashes, the PyPI wheel hashes or npm's SHA-512 integrity value.
@@ -161,20 +161,48 @@ signed-in work can still contact external services.
 Once Claude is signed in, you can ask it to help with your own files.
 Check the installed skills under `~/.claude/skills` before using private data.
 
-The [video job card](video-editor/job.yaml) is an example of what
-`library.list` reads from each built-in job's folder. The first tag selects
-the sector. The other tags help with search. `skills` names three to five of the
-skills the job installs, the ones a person is shown. Their sentences come from
-the plugins that install them, so write them there in plain words. A preview
-still needs verification on the target VM. Copying a Machinefile gives you just the file. The built-in
-proof status stays with the original.
-
 Account references describe what to connect. Listing, creating and applying
 a job never grant a vault item or start an interactive login. Keep credentials
 out of the file. In the new guest, sign in with `claude auth login`, and for
 the developer job use `gh auth login` too. Run the checks again. Verify the
 actual help desk, accounting service, bank and warehouse in their own tools.
 Spwn has no sign-in reader for those services.
+
+### What a job shows of its skills
+
+The [video job card](video-editor/job.yaml) is an example of what
+`library.list` reads from each built-in job's folder. The first tag selects
+the sector. The other tags help with search. `skills` names three to five of the
+skills the job installs, the ones a person is shown. Their sentences come from
+the plugins that install them, so write them there in plain words. Name no
+program, and no skill that mostly needs an account the job does not bring:
+`media-use` is installed for videos but not shown, as its music, pictures and
+best voices ask for a HeyGen sign-in.
+
+A preview still needs verification on the target VM. Copying a Machinefile gives
+you just the file. The built-in proof status stays with the original.
+
+### What still needs the network
+
+The spreadsheet, PDF and chart skills write with Python. The bookkeeper and the
+data analyst get the ones for spreadsheets and charts with the job, as Ubuntu
+packages, so the first of either needs no network. The PDF skill fetches
+`pypdf`, `pdfplumber` and `pdf2image` the first time, and its sentence says so:
+Ubuntu 24.04 has no package of the last two, and its `pypdf` 4.0.2 is too old
+for the skill to fill a form. `markitdown`, for a quick look at a workbook, is
+fetched too.
+
+### When a sentence may change
+
+Once a release has shipped a file of the store, its sentences stay as they are
+until what it does changes too. A machine records the sum of the whole file, so
+a new word alone would install the plugin again. The
+[sums of the last release](../specs/plugins/worded/shipped.json) hold this. At a
+release, once its version is committed, record them again:
+
+```sh
+pnpm --filter @spwn/store record <commit of the release>
+```
 
 ## What stays on the host?
 

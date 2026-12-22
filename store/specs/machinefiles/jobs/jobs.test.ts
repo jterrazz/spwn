@@ -1,5 +1,13 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+type Skill = {
+    readonly name: string;
+    readonly path?: string;
+    readonly ref?: string;
+    readonly repo?: string;
+    readonly summary?: string;
+};
 
 const folder = join(import.meta.dirname, '../../../machinefiles');
 const jobs = [
@@ -27,30 +35,29 @@ const jobs = [
     ],
 ] as const;
 
-function skills(name: string): unknown[] {
-    const path = join(folder, '../plugins', `${name}.yaml`);
-    const value = Bun.YAML.parse(readFileSync(path, 'utf8'));
-    if (
-        typeof value !== 'object' ||
-        value === null ||
-        !('skills' in value) ||
-        !Array.isArray(value.skills)
-    ) {
-        throw new Error(name);
-    }
-    return value.skills;
-}
-
-type Skill = { readonly name: string; readonly summary?: string };
 type Named = {
     readonly packs?: readonly string[];
     readonly plugins?: readonly string[];
+    readonly provides?: readonly string[];
     readonly requires?: readonly string[];
     readonly skills?: readonly Skill[];
 };
 
 function isNamed(value: unknown): value is Named {
     return typeof value === 'object' && value !== null;
+}
+
+function skills(name: string): readonly Skill[] {
+    const value = Bun.YAML.parse(readFileSync(join(folder, '../plugins', `${name}.yaml`), 'utf8'));
+    if (!isNamed(value) || value.skills === undefined) {
+        throw new Error(name);
+    }
+    return value.skills;
+}
+
+// value: what a skill puts on a machine: its name and the exact files it is made of, whatever its sentence says.
+function placed({ name, path, ref, repo }: Skill) {
+    return { name, path, ref, repo };
 }
 
 function base(name: string): string {
@@ -77,6 +84,21 @@ function installedBy(path: string, seen = new Set<string>()): readonly Skill[] {
         ),
         ...(read.skills ?? []),
     ];
+}
+
+// value: every program a plugin of the store provides, by the name it is typed.
+const programs = new Set(
+    readdirSync(join(folder, '../plugins'))
+        .filter((file) => file.endsWith('.yaml'))
+        .flatMap((file) => {
+            const read = Bun.YAML.parse(readFileSync(join(folder, '../plugins', file), 'utf8'));
+            return isNamed(read) ? (read.provides ?? []) : [];
+        }),
+);
+
+// value: the programs a sentence names, each as a whole word; `Make a video` names none, `make` is typed in lower case.
+function programsIn(sentence: string): readonly string[] {
+    return (sentence.match(/[\w-]+/gu) ?? []).filter((word) => programs.has(word));
 }
 
 type Start = { readonly sample: string; readonly waits: readonly string[] };
@@ -124,16 +146,37 @@ describe('jobs', () => {
         // Given - every skill the job installs, and the ones its card shows
         const { skills: shows } = cardOf(name);
         const every = installedBy(`machinefiles/${name}`);
-        const said = every.filter((one) => shows.includes(one.name)).map((one) => one.summary);
+        const said = every
+            .filter((one) => shows.includes(one.name))
+            .map((one) => one.summary ?? '');
 
-        // Then - none is without a sentence or tells an agent when to use it, and those shown name no command
+        // Then - none is without a sentence or tells an agent when to use it, and those shown name no program
         expect(
             every.filter((one) => !/^(?!Use (?:when|this)\b)[A-Z].+\.$/u.test(one.summary ?? '')),
         ).toStrictEqual([]);
-        expect(shows.length).toBeGreaterThanOrEqual(3);
-        expect(shows.length).toBeLessThanOrEqual(5);
+        expect([3, 4, 5]).toContain(shows.length);
         expect(said).toHaveLength(shows.length);
-        expect(said.filter((one) => !/^[^`_.{}<>]{10,79}\.$/u.test(one ?? ''))).toStrictEqual([]);
+        expect(said.filter((one) => !/^[^`_.{}<>]{10,79}\.$/u.test(one))).toStrictEqual([]);
+        expect(said.flatMap(programsIn)).toStrictEqual([]);
+    });
+
+    test('a sentence that names a program is seen, and one that only uses its word as a verb is not', () => {
+        // Given - a sentence of each kind
+        const named = 'Drive agent-browser, the browser automation command.';
+        const plain = 'Make a video from pictures, clips, text and charts.';
+
+        // Then - the program is said by name
+        expect([programsIn(named), programsIn(plain)]).toStrictEqual([['agent-browser'], []]);
+    });
+
+    // invariant: a person reads the same sentence for the same skill in every job.
+    test('a skill that several jobs install is said in one sentence', () => {
+        // Given - each skill of each job, with its sentence
+        const every = jobs.flatMap(([name]) => installedBy(`machinefiles/${name}`));
+        const said = new Set(every.map((one) => `${one.name}: ${one.summary ?? ''}`));
+
+        // Then - no skill has two
+        expect(said.size).toBe(new Set(every.map((one) => one.name)).size);
     });
 
     test.each(jobs)(
@@ -173,9 +216,9 @@ describe('jobs', () => {
         ['job-agent-browser', ['agent-browser']],
     ] as const)('%s keeps the full skill set and revisions', (sample, originals) => {
         // Given - the skills from the store plugins with general installers
-        const expected = originals.flatMap(skills);
+        const expected = originals.flatMap(skills).map(placed);
 
         // Then - using the verified job installers preserves every skill
-        expect(skills(sample)).toStrictEqual(expected);
+        expect(skills(sample).map(placed)).toStrictEqual(expected);
     });
 });

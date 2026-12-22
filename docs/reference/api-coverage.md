@@ -42,6 +42,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [build-essential](../../store/plugins/build-essential.yaml)                 | `app`, `kind`, `provides`, `summary`                                          |
 | [bun](../../store/plugins/bun.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                   |
 | [ccusage](../../store/plugins/ccusage.yaml)                                 | `app`, `kind`, `provides`, `requires`, `summary`                              |
+| [chart-python](../../store/plugins/chart-python.yaml)                       | `app`, `kind`, `summary`                                                      |
 | [claude-code](../../store/plugins/claude-code.yaml)                         | `app`, `kind`, `provides`, `summary`                                          |
 | [claude-desktop](../../store/plugins/claude-desktop.yaml)                   | `app`, `kind`, `summary`                                                      |
 | [clock-synced](../../store/plugins/clock-synced.yaml)                       | `checks`, `kind`, `summary`                                                   |
@@ -106,6 +107,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [node](../../store/plugins/node.yaml)                                       | `app`, `kind`, `provides`, `summary`                                          |
 | [notebook-sample](../../store/plugins/notebook-sample.yaml)                 | `app`, `checks`, `files`, `kind`, `provides`, `requires`, `skills`, `summary` |
 | [notion](../../store/plugins/notion.yaml)                                   | `app`, `kind`, `summary`                                                      |
+| [office-python](../../store/plugins/office-python.yaml)                     | `app`, `kind`, `summary`                                                      |
 | [office-skills](../../store/plugins/office-skills.yaml)                     | `kind`, `requires`, `skills`, `summary`                                       |
 | [ohmyzsh](../../store/plugins/ohmyzsh.yaml)                                 | `app`, `kind`, `requires`, `summary`                                          |
 | [passepartout](../../store/plugins/passepartout.yaml)                       | `app`, `kind`, `summary`                                                      |

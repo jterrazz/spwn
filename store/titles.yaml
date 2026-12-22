@@ -21,6 +21,7 @@ plugins:
     build-essential: C compiler and make
     bun: Bun
     ccusage: ccusage
+    chart-python: Python for charts
     claude-code: Claude Code
     claude-desktop: Claude desktop app
     clock-synced: Clock check
@@ -85,6 +86,7 @@ plugins:
     node: Node.js
     notebook-sample: Notebook tools and sample
     notion: Notion
+    office-python: Python for office files
     office-skills: Office skills
     ohmyzsh: Oh My Zsh
     passepartout: Passepartout
