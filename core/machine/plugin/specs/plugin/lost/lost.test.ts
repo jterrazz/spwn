@@ -25,7 +25,7 @@ const managers = [
 
 // value: what is said of a tool of uv, whose receipt cannot be read without uv.
 const left = `${tool}: left tool, the installed copy is missing or its receipt is unreadable`;
-const gives = 'To give it to Spwn, run `uv tool uninstall tool`, then apply';
+const gives = 'An apply brings back what is missing';
 
 // value: what a run that changes the machine starts with, of the managers and of root.
 const acts = /tool install|use --path| add -g|uninstall|remove|sudo/u;

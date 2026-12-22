@@ -104,8 +104,8 @@ describe('exact', () => {
             0,
             [
                 'install tool (2:1.4+dfsg-3~ubuntu1) with apt for tool',
-                'install tool-data (1.0) with apt for tool',
-                'install git (1.0) with apt for tool',
+                'set tool-data to 1.0 with apt for tool, already on the machine',
+                'set git to 1.0 with apt for tool, already on the machine',
             ],
         ]);
     });
@@ -273,7 +273,11 @@ describe('exact', () => {
         );
 
         // Then - the upgrade ran with Homebrew's auto-update off, and never bare
-        expect([exit, told, mac.ran.filter((line) => line.includes('upgrade'))]).toStrictEqual([
+        expect([
+            exit,
+            told,
+            mac.ran.filter((line) => line.includes('upgrade --cask')),
+        ]).toStrictEqual([
             0,
             '',
             ['env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew upgrade --cask zed'],

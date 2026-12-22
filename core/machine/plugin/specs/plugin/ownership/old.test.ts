@@ -65,7 +65,8 @@ async function old() {
         },
         update: async (context: Context) =>
             key === undefined ? undefined : await updatesOf(key)?.(context, dev),
-        wrote: () => dev.ran.filter((line) => /brew (?:install|upgrade|uninstall)/u.test(line)),
+        wrote: () =>
+            dev.ran.filter((line) => /brew (?:install|upgrade|uninstall) --[cf]/u.test(line)),
     };
 }
 
@@ -196,5 +197,55 @@ describe('old', () => {
         ]);
         const kept = await rows();
         expect(kept.match(/"confirmed":true/gu)).toHaveLength(2);
+    });
+
+    // invariant: the digest a person saw names the copies too: another one, at the very same version, is another plan.
+    test('a copy put in after the plan shown refuses its digest, and takes no receipt', async () => {
+        // Given - the plan of both, then the formula installed again at its version
+        const { dev, rows } = await old();
+        const planned = await dev.command(...planning(...names));
+        dev.held.delete('formula:jq');
+        dev.held.add('formula:jq');
+
+        // When - it is installed with the digest of that plan
+        const [exit, , refused] = await dev.command(...seeing(digestOf(planned), ...names));
+
+        // Then - the plan changed, and nothing is Spwn's
+        expect(exit).not.toBe(0);
+        expect(refused).toContain('plugins.plan-changed');
+        const stored = await rows();
+        expect(stored).not.toContain('"receipts"');
+    });
+
+    // invariant: a copy confirmed for updates stays so on the record it passes to.
+    test('a confirmed copy another plugin needs passes on as confirmed, and is never removed', async () => {
+        // Given - a confirmed formula two plugins name, whose first plugin leaves
+        const { dev, plan, rows, wrote } = await old();
+        const planned = await plan(background());
+        await planned?.carry?.(day, noRoot);
+        const stored = await dev.shelf.rows(background());
+        const row = [...stored.values()].find((each) => each.includes('"names":["jq"]'));
+        const other = new Map<string, unknown>([
+            ['plugin', '@fleet/heir'],
+            ['added', []],
+            ['receipts', undefined],
+        ]);
+        const heir = JSON.stringify(
+            JSON.parse(row ?? '{}', (key, value: unknown) =>
+                other.has(key) ? other.get(key) : value,
+            ),
+        );
+        dev.shelf.lay('@fleet/heir on dev', heir);
+        const [first] = await dev.command(...removal(filter));
+        const passed = await rows();
+
+        // When - the heir leaves too
+        const [second] = await dev.command(...removal('@fleet/heir'));
+
+        // Then - its record held the word, and Homebrew removed nothing
+        expect([first, second, wrote()]).toStrictEqual([0, 0, []]);
+        expect(passed).toMatch(
+            /"confirmed":true[^\n]*"plugin":"@fleet\/heir"|"plugin":"@fleet\/heir"[^\n]*"confirmed":true/u,
+        );
     });
 });

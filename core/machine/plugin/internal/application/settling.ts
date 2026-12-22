@@ -9,8 +9,9 @@ import { copyOf } from './identity.ts';
 import { inherited } from './inheriting.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
-import { leftBecause, saidLeft } from './receipts.ts';
+import { leftBecause } from './receipts.ts';
 import type { Carried, Execution } from './running.ts';
+import { reasonOf, saidLeft } from './saying.ts';
 import { simulated } from './simulated.ts';
 
 export async function save(
@@ -87,7 +88,7 @@ export async function before(
         for (const name of act.taking.names) {
             const why = await leftBecause(context, machine, act.taking.record, name);
             if (why !== undefined) {
-                throw stepFailed.of(`${act.plugin}: left ${name}, ${why}`);
+                throw stepFailed.of(`${act.plugin}: left ${name}, ${reasonOf(why)}`);
             }
         }
         await replaced(context, machine, act.taking);
@@ -220,6 +221,6 @@ export async function settled(
     if (failure) {
         throw failure;
     }
-    const says = saidLeft(carried.left);
+    const says = await saidLeft(context, at.machine, carried.left);
     return says.length ? { ...changed, notices: says } : changed;
 }

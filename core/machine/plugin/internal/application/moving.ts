@@ -11,14 +11,15 @@ import { forbiddenBy } from './managed.ts';
 import type { Act } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { saidLeft } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, carry, onMac } from './running.ts';
+import type { Carried } from './running.ts';
+import { saidLeft } from './saying.ts';
 import { settled } from './settling.ts';
 import { rightful } from './sharing.ts';
 import { sightedOf } from './sighted.ts';
-import { goneOf, updatedApart } from './updating.ts';
+import { goneOf, updatedAll } from './updating.ts';
 
 // value: a record an update leaves where it is, and the sentence that says why, naming its plugin.
 type Left = { readonly plugin: string; readonly says: string };
@@ -114,6 +115,26 @@ function done(carried: Awaited<ReturnType<typeof carry>>): readonly Done[] {
     }));
 }
 
+// value: the updates left to run: those a record is behind of, whose copies are still Spwn's, and at night those of no
+// plugin with an admin step, each such plugin kept in `rooted`.
+function sifting(
+    context: Context,
+    at: { readonly handed: Handed; readonly machine: Machine },
+    given: { readonly moving: readonly Install[]; readonly rooted: Set<string> },
+) {
+    const { moving, rooted } = given;
+    return async (updates: readonly Act[]) => {
+        const later = updates.filter((act) => behind(moving, act));
+        const mine = await rightful(context, at, moving, later);
+        for (const { plugin, step } of mine.acts) {
+            if (isWithheld(context) && step.root()) {
+                rooted.add(plugin);
+            }
+        }
+        return { ...mine, acts: mine.acts.filter((act) => !rooted.has(act.plugin)) };
+    };
+}
+
 // invariant: the update of the key `plugins` of a Machinefile moves what Spwn recorded of the plugins the file names,
 // each by the manager it was installed by, to the version that manager names now, and refreshes matching receipts
 // as `plugins update` does. At night, with the word withheld, it moves only what
@@ -126,32 +147,29 @@ export async function prepareUpdate(
     handed: Handed,
     machine: Machine,
 ): Promise<Prepared> {
+    const at = { apart: true, handed, machine };
     const { left, moving, seen } = await sorted(context, handed, machine);
-    const { acts: updates, left: unheard } = await updatedApart(context, handed, machine, moving);
-    const { acts: all, left: others } = await rightful(
-        context,
-        { handed, machine },
-        moving,
-        updates.filter((act) => behind(moving, act)),
-    );
-    const night = isWithheld(context);
-    const rooted = new Set(all.filter((act) => night && act.step.root()).map((act) => act.plugin));
-    const acts = refreshed(all.filter((act) => !rooted.has(act.plugin)));
+    const rooted = new Set<string>();
+    const sift = sifting(context, at, { moving, rooted });
+    const { acts: all, besides, left: others } = await updatedAll(context, at, moving, sift);
+    const acts = refreshed(all);
     const notices = [
-        ...[...left, ...unheard].map((one) => one.says),
-        ...saidLeft([
+        ...[...left, ...besides].map((one) => one.says),
+        ...(await saidLeft(context, machine, [
             ...waiting(
                 moving,
                 moving.map((one) => one.plugin),
             ),
             ...others.filter((one) => one.why !== 'unsure'),
             ...seen,
-        ]),
+        ])),
         ...[...rooted].map(
             (plugin) =>
                 `${plugin}: its update is an admin step, which the night never takes; ${needsYou}`,
         ),
     ];
+    const late = async (carrying: Context, carried: Carried) =>
+        await saidLeft(carrying, machine, carried.left.slice(others.length));
     const records = moving.filter((record) => acts.some((act) => act.plugin === record.plugin));
     return {
         carry: async (carrying: Context, root: AsRoot) => {
@@ -169,8 +187,7 @@ export async function prepareUpdate(
                     () => undefined,
                     errorOf,
                 );
-                const late = saidLeft(carried.left.slice(others.length));
-                return [done(carried), failed, late];
+                return [done(carried), failed, await late(carrying, carried)];
             } catch (error) {
                 return [[], errorOf(error)];
             }

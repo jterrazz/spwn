@@ -103,7 +103,8 @@ A move has no typed confirmation.
 ## What does a direct plugin plan cover?
 
 `spwn plugins plan @spwn/git --on dev --json` returns a digest of the machine
-name and the ordered steps as displayed. On `plugins install`, `--confirm @spwn/git`
+name and the ordered steps, each as displayed and with the command it runs, as
+a [Machinefile's plan](../machinefile/internal/application/shown.ts) does. On `plugins install`, `--confirm @spwn/git`
 gives consent by name. Add `--seen` with the digest to compare the new plan
 before any install step runs. Without it, a confirmed install can run the
 plan it computes now. The comparison includes the bytes of a script fetched from its address and excludes notices.
@@ -365,7 +366,9 @@ names it.
   before [each update command](internal/application/sharing.ts), by hand or by night.
   A missing, changed or unreadable receipt leaves the package in place. An
   update says so in one line and goes on with the others. To give a package to
-  Spwn, remove it yourself, then apply.
+  Spwn, remove it yourself, then apply. The command Spwn gives for that names
+  [everything it takes away](internal/application/saying.ts), and Spwn gives none
+  when the manager cannot say.
   The answer names it and explains why. If a copy changes after approval,
   the command stops, including other packages in the same APT command.
   Avoid running another installer at the same time. The check and the
@@ -398,6 +401,13 @@ names it.
 - While another program holds dpkg's lock, the step fails. Plan again once it ends.
 - An update that fails after APT unpacked the new version leaves the old
   receipt, which no longer matches. The package is then left to you.
+- A manager can replace more than the package a command names, such as a
+  library it needs. Just before the command, Spwn asks the manager for a
+  [dry run](internal/application/alongside.ts) and reads the receipts of what
+  would move. It renews those the manager then says it brought. A copy Spwn
+  did not install can be replaced this way too. An update names it with both
+  versions, in the plan of `machinefile update` before your yes and in the
+  answer of `plugins update`. The plan of an install does not name it.
 - A Spwn update renews a matching receipt. An outside upgrade, a reinstall
   of the same version or leftovers from an interrupted removal can leave
   packages for you to review. An older record with only an `added` list

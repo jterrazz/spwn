@@ -222,7 +222,8 @@ describe('uv', () => {
     // invariant: Spwn records nothing of Bun yet, so it cannot say that a tool of Bun is not its own.
     test('a tool of a manager Spwn keeps no record of is said by no one', async () => {
         // Given - a plugin of Bun, installed by Spwn
-        const manifest = "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        bun: cowsay\n";
+        const manifest =
+            "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        bun: cowsay\n";
         const dev = inWorld('linux', { beside: new Map([[plugin, manifest]]), store: true });
         dev.held.add('bun');
         await dev.command(...installing(plugin));

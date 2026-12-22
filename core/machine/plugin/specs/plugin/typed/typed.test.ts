@@ -264,7 +264,11 @@ describe('typed', () => {
             expect([exit, refused]).toStrictEqual([0, '']);
             expect(
                 mac.ran
-                    .filter((line) => line.includes(' brew upgrade '))
+                    .filter(
+                        (line) =>
+                            line.includes(' brew upgrade --cask') ||
+                            line.includes(' brew upgrade --formula'),
+                    )
                     .map((line) => line.slice(line.indexOf('--')))
                     .toSorted(),
             ).toStrictEqual(upgraded);

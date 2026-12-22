@@ -19,9 +19,9 @@ import { missingPlugin, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { saidLeft, staysSeen } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
+import { saidLeft, saidStays } from './saying.ts';
 import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
 import { rightful } from './sharing.ts';
@@ -50,7 +50,7 @@ export class Plugins {
     async list(context: Context, machine: Machine, _input: ListInput): Promise<Carries> {
         const records = await recordsOf(context, this.#handed, machine);
         const notices = await sightedHere(context, { handed: this.#handed, machine }, records).then(
-            saidLeft,
+            async (seen) => await saidLeft(context, machine, seen),
             (error: unknown) => [
                 `The tools Spwn did not install could not be read: ${errorOf(error).message}`,
             ],
@@ -108,20 +108,20 @@ export class Plugins {
         });
         const { needed } = planned;
         const { acts } = await confirming(context, machine, records, needed);
-        const steps = [...acts, ...refreshed(planned.acts)].map(doneOf);
+        const shown = [...acts, ...refreshed(planned.acts)];
         const scripts = scriptsOf(planned.acts);
         const notices = [
             ...planned.notices.map((notice) => notice.says),
-            ...saidLeft(planned.seen ?? []),
+            ...(await saidLeft(context, machine, planned.seen ?? [])),
             ...scripts.map(
                 ({ plugin, sum }) =>
                     `${plugin}: this plan read its script at sha256:${sum}. An install given this digest runs those bytes or refuses`,
             ),
         ];
         return {
-            digest: digestOf(machine.name(), steps, scripts),
+            digest: digestOf(machine.name(), shown),
             machine: machine.name(),
-            steps,
+            steps: shown.map(doneOf),
             ...(notices.length === 0 ? {} : { notices }),
         };
     }
@@ -173,7 +173,7 @@ export class Plugins {
         });
         return withAgreed(await settled(context, at, carried), {
             ...yes,
-            left: [...yes.left, ...saidLeft(plan.seen ?? [])],
+            left: [...yes.left, ...(await saidLeft(context, machine, plan.seen ?? []))],
         });
     }
 
@@ -193,8 +193,12 @@ export class Plugins {
         );
         updatable(await followedPolicies(context, this.#handed, machine), chosen);
         const { here, left: gone } = await unlessGone(context, this.#handed, machine, chosen);
-        const updates = await updatedAll(context, this.#handed, machine, here);
-        const { acts, left } = await rightful(context, at, here, updates);
+        const { acts, besides, left } = await updatedAll(
+            context,
+            at,
+            here,
+            async (all) => await rightful(context, at, here, all),
+        );
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
             records: here.filter((record) => acts.some((act) => act.plugin === record.plugin)),
@@ -206,7 +210,10 @@ export class Plugins {
         });
         const moved = await settled(context, at, carried);
         const there = seen.filter((one) => keys.length === 0 || keys.includes(one.way));
-        const says = [...gone.map((one) => one.says), ...saidLeft(there)];
+        const says = [
+            ...[...gone, ...besides].map((one) => one.says),
+            ...(await saidLeft(context, machine, there)),
+        ];
         return says.length === 0
             ? moved
             : { ...moved, notices: [...says, ...(moved.notices ?? [])] };
@@ -222,7 +229,7 @@ export class Plugins {
             begun: nothing,
             ready: nothing,
         });
-        const notices = [...plan.notices, ...staysSeen(seen)];
+        const notices = [...plan.notices, ...(await saidStays(context, machine, seen, []))];
         return await settled(context, at, carried, { ...plan, notices });
     }
 

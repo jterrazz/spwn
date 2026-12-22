@@ -29,7 +29,10 @@ function handed(by: Manager, name: string): string {
 // value: each command of a trace that asks a manager to upgrade one package.
 function upgrades(trace: readonly string[], name: string): readonly string[] {
     return trace.filter(
-        (line) => /--only-upgrade|brew upgrade/u.test(line) && line.split(/[ =]/u).includes(name),
+        (line) =>
+            /--only-upgrade|brew upgrade/u.test(line) &&
+            !/ -s install| --dry-run/u.test(line) &&
+            line.split(/[ =]/u).includes(name),
     );
 }
 
@@ -147,7 +150,7 @@ describe('updates', () => {
         const said = strict(output, changed).notices?.[0] ?? '';
         expect([exit, upgrades(one.trace, name)]).toStrictEqual([0, []]);
         expect(said.startsWith(`${tool}: left ${name}`)).toBe(true);
-        expect(said).toMatch(new RegExp(`${why}\\. To give (?:it|them) to Spwn, run`, 'u'));
+        expect(said).toMatch(new RegExp(`${why}\\. An apply brings back what is missing$`, 'u'));
     });
 
     test('a package that was there before is left by an update, and the others move', async () => {
