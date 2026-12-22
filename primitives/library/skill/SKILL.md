@@ -213,6 +213,9 @@ Usage: `spwn-next sources update [<name>] [--json]`
 When it fails:
 
 - `library.not-followed` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names.
+- `library.taken` (refused, exit 2): a source of that name is already followed at another address, and a source is never written over. Repair: give another name, or remove the one you follow first.
+- `library.bad-address` (refused, exit 2): the source address must be an HTTPS or SSH Git URL. Repair: copy the HTTPS or SSH clone URL from the repository.
+- `library.signed-address` (refused, exit 2): the repository URL includes sign-in details that Spwn would have to save. Repair: remove the sign-in details from the URL and let Git handle authentication.
 - `library.unreachable` (failed, exit 1): Git could not download the source, so Spwn kept any previous copy. Repair: check the local destination and verify repository access with `git ls-remote <address>` before retrying.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.

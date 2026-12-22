@@ -1,6 +1,6 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import type { Filesystem } from '../../../contract/ports.ts';
+import type { Filesystem, Laid } from '../../../contract/ports.ts';
 import type { Address } from '../../domain/address.ts';
 import type { Fault, ListedEntry } from '../../domain/layout.ts';
 import type { Titles } from '../../domain/titles.ts';
@@ -14,6 +14,8 @@ export type Yours = {
     // invariant: a file is created where nothing stands, whole or not at all, and an existing path of his is never
     // written, whatever it holds: that is errExists.
     readonly create: (context: Context, file: string, text: Uint8Array) => Promise<void>;
+    // invariant: an entry of several files is made whole where nothing stands, or errExists and nothing of it is left.
+    readonly createEntry: (context: Context, entry: Laid) => Promise<void>;
     // value: a folder he names, read as a source, the current folder for a relative one.
     readonly folder: (context: Context, path: string) => Promise<Filesystem>;
     readonly tree: () => Filesystem;

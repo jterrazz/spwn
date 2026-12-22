@@ -5,13 +5,14 @@ import { recordUnwritten, stepFailed } from '../../contract/modes.ts';
 import { withReceipts } from '../domain/record.ts';
 import type { Exact } from './exact.ts';
 import { inventoryOf } from './held.ts';
+import { inherited } from './inheriting.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
 import { copyOf, leftBecause } from './receipts.ts';
 import type { Carried } from './running.ts';
 import { simulated } from './simulated.ts';
 
-async function save(
+export async function save(
     context: Context,
     handed: Handed,
     record: Install,
@@ -129,23 +130,40 @@ function scriptRan(record: Install, changed: Changed): boolean {
     return record.begun === true && changed.steps.some((step) => step.plugin === record.plugin);
 }
 
+type Removing = { readonly records: readonly Install[]; readonly notices: readonly Notice[] };
+
+// invariant: the records that take over a receipt are written before the one that leaves is forgotten.
+async function left(
+    context: Context,
+    at: { readonly handed: Handed; readonly machine: Machine },
+    changed: Changed,
+    { notices, records }: Removing,
+): Promise<Changed> {
+    const leaving = records.map((one) => one.plugin);
+    for (const record of records) {
+        const { heirs, whole } = await inherited(context, at, record, leaving);
+        for (const heir of heirs) {
+            await save(context, at.handed, heir);
+        }
+        await save(context, at.handed, record, whole);
+    }
+    const says = notices.map((one) => one.says);
+    return says.length ? { ...changed, notices: says } : changed;
+}
+
 // invariant: completion uses the whole method, including requirements with no step.
 export async function settled(
     context: Context,
     at: { readonly handed: Handed; readonly machine: Machine },
     carried: Carried,
-    removing?: { readonly records: readonly Install[]; readonly notices: readonly Notice[] },
+    removing?: Removing,
 ): Promise<Changed> {
     const { failed, changed } = carried;
     if (failed && (carried.unsupervised || removing)) {
         throw failed;
     }
     if (removing) {
-        for (const record of removing.records) {
-            await save(context, at.handed, record, record.added.length === 0);
-        }
-        const notices = removing.notices.map((one) => one.says);
-        return notices.length ? { ...changed, notices } : changed;
+        return await left(context, at, changed, removing);
     }
     let failure = failed;
     for (const record of carried.records) {

@@ -7,8 +7,9 @@ const fleet = join(import.meta.dir, '__fixtures__/v7/studio-fleet');
 const library = join(import.meta.dir, 'target/library');
 
 // value: the names of the store his repo and the jobs name that this build does not hold yet, each with what owes it:
-// a setting the core does not apply yet, a check no read can take yet, an app of the App Store, or an app no package
-// manager carries and whose maker publishes no script to install it (DECISIONS of 2026-12-14, ruling 1).
+// a setting the core does not apply yet, a check no read can take yet, or an app no package manager carries and whose maker
+// publishes no script to install it (DECISIONS of 2026-12-14, ruling 1). An app or a program of the same name seen on
+// a machine settles none of them: what is owed is a way to install or to read it.
 const owed: ReadonlyMap<string, string> = new Map([
     [
         'disk-encrypted',
@@ -16,16 +17,28 @@ const owed: ReadonlyMap<string, string> = new Map([
     ],
     [
         'encrypted-dns',
-        'no way yet: a configuration profile, which macOS installs only by the owner in System Settings, never by a root step or a default',
+        'no way yet: a configuration profile, which its owner installs by hand in System Settings; a profile not seen says nothing of the DNS in use, which stays unknown',
     ],
-    ['rex', 'no way: no package manager carries it, and its maker publishes no script'],
+    [
+        'rex',
+        'no way: no package manager carries it, and its maker publishes no script; an app put there by hand has no manager to update or remove it',
+    ],
     [
         'spotlight-exclude',
-        "no way yet: Spotlight's own file, which macOS opens only to a program granted Full Disk Access, not to a root step alone",
+        "no way yet: Spotlight's own file, which macOS opens only to a program granted Full Disk Access; a read it denies is unknown, never an empty list",
     ],
-    ['tailscale-cli', 'no way: a launcher of the App Store app, a file of macOS alone'],
-    ['tart', 'no way: Homebrew carries it in its makers’ tap alone, and they publish no script'],
-    ['tart-launcher', 'no way: the launcher of tart'],
+    [
+        'tailscale-cli',
+        'no way: a launcher on the PATH for the program inside the App Store app; the app alone does not put it there',
+    ],
+    [
+        'tart',
+        'no way: Homebrew carries it in its makers’ tap alone, and they publish no script; the copy Spwn carries for itself is not the owner’s',
+    ],
+    [
+        'tart-launcher',
+        'no way: the launcher on the PATH for a tart installed outside a manager; the copy Spwn carries gives none',
+    ],
 ]);
 
 // value: every file of a folder and below it whose name ends in `.yaml`, by its path.

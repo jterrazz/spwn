@@ -100,7 +100,11 @@ describe('pkg', () => {
 
         // Then - Homebrew's package first, as root, by its address and no sum; then the formula, as the user
         expect(
-            (prepared?.steps ?? []).map((step) => [step.does(), step.root(), step.run().slice(3)]),
+            (prepared?.steps ?? []).map((step) => [
+                step.does(),
+                step.root(),
+                step.run().slice(step.root() ? 3 : 7),
+            ]),
         ).toStrictEqual([
             [brewing, true, ['sh', url, 'admin']],
             [

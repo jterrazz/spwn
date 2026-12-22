@@ -22,6 +22,7 @@ export type {
     Git,
     Held,
     Kept,
+    Laid,
     Listed,
     Record,
 } from './contract/ports.ts';

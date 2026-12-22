@@ -194,7 +194,7 @@ describe('begun', () => {
         ]);
     });
 
-    test('a move whose new install had its guard killed leaves its record begun, and the next move runs every step and settles it', async () => {
+    test('a move whose new install had its guard killed keeps the copy in use and its record, and the next move installs what is missing', async () => {
         // Given - tool installed, then moved to apt while the port kills the guard of its second step
         const benched = bench();
         const { dev, root, shelf } = benched;
@@ -212,23 +212,17 @@ describe('begun', () => {
         const told = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - begun and not installed after the kill; then the old copy went, every step ran, and it is settled
+        // Then - after the kill the record is as its install left it; then the missing package alone is installed
         expect([killed[0], begun?.begun, begun?.added, shownBegun]).toStrictEqual([
             1,
-            true,
+            undefined,
             ['tool'],
             false,
         ]);
         expect([told[0], told[2], root.ran, record?.begun, record?.added]).toStrictEqual([
             0,
             '',
-            [
-                'apt-get remove -y -qq tool',
-                'apt-get update -qq',
-                'apt-get install -y -qq --no-remove tool=1.0',
-                'apt-get install -y -qq --no-remove tool-data=1.0',
-                'apt-get install -y -qq --no-remove git=1.0',
-            ],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove tool-data=1.0'],
             undefined,
             ['tool', 'tool-data'],
         ]);

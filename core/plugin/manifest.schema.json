@@ -8,7 +8,7 @@
             "description": "The one app it installs, named once per manager that can install it.",
             "properties": {
                 "bundle": {
-                    "description": "The name the app has among the applications of macOS.",
+                    "description": "The name of the app among macOS applications. Not read yet.",
                     "minLength": 1,
                     "type": "string",
                     "x-spwn-role": "effect"
@@ -135,7 +135,7 @@
                                                 ]
                                             }
                                         ],
-                                        "description": "How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0.",
+                                        "description": "How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0, which no check runs yet.",
                                         "properties": {
                                             "command": {
                                                 "description": "The command the app answers to on the PATH: one word, with no `/` and no space.",
@@ -258,7 +258,7 @@
                     "x-spwn-role": "effect"
                 },
                 "updates": {
-                    "description": "Who brings the app up to date.",
+                    "description": "Who brings the app up to date. Not read yet.",
                     "enum": ["self"],
                     "type": "string",
                     "x-spwn-role": "effect"
@@ -484,7 +484,7 @@
             "x-spwn-role": "effect"
         },
         "permissions": {
-            "description": "What the plugin needs granted in the machine, asked for when it is installed.",
+            "description": "What the plugin needs granted in the machine. It is a note for its reader: installing it asks for none and grants none.",
             "items": {
                 "enum": ["accessibility", "screen-recording", "full-disk-access"],
                 "type": "string"

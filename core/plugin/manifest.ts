@@ -118,7 +118,7 @@ const plugin: Type<Manifest> = object(
         ),
         permissions: optional(
             permissions,
-            'What the plugin needs granted in the machine, asked for when it is installed.',
+            'What the plugin needs granted in the machine. It is a note for its reader: installing it asks for none and grants none.',
             effect,
         ),
         app: optional(
