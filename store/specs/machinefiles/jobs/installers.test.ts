@@ -345,10 +345,12 @@ describe('installers', () => {
         expect(existsSync(witness)).toBe(false);
     });
 
-    test.each(installers)('%s lays commands that start through none of the person', (name, commands) => {
+    test.each(installers)('%s lays commands that start by none of the person', (name, commands) => {
         // Given - the commands installed, then a person whose own come first on their PATH, and a room as a check gives
         const at = guest();
-        expect(at.run(scriptOf(name))).toBe(0);
+        // value: the script whose launchers stop where they hand over to a program of this computer.
+        const script = scriptOf(name).replaceAll(/^exec (?=\/usr\/bin\/(?:docker|gh) )/gmu, ': ');
+        expect(at.run(script)).toBe(0);
         const witness = shadowed(at);
         const room = join(at.home, 'room');
         mkdirSync(room);
