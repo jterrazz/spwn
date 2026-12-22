@@ -144,10 +144,10 @@ describe('clear', () => {
         lock(home, '.cache/tool');
 
         // When - it is freed
-        const [, , refused] = await freed(home);
+        const said = await freed(home);
 
         // Then - npm's cache alone is said gone
-        expect(refused).toBe(
+        expect(said[2]).toBe(
             `storage.not-freed: dev: not cleared whole: ${home}/.cache (exit 1); gone: ${home}/${npmFolder}`,
         );
     });

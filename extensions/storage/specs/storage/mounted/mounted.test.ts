@@ -21,6 +21,15 @@ function listed(path: string): string {
 
 const root = '22 1 0:21 / / rw - ext4 /dev/sda1 rw\n';
 
+// value: the list with a mount in the folder, and the one with a mount beside it alone.
+function inside(cache: string): string {
+    return `${root}30 22 0:21 /mine ${listed(join(cache, 'mnt'))} rw - ext4 /dev/sda1 rw\n`;
+}
+
+function beside(cache: string): string {
+    return `${root}30 22 0:21 /mine ${listed(`${cache}d`)} rw - ext4 /dev/sda1 rw\n`;
+}
+
 // value: how a clearing of `.cache` ends in a home of that name, with that list of mounts in place of the system's,
 // and whether the folder is still whole.
 function cleared(name: string, list: (cache: string) => string): readonly [number, boolean] {
@@ -49,24 +58,26 @@ describe('mounted', () => {
             .answer('/home/me\n', 0, 'printenv', 'HOME')
             .answer('', mountedIn, ...clearing('/home/me', '.cache'));
 
+        // When - it is freed
+        const refused = await free(context, dev, { folder: '.cache' }).catch(
+            (error: unknown) => error,
+        );
+
         // Then - it says to empty it by hand, or to ask for less space in the file
-        await expect(free(context, dev, { folder: '.cache' })).rejects.toMatchObject({
+        expect(refused).toMatchObject({
             repair: 'try emptying by hand the folder with something mounted in it, which Spwn never does, and lowering `storage` in a Machinefile that asks for its space, or check each folder it names on the machine, then run it again',
         });
     });
 
     test('a folder with a mount in it is left whole, whatever letters its home is written with', () => {
         // Given - a list with a mount in the folder, then one with a mount beside it alone
-        const inside = (cache: string): string =>
-            `${root}30 22 0:21 /mine ${listed(join(cache, 'mnt'))} rw - ext4 /dev/sda1 rw\n`;
-        const beside = (cache: string): string =>
-            `${root}30 22 0:21 /mine ${listed(`${cache}d`)} rw - ext4 /dev/sda1 rw\n`;
+        const lists = [inside, beside] as const;
 
         // Then - each home keeps its folder under the first, and is cleared under the second
-        expect(names.map((name) => cleared(name, inside))).toStrictEqual(
+        expect(names.map((name) => cleared(name, lists[0]))).toStrictEqual(
             names.map(() => [4, true]),
         );
-        expect(names.map((name) => cleared(name, beside))).toStrictEqual(
+        expect(names.map((name) => cleared(name, lists[1]))).toStrictEqual(
             names.map(() => [0, false]),
         );
     });
