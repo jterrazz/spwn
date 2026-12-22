@@ -26,7 +26,7 @@ import { cleanup, create, remove, restart, stop } from '../../contract/machines.
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
-import type { Cleanup, Machine, Order, Size } from '../domain/machine.ts';
+import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
 import { leftoverOf } from './leftover.ts';
@@ -35,16 +35,10 @@ import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
 import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
+import type { Editing } from './shown.ts';
 import { unkept } from './unkept.ts';
-
-// value: an edit as it was read: the machine, the name and the size it is to have, and whether the host is asked for
-// that size.
-type Editing = {
-    readonly machine: Machine;
-    readonly name: string;
-    readonly resizes: boolean;
-    readonly size: Size;
-};
+import { listed } from './unplaced.ts';
+import type { Unplaced } from './unplaced.ts';
 
 export class Machines {
     readonly host: Host;
@@ -56,6 +50,7 @@ export class Machines {
     readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
+    readonly #unplaced: Unplaced;
     readonly #names = new Names();
 
     constructor(given: {
@@ -63,12 +58,14 @@ export class Machines {
         readonly keep?: (context: Context, name: string, system: string) => Promise<void>;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
+        readonly unplaced?: undefined | Unplaced;
         readonly unshared: readonly string[];
     }) {
         this.host = given.host;
         this.keep = given.keep;
         this.pages = given.pages;
         this.reaching = given.reaching ?? unreachable;
+        this.#unplaced = given.unplaced ?? (() => undefined);
         this.unshared = given.unshared;
     }
 
@@ -103,8 +100,7 @@ export class Machines {
     }
 
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
-        const fleet = await this.fleet(context, '');
-        return { machines: fleet.filter((one) => one.build !== true).map((one) => shown(one)) };
+        return await listed(this.host, this.#unplaced, context, this.fleet(context, ''));
     }
 
     async edit(context: Context, input: EditInput): Promise<Shown> {

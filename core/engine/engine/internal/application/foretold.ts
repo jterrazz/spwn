@@ -15,7 +15,6 @@ const by: Record<Decided['from'], string> = {
     all: 'the choice for every machine',
     default: 'the default',
     file: 'the file it follows',
-    mac: 'the choice for this Mac and its machines',
     switch: 'its own choice',
 };
 
@@ -63,4 +62,13 @@ export function removalOf(turning: Turning, next: Decided, chosen: boolean): rea
         `${name} goes back to ${deciding(next.from)} on ${machine}: ${word(next.on)}`,
         ...(now === next.on ? [] : changes(machine, next.on)),
     ];
+}
+
+// value: what a choice for every machine does on one it changes: what a turn of that machine says, in one line.
+export function widelyTurned({ machine, name, now, on }: Turning): string {
+    const does = on
+        ? 'its pages, calls, jobs and checks come back there'
+        : 'its pages, calls, jobs and checks stop there, and it lets go of what it keeps alive there; nothing it holds is deleted';
+    const unread = now === undefined ? 'what stood there could not be read; ' : '';
+    return `${machine}: ${name} turns ${word(on)}: ${unread}${does}`;
 }

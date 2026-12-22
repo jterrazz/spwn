@@ -1,0 +1,86 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
+import { digestOf, edited, openedOver, started } from './__setup__/fleet.ts';
+import { asked, done, followed, refusal, replaced } from './__setup__/repairs.ts';
+
+afterAll(async () => {
+    await unmade();
+});
+
+function scripted(name: string): string {
+    return `kind: plugin
+summary: 'A tool its maker installs by a script.'
+app:
+    install:
+        script:
+            - url: https://example.com/${name}.sh
+              shell: sh
+              installed-if: { path: ~/.${name} }
+`;
+}
+
+// value: `held` is installed before its script grows, `asked` is not; the Machinefile names the second.
+const files = {
+    'machinefiles/dev.yaml':
+        "kind: machinefile\nsummary: 'A machine with the tool.'\nplugins:\n    - '@fleet/asked'\n",
+    'plugins/asked.yaml': scripted('asked'),
+    'plugins/held.yaml': scripted('held'),
+};
+
+describe('scripts', () => {
+    // invariant: every command that reads a script its maker serves refuses one past 128 KiB by the same code, and
+    // another method of the plugin installs it, as the repair says.
+    test('a script past 128 KiB is refused by its own code wherever it is read, and another method of the plugin installs it', async () => {
+        // Given - an Ubuntu with one plugin installed by a short script, and a plan of the file it follows
+        const { engine, place } = await openedOver('linux');
+        await started(place);
+        const clone = followed(place, files);
+        const body = join(homed(), 'served');
+        writeFileSync(body, 'echo short\n');
+        const back = replaced(place, 'curl', `cat '${body}'\n`);
+        const on = ['--on', 'dev'];
+        const installs = (name: string) =>
+            asked(place, 'plugins', 'install', name, ...on, '--confirm', name);
+        const held = installs('@fleet/held');
+        asked(place, 'machinefile', 'follow', '@fleet/dev', ...on);
+        const seen = digestOf(asked(place, 'machinefile', 'plan', ...on).stdout);
+
+        // When - its maker serves one byte past the limit, then the plugin names apt instead
+        writeFileSync(body, '#'.repeat(128 * 1024 + 1));
+        const update = ['plugins', 'update', '@fleet/held', ...on, '--confirm', '@fleet/held'];
+        const refused = {
+            apply: asked(place, 'machinefile', 'apply', ...on, '--seen', seen, '--yes'),
+            install: installs('@fleet/asked'),
+            'plan of the file': asked(place, 'machinefile', 'plan', ...on),
+            'plan of the plugin': asked(place, 'plugins', 'plan', '@fleet/asked', ...on),
+            update: asked(place, ...update),
+        };
+        back();
+        edited(clone, 'asked', '        apt: asked\n');
+        asked(place, 'sources', 'update', 'fleet', '--yes');
+        const repaired = [
+            asked(place, 'plugins', 'plan', '@fleet/asked', ...on),
+            installs('@fleet/asked'),
+        ];
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - each says the code, under the key of the file when a file asked, and the repair installs
+        const [own, key] = ['plugins.script-too-large', 'machinefile.key-refused'];
+        expect([refusal(held), ended]).toStrictEqual([done, 0]);
+        expect(
+            Object.fromEntries(
+                Object.entries(refused).map(([does, ran]) => [does, refusal(ran)] as const),
+            ),
+        ).toStrictEqual({
+            apply: [2, key, own],
+            install: [2, own, ''],
+            'plan of the file': [2, key, own],
+            'plan of the plugin': [2, own, ''],
+            update: [2, own, ''],
+        });
+        expect(repaired.map((ran) => refusal(ran))).toStrictEqual([done, done]);
+    }, 240_000);
+});
