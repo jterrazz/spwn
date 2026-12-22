@@ -4,10 +4,11 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Editor, Seat } from '../../../application/gateway/terminal.ts';
 
 // value: a person at the terminal, or none: the answer they type, every input they were asked, and every file they
-// were handed to edit or every program they ran, which ends with the status given.
+// were handed to edit or every program they ran, which ends with the status given, and every sentence they were told.
 export class Person implements Seat {
     readonly asked: string[] = [];
     readonly ran: string[] = [];
+    readonly told: string[] = [];
     readonly answer: string;
     readonly exits: number;
     readonly present: boolean;
@@ -40,5 +41,9 @@ export class Person implements Seat {
     async session(_context: Context, program: string, args: readonly string[]): Promise<number> {
         this.ran.push(`${program} ${args.join('|')}`);
         return await Promise.resolve(this.exits);
+    }
+
+    tell(sentence: string): void {
+        this.told.push(sentence);
     }
 }
