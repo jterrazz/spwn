@@ -41,10 +41,12 @@ export async function release(
                 if (!changed) {
                     return 'inherited';
                 }
-                const result = await ports.settings.set(context, machine, {
-                    name,
-                    value: resolved,
-                });
+                const result = await ports.settings.set(
+                    context,
+                    machine,
+                    { name, value: resolved },
+                    { reviewed: state.reviewed },
+                );
                 return result.effect;
             });
             return { name, machine: target, effect };

@@ -289,4 +289,40 @@ describe('shell', () => {
         // Then - nothing was said wrong on the way
         expect(result.errors.text).toBe('');
     });
+
+    test('the edge is keyboard operable and restores the chosen width', async () => {
+        // Given - a desktop window
+        at('#/overview');
+        let folded: null | string = null;
+        const result = await component.render(shell(), async (visitor) => {
+            await visitor.see(heading('overview'));
+            const handle = document.querySelector<HTMLElement>(
+                '[role="separator"][aria-controls="nav"]',
+            );
+            if (!handle) {
+                throw new Error('No keyboard resize handle');
+            }
+            handle.focus();
+            await visitor.press('ArrowRight');
+            await visitor.press('Enter');
+            folded = handle.getAttribute('aria-valuenow');
+            await visitor.press('Enter');
+        });
+        // Then - the larger width survives collapsing
+        expect(folded).toBe('0');
+        expect(result.html.text).toContain('aria-valuenow="272"');
+    });
+
+    test('keeps a served extension address even without a dedicated module', async () => {
+        // Given - a tab from an installed extension
+        at('#/machine/web-server/reports');
+        await component.render(
+            shell(undefined, { ...SHOWN, extensions: { reports: 'Reports' } }),
+            async (visitor) => {
+                await visitor.see(heading('machine'));
+            },
+        );
+        // Then - dispatch reaches the generic view
+        expect(globalThis.location.hash).toBe('#/machine/web-server/reports');
+    });
 });

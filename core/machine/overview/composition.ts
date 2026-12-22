@@ -40,6 +40,7 @@ const notRead: Need = {
 // knows of the machine's apps, and the time, the computer's when none is handed. One left out reads nothing of its
 // kind: with no reader of a file no check is expected, and with no reader of the apps no item is listed.
 export type Checked = {
+    readonly host?: ((context: Context, machine: string) => Promise<Machine>) | undefined;
     readonly plugin?: Plugins['plugin'] | undefined;
     readonly plugins?: Plugins['plugins'] | undefined;
     readonly declared?: Declared | undefined;
@@ -55,6 +56,7 @@ function judgingOf(given: Checked): Judging {
     const { clock, declared, items, plugin, plugins } = given;
     return new Judging({
         clock: clock ?? ((): Date => new Date()),
+        host: given.host,
         declared,
         items,
         shelf:
