@@ -5,6 +5,7 @@ import {
     judgedProgram,
     notAPlace,
     readsThough,
+    unplanned,
 } from '../__setup__/declared/catalogue.ts';
 import { commandsIn, declaredIn, extensionsIn } from '../__setup__/declared/declared.ts';
 
@@ -28,11 +29,11 @@ describe('contracts', () => {
 
             // Then - the contracts were read, and no rule says anything of them
             expect(
-                calls.some((one) => one.name === 'machines.delete' && one.mark === 'confirm'),
+                calls.some((one) => one.name === 'machines.delete' && one.mark === 'plans'),
             ).toBe(true);
-            expect(judgedProgram(declaredRules, { calls, notAPlace, readsThough })).toStrictEqual(
-                {},
-            );
+            expect(
+                judgedProgram(declaredRules, { calls, notAPlace, readsThough, unplanned }),
+            ).toStrictEqual({});
         },
         loadingTheContracts,
     );

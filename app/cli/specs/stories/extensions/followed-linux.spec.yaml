@@ -11,7 +11,24 @@ runs:
     - command: extensions state -m dev --json
       exit: 0
       stdout: |
-          {"data":{"machine":"dev","file":"$PROJECT/ext.yaml","extensions":[{"from":"default","name":"accounts","state":"on"},{"from":"default","name":"activity","state":"on"},{"name":"awake","state":"absent"},{"name":"automations","state":"absent"},{"from":"default","name":"ports","state":"on"},{"from":"default","name":"servers","state":"off"},{"from":"file","name":"storage","state":"on"}]},"citation":null,"machine":null}
+          {"data":{"machine":"dev","stopped":false,"file":"$PROJECT/ext.yaml","unread":[],"extensions":[{"from":"default","name":"accounts","state":"on"},{"from":"default","name":"activity","state":"on"},{"name":"awake","state":"absent"},{"name":"automations","state":"absent"},{"from":"default","name":"ports","state":"on"},{"from":"default","name":"servers","state":"off"},{"from":"file","name":"storage","state":"on"}]},"citation":null,"machine":null}
+      stderr: ''
+    - command: extensions state -m dev
+      exit: 0
+      stdout: |
+          machine	dev
+          stopped	no
+          file	$PROJECT/ext.yaml
+          unread
+          none
+          extensions
+          default	accounts	on
+          default	activity	on
+          	awake	absent
+          	automations	absent
+          default	ports	on
+          default	servers	off
+          file	storage	on
       stderr: ''
     - command: extensions off storage -m dev --json
       exit: 2

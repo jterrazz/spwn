@@ -138,7 +138,9 @@ async function manager({ machine, text }: Input): Promise<void> {
     const start = asked.length;
     await update('--manager', 'clock');
     deepStrictEqual(
-        asked.slice(start).filter((argv) => argv.includes('upgrade')),
+        asked
+            .slice(start)
+            .filter((argv) => argv.includes('upgrade') && !argv.includes('--dry-run')),
         [[...brew.slice(0, -1), 'upgrade', '--formula', 'clock']],
     );
 }

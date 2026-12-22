@@ -1,7 +1,7 @@
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Page, Machine as Shown } from '../../contract/documents.ts';
-import type { CreateInput } from '../../contract/inputs.ts';
+import type { CreateInput, EditInput } from '../../contract/inputs.ts';
 import {
     badMount,
     badNetwork,
@@ -16,6 +16,7 @@ import {
     running,
     smallDisk,
     taken,
+    unasked,
     unlocked,
     unpinned,
     unreached,
@@ -106,6 +107,13 @@ export function ordered(page: Page): Page {
 // value: whether a size asks anything of the host.
 export function sizes(size: Size): boolean {
     return size.cpus !== 0 || size.memory !== 0 || size.disk !== 0;
+}
+
+// invariant: an edit that gives no name and no size is refused, by its plan as by itself.
+export function changes(name: string, input: EditInput): void {
+    if ([input.name, input.cpus, input.memory, input.disk].every((asked) => asked === '')) {
+        throw unasked.of(name);
+    }
 }
 
 export { sized };

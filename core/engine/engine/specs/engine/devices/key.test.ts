@@ -81,6 +81,30 @@ describe('key', () => {
         ]).toStrictEqual([1, 1, true, true, true, true]);
     });
 
+    test('a key asked twice at once, beside a pairing that needs it, is one key that one asking made', async () => {
+        // Given - a Mac whose folder of state holds no device key
+        const mac = newMac();
+        const asking = async (): Promise<unknown> => {
+            const { out } = await ask(mac.brick.calls, context, 'devices.key', {});
+            return out;
+        };
+
+        // When - its key is asked twice and a phone paired, all at once
+        const [first, second, paired] = await Promise.all([
+            asking(),
+            asking(),
+            pairing(mac, 'phone'),
+        ]);
+
+        // Then - one key was made and written once, both answered it, and one alone says it made it
+        const key = await mac.brick.own(context);
+        expect([first, second]).toMatchObject([
+            { key, made: true },
+            { key, made: false },
+        ]);
+        expect([mac.enclave.made, mac.file.writes, paired]).toStrictEqual([1, 1, '']);
+    });
+
     test('an engine opened again finds the same key by its file, and makes none', async () => {
         // Given - a Mac that made its key, then its engine quit and opened again
         const mac = newMac();
@@ -224,7 +248,7 @@ describe('key', () => {
         const refused = [
             await thrown(async () => await kept.read(context)),
             await thrown(async () => {
-                await kept.write(context, Uint8Array.of(4));
+                await kept.lay(context, Uint8Array.of(4));
             }),
         ];
 
@@ -271,7 +295,7 @@ describe('key', () => {
         const answered = [
             await thrown(async () => await another.read(context)),
             await thrown(async () => {
-                await another.write(context, Uint8Array.of(6));
+                await another.lay(context, Uint8Array.of(6));
             }),
             [...((await own.read(context)) ?? [])],
         ];

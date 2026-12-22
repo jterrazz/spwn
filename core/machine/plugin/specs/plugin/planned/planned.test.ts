@@ -50,8 +50,8 @@ describe('planned', () => {
                 true,
             ],
             ['install tool (1.0) with apt for tool', true],
-            ['install tool-data (1.0) with apt for tool', true],
-            ['install git (1.0) with apt for tool', true],
+            ['set tool-data to 1.0 with apt for tool, already on the machine', true],
+            ['set git to 1.0 with apt for tool, already on the machine', true],
         ]);
         expect([
             root.asked,
@@ -301,7 +301,7 @@ describe('planned', () => {
         // Then - both read @lab/viewer: the plan its steps, the install its record
         expect([shown[0], shown[2], carried[0], carried[2]]).toStrictEqual([0, '', 0, '']);
         expect(stepsOf(shown[1]).at(-1)).toStrictEqual([
-            'install git (1.0) with apt for @lab/viewer',
+            'set git to 1.0 with apt for @lab/viewer, already on the machine',
             true,
         ]);
         expect(record?.plugin).toBe('@lab/viewer');

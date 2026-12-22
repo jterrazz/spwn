@@ -36,8 +36,8 @@ function calls(): readonly Call[] {
                 on: onMachine,
                 plans: true,
                 question: {
-                    detail: 'Spwn starts it with its Mac, watches its health, and asks before anything stops it.',
-                    loses: 'Nothing: what the machine exposes widens, and `servers disable` takes it back.',
+                    detail: 'Spwn marks it, and asks its check each time its servers are listed. It neither starts it, brings it back nor protects it from a stop.',
+                    loses: 'Nothing: `servers disable` takes the mark back.',
                     title: 'Make this machine a server?',
                 },
                 refuses: ['servers.bad-check', 'servers.declared'],
@@ -52,8 +52,8 @@ function calls(): readonly Call[] {
                 on: onMachine,
                 plans: true,
                 question: {
-                    detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it with its Mac nor watches its health.',
-                    loses: 'Being started again and watched; its check is kept for the next enable.',
+                    detail: 'The machine keeps running and nothing is deleted; its check is no longer asked.',
+                    loses: 'Its mark as a server; its check is kept for the next enable.',
                     title: 'Disable this server?',
                 },
                 refuses: ['servers.not-a-server', 'servers.declared'],
@@ -90,6 +90,6 @@ export function servers(): Extension {
         ],
         space: machineSpace,
         summary:
-            'Make a machine a server: one that is kept, reached from outside and brought back when it stops.',
+            'Mark a machine as a server, and check that it answers each time its servers are listed.',
     });
 }
