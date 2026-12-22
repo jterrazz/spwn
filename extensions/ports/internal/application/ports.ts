@@ -53,11 +53,12 @@ export class Ports {
         machine: Machine,
         input: { readonly all: string },
     ): Promise<Answered> {
+        const at = machine.now();
         const table = await tableOf(context, machine);
         const heard = await this.#runner.listeners(context, machine);
         const widest = (await this.#networks.behind(context, machine)) ? onTailnet : onNetwork;
         const listening = others(heard, table, { all: input.all === 'true', widest });
-        return { ...this.#answer(machine, table), listening };
+        return { ...this.#answer(machine, table), listening, at };
     }
 
     // invariant: a share reaches the audience it names, and the private network when it names none, as the command's
