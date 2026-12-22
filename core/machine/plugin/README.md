@@ -286,6 +286,8 @@ fail authorization because its approved words lacked that version.
     a 4xx) refuses the plan. One that does not answer, or answers 5xx, beside
     others that do is passed over, and a plan says the age of its list once
     it is over a day.
+    A folder of packages with no Release is read too, whichever form its list
+    has; it refuses the plan only when apt found none.
 
     A server apt waited for in vain is not asked again for an hour, so a dead
     one slows one plan and not each. One that refuses at once, or whose name
