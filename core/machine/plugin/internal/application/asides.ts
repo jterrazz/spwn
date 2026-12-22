@@ -1,7 +1,7 @@
 import { witnessOf } from '../../../../engine/host/told.ts';
 import type { Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Moved } from '../../contract/provider.ts';
+import type { Dry, Moved } from '../../contract/provider.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { holding, rehearsed } from './alongside.ts';
 import type { At } from './alongside.ts';
@@ -53,35 +53,42 @@ async function foreignOf(
     return foreign;
 }
 
-// value: what a dry run leaves in doubt of an install: nothing when its manager is not there yet, since it then holds
-// nothing to replace, and a doubt when it failed or ended with no word.
-function doubted(ran: Ran | undefined, moved: readonly Moved[] | undefined): boolean {
-    return ran?.exit !== missing && (moved === undefined || ran?.output.trim() === '');
+// value: a sentence beside the steps of a plan, and whether it is only of copies Spwn did not install.
+type Aside = { readonly copies: boolean; readonly says: string };
+
+// value: a dry run that could not be asked at all.
+const unasked: Ran = { exit: 1, output: '' };
+
+// invariant: an install whose dry run would remove a package says so, and one whose dry run failed or ended with no
+// word says its doubt. A manager that is not there yet holds nothing to replace, so nothing is in doubt.
+function unsure(dry: Dry, way: string, { exit, output }: Ran): Aside | undefined {
+    const removed = dry.removes?.(output) ?? [];
+    if (removed.length > 0) {
+        return { copies: false, says: obstructed(way, removed) };
+    }
+    const heard = exit === 0 && output.trim() !== '' && dry.moves(output) !== undefined;
+    return heard || exit === missing ? undefined : { copies: true, says: doubting(way) };
 }
 
-// value: what one manager's dry run of the names asked says beside them: the sentence, and whether it is only of copies
-// Spwn did not install; none when it says nothing.
+// value: what one manager's dry run of the names asked says beside them, none when it says nothing.
 async function asideOf(
     context: Context,
     at: Asked,
     asked: readonly Exact[],
     options: readonly string[],
-): Promise<undefined | { readonly copies: boolean; readonly says: string }> {
+): Promise<Aside | undefined> {
     const { update } = at;
     const way = asked[0]?.way ?? '';
     const dry = providerOf(way)?.dry;
     if (dry === undefined) {
         return undefined;
     }
-    const ran = await rehearsed(context, at.machine, asked, { options, update });
-    const removed = update ? [] : (dry.removes?.(ran?.output ?? '') ?? []);
-    if (removed.length > 0) {
-        return { copies: false, says: obstructed(way, removed) };
+    const ran = (await rehearsed(context, at.machine, asked, { options, update })) ?? unasked;
+    const doubt = update ? undefined : unsure(dry, way, ran);
+    if (doubt !== undefined) {
+        return doubt;
     }
-    const moved = ran?.exit === 0 ? dry.moves(ran.output) : undefined;
-    if (!update && doubted(ran, moved)) {
-        return { copies: true, says: doubting(way) };
-    }
+    const moved = ran.exit === 0 ? dry.moves(ran.output) : undefined;
     const foreign = await foreignOf(context, at, asked, moved ?? []);
     return foreign.length === 0
         ? undefined

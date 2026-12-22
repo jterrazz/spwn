@@ -27,7 +27,7 @@ function removes(output: string): readonly string[] {
     let listing = false;
     for (const line of output.split('\n')) {
         const simulated = /^Remv (?<name>\S+)/u.exec(line)?.groups?.name;
-        const listed = listing && line.startsWith(' ') ? line.trim().split(/\s+/u) : [];
+        const listed: readonly string[] = listing && line.startsWith(' ') ? line.trim().split(/\s+/u) : [];
         for (const name of simulated === undefined ? listed : [simulated]) {
             found.add(name.replace(/(?::\S+)?\*?$/u, ''));
         }

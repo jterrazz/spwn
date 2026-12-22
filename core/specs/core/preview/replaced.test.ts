@@ -48,13 +48,12 @@ describe('replaced', () => {
         const { on, said } = await pressed(0, replaces);
 
         // When - the plan is applied by its own digest
-        const [exit, out] = await on.run(
-            ...['machinefile', 'apply', '--on', 'dev', '--seen', said.plan.digest, '--yes'],
-        );
+        const apply = ['machinefile', 'apply', '--on', 'dev', '--seen', said.plan.digest, '--yes'];
+        const [exit, out] = await on.run(...apply);
 
         // Then - it was covered with no difference, and both answers name the package
         expect(said).toMatchObject({ changes: [], covered: true, differences: [] });
-        expect(said.plan.notices).toStrictEqual([{ key: 'packs', says: named }]);
+        expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says: named }]);
         expect([exit, out.includes(named)]).toStrictEqual([0, true]);
     });
 
@@ -85,7 +84,7 @@ describe('replaced', () => {
         // Then - it is covered by the same steps, and the doubt is said
         expect([said.covered, said.differences]).toStrictEqual([true, []]);
         expect(said.plan.steps).toStrictEqual(whole.plan.steps);
-        expect(said.plan.notices).toStrictEqual([{ key: 'packs', says: doubt }]);
+        expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says: doubt }]);
     });
 
     test('on a machine no preview made, the replaced package is said and is a difference', async () => {
@@ -99,7 +98,7 @@ describe('replaced', () => {
         const said = await covered(on, digest);
 
         // Then - the plan names it, and it is one of the differences
-        expect(said.plan.notices).toStrictEqual([{ key: 'packs', says: named }]);
+        expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says: named }]);
         expect(said.changes.map((one) => one.kind)).toStrictEqual(['press', 'notice']);
         expect(said.covered).toBe(false);
     });

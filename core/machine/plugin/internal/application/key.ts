@@ -11,7 +11,7 @@ import { still } from './exact.ts';
 import { asUser } from './guarding.ts';
 import { consented } from './judged.ts';
 import { installs, removals } from './planning.ts';
-import type { Act, Planned } from './planning.ts';
+import type { Act, Notice, Planned } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
@@ -125,6 +125,17 @@ function ours(
     );
 }
 
+// value: what the install of a key says beside its steps. What it says of the copies its packages replace is said by the
+// key that installs them, once: one whose packages are all another key's says nothing of them.
+function saidOf(
+    { besides = [], notices }: Planned,
+    installing: readonly Act[],
+    theirs: readonly string[],
+): readonly Notice[] {
+    const silent = installing.some((act) => act.exact !== undefined) ? [] : besides;
+    return notices.filter((one) => !theirs.includes(one.plugin) && !silent.includes(one));
+}
+
 // invariant: both keys protect incoming requirements. The plugins key runs first, so a pack
 // cannot claim something that an earlier plugin on the same machine installs.
 export async function prepare(
@@ -180,7 +191,7 @@ export async function prepare(
         removes: removesOf(left, taking.acts),
         steps: [...asking.acts, ...plan.installs].map((act) => act.step),
         notices: [
-            ...planned.notices.filter((notice) => !theirs.includes(notice.plugin)),
+            ...saidOf(planned, plan.installs, theirs),
             ...taking.notices,
         ].map((notice) => notice.says),
     };
