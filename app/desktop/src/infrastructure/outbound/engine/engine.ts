@@ -106,9 +106,16 @@ export function engineLine(link: Link): Follow<EngineLine> {
         let status: EngineLine = { state: 'connecting' };
         let verdict: undefined | Verdict;
         const pending = new Map<string, Pending>();
+        let said = '';
         const say = () => {
             const { value: slow } = pending.values().next();
             const value = judged(status, verdict);
+            // invariant: unchanged absence leaves the shell's refusal clock alone. Recovery always emits.
+            const written = slow ? '' : JSON.stringify(value);
+            if (written !== '' && written === said) {
+                return;
+            }
+            said = written;
             heard(
                 slow ?? {
                     kind: 'read',
