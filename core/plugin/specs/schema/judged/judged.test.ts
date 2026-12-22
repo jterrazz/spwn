@@ -1,11 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { around, structural, witness } from '../../kernel/generator/__tests__/__setup__/around.ts';
-import { generate, print } from '../../kernel/schema/schema.ts';
-import { document } from '../manifest.ts';
+import {
+    around,
+    structural,
+    witness,
+} from '../../../../kernel/generator/__tests__/__setup__/around.ts';
+import { generate, print } from '../../../../kernel/schema/schema.ts';
+import { document } from '../../../manifest.ts';
 
-const file = fileURLToPath(new URL('../manifest.schema.json', import.meta.url));
+const file = fileURLToPath(new URL('../../../manifest.schema.json', import.meta.url));
 
 // value: how many manifests are drawn from the description: every key of it is written in one of them.
 const drawn = 12;

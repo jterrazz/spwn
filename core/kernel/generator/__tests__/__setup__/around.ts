@@ -10,25 +10,39 @@ function keyed(value: unknown): value is Keyed {
 // value: the values put in the place of another: one of each type, and a text no pattern or list of words expects.
 const others: readonly unknown[] = [true, 7, null, '', '~ !', [], {}, ['~ !'], { '': '' }];
 
-// value: every document one change away from the one given, at each of its places: the value there replaced, a key
-// taken out or a strange one put in, an item taken out, written twice or written alone.
-export function around(value: unknown): readonly unknown[] {
-    const near: unknown[] = [...others];
-    if (Array.isArray(value)) {
-        for (const [at, item] of value.entries()) {
-            near.push(value.toSpliced(at, 1), [...value, item], item);
-            near.push(...around(item).map((one) => value.with(at, one)));
-        }
-    } else if (keyed(value)) {
-        near.push({ ...value, 'a stranger': true });
-        for (const [key, held] of Object.entries(value)) {
+// value: every list one change away: an item taken out, written twice, written alone, or changed itself.
+function aroundList(items: readonly unknown[]): readonly unknown[] {
+    return items.flatMap((item, at) => [
+        items.toSpliced(at, 1),
+        [...items, item],
+        item,
+        ...around(item).map((one) => items.with(at, one)),
+    ]);
+}
+
+// value: every object one change away: a strange key put in, a key taken out, given a strange name, or its value
+// changed itself.
+function aroundKeys(value: Keyed): readonly unknown[] {
+    return [
+        { ...value, 'a stranger': true },
+        ...Object.entries(value).flatMap(([key, held]) => {
             const { [key]: _, ...without } = value;
-            near.push(without, ...around(held).map((one) => ({ ...value, [key]: one })));
-        }
-    } else {
-        near.push([value]);
+            return [
+                without,
+                { ...without, '~ !': held },
+                ...around(held).map((one) => ({ ...value, [key]: one })),
+            ];
+        }),
+    ];
+}
+
+// value: every document one change away from the one given, at each of its places: the value there replaced by one
+// of each type, or changed as a list or an object is.
+export function around(value: unknown): readonly unknown[] {
+    if (Array.isArray(value)) {
+        return [...others, ...aroundList(value)];
     }
-    return near;
+    return [...others, ...(keyed(value) ? aroundKeys(value) : [[value]])];
 }
 
 // invariant: the reading's own word on the structure of a document, the rules across its keys left out, which the

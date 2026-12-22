@@ -35,9 +35,10 @@ const keywords: Readonly<Record<string, Judge>> = {
     enum: (said, value) => listed(said).some((one) => Bun.deepEquals(one, value, true)),
     items: (said, value) => every(said, listed(value)),
     minItems: (said, value) => !Array.isArray(value) || value.length >= Number(said),
-    minLength: (said, value) => typeof value !== 'string' || [...value].length >= Number(said),
+    minLength: (said, value) => typeof value !== 'string' || Array.from(value).length >= Number(said),
     oneOf: (said, value) => listed(said).filter((one) => accepts(one, value)).length === 1,
-    pattern: (said, value) => typeof value !== 'string' || new RegExp(String(said), 'u').test(value),
+    pattern: (said, value) =>
+        typeof value !== 'string' || new RegExp(String(said), 'u').test(value),
     properties: (said, value) =>
         !keyed(value) ||
         !keyed(said) ||
@@ -58,7 +59,14 @@ const keywords: Readonly<Record<string, Judge>> = {
 };
 
 // value: what says something of the schema and judges nothing.
-const words = new Set(['$schema', 'default', 'description', 'title', 'x-spwn-role', 'x-spwn-rules']);
+const words = new Set([
+    '$schema',
+    'default',
+    'description',
+    'title',
+    'x-spwn-role',
+    'x-spwn-rules',
+]);
 
 // value: whether a value is one the schema accepts, judged from the specification of JSON Schema and from nothing of
 // this program. A keyword it does not know is refused, never passed over.
@@ -110,7 +118,10 @@ export function weakened(schema: unknown, at = ''): readonly (readonly [string, 
         if (keyword === 'required') {
             return listed(said).map(
                 (key) =>
-                    [`${where}/${String(key)}`, put(listed(said).filter((one) => one !== key))] as const,
+                    [
+                        `${where}/${String(key)}`,
+                        put(listed(said).filter((one) => one !== key)),
+                    ] as const,
             );
         }
         const deeper = weakened(said, where).map(([deep, less]) => [deep, put(less)] as const);
