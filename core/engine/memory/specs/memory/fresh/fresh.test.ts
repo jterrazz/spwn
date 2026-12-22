@@ -6,7 +6,14 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { declare, kept as keeps, refillable } from '../../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
 import { Document, label, object, required, string } from '../../../../../kernel/schema/schema.ts';
-import { emptiedBy, halfFresh, keychainKept, unsettled } from '../../../contract/memory.ts';
+import {
+    emptiedBy,
+    halfFresh,
+    keychainKept,
+    noRecord,
+    readable,
+    unsettled,
+} from '../../../contract/memory.ts';
 import { Memory } from '../../../internal/application/memory.ts';
 
 const context = background();
@@ -101,7 +108,7 @@ describe('fresh', () => {
         const memory = new Memory([kept, seen], shelf, items.forget);
 
         // When - it starts fresh
-        const reset = await memory.reset(context, { fresh: 'true' });
+        const reset = await memory.reset(context, { fresh: 'true', record: '' });
 
         // Then - every store is emptied by name, the keychain's items are taken and said, and nothing is left
         expect(reset.emptied).toStrictEqual([
@@ -121,7 +128,9 @@ describe('fresh', () => {
         const memory = new Memory([kept, seen], shelf, items.forget);
 
         // When - it starts fresh
-        const refused = await code(async () => await memory.reset(context, { fresh: 'true' }));
+        const refused = await code(
+            async () => await memory.reset(context, { fresh: 'true', record: '' }),
+        );
 
         // Then - it is refused, and every row is still there
         const rows = await shelf.all(context);
@@ -135,7 +144,7 @@ describe('fresh', () => {
         const memory = new Memory([kept, seen], planted(), items.forget);
 
         // When - it starts fresh
-        const said = await memory.reset(context, { fresh: 'true' }).then(
+        const said = await memory.reset(context, { fresh: 'true', record: '' }).then(
             () => undefined,
             (error: unknown) => failure(error),
         );
@@ -154,7 +163,7 @@ describe('fresh', () => {
         const memory = new Memory([kept, seen], shelf);
 
         // When - it starts fresh
-        const reset = await memory.reset(context, { fresh: 'true' });
+        const reset = await memory.reset(context, { fresh: 'true', record: '' });
 
         // Then - every store is emptied, and no keychain is said
         const rows = await shelf.all(context);
@@ -171,10 +180,12 @@ describe('fresh', () => {
         const memory = new Memory([kept, seen], cutOnce(shelf), items.forget);
 
         // When - it starts fresh, is cut, and starts fresh again
-        const first = await code(async () => await memory.reset(context, { fresh: 'true' }));
+        const first = await code(
+            async () => await memory.reset(context, { fresh: 'true', record: '' }),
+        );
         const between = await shelf.all(context);
         const counted = [items.count, between.length];
-        const second = await memory.reset(context, { fresh: 'true' });
+        const second = await memory.reset(context, { fresh: 'true', record: '' });
 
         // Then - the first left the items gone and the memory whole, the second emptied it and found no item left
         expect(first).toBe(halfFresh.code);
@@ -188,18 +199,21 @@ describe('fresh', () => {
         const shelf = planted();
         const items = new Items(2);
         let owed: string | undefined = 'port 3000 is still shared';
-        const lasting = [{ owes: () => owed, store: seen.name }, { store: kept.name }];
+        const lasting = [
+            { owes: () => owed, reads: () => true, store: seen.name },
+            { reads: () => true, store: kept.name },
+        ];
         const memory = new Memory([kept, seen], shelf, items.forget, lasting);
 
         // When - it starts fresh, then again once nothing is owed
-        const refused = await memory.reset(context, { fresh: 'true' }).then(
+        const refused = await memory.reset(context, { fresh: 'true', record: '' }).then(
             () => undefined,
             (error: unknown) => failure(error),
         );
         const rows = await shelf.all(context);
         const between = [items.asked, items.count, rows.length];
         owed = undefined;
-        await memory.reset(context, { fresh: 'true' });
+        await memory.reset(context, { fresh: 'true', record: '' });
 
         // Then - refused by what is owed with every row and item there, then everything is emptied
         expect([refused?.mode.code, refused?.subject]).toStrictEqual([
@@ -215,10 +229,12 @@ describe('fresh', () => {
         const shelf = planted();
         const again = declare('probe.again', refillable, described);
         shelf.plant(again.name, 'a', encoder.encode('again'));
-        const memory = new Memory([kept, seen, again], shelf, undefined, [{ store: seen.name }]);
+        const memory = new Memory([kept, seen, again], shelf, undefined, [
+            { reads: () => true, store: seen.name },
+        ]);
 
         // When - it is reset
-        const reset = await memory.reset(context, { fresh: '' });
+        const reset = await memory.reset(context, { fresh: '', record: '' });
         const left = await shelf.all(context);
 
         // Then - the last word is there, and only the other store is said and emptied
@@ -230,16 +246,52 @@ describe('fresh', () => {
         ]);
     });
 
+    test('one record is dropped alone only when it is a last word that cannot be read, and never beside a fresh start', async () => {
+        // Given - a memory with a store of last words, whose one row can be read at first
+        const shelf = planted();
+        let reads = true;
+        const lasting = [{ reads: () => reads, store: seen.name }];
+        const memory = new Memory([kept, seen], shelf, undefined, lasting);
+        const dropping = async (record: string, fresh = ''): Promise<string> =>
+            await code(async () => await memory.reset(context, { fresh, record }));
+
+        // When - it is asked for while it can be read, then names no last word holds, then both, then itself
+        const refused = [
+            await dropping('probe.seen/a'),
+            await dropping('probe.kept/a'),
+            await dropping('probe.seen/b'),
+            await dropping('probe.seen/a', 'true'),
+        ];
+        reads = false;
+        const dropped = await dropping('probe.seen/a');
+        const left = await shelf.all(context);
+
+        // Then - each is refused and only the last one dropped its row
+        expect(refused).toStrictEqual([
+            readable.code,
+            noRecord.code,
+            noRecord.code,
+            'call.bad-input',
+        ]);
+        expect([dropped, left.map((row) => row.store)]).toStrictEqual([
+            '',
+            ['probe.kept', 'probe.undeclared'],
+        ]);
+    });
+
     test('the word of a fresh start says everything it takes, and that the disks and the preferences stay', () => {
         // Given - the two forms of a reset
 
         // When - each says what it takes
-        const said = [emptiedBy(''), emptiedBy('true')];
+        const said = [
+            emptiedBy({ fresh: '', record: '' }),
+            emptiedBy({ fresh: 'true', record: '' }),
+        ];
 
         // Then - the plain one takes what is filled again, the fresh one everything, the keychain's items included
         expect(said).toStrictEqual([
             'what the program remembers and fills again by itself',
-            "everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay",
+            "everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included; the file each machine follows and what an apply brought, so no later apply takes it back; what it installed for your plugins, so it no longer removes it; and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay",
         ]);
     });
 });

@@ -3,10 +3,10 @@ description: a guest without file access or working commands cannot accept file 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
 runs:
-    - command: settings set authorized-key invalid --on dev --json
+    - command: settings set authorized-key "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB" --on dev --json
       exit: 1
       stdout: |
-          {"error":{"code":"settings.no-home","type":"failed","subject":"authorized-key on dev","when":"Spwn could not access the home folder on this machine, so it wrote nothing","repair":"set it directly on the guest until Spwn can manage files in its home folder"}}
+          {"error":{"code":"settings.not-applied","type":"failed","subject":"authorized-key: .ssh/authorized_keys","when":"a step of the setting did not succeed on the machine, and the value was not kept","repair":"check the failed step on the machine, correct the problem and retry the setting","cause":"system.failed: dev: .ssh/authorized_keys answered exit 64"}}
       stderr: ''
     - command: settings set git-identity "Ada <ada@example.invalid>" --on dev --json
       exit: 1

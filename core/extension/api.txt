@@ -705,6 +705,7 @@ export type Job = {
     readonly acts?: {
         readonly bound: number;
     };
+    readonly releases?: boolean;
 };
 export type Kind = {
     readonly name: string;

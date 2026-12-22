@@ -75,12 +75,18 @@ describe('block', () => {
             '# >>> spwn setting path >>>\na\n# >>> spwn setting path >>>\nb\n# <<< spwn setting path <<<\n',
             'its start at line 1 is met again at line 3, before its end',
         ],
-        ['a\n# <<< spwn setting path <<<\n', 'its end at line 2 has no start'],
-        ['a\nb\n# >>> spwn setting path >>>\nc\n', 'its start at line 3 never ends'],
+        [
+            'a\n# <<< spwn setting path <<<\n',
+            'its end at line 2 has no start: the line `# >>> spwn setting path >>>` is missing before it',
+        ],
+        [
+            'a\nb\n# >>> spwn setting path >>>\nc\n',
+            'its start at line 3 never ends: the line `# <<< spwn setting path <<<` is missing after it',
+        ],
         [`${block}x\n${block}`, 'a second block starts at line 5'],
         [
             '# >>> spwn setting path >>>\na\n# >>> spwn setting path',
-            'its start at line 1 never ends',
+            'its start at line 1 never ends: the line `# <<< spwn setting path <<<` is missing after it',
         ],
     ])('testDamageIsSaidByItsLines: %j', (file, want) => {
         // Given - a file whose markers do not pair
@@ -127,6 +133,21 @@ describe('block', () => {
                 [edited, owners],
                 [before + after, absent],
             ],
+        ]);
+    });
+
+    test('a block whose lines an editor ended with CRLF is still the one Spwn wrote, and never lands twice', () => {
+        // Given - the whole file saved again with CRLF line ends, and one whose word was edited too
+        const saved = wrote.replaceAll('\n', '\r\n');
+        const edited = saved.replace('bin', 'mine');
+
+        // Then - it is found, replaced and taken back once, and an edited word is still the owner's
+        expect(put(saved, path, bin, bin)).toStrictEqual([saved, already]);
+        expect(put(saved, path, 'new', bin)[0].match(/>>> spwn/gu)).toHaveLength(1);
+        expect(take(saved, path, bin)[0]).toBe((before + after).replaceAll('\n', '\r\n'));
+        expect([put(edited, path, 'new', bin)[1], take(edited, path, bin)[1]]).toStrictEqual([
+            owners,
+            owners,
         ]);
     });
 });

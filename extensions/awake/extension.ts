@@ -146,6 +146,7 @@ export function awake(): Extension {
             {
                 every: 30,
                 name: 'guard',
+                releases: true,
                 run: async (context, machine, at) => {
                     await a.guard(context, machine, at);
                 },

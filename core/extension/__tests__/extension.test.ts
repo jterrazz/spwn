@@ -114,7 +114,7 @@ const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
     ['History', ['owes']],
-    ['Job', ['acts', 'every']],
+    ['Job', ['acts', 'every', 'releases']],
     ['Machine', ['address', 'facts']],
     ['Prepared', ['notices']],
 ]);

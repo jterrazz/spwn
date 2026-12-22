@@ -68,6 +68,7 @@ export { keyAsked } from '../device/composition.ts';
 // value: the declaration of the one call of the memory the command line answers with no engine.
 export { print as dumpOf } from '../memory/contract/memory.ts';
 export type { Port } from './internal/application/handle.ts';
+export { guestHomes, settable } from './internal/application/written.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { fieldOf, loginOf, sheetOf } from './internal/application/installed.ts';
 export type {

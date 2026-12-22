@@ -18,6 +18,7 @@ import type { Told } from './active.ts';
 import { build, shownExtension } from './build.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
+import { linesCheck } from './entries.ts';
 import type { Known } from './facts.ts';
 import type { Sections } from './gateway/configuration.ts';
 import { later } from './later.ts';
@@ -124,6 +125,7 @@ function switchesOf(given: Holding, held: readonly Extension[], settled: Settled
         book: () => openSwitches(given.shelf()),
         creation: reachedOf(() => settled.fleet).creation,
         declared: async (context, machine, key) => await settled.declared(context, machine, key),
+        leaves: held.filter((one) => one.leaves !== undefined).map((one) => one.name),
         locate: reachedOf(() => settled.fleet).locate,
         names: held.map((one) => one.name),
         opted: held.filter((one) => one.opt === true).map((one) => one.name),
@@ -195,7 +197,7 @@ export function composeParts(given: Holding): Parts {
     const keys: Given = {
         ...targets(open, settled),
         now: given.reach.now,
-        briefs: briefsOf(held, opened),
+        briefs: briefsOf(held, opened, switches),
         effects: heldEffects(given.effects),
         keys: [switches.key(), ...heldKeys(held, opened)],
         needs: given.needs,
@@ -229,7 +231,10 @@ export function composeParts(given: Holding): Parts {
             ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
-        checks: checksOf(parts, opened, gateOf(known, switches)),
+        checks: [
+            ...checksOf(parts, opened, gateOf(known, switches)),
+            linesCheck(async (context, machine) => await switches.declared(context, machine)),
+        ],
         configuration,
         creation: keys.creation,
         ends: endsOf(parts),

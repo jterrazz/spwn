@@ -1,8 +1,6 @@
-import { remember } from '../../../../extension/bind.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { follows } from '../../contract/documents.ts';
 import type {
     Applied,
     Diff,
@@ -40,7 +38,7 @@ import type { Keyed, Owners } from './planning.ts';
 import { previewOf } from './preview.ts';
 import { appliedByDay, followedAgain } from './reasons.ts';
 import type { Tell } from './reasons.ts';
-import { allow, wordOf } from './sharing.ts';
+import { associate, grant, wordOf } from './sharing.ts';
 import { planDocument, rowOf, seenOf, valuesOf } from './shown.ts';
 import { validation } from './validating.ts';
 
@@ -128,7 +126,7 @@ export class Machinefiles {
     }
 
     // invariant: following a file of keys this build owns applies nothing, runs nothing and never writes the file: its
-    // path is kept, its hour (`hourFollowed`), then the shared sources the night may apply from then on (`allow`).
+    // path is kept, its hour (`hourFollowed`), then the shared sources the night may apply (`associate`).
     async follow(context: Context, machine: Machine, input: FollowInput): Promise<Following> {
         const [last, file] = [await lastFollowed(context, machine), input.machinefile];
         const flag = flagOf(input.nightly, input['no-nightly'] === 'true');
@@ -141,8 +139,8 @@ export class Machinefiles {
             last: last.nightly,
             nightly: input.nightly,
         });
-        await remember(context, machine, follows, { file, ...kept });
-        await allow(context, machine, file, source.shared() ? source.sources() : {});
+        const sources = source.shared() ? source.sources() : {};
+        await associate(context, machine, { file, ...kept }, sources);
         await followedAgain(context, machine, { ...answered, same: file === last.file });
         return { machine: machine.name(), file, was: last.file, ...answered };
     }
@@ -160,7 +158,7 @@ export class Machinefiles {
         await this.#acting.taken(context, machine, 'the night', async () => {
             await night(context, machine, at, {
                 allow: async (file) => {
-                    await allow(context, machine, file, source.sources());
+                    await grant(context, machine, file, source.sources());
                 },
                 apply: async (machinefile, same, seen) => {
                     const input = { ...every, machinefile, remove: '', same, seen };
