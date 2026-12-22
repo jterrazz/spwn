@@ -79,7 +79,7 @@ describe('idle', () => {
         expect(source('native/src/window.rs')).toContain('calls.current(');
     });
 
-    test('every window module that ticks or animates by hand asks whether the window is seen', () => {
+    test('every window module that ticks or animates by hand is one whose pause is proved', () => {
         // Given - the sources of the window, their specs left out
         const root = new URL('src/infrastructure/inbound/window/', desktop);
         const moving = readdirSync(root, { recursive: true, encoding: 'utf8' })
@@ -87,16 +87,10 @@ describe('idle', () => {
             .map((name) => ({ name, text: readFileSync(new URL(name, root), 'utf8') }))
             .filter(({ text }) => /setInterval\(|requestAnimationFrame\(/u.test(text));
 
-        // Then - the known two, each through the one rule that also hears the native window
+        // Then - the known two, whose own specs hide and cover the window (`aged.test.tsx`, `number.test.tsx`)
         expect(moving.map(({ name }) => name).toSorted()).toStrictEqual([
             'parts/aged.ts',
             'parts/number.tsx',
         ]);
-        expect(moving.filter(({ text }) => !/unseen\(\)[\s\S]*onSeen\(/u.test(text))).toStrictEqual(
-            [],
-        );
-        expect(source('src/infrastructure/inbound/window/parts/unseen.ts')).toContain(
-            "addEventListener('spwn-window-change'",
-        );
     });
 });
