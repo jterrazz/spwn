@@ -25,15 +25,16 @@ const held = (event: MouseEvent): void => {
     event.stopPropagation();
 };
 
+const titleOf = (entry: LibraryEntry): string => entry.name.replace(/^@spwn\//u, '');
 function labelOf(entry: LibraryEntry, preview: boolean): string {
     const system = servedOf(entry.system);
-    return `${entry.name}${system === undefined ? '' : `, ${systemName(system)}`}${preview ? ', preview' : ''}`;
+    return `${titleOf(entry)}${system === undefined ? '' : `, ${systemName(system)}`}${preview ? ', preview' : ''}`;
 }
 
 export function Tile({ entry }: { readonly entry: LibraryEntry }): ReactElement {
     return (
         <span className="htile">
-            <Icon name={iconNamed(servedOf(entry.icon))} />
+            <Icon name={iconNamed(servedOf(entry.icon), entry.kind)} />
         </span>
     );
 }
@@ -118,7 +119,7 @@ export function Card({
             tabIndex={0}
         >
             <Marks entry={entry} followers={followers} />
-            <div className="pn">{job ? jobName(entry.name) : entry.name}</div>
+            <div className="pn">{job ? jobName(titleOf(entry)) : titleOf(entry)}</div>
             <div className="pd">{entry.sentence}</div>
             {tags.length > 0 ? (
                 <span className="tags" onClick={held}>

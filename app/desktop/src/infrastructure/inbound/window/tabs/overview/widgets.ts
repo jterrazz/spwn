@@ -1,5 +1,8 @@
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
+import { plural } from '../../../../../application/fleet/said.ts';
 import { resolvedOn } from '../../pages/machine/machine.ts';
+import { tabOf } from '../../shell/modules.ts';
 import type { Around, Body } from './body.ts';
 import { spansOf } from './grid.ts';
 import type { Size, Spans } from './grid.ts';
@@ -18,7 +21,7 @@ export type Widget = Spans & {
 };
 
 type Kind = {
-    readonly body: (around: Around, resolved: Resolved) => Body;
+    readonly body?: (around: Around, resolved: Resolved) => Body;
     readonly extension: string;
     readonly figure: boolean;
     readonly sizes: readonly Size[];
@@ -27,6 +30,7 @@ type Kind = {
 };
 
 const KINDS: Readonly<Record<string, Kind>> = {
+    ports: { extension: 'network', title: 'Ports', sizes: ['s', 'm'], figure: false, vital: false },
     accounts: {
         body: accountsOf,
         extension: 'accounts',
@@ -79,29 +83,105 @@ const KINDS: Readonly<Record<string, Kind>> = {
 
 // value: the widgets of each kind of place, in their order on the grid.
 const ORDER = {
-    device: ['cpu', 'disk', 'capacity', 'accounts', 'awake'],
-    machine: ['cpu', 'memory', 'disk', 'accounts'],
+    device: ['cpu', 'memory', 'disk', 'capacity', 'accounts', 'ports', 'awake'],
+    machine: ['cpu', 'memory', 'disk', 'accounts', 'ports'],
 } as const;
 
-// invariant: a widget shows only when the extension that exposes it is set on the place; its title opens that
-// extension's tab, and the extension's name is said beside it only when the title does not say it.
+function accountsBody(accounts: NonNullable<Around['accounts']>): Body {
+    const signed = accounts.filter((one) => one.signedIn);
+    return {
+        kind: 'said',
+        text: signed.map((one) => one.name).join(', ') || 'No confirmed sign-ins',
+        tone: signed.length ? 'ok' : 'off',
+        line:
+            accounts
+                .filter((one) => !one.signedIn)
+                .map((one) => `${one.name} · ${one.said}`)
+                .join(', ') ||
+            (signed[0]?.said ?? ''),
+    };
+}
+
+function networkBody(network: NonNullable<Around['network']>): Body {
+    const outside = network.ports.filter((one) => one.reach !== 'this machine only');
+    return {
+        kind: 'said',
+        tone: outside.some((one) => one.reach === 'needs you') ? 'warn' : 'off',
+        text: outside.length ? plural(outside.length, 'listener') : 'Local only',
+        line: outside.length
+            ? outside
+                  .slice(0, 4)
+                  .map((one) => String(one.port))
+                  .join(' · ')
+            : 'No external listeners',
+    };
+}
+
+function awakeBody(awake: NonNullable<Around['awake']>): Body {
+    return {
+        kind: 'figure',
+        verdict: true,
+        figure:
+            awake.kept.kind === 'until'
+                ? `Until ${awake.kept.at}`
+                : awake.kept.kind === 'awake'
+                  ? 'Awake now'
+                  : 'May sleep',
+        line: servedOf(awake.power) ?? '',
+    };
+}
+
+function measured(key: string, around: Around): Body | undefined {
+    const { cpu, memory } = around;
+    if (key === 'cpu' && (cpu?.bars.length ?? 0) > 0) {
+        return cpuOf(around);
+    }
+    if (key === 'memory' && (memory?.bars.length ?? 0) > 0) {
+        return memoryOf(around);
+    }
+    if (key === 'disk' && cpu?.disk) {
+        return diskOf(around);
+    }
+
+    return extraOf(key, around);
+}
+function extraOf(key: string, { accounts, network, awake }: Around): Body | undefined {
+    if (key === 'accounts' && accounts) {
+        return accountsBody(accounts);
+    }
+    if (key === 'ports' && network) {
+        return networkBody(network);
+    }
+    if (key === 'awake' && awake) {
+        return awakeBody(awake);
+    }
+    return undefined;
+}
+
+// invariant: the measurement belongs to the read. Settings can describe a policy even without a reading.
 export function widgetsOf(around: Around): readonly Widget[] {
     const shown = ORDER[around.seat.kind].flatMap((key) => {
         const kind = KINDS[key];
-        const extension = around.extensions.find((one) => one.id === kind?.extension);
+        const extension = around.extensions.find((one) => tabOf(one.id) === kind?.extension);
+        if (
+            !kind ||
+            !extension ||
+            (key === 'memory' && around.seat.kind === 'device' && around.seat.device.reach !== 'ok')
+        ) {
+            return [];
+        }
         const resolved = resolvedOn(extension, around.seat);
-        return kind === undefined || extension === undefined || resolved === undefined
-            ? []
-            : [{ extension, key, kind, resolved }];
+        const body = measured(key, around) ?? (resolved && kind.body?.(around, resolved));
+        return body ? [{ extension, key, kind, body }] : [];
     });
     const spans = spansOf(shown.map(({ kind }) => kind));
-    return shown.map(({ extension, key, kind, resolved }, at) => ({
-        body: kind.body(around, resolved),
+    return shown.map(({ extension, key, kind, body }, at) => ({
+        body,
         ...(extension.name === kind.title ? {} : { by: extension.name }),
         figure: kind.figure,
         key,
-        tab: extension.id,
-        title: kind.title,
+        tab: tabOf(extension.id),
+        title: extension.id === 'activity' && key === 'cpu' ? 'Load' : kind.title,
         ...(spans[at] ?? { w: 12, wm: 12, wp: 12 }),
     }));
 }

@@ -107,7 +107,7 @@ function FollowerRow({
                         name={
                             one.machine === undefined
                                 ? 'host'
-                                : iconNamed(servedOf(every.entry.icon))
+                                : iconNamed(servedOf(every.entry.icon), every.entry.kind)
                         }
                     />
                     <span className="nm">{one.machine?.name ?? one.device.name}</span>

@@ -102,10 +102,29 @@ function shelvesOf(jobs: readonly LibraryEntry[]): readonly Shelf[] {
 
 const rank = (entry: LibraryEntry): number => (proofOf(entry) === 'proven' ? 1 : 0);
 
+const KINDS = ['machinefile', 'template', 'pack', 'plugin', 'image'];
+
+const order = (entry: LibraryEntry): number => {
+    const at = KINDS.indexOf(entry.kind);
+    return at === -1 ? KINDS.length : at;
+};
+
+export function ordered(entries: readonly LibraryEntry[]): readonly LibraryEntry[] {
+    return entries.toSorted((a, b) => order(a) - order(b) || a.source.localeCompare(b.source));
+}
+
+export function shelfOf(entry: LibraryEntry): string {
+    const title =
+        entry.kind === 'machinefile'
+            ? 'Machinefiles'
+            : `${entry.kind.charAt(0).toUpperCase() + entry.kind.slice(1)}s`;
+    return `${title} · ${entry.source}`;
+}
+
 export function galleryOf(entries: readonly LibraryEntry[], filter: Filter): Gallery {
     if (entries.every((entry) => servedOf(entry.shipped) === undefined)) {
         const all = entries.filter(matching(filter));
-        return all.length > 0 ? { entries: all, kind: 'all' } : { kind: 'empty' };
+        return all.length > 0 ? { entries: ordered(all), kind: 'all' } : { kind: 'empty' };
     }
     const match = matching(filter);
     const jobs = entries.filter((entry) => servedOf(entry.shipped) === true && match(entry));

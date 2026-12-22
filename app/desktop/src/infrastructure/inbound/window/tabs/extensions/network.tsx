@@ -9,30 +9,57 @@ import { Icon } from '../../parts/icons.tsx';
 import { DASH, Exposed } from './exposed.tsx';
 import type { Here } from './here.tsx';
 
-function Listening({ network }: { readonly network: Reached }): ReactElement {
+function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElement {
+    const programs = ports.some((one) => servedOf(one.program) !== undefined);
+    const names = ports.some((one) => servedOf(one.what) !== undefined);
+
     return (
         <div className="tscroll">
             <table className="tbl">
                 <thead>
                     <tr>
                         <th className="n1">Port</th>
-                        <th>Program</th>
-                        <th>What it is</th>
+                        {programs ? <th>Program</th> : null}
+                        {names ? <th>What it is</th> : null}
                         <th>Who can reach it</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {network.ports.map((one) => (
+                    {ports.map((one) => (
                         <tr key={one.port}>
                             <td className="mono n1">{one.port}</td>
-                            <td className="mono">{servedOf(one.program) ?? DASH}</td>
-                            <td>{servedOf(one.what) ?? DASH}</td>
+                            {programs ? (
+                                <td className="mono">{servedOf(one.program) ?? 'Unknown'}</td>
+                            ) : null}
+                            {names ? <td>{servedOf(one.what) ?? 'Unknown'}</td> : null}
                             <td>{one.reach}</td>
                         </tr>
                     ))}
                 </tbody>
             </table>
         </div>
+    );
+}
+
+function Listeners({ network }: { readonly network: Reached }): ReactElement {
+    const local = network.ports.filter((one) => one.reach === 'this machine only');
+    const other = network.ports.filter((one) => one.reach !== 'this machine only');
+    return (
+        <>
+            {other.length > 0 ? (
+                <Listening ports={other} />
+            ) : (
+                <div className="empty">No ports are open to other machines.</div>
+            )}
+            {local.length > 0 ? (
+                <details>
+                    <summary className="disc">
+                        {String(local.length)} local {local.length === 1 ? 'port' : 'ports'}
+                    </summary>
+                    <Listening ports={local} />
+                </details>
+            ) : null}
+        </>
     );
 }
 
@@ -86,7 +113,7 @@ export function Network({ here }: { readonly here: Here }): ReactElement {
     );
     const address = servedOf((machine ?? device)?.address ?? UNSERVED);
     const ip = servedOf(machine?.ip ?? UNSERVED);
-    const sentence = 'What listens on it is not read yet: no engine call serves its ports.';
+    const sentence = 'The list of listening ports is unavailable.';
     return (
         <Exposed follow={follow} unserved={sentence}>
             {(network) => (
@@ -98,7 +125,7 @@ export function Network({ here }: { readonly here: Here }): ReactElement {
                         {network.ports.length === 0 ? (
                             <div className="empty">Nothing listens on it.</div>
                         ) : (
-                            <Listening network={network} />
+                            <Listeners network={network} />
                         )}
                     </Section>
                 </>
