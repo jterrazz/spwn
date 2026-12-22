@@ -335,6 +335,8 @@ the one Spwn made stays and is named in `left`, with why. The answer is whole, a
 command ends 1 with [`call.some-not-done`](../../kernel/call/undone.ts), since
 something it was asked to remove is still there.
 
+### What does `machines show` say of a delete?
+
 `machines show --json` says beforehand what a delete will do, in `proof`:
 
 | `proof`    | What it means                                  | What the delete does          |
@@ -350,6 +352,8 @@ back as `seen` with the name typed, it deletes that guest alone.
 It is a hint: the delete proves again. It takes one read of the record, two
 looks at the guest's files and one read of its mark, and no command of
 Tart. `machines list` leaves it out.
+
+### What if the guest is already gone?
 
 When the guest of a machine is already gone, deleted with Tart for
 example, `machines delete` forgets what Spwn kept of it and says so. The

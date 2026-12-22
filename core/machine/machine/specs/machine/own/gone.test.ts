@@ -1,5 +1,5 @@
 import { planning } from '../../../../../kernel/call/call.ts';
-import { given } from '../../../../../kernel/confirmation/confirmation.ts';
+import { given, typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
@@ -31,7 +31,7 @@ function ground(there: readonly { identity: string; name: string }[], ephemeral 
         },
     };
     const { calls } = over(host, []);
-    const ask = async (name: string, input: object, on = given(context)) => {
+    const ask = async (name: string, input: object, on = typed(context, 'Build Box')) => {
         const handler = calls.find((call) => call.meta().name === name);
         return await handler?.invoke(on, JSON.stringify(input)).catch((error: unknown) => ({
             code: held(error)?.mode.code,
@@ -53,7 +53,7 @@ describe('gone', () => {
         const { ask, forgotten, kept } = ground([{ identity: 'n/1/2/1/3', name: 'neighbor' }]);
 
         // When - it is planned, then deleted, then deleted again
-        const plan = await ask(remove.name, { name: 'Build Box' }, planning(given(context)));
+        const plan = await ask(remove.name, { name: 'Build Box' }, planning(context));
         const before = await kept();
         const said = await ask(remove.name, { name: 'Build Box' });
         const again = await ask(remove.name, { name: 'Build Box' });
@@ -69,7 +69,11 @@ describe('gone', () => {
             [false, ['base', 'neighbor']],
             ['dev@20261130T090000Z'],
         ]);
-        const made = await ask(create.name, { from: '', image: 'base', name: 'Build Box' });
+        const made = await ask(
+            create.name,
+            { from: '', image: 'base', name: 'Build Box' },
+            given(context),
+        );
         expect(made).toMatchObject({ name: 'Build Box' });
     });
 
@@ -93,12 +97,13 @@ describe('gone', () => {
     test.each(['the list', 'the folders'])('nothing is forgotten when %s cannot be read', async (what) => {
         // Given - Tart that fails that reading
         const { ask, kept, technology } = ground([]);
-        const { bearer, guests } = technology;
-        Object.assign(technology, what === 'the list' ? { guests: fails } : { bearer: fails });
+        const part = what === 'the list' ? 'guests' : 'bearer';
+        const was: unknown = Reflect.get(technology, part);
+        Object.assign(technology, { [part]: fails });
 
         // When - it is deleted by its name
         const said = await ask(remove.name, { name: 'Build Box' });
-        Object.assign(technology, { bearer, guests });
+        Object.assign(technology, { [part]: was });
 
         // Then - the host failed, and the record stands
         const after = await kept();

@@ -1,4 +1,4 @@
-description: a delete of a throwaway whose guest is already gone forgets it and says so, and touches no other machine
+description: a throwaway whose guest is already gone is forgotten by its delete, which says so
 
 fixture: [../__fixtures__/open/, ./__fixtures__/departed/]
 

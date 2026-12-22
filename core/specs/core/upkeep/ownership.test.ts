@@ -87,7 +87,7 @@ async function setup(present = true) {
         const [record] = await host.book.get(context, id);
         const [entry] = await images.get(context, id);
         const guests = await opened.guests(context);
-        return [guests.map((one) => one.name), record?.made, entry?.name, forgotten];
+        return [guests.map((one) => one.name), record?.made, entry?.name, [...forgotten]];
     };
     const restart = () => {
         host = reopen();
