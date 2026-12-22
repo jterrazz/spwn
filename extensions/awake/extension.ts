@@ -106,7 +106,7 @@ export function awake(): Extension {
     const a = new Awake();
     return defineExtension({
         name: 'awake',
-        summary: 'Keep a Mac from sleeping when idle for a set time, and say when it is kept.',
+        summary: 'Keep an idle Mac from sleeping for a set time, and say when it is kept.',
         space: machineSpace,
         adapters: [adapted('power', [on('macos.host')])],
         grants: [runOnMachine, runAsRoot],

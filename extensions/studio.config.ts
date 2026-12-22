@@ -18,7 +18,7 @@ export default defineConfig({
             activity: 'an extension: see how hard a machine works, now and over the last hours',
             automations:
                 'an extension: see what runs on a Mac with no window, and remove it from a guest Mac',
-            awake: 'an extension: keep a Mac from sleeping when idle for a set time, and say when it is kept',
+            awake: 'an extension: keep an idle Mac from sleeping for a set time, and say when it is kept',
             example:
                 'an extension: the smallest one that gives one of everything, which the proofs of the core use',
             ports: 'an extension: see what listens on a machine, and share a port beyond it',
