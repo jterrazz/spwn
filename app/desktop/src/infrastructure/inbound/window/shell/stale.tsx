@@ -6,11 +6,23 @@ import type { Route } from '../../../../application/routes/route.ts';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
 
+// value: whether this device is read, and the list of the others is not.
+export function othersUnread(read: Read<unknown>): boolean {
+    return (
+        read.kind === 'read' &&
+        read.refresh?.kind === 'unread' &&
+        read.refresh.call === 'devices.list'
+    );
+}
+
 function words(read: Read<unknown>, now: number): string {
     const state = read.kind === 'read' ? read.refresh : read;
     const why = state?.kind === 'unread' ? state.said.replace(/\.$/u, '') : undefined;
     if (read.kind !== 'read') {
         return `The machines could not be read: ${why ?? 'no answer'}.`;
+    }
+    if (why !== undefined && othersUnread(read)) {
+        return `Your other devices could not be read: ${why}.`;
     }
     const at = stamp(read.at, now);
     if (why !== undefined) {
@@ -19,12 +31,19 @@ function words(read: Read<unknown>, now: number): string {
     return `${state?.retry ? 'This is taking longer than usual. ' : ''}Last read at ${at}.`;
 }
 
+// value: the word of the button that reads again: beside an act still running it names the read it repeats.
+export function againOf(acting: string | undefined): string {
+    return acting === undefined ? 'Try again' : 'Read again';
+}
+
 // invariant: a kept list says it is being read again, or how old it is, why, and how to ask it again.
 export function Stale({
+    again = againOf(undefined),
     also,
     now,
     read,
 }: {
+    readonly again?: string;
     readonly also?: (() => void) | undefined;
     readonly now: number;
     readonly read: Read<unknown>;
@@ -47,7 +66,7 @@ export function Stale({
                     }}
                     type="button"
                 >
-                    Try again
+                    {again}
                 </button>
             ) : null}
         </div>

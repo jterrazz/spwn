@@ -223,7 +223,7 @@ export const PAST: Readonly<Record<string, string>> = {
     'devices.forget': 'Unlinked',
     'devices.link': 'Linked',
     'devices.reach': 'Reached',
-    'images.update': 'Updated the system image on',
+    'images.update': 'Updated the system image',
     'machinefile.apply': 'Applied its Machinefile to',
     'machinefile.follow': 'Now following the Machinefile on',
     'machines.create': 'Spawned',
