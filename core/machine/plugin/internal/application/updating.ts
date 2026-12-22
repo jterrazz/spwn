@@ -6,6 +6,7 @@ import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
+import { same } from '../domain/record.ts';
 import { installs, names, updates } from '../domain/steps.ts';
 import { reading, refreshingAnew } from './archive.ts';
 import type { Lists } from './archive.ts';
@@ -80,7 +81,7 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
     if (one?.method === undefined || app === undefined) {
         return [];
     }
-    if (one.source !== record.source) {
+    if (!same(record, one)) {
         throw sourceChanged.of(record.plugin);
     }
     const { script } = one.method;

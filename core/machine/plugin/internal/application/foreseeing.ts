@@ -6,6 +6,7 @@ import { entries, fits, way } from '../domain/method.ts';
 import type { System } from '../domain/method.ts';
 import { named } from '../domain/places.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import { same } from '../domain/record.ts';
 import { inC } from '../domain/spoken.ts';
 import { managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';
@@ -147,9 +148,9 @@ export function foreseeing(
     given: { readonly chosen: readonly Chosen[]; readonly records: readonly Install[] },
 ): Lists {
     const wanted = new Map<string, string[]>();
-    for (const { method, name, source } of given.chosen) {
+    for (const { method, name, runs, source } of given.chosen) {
         const at = given.records.find((record) => record.plugin === name);
-        const settled = at !== undefined && at.begun !== true && at.source === source;
+        const settled = at !== undefined && at.begun !== true && same(at, { runs, source });
         if (method !== undefined && !settled) {
             const by = way(method);
             const names = managed(method).filter((one) => named(by, one));

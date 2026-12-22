@@ -4,6 +4,7 @@ import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { newer } from '../domain/ordering.ts';
+import { same } from '../domain/record.ts';
 import { waiting } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
@@ -79,7 +80,7 @@ async function sorted(context: Context, handed: Handed, machine: Machine): Promi
         }
         const gone = record.way === 'script' ? await goneOf(context, machine, one) : undefined;
         const says =
-            gone ?? stays(record, { changed: one.source !== record.source, forbidden, night });
+            gone ?? stays(record, { changed: !same(record, one), forbidden, night });
         if (says === undefined) {
             moving.push(record);
         } else {

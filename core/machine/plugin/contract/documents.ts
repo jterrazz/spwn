@@ -91,6 +91,11 @@ const install = object(
             'the digest of the plugin the owner consented to, every byte of its file and of each file it takes from the store, which a later install or update must find again',
             label,
         ),
+        runs: optional(
+            digest,
+            'the digest of what the plugin does, without the words a person reads; a change of those alone is no change of it',
+            label,
+        ),
         before: optional(
             taken,
             'the names the machine already held before this plugin, which a removal leaves',

@@ -74,6 +74,7 @@ type Apped = {
     readonly name: string;
     readonly app: App;
     readonly method: Method;
+    readonly runs: string;
     readonly source: string;
     readonly brings: readonly string[];
     readonly moves?: string | undefined;
