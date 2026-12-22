@@ -1,3 +1,4 @@
+import type { History } from '../../../../../extension/concepts.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -32,38 +33,48 @@ function machineOf(key: string): string {
     return key === thisMacCreation ? thisMac : key.replace(/@.*$/u, '');
 }
 
+// value: what the last document of a record owes, or that the record cannot be read.
+type Owed = { readonly owes: string | undefined; readonly reads: boolean };
+
+function owedBy(kept: string, { description, owes }: History, document: Uint8Array): Owed {
+    try {
+        const [read, , refusals] = history(description).parse(kept, document);
+        if (read === undefined || refusals.length > 0) {
+            return { owes: unknown, reads: false };
+        }
+        const last = read.documents.at(-1);
+        return { owes: last === undefined ? undefined : owes?.(last), reads: true };
+    } catch {
+        return { owes: unknown, reads: false };
+    }
+}
+
 // invariant: a history that keeps one document is the last word on something that stands: what a machine follows, what
 // was applied to it, a share, a lid. An ordinary reset leaves it, and a fresh start asks it what is still owed. An
-// empty record owes nothing; one that cannot be read may, so it is said.
+// empty record owes nothing; one that cannot be read may, so it is said by the name that drops it alone.
 export function lastWords(parts: readonly Extension[]): readonly Lasting[] {
     return parts.flatMap((part) =>
         (part.histories ?? [])
             .filter((one) => one.keeps === 1)
-            .map(({ description, name, owes }): Lasting => {
-                const kept = `${part.name}.${name}`;
-                if (owes === undefined) {
-                    return { store: kept };
-                }
-                const owing = (document: Uint8Array): string | undefined => {
-                    try {
-                        const [read, , refusals] = history(description).parse(kept, document);
-                        if (read === undefined || refusals.length > 0) {
-                            return unknown;
-                        }
-                        const last = read.documents.at(-1);
-                        return last === undefined ? undefined : owes(last);
-                    } catch {
-                        return unknown;
-                    }
-                };
-                return {
-                    owes: ({ document, key }) => {
-                        const said = owing(document);
-                        return said === undefined
-                            ? undefined
-                            : `${part.name} on ${machineOf(key)}: ${said}`;
-                    },
+            .map((one): Lasting => {
+                const kept = `${part.name}.${one.name}`;
+                const lasting = {
+                    reads: ({ document }: { readonly document: Uint8Array }) =>
+                        owedBy(kept, one, document).reads,
                     store: kept,
+                };
+                if (one.owes === undefined) {
+                    return lasting;
+                }
+                return {
+                    ...lasting,
+                    owes: ({ document, key }) => {
+                        const { owes, reads } = owedBy(kept, one, document);
+                        const record = reads ? '' : ` (${kept}/${key})`;
+                        return owes === undefined
+                            ? owes
+                            : `${part.name} on ${machineOf(key)}: ${owes}${record}`;
+                    },
                 };
             }),
     );

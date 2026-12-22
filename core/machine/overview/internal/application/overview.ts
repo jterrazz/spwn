@@ -28,13 +28,19 @@ export type Reads = {
     readonly titled?: Titled;
 };
 
+// value: a page that says a line of a machine, and whether its extension is on there, none saying it always is.
+export type Brief = Page & {
+    readonly on?: (context: Context, machine: string) => Promise<boolean>;
+};
+
 export class Overviews {
     // invariant: what a machine needs is the needs brick's, read on this Mac and ranked there; the overview reads no
     // check itself and orders nothing.
     readonly #evidence: Reads['evidence'];
     readonly #needs: Needs;
-    // invariant: every page that says a line says it on every reading, in the order the pages were given.
-    readonly #briefs: readonly Page[];
+    // invariant: every page that says a line says it on every reading, in the order the pages were given; one whose
+    // extension is off is not asked, and one whose switch cannot be read is said not read.
+    readonly #briefs: readonly Brief[];
     // value: whether a machine is stopped; none says none is.
     readonly #stopped: Stopped | undefined;
     // value: the size what runs a machine holds now; none says none holds any.
@@ -42,7 +48,7 @@ export class Overviews {
     // value: the title a face shows a machine by; none says every machine is shown by its name.
     readonly #titled: Titled | undefined;
 
-    constructor(needs: Needs, briefs: readonly Page[], stopped?: Stopped, reads: Reads = {}) {
+    constructor(needs: Needs, briefs: readonly Brief[], stopped?: Stopped, reads: Reads = {}) {
         this.#evidence = reads.evidence;
         this.#needs = needs;
         this.#briefs = briefs;
@@ -58,6 +64,9 @@ export class Overviews {
                 continue;
             }
             try {
+                if (shown.on !== undefined && !(await shown.on(context, machine.name()))) {
+                    continue;
+                }
                 const says = await shown.brief(context, machine);
                 lines.push({ page: shown.id, title: shown.title, says });
             } catch (error) {
