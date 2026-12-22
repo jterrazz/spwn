@@ -25,6 +25,7 @@ function written(way: string | undefined, id: string): string {
     const versions = new Map([
         ['apt', '1.0'],
         ['bun', '1.0.0'],
+        ['mise', '22.24.0'],
     ]);
     return `${versions.get(way ?? '') ?? '1700000000'}\n${id}\n`;
 }
@@ -63,8 +64,17 @@ export class Copies extends Set<string> {
         return listed.find((one) => one.startsWith(`bun:${name}@`)) ?? '';
     }
 
-    // value: the entry of a copy: Bun's holds its version.
+    // value: the entry of the version of a tool Spwn's own file of mise pins.
+    #pinned(name: string): string {
+        const tool = name.replace(/(?<=.)@[^@/]+$/u, '');
+        return [...this].findLast((one) => one.startsWith(`mise:${tool}@`)) ?? '';
+    }
+
+    // value: the entry of a copy: Bun's and mise's hold its version.
     #entry(way: string | undefined, name: string): string {
+        if (way === 'mise') {
+            return this.#pinned(name);
+        }
         return way === 'bun' ? this.#bunned(name) : keyOf(way, name);
     }
 
@@ -88,8 +98,8 @@ export class Copies extends Set<string> {
             return undefined;
         }
         const key = this.#entry(way, name);
-        // invariant: the readers of uv and Bun ask them for their folder, so each fails on a machine that lost it.
-        const asked = way === 'uv' || way === 'bun' ? way : key;
+        // invariant: the readers of uv, Bun and mise ask them for their folder, so each fails on a machine that lost it.
+        const asked = ['bun', 'mise', 'uv'].includes(way ?? '') ? (way ?? '') : key;
         if (!this.has(key) || !this.has(asked)) {
             return { exit: 1, output: '' };
         }

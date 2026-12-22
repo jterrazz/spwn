@@ -172,6 +172,29 @@ async function there(
     }
 }
 
+// value: what is at the name a copy lands at: nothing, a folder, or a file as it was seen.
+export type Standing = { readonly kind: 'file' | 'folder' | 'free'; readonly seen: Seen };
+
+// invariant: what is there is judged by reading alone, for a copy and for its plan: with no `--overwrite` anything
+// there refuses, and what is neither a folder nor a file the door reads refuses either way.
+export async function standing(door: Door, at: string, overwrite: boolean): Promise<Standing> {
+    const { context, files } = door;
+    const folder = await isFolder(context, files, at);
+    const found = await there(context, files, at);
+    if (!folder && found.error !== undefined && absent(found.error)) {
+        return { kind: 'free', seen: unseen };
+    }
+    if (!overwrite) {
+        throw exists.of(at);
+    }
+    if (!folder && found.error !== undefined) {
+        throw found.error instanceof Error
+            ? found.error
+            : new Error('what is there could not be read');
+    }
+    return { kind: folder ? 'folder' : 'file', seen: found.seen };
+}
+
 // invariant: without `--overwrite`, nothing there is touched: a file lands only where no file was seen, and a folder
 // lands whole at a name nothing holds, or nothing lands. With it, what is there, a file or a folder, is replaced
 // whole: a file over a file is one write over the one seen; anything else lands whole beside it first, under a name
@@ -188,22 +211,10 @@ export async function unpacked(
     if (carried.folder) {
         held(carried.bytes);
     }
-    const folder = await isFolder(context, files, at);
-    const found = await there(context, files, at);
-    if (!folder && found.error !== undefined && absent(found.error)) {
-        await land(door, at, carried, unseen);
-        return;
-    }
-    if (!overwrite) {
-        throw exists.of(at);
-    }
-    if (!folder && found.error !== undefined) {
-        throw found.error instanceof Error
-            ? found.error
-            : new Error('what is there could not be read');
-    }
-    if (!folder && !carried.folder) {
-        await land(door, at, carried, found.seen);
+    const { kind, seen } = await standing(door, at, overwrite);
+    const folder = kind === 'folder';
+    if (kind === 'free' || (!folder && !carried.folder)) {
+        await land(door, at, carried, seen);
         return;
     }
     const beside = joined(folderOf(at), `.${base(at)}.spwn-copy-${random()}`);

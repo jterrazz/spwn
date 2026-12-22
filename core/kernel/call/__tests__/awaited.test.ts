@@ -3,7 +3,7 @@ import { background } from '../../confirmation/context.ts';
 import { from } from '../../failure/mode.ts';
 import { wire } from '../../schema/schema.ts';
 import { bind } from '../call.ts';
-import type { Confirms, Handler, Sight } from '../call.ts';
+import type { Confirms, Handler, Seen } from '../call.ts';
 
 type Emptied = { readonly text: string };
 
@@ -19,7 +19,7 @@ const empty: Confirms<Record<never, never>, Emptied> = {
 };
 
 // value: the call with what it sees, and the acts it did, in their order.
-function emptying(now: Sight): { readonly did: string[]; readonly handler: Handler } {
+function emptying(now: Seen): { readonly did: string[]; readonly handler: Handler } {
     const did: string[] = [];
     const handler = bind(
         empty,
@@ -81,6 +81,18 @@ describe('awaited', () => {
             [question, 'mark'],
             [question, ''],
         ]);
+    });
+
+    test('a call that is about to do other than it declares asks its yes to that alone', async () => {
+        // Given - a call that sees it will leave a file
+        const seeing = emptying({ consequence: 'the folder is emptied but for one file' });
+
+        // When - it is asked with no yes
+        const said = await refusal(seeing.handler);
+
+        // Then - the question is what it will do, and it did not run
+        expect(said).toBe('confirmation.needed: the folder is emptied but for one file');
+        expect(seeing.did).toStrictEqual(['looked']);
     });
 
     test('a yes runs the call whatever it would have seen, and looks at nothing', async () => {
