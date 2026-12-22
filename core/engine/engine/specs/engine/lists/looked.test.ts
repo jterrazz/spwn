@@ -1,8 +1,8 @@
-import { wire } from '../../../../../kernel/schema/schema.ts';
 import { bind, bindWatch } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import { background, value, withValue } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
 import { looked } from '../../../internal/application/looked.ts';
 
 const look = Symbol('the look of the proof');

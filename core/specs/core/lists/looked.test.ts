@@ -1,5 +1,5 @@
-import { settled } from '@spwn/test/double';
 import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
 
 import { background, withCancel } from '../../../kernel/confirmation/context.ts';
 import { fleet, released } from '../__setup__/machines.ts';
@@ -22,7 +22,7 @@ describe('looked', () => {
 
     test('a call that changes nothing lists the machines once and once more for each command it runs, and an act looks again', async () => {
         // Given - the composed core over dev, running, and lab, stopped, with a part that runs a command on a machine
-        const on = await fleet(devAndLab, { extensions: [example], guests: welcoming });
+        const on = await fleet(devAndLab, { extensions: [example()], guests: welcoming });
 
         // When - dev is read by the calls a person waits for, the start of lab is planned, then lab is deleted
         const read = [
@@ -37,8 +37,8 @@ describe('looked', () => {
 
         // Then - each looked once beside its commands, and the list after the act no longer holds lab
         expect(read).toStrictEqual([
-            [0, 1, 0],
-            [0, 1, 0],
+            [0, 2, 1],
+            [0, 2, 1],
             [0, 1, 0],
             [0, 1, 0],
             [0, 2, 1],
@@ -55,27 +55,20 @@ describe('looked', () => {
         const watch = on.calls.find((one) => one.meta().name === 'machines.watch');
         const [context, cancel] = withCancel(background());
         const told: string[] = [];
-        let answered = (): void => undefined;
-        const next = async (): Promise<void> => {
-            await new Promise<void>((resolve) => {
-                answered = resolve;
-            });
-        };
-        const first = next();
+        const answers = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()];
         const ended = watch?.invoke(context, '{}', (document) => {
             told.push(JSON.stringify(document));
-            answered();
+            answers[told.length - 1]?.resolve(undefined);
         });
-        await first;
+        await answers[0]?.promise;
 
         // When - lab is deleted while it watches
-        const second = next();
         await on.run('machines', 'delete', 'lab', '--confirm', 'lab');
-        await second;
+        await answers[1]?.promise;
         cancel();
         await ended?.catch(() => undefined);
 
-        // Then - the first answer holds lab, and the last does not
-        expect([told[0]?.includes('lab'), told.at(-1)?.includes('lab')]).toStrictEqual([true, false]);
+        // Then - the first answer holds lab, and the next does not
+        expect([told[0]?.includes('lab'), told[1]?.includes('lab')]).toStrictEqual([true, false]);
     });
 });
