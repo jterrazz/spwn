@@ -19,13 +19,13 @@ In this build, the journal can miss acts when recording fails. Pruning aims to k
 
 ## What does a line tell me?
 
-| Field                   | Meaning                                                |
-| ----------------------- | ------------------------------------------------------ |
-| `at`, `call`, `outcome` | When the act happened, which call ran and how it ended |
-| `failure`, `sentence`   | Failure code and declared reason when available        |
-| `target`                | Resolved machine name when available                   |
-| `actor`, `rule`, `took` | Additional context when recorded                       |
-| `output`                | Optional screened and bounded manager output           |
+| Field                   | Meaning                                                   |
+| ----------------------- | --------------------------------------------------------- |
+| `at`, `call`, `outcome` | When the act happened, which call ran and how it ended    |
+| `failure`, `sentence`   | Failure code and declared reason when available           |
+| `target`                | Resolved machine name when available                      |
+| `actor`, `rule`, `took` | Additional context when recorded                          |
+| `output`                | Screened, bounded manager output or a failed script's end |
 
 Time is the end of the act in UTC. The journal stores the declared call
 name, outcome and any failure code. It refuses metadata that matches a

@@ -8,5 +8,5 @@ app:
             - git
         script:
             - os: macos
-              run: xcode-select -p >/dev/null 2>&1 || xcode-select --install
+              from: scripts/install.sh
               installed-if: { script: xcode-select -p }
