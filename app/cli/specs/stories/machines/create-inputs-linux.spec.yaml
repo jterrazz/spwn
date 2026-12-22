@@ -1,0 +1,28 @@
+description: a new machine needs a readable file and can share only home folders on a supported network
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: machines create demo --from absent.yaml
+      exit: 2
+      stdout: ''
+      stderr: |
+          the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made: absent.yaml: the project holds no file of that name: absent.yaml
+            repair: read what it says with `machinefile validate <file>`, change the file, then make the machine again
+    - command: machines create demo --image ubuntu --mount ../outside
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn cannot share this folder with the guest: ../outside
+            repair: choose an existing folder under your home like `code/app` and avoid links, private folders and duplicate folder names
+    - command: machines create demo --image ubuntu --network public
+      exit: 2
+      stdout: ''
+      stderr: |
+          the network asked is neither `nat` nor `bridged`, or is `bridged` for a machine whose image is not locked down before it reaches the network: public
+            repair: ask `--network nat`, or `--network bridged` for a machine running macOS
+    - command: memory dump --store machine.machines --json
+      exit: 0
+      stdout: |
+          {"data":{"rows":[]},"citation":null,"machine":null}
+      stderr: ''

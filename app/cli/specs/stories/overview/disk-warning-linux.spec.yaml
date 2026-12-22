@@ -1,0 +1,16 @@
+description: the guest overview names the unreadable disk and the check to make
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: overview --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          needs
+          5816e308	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	no
+          lines
+          activity	Activity	not sampled yet
+          awake	Awake	Follows its Mac
+          ports	Ports	Nothing shared
+      stderr: ''

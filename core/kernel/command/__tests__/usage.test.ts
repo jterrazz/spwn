@@ -226,7 +226,7 @@ const helping: readonly Case[] = [
         ['hello'],
         2,
         '',
-        'command.bad-usage: demo hello <name> [--voice <voice>] [--json]',
+        'command.bad-usage: missing <name>. Usage: demo hello <name> [--voice <voice>] [--json]',
     ],
     ['help of no command is refused', ['help', 'nowhere'], 2, '', 'command.unknown: nowhere'],
 ];

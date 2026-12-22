@@ -1,0 +1,29 @@
+description: show and update need a known image and delete checks the name before lookup
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: images show missing
+      exit: 2
+      stdout: ''
+      stderr: |
+          this build knows no image of that name, or this Mac does not hold it: missing
+            repair: name an image as `spwn-next images list` names it
+    - command: images update missing
+      exit: 2
+      stdout: ''
+      stderr: |
+          this build knows no image of that name, or this Mac does not hold it: missing
+            repair: name an image as `spwn-next images list` names it
+    - command: images delete missing
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the image missing, until it is fetched again
+            repair: read what it does, then run it again with --confirm and that name
+    - command: images delete missing --confirm missing
+      exit: 2
+      stdout: ''
+      stderr: |
+          this build knows no image of that name, or this Mac does not hold it: missing
+            repair: name an image as `spwn-next images list` names it
