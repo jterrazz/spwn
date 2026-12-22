@@ -18,6 +18,7 @@ import {
     simulates,
 } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
+import { withEmptyBun } from '../__setup__/empty.adapter.ts';
 import { homeless } from '../__setup__/home.adapter.ts';
 
 const context = background();
@@ -359,13 +360,18 @@ describe('guards', () => {
             plugins: async () => await Promise.resolve(['bunned']),
             shelf: new Shelf(),
         });
-        const mac = homeless(newMachine(thisMac, part))
+        const mac = withEmptyBun(homeless(newMachine(thisMac, part)))
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 0, 'brew', 'list', '--cask')
-            .answer('1.4.5\n', 0, 'bun', '--version')
-            .answer('', 0, 'bun', 'pm', 'ls', '-g')
-            .answer('{"name":"tool","version":"3.1.0"}\n', 0, 'bun', 'pm', 'view', 'tool', '--json')
-            .answer('', 0, 'bun', 'add', '-g', 'tool@3.1.0');
+            .answer(
+                '{"name":"tool","version":"3.1.0"}\n',
+                0,
+                'bun',
+                'pm',
+                'view',
+                'tool',
+                '--json',
+            );
 
         // When - it is installed bare, with --yes, then with its name typed again
         const bare = await mac.command('plugins', 'install', 'bunned');

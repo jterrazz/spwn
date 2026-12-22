@@ -137,7 +137,7 @@ export class Vault {
             } catch {
                 throw noKeychain.of(
                     input.name,
-                    'check the listing before retrying or removing this name',
+                    `\`spwn vault list\` before you add or remove ${input.name} again`,
                 );
             }
             return rowOf(next.find(input.name) ?? entry);

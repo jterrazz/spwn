@@ -3,7 +3,7 @@ import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import { different, kept, taken } from '../../../composition.ts';
 import type { Added } from '../../../composition.ts';
-import { noKeychain } from '../../../contract/modes.ts';
+import { keychainLocked, noKeychain } from '../../../contract/modes.ts';
 
 // value: a keychain held in memory; it keeps each item of the program's service as the bytes it was handed, beside the
 // items other programs keep there under their own services, by service then item. A proof may lock it, and then it
@@ -16,6 +16,16 @@ export class Keychain {
     readonly others = new Map<string, Map<string, Uint8Array>>();
     refusing = false;
     readonly #items = new Map<string, Uint8Array>();
+
+    // invariant: a locked keychain is refused as the adapter of the shipped one refuses it, by its own mode.
+    #answers(subject: string): void {
+        if (this.locked) {
+            throw keychainLocked.of('/keychains/login.keychain-db');
+        }
+        if (this.refusing) {
+            throw noKeychain.of(subject);
+        }
+    }
 
     async add(context: Context, item: string, value: Value): Promise<Added> {
         if (this.#items.has(item)) {
@@ -30,9 +40,7 @@ export class Keychain {
     }
 
     async has(_context: Context, item: string): Promise<boolean> {
-        if (this.locked || this.refusing) {
-            throw noKeychain.of(item);
-        }
+        this.#answers(item);
         return await Promise.resolve(this.#items.has(item));
     }
 
@@ -46,17 +54,13 @@ export class Keychain {
     }
 
     async keep(_context: Context, item: string, value: Value): Promise<void> {
-        if (this.locked || this.refusing) {
-            throw noKeychain.of('a locked keychain');
-        }
+        this.#answers('a keychain out of reach');
         this.#items.set(item, value.reveal() ?? new Uint8Array());
         await Promise.resolve();
     }
 
     async open(_context: Context, item: string): Promise<Value> {
-        if (this.locked || this.refusing) {
-            throw noKeychain.of('a locked keychain');
-        }
+        this.#answers('a keychain out of reach');
         const plain = this.#items.get(item);
         if (plain === undefined) {
             throw noKeychain.of(item);
