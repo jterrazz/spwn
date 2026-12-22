@@ -54,6 +54,19 @@ export async function tableOf(context: Context, machine: Machine): Promise<Table
     }
 }
 
+// value: what a table still has the network serve: each port shared beyond the machine, each entry owed a removal, and
+// each one a Mac serves for a guest; nothing when the network serves none. A declared port is not Spwn's to take back.
+export function stillServed(document: string): string | undefined {
+    const table = new Table(strict(document, tableDocument));
+    const ports = [
+        ...table.shares.filter((one) => one.to !== audience.local).map((one) => one.port),
+        ...table.owed.map((one) => one.port),
+        ...table.carried.map((one) => one.entry.port),
+    ];
+    const said = [...new Set(ports)].toSorted((a, b) => a - b).join(', ');
+    return said === '' ? undefined : `still shared on the network: ${said} (\`ports unshare\`)`;
+}
+
 export async function save(context: Context, machine: Machine, table: Table): Promise<void> {
     try {
         await remember(context, machine, kept, table);

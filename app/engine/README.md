@@ -148,11 +148,11 @@ Reads start with the older file. Following polls every 200 ms by default,
 continues from the last whole line and starts over on replacement or truncation.
 
 [Closed commands](../cli/README.md#what-works-with-the-app-closed) can read
-the log and run doctor. The [offline memory reader](recall.ts) is separate.
+the log, run doctor and dump the memory through the [offline reader](recall.ts).
 It takes a shared lock, refuses a held exclusive lock and creates no missing
 state directory or lock. Without either there is nothing to read. It uses
 a temporary native addon outside the home and releases the lock and directory
-when done. The shipped CLI does not use this reader for `memory dump`.
+when done.
 
 ## Which actions reach the journal?
 

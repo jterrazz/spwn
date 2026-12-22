@@ -102,6 +102,20 @@ export const keychainKept = new Mode({
     when: "the keychain could not be reached, or did not let Spwn's items go, so nothing was emptied",
 });
 
+export const unsettled = new Mode({
+    code: 'memory.unsettled',
+    repair: 'take back what is named above, then start fresh again. If it cannot be taken back, quit Spwn and move memory.db out of its folder: the next start is fresh, and the file keeps the record',
+    type: refused,
+    when: 'Spwn still holds something outside its memory, and only its record says how to take it back, so nothing was emptied',
+});
+
+export const halfFresh = new Mode({
+    code: 'memory.half-fresh',
+    repair: 'run the same fresh start again: it finishes what is left',
+    type: failed,
+    when: "Spwn's items are gone from the keychain, but its memory could not be emptied, so its records are still there",
+});
+
 const resetInputs = {
     fresh: {
         help: 'start fresh: empty the whole memory and take the items Spwn keeps in the keychain; the disks of your machines and your preferences stay',
@@ -131,7 +145,7 @@ export function emptiedBy(fresh: string): string {
 export const empty: Confirms<typeof resetInputs, Reset> = {
     answers: reset,
     confirm: (input) => ({ consequence: emptiedBy(input.fresh) }),
-    errors: [closed, keychainKept],
+    errors: [closed, keychainKept, unsettled, halfFresh],
     example: 'reset --confirm reset',
     inputs: resetInputs,
     mark: 'confirm',

@@ -39,8 +39,7 @@ or `nc` can give the same `silent` result as a failed check. Success says
 nothing about reachability from outside. The list covers one selected
 machine at a time. Spwn keeps the last check, with no uptime history.
 Give the check on enable. The Machinefile controls only the switch. Disabling keeps the
-saved check. A [normal reset](../../core/engine/memory/README.md#what-does-reset-erase)
-clears `servers.check` but keeps the saved switch, so health can become `unset`.
+saved check, and so does a [normal reset](../../core/engine/memory/README.md#what-does-reset-erase).
 
 **Keep secrets out of the check URL.** The ordinary answer shows the path and
 hides the query and fragment. The [history](internal/application/servers.ts)
