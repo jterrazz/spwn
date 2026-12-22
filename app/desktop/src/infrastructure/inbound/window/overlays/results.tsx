@@ -5,6 +5,23 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import { useAttempt } from '../parts/review.ts';
 
+function Result({
+    dismiss,
+    said,
+}: {
+    readonly dismiss: () => void;
+    readonly said: string;
+}): ReactElement {
+    return (
+        <aside aria-label="Action result" className="act-result">
+            <span>{said}</span>
+            <button className="btn sm" onClick={dismiss} type="button">
+                Dismiss
+            </button>
+        </aside>
+    );
+}
+
 // invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(
@@ -53,18 +70,12 @@ export function useResults(
     return [
         fleet,
         said === '' ? null : (
-            <aside aria-label="Action result" className="act-result">
-                <span>{said}</span>
-                <button
-                    className="btn sm"
-                    onClick={() => {
-                        show('');
-                    }}
-                    type="button"
-                >
-                    Dismiss
-                </button>
-            </aside>
+            <Result
+                dismiss={() => {
+                    show('');
+                }}
+                said={said}
+            />
         ),
         show,
         withdraw,

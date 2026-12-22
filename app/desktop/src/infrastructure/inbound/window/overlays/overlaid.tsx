@@ -195,9 +195,8 @@ type Drawn = {
 };
 
 // invariant: the overlays hold the window: they are its Ask and its Find, and every page reaches them through
-// invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
-// invariant: and its scrim, `.over.high` for the palette, shares no class with the top bar's `.top`, so it covers the
-// invariant: whole window. What they say is said by the window's one voice, in the shell's live region.
+// invariant: useOverlays(). A raised layer is drawn beside the window, and its scrim, `.over.high` for the palette,
+// invariant: shares no class with the top bar's `.top`, so it covers the whole window. One voice says what they say.
 function useWindow(props: Drawn) {
     const { children, clock, ...app } = props;
     const [fleet, result, report, withdraw] = useResults(props.fleet);
