@@ -116,7 +116,7 @@ const story: readonly Step[] = [
         does: 'the menu bar reads the line of every page that says one',
         exit: 0,
         stderr: '',
-        stdout: `machine\tdev\n${lines}`,
+        stdout: `verdict\tdiffer 0; says No Machinefile; unread 0\nmachine\tdev\n${lines}`,
     },
     {
         args: ['storage', 'show', '--on', 'ghost'],

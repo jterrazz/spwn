@@ -26,7 +26,10 @@ const served: Readonly<Record<string, readonly [input: unknown, answered: string
     'machines.list': [{}, '{"machines":[{"id":"dev","name":"dev","state":"running"}'],
     'machines.logs': [{ lines: '10', machine: 'dev' }, ''],
     'machines.show': [{ name: 'dev' }, '{"id":"dev","name":"dev"'],
-    'overview.read': [{ machine: 'dev' }, '{"machine":"dev","needs":[],"lines":[]}'],
+    'overview.read': [
+        { machine: 'dev' },
+        '{"machine":"dev","needs":[],"verdict":{"differ":0,"says":"No checks expected","unread":0},"lines":[]}',
+    ],
     'settings.set': [
         { machine: 'dev', name: 'editor', value: 'vim' },
         'link.answered: studio: settings.unknown-setting: editor',
