@@ -1,4 +1,10 @@
-import { configurationOf, isWithheld, mountedIn, thisMac, writesUnknown } from '@spwn/core/extension';
+import {
+    configurationOf,
+    isWithheld,
+    mountedIn,
+    thisMac,
+    writesUnknown,
+} from '@spwn/core/extension';
 import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
 
 import { cacheFolder, emptied } from '../../contract/acts.ts';

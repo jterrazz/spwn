@@ -179,8 +179,5 @@ export function listing(
         }
         return changed;
     };
-    return guestHome(
-        'dev',
-        async (context, command) => await run(context, command.map(said)),
-    );
+    return guestHome('dev', async (context, command) => await run(context, command.map(said)));
 }

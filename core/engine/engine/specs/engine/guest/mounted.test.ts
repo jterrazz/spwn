@@ -6,11 +6,14 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { cleared, laid, listing, madeHome, mountedAt, swapped, textOf } from './__setup__/guest.ts';
 
+const context = background();
+
 const root = '22 1 0:21 / / rw - ext4 /dev/sda1 rw\n';
 
 const renamed = '/bin/mv -- "$f" "$d"';
 
 const inIt = 'system.other-disk: dev: .npm: something is mounted in it';
+const inMoved = 'system.other-disk: dev: .npm moved: something is mounted in it';
 
 // value: a home with a folder that holds one, and the file that stands for its list of mounts.
 function home(): { readonly at: string; readonly list: string } {
@@ -47,20 +50,20 @@ describe('mounted', () => {
         for (const place of ['.npm/mnt', '.npm']) {
             writeFileSync(list, root + mountedAt(join(at, place)));
             said.push(
-                await refusal(door.erase(background(), '.npm')),
-                await refusal(door.move(background(), '.npm', 'moved')),
+                await refusal(door.erase(context, '.npm')),
+                await refusal(door.move(context, '.npm', 'moved')),
             );
         }
         const whole = [textOf(at, '.npm/a'), textOf(at, '.npm/mnt/theirs'), hidden(at)];
         writeFileSync(list, root + mountedAt(join(at, '.npmrc')));
-        const beside = await refusal(door.erase(background(), '.npm'));
+        const beside = await refusal(door.erase(context, '.npm'));
 
         // Then - each is refused with every file there, and the last one goes
         expect(said).toStrictEqual([
             inIt,
-            `${inIt.replace('.npm', '.npm moved')}`,
+            inMoved,
             inIt,
-            `${inIt.replace('.npm', '.npm moved')}`,
+            inMoved,
         ]);
         expect(whole).toStrictEqual(['x', 'theirs', []]);
         expect([beside, existsSync(join(at, '.npm'))]).toStrictEqual(['kept', false]);
@@ -70,12 +73,12 @@ describe('mounted', () => {
         // Given - a list that is not there, then two that do not tell what is mounted
         const { at, list } = home();
         const door = listing(at, list);
-        const said = [await refusal(door.erase(background(), '.npm'))];
+        const said = [await refusal(door.erase(context, '.npm'))];
 
         // When - it is erased under each
         for (const text of ['', `${root}30 22 0:21 /mine`]) {
             writeFileSync(list, text);
-            said.push(await refusal(door.erase(background(), '.npm')));
+            said.push(await refusal(door.erase(context, '.npm')));
         }
 
         // Then - each is refused, and every file is there
@@ -92,7 +95,7 @@ describe('mounted', () => {
         const door = listing(at, list, [renamed, `{ ${renamed}; echo "${mount}" >> '${list}'; }`]);
 
         // When - it is erased
-        const said = await refusal(door.erase(background(), '.npm'));
+        const said = await refusal(door.erase(context, '.npm'));
 
         // Then - it is refused, whole at its name, and nothing is left aside
         expect([said, textOf(at, '.npm/mnt/theirs'), hidden(at)]).toStrictEqual([
@@ -109,7 +112,7 @@ describe('mounted', () => {
         const door = listing(at, list, ['/bin/rm -rf -- "$d"', 'false']);
 
         // When - the folder is erased
-        const said = await refusal(door.erase(background(), '.npm'));
+        const said = await refusal(door.erase(context, '.npm'));
 
         // Then - the folder it left is the one it names
         const [left = ''] = hidden(at);
@@ -125,7 +128,7 @@ describe('mounted', () => {
         const linked = swapped(at, '/bin/ln -s "$f.first" "$f"');
 
         // When - it is erased
-        const said = await refusal(linked.erase(background(), '.npm'));
+        const said = await refusal(linked.erase(context, '.npm'));
 
         // Then - refused as changed, and the folder is whole
         expect([said, textOf(at, '.npm.first/a')]).toStrictEqual([
