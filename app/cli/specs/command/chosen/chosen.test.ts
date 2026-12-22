@@ -168,11 +168,11 @@ describe('chosen', () => {
             engine.sent();
             const { err, exit } = await seat.typed('plugins remove git --yes');
             const sent = engine.sent();
-            const { exit: left } = await seat.typed(out);
+            const { exit: back } = await seat.typed(out);
             engine.sent();
             await seat.typed('plugins list');
             const asked = engine.sent();
-            ran.push([exit, err.includes(name), sent, left, asked.includes('build'), asked !== '']);
+            ran.push([exit, err.includes(name), sent, back, asked.includes('build'), asked !== '']);
         }
         engine.stop();
 

@@ -72,14 +72,7 @@ export async function local(
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const {
-        name = '',
-        needsTerminal,
-        preferences = '',
-        prepare,
-        seat,
-        shells,
-    } = run.composed;
+    const { name = '', needsTerminal, preferences = '', prepare, seat, shells } = run.composed;
     let script = '';
     let edited = 0;
     const program = new Program({
