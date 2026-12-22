@@ -5,13 +5,15 @@ import { filled, name, some } from './words.ts';
 // value: a state of a machine a plugin reads and never sets: the name a Machinefile expects it by under `checks:`, the
 // words the machine runs to read it, one program and never a shell, each value it answers with the text the read
 // prints when it holds, and the sentence that says how a person brings it back. One that names no read is read by the
-// read this build holds under its name, which no file replaces.
+// read this build holds under its name, which no file replaces. `sign-in` names the service a person signs in to when the
+// check reads `signed-out`, by its key among the sign-ins, never by a command.
 export type Check = {
     readonly name: string;
     readonly summary: string;
     readonly read?: readonly string[];
     readonly values?: Readonly<Record<string, string>>;
     readonly fix: string;
+    readonly 'sign-in'?: string;
 };
 
 // invariant: the first word of a check's `read` is the tool it reads by. A shell, an interpreter, and a program whose
@@ -38,7 +40,18 @@ export const check: Type<Check> = object(
             effect,
         ),
         fix: required(filled, 'One sentence, which says how a person brings it back.', label),
+        'sign-in': optional(
+            name,
+            'The service a person signs in to when it reads `signed-out`, by the name `spwn accounts list` gives it, never a command. The check answers `signed-in` and `signed-out`.',
+            label,
+        ),
     },
+    rule('sign-in-is-read', 'sign-in', (given) =>
+        given['sign-in'] === undefined ||
+        ['signed-in', 'signed-out'].every((value) => value in (given.values ?? {}))
+            ? ''
+            : 'a check that names its `sign-in` reads the values `signed-in` and `signed-out`: the sign-in is offered on the second alone',
+    ),
     rule('read-with-values', 'read', (given) =>
         (given.read === undefined) === (given.values === undefined)
             ? ''
