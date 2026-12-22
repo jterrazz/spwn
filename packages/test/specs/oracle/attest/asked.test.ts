@@ -12,9 +12,6 @@ import { committed, git } from './__setup__/committed.ts';
 const file = 'programs/true/cases/answers.spec.yaml';
 const signed = 'programs/git/cases/include.spec.yaml';
 
-// value: the folders a test made, removed as it ends.
-const folders: string[] = [];
-
 // value: a throwaway Linux guest with nothing missing, asked for one case.
 const ready: Standing = {
     administrator: false,
@@ -66,12 +63,6 @@ function refused(change: Partial<Standing>): readonly string[] {
 
 describe('asked', () => {
     afterEach(settled);
-
-    afterEach(() => {
-        for (const at of folders.splice(0)) {
-            rmSync(at, { force: true, recursive: true });
-        }
-    });
 
     test('a guest with nothing missing runs each case in a home of its own and leaves its row', () => {
         // Given - two cases asked for, the second starting from files
@@ -181,7 +172,6 @@ describe('asked', () => {
     test('a file git ignores beside the cases, and a repository the caller names, are no way around the commit', () => {
         // Given - a repository whose package is committed, then the same with an ignored file in a fixture
         const at = mkdtempSync(join(tmpdir(), 'committed-'));
-        folders.push(at);
         const held = join(
             at,
             'packages/test/systems/programs/rm/cases/__fixtures__/held/notes.txt',
@@ -195,9 +185,11 @@ describe('asked', () => {
         const clean = committed(at);
         const named = committed(at, { ...process.env, GIT_DIR: join(at, 'elsewhere') });
         writeFileSync(join(dirname(held), 'extra.log'), 'two');
+        const beside = committed(at);
+        rmSync(at, { force: true, recursive: true });
 
         // Then - only the ignored file is a difference, and the variable changes nothing
-        expect([clean, named, committed(at)]).toStrictEqual([true, true, false]);
+        expect([clean, named, beside]).toStrictEqual([true, true, false]);
     });
 
     test('a run stopped from outside takes its homes away with the program it waits on', async () => {
