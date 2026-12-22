@@ -18,7 +18,7 @@ import { off, refused } from '../../contract/link.ts';
 import { Answering } from './answering.ts';
 import { asking, patience } from './asking.ts';
 import type { Transport } from './gateway/transport.ts';
-import { decoder, described, encoder, keyOf, nothing, Peer, read, refusedWhole } from './peer.ts';
+import { decoder, encoder, keyOf, nothing, Peer, read, refusedWhole } from './peer.ts';
 import type { Held } from './peer.ts';
 import { Peers } from './peers.ts';
 import { said } from './session.ts';
@@ -73,7 +73,6 @@ export class Link {
             device,
             line,
             there: nothing,
-            theirs: new Map(),
             transport,
             turn: Promise.resolve(undefined),
             verdict: refusedWhole('spwn'),
@@ -86,7 +85,6 @@ export class Link {
             return { peer, refused: refused.because(device.name, error) };
         }
         holding.verdict = compare(this.#composed.hello, holding.there);
-        holding.theirs = await described(context, holding, holding.verdict);
         this.#peers.add(peer, holding);
         if (!holding.verdict.open()) {
             return { peer, refused: refused.of(this.#said(peer)) };
@@ -128,8 +126,8 @@ export class Link {
     }
 
     #said(peer: Peer): string {
-        const { there, theirs, verdict } = this.#peers.heldOf(peer);
-        return said(this.#composed, peer.device.name, { there, verdict }, theirs);
+        const { there, verdict } = this.#peers.heldOf(peer);
+        return said(this.#composed, peer.device.name, { there, verdict });
     }
 
     // value: the Macs this Mac dialed, in the order it dialed them, whose link is open.
