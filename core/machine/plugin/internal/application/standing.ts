@@ -95,7 +95,12 @@ async function managerHolds(context: Context, machine: Machine, method: Method):
 }
 
 // value: whether what a record says Spwn installed is a manager the machine lacks now (`lost`).
-async function gone(context: Context, machine: Machine, one: Chosen, at: Install): Promise<boolean> {
+async function gone(
+    context: Context,
+    machine: Machine,
+    one: Chosen,
+    at: Install,
+): Promise<boolean> {
     const { manifest, method, name } = one;
     return (
         method !== undefined &&

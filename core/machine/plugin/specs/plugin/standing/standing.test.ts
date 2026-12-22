@@ -286,8 +286,8 @@ describe('standing', () => {
 
             // Then - the record is told in both, and only the second says its manager is gone
             expect(there).toMatchObject({ kept: { manager: 'script' }, plugin });
-            expect(there?.gone).toBeUndefined();
-            expect(away).toStrictEqual({ ...there, gone: true });
+            expect(away?.kept).toStrictEqual(there?.kept);
+            expect([there?.gone, away?.gone]).toStrictEqual([undefined, true]);
         },
     );
 

@@ -32,15 +32,18 @@ describe('english', () => {
     test.each([
         ['a read', inC],
         ['an install', saidInC],
-    ] as const)('the words that ask %s in English are known to each emulated machine', (_what, asks) => {
-        // Given - the words the product puts before a question
-        const words = asks(question);
+    ] as const)(
+        'the words that ask %s in English are known to each emulated machine',
+        (_what, asks) => {
+            // Given - the words the product puts before a question
+            const words = asks(question);
 
-        // Then - the machines read past them, and answer the question as it is asked bare
-        expect(spoken(words)).toStrictEqual({ argv: [...question], english: true });
-        const [exit, output] = answered(words);
-        const bare = answered(question);
-        expect([exit, output]).toStrictEqual([...bare]);
-        expect(output).toContain('Package: tool');
-    });
+            // Then - the machines read past them, and answer the question as it is asked bare
+            expect(spoken(words)).toStrictEqual({ argv: [...question], english: true });
+            const [exit, output] = answered(words);
+            const bare = answered(question);
+            expect([exit, output]).toStrictEqual([...bare]);
+            expect(output).toContain('Package: tool');
+        },
+    );
 });

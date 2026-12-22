@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Carries, Changed, Install, Planned, Shown } from '../../contract/documents.ts';
+import type { Carries, Changed, Planned, Shown } from '../../contract/documents.ts';
 import type {
     InstallInput,
     ListInput,
