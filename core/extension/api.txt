@@ -858,7 +858,8 @@ export type Prepared = {
     readonly notices?: readonly string[];
     readonly carry?: (context: Context, root: AsRoot) => Promise<readonly [
         readonly Carried[],
-        Error | undefined
+        Error | undefined,
+        (readonly string[])?
     ]>;
 };
 export type Removal = {
