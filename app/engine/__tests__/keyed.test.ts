@@ -47,7 +47,7 @@ function answering(line: string, seen: Seen, open = true): Keying {
 const LINE = 'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBGk=';
 const PRINT = 'SHA256:2ZxW0Fz6cQ0u7mJ1dRj5pN3h0YkqXo8aU5sLwVt4eTg';
 
-const keyed = toldLine({ answer: { fingerprint: PRINT, key: LINE }, kind: 'answer' });
+const keyed = toldLine({ answer: { fingerprint: PRINT, key: LINE, made: false }, kind: 'answer' });
 
 // value: the engine's own refusal of a Mac with no device key, as the brick of the devices declares it.
 const noKey = new Mode({

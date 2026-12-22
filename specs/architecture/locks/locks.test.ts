@@ -113,7 +113,7 @@ describe('locks', () => {
                             .map((name) => `${row.name}: ${name}`),
                     ),
             }).toStrictEqual({
-                narrow: ['images.update', 'operations.cancel', 'permissions.tell'],
+                narrow: ['devices.key', 'images.update', 'operations.cancel', 'permissions.tell'],
                 uncovered: [],
                 unlisted: [],
             });
