@@ -1,5 +1,6 @@
 import { button, component, content } from '@jterrazz/test';
 import type { ReactElement, ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, expect, test } from 'vitest';
 
 import type { Account } from '../../../../../../application/fleet/exposed.ts';
@@ -173,9 +174,9 @@ describe('signed', () => {
             await visitor.see(content('Waiting for you to finish in Terminal.'));
             here.back();
             await visitor.see(content('Checking whether you are signed in to Claude.'));
-            here.back();
-            here.back();
-            await visitor.see(content('Checking whether you are signed in to Claude.'));
+            // invariant: each return is drawn before the next one, so a second read would have begun.
+            flushSync(here.back);
+            flushSync(here.back);
             reads.push(times);
             answers.at(-1)?.();
             await third.promise;

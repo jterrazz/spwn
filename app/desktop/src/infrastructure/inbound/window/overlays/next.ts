@@ -1,4 +1,9 @@
-import type { Call, LibraryEntry, Machine, MachineMachinefile } from '../../../../application/fleet/model.ts';
+import type {
+    Call,
+    LibraryEntry,
+    Machine,
+    MachineMachinefile,
+} from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { awaiting } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';

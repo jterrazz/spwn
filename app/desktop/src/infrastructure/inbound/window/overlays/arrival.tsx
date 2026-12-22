@@ -79,13 +79,7 @@ function useAgain(props: Arrived): Again {
 }
 
 // value: what else needs its owner on a ready computer, on one line: its full page says the rest.
-function Other({
-    open,
-    says,
-}: {
-    readonly open: () => void;
-    readonly says: string;
-}): ReactElement {
+function Other({ open, says }: { readonly open: () => void; readonly says: string }): ReactElement {
     return (
         <p className="t3">
             <span role="status">{says}</span>{' '}
