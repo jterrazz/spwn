@@ -127,7 +127,7 @@ export async function recipeFile(
         resolve(root) !== root ||
         !confined(pathOf(path))
     ) {
-        throw unreadable.of(file);
+        throw unreadable.of(path);
     }
     return [await folder(root), path];
 }

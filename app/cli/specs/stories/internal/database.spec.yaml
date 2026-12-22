@@ -1,0 +1,15 @@
+description: the engine leaves a directory occupying the database path alone
+
+fixture: ./__fixtures__/database/
+
+runs:
+    - command: internal engine
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn needs a private database file at this path: memory.db: not a file of the memory's own
+            repair: check the owner and permissions of memory.db and keep a backup before moving anything aside
+      files:
+          .home/.local/state/spwn-next/memory.db/keep:
+              equals: |
+                  This folder must survive.

@@ -1,0 +1,6 @@
+kind: plugin
+summary: Second
+requires: [alpha]
+app:
+    install:
+        apt: [beta]

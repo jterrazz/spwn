@@ -1,0 +1,20 @@
+description: a stopped macOS guest cannot shrink, run commands or become a third running Mac
+
+fixture: [../__fixtures__/open/, ./__fixtures__/macs/]
+
+runs:
+    - command: machines edit off --disk 10G --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.small-disk","type":"refused","subject":"off: 10G asked, 256G at least","when":"the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows","repair":"ask for a disk at least as large as the one named"}}
+      stderr: ''
+    - command: machines exec off --json -- uname
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.not-running","type":"refused","subject":"off","when":"the machine is stopped, and only a running machine runs a command","repair":"start it with `machines start <machine>`, then run it again"}}
+      stderr: ''
+    - command: machines start off --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.two-macs","type":"refused","subject":"off: one and two run","when":"two machines running macOS already run on this Mac, and macOS runs two at most","repair":"save your work and stop one of the running macOS guests before starting another"}}
+      stderr: ''
