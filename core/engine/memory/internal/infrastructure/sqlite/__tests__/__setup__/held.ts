@@ -1,4 +1,5 @@
 import { constants, Database } from 'bun:sqlite';
+import { onTestFinished } from 'bun:test';
 import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,22 +9,17 @@ import { placeOf } from './place.ts';
 
 export { ours, placeOf, theirs } from './place.ts';
 
-// value: every folder a proof made, removed after it.
-const made: string[] = [];
-
-afterEach(() => {
-    for (const folder of made.splice(0)) {
-        rmSync(folder, { force: true, recursive: true });
-    }
-});
-
 // value: the folder of this system's own for what passes, read through no link.
 const temporary = realpathSync(tmpdir());
 
+// invariant: the test that asks for a folder removes it as it ends. A hook of this module would run for the first file
+// that imports it alone.
 // value: a fresh folder of the proof's own, removed after it.
 export function scratch(): string {
     const folder = mkdtempSync(join(temporary, 'memory-'));
-    made.push(folder);
+    onTestFinished(() => {
+        rmSync(folder, { force: true, recursive: true });
+    });
     return folder;
 }
 

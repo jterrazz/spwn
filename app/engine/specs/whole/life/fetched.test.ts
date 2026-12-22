@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { placed } from '../__setup__/homes.ts';
 import { answers, endedWithin, opened, soon, unmade } from '../__setup__/homes.ts';
 import { call, madeByHand } from '../__setup__/life.ts';
-import { codeOf, heldPast, pullHeld, pulls } from './__setup__/pulled.ts';
+import { codeOf, heldPast, operationsIn, pullHeld, pulls } from './__setup__/pulled.ts';
 
 afterAll(async () => {
     await unmade();
@@ -134,9 +134,9 @@ describe('fetched', () => {
         // Then - running in the first engine, the second reads it interrupted, with no kind the memory keeps
         expect([
             held,
-            /"call":"images\.update".*"state":"running"/u.test(before),
+            operationsIn(before).includes('images.update running'),
             answering,
-            /"call":"images\.update".*"state":"interrupted"/u.test(listed),
+            operationsIn(listed).includes('images.update interrupted'),
             listed.includes('"kind":"operation"'),
             ended,
         ]).toStrictEqual([[true, true], true, true, true, false, 0]);
@@ -186,9 +186,7 @@ describe('fetched', () => {
             /"id":"lab","name":"lab","state":"not-made"/u.test(during),
             answered,
             pulls(runs),
-            [...listed.matchAll(/"call":"(?<call>[a-z.]+)"[^}]*"state":"(?<state>[a-z]+)"/gu)]
-                .map((one) => `${one.groups?.call ?? ''} ${one.groups?.state ?? ''}`)
-                .toSorted(),
+            operationsIn(listed).toSorted(),
             ended,
         ]).toStrictEqual([
             true,
@@ -249,7 +247,7 @@ describe('fetched', () => {
             pulled,
             answering,
             listed.includes('{"id":"dev","name":"dev","state":"not-made"}'),
-            /"call":"machines\.create".*"state":"interrupted"/u.test(operations),
+            operationsIn(operations).includes('machines.create interrupted'),
             deleted,
             after.startsWith('{"answer":{"machines":['),
             after.includes('"id":"dev"'),

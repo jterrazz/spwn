@@ -177,6 +177,7 @@ describe('key', () => {
         // Then - fetched by the digest of Xcode 27.2, locked down, updated by a fetch alone, never built from a file
         expect([found, locked, pinned.includes('macos-xcode'), built]).toStrictEqual([
             {
+                disk: 140,
                 lockdown: true,
                 name: 'macos-xcode',
                 source: 'ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317',

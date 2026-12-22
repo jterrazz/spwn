@@ -2,6 +2,7 @@ import { noProgram } from '../../../../../engine/system/contract/errors.ts';
 import type { Runner } from '../../../../../engine/system/contract/local.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { counted } from '../../../../../kernel/confirmation/counting.ts';
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import type { Ran } from '../../../contract/documents.ts';
 import { badCommand } from '../../../contract/modes.ts';
@@ -65,7 +66,7 @@ export type Reached = {
 // anything runs, and a program those folders do not hold ends 127
 // with nothing said, as a login's shell ends it on any other machine, so a page reads it as not installed alike. Any
 // other machine is the fleet's, its command run under the guest's own shell with the guest's fixed folders (`inGuest`).
-// Off a Mac, the fleet is handed as it is.
+// Off a Mac, the fleet is handed as it is. Every command is counted for the call that runs it (`counted`).
 export function beside(
     here: {
         readonly home: { readonly path: string };
@@ -75,10 +76,10 @@ export function beside(
     fleet: Reached,
 ): Reached {
     if (here.mac !== true) {
-        return fleet;
+        return counted(fleet);
     }
     const { find: located, run: running } = fleet;
-    return {
+    return counted({
         find: async (context, name) => (name === thisMac ? thisMac : await located(context, name)),
         run: async (context, name, command) => {
             const [program, ...args] = command;
@@ -110,5 +111,5 @@ export function beside(
                 throw error;
             }
         },
-    };
+    });
 }

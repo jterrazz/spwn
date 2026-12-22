@@ -41,11 +41,16 @@ const fake = [
     'esac',
 ].join('\n');
 
+// value: a `killall` that ends nothing, on the PATH before the system's: the Dock of the computer that runs the proof
+// is never restarted.
+const ended = '#!/bin/sh\nexit 0\n';
+
 export function mac(): string {
     const at = home();
     mkdirSync(join(at, '.bin'));
     writeFileSync(join(at, '.bin/defaults'), fake);
     chmodSync(join(at, '.bin/defaults'), 0o755);
+    writeFileSync(join(at, '.bin/killall'), ended, { mode: 0o755 });
     return at;
 }
 

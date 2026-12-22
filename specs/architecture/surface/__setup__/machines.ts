@@ -24,8 +24,10 @@ export const machineGuidance = {
         'A machine or a guest Spwn did not make has the name. Nothing was removed. Rename the recipe file or delete that machine.',
     'image.no-recipe':
         'The recipe is unreadable, lacks `vm.image.from`, declares unsupported `vm` fields or names an invalid image.',
+    'image.no-room':
+        'The new copy needs its room beside the old image. Free that much, or delete the image first and accept having none if the fetch or the build then fails.',
     'image.occupied':
-        'An image, or what an interrupted fetch or build left, has the name. Delete the image, then ask again. Machines keep their own disks.',
+        'What has the name is not a whole image Spwn made: a guest made by hand, or what an interrupted first fetch or build left. Deleting the image removes it. Machines keep their own disks.',
     'image.running':
         'A running image guest can block deletion or replacement. Recheck the guest and its saved identity.',
     'image.unpinned': 'The base must use `<repository>@sha256:<digest>` before fetching.',

@@ -1,4 +1,3 @@
-import { badInput } from '../../../../kernel/call/call.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
 import { keychain as service } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -12,6 +11,7 @@ import {
     noRecord,
     noStore,
     readable,
+    twoResets,
     unsettled,
 } from '../../contract/memory.ts';
 import type { Dump, Reset, Resets } from '../../contract/memory.ts';
@@ -210,10 +210,7 @@ export class Memory {
     // read: one that can still says how to take back what it stands for.
     async #unread(context: Context, input: Resets): Promise<readonly [store: string, key: string]> {
         if (fresher(input.fresh)) {
-            throw badInput.because(
-                'memory.reset',
-                new TypeError('fresh and record are two resets: ask for one'),
-            );
+            throw twoResets.of(input.record);
         }
         const cut = input.record.indexOf('/');
         const [store, key] = [input.record.slice(0, Math.max(0, cut)), input.record.slice(cut + 1)];

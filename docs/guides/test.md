@@ -155,14 +155,8 @@ to check where a real run has attested the model.
 ## How do I check the manual?
 
 Use a Linux checkout with full history. The [ledger test](../../specs/port/ledger/ledger.test.ts)
-reads past merges and compares a stored checksum with `origin/rework/skeleton`.
-The remote branch has been deleted. If the local reference is missing,
-restore it from the [merged head of PR #55](https://github.com/jterrazz/spwn/pull/55)
-already in the history of `main`. This creates only a local reference.
-
-```sh
-git fetch . aca877433d5c51ed40b5d5eb48bfe0cdb94a1de2:refs/remotes/origin/rework/skeleton
-```
+reads past merges. A limit is compared with the one `origin/main` had where
+this branch last took it, so fetch `main` before you run them.
 
 Run these checks from the root of the checkout.
 

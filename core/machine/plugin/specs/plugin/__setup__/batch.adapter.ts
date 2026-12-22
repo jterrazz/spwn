@@ -1,5 +1,24 @@
 import type { Ran } from '../../../../../extension/machine.ts';
 
+// value: the probes a plan asks in one run of the shell, each in the words it asks it alone; none for any other run.
+export function probesIn(argv: readonly string[]): readonly (readonly string[])[] | undefined {
+    const [program, flag, line = '', , ...asked] = argv;
+    if (program !== '/bin/sh' || flag !== '-c' || !line.startsWith('while [ "$#" -gt 1 ]; do\n')) {
+        return undefined;
+    }
+    return asked.flatMap((looked, at) => {
+        const kind = asked[at - 1];
+        if (at % 2 === 0) {
+            return [];
+        }
+        if (kind === 'path') {
+            return [['test', '-e', looked]];
+        }
+        const alone = kind === 'home' ? 'test -e "$HOME/$1"' : 'command -v "$1"';
+        return [['/bin/sh', '-c', alone, 'sh', looked]];
+    });
+}
+
 // value: what apt and Homebrew answer of several names asked in one read: the one package of each very name, apt at
 // the version its archive holds (1.0 unless `archive` says otherwise), Homebrew at 1.0; a name `unknown` names fails
 // the read whole, as both managers fail it.
@@ -22,8 +41,8 @@ export function batchAnswers(
         return {
             exit: 0,
             output: names
-                .map((name) => `Package: ${name}\nVersion: ${state.archive.get(name) ?? '1.0'}\n`)
-                .join('\n'),
+                .map((name) => `Package: ${name}\nVersion: ${state.archive.get(name) ?? '1.0'}\n\n`)
+                .join(''),
         };
     }
     const listed = names.map((name) =>

@@ -69,7 +69,7 @@ describe('images', () => {
         ]);
     });
 
-    test('a bare update preserves an older image until replacement is safe', async () => {
+    test('a bare update replaces an older image by a copy made beside it', async () => {
         // Given - macos held at another digest, with the record of its fetch
         const technology = new Technology();
         const shelf = inProcess();
@@ -79,15 +79,20 @@ describe('images', () => {
 
         // When - its state is read, every image held is updated, and its state read again
         const before = await state(i);
-        const refusal = await code(i.update(context, { image: '' }));
+        const done = await i.update(context, { image: '' });
         const after = await state(i);
 
-        // Then - the old image remains usable and no guest was removed
-        expect([before, refusal, after, technology.asked()]).toStrictEqual([
+        // Then - the old image goes only once the new one is there
+        expect([before, done, after, technology.asked()]).toStrictEqual([
             olderState,
-            occupied.code,
-            olderState,
-            [`fetch macos ${older}`],
+            { current: [], fetched: ['macos'] },
+            here,
+            [
+                `fetch macos ${older}`,
+                `fetch next-macos ${pinned}`,
+                'delete macos',
+                'rename next-macos macos',
+            ],
         ]);
     });
 

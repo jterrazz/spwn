@@ -1,7 +1,8 @@
 import type { Browser, Document } from '@spwn/core/extension';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { heldFolder } from '@spwn/test/run';
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { libraryPage, openedFile } from '../library.ts';
@@ -18,7 +19,7 @@ afterAll(() => {
 // value: the engine as it ships, composed in a fresh home of the proof's own, its memory open there as the engine
 // opens it: what its page of `page` answers, and the acts it lets a face make.
 async function shippedRead(page: string): Promise<readonly [string, readonly string[]]> {
-    const home = realpathSync(mkdtempSync('/tmp/l'));
+    const home = heldFolder('l');
     homes.push(home);
     return await shippedAsk(home, 'pages.read', { page });
 }
@@ -304,7 +305,7 @@ describe('library', () => {
     // channel's included, where that channel checks out and cleans its copies.
     test("the engine as it ships refuses a clone under the other channel's data", async () => {
         // Given - a fresh home whose release channel's data holds a clone of the owner's, its origin over ssh
-        const home = realpathSync(mkdtempSync('/tmp/l'));
+        const home = heldFolder('l');
         homes.push(home);
         const clone = join(home, '.local', 'share', 'spwn', 'kept', 'fleet');
         mkdirSync(join(clone, 'plugins'), { mode: 0o755, recursive: true });

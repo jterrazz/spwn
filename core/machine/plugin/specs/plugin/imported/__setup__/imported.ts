@@ -1,5 +1,5 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { lastingFolder } from '@spwn/test/run';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { filesAt } from '../../../../../../engine/specs/extensiontest/__setup__/home.ts';
@@ -61,10 +61,7 @@ export const asks = {
 // value: a home of the proofs, a real folder removed at the end, holding the files of an owner: his shell's file and
 // a Brewfile of his own.
 export function home(): string {
-    const made = mkdtempSync(join(tmpdir(), 'import-'));
-    process.once('exit', () => {
-        rmSync(made, { force: true, recursive: true });
-    });
+    const made = lastingFolder('import');
     writeFileSync(join(made, '.zshrc'), 'export EDITOR=zed\n');
     writeFileSync(join(made, 'Brewfile'), 'brew "his-own"\n');
     return made;

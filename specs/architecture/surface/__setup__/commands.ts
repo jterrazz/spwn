@@ -99,7 +99,7 @@ export function commandPage(tree: Tree, list: unknown, calls: readonly Handler[]
     text +=
         '- [Paired Mac recovery](../../core/machine/machine/README.md#can-i-wake-or-unlock-a-paired-mac) is unavailable. The app supplies no address for `machines unlock` or `machines wake` and cannot notify you of a return.\n';
     text +=
-        '- [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI, even though the help describes an empty input. Building or updating never replaces an image. Delete the old one first with `images delete`.\n';
+        '- [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI, even though the help describes an empty input. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.\n';
     text +=
         '- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) can remove the old copy first, despite the help text. No typed confirmation or rollback protects the switch. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) does not pin downloaded script bytes.\n';
     text +=
