@@ -40,10 +40,6 @@ const light = enumOf(
 );
 const tones = list(light, atLeast(1), unique());
 const named = string(nonEmpty());
-const own = rule('own-name', 'name', (read) =>
-    read.name === 'lamp' ? 'a lamp has a name' : '',
-);
-
 // value: a document of every form, limit and presence a description has, none said twice.
 const lamp = object(
     'a lamp',
@@ -57,7 +53,7 @@ const lamp = object(
         tones: optional(tones, 'The lights it gives.', label),
         wick: arm(fuel, word, 'The wick it burns.', effect),
     },
-    own,
+    rule('own-name', 'name', (read) => (read.name === 'lamp' ? 'a lamp has a name' : '')),
 );
 const lamps = new Document({ kind: 'lamp', root: lamp });
 
@@ -116,16 +112,18 @@ describe('generator', () => {
 
         // Then - each witness is the document with the one thing the schema stopped saying, and nothing beside
         const fueled = { kind: 'lamp', name: 'one', oil: 'olive' };
-        expect(shown.get('/required/name')).toStrictEqual({ kind: 'lamp', wick: 'wax' });
-        expect(shown.get('/allOf/0/oneOf')).toStrictEqual({ kind: 'lamp', name: 'one' });
-        expect(shown.get('/properties/tones/uniqueItems')).toStrictEqual({
-            ...fueled,
-            tones: ['warm', 'warm'],
-        });
-        expect(shown.get('/properties/places/propertyNames/pattern')).toStrictEqual({
-            ...fueled,
-            places: { '~ !': 'table' },
-        });
+        const smallest = [
+            '/required/name',
+            '/allOf/0/oneOf',
+            '/properties/tones/uniqueItems',
+            '/properties/places/propertyNames/pattern',
+        ].map((where) => shown.get(where));
+        expect(smallest).toStrictEqual([
+            { kind: 'lamp', wick: 'wax' },
+            { kind: 'lamp', name: 'one' },
+            { ...fueled, tones: ['warm', 'warm'] },
+            { ...fueled, places: { '~ !': 'table' } },
+        ]);
     });
 
     test('a schema that says one thing more is caught too', () => {
