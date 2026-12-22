@@ -49,7 +49,7 @@ Make a machine from an image of this Mac, stopped, kept unless it is a throwaway
 spwn-next machines create 'Dev Linux' --image base-ubuntu --disk 100G
 ```
 
-Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--mount <mount>] [--network <network>] [--plan] [--json]`
+Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--mount <mount>] [--network <network>] [--preview <preview>] [--press <press>] [--plan] [--json]`
 
 - `<name>`: the name of the new machine, as you write it; its id is made from it
 - `--from`: the Machinefile it is an instance of, by its Library name or a path of the project: its image and size are the defaults, and the machine follows it once made
@@ -60,6 +60,8 @@ Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ep
 - `--disk`: disk, like 256G, never under the image's; the Machinefile's, else the image's, when left out
 - `--mount`: folders of your home it shares at each start, by their path from it, apart by commas, like code/app,notes; never the home whole, a link, nor a folder of keys or of Spwn
 - `--network`: nat, behind this Mac, or bridged, on your network, for a machine running macOS; nat when left out
+- `--preview`: with --from, the digest of the `machinefile preview` you read, which `machinefile covered` holds the plan to; none with an --image of your own
+- `--press`: with --preview, a word of yours used once, which `machinefile covered` is then given to tell this create from any other
 - `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:

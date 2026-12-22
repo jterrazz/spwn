@@ -71,6 +71,8 @@ runs:
             settings unset: Take a setting back from a machine, and say what was undone.
             settings levels: Show each public choice, the level it comes from and pending changes.
             settings refresh: Read a machine’s setting and apply its pending level while you watch.
+            machinefile preview: Say everything a Machinefile would do on a new machine, before any machine exists.
+            machinefile covered: Say whether the plan of a machine just created does only what its preview showed, or name each difference.
             machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
             machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
             machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.
@@ -138,6 +140,8 @@ runs:
       stdout: |
           spwn-next machinefile <verb> <inputs> [--json] [--help]
 
+            machinefile preview: Say everything a Machinefile would do on a new machine, before any machine exists.
+            machinefile covered: Say whether the plan of a machine just created does only what its preview showed, or name each difference.
             machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
             machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
             machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.

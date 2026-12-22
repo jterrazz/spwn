@@ -18,7 +18,7 @@ const tool = (rest: string): string =>
     `kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool]\n${rest}`;
 
 const setup = (run: string, rest = ''): string =>
-    `kind: plugin\nsummary: 'Sets the tool up.'\nrequires: [tool]\napp:\n    install:\n        script:\n            run: '${run}'\n            installed-if: { path: /opt/setup }\n${rest}`;
+    `kind: plugin\nsummary: 'Sets the tool up.'\nrequires: [tool]\napp:\n    install:\n        script:\n            - run: '${run}'\n              installed-if: { path: /opt/setup }\n${rest}`;
 
 const same = 'curl -fsSL https://tools.example/setup.tgz -o setup.tgz';
 
@@ -66,7 +66,7 @@ const edits: readonly (readonly [string, (pressed: Pressing) => void, readonly s
     [
         "a plugin's script asks administrator rights",
         ({ shelf }) => {
-            shelf.plugin.set('setup', setup(same, '            sudo: true\n'));
+            shelf.plugin.set('setup', setup(same, '              sudo: true\n'));
         },
         [
             'the plugin setup changed since the preview',

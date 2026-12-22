@@ -43,8 +43,8 @@ function archive(command: readonly string[]): Ran | undefined {
     }
     const at = args.indexOf('--no-all-versions');
     if (program === 'apt-cache' && at !== -1) {
-        const stanzas = args.slice(at + 1).map((name) => `Package: ${name}\nVersion: ${unchosen}\n`);
-        return { exit: 0, output: stanzas.join('\n') };
+        const stanzas = args.slice(at + 1).map((name) => `Package: ${name}\nVersion: ${unchosen}\n\n`);
+        return { exit: 0, output: stanzas.join('') };
     }
     return program === 'dpkg-query' ? done : undefined;
 }

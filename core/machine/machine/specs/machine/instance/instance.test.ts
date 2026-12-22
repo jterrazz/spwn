@@ -34,6 +34,8 @@ function asked(given: Partial<CreateInput>): CreateInput {
         mount: '',
         name: 'dev',
         network: '',
+        press: '',
+        preview: '',
         ...given,
     };
     return input;

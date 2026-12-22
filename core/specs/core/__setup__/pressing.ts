@@ -28,11 +28,11 @@ function shelf(): Shelf {
             ['tool', "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool]\n"],
             [
                 'setup',
-                "kind: plugin\nsummary: 'Sets the tool up.'\nrequires: [tool]\napp:\n    install:\n        script:\n            run: 'curl -fsSL https://tools.example/setup.tgz -o setup.tgz'\n            installed-if: { path: /opt/setup }\n",
+                "kind: plugin\nsummary: 'Sets the tool up.'\nrequires: [tool]\napp:\n    install:\n        script:\n            - run: 'curl -fsSL https://tools.example/setup.tgz -o setup.tgz'\n              installed-if: { path: /opt/setup }\n",
             ],
             [
                 'asked',
-                "kind: plugin\nsummary: 'Its maker serves it.'\napp:\n    install:\n        script:\n            url: https://tools.example/install.sh\n            installed-if: { path: /opt/asked }\n",
+                "kind: plugin\nsummary: 'Its maker serves it.'\napp:\n    install:\n        script:\n            - url: https://tools.example/install.sh\n              installed-if: { path: /opt/asked }\n",
             ],
         ]),
     };

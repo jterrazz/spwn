@@ -9,6 +9,10 @@ The file that declares a machine, read key by key, planned, compared, followed a
 
 Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
+## machinefile preview
+
+## machinefile covered
+
 ## machinefile plan
 
 Say what would bring a machine to what its file declares, and change nothing.

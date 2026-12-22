@@ -1,4 +1,4 @@
-import { defineCall } from '../../../../extension/command.ts';
+import { defineCall } from '../../../../extension/bind.ts';
 import type { Call } from '../../../../extension/command.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';

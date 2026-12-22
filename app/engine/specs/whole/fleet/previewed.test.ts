@@ -29,6 +29,9 @@ describe('previewed', () => {
             const image = join(place.machines, 'vms', 'ubuntu-24.04');
             mkdirSync(image, { mode: 0o700 });
             writeFileSync(join(image, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
+            // invariant: a fresh Linux guest holds no path a plugin looks for, as `/System/Library/Fonts`; the emulated
+            // one answers yes to any program it does not hold, so `test` is given to it.
+            writeFileSync(join(place.machines, 'programs', 'test'), 'exit 1\n', { mode: 0o700 });
             const run = (...args: readonly string[]) => said(place, args);
             const file = `@spwn/${job}`;
             try {
