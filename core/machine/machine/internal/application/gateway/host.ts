@@ -48,6 +48,8 @@ export type Host = {
         order: Order,
     ) => Promise<Plan & { readonly id: string }>;
     readonly previewStart?: (context: Context, name: string) => Promise<Plan>;
+    // value: the creation of a machine by its id, as its record says; empty when none does.
+    readonly creation?: (context: Context, id: string) => Promise<string>;
     readonly space?: (
         context: Context,
     ) => Promise<undefined | { readonly device: string; readonly free: number }>;

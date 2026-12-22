@@ -217,7 +217,6 @@ export function notMade(one: Record): Machine {
         ...builds(one),
         ephemeral: one.ephemeral === true,
         id: one.id,
-        made: one.made,
         name: one.name,
         state: 'not-made',
     };
@@ -235,7 +234,6 @@ export function seen(guest: Guest, one: Record): Machine {
         disk: guest.disk,
         ephemeral: one.ephemeral === true,
         id: guest.name,
-        made: one.made,
         name: one.name,
         state: guest.running ? 'running' : 'stopped',
         system: systemOf(one),

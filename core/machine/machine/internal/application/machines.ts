@@ -30,7 +30,7 @@ import { clean, disk, find, lines, room, runs, start } from '../domain/machine.t
 import type { Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
-import { knownIn } from './known.ts';
+import { knownIn, seenOf } from './known.ts';
 import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
 import { Names } from './names.ts';
@@ -69,7 +69,7 @@ export class Machines {
     async read(context: Context, input: NameInput): Promise<Detail> {
         const machine = await this.machine(context, input.name);
         const { id, name, state } = machine;
-        const { seen } = knownIn([], machine);
+        const seen = await seenOf(context, this.host, machine);
         const leftover = await leftoverOf(this.host, context, machine);
         const { cpus, memory } = await this.host.sized(context, id).catch((): Sized => ({}));
         return {
@@ -267,7 +267,8 @@ export class Machines {
     // value: a machine as a person and a program each know it, for the name typed to act on it.
     async known(context: Context, raw: string): Promise<Known> {
         const machine = await this.machine(context, raw);
-        return knownIn(await this.fleet(context, raw), machine);
+        const seen = await seenOf(context, this.host, machine);
+        return knownIn(await this.fleet(context, raw), machine, seen);
     }
 
     private async target(context: Context, call: string, name: string): Promise<Machine> {

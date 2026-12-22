@@ -247,7 +247,7 @@ export async function fleet(laid: readonly Laid[], options: Options = {}): Promi
             ended();
         }
     });
-    const shelf = await plant(given.shelf, laid, options.planted ?? []);
+    const shelf = await plant(given.shelf, data, laid, options.planted ?? []);
     spied.folders.splice(0);
     spied.kernel.splice(0);
     return {

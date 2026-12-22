@@ -48,8 +48,8 @@ function digest(parts: readonly string[]): string {
     return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
 }
 
-export function markOf(id: string, name: string, made: string): string {
-    return digest([id, name, made]);
+export function markOf(creation: string, name: string): string {
+    return digest([creation, name]);
 }
 
 const doubting = 'doubt:';
@@ -83,8 +83,8 @@ export function recognised(context: Context, known: Known): Context {
     if (typed === '') {
         return context;
     }
-    const seen = shownOf(context);
-    if (seen !== '' && seen !== known.seen && answered(context) === '') {
+    const seen = answered(context) === '' ? shownOf(context) : '';
+    if (seen !== '' && seen !== known.seen) {
         throw changed.asking(`${known.name}, whose id is ${known.id}`, known.seen);
     }
     if (typed === known.id) {
