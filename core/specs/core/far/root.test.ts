@@ -81,6 +81,11 @@ async function composed(late = false): Promise<{
     return { on, relay, rooted };
 }
 
+// value: whether a run of the hypervisor is an install as root, which a dry run as the user never is.
+function installing(args: readonly string[]): boolean {
+    return args.includes('sudo') && args.includes('install');
+}
+
 const encoder = new TextEncoder();
 
 // value: the manifest of a plugin of the proofs installed on any system by the script written, as the user.
@@ -359,7 +364,7 @@ describe('root', () => {
         const told = await on.run('machinefile', 'apply', '--on', 'dev', '--seen', digest, '--yes');
 
         // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
-        const at = on.asked.findIndex((args) => args.includes('install'));
+        const at = on.asked.findIndex(installing);
         const ended = on.asked[at]?.slice(-8).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
@@ -382,7 +387,7 @@ describe('root', () => {
         const told = await on.run('plugins', 'install', 'tool', '--on', 'dev', '--confirm', 'tool');
 
         // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
-        const at = on.asked.findIndex((args) => args.includes('install'));
+        const at = on.asked.findIndex(installing);
         const ended = on.asked[at]?.slice(-8).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([

@@ -8,7 +8,7 @@ import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
 import { asked, names } from '../domain/steps.ts';
-import { saidBeside } from './alongside.ts';
+import { saidBeside } from './asides.ts';
 import { standing } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';

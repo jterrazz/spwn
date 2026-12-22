@@ -4,7 +4,7 @@ import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
 import { installs, names, updates } from '../domain/steps.ts';
-import { saidBeside } from './alongside.ts';
+import { saidBeside } from './asides.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
