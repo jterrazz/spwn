@@ -67,8 +67,13 @@ could not be read after, the answer is `storage.unreadable` and says so.
 
 The [walk to a folder](internal/domain/clearing.ts) starts at the home the
 machine names. A link at the folder or on its way is left, with everything
-it leads to. A disk mounted inside a folder is left too, and the folder then
-counts as one that stayed.
+it leads to. On Linux a folder with anything mounted in it is left whole. On
+a Mac the mounted disk is left, and the folder counts as one that stayed.
+
+**Nothing checks whether a program is using a cache.** A download or a build
+that runs during the cleanup can fail, and some programs keep data in
+`.cache` that they cannot fetch again. Stop them first, and look inside
+`.cache` before you agree.
 
 The Machinefile key `storage` plans the same cleanup when free space falls
 below the requested amount. The plan has one step for each folder, with its

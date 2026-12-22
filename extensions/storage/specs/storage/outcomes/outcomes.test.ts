@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { rebuilt } from '../../../contract/acts.ts';
 import { storage } from '../../../extension.ts';
-import { clearing } from '../../../internal/domain/clearing.ts';
+import { clearing, mountedIn } from '../../../internal/domain/clearing.ts';
 import {
     broken,
     brokenLeaving,
@@ -89,11 +89,11 @@ function shownOn(e: Extension): Machine {
         .answer(gone('.cache'), 1, 'du', '-skPx', `${home}/.cache`);
 }
 
-// value: a machine that lets go every folder a free names.
-function swept(name: string, e: Extension): Machine {
+// value: a machine that lets go every folder a free names, `.cache` ending as given.
+function swept(name: string, e: Extension, cache = 0): Machine {
     const machine = newMachine(name, e, 'linux').answer(`${home}\n`, 0, 'printenv', 'HOME');
     for (const folder of rebuilt) {
-        machine.answer('', 0, ...clearing(home, folder));
+        machine.answer('', folder === '.cache' ? cache : 0, ...clearing(home, folder));
     }
     return machine;
 }
@@ -129,6 +129,15 @@ function reads(e: Extension): readonly Outcome[] {
             freed,
             ['free', '--on', 'dev', '--yes'],
             [0, '{"machine":"dev","free":5120}\n', ''],
+        ),
+        outcome(
+            swept('mounted', e, mountedIn),
+            ['free', '--on', 'mounted', '--yes'],
+            [
+                1,
+                '',
+                `storage.not-freed: mounted: not cleared whole: ${home}/.cache (something is mounted in it); gone: ${home}/${xcode}, ${home}/${npm}`,
+            ],
         ),
         outcome(
             newMachine('held', e, 'linux').answer(`${home}\n`, 0, 'printenv', 'HOME'),
