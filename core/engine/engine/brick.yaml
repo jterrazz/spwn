@@ -92,17 +92,14 @@ publishes:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
             - { name: all, as: switch }
-            - { name: with-machines, as: switch }
         extensions.off:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
             - { name: all, as: switch }
-            - { name: with-machines, as: switch }
         extensions.unset:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
             - { name: all, as: switch }
-            - { name: with-machines, as: switch }
         preferences.show: []
     refuses:
         extensions.list: []

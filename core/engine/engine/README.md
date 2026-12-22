@@ -156,22 +156,24 @@ the cleanup again.
 
 ### Which choice wins?
 
-The followed file, then the machine's own choice, then the one for this Mac and
-its machines (`--with-machines`), then the one for every machine of this engine
-(`--all`), then the default. A choice made on This Mac alone stays there. These
-are the words and the order of [settings](../../machine/setting/README.md#which-choice-wins).
+The followed file, then the machine's own choice, then the one for every machine
+of this engine (`--all`), This Mac among them, then the default. A choice made
+on This Mac alone stays there. `--with-machines` belongs to
+[settings](../../machine/setting/README.md#which-choice-wins): here it would
+reach the same machines as `--all`.
 
 A choice for several machines is [one row](internal/application/chosen.ts). It
 never touches a machine's own choice or a file. The answer, and `--plan` before
 it, name each machine that changes and each that keeps what it has, with why.
 A linked Mac is listed as left out, since its own engine keeps its choices. A
 Mac that is only paired to reach this one is not told apart from a phone, so it
-is not listed.
+is not listed. A machine whose extension could not let go is off all the same:
+`held` says why, beside what changed on the others.
 
 ### How do I take a choice back?
 
-`extensions unset` removes the choice made for one machine, or the wider one
-with the same two switches. What stands beneath decides again, and `from` says
+`extensions unset` removes the choice made for one machine, or the one
+for every machine with `--all`. What stands beneath decides again, and `from` says
 what it is. If that leaves the extension off, it lets go as `extensions off`
 does. Where the file names the extension, the file still decides.
 
