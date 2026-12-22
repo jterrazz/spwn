@@ -247,7 +247,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await expect(visible(body)).resolves.not.toContain('Engine ready');
         await expect(visible(body)).resolves.toContain('Last read at');
         await page.clock.fastForward(28_000);
-        await textOn(page, 'No response.');
+        await textOn(page, 'The engine did not answer for all of this page.');
         await page.getByRole('button', { name: 'Try again' }).click();
         await waitingFor(page, 'hidden');
         await textOn(page, 'Engine ready');
@@ -270,7 +270,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.clock.fastForward(28_000);
         await textOn(page, 'No response.');
         await expect(main.locator('[aria-busy=true]').count()).resolves.toBe(0);
-        await main.getByRole('button', { name: 'Try again' }).click();
+        await main.getByRole('button', { name: 'Read again' }).click();
         await shown(page, 'main .chart', 1);
         await waitingFor(page, 'hidden');
         await page.context().close();
