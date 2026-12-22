@@ -59,6 +59,6 @@ describe('question', () => {
                 : [],
             exit === 0 ? [[...command, 'dev', 'doubt:1']] : [],
         ]);
-        expect(errors.said.includes('--')).toBe(false);
+        expect(errors.said).not.toContain('--');
     });
 });

@@ -2,7 +2,7 @@ import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Home } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Known } from '../../../../kernel/confirmation/known.ts';
+import type { Found } from '../../../../kernel/confirmation/known.ts';
 import { thisMacCreation } from '../../../../kernel/record/forgotten.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import { scoped } from '../../../host/host.ts';
@@ -31,7 +31,7 @@ export type Opening = {
 // machines; each part's handle reads them as they are then.
 export type Settled = { configuration?: Resolved; declared: Declared; fleet: Fleet; here?: Here };
 
-type Resolve = (context: Context, word: string) => Promise<{ id: string; name?: string } & Partial<Known>>;
+type Resolve = (context: Context, word: string) => Promise<Found>;
 
 // value: the machines a part meets: the space's, read when asked (it is composed after the switches); one it says
 // nothing of Spwn did not make.

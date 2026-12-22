@@ -50,10 +50,12 @@ export type Cleaned = {
     readonly running: readonly string[];
 };
 
+const ids = wire.list(wire.text());
+
 export const cleaned = wire.document('Cleaned', {
-    deleted: wire.list(wire.text()),
-    running: wire.list(wire.text()),
-    left: wire.sometimes(wire.list(wire.text())),
+    deleted: ids,
+    running: ids,
+    left: wire.sometimes(ids),
     space: wire.sometimes(wire.list(space)),
 });
 

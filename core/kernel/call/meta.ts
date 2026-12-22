@@ -3,7 +3,7 @@ import type { Context } from '../confirmation/context.ts';
 import { failed, notFound, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
 import type { Wired } from '../schema/schema.ts';
-import { documentOf, inputsOf, nameRefusal, once } from './inputs.ts';
+import { callNameRefusal, documentOf, inputsOf, once } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
 
@@ -31,7 +31,7 @@ export type Meta = {
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
     // value: the input that holds an id whose thing a person knows by a name (declaration.ts, `Worded`).
-    readonly knows?: string;
+    readonly knows?: string | undefined;
     // value: `operation` for an act that lasts (declaration.ts, `Lasting`); absent for every other call.
     readonly lasts?: 'operation';
     readonly name: string;
@@ -266,7 +266,7 @@ export function metaOf(
 ): Meta {
     const [inputs, underived] = inputsOf(d.inputs);
     const refusal =
-        underived || nameRefusal(d.name) || wordRefusal(d, inputs) || markRefusal(d, how.plans);
+        underived || callNameRefusal(d.name) || wordRefusal(d, inputs) || markRefusal(d, how.plans);
     if (refusal !== '') {
         throw new Error(`call: ${d.name}: ${refusal}`);
     }
@@ -282,6 +282,7 @@ export function metaOf(
         follows: false,
         here: how.here,
         inputs,
+        knows: d.knows,
         name: d.name,
         names: d.names ?? '',
         plans: how.plans,
@@ -292,6 +293,5 @@ export function metaOf(
         word: d.word ?? '',
         ...(d.yesFor === undefined ? {} : { yesFor: d.yesFor }),
         ...(d.lasts === undefined ? {} : { lasts: d.lasts }),
-        ...(d.knows === undefined ? {} : { knows: d.knows }),
     };
 }
