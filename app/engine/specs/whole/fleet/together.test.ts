@@ -39,4 +39,19 @@ describe('together', () => {
             expect(batch.stdout.trim().split('\n').map(Number)).toStrictEqual(alone);
         },
     );
+
+    // invariant: asked for a word when a program is missing, a guest prints it only for one it does not hold.
+    test('a fresh Ubuntu says a program absent until its script ran', () => {
+        // Given - a guest as it is made, then one a script brought uv to
+        const state = join(homed(), 'guest.json');
+        const words = 'command -v "$1" >/dev/null 2>&1 || echo absent';
+        const looked = (...held: readonly string[]) => {
+            writeFileSync(state, JSON.stringify({ held, ran: [], refused: [], system: 'linux' }));
+            const asked = [process.execPath, guest, state, '/bin/sh', '-c', words, 'sh', 'uv'];
+            return inTree(asked, { PATH: '/usr/bin:/bin' }).stdout;
+        };
+
+        // Then - absent, then nothing
+        expect([looked(), looked('uv')]).toStrictEqual(['absent\n', '']);
+    });
 });
