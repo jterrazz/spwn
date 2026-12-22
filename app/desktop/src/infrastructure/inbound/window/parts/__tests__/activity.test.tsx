@@ -10,7 +10,7 @@ import { fixture, flat, hosted, NOW } from '../../pages/journal/__tests__/hosted
 import { cpuOf } from '../../pages/machines/load.ts';
 import { module as post } from '../../pages/overview/page.tsx';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
-import { historyOf, latest, observed, sinceOf, sparkOf, strainOf } from '../activity.ts';
+import { barStyle, historyOf, latest, observed, sinceOf, sparkOf, strainOf } from '../activity.ts';
 
 const GB = 1024 ** 3;
 type End = 'gap' | 'low' | 'old';
@@ -219,7 +219,7 @@ describe('activity', () => {
         // Then - the peak is tinted from the line up, the run whole, and the rest is not
         const bars = sparkOf(series, true);
         expect(bars.map((bar) => bar.tint)).toStrictEqual([undefined, 'peak', 'hi', 'hi']);
-        expect(bars[1]?.line).toBeCloseTo(41.15, 1);
+        expect(bars.map((bar) => barStyle(bar))[1]).toMatchObject({ '--line': '41.15%' });
         expect(sparkOf(series, false).every((bar) => bar.tint === undefined)).toBe(true);
     });
 
