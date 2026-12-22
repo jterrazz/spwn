@@ -122,8 +122,9 @@ export const logsOf: Reads<typeof logsInput, Logs> = {
 // them.
 export type Finding = { readonly check: string; readonly says: string; readonly repair: string };
 
-// value: what is wrong, one finding per check that failed: none when Spwn can work here.
-export type Doctor = { readonly findings: readonly Finding[] };
+// value: what is wrong, one finding per check that failed: none when Spwn can work here; and a note of what is no fault
+// and only asks to wait.
+export type Doctor = { readonly findings: readonly Finding[]; readonly note?: string };
 
 // value: what doctor judges that only its caller knows: the folders the caller's terminal searches for a program, as
 // its PATH holds them. The command line sends its own.
@@ -141,7 +142,10 @@ const finding = wire.document('Finding', {
 });
 
 export const doctorOf: Reads<typeof doctorInput, Doctor> = {
-    answers: wire.document('Doctor', { findings: wire.list(finding) }),
+    answers: wire.document('Doctor', {
+        findings: wire.list(finding),
+        note: wire.sometimes(wire.text()),
+    }),
     errors: [],
     example: 'doctor --json',
     inputs: doctorInput,

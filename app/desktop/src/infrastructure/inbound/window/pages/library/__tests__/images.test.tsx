@@ -1,4 +1,4 @@
-import { button, component, content, field } from '@jterrazz/test';
+import { button, complementary, component, content, field, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Image } from '../../../../../../application/fleet/model.ts';
@@ -15,9 +15,10 @@ import { actsOf } from '../../../../../outbound/engine/watched.ts';
 import { NOW } from '../../../overlays/__tests__/world.ts';
 import { Overlaid } from '../../../overlays/overlaid.tsx';
 import { module as machines } from '../../machines/page.tsx';
-import { systemOf, wayOutOf } from '../images.tsx';
+import { wayOutOf } from '../images.tsx';
 import { module } from '../page.tsx';
 import { stateOf } from '../state.ts';
+import { systemOf } from '../systems.ts';
 
 type Row = { readonly name: string; readonly repair?: string; readonly state: string };
 
@@ -62,7 +63,7 @@ describe('images', () => {
             await visitor.see(content('Unfinished build of dev'));
             const cell = document.querySelector('.way[colspan]');
             row.push(
-                cell?.firstChild?.textContent ?? undefined,
+                cell?.querySelector('.note')?.firstChild?.textContent ?? undefined,
                 cell?.querySelector('details .mono')?.textContent,
             );
             await visitor.click(button('Delete…'));
@@ -72,7 +73,7 @@ describe('images', () => {
             await visitor.fill(field('Type build-dev to confirm'), 'build-dev');
             await visitor.click(button('Delete', { exact: true }));
             tell('images.delete', line({ answer: { name: 'build-dev' } }));
-            await visitor.see(content('Deleted build-dev'));
+            await visitor.see(within(complementary('Action result'), content('Deleted build-dev')));
             tell('images.list', listed({ name: 'dev', state: 'here' }));
             await visitor.see(content('On this device'));
             seen.push(page());
@@ -97,7 +98,8 @@ describe('images', () => {
             tell('images.list', listed({ name: 'next-macos', repair, state: 'interrupted' }));
             await visitor.click(button('Finish…'));
             offered = page();
-            await visitor.click(button('Update', { exact: true }));
+            await visitor.see(content('Finish updating macos?'));
+            await visitor.click(button('Finish', { exact: true }));
         });
 
         // Then - the image is updated, by its own name
@@ -122,7 +124,61 @@ describe('images', () => {
         // Then - no question of a deletion opened
         expect(asked).not.toContain('Delete');
         expect(page()).not.toContain('Delete…');
-        expect(page()).toContain('New copy of macos changed since it was listed.');
+        expect(page()).toContain(
+            'New copy of macos changed since it was listed. Nothing was deleted.',
+        );
+        expect(engine.of('images.delete')).toHaveLength(0);
+    });
+
+    test('a row that is gone at the press says that nothing is left to do', async () => {
+        // Given - what a build left, deleted from a terminal since the list was read
+        const { again, drawn, engine, tell } = windowAt('#/library/images');
+        let [drawnNow, dimmed] = ['', true];
+        let tone: null | string | undefined;
+        await component.render(drawn, async (visitor) => {
+            tell('images.list', listed({ name: 'build-dev', repair: LEFT, state: 'interrupted' }));
+            await visitor.click(button('Delete…'));
+            again('images.list', listed({ name: 'dev', state: 'here' }));
+            await visitor.see(
+                content(
+                    'Unfinished build of dev is already gone. Nothing was deleted, and nothing is left to do.',
+                ),
+            );
+            drawnNow = page();
+            dimmed = document.querySelector('.tscroll.kept') !== null;
+            tone = document.querySelector<HTMLElement>('.refusal .dot')?.dataset.tone;
+        });
+
+        // Then - no failure, the list just read, drawn as fresh, and no deletion asked
+        expect(drawnNow).not.toContain('Interrupted');
+        expect(dimmed).toBe(false);
+        expect(tone).toBe('off');
+        expect(engine.of('images.delete')).toHaveLength(0);
+    });
+
+    test('a list that could not be read again is drawn as old, and can be asked once more', async () => {
+        // Given - a list whose second reading fails at the press
+        const { again, drawn, engine, tell } = windowAt('#/library/images');
+        const left = listed({ name: 'build-dev', repair: LEFT, state: 'interrupted' });
+        const dimmed: boolean[] = [];
+        let title: null | string | undefined = '';
+        const old = () => dimmed.push(document.querySelector('.tscroll.kept') !== null);
+        await component.render(drawn, async (visitor) => {
+            tell('images.list', left);
+            await visitor.click(button('Delete…'));
+            again('images.list', line({ failure: { code: 'image.host-failed', when: 'no' } }));
+            await visitor.see(content('The images could not be read again. Nothing was deleted.'));
+            old();
+            title = document.querySelector('.sxh')?.textContent;
+            await visitor.click(button('Try again'));
+            again('images.list', left);
+            await visitor.gone(content('Nothing was deleted.', { exact: false }));
+            old();
+        });
+
+        // Then - old while unread, dated on the line of its title, and fresh once read
+        expect(title).toMatch(/^System imagesLast read \d+\ss ago$/u);
+        expect(dimmed).toStrictEqual([true, false]);
         expect(engine.of('images.delete')).toHaveLength(0);
     });
 
@@ -191,6 +247,31 @@ describe('images', () => {
         });
     });
 
+    test('on a phone the name of an image is in sight beside the button that deletes it', async () => {
+        // Given - a list with a guest to delete, at the width of a phone
+        const { drawn, tell } = windowAt('#/library/images');
+        const boxes: (DOMRect | undefined)[] = [];
+        await component.viewport({ height: 844, width: 390 }).render(drawn, async (visitor) => {
+            const left = { name: 'build-dev', repair: LEFT, state: 'interrupted' };
+            tell('images.list', listed({ name: 'macos', state: 'here' }, left));
+            await visitor.see(button('Delete…'));
+            const verb = document.querySelector('main .tbl .btn');
+            verb?.scrollIntoView({ inline: 'nearest' });
+            const row = verb?.closest('tr');
+            boxes.push(
+                row?.querySelector('td')?.getBoundingClientRect(),
+                verb?.getBoundingClientRect(),
+                verb?.closest('.tscroll')?.getBoundingClientRect(),
+            );
+        });
+
+        // Then - both are whole in the page, with the button in view
+        const [name, verb, list] = boxes;
+        expect(name?.left).toBeGreaterThanOrEqual(list?.left ?? Infinity);
+        expect(verb?.right).toBeLessThanOrEqual(list?.right ?? 0);
+        expect(name?.right).toBeLessThanOrEqual(verb?.left ?? 0);
+    });
+
     test('no room leads to the deletion of the image, which says what it risks', async () => {
         // Given - an update refused for want of room
         const { drawn, engine, tell } = windowAt('#/library/images');
@@ -210,6 +291,7 @@ describe('images', () => {
                 }),
             );
             await visitor.click(button('Delete the image first…'));
+            tell('images.list', listed({ name: 'macos', state: 'older' }));
             await visitor.see(content('Delete macos?'));
             question = document.querySelector('#ovl')?.textContent ?? '';
         });
@@ -227,6 +309,22 @@ describe('images', () => {
         // Then - the words, and whether they are the system itself
         expect(systemOf(unbuilt)).toStrictEqual({ known: false, said: 'Unknown' });
         expect(systemOf(built)).toStrictEqual({ known: true, said: 'macOS' });
+    });
+
+    test.each([[UNSERVED], [[]], [['dev']]])('a doubt is never green, used by %j', (usedBy) => {
+        // Given - an image on this Mac that Spwn may not have made
+        const image: Image = {
+            name: 'macos',
+            size: UNSERVED,
+            state: 'here',
+            system: 'darwin',
+            unproved: true,
+            usedBy,
+        };
+
+        // Then - it is said beside the state, in amber
+        expect(stateOf(image)).toStrictEqual(['warn', 'On this device, not proved']);
+        expect(stateOf({ ...image, state: 'older' })).toStrictEqual(['warn', 'Out of date']);
     });
 
     test('the guest an interrupted build left is said as that, never as an image on this device', () => {
