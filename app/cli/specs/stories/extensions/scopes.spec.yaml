@@ -1,4 +1,4 @@
-description: an extension is turned off for every machine but the one that keeps its own choice, then each choice is taken back
+description: a choice for every machine leaves the one that has its own, and each is taken back
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
