@@ -26,11 +26,12 @@ export type Shells = { readonly script: (shell: string) => string | undefined };
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
 // value: what is said before the answer of a command `use` redirected: the machine it runs on, and the hour it was
-// chosen; that the machine it chose was renamed; that the one it chooses could not be checked; or the editor that opens
+// chosen; that the machine it chose was renamed; that the one it chooses could not be checked; that it has no name to keep one by; or the editor that opens
 // when none was chosen, and the file to name one in.
 export type Header = {
     readonly editing: (editor: string, file: string) => void;
     readonly renamed: (before: string, machine: string) => void;
     readonly unchecked: (machine: string) => void;
+    readonly unnamed: () => void;
     readonly working: (machine: string, since: Date) => void;
 };

@@ -45,6 +45,11 @@ messages:
           exit: 0,
           says: 'Spwn did not answer, so {machine} is kept without checking that it exists',
       }
+    - {
+          id: use-unnamed,
+          exit: 0,
+          says: 'this terminal could not be told from the others, so it is back on This Mac and keeps no machine',
+      }
 words:
     - {
           id: repair,

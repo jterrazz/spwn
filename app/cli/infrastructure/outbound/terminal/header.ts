@@ -57,6 +57,11 @@ export class Header implements Said {
         this.line((this.said['use-unchecked']?.says ?? '').replaceAll('{machine}', machine));
     }
 
+    // invariant: a terminal brought back to This Mac with no name is told so in one line, and that it keeps no machine.
+    unnamed(): void {
+        this.line(this.said['use-unnamed']?.says ?? '');
+    }
+
     // invariant: the editor is said in one line before it opens, in the accent for a person, plain for a pipe.
     editing(editor: string, file: string): void {
         this.line(

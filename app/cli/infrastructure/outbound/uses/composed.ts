@@ -3,7 +3,7 @@ import type { createSystem, realKernel } from '@spwn/core/engine/system';
 import { join } from 'node:path';
 
 import type { Uses } from '../../../application/gateway/uses.ts';
-import { gone, named } from '../terminal/session.ts';
+import { gone, named, unnamed } from '../terminal/session.ts';
 import { Folder } from './uses.ts';
 import type { Files } from './uses.ts';
 
@@ -18,16 +18,39 @@ type Given = {
 
 // invariant: the terminal this process runs in is named once, when a command first needs its choice, by the session
 // the system says; a session that cannot be read is a choice that cannot be, never This Mac.
-function terminalOf({ system }: Given): () => Promise<string> {
+function terminalOf({ state, system }: Given): () => Promise<string> {
     let read: Promise<string> | undefined;
     return async () => {
         read ??= named('', system.sessions);
         try {
             return await read;
         } catch (error) {
-            throw unkept.because('', error);
+            throw unkept.because(join(state, useFolder), await unnamed(error, system.sessions));
         }
     };
+}
+
+// value: whether a mode lets the group or any other account write, and whether it lets them in at all.
+function writable(mode: number): boolean {
+    return Math.floor(mode / 0o20) % 2 === 1 || Math.floor(mode / 0o2) % 2 === 1;
+}
+
+function entered(mode: number): boolean {
+    return mode % 0o100 !== 0;
+}
+
+// invariant: a choice another account can write is not this terminal's: one in a folder others write to, or one others
+// write in a folder they enter. One they only read is followed, since it says a machine's name and nothing else.
+async function exposed({ kernel, state }: Given, file: string): Promise<boolean> {
+    const folder = await kernel.boot.lstat(join(state, useFolder));
+    if (!('value' in folder)) {
+        return false;
+    }
+    if (writable(folder.value.mode)) {
+        return true;
+    }
+    const kept = await kernel.boot.lstat(join(state, useFolder, file));
+    return 'value' in kept && entered(folder.value.mode) && writable(kept.value.mode);
 }
 
 // invariant: whether a terminal ever chose is looked at with nothing opened, so a command of a home where none did
@@ -60,6 +83,7 @@ export function choicesOf(given: Given): {
                 }
                 return true;
             },
+            exposed: async (file) => await exposed(given, file),
             gone: gone(system.sessions),
             home,
             open: async (root) => await (held ??= files(root)),
