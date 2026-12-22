@@ -210,13 +210,14 @@ export class Machine implements Handle {
         if (this.#unplugged) {
             throw new Error('the machine does not answer');
         }
-        this.ran.push(command.join(' '));
+        const line = command.join(' ');
+        this.ran.push(line);
         const system = this.#booted();
         if (system !== undefined) {
             const answer = system.run(command);
             return { exit: answer.exit, output: answer.stdout + answer.stderr };
         }
-        return await Promise.resolve(this.#answers.get(command.join(' ')) ?? { exit: 127, output: '' });
+        return await Promise.resolve(this.#answers.get(line) ?? { exit: 127, output: '' });
     };
     readonly mark = mark;
     readonly runGiven: Handle['runGiven'] = async (context, input, ...given) =>
@@ -253,8 +254,7 @@ export class Machine implements Handle {
         return await program.told(this.commandContext ?? background(), args);
     }
 
-    // value: one line a face asks of the engine, its target, yes and name typed beside its input, served as the engine
-    // serves a line, the target placed and the word judged by the wire; answered as the line the engine writes.
+    // value: one line a face asks of the engine, its target, yes and name typed beside its input, served by the wire.
     async served(asked: Readonly<Record<string, unknown>>): Promise<string> {
         return await servedLine(this.#calls(), asked);
     }
