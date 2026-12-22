@@ -169,9 +169,7 @@ export function CommandPost(): ReactElement {
     }
     const all = everyOne(view.devices);
     const { unchecked, first, verified } = statusOf(results, needs, devices, all);
-    const rooms = (
-        <Rooms devices={view.devices} open={open} operations={view.operations} />
-    );
+    const rooms = <Rooms devices={view.devices} open={open} operations={view.operations} />;
     const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
     return (
         <>

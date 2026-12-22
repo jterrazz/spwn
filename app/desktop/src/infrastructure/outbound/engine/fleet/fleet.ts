@@ -161,6 +161,28 @@ const OLD = {
     said: 'Refresh the machines before acting on one.',
 } as const;
 
+// invariant: an act on a list not read again, or on a machine no device lists, is refused in words and never sent.
+function running(link: Link, gate: ReturnType<typeof gateOf>, known: Known): Fleet['run'] {
+    return async (call, answer, attempt, progress) => {
+        if (gate.held(call)) {
+            return OLD;
+        }
+        const gone = goneOf(call, known);
+        if (gone !== undefined) {
+            return {
+                kind: 'refused',
+                said: `This Mac does not list ${gone}. It may have been renamed or deleted. Nothing was sent.`,
+            };
+        }
+        const sent = gate.built(call.name, call);
+        const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
+        if (sent) {
+            link.acts?.answered();
+        }
+        return ran;
+    };
+}
+
 // invariant: the fleet as the engine of this tree serves it, through the transport the window already holds: the
 // machines and the operations are followed, needs.list, machinefile.list and machinefile.plan are asked once per
 // subscription and never in a loop, the other reads (hypervisor.show and devices.show among them) once each, and every field no
@@ -210,24 +232,7 @@ export function engineFleet(source: Link): Fleet {
             read: permissionsOf,
             what: 'permissions',
         }),
-        run: async (call, answer, attempt, progress) => {
-            if (gate.held(call)) {
-                return OLD;
-            }
-            const gone = goneOf(call, known);
-            if (gone !== undefined) {
-                return {
-                    kind: 'refused',
-                    said: `${gone} is no longer listed. It may have been renamed or deleted. Nothing was sent.`,
-                };
-            }
-            const sent = gate.built(call.name, call);
-            const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
-            if (sent) {
-                link.acts?.answered();
-            }
-            return ran;
-        },
+        run: running(link, gate, known),
         source: 'engine',
         usual: () => UNSERVED,
     };

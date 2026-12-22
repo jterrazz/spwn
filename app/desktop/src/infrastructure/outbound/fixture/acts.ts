@@ -131,7 +131,7 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'upkeep.set': upkept,
 };
 
-// invariant: an act asked with a typed name runs only when the name matches what it is made on; a call the demo has
+// invariant: an act asked with a typed name runs only when the name is the one its place is shown by; a call the demo has
 // no act for is refused as not built.
 export async function ran(run: Running): Promise<Ran> {
     if (run.call.name === 'machines.rebuild') {
@@ -141,7 +141,11 @@ export async function ran(run: Running): Promise<Ran> {
     if (act === undefined) {
         return { kind: 'refused', said: 'not built yet' };
     }
-    const target = text(run.call, 'name') || text(run.call, 'device');
+    const machine = text(run.call, 'machine');
+    const target =
+        text(run.call, 'name') ||
+        text(run.call, 'device') ||
+        (machine === '' ? '' : nameOf(run.state, machine));
     if (run.answer.kind === 'typed' && run.answer.name !== target) {
         return { kind: 'refused', said: `The name typed is not ${target}` };
     }

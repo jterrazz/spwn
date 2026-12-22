@@ -32,10 +32,10 @@ export function onceRead(
 ): () => void {
     return () => {
         begin(async () => {
-            if ((await fleet.fresh?.()) !== false) {
-                act();
-            } else {
+            if ((await fleet.fresh?.()) === false) {
                 refuse('The machines could not be read again. Nothing was done.');
+            } else {
+                act();
             }
         });
     };

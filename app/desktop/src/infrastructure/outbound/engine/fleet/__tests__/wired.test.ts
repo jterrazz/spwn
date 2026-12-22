@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-
 import { describe, expect, test } from 'vitest';
 
 import { CALLS, engine as fleetView } from '../../../../../application/fleet/__tests__/engine.ts';
@@ -46,7 +45,7 @@ describe('wired', () => {
         // Given - every act the window words, sent as its engine takes it
         const known = { devices: fleetView.devices };
         const sent = [...CALLS, ...MORE].flatMap((call) => wiredOf(call, known) ?? []);
-        const acts = sent.map((one) => one.call);
+        const acts = new Set(sent.map((one) => one.call));
         const asked = [
             'awake.keep',
             'awake.off',
@@ -57,7 +56,7 @@ describe('wired', () => {
         const terms = /const TERMS[^=]*= \[(?<terms>[^\]]*)\]/u.exec(NATIVE)?.groups?.terms;
 
         // Then - the door knows each key of each, and offers the terms of the question and no other
-        expect(asked.filter((act) => !acts.includes(act))).toStrictEqual([]);
+        expect(asked.filter((act) => !acts.has(act))).toStrictEqual([]);
         expect(
             sent.flatMap((one) =>
                 Object.keys(one.input)

@@ -1,54 +1,12 @@
 import { TERMS } from '../../../../application/fleet/held.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
-import type { SettingLevel } from '../../../../application/fleet/scope.ts';
 import { list, text } from '../../../../application/fleet/viewed.ts';
+import { given, on, whole } from './asking.ts';
+import type { Asking } from './asking.ts';
 import { creating } from './creating.ts';
 import { targetsOf, verified } from './placed.ts';
 import type { Known, Mine } from './placed.ts';
-
-// value: one asking of the engine an act is: the call by its name, the input its contract declares and nothing else,
-// value: what it is made on, which the engine places in the input its declaration names and which is therefore never
-// value: written in the input too, the word its contract takes, and what the live line names once it ran; `whole` is
-// value: the sentence the live line says instead, for an act whose target is not what changed.
-export type Asking = {
-    readonly call: string;
-    readonly input: Readonly<Record<string, string>>;
-    readonly said: string;
-    readonly whole?: string;
-    readonly target: string;
-    readonly word: 'none' | 'typed' | 'yes';
-};
-
-// invariant: a form is carried only when the window gave every input it names, each with a value, and no other: an
-// input the mapping does not read is never dropped in silence, the form is not carried.
-function given(call: Call, keys: readonly string[], may: readonly string[] = []): boolean {
-    const held = Object.keys(call.inputs);
-    return (
-        keys.every(
-            (key) => list(call, key).length > 0 && list(call, key).every((one) => one !== ''),
-        ) && held.every((key) => keys.includes(key) || may.includes(key))
-    );
-}
-
-// value: an act made on one thing, named once as its target.
-function on(
-    call: string,
-    target: string,
-    word: Asking['word'],
-    input: Asking['input'] = {},
-): readonly Asking[] {
-    return [{ call, input, said: target, target, word }];
-}
-
-// value: an act made on this Mac itself, with the sentence it ends in.
-function whole(
-    ends: string,
-    call: string,
-    word: Asking['word'],
-    input: Asking['input'] = {},
-): readonly Asking[] {
-    return on(call, 'This Mac', word, input).map((one) => ({ ...one, whole: ends }));
-}
+import { setting } from './setting.ts';
 
 function direct(
     call: Call,
@@ -60,73 +18,6 @@ function direct(
     }
     const input = Object.fromEntries(keys.map((key) => [key, text(call, key)]));
     return [{ call: call.name, input, target: '', said: Object.values(input).join(' '), word }];
-}
-
-function levelOf(call: Call): SettingLevel | undefined {
-    if (call.level !== undefined) {
-        return call.inputs.for === undefined && call.inputs.with === undefined
-            ? call.level
-            : undefined;
-    }
-    const place = text(call, 'for');
-    if (call.inputs.with !== undefined) {
-        return place === 'This Mac' && text(call, 'with') === 'machines'
-            ? { kind: 'shared' }
-            : undefined;
-    }
-    return place === 'all' ? { kind: 'all' } : { kind: 'machine', machine: place };
-}
-
-function setting(call: Call, mine: Mine): readonly Asking[] | undefined {
-    const set = call.name === 'settings.set';
-    const name = text(call, 'name');
-    const level = levelOf(call);
-    const required = call.level === undefined ? ['for', 'name'] : ['name'];
-    if (
-        level === undefined ||
-        (level.kind === 'machine' && level.machine !== 'This Mac' && !mine(level.machine)) ||
-        !given(
-            call,
-            set ? [...required, 'value'] : required,
-            set ? ['bare', 'with'] : ['seen', 'with'],
-        ) ||
-        [
-            'network',
-            'awake',
-            'storage',
-            'servers',
-            'usage',
-            'virtualization',
-            'virtual',
-            'accounts',
-            'passwords',
-        ].includes(name)
-    ) {
-        return undefined;
-    }
-    return atLevel(call, level, name);
-}
-
-function atLevel(call: Call, level: SettingLevel, name: string): readonly Asking[] {
-    const set = call.name === 'settings.set';
-    const seen = text(call, 'seen');
-    const target =
-        level.kind === 'machine' ? level.machine : level.kind === 'shared' ? 'This Mac' : '';
-    return on(call.name, target, 'yes', {
-        name,
-        ...(set ? { value: text(call, 'value') } : {}),
-        ...(level.kind === 'all' ? { all: 'true' } : {}),
-        ...(level.kind === 'shared' ? { 'with-machines': 'true' } : {}),
-        ...(seen === '' ? {} : { seen }),
-    }).map((one) => ({
-        ...one,
-        whole:
-            level.kind === 'machine'
-                ? set
-                    ? `${name} set on ${target}`
-                    : `${name} removed for ${target}`
-                : `Shared ${name} choice ${set ? 'saved' : 'removed'}`,
-    }));
 }
 
 // invariant: apply requires one reviewed digest per target, in order.

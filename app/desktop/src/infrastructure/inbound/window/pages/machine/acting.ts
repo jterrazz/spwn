@@ -36,8 +36,8 @@ export function useActing(
                 () => {
                     run(call);
                 },
-                (said) => {
-                    refuse(said, again);
+                (why) => {
+                    refuse(why, again);
                 },
             );
             begin(async () => {

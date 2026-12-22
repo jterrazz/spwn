@@ -31,6 +31,8 @@ export type Body =
           readonly spark?: readonly Bar[];
           readonly strain?: Strain;
           readonly unit?: string;
+          // value: a load no full machine is known for, drawn with no line of one.
+          readonly unscaled?: true;
           readonly verdict?: boolean;
       }
     | {

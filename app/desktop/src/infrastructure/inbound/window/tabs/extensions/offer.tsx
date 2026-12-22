@@ -16,11 +16,10 @@ export function Offer({
     const { fleet, run } = here.held;
     return fleet.built(call.name, call) ? (
         <button
-            className="btn sm foot"
+            className="btn sm foot offer"
             onClick={() => {
                 run(call);
             }}
-            style={{ alignSelf: 'flex-start' }}
             type="button"
         >
             {children}

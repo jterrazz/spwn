@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Metric } from '../../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../../application/fleet/read.ts';
+import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { fleetOf, NOW, once } from '../../../pages/machine/__tests__/fixture.tsx';
 import { seatOf, stateOf } from '../../../pages/machine/machine.ts';
 import { widgetsOf } from '../widgets.ts';
@@ -75,17 +75,17 @@ describe('widgets', () => {
             throw new Error('the fixture holds mac-mini-old');
         }
         const shown = widgetsOf({
-            accounts: [{ name: 'GitHub', said: 'Signed in', signedIn: true }],
+            cpu: undefined,
+            accounts: [{ id: 'github', name: 'GitHub', said: 'Signed in', signedIn: true }],
             extensions: once(fleet.extensions),
             needs: [],
-            network: { ports: [] },
+            memory: undefined,
+            network: { ports: [], signIn: UNSERVED },
             now: NOW,
             operations: [],
             seat,
             state: stateOf(seat, undefined),
-        } as unknown as Parameters<typeof widgetsOf>[0]).filter((one) =>
-            ['accounts', 'ports'].includes(one.key),
-        );
+        }).filter((one) => ['accounts', 'ports'].includes(one.key));
 
         // Then - each says when it was checked
         expect(shown.length).toBeGreaterThan(0);

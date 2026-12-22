@@ -63,7 +63,7 @@ describe('page', () => {
         listedCards,
     );
 
-    test('the card of a Mac holds what keeps it awake, with no second title or card in it', async () => {
+    test('the card of a Mac holds what keeps it awake, under the one title of the page', async () => {
         // Given - the page of the extension
         const route = { id: 'awake', page: 'extension' } as const;
 
@@ -77,7 +77,7 @@ describe('page', () => {
 
         // Then - its figure, straight in the card
         expect(result.html.text).toContain('class="kept"');
-        expect(result.html.text).not.toContain('<h2>Keep awake</h2>');
+        expect(result.html.text.match(/<h2>Keep awake<\/h2>/gu)).toHaveLength(1);
     });
 
     test('an extensions list not read yet counts a dash, never zero installed', async () => {

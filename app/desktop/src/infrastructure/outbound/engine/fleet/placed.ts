@@ -63,15 +63,11 @@ const SEATS: Readonly<Record<string, string>> = {
     'settings.refresh': 'machine',
 };
 
-// value: the machine an act names that no device holds any more, once the devices were read.
+// value: the machine an act names that no device is known to hold, once the devices were read.
 export function goneOf(call: Call, { devices }: Known): string | undefined {
     const key = SEATS[call.name];
-    const named =
-        key !== undefined
-            ? list(call, key)
-            : call.level?.kind === 'machine'
-              ? [call.level.machine]
-              : [];
+    const level = call.level?.kind === 'machine' ? [call.level.machine] : [];
+    const named = key === undefined ? level : list(call, key);
     if (devices === undefined) {
         return undefined;
     }

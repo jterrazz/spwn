@@ -582,8 +582,12 @@
     align-items: center;
     gap: var(--sp2);
 }
-.hold > .btn {
+.offer {
+    align-self: flex-start;
+}
+.hold > .offer {
     margin: 0;
+    align-self: center;
 }
 .other-jobs {
     border-top: 1px solid var(--hair);

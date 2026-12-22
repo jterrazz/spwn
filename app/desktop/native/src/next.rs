@@ -176,6 +176,17 @@ impl Word {
     }
 }
 
+// invariant: the owner types the name the question shows; the engine is told its own id. When the window says a name
+// other than the target was shown, the text typed is held against that name, letter for letter, and only then stands for
+// the target; with no other name shown, it is held against the target itself by `refusal`.
+pub fn settled(typed: Option<String>, shown: Option<&str>, target: Option<&str>) -> Result<Option<String>, String> {
+    match (shown, target) {
+        (None, _) => Ok(typed),
+        (Some(name), Some(id)) if !name.trim().is_empty() && typed.as_deref() == Some(name) => Ok(Some(id.to_owned())),
+        _ => Err(String::from("the name typed is not the name shown")),
+    }
+}
+
 // value: the place of the engine's socket under the home, as the engine places it: in the state folder of the
 // value: channel's leaf, which the build hands the app.
 const UNDER_HOME: &str = concat!(".local/state/", env!("SPWN_LEAF"), "/engine.sock");
@@ -355,8 +366,10 @@ pub async fn next_ask(
     confirmed: bool,
     target: Option<String>,
     typed: Option<String>,
+    shown: Option<String>,
     channel: Channel<Heard>,
 ) -> Result<u32, String> {
+    let typed = settled(typed, shown.as_deref(), target.as_deref())?;
     let word = Word { confirmed, target, typed };
     if let Some(refused) = refusal(&call, &input, &word) {
         return Err(refused);

@@ -105,7 +105,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.context().close();
     });
 
-    test('unknown processor counts keep the graph neutral', async () => {
+    test('unknown processor counts give no verdict and no line of a full machine', async () => {
         // Given - busy over 100 with no core count
         const page = await preview(website, engine, `${MAC}overview`, 'legacy');
         const main = page.locator('main');
@@ -118,10 +118,12 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await expect(
             main.getByRole('heading', { name: 'Load', exact: true }).count(),
         ).resolves.toBe(1);
-        await expect(main.locator('.capacity-line').textContent({ timeout: 2000 })).resolves.toBe(
-            '100%',
-        );
-        await expect(visible(main)).resolves.toContain('more work than');
+        const said = await visible(main);
+        expect([
+            await main.locator('.capacity-line').count(),
+            said.includes('No verdict yet'),
+            said.includes('more work than'),
+        ]).toStrictEqual([0, true, false]);
         await page.context().close();
     });
 

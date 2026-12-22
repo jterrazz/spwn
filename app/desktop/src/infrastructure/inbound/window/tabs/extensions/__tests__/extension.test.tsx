@@ -108,7 +108,7 @@ describe('extension', () => {
         expect(result.content.text.match(/24\sh\s*max/gu)?.length).toBe(2);
         expect(result.html.text).toMatch(/aria-pressed="true"[^>]*>24 h</u);
         expect(result.content.text).toMatch(
-            /max 100\s%[\s\S]*Every 2 s while watched, 60 s otherwise/u,
+            /max 100%[\s\S]*Every 2 s while watched, 60 s otherwise/u,
         );
         expect(result.errors.text).toBe('');
     });

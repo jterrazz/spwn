@@ -66,9 +66,9 @@ describe('offer', () => {
             },
         );
 
-        // Then - the question asks for the name the act is made on
+        // Then - the question asks for the name the page shows
         expect(got.asked.map((act) => [act.call.name, act.typed])).toStrictEqual([
-            ['servers.enable', 'This Mac'],
+            ['servers.enable', 'Mac Mini'],
         ]);
     });
 

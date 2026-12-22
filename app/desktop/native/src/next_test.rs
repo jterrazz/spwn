@@ -9,7 +9,7 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use super::{
-    ask, quitting, quitting_within, refusal, unended, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, HOLDS, LIFE, OPERATIONS,
+    ask, quitting, quitting_within, refusal, settled, unended, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, HOLDS, LIFE, OPERATIONS,
     OWN, QUIT_PATIENCE, REACHED, TERMS, TOLD, UNSAID, WINDOW_ACTS,
 };
 
@@ -547,6 +547,25 @@ fn each_act_takes_the_arguments_of_its_question_alone() {
     assert_eq!(refusal("servers.enable", &json!({ "machine": "This Mac" }), &typed), None);
     assert!(refusal("settings.set", &json!({ "name": "a", "value": "b", "machine": "dev" }), &yes).is_some());
     assert!(refusal("machinefile.apply", &json!({ "seen": "6f5f", "machine": "dev" }), &yes).is_some());
+}
+
+// invariant: the name shown, typed letter for letter, stands for the id the act is made on; any other text, and a name
+// shown for no target, never leaves.
+#[test]
+fn the_name_shown_typed_exactly_stands_for_the_id() {
+    let text = |said: &str| Some(String::from(said));
+    assert_eq!(settled(text("Mac Mini"), Some("Mac Mini"), Some("This Mac")), Ok(text("This Mac")));
+    for typed in [text("mac mini"), text("This Mac"), text(" Mac Mini"), text(""), None] {
+        assert!(settled(typed.clone(), Some("Mac Mini"), Some("This Mac")).is_err(), "{typed:?}");
+    }
+    assert!(settled(text("Mac Mini"), Some("Mac Mini"), None).is_err());
+    assert!(settled(text(" "), Some(" "), Some("This Mac")).is_err());
+    assert_eq!(settled(text("dev"), None, Some("dev")), Ok(text("dev")));
+    assert_eq!(settled(None, None, Some("dev")), Ok(None));
+    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed };
+    let sent = settled(text("Mac Mini"), Some("Mac Mini"), Some("This Mac")).unwrap();
+    assert_eq!(refusal("servers.enable", &json!({}), &word(sent)), None);
+    assert!(refusal("servers.enable", &json!({}), &word(text("Mac Mini"))).is_some());
 }
 
 // invariant: wordless acts refuse every word and the rest require a yes or a nonblank name.

@@ -198,7 +198,7 @@ export function Rooms({
                     }}
                     small
                 >
-                    See devices
+                    Devices
                 </Button>
             }
             bare

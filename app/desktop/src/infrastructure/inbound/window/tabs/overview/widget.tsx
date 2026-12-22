@@ -17,7 +17,7 @@ function Spark({
 }): null | ReactElement {
     return body.spark === undefined ? null : (
         <div aria-hidden="true" className="spark">
-            {load ? (
+            {load && body.unscaled !== true ? (
                 <span className="scale-line" style={{ bottom: '33.333%' }}>
                     <span>100%</span>
                 </span>

@@ -84,26 +84,32 @@ describe('placed', () => {
     });
 
     test.each([
-        ['Mac mini', 'This Mac'],
-        ['mac mini', 'mac mini'],
-    ])('« %s » typed for this Mac is sent as « %s »', async (name, typed) => {
-        // Given - this Mac, shown as Mac mini
-        const { engine, fleet } = told();
+        ['Mac mini', { shown: 'Mac mini', target: 'This Mac', typed: 'Mac mini' }],
+        ['mac mini', { shown: 'Mac mini', target: 'This Mac', typed: 'mac mini' }],
+        ['This Mac', { target: 'This Mac', typed: 'This Mac' }],
+    ])(
+        '%s typed for this Mac leaves as typed, with its id and the name shown',
+        async (name, word) => {
+            // Given - this Mac, shown as Mac mini
+            const { engine, fleet } = told();
+            const [here] = FLEET.machines;
+            engine
+                .of('machines.watch')[0]
+                ?.tell(line({ each: { machines: [{ ...here, id: 'This Mac' }] } }));
 
-        // When - its name is typed under the question
-        void fleet.run(
-            { inputs: { machine: 'This Mac' }, name: 'servers.enable' },
-            { kind: 'typed', name },
-        );
-        await Promise.resolve();
+            // When - its name is typed under the question
+            void fleet.run(
+                { inputs: { machine: 'This Mac' }, name: 'servers.enable' },
+                { kind: 'typed', name },
+            );
+            await Promise.resolve();
 
-        // Then - the name shown stands for this Mac, and any other text is left for the engine to refuse
-        expect(engine.of('servers.enable').map(({ word }) => word)).toStrictEqual([
-            { target: 'This Mac', typed },
-        ]);
-    });
+            // Then - the act is made on the id, and the door holds one name against the other
+            expect(engine.of('servers.enable').map((one) => one.word)).toStrictEqual([word]);
+        },
+    );
 
-    test('a machine renamed or deleted under an open question is said gone, and nothing is sent', async () => {
+    test('a machine renamed or deleted under an open question is said, and nothing is sent', async () => {
         // Given - an engine whose fleet does not hold the machine any more
         const { engine, fleet } = told();
         const before = engine.asked.length;
@@ -117,7 +123,7 @@ describe('placed', () => {
         // Then - why, and no call
         expect(ran).toStrictEqual({
             kind: 'refused',
-            said: 'old-name is no longer listed. It may have been renamed or deleted. Nothing was sent.',
+            said: 'This Mac does not list old-name. It may have been renamed or deleted. Nothing was sent.',
         });
         expect(engine.asked.slice(before)).toStrictEqual([]);
     });

@@ -34,7 +34,11 @@ export function cpuOf(around: Around): Body {
     if (around.cpu === undefined) {
         return { kind: 'figure', ...cores };
     }
-    return { ...currentOf(around, around.cpu, cores.line), spark: sparkOf(around.cpu, true) };
+    return {
+        ...currentOf(around, around.cpu, cores.line),
+        spark: sparkOf(around.cpu, true),
+        ...(around.cpu.cores === undefined ? { unscaled: true } : {}),
+    };
 }
 
 // value: a figure that is missing and when it was last read.
