@@ -8,10 +8,12 @@ import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
 import { asked, names } from '../domain/steps.ts';
+import { saidBeside } from './alongside.ts';
+import { standing } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
-import { fetched } from './fetching.ts';
+import { bodyOf } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, inventoryOf, lost } from './held.ts';
@@ -20,9 +22,10 @@ import { actsOf } from './later.ts';
 import { noted } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { heldBefore, legacy, unlessTaken } from './receipts.ts';
+import { heldBefore } from './receipts.ts';
 import type { Left } from './receipts.ts';
 import type { Policies } from './resolving.ts';
+import { legacy, saidStays } from './saying.ts';
 import { takings } from './taking.ts';
 import { wholeOf } from './whole.ts';
 import type { Beside } from './whole.ts';
@@ -74,23 +77,11 @@ type Against = {
     readonly marks?: boolean;
 };
 
-async function bodyFor(
-    context: Context,
-    machine: Machine,
-    one: Apped,
-    against: Against,
-): Promise<string> {
-    const { script } = one.method;
-    if (way(one.method) !== 'script' || (script?.run ?? '') !== '') {
-        return '';
-    }
-    return against.fetches ? await fetched(context, machine, one.name, script?.url ?? '') : '';
-}
-
 type Requirements = {
     readonly record?: Install;
     readonly method?: Method;
     readonly fresh?: (name: string) => boolean;
+    readonly there?: (name: string) => boolean;
     readonly left: readonly string[];
 };
 
@@ -137,7 +128,12 @@ async function requirements(
             before: heldBefore(record, at, inventory),
             begun: true,
         },
-        ...(inventory ? { fresh: (name: string) => !planned(name) && !inventory.known(name) } : {}),
+        ...(inventory
+            ? {
+                  fresh: (name: string) => !planned(name) && !inventory.known(name),
+                  there: inventory.installed,
+              }
+            : {}),
         left,
     };
 }
@@ -168,7 +164,7 @@ async function plannedOne(
     if (at === undefined && one.method.manager === 'apt') {
         await against.lists.options(context, one.name);
     }
-    const { record, method, fresh, left } = await requirements(context, machine, one, {
+    const { record, method, fresh, left, there } = await requirements(context, machine, one, {
         ...against,
         at,
         plans,
@@ -176,27 +172,20 @@ async function plannedOne(
     if (method === undefined) {
         return [[], record, left];
     }
-    const body = await bodyFor(context, machine, one, {
-        ...against,
-        fetches: against.fetches && fetchable(context, changed),
-    });
+    const fetches = against.fetches && fetchable(context, changed);
+    const body = await bodyOf(context, machine, one, fetches);
     const marked = changed === undefined ? {} : { changed };
-    const { acts, notices } = await actsOf(
-        context,
-        machine,
-        { ...one, method },
-        {
-            ...against,
-            body,
-            ...marked,
-        },
-    );
+    const given = { ...against, body, ...marked };
+    const { acts, notices } = await actsOf(context, machine, { ...one, method }, given);
     forbids(one, acts.length > 0);
+    const already = at === undefined && against.marks !== true ? there : undefined;
     return [
         acts.map((act) => ({
             ...act,
             ...marked,
-            ...(fresh && act.exact ? { fresh: fresh(act.exact.name) } : {}),
+            ...(act.exact
+                ? standing(act.step, act.exact, { already, fresh, plugin: one.name })
+                : {}),
         })),
         record,
         [...notices, ...left],
@@ -250,8 +239,9 @@ export async function installs(
             records: given.records,
             whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
         });
+        const at = { handed, lists: archive, machine: reads.machine, update: false };
+        notices.push(...(await saidBeside(context, at, acts)), ...agented.notices);
         acts.push(...agented.acts);
-        notices.push(...agented.notices);
         const aged = await archive.aged();
         notices.push(...(aged === '' ? [] : [{ plugin: '', says: aged }]));
         noted(context, chosen, acts);
@@ -291,6 +281,6 @@ export async function removals(
         const kept = (record.receipts ?? []).filter((one) => needed(one.name));
         removing.push(withReceipts(record, kept));
     }
-    notices.push(...unlessTaken(left, acts));
+    notices.push(...(await saidStays(context, machine, left, acts)));
     return { acts, needed: [], notices, records: removing };
 }

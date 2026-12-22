@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
@@ -38,6 +39,19 @@ function said(answered: string): readonly string[] {
 function machine() {
     const dev = inWorld('linux', { beside: files, store: false });
     dev.scripts.set('set-up', () => ({ exit: 0, output: '' }));
+    return dev;
+}
+
+// value: a machine whose apt would replace a package a person installed, whatever it is asked to bring.
+function moving() {
+    const dev = machine();
+    const { run } = dev;
+    Object.defineProperty(dev, 'run', {
+        value: async (...args: Parameters<typeof run>) =>
+            /^apt-get .*-s install /u.test(wordsOf(args).join(' '))
+                ? { exit: 0, output: 'Inst libtool [1.0] (2.0 repo [all])\n' }
+                : await run(...args),
+    });
     return dev;
 }
 
@@ -117,6 +131,28 @@ describe('foretold', () => {
         const { notices = [] } = strict(done[1], changed);
         expect([installed, plan[0], done[0], notices.length]).toStrictEqual([0, 0, 0, 1]);
         expect(strict(plan[1], foretold).steps).toStrictEqual(notices);
+    });
+
+    // invariant: what a person put there stays theirs even when a step replaces it, and the plan says it first.
+    test.each([
+        { act: 'install', words: installing('@team/tool') },
+        { act: 'update', words: updating('@team/tool') },
+    ])('the plan of an $act names the copy of a person it replaces', async ({ act, words }) => {
+        // Given - a machine whose apt would replace a package Spwn did not install
+        const dev = moving();
+        if (act === 'update') {
+            await dev.command(...installing('@team/tool'));
+            dev.archive.set('tool', '2.0');
+        }
+
+        // When - the act is asked for its plan
+        const [exit, answered] = await dev.command(...planOf(words));
+
+        // Then - its last words name the package, with both versions
+        expect(exit).toBe(0);
+        expect(strict(answered, foretold).steps.at(-1)).toBe(
+            `apt can also replace libtool 1.0 with 2.0: what this ${act} brings needs it, and Spwn did not install it`,
+        );
     });
 
     test('a plan asked with the word of its install given still runs nothing', async () => {

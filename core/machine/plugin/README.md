@@ -103,7 +103,8 @@ A move has no typed confirmation.
 ## What does a direct plugin plan cover?
 
 `spwn plugins plan @spwn/git --on dev --json` returns a digest of the machine
-name and the ordered steps as displayed. On `plugins install`, `--confirm @spwn/git`
+name and the ordered steps, each as displayed and with the command it runs, as
+a [Machinefile's plan](../machinefile/internal/application/shown.ts) does. On `plugins install`, `--confirm @spwn/git`
 gives consent by name. Add `--seen` with the digest to compare the new plan
 before any install step runs. Without it, a confirmed install can run the
 plan it computes now. The comparison includes the bytes of a script fetched from its address and excludes notices.
@@ -361,13 +362,25 @@ names it.
 - Homebrew uses the install time and the same file details from
   `INSTALL_RECEIPT.json` in the formula's keg or the cask's
   `.metadata` directory. Multiple kegs make the copy ambiguous.
-- Spwn checks each receipt again just before the removal command.
-  A missing, changed or unreadable receipt leaves the package in place.
+- Spwn checks each receipt again just before the removal command, and just
+  before [each update command](internal/application/sharing.ts), by hand or by night.
+  A missing, changed or unreadable receipt leaves the package in place. An
+  update says so in one line and goes on with the others. To give a package to
+  Spwn, remove it yourself, then apply. The command Spwn gives for that names
+  [everything it takes away](internal/application/saying.ts), and Spwn gives none
+  when the manager cannot say.
   The answer names it and explains why. If a copy changes after approval,
   the command stops, including other packages in the same APT command.
   Avoid running another installer at the same time. The check and the
   manager command are separate operations. So are an install and the
   reading of its receipt.
+- A record from before receipts says that Spwn installed a package, and cannot
+  say that the copy there now is that one. An update leaves it. The next apply
+  by day shows [one step](internal/application/confirming.ts) that names every
+  such package with its version. Your yes gives each a receipt for updates
+  alone: Spwn never removes a copy that was only confirmed. A night, or a plan
+  you did not see, confirms nothing. `plugins install` asks the same when given
+  the digest of its plan.
 - If you remove a plugin while another still needs its package, the plugin
   leaves the list at once and its [receipt passes on](internal/application/inheriting.ts)
   to the other plugin. Removing that one last removes the package. The
@@ -387,12 +400,20 @@ names it.
   failed step.
 - While another program holds dpkg's lock, the step fails. Plan again once it ends.
 - An update that fails after APT unpacked the new version leaves the old
-  receipt, which no longer matches. A record from before receipts never gains
-  one. In both cases the package is left to you.
+  receipt, which no longer matches. The package is then left to you.
+- A manager can replace more than the package a command names, such as a
+  library it needs. Spwn asks the manager for a
+  [dry run](internal/application/alongside.ts), once for all the installs of a
+  run and before each update, and reads the receipts of what would move just
+  before the command. It renews those the manager then says it brought. A copy Spwn
+  did not install can be replaced this way too. An update names it with both
+  versions, in the plan of `machinefile update` before your yes and in the
+  answer of `plugins update`. The plan of an install does not name it.
 - A Spwn update renews a matching receipt. An outside upgrade, a reinstall
   of the same version or leftovers from an interrupted removal can leave
   packages for you to review. An older record with only an `added` list
-  grants no permission to remove anything. The plan gives the command
+  grants no permission to remove anything. The plan says so, and the removal
+  gives the command
   you can run yourself, such as `sudo apt-get remove jq`,
   `brew uninstall --formula jq` or `brew uninstall --cask zed`.
 - [Simulation](internal/application/simulated.ts) can refuse an APT removal

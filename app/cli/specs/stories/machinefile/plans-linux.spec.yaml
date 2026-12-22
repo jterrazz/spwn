@@ -10,7 +10,7 @@ runs:
           plugins: run the install script of hello:
           inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
           +echo hello (it runs a script, whose writes are not declared)
-          Run these steps alone with --seen 54c1332c2d8cba1b
+          Run these steps alone with --seen {{any}}
           writes
           none
     - command: machinefile update hello.yaml --on dev --plan

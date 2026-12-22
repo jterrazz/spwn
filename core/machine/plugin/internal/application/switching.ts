@@ -14,9 +14,10 @@ import { inventoryOf } from './held.ts';
 import { inherited } from './inheriting.ts';
 import { accountOf, programOf } from './later.ts';
 import type { Handed } from './reading.ts';
-import { heldBefore, unlessTaken } from './receipts.ts';
+import { heldBefore } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
 import { run } from './running.ts';
+import { saidStays } from './saying.ts';
 import { put, save, settled } from './settling.ts';
 import { namesOf, stopped, unfinished } from './stopping.ts';
 import { takings } from './taking.ts';
@@ -33,7 +34,10 @@ export type Moving = {
 
 // value: the record of the copy to come, kept in this memory alone until it is whole: the machine's record still names
 // the copy the person uses.
-function drafted(handed: Handed): {
+function drafted(
+    handed: Handed,
+    plugin: string,
+): {
     readonly handed: Handed;
     readonly row: () => Install | undefined;
 } {
@@ -44,9 +48,12 @@ function drafted(handed: Handed): {
             row = undefined;
             await Promise.resolve();
         },
-        put: async (_context: Context, record: Install) => {
-            row = record;
-            await Promise.resolve();
+        put: async (context: Context, record: Install) => {
+            if (record.plugin === plugin) {
+                row = record;
+            } else {
+                await handed.records.put(context, record);
+            }
         },
     };
     return { handed: { ...handed, records }, row: () => row };
@@ -139,7 +146,7 @@ async function installed(
     const by = way(to);
     const { acts, before, found, missing } = await bringing(context, at, moving);
     const started = startedOf(moving, { before, behind, receipts: found.receipts });
-    const draft = drafted(handed);
+    const draft = drafted(handed, old.plugin);
     try {
         const carried = await run(context, draft.handed, machine, {
             acts: refreshed(acts),
@@ -168,7 +175,7 @@ async function installed(
     }
 }
 
-// value: the steps that take the old copy back, the names the move leaves there, and why each other one stays.
+// value: the steps that take the old copy back, the names the move leaves there, and what says why each other one stays.
 async function takingBack(context: Context, at: At, { old, records, to }: Moving) {
     const others = shared(
         old,
@@ -177,20 +184,21 @@ async function takingBack(context: Context, at: At, { old, records, to }: Moving
     const kept = (name: string) => old.way === way(to) && names(to).includes(name);
     const leaves = (name: string) => kept(name) || others(name);
     const { acts, stays } = await takings(context, at, alone(old), leaves);
-    const notices = unlessTaken(
-        stays.filter((one) => !kept(one.pkg.slice(one.pkg.indexOf(':') + 1))),
-        acts,
-    ).map((one) => one.says);
-    return { acts, leaves, notices };
+    const staying = async (): Promise<readonly string[]> => {
+        const left = stays.filter((one) => !kept(one.name));
+        const said = await saidStays(context, at.machine, left, acts);
+        return said.map((one) => one.says);
+    };
+    return { acts, leaves, staying };
 }
 
 // value: what a move would do, in its order: the new copy brought, then the old one taken back.
 export async function foreseen(context: Context, at: At, moving: Moving) {
-    const { acts, notices } = await takingBack(context, at, moving);
+    const { acts, staying } = await takingBack(context, at, moving);
     const brought = await bringing(context, at, moving);
     return {
         acts: [...refreshed(brought.acts), ...acts],
-        notices: [...brought.found.says, ...notices],
+        notices: [...brought.found.says, ...(await staying())],
     };
 }
 
@@ -201,7 +209,7 @@ export async function foreseen(context: Context, at: At, moving: Moving) {
 export async function switched(context: Context, at: At, moving: Moving): Promise<Changed> {
     const { handed, machine } = at;
     const { old, to } = moving;
-    const { acts, leaves, notices: staying } = await takingBack(context, at, moving);
+    const { acts, leaves, staying } = await takingBack(context, at, moving);
     const { changed, row, says } = await installed(context, at, moving, leaving(old, leaves));
     const instead = { names: names(to), way: way(to) };
     const replacing = acts.map((act) =>
@@ -228,7 +236,7 @@ export async function switched(context: Context, at: At, moving: Moving): Promis
     if (taken.length > 0) {
         await save(context, handed, without(row, old.way, new Set(taken))).catch(() => undefined);
     }
-    const notices = [...says, ...already, ...staying];
+    const notices = [...says, ...already, ...(await staying())];
     return {
         ...changed,
         steps: [...changed.steps, ...(carried?.changed.steps ?? [])],
