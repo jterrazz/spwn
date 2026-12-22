@@ -10,11 +10,11 @@ import { dirname, join } from 'node:path';
 import { remove } from '../../../contract/automations.ts';
 import { automations } from '../../../extension.ts';
 
-// value: a job's file, which runs that program.
-export function plist(program: string): string {
+// value: a job's file, which gives that label and runs that program.
+export function plist(program: string, label = 'com.example.backup'): string {
     return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>Label</key><string>job</string><key>ProgramArguments</key><array><string>${program}</string><string>--now</string></array></dict></plist>
+<plist version="1.0"><dict><key>Label</key><string>${label}</string><key>ProgramArguments</key><array><string>${program}</string><string>--now</string></array></dict></plist>
 `;
 }
 
@@ -48,7 +48,7 @@ export class Ground {
         lay(join(this.agents(), 'com.example.backup.plist'), plist(backup));
         lay(
             join(this.agents(), 'com.example.gone.plist'),
-            plist('/Applications/Gone.app/Contents/MacOS/gone'),
+            plist('/Applications/Gone.app/Contents/MacOS/gone', 'com.example.gone'),
         );
     }
 

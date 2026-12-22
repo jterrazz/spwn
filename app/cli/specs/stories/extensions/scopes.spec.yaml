@@ -1,0 +1,40 @@
+description: a choice for every machine leaves the one that has its own, and each is taken back
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: extensions on storage -m dev --json
+      exit: 0
+      stdout: |
+          {"data":{"extension":"storage","machine":"dev","on":true},"citation":null,"machine":null}
+    - command: extensions off storage --all --json
+      exit: 0
+      stdout: |
+          {"data":{"extension":"storage","on":false,"widely":{"beyond":[],"machines":[{"changes":false,"from":"switch","machine":"dev","says":"its own choice is kept","state":"on"}]}},"citation":null,"machine":null}
+    - command: extensions unset storage -m dev --json
+      exit: 0
+      stdout: |
+          {"data":{"extension":"storage","machine":"dev","on":false,"from":"all"},"citation":null,"machine":null}
+    - command: extensions state storage -m dev
+      exit: 0
+      stdout: |
+          machine	dev
+          stopped	no
+          unread
+          none
+          extensions
+          storage	off	all
+          turning it off
+          storage is already off on dev
+          choices
+          all	off
+          default	on
+    - command: extensions unset storage --all --json
+      exit: 0
+      stdout: |
+          {"data":{"extension":"storage","widely":{"beyond":[],"machines":[{"changes":true,"from":"default","machine":"dev","state":"on"}]}},"citation":null,"machine":null}
+    - command: extensions off storage --all -m dev
+      exit: 2
+      stderr: |
+          the choice names more than one reach, so which machines it is for cannot be told: storage
+            repair: use --all alone, --with-machines alone or on this Mac, or --machine for one machine

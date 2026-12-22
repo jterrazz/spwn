@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Image } from '../../../../application/fleet/model.ts';
+import { lined } from '../fleet/__tests__/bench.ts';
+import type { Lined } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
-import type { Heard, Transport, Word } from '../watched.ts';
+import refusals from '../fleet/refusals.generated.json' with { type: 'json' };
+import { imagesIn } from '../images.ts';
+import type { Heard, Word } from '../watched.ts';
 
 type Held = {
     readonly call: string;
@@ -11,14 +15,14 @@ type Held = {
     readonly word: undefined | Word;
 };
 
-function holding(): { readonly asked: Held[]; readonly transport: Transport } {
+function holding(): { readonly asked: Held[]; readonly transport: Lined } {
     const asked: Held[] = [];
     return {
         asked,
-        transport: (call, input, tell, word) => {
+        transport: lined((call, input, tell, word) => {
             asked.push({ call, input, tell, word });
             return () => undefined;
-        },
+        }),
     };
 }
 
@@ -27,7 +31,7 @@ function line(value: unknown): Heard {
 }
 
 function heardBy(
-    transport: Transport,
+    transport: Lined,
 ): (readonly Pick<Image, 'name' | 'state' | 'system'>[] | undefined)[] {
     const heard: (readonly Pick<Image, 'name' | 'state' | 'system'>[] | undefined)[] = [];
     const fleet = engineFleet({ transport, timer: { after: () => () => undefined } });
@@ -116,6 +120,18 @@ describe('images', () => {
         // Then - the image, in that state
         expect(heard).toStrictEqual([[{ name: 'macos', state, system: 'darwin' }]]);
     });
+
+    test.each([...Object.keys(refusals.doubts), 'a word of a later engine', true])(
+        'whatever the engine says in `unproved` is a doubt: %s',
+        (unproved) => {
+            // Given - an image nothing can tell the maker of, and one that is proved
+            const image = { name: 'macos', state: 'older', system: 'darwin' };
+            const read = imagesIn({ images: [{ ...image, unproved }, image] });
+
+            // Then - the doubt of the first alone
+            expect(read?.map((one) => one.unproved)).toStrictEqual([true, undefined]);
+        },
+    );
 
     test.each([
         ['nobody at the socket', { at: '/x/engine.sock', kind: 'absent', said: 'no' }],

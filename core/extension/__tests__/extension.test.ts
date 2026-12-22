@@ -33,7 +33,8 @@ const beside = new Set([
 // nothing carries a number; and the values the face gives beyond the Go's: the makers of the page vocabulary, which Go wrote as struct
 // literals; `wire` and `Mode`, the declared values a document and a failure are made with; `strict`, the reader of a
 // document by its declared value (design/API.md changes 1 and 3); `defineExtension`, the one entry a program lists,
-// which Go wrote as a struct literal (design/API.md section 3); `noted`, the sentence an act adds to its journal line.
+// which Go wrote as a struct literal (design/API.md section 3); `isWithheld`, whether nobody is there to say yes; and
+// `noted`, the sentence an act adds to its journal line.
 const dropped = new Set(['API', 'AgentSpace', 'OSSpace', 'OnAgent', 'OnProject']);
 const beyond = new Set([
     'amount',
@@ -49,6 +50,7 @@ const beyond = new Set([
     'choice',
     'choosing',
     'code',
+    'defineExtension',
     'document',
     'duration',
     'fact',
@@ -60,10 +62,12 @@ const beyond = new Set([
     'held',
     'noted',
     'instant',
+    'isWithheld',
     'item',
     'list',
     'measured',
     'meter',
+    'Mode',
     'named',
     'notice',
     'open',
@@ -87,6 +91,7 @@ const beyond = new Set([
     'stamp',
     'stepped',
     'steps',
+    'strict',
     'swatches',
     'switcher',
     'table',
@@ -96,13 +101,10 @@ const beyond = new Set([
     'trend',
     'twig',
     'waits',
+    'wire',
     'word',
     'words',
     'written',
-    'wire',
-    'Mode',
-    'strict',
-    'defineExtension',
 ]);
 // value: the fields a type of the port gives beyond its Go struct: `Page.emptyWhen`, the refusals of its call a page
 // reads as its empty state (divergences.md, "The two APIs", plan amendment 143 (a)); `Extension.adapters`, the parts
@@ -110,12 +112,14 @@ const beyond = new Set([
 // `Machine.facts`, what a machine says it is (plan amendment 159, `design/EXTENSION-ADAPTERS.md`); `Machine.address`,
 // where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); `Machine.now`, the
 // engine's clock, which dates a reading; `Prepared.notices`, what a key's plan says with no step (the
-// setup-architecture college's answers, SETUP-L2); and `History.owes`, what a fresh start must not forget.
+// setup-architecture college's answers, SETUP-L2); `Key.notices` and `Key.left`, what a key whose steps the core runs
+// says beside them, and what a step says it left; and `History.owes`, what a fresh start must not forget.
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
     ['History', ['owes']],
     ['Job', ['acts', 'every']],
+    ['Key', ['left', 'notices']],
     ['Machine', ['address', 'facts', 'now']],
     ['Prepared', ['notices']],
 ]);

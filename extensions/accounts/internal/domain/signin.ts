@@ -87,8 +87,7 @@ export function read(
     return [unread, ''];
 }
 
-// invariant: a program whose entry marks how it says someone is signed in is believed by that mark alone: an exit 0
-// without its words says nothing of the sign-in.
+// invariant: where an entry marks how its program says signed in, an exit 0 without those words says nothing.
 export function unsaid(exit: number, printed: string, inside: Mark | undefined): boolean {
     return exit === 0 && inside !== undefined && !marks(inside, exit, printed);
 }

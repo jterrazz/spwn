@@ -23,6 +23,15 @@ or macOS permission grant of its own. A provider can still keep a session on
 the target. The [`signins` key](internal/application/signins.ts) returns steps
 for the core to plan and run. It does not apply its own plan.
 
+## What proves that a machine is signed in?
+
+- A name under `signins` in a Machinefile is a wish. It proves nothing.
+- A secret that a file refers to, or that a job was granted, belongs to
+  another part of Spwn. This extension neither reads nor checks it.
+- `signed-in` in `accounts list` is the one proof here. The provider's own
+  program answered on that machine, at that moment. A sign-in step that ended
+  well is not that proof, so list the accounts again after it.
+
 ## What can a provider reveal?
 
 `spwn accounts list --on dev` asks each provider on the selected machine.

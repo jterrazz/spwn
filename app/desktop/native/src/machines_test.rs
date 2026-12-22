@@ -232,7 +232,7 @@ fn a_sign_in_opens_only_where_the_engine_reads_one_missing() {
         (row("signed-in", ""), "dev is already signed in to Claude"),
         (row("unread", r#","why":"`claude` is not on this machine""#), "`claude` is not on this machine"),
         (row("unread", ""), "Claude did not say who is signed in on dev"),
-        (String::from(r#"{"failure":{"code":"accounts.no-provider","says":"no entry: claude"}}"#), "no entry: claude"),
+        (String::from(r#"{"failure":{"code":"accounts.no-provider","when":"no entry","subject":"claude"}}"#), "no entry: claude"),
         (String::from(r#"{"failure":{"code":"machine.off","when":"dev is off"}}"#), "dev is off"),
         (String::from(r#"{"answer":{"signins":[]}}"#), "the sign-in to claude on dev could not be read"),
         (String::from("no line of the engine"), "the sign-in to claude on dev could not be read"),

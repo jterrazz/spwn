@@ -12,7 +12,6 @@ import { build } from '@spwn/core/kernel/configuration/channels';
 import {
     here as channelled,
     program as named,
-    socket,
     state,
     version,
 } from '@spwn/core/kernel/configuration/place';
@@ -20,24 +19,27 @@ import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { alone, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
 import { extensions } from '@spwn/engine/extensions';
-import { join } from 'node:path';
 
 import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
 import { Json } from './infrastructure/outbound/data/json.ts';
-import { configuredIn, Opener } from './infrastructure/outbound/desktop/desktop.ts';
+import { Opener, openerOf } from './infrastructure/outbound/desktop/desktop.ts';
+import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
-import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
+import { engineAt } from './infrastructure/outbound/engine/composed.ts';
+import { dialBound } from './infrastructure/outbound/engine/engine.ts';
+import { attended } from './infrastructure/outbound/terminal/attended.ts';
 import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { Header, hour, screened } from './infrastructure/outbound/terminal/header.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
-import { handed, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
+import { handed, lined, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
 import { Drawn, person, pipe } from './infrastructure/outbound/terminal/terminal.ts';
+import type { Reader } from './infrastructure/outbound/terminal/terminal.ts';
 import { versioned } from './infrastructure/outbound/terminal/version.ts';
-import { choicesOf } from './infrastructure/outbound/uses/composed.ts';
+import { choicesOf, doorOn } from './infrastructure/outbound/uses/composed.ts';
 import { present } from './presentation/presenter/presenters.ts';
 
 // invariant: the one timer of the command line, the bound of the dial that asks whether the engine is open: the
@@ -70,30 +72,6 @@ const err = onto((text) => process.stderr.write(text));
 
 const screen = screened((bytes) => kernel.self.shown(bytes));
 
-type Standard = ReturnType<typeof kernel.self.standard>;
-
-// value: one line typed at this terminal, read from the process's standard input, taken from the kernel at the first
-// question, up to its end of line, or all of it when the input ends first.
-function lined(take: () => Standard): () => Promise<string> {
-    let standard: Standard | undefined;
-    return async () => {
-        standard ??= take();
-        const decoder = new TextDecoder();
-        let read = '';
-        for (;;) {
-            const bytes = await standard.read();
-            if (bytes === undefined) {
-                return read;
-            }
-            read += decoder.decode(bytes, { stream: true });
-            const end = read.indexOf('\n');
-            if (end !== -1) {
-                return read.slice(0, end);
-            }
-        }
-    };
-}
-
 // value: what answers a call declared here but asked of no one: Spwn is not open.
 const refusing = async (): Promise<never> => await Promise.reject(closed);
 
@@ -117,10 +95,10 @@ const bindings: readonly Handler[] = [
 // this terminal: a person is there when its three streams are terminals, read once here; `ssh` and `unlock` need one,
 // `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
 // language alone, the variables K-01 lets its adapter read (`handed`). The machine a terminal chose is kept in the folder of
-// this channel's state by its session, and said on the stream of errors before a command that runs there, drawn for a
-// person when that stream is a terminal; every other word is drawn for a pipe. `open` runs the program
-// the command line's section of the configuration names, read from the file of the folder it runs in, handed that
-// environment alone (plan amendment 121 (c)). The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
+// this channel's state by its session, and said on the stream of errors before a command that runs there. What each
+// stream says is drawn for a person when that stream is a terminal, and for a pipe otherwise. `open` and `preferences
+// edit` run the programs the owner's preferences name, never one the folder it runs in names, handed that environment
+// alone (plan amendment 121 (c)). The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
 // (a)), routed by every call the program declares; a terminal that sets none sends none, and the doctor judges none.
 const kernel = realKernel((code) => process.exit(code));
 const place = state((name) => (name === 'HOME' ? home() : undefined));
@@ -198,20 +176,20 @@ const here = process.cwd();
 const system = createSystem(kernel);
 const opener = new Opener({
     env: atTerminal,
-    program: configuredIn(kernel, here, kernel.self.uid),
+    program: openerOf({ home: home() ?? '', kernel, uid: kernel.self.uid }),
     runner: system.programs,
 });
 
-// value: what a person reads, drawn for a pipe until who reads is detected, its commands named by this program.
-function drawnWith(said: ReturnType<typeof messages>): Drawn {
+// value: what is said on each stream, drawn for who reads it, its commands named by this program.
+function drawnWith(said: ReturnType<typeof messages>, answers: Reader, refusals: Reader): Drawn {
     return new Drawn({
-        answers: pipe,
+        answers,
         data,
         err,
         out,
         present: (call, document) => present(call, document, named),
         program: named,
-        refusals: pipe,
+        refusals,
         said,
     });
 }
@@ -230,10 +208,19 @@ async function runOf(): Promise<Run> {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
     const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
     const sitting = seated(streams);
-    const errors = streams.at(2);
-    const reader = errors !== undefined && 'value' in errors && errors.value ? person : pipe;
+    const [answers = pipe, reader = pipe] = streams
+        .slice(1)
+        .map((told) => ('value' in told && told.value ? person : pipe));
+    const at = { home: home() ?? '', state: place, system };
+    const own = { ...at, files: doorOn(at), kernel, uid: kernel.self.uid };
     return new Run({
-        ...choicesOf({ home: home() ?? '', kernel, state: place, system }),
+        ...choicesOf(own),
+        ...attended({
+            ...own,
+            editor: editorsOf({ ...own, path: searched ?? '' }),
+            folder: here,
+            program,
+        }),
         alone: {
             ask: async (context, words, each) => {
                 if (!aloneNamed(words)) {
@@ -245,19 +232,9 @@ async function runOf(): Promise<Run> {
         },
         closed: closedCommands,
         data,
-        drawn: drawnWith(said),
+        drawn: drawnWith(said, answers, reader),
         desktop: opener,
-        engine: new Socket({
-            bound,
-            look: async (path) => {
-                const looked = await kernel.boot.lstat(path);
-                return 'value' in looked ? looked.value : undefined;
-            },
-            listing: bindings,
-            path: place === '' ? '' : join(place, socket),
-            program: engineProgram,
-            uid: kernel.self.uid,
-        }),
+        engine: engineAt({ bound, kernel, listing: bindings, place, program: engineProgram }),
         header: new Header({ err, hour, reader, said, screen }),
         name: named,
         named: (asked) => program.named(asked),
@@ -279,7 +256,7 @@ async function runOf(): Promise<Run> {
             line: lined(() => kernel.self.standard()),
         }),
         shells: new Completion({
-            commands: typed(lists.commands, program, []),
+            commands: typed(program),
             program: named,
             scripts: lists.scripts,
         }),
@@ -296,4 +273,9 @@ if (!versioned(words, { build, version }, out, data)) {
     process.once('SIGINT', cancel);
     process.exitCode = await run.do(context, words);
     process.removeListener('SIGINT', cancel);
+    // invariant: the input a question took is held open once its line is read, or for ever when it was interrupted, and
+    // never keeps the process: at a terminal, whose writes are done as they are asked, it is ended here.
+    if (context.signal.aborted || run.composed.seat?.here() === true) {
+        process.exit();
+    }
 }

@@ -198,7 +198,7 @@ describe('receipts', () => {
         shelf.lay('plain on dev', laid('plain'));
         simulates(dev, 'plain');
 
-        // Then - both the preview and the removal name the command, and neither runs it
+        // Then - both say why it stays, the removal names the command, and neither runs it
         const [, plan] = await dev.command('plugins', 'plan', '--on', 'dev', 'plain');
         const [exit, output] = await dev.command(...removal('plain'));
         expect([exit, root.ran, root.held.get('plain')]).toStrictEqual([0, [], true]);
@@ -208,7 +208,7 @@ describe('receipts', () => {
                 shown.includes('apt-get remove plain'),
             ]),
         ).toStrictEqual([
-            [true, true],
+            [true, false],
             [true, true],
         ]);
     });

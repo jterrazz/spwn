@@ -5,14 +5,21 @@ import { replayed } from '../../contract/link.ts';
 import type { Composed } from './types.ts';
 
 // value: one link, as one side holds it: the device by the name this Mac's book gave it, the two hellos and their
-// verdict, the challenge the hello answered, and the count of the last frame received on it.
+// verdict, the challenge the hello answered, the count of the last frame received on it, and what stops each call that
+// runs, by its count.
 export type Session = {
     readonly challenge: Uint8Array;
     count: number;
     readonly device: Row;
+    readonly running: Map<number, () => void>;
     readonly there: Hello;
     readonly verdict: Verdict;
 };
+
+// value: a link as its hello opens it: no frame received, and no call running.
+export function begun(hello: Omit<Session, 'count' | 'running'>): Session {
+    return { ...hello, count: 0, running: new Map() };
+}
 
 function bytesEqual(one: Uint8Array, other: Uint8Array): boolean {
     return Buffer.compare(Buffer.from(one), Buffer.from(other)) === 0;

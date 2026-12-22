@@ -51,6 +51,7 @@ describe('keychain', () => {
             keychainDelete: () => 0,
             keychainFind: () => value,
             keychainForget: () => 2,
+            keychainHolds: () => 0,
             keychainKeep: () => 0,
         });
         const locked = keychainOf({
@@ -58,6 +59,7 @@ describe('keychain', () => {
             keychainDelete: () => -25_293,
             keychainFind: () => -25_300,
             keychainForget: () => -25_294,
+            keychainHolds: () => -25_300,
             keychainKeep: () => -25_293,
         });
 
@@ -68,6 +70,7 @@ describe('keychain', () => {
             keys.read('/k', 'vault.a'),
             keys.delete('/k', 'vault.a'),
             keys.forget('/k'),
+            keys.holds('/k', 'vault.a'),
         ]);
 
         // Then - the values are the addon's, and each status is said as the framework's own number
@@ -78,6 +81,7 @@ describe('keychain', () => {
                 { value },
                 { value: undefined },
                 { value: 2 },
+                { value: undefined },
             ],
             [
                 { status: -25_299 },
@@ -85,6 +89,7 @@ describe('keychain', () => {
                 { status: -25_300 },
                 { status: -25_293 },
                 { status: -25_294 },
+                { status: -25_300 },
             ],
         ]);
     });
@@ -98,6 +103,7 @@ describe('keychain', () => {
                 keychainDelete: () => answer,
                 keychainFind: () => answer,
                 keychainForget: () => (answer === 1 ? -1.5 : answer),
+                keychainHolds: () => answer,
                 keychainKeep: () => answer,
             }),
         );
@@ -109,6 +115,7 @@ describe('keychain', () => {
             keys.read('/k', 'vault.a'),
             keys.delete('/k', 'vault.a'),
             keys.forget('/k'),
+            keys.holds('/k', 'vault.a'),
         ]);
 
         // Then - every act is refused as errSecDecode

@@ -1,17 +1,19 @@
 import { describe, expect, test } from 'vitest';
 
 import { nextEngine } from '../engine.ts';
-import type { Heard, Timer, Transport } from '../watched.ts';
+import { lined } from '../fleet/__tests__/bench.ts';
+import type { Lined } from '../fleet/__tests__/bench.ts';
+import type { Heard, Timer } from '../watched.ts';
 
 // value: an engine whose every call is held until a proof tells it what to say, on a clock that never moves.
-function held(): { readonly tells: ((heard: Heard) => void)[]; readonly transport: Transport } {
+function held(): { readonly tells: ((heard: Heard) => void)[]; readonly transport: Lined } {
     const tells: ((heard: Heard) => void)[] = [];
     return {
         tells,
-        transport: (_call, _input, tell) => {
+        transport: lined((_call, _input, tell) => {
             tells.push(tell);
             return () => undefined;
-        },
+        }),
     };
 }
 

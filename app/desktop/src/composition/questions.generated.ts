@@ -114,7 +114,7 @@ export const questions: Readonly<Record<string, Question>> = {
     },
     'servers.enable': {
         detail: 'Spwn marks it, and asks its check each time its servers are listed. It neither starts it, brings it back nor protects it from a stop.',
-        loses: 'Nothing: `servers disable` takes the mark back.',
+        loses: 'Nothing: `servers disable` takes the mark back. The mark does not keep the machine: a stopped throwaway can still be deleted, until `machines keep` keeps it.',
         title: 'Make this machine a server?',
     },
     'settings.unset': {
@@ -123,13 +123,13 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Take this setting back?',
     },
     'storage.erase': {
-        detail: 'What the plugin keeps in the home of This Mac is deleted.',
+        detail: 'What the plugin keeps in the home of the machine is deleted.',
         loses: 'Its data, which nothing rebuilds.',
         title: 'Erase the data of this plugin?',
     },
     'storage.free': {
-        detail: 'What the machine can rebuild is deleted from its disk.',
-        loses: 'Caches and downloads, which are fetched or built again.',
+        detail: 'With no folder typed, everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one.',
+        loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache. Close what uses it first.',
         title: 'Free this space?',
     },
     'storage.move': {

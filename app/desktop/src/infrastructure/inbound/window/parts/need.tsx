@@ -54,15 +54,12 @@ export function NeedRow({
     return (
         <div
             aria-describedby={said}
-            className={pinned ? 'row need two pinned' : 'row need'}
+            className={pinned ? 'row need pinned' : 'row need'}
             onClick={onRow(toggle)}
         >
             <Dot tone={now ? 'warn' : undefined} />
             <div className="tx">
                 <b>{subject}</b>
-                <span className="tip" id={said} role="tooltip">
-                    {sentence}
-                </span>
             </div>
             <div className="acts">
                 <button
@@ -82,6 +79,9 @@ export function NeedRow({
                 )}
                 <VerbOf verb={verb} />
             </div>
+            <span className="tip" id={said} role="tooltip">
+                {sentence}
+            </span>
         </div>
     );
 }
