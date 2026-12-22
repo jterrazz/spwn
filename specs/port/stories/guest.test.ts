@@ -33,10 +33,18 @@ const fixtures = [
     'ports/offline',
     'ports/retained',
     'ports/signed-out',
+    'plugins/plans',
     'storage/changed',
     'storage/occupied',
     'storage/relative',
 ];
+
+// value: the stories a fixture belongs to: those of the command line for the plugins, else its extension's.
+function storiesOf(owner: string): string {
+    return owner === 'plugins'
+        ? 'app/cli/specs/stories/plugins'
+        : `extensions/${owner}/specs/stories`;
+}
 
 type Reply = { readonly argv: readonly string[]; readonly exit: number; readonly output?: string };
 
@@ -55,7 +63,7 @@ function replyOf(raw: unknown): raw is Reply {
 
 function guest(fixture: string) {
     const [owner = '', name = ''] = fixture.split('/');
-    const stories = join(root, `extensions/${owner}/specs/stories`);
+    const stories = join(root, storiesOf(owner));
     const home = mkdtempSync(join(tmpdir(), 'story-'));
     const dev = join(home, 'vms/dev');
     mkdirSync(dev, { recursive: true });
@@ -209,7 +217,12 @@ describe('guest', () => {
 
         // Then - each is listed under the platform suffix, and no story without it reaches a guest
         expect(owned.toSorted()).toStrictEqual(
-            fixtures.map((one) => `extensions/${one.replace('/', '/specs/stories/')}`).toSorted(),
+            fixtures
+                .map((one) => {
+                    const [owner = '', name = ''] = one.split('/');
+                    return `${storiesOf(owner)}/${name}`;
+                })
+                .toSorted(),
         );
         expect(owned.filter((story) => !listed.includes(`${story}-linux.spec.yaml`))).toStrictEqual(
             [],

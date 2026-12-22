@@ -1,8 +1,10 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { kept } from '../../../../kernel/secret/screen.ts';
+import { shownAddress } from '../../../../kernel/secret/address.ts';
 import { scriptTooLarge, stepFailed } from '../../contract/modes.ts';
 import { unheard, within } from '../domain/bounded.ts';
+import { way } from '../domain/method.ts';
+import type { Method } from '../domain/method.ts';
 import { mostBody } from '../domain/steps.ts';
 
 const encoder = new TextEncoder();
@@ -23,7 +25,7 @@ export async function fetched(
     plugin: string,
     address: string,
 ): Promise<string> {
-    const said = kept(address);
+    const said = shownAddress(address);
     let got: Awaited<ReturnType<Machine['run']>>;
     try {
         got = await machine.run(
@@ -52,4 +54,19 @@ export async function fetched(
         );
     }
     return got.output;
+}
+
+// value: the body of the script a method runs, fetched from its address; none for one written in its plugin, for any
+// other method, and for a plan that fetches nothing.
+export async function bodyOf(
+    context: Context,
+    machine: Machine,
+    { method, name }: { readonly method: Method; readonly name: string },
+    fetches: boolean,
+): Promise<string> {
+    const { script } = method;
+    if (!fetches || way(method) !== 'script' || (script?.run ?? '') !== '') {
+        return '';
+    }
+    return await fetched(context, machine, name, script?.url ?? '');
 }

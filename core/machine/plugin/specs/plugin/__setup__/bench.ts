@@ -92,6 +92,10 @@ export const archiveRead = {
     update: `/bin/sh -c ${refreshing}`,
 } as const;
 
+// value: the simulation a plan of an install asks of the same archive, as the user, for what else its packages replace.
+export const simulating = (...packages: readonly string[]): string =>
+    ['apt-get', ...pointed, '-s', 'install', '--no-remove', ...packages].join(' ');
+
 // value: what apt-cache answers of a name from the archive a plan reads, whatever the machine's own lists say.
 export function inArchive(dev: Machine, answer: string, exit: number, name: string): void {
     dev.answer(answer, exit, 'apt-cache', ...pointed, 'show', '--no-all-versions', name);

@@ -54,7 +54,7 @@ spwn-next needs fix 3f2a9c1e
 Usage: `spwn-next needs fix <id> [--plan] [--json]`
 
 - `<id>`: the need, by the id needs list gives it
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -75,7 +75,7 @@ spwn-next needs clear 3f2a9c1e
 Usage: `spwn-next needs clear <id> [--plan] [--json]`
 
 - `<id>`: the need, by the id needs list gives it
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 

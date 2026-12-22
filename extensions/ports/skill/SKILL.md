@@ -41,7 +41,7 @@ Usage: `spwn-next ports share <port> [--on <machine>] [--to <to>] [--plan] [--co
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<port>`: a port number
 - `--to`: who may reach it: local, private or public; private when not said
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: with `--to public`, type `public` again to confirm what it opens. Without it the call lists what it opens and stops: ask the person first.
 
 When it fails:
@@ -72,7 +72,7 @@ Usage: `spwn-next ports unshare <port> [--on <machine>] [--plan] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<port>`: a port number
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -140,7 +140,7 @@ Usage: `spwn-next ports https <state> [--on <machine>] [--plan] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<state>`: on or off
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 

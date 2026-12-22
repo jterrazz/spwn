@@ -1,5 +1,7 @@
 import { settled } from '@spwn/test/double';
 
+import { writes } from '../../../../../kernel/step/step.ts';
+import { shown } from '../../../internal/application/planning.ts';
 import { groundOf } from '../__setup__/outcomes.ts';
 import { named } from '../__setup__/proofs.ts';
 
@@ -47,4 +49,16 @@ describe('shown', () => {
         'every call that shows what it would run runs no step and answers unseen when asked with no digest',
         unseenCalls,
     );
+
+    test('the command of a step says an address it is handed without what the address hides', () => {
+        // Given - a step handed an address with a query
+        const secret = ['orchid', 'lantern', 'velvet'].join('-');
+        const step = writes('fetch it', ['fetch', `https://get.example/app.pkg?k=${secret}`], '/x');
+
+        // Then - the plan shows its place alone, and the step still runs it whole
+        expect(shown([{ key: 'plugins', removes: false, step }])[0]?.run).toBe(
+            'fetch https://get.example/app.pkg?withheld',
+        );
+        expect(step.run()[1]?.endsWith(secret)).toBe(true);
+    });
 });

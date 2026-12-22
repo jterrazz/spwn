@@ -1,6 +1,8 @@
-// value: a line without the user and password an address may hold.
+import { shownAddresses } from '../../../../kernel/secret/address.ts';
+
+// value: a line whose addresses are said as an address is shown.
 function bare(line: string): string {
-    return line.trim().replaceAll(/\/\/[^/\s]*@/gu, '//');
+    return shownAddresses(line.trim());
 }
 
 // value: a line apt prints of one file it asked for, with no size: `Hit:1 http://... noble InRelease`.
@@ -110,7 +112,9 @@ function overOf(said: readonly string[]): ReadonlyMap<string, number> {
 
 // value: the server of a source, with no user, password or port.
 function serverOf(what: string): string {
-    return /^https?:\/\/[\w.-]+/u.exec(bare(what))?.[0] ?? '';
+    const { host = '', scheme = '' } =
+        /^(?<scheme>https?:\/\/)(?:[^/\s]*@)?(?<host>[\w.-]+)/u.exec(what)?.groups ?? {};
+    return `${scheme}${host}`;
 }
 
 function counted(number: number, one: string): string {
