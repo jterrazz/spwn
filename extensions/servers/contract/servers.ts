@@ -61,7 +61,7 @@ export const enable = {
     answers: server,
     confirm: () => ({
         consequence:
-            'the machine becomes a server, which widens what it exposes: Spwn starts it with its Mac, watches its health, and asks before anything stops it',
+            'the machine is marked as a server: Spwn asks its check each time its servers are listed, and neither starts it, brings it back nor protects it from a stop',
     }),
     errors: [badCheck, declared],
     example: 'servers enable --on mini-web --check https://web.example/health --confirm mini-web',
@@ -75,14 +75,14 @@ export const enable = {
     mark: 'confirm',
     name: 'servers.enable',
     summary:
-        'Mark a machine as a server: Spwn starts it with its Mac, watches its health, and asks before anything stops it.',
+        'Mark a machine as a server, with the check asked each time its servers are listed. Spwn does not bring it back when it stops.',
 } as const;
 
 export const disable = {
     answers: server,
     confirm: () => ({
         consequence:
-            'the machine stops being a server: Spwn no longer starts it with its Mac nor watches its health; it keeps running, and its check and its data are kept',
+            'the machine is no longer marked as a server; it keeps running, and its check and its data are kept',
     }),
     errors: [notAServer, declared],
     example: 'servers disable --on mini-web --yes',

@@ -97,6 +97,33 @@ function Said({ act }: { readonly act: Act }): ReactElement {
     );
 }
 
+// invariant: steps said plainly keep the engine's exact words and the command one press away.
+function Exact({
+    act,
+    copy,
+}: {
+    readonly act: Act;
+    readonly copy: (line: string) => void;
+}): ReactElement {
+    const command = <CommandLine command={act.command} copy={copy} />;
+    if (act.exact === undefined) {
+        return command;
+    }
+    return (
+        <details className="exact">
+            <summary className="lnk">Exact steps</summary>
+            <ol className="conseq">
+                {act.exact.map((step) => (
+                    <li key={step}>
+                        <span>{step}</span>
+                    </li>
+                ))}
+            </ol>
+            {command}
+        </details>
+    );
+}
+
 type Refs = {
     readonly cancel: RefObject<HTMLButtonElement | null>;
     readonly field: RefObject<HTMLInputElement | null>;
@@ -230,7 +257,7 @@ export function Confirmation({
                     {act.typed === undefined ? null : (
                         <Typed act={act} field={refs.field} setTyped={setTyped} typed={typed} />
                     )}
-                    <CommandLine command={act.command} copy={copy} />
+                    <Exact act={act} copy={copy} />
                 </div>
                 <Foot act={act} cancel={cancel} ready={ready} refs={refs} yes={yes} />
             </div>

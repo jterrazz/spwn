@@ -29,7 +29,7 @@ import { maxGeneration, message, next } from '../domain/book.ts';
 import type { Book } from '../domain/book.ts';
 import { byPoints, encoded, named, publicOf, read } from '../domain/key.ts';
 import type { Fingerprint } from '../domain/key.ts';
-import { admitting, asking, forgetPlan, forgetting, pairPlan } from './changing.ts';
+import { admitting, asking, forgetPlan, forgetting, keyPlan, pairPlan } from './changing.ts';
 import { accepted, declined } from './gateway/gateway.ts';
 import { bookKey, rowOf, rows, Trust } from './trust.ts';
 import type { Given, Standing } from './trust.ts';
@@ -250,11 +250,16 @@ export class Devices {
         return await this.#trust.own(context);
     }
 
-    // invariant: this Mac's device key is answered by its public line alone, which the key's door hands and the trust
-    // reads whole, and the fingerprint of that line; nothing is signed, and the private half is never asked.
+    // invariant: the public line of this Mac's key and its fingerprint alone, made when there is none. It waits for no
+    // other change, a pairing's word among them: the store of the key makes it once, whoever asks.
     async key(context: Context): Promise<Keyed> {
-        const line = await this.#trust.own(context);
-        return { key: line, fingerprint: publicOf(this.#given.crypto, line)?.fingerprint ?? '' };
+        const [line, made] = await this.#trust.made(context);
+        const fingerprint = publicOf(this.#given.crypto, line)?.fingerprint ?? '';
+        return { fingerprint, key: line, made };
+    }
+
+    async keyPlan(context: Context): Promise<Plan> {
+        return await keyPlan(this.#trust, context);
     }
 
     // invariant: this Mac signs with its device key alone, and answers the public line it signed with beside the

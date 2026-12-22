@@ -2,7 +2,8 @@ import type { ReactElement, RefObject } from 'react';
 
 import type { LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
-import { headingOf, identity } from '../pages/library/title.ts';
+import { Sign } from '../pages/library/sign.tsx';
+import { headingOf } from '../pages/library/title.ts';
 import { Icon } from '../parts/icons.tsx';
 import { Over } from './over.tsx';
 import type { Spawn } from './spawning.ts';
@@ -67,7 +68,7 @@ export function Head({
     return (
         <div className="ph" style={{ gap: 'var(--sp3)' }}>
             <span className="htile">
-                <Icon name={identity(entry).icon} />
+                <Sign entry={entry} />
             </span>
             {says === undefined ? (
                 named
