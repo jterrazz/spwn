@@ -158,7 +158,10 @@ export class Plans {
                     throw taken.of(`${name}: ${String(one.port)}`);
                 }
                 const aimed = await this.#asking.networks.aimedAgain(context, machine, entry);
-                steps.push(closing(machine, one, standing), opening(machine, at, { ...aimed, plain }));
+                steps.push(
+                    closing(machine, one, standing),
+                    opening(machine, at, { ...aimed, plain }),
+                );
                 writes.push(touched(machine, at, entry));
             }
         }
@@ -172,11 +175,7 @@ export class Plans {
 
     // invariant: a link that stands is read of the network that serves it: one that cannot be read would not be taken
     // back, so the change foretold is refused as the change would be.
-    async #standing(
-        context: Context,
-        machine: Machine,
-        one: Share,
-    ): Promise<Standing | undefined> {
+    async #standing(context: Context, machine: Machine, one: Share): Promise<Standing | undefined> {
         const { entry } = one;
         if (entry === undefined) {
             return undefined;

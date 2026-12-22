@@ -95,9 +95,15 @@ describe('plans', () => {
         await share(p, box.handle, '3000', audience.private);
 
         // When - the same share, a public one and none beyond the Mac are foretold, then the public one is made
-        const same = await p.plans.share(context, box.handle, { port: '3000', to: audience.private });
+        const same = await p.plans.share(context, box.handle, {
+            port: '3000',
+            to: audience.private,
+        });
         const far = await p.plans.share(context, box.handle, { port: '3000', to: audience.public });
-        const alone = await p.plans.share(context, box.handle, { port: '3000', to: audience.local });
+        const alone = await p.plans.share(context, box.handle, {
+            port: '3000',
+            to: audience.local,
+        });
         await share(p, box.handle, '3000', audience.public);
         const stands = await tailnet(box.machine);
 

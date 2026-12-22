@@ -195,11 +195,7 @@ export class Ports {
     // back, nothing changes and the share is still what it was. A share beyond the machine needs Tailscale signed in,
     // reads what the network serves before it takes a port, and never takes a port the network serves anything on: a
     // private share is served on its own port, a public one on the first port the internet reaches that is free.
-    async #shared(
-        context: Context,
-        machine: Machine,
-        asked: Wanted,
-    ): Promise<Answered> {
+    async #shared(context: Context, machine: Machine, asked: Wanted): Promise<Answered> {
         const { shared, to } = asked;
         const name = machine.name();
         let table = await tableOf(context, machine);

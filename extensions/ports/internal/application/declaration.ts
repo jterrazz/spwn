@@ -127,7 +127,7 @@ function calls(used: Ports): readonly Call[] {
                 command: shareCommand,
                 declaration: share,
                 plan: async (context, machine, input) =>
-                await used.plans.share(context, machine, input),
+                    await used.plans.share(context, machine, input),
                 run: async (context, machine, input) => await used.share(context, machine, input),
             }),
         ),
