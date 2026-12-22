@@ -23,19 +23,24 @@ const guests: Readonly<Record<string, string>> = {
 };
 
 function unmarked(document: unknown): unknown {
-    if (!isDocument(document)) {
+    if (typeof document !== 'object' || document === null) {
         return document;
     }
-    const { doubt: _doubt, proof, seen: _seen, ...said } = document;
+    const proof = 'proof' in document ? document.proof : undefined;
     const guest = typeof proof === 'string' ? guests[proof] : undefined;
     // value: said right after its state, before the tables.
-    return guest === undefined
-        ? said
-        : Object.fromEntries(
-              Object.entries(said).flatMap((one) =>
-                  one[0] === 'state' ? [one, ['guest', guest]] : [one],
-              ),
-          );
+    return Object.fromEntries(
+        Object.entries(document)
+            .filter(([key]) => !['doubt', 'proof', 'seen'].includes(key))
+            .flatMap(([key, one]) =>
+                key === 'state' && guest !== undefined
+                    ? [
+                          [key, one],
+                          ['guest', guest],
+                      ]
+                    : [[key, one]],
+            ),
+    );
 }
 
 // value: the presenter of each call of the core whose document is no page and is drawn otherwise than as it is, by the
