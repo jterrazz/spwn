@@ -79,12 +79,24 @@ function markIn(told: string): string {
     return /"seen":"(?<mark>[^"]+)"/u.exec(told)?.groups?.mark ?? 'none';
 }
 
+type Line = {
+    readonly call: string;
+    readonly input?: object;
+    readonly seen?: string;
+    readonly target?: string;
+    readonly typed: string;
+};
+
 // value: the same line, its word taken, then sent again with the exact name, or the id when it was typed, and
 // the mark of the question the engine answered it by, as a window does: these guests are of before identities were kept.
-async function answered(on: Fleet, line: { readonly typed?: string }): Promise<string> {
+async function answered(on: Fleet, line: Line): Promise<string> {
     const told = await asked(on, line);
     return told.includes('"machine.unproved"')
-        ? await asked(on, { ...line, seen: markIn(told), typed: line.typed === box.id ? box.id : box.name })
+        ? await asked(on, {
+              ...line,
+              seen: markIn(told),
+              typed: line.typed === box.id ? box.id : box.name,
+          })
         : told;
 }
 
