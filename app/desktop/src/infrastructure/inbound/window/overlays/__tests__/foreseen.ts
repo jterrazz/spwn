@@ -31,11 +31,12 @@ function previewed(fault: string) {
         values: [],
         sources: [],
         unknown: [
-            { key: '', says: 'what the image already holds' },
+            { kind: 'held', key: '', says: 'what the image already holds' },
             ...(fault === 'foreseen open'
-                ? [{ key: '', says: 'the script https://tools.example/install.sh serves' }]
+                ? [{ kind: 'script', key: '', says: 'the script https://tools.example/install.sh serves' }]
                 : []),
         ],
+        coverable: fault !== 'foreseen open',
         digest: seenDigest,
     };
 }

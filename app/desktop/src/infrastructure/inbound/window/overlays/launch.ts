@@ -116,7 +116,7 @@ type Pressed = { readonly call: Call; readonly job: Job | undefined; readonly pr
 function tied(call: Call, shown: Job | undefined, count: number): Pressed {
     const job = shown && imaged(shown, call.inputs.image);
     const seen = job?.foreseen;
-    if (seen === undefined || seen.blocks) {
+    if (seen === undefined || !seen.coverable) {
         return { call, job, presses: [] };
     }
     const presses = Array.from({ length: count }, pressWord);
@@ -124,6 +124,22 @@ function tied(call: Call, shown: Job | undefined, count: number): Pressed {
 }
 
 const moved = 'Spwn or this file changed since you opened it. Check the steps again.';
+
+const read = async ({ fleet }: Around, file: string): Promise<Job | undefined> =>
+    await Promise.resolve(fleet.job?.(file)).catch(() => undefined);
+
+// value: the sheet again, with the steps as they are now and nothing pressed.
+function again(
+    around: Around,
+    pending: ReturnType<typeof submitting>,
+    file: string,
+    job: Job | undefined,
+): void {
+    const retry = { ...refusedSpawn(pending, moved), reread: { file, job } };
+    if (around.shown({ kind: 'spawn', spawn: retry }, pending.request)) {
+        around.announce(retry.refusal);
+    }
+}
 
 // invariant: the press covers the steps on screen. Anything else read at the press goes back to the sheet.
 export async function launch(
@@ -133,18 +149,12 @@ export async function launch(
     job?: Job,
 ): Promise<void> {
     if (job) {
-        const now = await Promise.resolve(around.fleet.job?.(job.file)).catch(() => undefined);
+        const now = await read(around, job.file);
         if (!around.alive()) {
             return;
         }
         if (now?.snapshot !== job.snapshot || now.foreseen?.digest !== job.foreseen?.digest) {
-            const retry = {
-                ...refusedSpawn(pending, moved),
-                reread: { file: job.file, job: now },
-            };
-            if (around.shown({ kind: 'spawn', spawn: retry }, pending.request)) {
-                around.announce(retry.refusal);
-            }
+            again(around, pending, job.file, now);
             return;
         }
     }
@@ -183,6 +193,10 @@ async function create(
             const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
             settle(around, active, retry);
         }
+        return;
+    }
+    if (ran.kind === 'refused' && ran.stale === true && job) {
+        again(around, pending, job.file, await read(around, job.file));
         return;
     }
     if (ran.kind === 'refused') {

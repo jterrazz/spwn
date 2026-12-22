@@ -28,7 +28,7 @@ export const unlisted = (job: Job): readonly string[] =>
 
 // invariant: a job stops for a review once its computer runs when a part of it could not be read before the press.
 export const asksAgain = (job: Job): boolean =>
-    job.foreseen?.blocks ?? unlisted(job).length > 0;
+    job.foreseen === undefined ? unlisted(job).length > 0 : !job.foreseen.coverable;
 
 // invariant: an image the owner typed is not the one previewed, so the preview says nothing of that computer.
 export const imaged = (job: Job, image: unknown): Job =>

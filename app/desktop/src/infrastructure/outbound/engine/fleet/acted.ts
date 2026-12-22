@@ -2,6 +2,7 @@ import { ENGINE_ACTS, PAST, rebuildUnavailable } from '../../../../application/f
 import type { Answer, Guest, Progress, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
+import { serviceName } from '../../../../application/fleet/said.ts';
 import { once } from '../deadline.ts';
 import { operationOf as readOperation } from '../operation.ts';
 import type { Failure, Link, Told, Word } from '../watched.ts';
@@ -26,6 +27,9 @@ const wordOf = (answer: Answer, asking: Asking): Word =>
                   : { confirmed: true as const }),
               ...(asking.target === '' ? {} : { target: asking.target }),
           };
+
+// value: the engine's word for a creation tied to a preview it no longer holds.
+const UNREAD = 'machine.preview-unread';
 
 function keptMachine(asking: Asking, code: string): boolean {
     return asking.call === 'machines.create' && code === create.unfollowed;
@@ -154,6 +158,7 @@ function failureOf(
         return {
             kind: 'refused',
             said: reason(told.failure),
+            ...(told.failure.code === UNREAD ? { stale: true as const } : {}),
             ...(completed > 0 ? { completed } : {}),
         };
     }
@@ -216,6 +221,14 @@ function settingResult(asking: Asking, answer: unknown): Ran {
     };
 }
 
+// invariant: a sign-in that ran proves no session (extensions/accounts/README.md): what the service printed is shown,
+// invariant: for it can hold the code the owner is asked for.
+function signInOf(asking: Asking, answer: unknown): string {
+    const printed = textOf(answer, 'code')?.replaceAll(/\s+/gu, ' ').trim() ?? '';
+    const ran = `The sign-in to ${serviceName(asking.input.service ?? '')} ran on ${asking.said}`;
+    return printed === '' ? `${ran}. Check Accounts for the result.` : `${ran}: ${printed}`;
+}
+
 function answerOf(asking: Asking, answer: unknown): Ran | undefined {
     if (asking.call === 'checks.run' && isObject(answer)) {
         const verdict = textOf(answer.verdict, 'says');
@@ -225,6 +238,9 @@ function answerOf(asking: Asking, answer: unknown): Ran | undefined {
     }
     if (asking.call === 'devices.reach' && isObject(answer) && answer.answers === false) {
         return { kind: 'refused', said: textOf(answer, 'says') ?? 'No answer' };
+    }
+    if (asking.call === 'accounts.sign-in') {
+        return { kind: 'done', said: signInOf(asking, answer) };
     }
     return asking.call.startsWith('settings.') ? settingResult(asking, answer) : undefined;
 }

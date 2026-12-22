@@ -4,12 +4,14 @@ import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Attempt, Follow, Pending } from '../../../../application/fleet/read.ts';
+import { working } from '../../../../application/gateway/work.ts';
+import { request } from '../deadline.ts';
 import { nextEngine } from '../engine.ts';
 import { clock, FLEET, holding, line } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
 import { coveredOf, foreseenOf } from '../fleet/foreseen.ts';
+import { tauriTransport } from '../tauri.ts';
 import { acts, waitsOf } from '../transport.ts';
-
 import type { Link } from '../watched.ts';
 
 const native = readFileSync(new URL('../../../../../native/src/next.rs', import.meta.url), 'utf8');
@@ -264,6 +266,8 @@ async function stall(on: ReturnType<typeof exercise>, expire: boolean) {
     };
 }
 
+const nothing = () => undefined;
+
 async function flush() {
     await Promise.resolve();
     await Promise.resolve();
@@ -298,6 +302,35 @@ describe('transport', () => {
             'infrastructure/outbound/engine/deadline.ts',
             'infrastructure/outbound/engine/tauri.ts',
         ]);
+    });
+
+    test('no module can call the line it holds, or build one, or silence a read', () => {
+        // Given - the four ways round the reader, each refused by the compiler
+        const link: Link = { timer: clock(), transport: holding().transport };
+        const { transport: send } = link;
+        const ways = [
+            () => {
+                // @ts-expect-error -- a line is handed on, never called
+                link.transport('journal.show', {}, nothing);
+            },
+            () => {
+                // @ts-expect-error -- nor under another name
+                send('journal.show', {}, nothing);
+            },
+            () => {
+                const built = tauriTransport(working(nothing));
+                // @ts-expect-error -- nor when a module builds its own
+                built('journal.show', {}, nothing);
+            },
+            () => {
+                const asked = { call: 'journal.show', input: {} } as const;
+                // @ts-expect-error -- and only the watch of operations may stay silent
+                request(link, asked, nothing, { quiet: true });
+            },
+        ];
+
+        // Then - each is a compile error, which the lint reads
+        expect(ways).toHaveLength(4);
     });
 
     test('every native action stays outside the retry policy', () => {

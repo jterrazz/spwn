@@ -1,5 +1,4 @@
 import type { Brought, Foreseen, Written } from '../../../../application/fleet/foreseen.ts';
-import { blocks } from '../../../../application/fleet/foreseen.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
@@ -37,15 +36,16 @@ function written(value: unknown): undefined | Written {
         : { does, run, root: value.root === true };
 }
 
-function row(value: unknown) {
-    const key = textOf(value, 'key');
-    const says = textOf(value, 'says');
-    return key === undefined || says === undefined ? undefined : { key, says };
-}
+const row = (value: unknown): string | undefined => textOf(value, 'says');
 
 function foreseen(answer: unknown, file: string): Foreseen | undefined {
     const digest = textOf(answer, 'digest') ?? '';
-    if (!isObject(answer) || answer.file !== file || digest === '') {
+    if (
+        !isObject(answer) ||
+        answer.file !== file ||
+        digest === '' ||
+        typeof answer.coverable !== 'boolean'
+    ) {
         return;
     }
     const plugins = everyOf(answer.plugins, brought);
@@ -56,12 +56,12 @@ function foreseen(answer: unknown, file: string): Foreseen | undefined {
         return;
     }
     return {
-        blocks: unknown.some(blocks),
+        coverable: answer.coverable,
         digest,
-        notices: notices.map(({ says }) => says),
+        notices,
         plugins,
         steps,
-        unknown: unknown.map(({ says }) => says),
+        unknown,
     };
 }
 

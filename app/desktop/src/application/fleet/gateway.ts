@@ -71,6 +71,8 @@ export type Ran =
           readonly seen?: string;
           readonly completed?: number;
           readonly unfollowed?: true;
+          // value: nothing was made: what the owner was shown is not what the engine holds, and is read again.
+          readonly stale?: true;
           readonly kind: 'refused';
           readonly said: string;
       };

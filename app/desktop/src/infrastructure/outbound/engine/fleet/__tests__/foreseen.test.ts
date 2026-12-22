@@ -16,7 +16,8 @@ const answered = {
     digest: 'sha256:1',
     plugins: [plugin],
     steps: [step],
-    unknown: [{ key: '', says: 'what the image already holds' }],
+    coverable: true,
+    unknown: [{ kind: 'held', key: '', says: 'what the image already holds' }],
 };
 const plan = { machine: 'lab', file, digest: '0123456789abcdef', steps: [step] };
 
@@ -50,28 +51,28 @@ describe('foreseen', () => {
         });
         expect(unnamed.asked).toStrictEqual({ machinefile: file, system: 'linux' });
         expect(named.seen).toMatchObject({
-            blocks: false,
+            coverable: true,
             digest: 'sha256:1',
             unknown: ['what the image already holds'],
         });
     });
 
-    test.each([
-        ['a key', { key: 'accounts', says: 'the sign-ins' }],
-        ['a served script', { key: '', says: 'the script https://tools.example serves' }],
-        ['a command', { key: '', says: 'what the command mise writes' }],
-    ])('%s nobody could read blocks one press', async (_, row) => {
-        // Given - one row of what is unknown
-        const { seen } = await foreseen({ answer: { ...answered, unknown: [row] } });
+    test('the engine alone says whether one press may be offered', async () => {
+        // Given - a sentence that sounds unreadable, beside each answer of the engine
+        const unknown = [{ kind: 'held', key: '', says: 'the script of the image' }];
+        const offered = await foreseen({ answer: { ...answered, unknown } });
+        const refused = await foreseen({ answer: { ...answered, coverable: false } });
 
-        // Then - the owner is asked once the computer exists
-        expect(seen?.blocks).toBe(true);
+        // Then - no sentence is read to decide
+        expect(offered.seen?.coverable).toBe(true);
+        expect(refused.seen?.coverable).toBe(false);
     });
 
     test.each([
         ['an older engine', { failure: { code: 'command.unknown', when: 'no such call' } }],
         ['another file', { answer: { ...answered, file: '@spwn/web' } }],
         ['a step without its command', { answer: { ...answered, steps: [{ does: 'x' }] } }],
+        ['no word on one press', { answer: { ...answered, coverable: undefined } }],
         ['no digest', { answer: { ...answered, digest: '' } }],
     ])('%s gives no preview', async (_, answer) => {
         // Given - an answer that cannot be held to anything

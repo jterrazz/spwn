@@ -34,6 +34,12 @@ export type Transport = (
     word?: Word,
 ) => () => void;
 
+/**
+ * A transport as everything but the bounded reader holds it: a value to hand on, never one to call, so no module asks
+ * the engine without a deadline (`deadline.ts`).
+ */
+export type Line = Transport | { readonly closed: never };
+
 /** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
 export type Failure = {
     readonly holds?: Failure;
@@ -121,13 +127,13 @@ export function actsOf(): Acts {
     };
 }
 
-/** What a watch asks through: the transport of its calls, the clock it waits on, and the acts its window runs. */
+/** What a watch asks through: the line of its calls, the clock it waits on, and the acts its window runs. */
 export type Link = {
     readonly waits?: Waits;
     readonly visibility?: Visibility;
     readonly acts?: Acts;
     readonly timer: Timer;
-    readonly transport: Transport;
+    readonly transport: Line;
 };
 
 function provided(value: unknown): value is string {

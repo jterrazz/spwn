@@ -237,8 +237,14 @@ export function workstation(fault = '', seed = 1) {
         ? [{ ...guest, name: 'Previous' }]
         : [];
     const machines = () => pair?.machines() ?? known;
+    let refused = 0;
     const silent = () => fault === 'silent' && engine.of('machines.start').length > 0;
     const act = (call: string, tell: Tell): void => {
+        if (call === 'machines.create' && fault === 'foreseen stale' && refused === 0) {
+            refused += 1;
+            tell({ failure: { code: 'machine.preview-unread', when: 'Not shown here' } });
+            return;
+        }
         if (call === 'machines.create') {
             tell({ operation: claim });
         }

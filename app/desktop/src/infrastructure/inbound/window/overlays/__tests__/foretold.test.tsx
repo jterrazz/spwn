@@ -53,6 +53,22 @@ describe('foretold', () => {
         expect(engine.of('machinefile.apply')).toHaveLength(0);
     });
 
+    test('a creation the engine never showed makes nothing and gives the list again', async () => {
+        // Given - an engine that no longer holds the preview on screen
+        let said = '';
+        const { engine } = await spawn('foreseen stale', async (visitor) => {
+            await visitor.see(content('Check the steps again.', { exact: false }));
+            said = document.querySelector('.spw')?.textContent ?? '';
+            await visitor.click(button('Spawn it', { exact: false }));
+            await visitor.see(button('Open terminal'));
+        });
+        const words = engine.of('machines.create').map((one) => textOf(one.input, 'press'));
+
+        // Then - the owner presses again, with a new word
+        expect(said).toContain('Install 2 tools');
+        expect(new Set(words).size).toBe(2);
+    });
+
     test('a script nobody could read before the press waits for a review', async () => {
         // Given - a preview that leaves a script unread
         const { engine, sheet } = await spawn('foreseen open');
