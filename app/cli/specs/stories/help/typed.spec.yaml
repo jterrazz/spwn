@@ -49,6 +49,7 @@ runs:
             rules list: List the rules, their latest runs and the upkeep hour.
             rules enable: Turn on a rule by id.
             rules disable: Turn off a rule by id.
+            rules choose: Set a local guest rule to on, off or inherit.
             upkeep show: Show the default local hour for upkeep.
             upkeep set: Set the default local hour for upkeep.
             checks list: Show the last checks of each machine and when each was read, without running any.
