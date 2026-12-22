@@ -15,7 +15,7 @@ import { way } from '../domain/method.ts';
 import { names } from '../domain/steps.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
-import { heldOf } from './held.ts';
+import { heldOf, heldUnlessAbsent } from './held.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
@@ -27,7 +27,7 @@ import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
 import { switched } from './switching.ts';
 import { systemOf } from './system.ts';
-import { updatedAll } from './updating.ts';
+import { unlessGone, updatedAll } from './updating.ts';
 
 // value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
 async function nothing(): Promise<void> {
@@ -51,7 +51,13 @@ async function present(
         return record?.way === 'script' && record.begun !== true;
     }
     const required = names(method);
-    return required.length > 0 && required.every(await heldOf(context, machine, way(method)));
+    const by = way(method);
+    return await heldUnlessAbsent(
+        context,
+        machine,
+        by,
+        async () => required.length > 0 && required.every(await heldOf(context, machine, by)),
+    );
 }
 
 export class Plugins {
@@ -185,17 +191,19 @@ export class Plugins {
                 (keys.length === 0 || keys.includes(record.way)),
         );
         updatable(await followedPolicies(context, this.#handed, machine), chosen);
-        const acts = await updatedAll(context, this.#handed, machine, chosen);
+        const { here, left } = await unlessGone(context, this.#handed, machine, chosen);
+        const acts = await updatedAll(context, this.#handed, machine, here);
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
-            records: chosen.filter((record) => acts.some((act) => act.plugin === record.plugin)),
+            records: here.filter((record) => acts.some((act) => act.plugin === record.plugin)),
             update: true,
             begun: nothing,
             ready: async () => {
                 await still(context, machine, acts);
             },
         });
-        return await settled(context, { handed: this.#handed, machine }, carried);
+        const moved = await settled(context, { handed: this.#handed, machine }, carried);
+        return left.length === 0 ? moved : { ...moved, notices: left.map((one) => one.says) };
     }
 
     async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
