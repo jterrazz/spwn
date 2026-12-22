@@ -1,4 +1,4 @@
-import type { Plan, Marked } from '../../../../kernel/call/meta.ts';
+import type { Marked, Plan } from '../../../../kernel/call/meta.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Listing } from '../../contract/device.ts';

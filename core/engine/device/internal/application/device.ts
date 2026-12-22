@@ -1,5 +1,5 @@
 import { marshal } from '../../../../kernel/call/json.ts';
-import type { Plan, Marked } from '../../../../kernel/call/meta.ts';
+import type { Marked, Plan } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Address, Reached } from '../../contract/address.ts';
 import { bookOf } from '../../contract/device.ts';

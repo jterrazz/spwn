@@ -1,4 +1,4 @@
-import type { Plan, Marked } from '../../../../kernel/call/meta.ts';
+import type { Marked, Plan } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Entry, ForgetInput, PairInput } from '../../contract/device.ts';
 import { ambiguous, duplicate, unchecked, unknown } from '../../contract/modes.ts';

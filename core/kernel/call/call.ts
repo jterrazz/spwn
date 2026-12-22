@@ -7,7 +7,7 @@ import { decode, inputsOf } from './inputs.ts';
 import type { InputOf, Inputs } from './inputs.ts';
 import { marshal } from './json.ts';
 import { badInput, metaOf, undeclared, unknown } from './meta.ts';
-import type { Handler, Meta, Plan, Seen } from './meta.ts';
+import type { Handler, Marked, Meta, Plan } from './meta.ts';
 import { isPanic } from './panic.ts';
 import { isPlanning } from './planning.ts';
 
@@ -15,7 +15,7 @@ export { asksFor } from './awaited.ts';
 export type { Acts, Confirms, Declaration, Plans, Reads } from './declaration.ts';
 export type { How, Input, InputOf, Inputs } from './inputs.ts';
 export { told } from './inputs.ts';
-export type { Handler, Meta, Plan, Seen } from './meta.ts';
+export type { Handler, Marked, Meta, Plan } from './meta.ts';
 export { isPanic } from './panic.ts';
 export { isPlanning, planning, reading } from './planning.ts';
 export { badInput, brick, field, undeclared, unknown, verb, worded, writtenOnce } from './meta.ts';
@@ -171,11 +171,7 @@ function composed<I extends Inputs>(
 
 function seeing<I extends Inputs>(
     d: Declaration<I, unknown>,
-<<<<<<< HEAD
     sees: ((context: Context, input: InputOf<I>) => Promise<Seen>) | undefined,
-=======
-    sees: ((context: Context, input: InputOf<I>) => Promise<Seen>) | undefined,
->>>>>>> 673f025f4708d9bb065c6a3b7c8a8e89df1d6666
 ): Bound['sees'] {
     return sees === undefined
         ? undefined
@@ -187,11 +183,7 @@ const once: How = { follows: false, plans: false, watch: false };
 export function bind<const I extends Inputs, Out>(
     d: Unplanned<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
-<<<<<<< HEAD
     sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
-=======
-    sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
->>>>>>> 673f025f4708d9bb065c6a3b7c8a8e89df1d6666
 ): Handler {
     return composed(
         d,
@@ -206,11 +198,7 @@ export function bindPlan<const I extends Inputs, Out>(
     d: Plans<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
     plan: (context: Context, input: InputOf<I>) => Promise<Plan>,
-<<<<<<< HEAD
     sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
-=======
-    sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
->>>>>>> 673f025f4708d9bb065c6a3b7c8a8e89df1d6666
 ): Handler {
     return composed(
         d,

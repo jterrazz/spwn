@@ -7,7 +7,7 @@ import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
 import type { Undone } from './undone.ts';
 
-export type { Plan, Seen } from './plan.ts';
+export type { Marked, Plan } from './plan.ts';
 
 export type Meta = {
     readonly acts: boolean;
