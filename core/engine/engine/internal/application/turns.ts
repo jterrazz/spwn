@@ -8,15 +8,18 @@ import { list } from '../../../device/contract/device.ts';
 import { badScope, off, on, unset } from '../../contract/switches.ts';
 import type { Switched, Turned, Unset, Widely } from '../../contract/switches.ts';
 import { leaving } from './active.ts';
+import { namedOf } from './named.ts';
+import { reachedOf } from './opened.ts';
+import type { Settled } from './opened.ts';
 import { Widening } from './wide.ts';
 import type { Around, Wide } from './wide.ts';
 
-export type Turns = Around & {
+type Turns = Around & {
     readonly locate: (context: Context, machine: string) => Promise<string>;
 };
 
 // value: the Macs linked to this one, by the names it gave them, as the devices say them.
-export function linkedOf(peers: Router): Around['linked'] {
+function linkedOf(peers: Router): Around['linked'] {
     return async (context) => {
         const { linked } = await ask(reading(context), peers, list, {});
         return (linked ?? []).map((one) => one.name);
@@ -78,7 +81,7 @@ function either<Answer>(
 
 // value: the calls that turn an extension on or off, and that remove the choice made, for one machine or for several;
 // whatever leaves it off lets go of what it keeps alive.
-export function turnsOf(given: Turns): readonly Handler[] {
+function turnsOf(given: Turns): readonly Handler[] {
     const { gate, opened, parts, switches } = given;
     const unsetting = leaving(
         async (context, input) => await switches.unset(context, input),
@@ -102,4 +105,18 @@ export function turnsOf(given: Turns): readonly Handler[] {
         said: (extension, widely) => ({ extension, widely }),
     });
     return [bindPlan(on, ...turnOn), bindPlan(off, ...turnOff), bindPlan(unset, ...remove)];
+}
+
+// value: the calls that turn the extensions, over the machines of the fleet and the Macs linked to this one.
+export function turningOf(
+    peers: Router,
+    settled: Settled,
+    held: Pick<Turns, 'gate' | 'opened' | 'parts' | 'switches'>,
+): readonly Handler[] {
+    return turnsOf({
+        ...held,
+        linked: linkedOf(peers),
+        locate: reachedOf(() => settled.fleet).locate,
+        machines: namedOf(() => settled.fleet).listed,
+    });
 }

@@ -3,7 +3,7 @@ import { bind } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
-import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
+import { extensionOf, extensionsOf, noExtension } from '../../contract/extensions.ts';
 import { state } from '../../contract/state.ts';
 import type { Standing, Standings, StateInput } from '../../contract/state.ts';
 import { unnamed } from '../../contract/switches.ts';
@@ -74,6 +74,10 @@ function stateOf(
         if (input.machine === '') {
             throw unnamed.of('');
         }
+        const asked = extensions.filter((one) => ['', one.name].includes(input.extension));
+        if (asked.length === 0 && input.extension !== '') {
+            throw noExtension.of(input.extension);
+        }
         const machine = await given.locate(context, input.machine);
         const [file, unread] = await given.switches.followed(context, machine);
         return {
@@ -82,7 +86,7 @@ function stateOf(
             file,
             unread,
             extensions: await Promise.all(
-                extensions.map(async (part) => await standingOf(given, context, part, machine)),
+                asked.map(async (part) => await standingOf(given, context, part, machine)),
             ),
         };
     };

@@ -120,6 +120,20 @@ describe('state', () => {
         expect(whole).toHaveProperty('extensions.0.state', 'unread');
     });
 
+    test('one extension asked alone is the only one answered, and a name of no build is refused', async () => {
+        // Given - the engine over the machine dev
+        const { run } = await composed({ declared: '', follows: '' });
+
+        // When - the state of example alone is read, then of a name this build does not hold
+        const [, one] = await toldOf(run, 'extensions', 'state', 'example', '--machine', 'dev');
+        const none = await toldOf(run, 'extensions', 'state', 'exampel', '--machine', 'dev');
+
+        // Then - example is told alone, and the other is refused by its code
+        expect(JSON.parse(one)).toMatchObject({ extensions: [{ name: 'example', state: 'on' }] });
+        expect(JSON.parse(one)).toHaveProperty('extensions.length', 1);
+        expect(none[2]).toBe('engine.no-extension: exampel');
+    });
+
     test('a state asked of no machine, or of one that is not there, is refused', async () => {
         // Given - the engine over the machine dev
         const { run } = await composed({ declared: '', follows: '' });

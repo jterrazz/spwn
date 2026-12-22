@@ -15,6 +15,20 @@ runs:
       exit: 0
       stdout: |
           {"data":{"extension":"storage","machine":"dev","on":false,"from":"all"},"citation":null,"machine":null}
+    - command: extensions state storage -m dev
+      exit: 0
+      stdout: |
+          machine	dev
+          stopped	no
+          unread
+          none
+          extensions
+          storage	off	all
+          turning it off
+          storage is already off on dev
+          choices
+          all	off
+          default	on
     - command: extensions unset storage --all --json
       exit: 0
       stdout: |

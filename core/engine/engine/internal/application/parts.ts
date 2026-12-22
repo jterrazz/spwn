@@ -41,8 +41,7 @@ import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';
 import { shownCalls } from './state.ts';
 import { Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
-import { linkedOf, turnsOf } from './turns.ts';
-import type { Turns } from './turns.ts';
+import { turningOf } from './turns.ts';
 
 // value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
 // order they are judged, the names of the machines that are there, the pages of the parts for the tree, none when no
@@ -164,21 +163,6 @@ function settle(
     }
 }
 
-// value: the calls that turn the extensions, over the machines of the fleet and the Macs linked to this one.
-function turningOf(
-    given: Holding,
-    settled: Settled,
-    held: Pick<Turns, 'opened' | 'parts' | 'switches'> & { readonly known: Known },
-): readonly Handler[] {
-    return turnsOf({
-        ...held,
-        gate: gateOf(held.known, held.switches),
-        linked: linkedOf(given.peers),
-        locate: reachedOf(() => settled.fleet).locate,
-        machines: namedOf(() => settled.fleet).listed,
-    });
-}
-
 // value: whether a host key is pinned for a machine of this Mac when the machines say nothing of it: none is.
 async function unpinned(): Promise<boolean> {
     return await Promise.resolve(false);
@@ -230,7 +214,12 @@ export function composeParts(given: Holding): Parts {
         wake: settled.fleet.wake,
         calls: [
             ...(settled.fleet.calls ?? []),
-            ...turningOf(given, settled, { known, opened, parts, switches }),
+            ...turningOf(given.peers, settled, {
+                gate: gateOf(known, switches),
+                opened,
+                parts,
+                switches,
+            }),
             ...shownCalls(held, {
                 gate: gateOf(known, switches),
                 locate: reachedOf(() => settled.fleet).locate,

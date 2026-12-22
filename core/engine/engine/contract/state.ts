@@ -2,6 +2,7 @@ import type { InputOf, Reads } from '../../../kernel/call/call.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import type { Carried } from '../../../kernel/schema/schema.ts';
 import { noMachine, unreachable } from '../../host/host.ts';
+import { noExtension } from './extensions.ts';
 import { unnamed } from './switches.ts';
 
 // value: every choice that bears on an extension of a machine, `on` or `off` each: the machine's own (`switch`), the one
@@ -43,6 +44,10 @@ const states = wire.document('Standings', {
 });
 
 const stateInput = {
+    extension: {
+        help: 'the name of one extension, as extensions list says it; every extension when none is named',
+        how: 'argument-optional',
+    },
     machine: { help: 'the machine to read', how: 'flag', short: 'm' },
 } as const;
 
@@ -52,7 +57,7 @@ export type Standings = Carried<typeof states>;
 
 export const state: Reads<typeof stateInput, Standings> = {
     answers: states,
-    errors: [unnamed, noMachine, unreachable],
+    errors: [noExtension, unnamed, noMachine, unreachable],
     example: 'extensions state --machine linux-dev',
     inputs: stateInput,
     mark: 'reads',

@@ -135,7 +135,8 @@ hold on a low battery. An extension cannot claim this for its own job.
 off, absent on that kind of machine, or not read. A machine whose system nobody
 knows is never told absent for that reason. `from` is what decided it: the
 file, the owner's choice or the default. `choices` holds each choice made, even
-one a file covers. `off` is what turning it off there would do.
+one a file covers. `off` is what turning it off there would do. The text keeps
+both for one extension: `extensions state <extension> --machine <machine>`.
 
 It names the file the machine follows and each line of it that is not read. It
 says when the machine is stopped, since an extension that is on then runs only
