@@ -223,7 +223,8 @@ starts an engine for each command and waits for it to stop. Without that
 marker it normally runs closed.
 
 Cover commands, options, refusals, messages, exits and findings. Keep the
-[pending list](specs/stories/pending.txt) shrinking. Assert the actual answer.
+[pending list](specs/stories/pending.txt) shrinking. A command spec may retire a line
+when a story would prove nothing more. Assert the actual answer.
 A status alone, or only a closed-app refusal, leaves a gap in
 [command coverage](../../specs/__setup__/told.ts). Check the
 [forms](specs/command/forms/forms.test.ts) against the document, including
