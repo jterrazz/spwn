@@ -45,12 +45,13 @@ const gibibyte = 1024 * 1024 * 1024;
 // value: the data colours the cards of the machines of This Mac take in their order, as the window names them.
 const colours = ['blue', 'purple', 'teal', 'indigo', 'pink', 'sky', 'lilac', 'slate'] as const;
 
-// value: the tone of a machine's state on its card: running is well, stopped is plain, any other is under way.
+// value: the tone of a machine's state on its card: running is well, stopped and unread are plain, any other is under
+// way.
 function toned(state: string): 'busy' | 'ok' | 'plain' {
     if (state === 'running') {
         return 'ok';
     }
-    return state === 'stopped' ? 'plain' : 'busy';
+    return state === 'stopped' || state === 'unread' ? 'plain' : 'busy';
 }
 
 function figured(state: string): string {
@@ -109,6 +110,11 @@ function asideOf(seen: Seen): string {
         : 'click one to enter it';
 }
 
+function lineOf(one: Machine): string {
+    const at = `${one.id} · on ${thisMac}${one.ephemeral === true ? ' · a throwaway' : ''}`;
+    return one.note === undefined ? at : `${at} · ${one.note}`;
+}
+
 // invariant: each machine of This Mac is a card nested under it, in its order, coloured by it, in its state, opening
 // its place; a fleet that could not be listed is no card and says why, and an empty one says how one is made.
 function hosted(seen: Seen): Block {
@@ -119,10 +125,7 @@ function hosted(seen: Seen): Block {
             card({
                 badge: { text: figured(one.state), tone: toned(one.state) },
                 label: one.name,
-                line:
-                    one.ephemeral === true
-                        ? `${one.id} · on ${thisMac} · a throwaway`
-                        : `${one.id} · on ${thisMac}`,
+                line: lineOf(one),
                 mark: colours[at % colours.length] ?? 'blue',
                 nested: true,
                 opens: machinePlace(one.id),
