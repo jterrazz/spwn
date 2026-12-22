@@ -4,6 +4,7 @@ import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from, unexpected } from '@spwn/core/kernel/failure/mode';
 import { kept } from '@spwn/core/kernel/secret/screen';
 
+import type { Answer } from '../gateway/engine.ts';
 import type { Message, Output, Refusal } from '../gateway/output.ts';
 
 // value: the status of a command interrupted, as `messages.yaml` lists it: nothing more is printed.
@@ -11,7 +12,7 @@ export const interrupted = 130;
 
 // value: a failure as the command line tells it: its subject and its cause screened, a cause that is a declared
 // failure told as a refusal of its own, and the status of its type.
-export function refusalOf(failure: FailureError): Refusal {
+function refusalOf(failure: FailureError): Refusal {
     const cause = failure.unwrap();
     const told = {
         cause: cause === undefined ? '' : failure.said(),
@@ -25,6 +26,11 @@ export function refusalOf(failure: FailureError): Refusal {
     return cause === undefined || from(cause).mode.code === unexpected.code
         ? told
         : { ...told, because: refusalOf(from(cause)) };
+}
+
+// invariant: an answer that leaves machines not done is told with the refusal its command ends with, in one go.
+export function answered(out: Output, answer: Answer): void {
+    out.answer(answer, answer.undone === undefined ? undefined : refusalOf(answer.undone));
 }
 
 // invariant: a command refused tells why through its one output, and exits with the status of the type of the failure.

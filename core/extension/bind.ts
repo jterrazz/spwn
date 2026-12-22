@@ -4,6 +4,7 @@ import type { Plans, Unplanned } from '../kernel/call/declaration.ts';
 import { marshal } from '../kernel/call/json.ts';
 import { declare, read as readSection } from '../kernel/configuration/configuration.ts';
 import type { Fields, Shaped } from '../kernel/configuration/configuration.ts';
+import { managerOutput } from '../kernel/confirmation/context.ts';
 import type { Context } from '../kernel/confirmation/context.ts';
 import type { Wired } from '../kernel/schema/schema.ts';
 import { closed, closedCommand, commandFields } from './closed.ts';
@@ -107,6 +108,12 @@ export async function entriesOf<Document>(
 ): Promise<Document[]> {
     const entries = await machine.entries(context, kind);
     return entries.map((entry) => named(entry.name, () => strict(entry.document, document)));
+}
+
+// invariant: one sentence the journal keeps beside the act that says it, for an act whose name alone does not say what it
+// did. It is screened of secrets and bounded as every output there is, and says nothing outside an act.
+export function noted(context: Context, sentence: string): void {
+    managerOutput(context, { output: sentence });
 }
 
 // invariant: a document is remembered in the shape its history is read back in.

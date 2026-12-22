@@ -22,7 +22,8 @@ export const check = 'check';
 // value: one line of what a machine is beside what its file asks, the same to the window and to `--json`: the item or
 // the check by its name, its state, and what is known of it: the manager that holds it and the name it holds it by,
 // the version or the value read (`have`), the value the file expects (`want`), the newest version its manager names
-// (`latest`), why it is in that state, and what brings it back.
+// (`latest`), why it is in that state, what brings it back, and, for a check that reads signed out, the key of the
+// service to sign in to (`signin`), never a command.
 export type Row = {
     readonly kind: string;
     readonly item: string;
@@ -34,6 +35,7 @@ export type Row = {
     readonly latest?: string;
     readonly why?: string;
     readonly fix?: string;
+    readonly signin?: string;
 };
 
 export const row = wire.document('OverviewRow', {
@@ -47,6 +49,7 @@ export const row = wire.document('OverviewRow', {
     latest: wire.sometimes(wire.text()),
     why: wire.sometimes(wire.text()),
     fix: wire.sometimes(wire.text()),
+    signin: wire.sometimes(wire.text()),
 });
 
 // value: the verdict of a machine, a count: how many rows differ from what the file asks, how many could not be
