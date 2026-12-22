@@ -20,6 +20,7 @@ import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.t
 import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
+import { holderOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
@@ -151,6 +152,7 @@ export type Owned = {
     readonly forget?: (context: Context, creation: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
+    readonly knows?: (context: Context, image: string) => Promise<boolean>;
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
     readonly machinefiles?: Machinefiles | undefined;
@@ -173,6 +175,7 @@ export type OwnFleet = Fleet & {
     readonly looking: typeof looking;
     readonly wake: () => void;
     readonly benches: OwnHost['benches'];
+    readonly holds: (context: Context, name: string) => ReturnType<typeof holderOf>;
     readonly mark: (context: Context, name: string, image: string) => Promise<void>;
     readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
     readonly seal: (context: Context, name: string, system: string) => Promise<void>;
@@ -195,6 +198,7 @@ export function own(given: Owned): OwnFleet {
     Object.assign(host, {
         forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
         home: given.home,
+        knows: given.knows,
         locks: given.locks,
         ssh: files,
         unshared,
@@ -231,14 +235,13 @@ export function own(given: Owned): OwnFleet {
     });
     return {
         ...fleet,
+        holds: async (context, name) => await holderOf(context, host.book, name),
         mark: host.mark.bind(host),
         benches: host.benches,
         looking,
         wake: host.changes.wake,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
-        seal: async (context, name, system) => {
-            await host.seal(context, name, system);
-        },
+        seal: host.seal.bind(host),
         spell: async (context) => {
             await host.spell(context);
         },

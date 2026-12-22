@@ -3,7 +3,7 @@ import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import { unpinned, unreached } from '../../../contract/modes.ts';
+import { noKey, unpinned, unreached } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
@@ -19,11 +19,14 @@ const firstWait = 250;
 const longest = 5000;
 
 // value: what a boot reads of the host whose machine it pins and keys: its records, the time a boot is given, this
-// Mac's key, the port of root, whether Spwn made a guest, and Spwn's own ssh files written again.
+// Mac's key, whether Spwn made an image and locks a machine made from it, the port of root, whether Spwn made a guest,
+// and Spwn's own ssh files written again.
 export type Booting = {
     readonly book: Book<Record>;
     readonly boot: number;
     readonly keys: Keys | undefined;
+    readonly knows?: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    readonly locks?: ((context: Context, image: string) => Promise<boolean>) | undefined;
     readonly led: (context: Context) => Promise<void>;
     readonly made: (context: Context, name: string) => Promise<boolean>;
     readonly root: ((name: string, made: boolean, run: GuestRun) => RootPort) | undefined;
@@ -194,24 +197,25 @@ export async function sealedFor(
 
 // invariant: a machine never locked down is given this Mac's device key for its user `admin` at each of its boots, over
 // the hypervisor's channel and as root through the one port of root, once its host key is pinned and before anything
-// dials it, so a dial signing with that key is let in, whatever its system. A Mac with no device key puts nothing in,
-// so a dial says why; a step that fails stops the machine, and the start answers `machine.unreached`.
+// dials it, so a dial signing with that key is let in, whatever its system. Earlier records keep their previous behavior.
+// A missing required key or a step that fails stops the machine, and the start answers `machine.unreached`.
 export async function keyBehind(
     context: Context,
     host: Booting,
     at: At,
-    system: string,
+    login: { readonly system: string; readonly steps: readonly Admin[] | undefined },
 ): Promise<void> {
     const { keys } = host;
-    if (keys === undefined || host.root === undefined) {
-        return;
-    }
     let failed: unknown;
     try {
-        await rooted(context, host, at, await keys.install(context, system));
+        if (!keys || !host.root) {
+            throw unkeyed;
+        }
+        const steps = login.steps ?? (await keys.install(context, login.system));
+        await rooted(context, host, at, steps);
         return;
     } catch (error) {
-        if (carries(error, unkeyed)) {
+        if (!login.steps && (error === unkeyed || carries(error, unkeyed))) {
             return;
         }
         failed = error;
@@ -221,4 +225,48 @@ export async function keyBehind(
         failed,
     );
     throw joined(why, await halted(context, at));
+}
+
+// invariant: an image Spwn fetched or built keeps no login but this Mac's key, so the key is resolved before a name is
+// claimed or a clone asked. The installation steps run only inside the guest, after its host key has been pinned. An
+// image made by hand has a login its owner knows: nothing is asked of it, and the machine is made without the key.
+export async function prepared(
+    context: Context,
+    host: Booting,
+    opened: At['opened'],
+    image: string,
+): Promise<readonly Admin[] | undefined> {
+    const { keys, knows, locks, root } = host;
+    if (opened.nativeGuests === false || !locks || (await knows?.(context, image)) !== true) {
+        return;
+    }
+    const system = (await locks(context, image)) ? 'macos' : 'linux';
+    try {
+        if (!keys || !root) {
+            throw unkeyed;
+        }
+        return await keys.install(context, system);
+    } catch (error) {
+        throw noKey.because(image, error);
+    }
+}
+
+// value: what the owner of a machine made from an image Spwn did not make should know, none for any other.
+export async function noteOf(
+    context: Context,
+    host: Pick<Booting, 'knows'>,
+    image: string,
+): Promise<string | undefined> {
+    return (await host.knows?.(context, image)) === false
+        ? `Spwn did not make the image ${image} and does not know how its login was set, so it will never remove or change a password it did not set.`
+        : undefined;
+}
+
+// invariant: an existing pin marks an earlier login. For a first native boot, resolve the device key
+// before dispatch so a missing key cannot leave a new pin that looks like an earlier login.
+export async function firstKey(context: Context, host: Booting, at: At, kept: Record) {
+    if ((kept.host_key ?? '') !== '') {
+        return;
+    }
+    return await prepared(context, host, at.opened, kept.image);
 }

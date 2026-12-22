@@ -1,4 +1,5 @@
 import type { GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
+import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { ends, find, goingDown, macOS, ownShutdown, powerOff } from '../../domain/machine.ts';
 import type { Answer, Machine } from '../../domain/machine.ts';
@@ -84,7 +85,11 @@ async function systemOf(context: Context, host: Stopping, name: string): Promise
 // not going down, or outlived its grace is stopped hard by the hypervisor.
 export async function stopped(context: Context, host: Stopping, at: At): Promise<void> {
     const system = await systemOf(context, host, at.name);
+    const progress = progressOf(context);
+    context.signal.throwIfAborted();
+    progress.step(`request shutdown ${at.name}`);
     const poweroff = await poweredOff(context, host, at, system);
+    context.signal.throwIfAborted();
     const line = goingDown(system);
     let down: Answer | undefined;
     if (line !== undefined && !poweroff.dropped && poweroff.exit !== 0) {
@@ -93,8 +98,14 @@ export async function stopped(context: Context, host: Stopping, at: At): Promise
             (): Answer => dropped,
         );
     }
-    if (ends(poweroff, down) === ownShutdown && (await ended(context, host, at))) {
-        return;
+    if (ends(poweroff, down) === ownShutdown) {
+        progress.step(`wait for shutdown ${at.name}`);
+        if (await ended(context, host, at)) {
+            return;
+        }
     }
+    context.signal.throwIfAborted();
+    progress.step(`force stop ${at.name}`);
+    context.signal.throwIfAborted();
     await at.opened.stop(context, at.name);
 }

@@ -1,7 +1,8 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import { noMachine } from '../../../contract/modes.ts';
 import type { Machine } from '../../domain/machine.ts';
-import { creationIn } from './record.ts';
+import { creationIn, written } from './record.ts';
 import type { Record } from './record.ts';
 
 // value: what a delete asks once its machine is gone: every record the program keeps about its creation forgotten, and
@@ -45,4 +46,14 @@ export async function forgettable(
     return async () => {
         await forgetOf(context, kept, given);
     };
+}
+
+// invariant: a retained guest loses only the marker that allowed cleanup to select it.
+export async function retain(context: Context, book: Book<Record>, id: string): Promise<void> {
+    await book.amend(context, id, (kept) => {
+        if (!kept) {
+            throw noMachine.of(id);
+        }
+        return written({ ...kept, ephemeral: false });
+    });
 }

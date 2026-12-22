@@ -4,11 +4,13 @@ export const machineGuidance = {
         'On recognized Wi-Fi, another guest appears to hold a bridged connection. Spwn refuses a second one.',
     'hypervisor.cut':
         'A command timed out while the guest agent still answered. Check for surviving work.',
+    'hypervisor.interrupted':
+        'An engine died during a private boot of this guest. Stop the machine once, even if it looks stopped, then start it.',
     'hypervisor.self-assigned':
         'Only a link-local address is available. The guest has no network lease.',
     'hypervisor.silent': 'The guest agent did not answer in time. Check for surviving work.',
     'hypervisor.tart-unplaced':
-        'Download, archive checks, extraction or placement of Tart failed. The download URL is fixed. It does not pin the archive bytes.',
+        'Download, the check of the archive against its pinned SHA-256, extraction or placement of Tart failed. Nothing was placed.',
     'hypervisor.tart-untrusted':
         'The Tart file failed a path, ownership, identity or recorded checksum check. Refuse this copy. The checksum does not authenticate its original download.',
     'hypervisor.unaddressed':
@@ -18,8 +20,12 @@ export const machineGuidance = {
     'hypervisor.unlocked':
         'Lockdown could not be verified before bridging. Check that the guest stopped. A failed stop can surface as `hypervisor.unstopped`.',
     'hypervisor.unpinned': 'The registry image needs a digest. A tag can move.',
+    'image.name-held':
+        'A machine or a guest Spwn did not make has the name. Nothing was removed. Rename the recipe file or delete that machine.',
     'image.no-recipe':
         'The recipe is unreadable, lacks `vm.image.from`, declares unsupported `vm` fields or names an invalid image.',
+    'image.occupied':
+        'An image, or what an interrupted fetch or build left, has the name. Delete the image, then ask again. Machines keep their own disks.',
     'image.running':
         'A running image guest can block deletion or replacement. Recheck the guest and its saved identity.',
     'image.unpinned': 'The base must use `<repository>@sha256:<digest>` before fetching.',
@@ -33,6 +39,10 @@ export const machineGuidance = {
         '`--no-packet` requires `--tell`. The shipped adapter cannot notify you even if it accepts this combination.',
     'machine.crowded':
         'Spwn detected another guest using a bridge on Wi-Fi. Check the recorded and running guests.',
+    'machine.interrupted':
+        'An engine died in the middle of an earlier start. `spwn machines stop <machine> --yes` checks that the machine is stopped and frees it.',
+    'machine.no-key':
+        'The image leaves this Mac’s device key as the only login, and this build holds none. Open the signed app and check `spwn devices key`.',
     'machine.rebuild-unavailable':
         'Rebuild is closed until the hypervisor can bind operations to the identity of the guest.',
     'machine.rollback-failed':

@@ -9,7 +9,7 @@ import { code } from '../../__setup__/contract.ts';
 import { fetching, unpacking } from '../../__setup__/release.adapter.ts';
 import { Runner } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
-import { hosting } from '../__setup__/told.ts';
+import { hex, hosting } from '../__setup__/told.ts';
 
 const context = background();
 
@@ -52,7 +52,11 @@ describe('held', () => {
 
         // When - the engine's own `tart` is installed
         const installed = await code(
-            install(context, { data: folder.root, files: folder.files, runner }, { url: https }),
+            install(
+                context,
+                { data: folder.root, files: folder.files, runner },
+                { url: https, digest: hex(archive) },
+            ),
         );
 
         // Then - the listing was asked with numbers for owners, the line is unread, and nothing was unpacked or stays

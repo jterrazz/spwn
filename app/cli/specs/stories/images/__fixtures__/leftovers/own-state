@@ -1,0 +1,2 @@
+{"kind":"image-record","name":"macos","source":"ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd","fetched":""}
+{"kind":"image-record","name":"macos-xcode","source":"ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317","fetched":""}

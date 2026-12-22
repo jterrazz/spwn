@@ -1,4 +1,6 @@
 import { badSize, noImage } from '../../contract/modes.ts';
+import { gigabytes, InvalidQuantityError, megabytes } from './machine.ts';
+import type { Size } from './machine.ts';
 
 // value: the keys of a Machinefile a machine made from it reads once, at its create (ADR-029, K7): the image it is
 // made from, and the size it starts with.
@@ -36,8 +38,26 @@ export function imageOf(raw: string | undefined): string {
     return last;
 }
 
+// value: a count of processors as Go's `strconv.Atoi` reads it: digits with a sign before them at most, within an int.
+function atoi(raw: string): number | undefined {
+    return /^[+-]?[0-9]+$/u.test(raw) && Number.isSafeInteger(Number(raw))
+        ? Number(raw)
+        : undefined;
+}
+
+// invariant: a size is read before anything is asked of the host, so a size that does not read changes nothing.
+export function sized(cpus: string, memory: string, given: string): Size {
+    const processors = cpus === '' ? 0 : atoi(cpus);
+    if (processors === undefined || (cpus !== '' && processors < 1)) {
+        throw new InvalidQuantityError(cpus, 'cpus');
+    }
+    return { cpus: processors, disk: gigabytes(given), memory: megabytes(memory) };
+}
+
 // invariant: the size a Machinefile gives is a map of `cpus`, a whole number, and `memory` and `disk`, each a size as
 // the flags take it, `42G`; any of the three may be left out, and any other key or value is a bad size.
+// How much each asks is read at the create, once the flags have won, so a flag still replaces a default no machine could
+// have.
 export function sizeOf(raw: string | undefined): Omit<Defaults, 'image'> {
     const written = parsed(raw);
     if (written === undefined) {
@@ -56,10 +76,13 @@ export function sizeOf(raw: string | undefined): Omit<Defaults, 'image'> {
         if (value === undefined) {
             return '';
         }
-        if (key === 'cpus' && typeof value === 'number' && Number.isInteger(value)) {
+        if (key === 'cpus') {
+            if (typeof value !== 'number' || !Number.isInteger(value)) {
+                throw new InvalidQuantityError(`size.cpus: ${JSON.stringify(value)}`, 'cpus');
+            }
             return value.toString();
         }
-        if (key !== 'cpus' && typeof value === 'string') {
+        if (typeof value === 'string') {
             return value;
         }
         throw badSize.of(`size.${key}: ${JSON.stringify(value)}`);

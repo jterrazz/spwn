@@ -1,4 +1,4 @@
-import { bind } from '../../kernel/call/call.ts';
+import { bind, isPlanning } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held } from '../../kernel/failure/failure.ts';
@@ -7,6 +7,7 @@ import { tartMissing } from './contract/modes.ts';
 import { show } from './contract/show.ts';
 import type { Technology } from './internal/application/gateway/technology.ts';
 import { Hypervisor } from './internal/application/hypervisor.ts';
+import { own } from './internal/infrastructure/tart/own.ts';
 import type { Given } from './internal/infrastructure/tart/own.ts';
 import { owned } from './internal/infrastructure/tart/owned.ts';
 import { pinned } from './internal/infrastructure/tart/place.ts';
@@ -36,6 +37,9 @@ export type Opening = Omit<Given, 'files'> & {
 export function opener(given: Opening): (context: Context) => Promise<Contract> {
     let opening: Promise<Contract> | undefined;
     return async (context) => {
+        if (isPlanning(context)) {
+            return over(await own(context, { ...given, files: await given.folder(given.data) }));
+        }
         opening ??= (async () =>
             await tart(context, {
                 data: given.data,

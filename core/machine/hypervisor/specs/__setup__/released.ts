@@ -1,7 +1,7 @@
 import type { Folders } from '../../../../engine/system/specs/__setup__/installed.ts';
 import { tarGz } from '../../../../engine/system/specs/files/__setup__/archives.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
-import { programName, sumName } from '../../internal/infrastructure/tart/installed.ts';
+import { programName, summed, sumName } from '../../internal/infrastructure/tart/installed.ts';
 import { install, placeName } from '../../internal/infrastructure/tart/place.ts';
 import { code } from './contract.ts';
 import { diskIn } from './disk.ts';
@@ -39,7 +39,7 @@ export async function placedFrom(folders: Folders, archive: Uint8Array): Promise
         install(
             background(),
             { data: folder.root, files: folder.files, runner },
-            { url: 'https://example.test/tart.tar.gz' },
+            { digest: summed(archive), url: 'https://example.test/tart.tar.gz' },
         ),
     );
     const program = folder.holds(programName);

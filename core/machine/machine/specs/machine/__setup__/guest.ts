@@ -104,7 +104,13 @@ export class Guest {
         }
         this.asked.push([...words]);
         if (same(words, sum('linux')) || same(words, sum('macos'))) {
-            return await this.#summed();
+            return await this.#summed(staged);
+        }
+        if (
+            same(words, ['sha256sum', programPath]) ||
+            same(words, ['shasum', '-a', '256', programPath])
+        ) {
+            return await this.#summed(programPath);
         }
         const steps: readonly (readonly [readonly string[], () => Said])[] = [
             [hello(), () => this.#hello()],
@@ -131,13 +137,13 @@ export class Guest {
         return said(0);
     }
 
-    async #summed(): Promise<Said> {
-        const found = this.#files.get(staged);
+    async #summed(path: string): Promise<Said> {
+        const found = this.#files.get(path);
         if (found === undefined) {
             return said(1, '', 'no such file\n');
         }
         const bytes = this.lies ? new Uint8Array([...found, 0x21]) : found;
-        return await Promise.resolve(said(0, `${digest(bytes)}  ${staged}\n`));
+        return await Promise.resolve(said(0, `${digest(bytes)}  ${path}\n`));
     }
 
     #swap(keepBefore: boolean): Said {

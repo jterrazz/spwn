@@ -116,7 +116,13 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
     return {
         'engine.uninstall': () => [alone, exclusive(images), registered],
         'images.build': () => [alone, exclusive(images)],
-        'images.delete': (input) => [alone, exclusive(guest(word(input, 'image'))), shared(images)],
+        'images.delete': (input) => [
+            alone,
+            ...[word(input, 'image'), named.built(word(input, 'image'))].map((name) =>
+                exclusive(guest(name)),
+            ),
+            shared(images),
+        ],
         'images.update': (input) => updated(named, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
         'memory.reset': () => [alone, exclusive(images), registered],
