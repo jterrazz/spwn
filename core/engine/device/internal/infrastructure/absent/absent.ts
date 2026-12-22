@@ -16,6 +16,7 @@ import type { Head } from '../../domain/book.ts';
 export const key: KeyDoor = {
     kept: async (_context: Context): Promise<string | undefined> =>
         await Promise.reject(noKey.of('this Mac')),
+    make: async (_context: Context): Promise<boolean> => await Promise.reject(noKey.of('this Mac')),
     public: async (_context: Context): Promise<string> =>
         await Promise.reject(noKey.of('this Mac')),
     sign: async (_context: Context, _message: Uint8Array): Promise<Uint8Array> =>

@@ -1,3 +1,4 @@
+import { ofThisMac } from '../../../contract/ends.ts';
 import {
     cleanup,
     copy,
@@ -6,7 +7,6 @@ import {
     exec,
     list,
     logs,
-    ofThisMac,
     read,
     remove,
     restart,
