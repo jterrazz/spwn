@@ -26,7 +26,7 @@ import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
 import { Json } from './infrastructure/outbound/data/json.ts';
-import { configuredIn, Opener } from './infrastructure/outbound/desktop/desktop.ts';
+import { configuredIn, editorUnset, Opener } from './infrastructure/outbound/desktop/desktop.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
@@ -248,6 +248,7 @@ async function runOf(): Promise<Run> {
         header: new Header({ err, hour, reader, said }),
         name: named,
         named: (asked) => program.named(asked),
+        unset: editorUnset(kernel, here, kernel.self.uid),
         ...(sitting ? { importing: announceImport } : {}),
         needsTerminal: said['needs-terminal'],
         notOpen: said['not-open'],

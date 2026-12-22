@@ -82,7 +82,8 @@ run the executable in several terminals at once.
 - `preferences edit` requires all three streams to be terminals. It runs the
   editor `cli.editor` names, `/usr/bin/nano` by default, on your
   `~/.config/<leaf>/preferences.yaml`. Spwn makes the folder and never the file.
-  `$EDITOR` is not read. The [editor adapter](infrastructure/outbound/terminal/seat.ts)
+  `$EDITOR` is not read: while the default stands, the command says which editor
+  opens and the file that names another. The [editor adapter](infrastructure/outbound/terminal/seat.ts)
   requires an absolute program path and plain arguments. It uses no shell and
   hands over at most `HOME`, `TERM` and `LANG`. `preferences show` says which
   lines Spwn cannot read.

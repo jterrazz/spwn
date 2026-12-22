@@ -1,4 +1,6 @@
+import { realKernel } from '@spwn/core/engine/system';
 import { bindPlan } from '@spwn/core/kernel/call/call';
+import { background } from '@spwn/core/kernel/confirmation/context';
 import { initOf, unnamed } from '@spwn/core/machine/setup/contract/setup';
 import {
     chmodSync,
@@ -12,6 +14,7 @@ import {
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
+import { editorUnset } from '../../../infrastructure/outbound/desktop/desktop.ts';
 import { answering, homeOf, left, seatIn } from '../__setup__/device.ts';
 
 afterEach(left);
@@ -82,6 +85,25 @@ describe('attended', () => {
         ]);
         const folder = dirname(join(home, place));
         expect(statSync(folder).mode % 0o1000).toBe(0o700);
+    });
+
+    test('the editor that opens by default is said first, with the file that names another, and one chosen is not', async () => {
+        // Given - a home whose configuration names no editor, and one whose configuration names one
+        const unset = homeOf();
+        const chosen = homeOf();
+        editing(chosen, 'exit 0');
+        const kernel = realKernel((code) => process.exit(code));
+        const told = async (home: string) =>
+            await editorUnset(kernel, home, kernel.self.uid)(background());
+
+        // When - each is asked for the file to name one in, and the chosen one opens
+        const files = [await told(unset), await told(chosen)];
+        const seat = seatIn(chosen);
+        await seat.typed('preferences edit', '');
+
+        // Then - only the first has one to name, and nothing is said of the chosen one
+        expect(files).toStrictEqual([join(unset, 'configuration.yaml'), '']);
+        expect(seat.shown()).not.toContain('to use another editor');
     });
 
     test.each([

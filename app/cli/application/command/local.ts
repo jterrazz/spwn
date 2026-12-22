@@ -52,7 +52,8 @@ export async function answeredHere(
 // engine, so both work with Spwn closed. `completion` prints its script on the standard output and writes no file; a
 // shell with no script is refused. `preferences edit` opens the owner's file in his editor, only with a person at this
 // terminal, and is refused otherwise before anything runs; Spwn makes the folder of the file, closed to others, when it
-// is missing, so the editor can save, and never the file, and an editor that ended in a failure has said why itself.
+// is missing, so the editor can save, and never the file, and an editor that ended in a failure has said why itself. An
+// editor the person never chose is named before it opens, with the file that names another.
 // Words that name neither are not asked here.
 export async function local(
     run: Run,
@@ -62,12 +63,14 @@ export async function local(
 ): Promise<number | undefined> {
     const {
         editor,
+        header,
         name = '',
         needsTerminal,
         preferences = '',
         prepare,
         seat,
         shells,
+        unset,
     } = run.composed;
     let script = '';
     let edited = 0;
@@ -86,8 +89,12 @@ export async function local(
                     throw homeless.of('');
                 }
                 await prepare?.(asking);
-                const exit =
-                    (await seat?.edit(asking, (await editor?.(asking)) ?? '', preferences)) ?? 0;
+                const opens = (await editor?.(asking)) ?? '';
+                const names = (await unset?.(asking)) ?? '';
+                if (names !== '') {
+                    header?.editing(opens, names);
+                }
+                const exit = (await seat?.edit(asking, opens, preferences)) ?? 0;
                 edited = exit === 0 ? 0 : 1;
                 return {};
             }),

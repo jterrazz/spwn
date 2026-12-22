@@ -60,6 +60,24 @@ function fileIn(kernel: Kernel, folder: string): Parameters<typeof fileConfigura
     };
 }
 
+// value: the command line's section of the file of the project, none when the file or the section is not there.
+async function sectionIn(kernel: Kernel, folder: string, uid: number, context: Context) {
+    const sections = await fileConfiguration(fileIn(kernel, folder), uid).file(context);
+    return sections.get(cliSection.name);
+}
+
+// value: the file a person names an editor of their own in, empty once it names one.
+export function editorUnset(
+    kernel: Kernel,
+    folder: string,
+    uid: number,
+): (context: Context) => Promise<string> {
+    return async (context) => {
+        const own = await sectionIn(kernel, folder, uid, context);
+        return own?.has('editor') === true ? '' : join(folder, 'configuration.yaml');
+    };
+}
+
 // invariant: the program `open` runs is the key `desktop` of the command line's section and the editor of `preferences
 // edit` its key `editor`, each read from the file of the project alone, its default when the file sets none: never the
 // environment, the window or the wire.
@@ -70,8 +88,7 @@ export function configuredIn(
     key: 'desktop' | 'editor' = 'desktop',
 ): (context: Context) => Promise<string> {
     return async (context) => {
-        const sections = await fileConfiguration(fileIn(kernel, folder), uid).file(context);
-        const own = sections.get(cliSection.name);
+        const own = await sectionIn(kernel, folder, uid, context);
         const resolved = resolve(
             [cliSection],
             own === undefined ? {} : { file: new Map([[cliSection.name, own]]) },

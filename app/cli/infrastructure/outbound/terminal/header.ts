@@ -43,6 +43,14 @@ export class Header implements Said {
         );
     }
 
+    // invariant: the editor is said in one line before it opens, in the accent for a person, plain for a pipe.
+    editing(editor: string, file: string): void {
+        const said = (this.said['editor-default']?.says ?? '')
+            .replaceAll('{editor}', editor)
+            .replaceAll('{file}', file);
+        this.err.write(this.reader === person ? `${accent}${said}${reset}\n` : `${said}\n`);
+    }
+
     // invariant: the rename is said in one line before the header, in the accent for a person, plain for a pipe.
     renamed(before: string, machine: string): void {
         const said = (this.said['use-renamed']?.says ?? '')

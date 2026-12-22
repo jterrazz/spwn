@@ -13,6 +13,7 @@ import { Run } from '../../../application/command/run.ts';
 import type { Typed } from '../../../application/gateway/terminal.ts';
 import { typed } from '../../../infrastructure/outbound/terminal/commands.ts';
 import { Completion } from '../../../infrastructure/outbound/terminal/completion.ts';
+import { Header, hour } from '../../../infrastructure/outbound/terminal/header.ts';
 import { listed } from '../../../infrastructure/outbound/terminal/listed.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
 import { cleared, folder, opened, permissions } from '../__setup__/files.ts';
@@ -62,11 +63,12 @@ async function seatedMaking(
         readonly asked: string[][];
         readonly person: Person;
         readonly preferences: string;
+        readonly unset?: string;
         readonly prepare: ((context: Context) => Promise<void>) | undefined;
     },
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
-    const { asked, person, preferences, prepare } = seat;
+    const { asked, person, preferences, prepare, unset = '' } = seat;
     const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
     const { scripts } = listed();
@@ -75,6 +77,8 @@ async function seatedMaking(
         drawn: out,
         editor: async () => await Promise.resolve('nano -w'),
         engine: unnamedMac(asked),
+        header: new Header({ err: errors, hour, reader: pipe, said }),
+        unset: async () => await Promise.resolve(unset),
         inputs: (name) =>
             name === initCall
                 ? [
@@ -147,6 +151,26 @@ describe('terminal', () => {
             [0, '', true, 0o700, false],
         ]);
         expect(person.ran).toHaveLength(2);
+    });
+
+    // invariant: an editor the person never chose is said on the stream of errors before it opens, with where to choose.
+    test('an editor nobody chose is said with the file that names another', async () => {
+        // Given - a person whose configuration names no editor
+        const person = new Person({ here: true });
+        const unset = '/work/configuration.yaml';
+
+        // When - they edit their preferences
+        const [exit, out, err] = await seatedMaking(
+            { asked: [], person, preferences: '/home/p.yaml', prepare: undefined, unset },
+            'preferences',
+            'edit',
+        );
+
+        // Then - the editor is named with the file, and it opened
+        expect([exit, out, person.ran]).toStrictEqual([0, '', ['nano -w /home/p.yaml']]);
+        expect(err).toBe(
+            'opening nano -w; to use another editor, write its path as `editor` under `cli` in /work/configuration.yaml\n',
+        );
     });
 
     // invariant: `completion` prints the script of the shell named on the standard output alone, asks no engine and

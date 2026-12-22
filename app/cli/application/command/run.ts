@@ -24,6 +24,7 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // whether they give `--on`, `header` what is said first of a command `use` redirected, and `now` the clock a choice is
 // dated by; `shells` the scripts of `completion`, `seat` the person at this terminal, `editor` and `preferences` the
 // editor his environment names and his preferences file, empty with no home, `prepare` the making of its folder,
+// `unset` the file to name an editor in while none is named, empty once one is,
 // `needsTerminal` what is said when a command needs a person and none is here, `questions` the refusals a question
 // answers and `inputs` the inputs each call declares; `ssh` the system's own ssh, none to run none, and `reaches` the
 // declarations of the calls answered by running it.
@@ -49,6 +50,7 @@ export type Composed = {
     readonly path?: string;
     readonly placed?: (words: readonly string[]) => readonly string[];
     readonly preferences?: string;
+    readonly unset?: (context: Context) => Promise<string>;
     readonly prepare?: (context: Context) => Promise<void>;
     readonly questions?: readonly Question[];
     readonly reaches?: readonly Meta[];
