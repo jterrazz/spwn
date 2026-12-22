@@ -1,0 +1,49 @@
+[
+  {
+    "argv": [
+      "launchctl",
+      "list"
+    ],
+    "exit": 0,
+    "output": "PID\tStatus\tLabel\n-\t0\tshared\n-\t0\tlocal\n"
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "/usr/bin/base64 < \"$f\"",
+      "spwn-door",
+      "Library/LaunchAgents",
+      "shared.plist"
+    ],
+    "exit": 73
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "/usr/bin/base64 < \"$f\"",
+      "spwn-door",
+      "Library/LaunchAgents",
+      "local.plist"
+    ],
+    "exit": 0,
+    "output": "PHBsaXN0PjxkaWN0PjxrZXk+TGFiZWw8L2tleT48c3RyaW5nPmxvY2FsPC9zdHJpbmc+PC9kaWN0PjwvcGxpc3Q+\n"
+  },
+  {
+    "argv": [
+      "id",
+      "-u"
+    ],
+    "exit": 0,
+    "output": "501\n"
+  },
+  {
+    "argv": [
+      "launchctl",
+      "bootout",
+      "gui/501/local"
+    ],
+    "exit": 5
+  }
+]
