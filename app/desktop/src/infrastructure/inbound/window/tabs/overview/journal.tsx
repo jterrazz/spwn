@@ -45,7 +45,7 @@ function Line({
     );
 }
 
-// invariant: a journal the source does not serve draws a dash, never an empty history.
+// invariant: a history not read yet, or that no engine serves, draws nothing, never an empty history.
 export function History({
     local,
     journal,
@@ -56,7 +56,7 @@ export function History({
     readonly journal: Served<readonly JournalEntry[]> | undefined;
     readonly now: number;
     readonly place: string;
-}): ReactElement {
+}): null | ReactElement {
     const { open } = usePage();
     const recent =
         journal !== undefined &&
@@ -81,11 +81,12 @@ export function History({
             All in Journal
         </Button>
     );
+    if (groups === undefined) {
+        return null;
+    }
     return (
         <Section action={action} title={recent ? 'Recent actions' : 'Its history'}>
-            {groups === undefined ? (
-                <div className="empty">The history of this place is not read yet.</div>
-            ) : groups.length === 0 ? (
+            {groups.length === 0 ? (
                 <div className="empty">Nothing yet.</div>
             ) : (
                 groups.map((group) => [

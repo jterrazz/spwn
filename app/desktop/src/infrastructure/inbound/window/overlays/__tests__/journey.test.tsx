@@ -28,7 +28,7 @@ describe('journey', () => {
         await component.render(
             <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage]} tabs={[]} />,
             async (visitor) => {
-                await visitor.hover(content('web'));
+                await visitor.hover(content('Web', { exact: true }));
                 await visitor.click(button('Spawn'));
                 await visitor.fill(field('Name', { exact: false }), 'Étude-');
 
@@ -71,7 +71,7 @@ describe('journey', () => {
         await component.render(
             <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinePage]} tabs={[]} />,
             async (visitor) => {
-                await visitor.hover(content('web'));
+                await visitor.hover(content('Web', { exact: true }));
                 await visitor.click(button('Spawn'));
                 await visitor.click(button('Create only', { exact: false }));
                 const create = engine.of('machines.create')[0];
@@ -104,7 +104,7 @@ describe('journey', () => {
                 tabs={[]}
             />,
             async (visitor) => {
-                await visitor.hover(content('web'));
+                await visitor.hover(content('Web', { exact: true }));
                 await visitor.click(button('Spawn'));
                 await visitor.fill(field('Name', { exact: false }), 'Lab');
                 await visitor.click(button('Create only', { exact: false }));

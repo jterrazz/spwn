@@ -1,168 +1,28 @@
-import { Button, PageHead } from '@spwn/components/graphite';
-import { useState } from 'react';
+import { Button } from '@spwn/components/graphite';
 import type { ReactNode } from 'react';
 
-import type { Ran } from '../../../../application/fleet/gateway.ts';
-import type { Call, Machine } from '../../../../application/fleet/model.ts';
-import type { Attempt } from '../../../../application/fleet/read.ts';
+import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
-import { reviewed } from '../../../../application/fleet/reviewed.ts';
-import {
-    awaiting,
-    checkedSetup,
-    STAGES,
-    unreadAgain,
-} from '../../../../application/fleet/setup.ts';
+import { awaiting } from '../../../../application/fleet/setup.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
-import type { View } from '../../../../application/fleet/viewed.ts';
-import { identity } from '../pages/library/title.ts';
+import { Ahead } from '../pages/library/offer.tsx';
+import { Sign } from '../pages/library/sign.tsx';
 import { useOpeners } from '../pages/machine/openers.tsx';
+import { Computer } from '../parts/computer.tsx';
 import { Icon } from '../parts/icons.tsx';
-import { useAttempt } from '../parts/review.ts';
-import { usePage } from '../shell/context.tsx';
-import type { PageContext } from '../shell/context.tsx';
-import type { Creation, Journey } from './journey.tsx';
+import { Arrival } from './arrival.tsx';
 import { SetupLine } from './line.tsx';
-import { applying, checking, installed, matching, nextStep } from './next.ts';
+import { matching } from './next.ts';
 import { runningOn } from './read.ts';
-import type { Spawn } from './spawning.ts';
+import { useResume } from './resume.ts';
+import type { Resumed as Props } from './resume.ts';
 
-type Props = {
-    readonly children: ReactNode;
-    readonly job?: Creation;
-    readonly journey: Journey;
-    readonly machine: Machine;
-    readonly retry?: Spawn | undefined;
-};
-
-const doing: Readonly<Record<string, Setup>> = {
-    'machines.start': { label: 'Starting', busy: true, at: STAGES.start },
-    'machinefile.apply': { label: 'Installing', busy: true, at: STAGES.install },
-    'checks.run': { label: 'Checking', busy: true, at: STAGES.check },
-};
-
-function after(ran: Ran, call: Call, id: string): Setup {
-    if (ran.kind === 'refused') {
-        return { label: ran.said };
-    }
-    if (call.name === 'checks.run') {
-        return checkedSetup(ran, id);
-    }
-    return call.name === 'machines.start'
-        ? { label: awaiting, review: true }
-        : { label: installed, check: true };
-}
-
-type Stepping = Pick<PageContext, 'ask' | 'fleet'> & {
-    readonly alive: () => boolean;
-    readonly follows: boolean;
-    readonly id: string;
+type Status = {
     readonly label: string;
-    readonly step: (value: Setup) => void;
-    readonly view: View;
+    readonly active?: boolean;
+    readonly held?: boolean;
+    readonly ready?: boolean;
 };
-
-async function listed(
-    attempt: Attempt,
-    { fleet, step }: Pick<Stepping, 'fleet' | 'step'>,
-): Promise<boolean> {
-    const old = await unreadAgain(fleet);
-    if (attempt.signal.aborted) {
-        return false;
-    }
-    if (old) {
-        step(old);
-    }
-    return !old;
-}
-
-async function advance(
-    call: Call,
-    attempt: Attempt,
-    { alive, ask, fleet, follows, id, label, step, view }: Stepping,
-): Promise<Call | undefined> {
-    if (!(await listed(attempt, { fleet, step }))) {
-        return;
-    }
-    const act = await reviewed(call, view, fleet, attempt);
-    if (attempt.signal.aborted) {
-        return;
-    }
-    if (!act) {
-        step({ label: 'Nothing to install · Checks remain', check: true });
-        return checking(id);
-    }
-    const answer = await ask(act);
-    if (!answer || !(await listed(attempt, { fleet, step })) || !alive()) {
-        return;
-    }
-    step(doing[call.name] ?? { label, busy: true });
-    const ran = await fleet.run(act.call, answer, undefined, () => undefined);
-    step(after(ran, call, id));
-    if (ran.kind === 'refused' || call.name === 'checks.run' || !follows) {
-        return;
-    }
-    return call.name === 'machines.start' ? applying(id) : checking(id);
-}
-
-function useResume({ job, journey, machine }: Props) {
-    const { ask, begin, fleet } = usePage();
-    const { start } = useAttempt();
-    const [busy, setBusy] = useState(false);
-    const [local, setLocal] = useState<Setup>();
-    const { view, shown, record } = journey;
-    const { id } = machine;
-    const setup = job?.setup ?? local;
-    const file = view.machinefiles?.[id];
-    const next = nextStep(machine, file, setup);
-    const step = (value: Setup): void => {
-        if (job) {
-            record({ ...job, done: true, setup: value });
-        } else {
-            setLocal(value);
-        }
-    };
-    const stepping = {
-        alive: journey.alive,
-        ask,
-        fleet,
-        follows: file?.follows !== false,
-        id,
-        label: next.label,
-        step,
-        view,
-    };
-    // invariant: Continue carries no approval. Each step is asked again, and one declined, refused or unread ends it.
-    const resume = (): void => {
-        const { call } = next;
-        if (!call) {
-            shown({ kind: 'machinefile', changing: { machine: id } });
-            return;
-        }
-        const attempt = start(resume);
-        setBusy(true);
-        begin(async () => {
-            try {
-                let left: Call | undefined = call;
-                while (left && !attempt.signal.aborted) {
-                    left = await advance(left, attempt, stepping);
-                }
-            } catch (error) {
-                if (attempt.signal.aborted) {
-                    return;
-                }
-                step({ label: error instanceof Error ? error.message : String(error) });
-            } finally {
-                if (!attempt.signal.aborted) {
-                    setBusy(false);
-                }
-            }
-        });
-    };
-    return { busy, next: next.label, resume, setup };
-}
-
-type Status = { readonly label: string; readonly active?: boolean; readonly ready?: boolean };
 
 function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
     const { journey, machine } = props;
@@ -170,6 +30,10 @@ function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
     const operation = runningOn(journey.view, machine.id);
     if (setup?.busy === true) {
         return { label: setup.label, active: true };
+    }
+    // invariant: a computer that is ready stays so while it is looked at again.
+    if (setup?.ready === true && machine.power === 'running') {
+        return { label: 'Ready', ready: true };
     }
     if (operation || busy) {
         return { label: operation?.label ?? 'Waiting for review', active: true };
@@ -180,20 +44,44 @@ function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
     return settled(state, props);
 }
 
-const pausedBy = (setup?: Setup) => (setup?.review === true ? undefined : setup?.label);
+const pausedBy = (setup?: Setup) =>
+    setup?.review === true && setup.differs === undefined ? undefined : setup?.label;
 
-function settled({ setup, next }: ReturnType<typeof useResume>, { job, machine }: Props) {
+function settled({ setup, next, waits }: ReturnType<typeof useResume>, { job }: Props): Status {
+    if (setup?.old === true) {
+        return waits
+            ? { label: 'Paused', held: true }
+            : { label: 'Paused · The list of computers is back' };
+    }
     if (setup?.ready === true) {
-        if (machine.power !== 'running') {
-            return { label: next };
-        }
-        const programs = setup.installed ?? [];
-        return {
-            label: programs.length > 0 ? `Ready · Installed ${programs.join(', ')}` : 'Ready',
-            ready: true,
-        };
+        return { label: next };
     }
     return { label: pausedBy(setup) ?? job?.retry?.refusal ?? next };
+}
+
+function More({ machine }: { readonly machine: Machine }): ReactNode {
+    const { menu } = useOpeners();
+    return (
+        <button
+            aria-haspopup="menu"
+            aria-label={`More actions for ${machine.name}`}
+            className="btn more"
+            onClick={(event) => {
+                menu(machine.id, event.currentTarget);
+            }}
+            type="button"
+        >
+            ⋯
+        </button>
+    );
+}
+
+// value: the one way forward, named by what it opens.
+function onward({ setup }: ReturnType<typeof useResume>, { label }: Status): string {
+    if (setup?.differs !== undefined) {
+        return 'Review the change…';
+    }
+    return label === awaiting ? 'Review the plan…' : 'Continue';
 }
 
 function Actions({
@@ -205,14 +93,14 @@ function Actions({
     readonly state: ReturnType<typeof useResume>;
     readonly status: Status;
 }): ReactNode {
-    const { terminal, menu } = useOpeners();
+    const { terminal } = useOpeners();
     const { machine, journey, retry } = props;
     const { id, power } = machine;
     return (
         <>
-            {status.active === true || status.ready === true ? null : (
+            {status.active === true || status.held === true ? null : (
                 <Button press={state.resume} weight="primary">
-                    Continue
+                    {onward(state, status)}
                 </Button>
             )}
             {status.active !== true && retry ? (
@@ -230,58 +118,136 @@ function Actions({
                     press={() => {
                         terminal(id);
                     }}
-                    {...(status.ready === true ? { weight: 'primary' as const } : {})}
                 >
                     Open terminal
                 </Button>
             ) : null}
-            <button
-                aria-haspopup="menu"
-                aria-label={`More actions for ${machine.name}`}
-                className="btn more"
-                onClick={(event) => {
-                    menu(id, event.currentTarget);
-                }}
-                type="button"
-            >
-                ⋯
-            </button>
+            <More machine={machine} />
         </>
     );
 }
 
+// value: a setup on its way: what it does or waits for, on the card of the computer.
+function Going({
+    entry,
+    props,
+    state,
+    status,
+}: {
+    readonly entry: LibraryEntry | undefined;
+    readonly props: Props;
+    readonly state: ReturnType<typeof useResume>;
+    readonly status: Status;
+}): ReactNode {
+    const { setup } = state;
+    const line = setup?.busy === true && setup.at !== undefined;
+    return (
+        <Computer
+            actions={<Actions props={props} state={state} status={status} />}
+            life={status.active === true ? 'waking' : 'asleep'}
+            line={line ? <SetupLine at={setup.at} part={setup.part} /> : null}
+            mark={<Sign entry={entry} />}
+            says={<span role="status">{status.label}</span>}
+            title={props.machine.name}
+        />
+    );
+}
+
+// invariant: how many things changed is said in plain words. The engine's own sentences stay whole, one press away.
+function Differs({ lines }: { readonly lines: readonly string[] }): ReactNode {
+    return (
+        <section className="differs">
+            <h2>Something changed</h2>
+            <p>
+                {lines.length === 1 ? '1 thing is' : `${String(lines.length)} things are`} not as
+                you were shown. Nothing was installed.
+            </p>
+            <details className="exact">
+                <summary className="lnk">What changed, word for word</summary>
+                <ul>
+                    {lines.map((line) => (
+                        <li key={line}>{line}</li>
+                    ))}
+                </ul>
+            </details>
+        </section>
+    );
+}
+
+// value: what is there to read under a computer on its way: what parts its plan from the one shown, then what it will do.
+function Under({
+    file,
+    library,
+    setup,
+}: {
+    readonly file: string | undefined;
+    readonly library: readonly LibraryEntry[];
+    readonly setup: Setup | undefined;
+}): ReactNode {
+    if (setup === undefined) {
+        return null;
+    }
+    const lines = setup.differs ?? [];
+    return (
+        <>
+            {lines.length === 0 ? null : <Differs lines={lines} />}
+            <Ahead file={file} library={library} />
+        </>
+    );
+}
+
+// value: the usual page of a machine, with a way back into a setup that never ended.
+function Usual({
+    props,
+    state,
+    status,
+}: {
+    readonly props: Props;
+    readonly state: ReturnType<typeof useResume>;
+    readonly status: Status;
+}): ReactNode {
+    const { children, journey, machine } = props;
+    const done = state.setup?.ready === true || matching(journey.view.machinefiles?.[machine.id]);
+    return (
+        <>
+            {children}
+            {status.active === true || done ? null : (
+                <button className="lnk" onClick={state.resume} type="button">
+                    Continue setup
+                </button>
+            )}
+        </>
+    );
+}
+
+// value: whether nothing of a setup is left to show: none was begun here, or its owner left it.
+const over = (job: Props['job'], setup: Setup | undefined): boolean =>
+    (!job && !setup) || setup?.left === true;
+
+// invariant: a setup of this window shows the computer alone, for nothing else is known of it yet. One found again
+// invariant: later keeps the page of the machine under it.
 export function SetupHeader(props: Props): ReactNode {
     const { job, journey, machine, children } = props;
-    const { view } = journey;
+    const { library, machinefiles } = journey.view;
     const state = useResume(props);
     const status = statusOf(props, state);
-    const file = view.machinefiles?.[machine.id];
-    if (!job && !state.setup) {
-        return (
-            <>
-                {children}
-                {status.active === true || matching(file) ? null : (
-                    <button className="lnk" onClick={state.resume} type="button">
-                        Continue setup
-                    </button>
-                )}
-            </>
-        );
+    const { setup, step } = state;
+    if (over(job, setup)) {
+        return <Usual props={props} state={state} status={status} />;
     }
-    const { setup } = state;
-    const entry = file && view.library.find((one) => one.id === servedOf(file.file));
+    const file = machinefiles?.[machine.id];
+    const id = (file && servedOf(file.file)) ?? job?.file;
+    const entry = library.find((one) => one.id === id);
+    const arrived = { entry, file: id, library, machine, more: <More machine={machine} />, step };
     return (
         <div className="setup-overview">
-            <PageHead
-                actions={<Actions props={props} state={state} status={status} />}
-                sub={<span role="status">{status.label}</span>}
-                tile={<Icon name={entry ? identity(entry).icon : 'cube'} />}
-                title={machine.name}
-            />
-            {setup?.busy === true && setup.at !== undefined ? (
-                <SetupLine at={setup.at} part={setup.part} />
-            ) : null}
-            {children}
+            {setup && status.ready === true ? (
+                <Arrival {...arrived} setup={setup} />
+            ) : (
+                <Going entry={entry} props={props} state={state} status={status} />
+            )}
+            {status.ready === true ? null : <Under file={id} library={library} setup={setup} />}
+            {setup ? null : children}
         </div>
     );
 }

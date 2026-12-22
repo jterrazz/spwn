@@ -1,12 +1,18 @@
-import { Section } from '@spwn/components/graphite';
+import { Button } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
+import type { About } from '../../../../../application/fleet/gateway.ts';
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { creationSource } from '../../../../../application/fleet/rules.ts';
+import { serviceOf } from '../../../../../application/fleet/service.ts';
+import { Computer } from '../../parts/computer.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { systemName } from './declared.ts';
+import { Can, useAbout, useMade, wantedBy } from './offer.tsx';
 import type { Opened } from './opened.ts';
 import { followersOf } from './placed.ts';
+import { Sign } from './sign.tsx';
 import { identity } from './title.ts';
 
 export function Requirements({ entry }: { readonly entry: LibraryEntry }): ReactElement {
@@ -23,87 +29,122 @@ export function Requirements({ entry }: { readonly entry: LibraryEntry }): React
             {accounts !== undefined && accounts.length > 0 ? (
                 <span className="job-info">
                     <Icon name="key" />
-                    Connect {accounts.map(([, name]) => name).join(', ')}
+                    Works with {accounts.map(([, name]) => serviceOf(name)).join(', ')}
                 </span>
             ) : null}
         </>
     );
 }
 
-function Facts({ entry, open }: Opened): ReactElement {
-    const proof = servedOf(entry.proof);
+const PROOFS: Readonly<Record<string, string>> = {
+    preview: 'Preview, no verified run yet',
+    proven: 'Proven, verified on a machine',
+};
+
+function Tags({ entry, open }: Opened): null | ReactElement {
     const tags = servedOf(entry.tags) ?? [];
-    return (
-        <section className="entry-facts">
-            <div className="entry-mark">
-                <Icon name={identity(entry).icon} />
-            </div>
-            <p className="t2">{entry.sentence}</p>
-            <Requirements entry={entry} />
-            {tags.length ? (
-                <div className="tags">
-                    {tags.map((tag) => (
+    return tags.length === 0 ? null : (
+        <>
+            <dt>Tags</dt>
+            <dd className="tags">
+                {tags.map((tag) => (
+                    <button
+                        className="chip pv"
+                        key={tag}
+                        onClick={() => {
+                            open({ page: 'library', query: { tag } });
+                        }}
+                        type="button"
+                    >
+                        {tag}
+                    </button>
+                ))}
+            </dd>
+        </>
+    );
+}
+
+function Followed({ entry, devices, open }: Opened): null | ReactElement {
+    const followers = followersOf(entry.id, devices);
+    return followers.length === 0 ? null : (
+        <>
+            <dt>Machines that follow it</dt>
+            <dd className="tags">
+                {followers.map(({ device, machine }) => {
+                    const place = machine ?? device;
+                    return (
                         <button
-                            className="chip pv"
-                            key={tag}
+                            className="lnk"
+                            key={place.id}
                             onClick={() => {
-                                open({ page: 'library', query: { tag } });
+                                open({ page: 'machine', machine: place.id, tab: 'machinefile' });
                             }}
                             type="button"
                         >
-                            {tag}
+                            {place.name}
                         </button>
-                    ))}
-                </div>
-            ) : null}
-            {proof === 'preview' ? (
-                <p className="t2">Preview · No verified run yet.</p>
-            ) : proof === 'proven' ? (
-                <p>Proven · Verified on a machine.</p>
-            ) : null}
-        </section>
+                    );
+                })}
+            </dd>
+        </>
     );
 }
-function FileInfo({ entry, devices, open }: Opened): ReactElement {
-    const followers = followersOf(entry.id, devices);
+
+// invariant: the exact name, the file and its proof are there for who asks, never before the promise.
+function FileInfo(every: Opened): ReactElement {
+    const { entry } = every;
+    const proof = servedOf(entry.proof);
+    return (
+        <details className="quiet">
+            <summary>
+                <Icon name="chev" />
+                File and details
+            </summary>
+            <dl className="kv">
+                <dt>Name</dt>
+                <dd className="mono">{entry.name}</dd>
+                <dt>Kind</dt>
+                <dd>{entry.kind}</dd>
+                <dt>Source</dt>
+                <dd>{entry.source}</dd>
+                {proof === undefined || PROOFS[proof] === undefined ? null : (
+                    <>
+                        <dt>Proof</dt>
+                        <dd>{PROOFS[proof]}</dd>
+                    </>
+                )}
+                <Tags {...every} />
+                <Followed {...every} />
+            </dl>
+        </details>
+    );
+}
+
+function First({ about, entry }: Pick<Opened, 'entry'> & { readonly about: About | undefined }) {
+    const wants = wantedBy(entry, about);
     return (
         <div>
-            <Section pad title="File">
-                <dl className="kv">
-                    <dt>Kind</dt>
-                    <dd>{entry.kind}</dd>
-                    <dt>Source</dt>
-                    <dd>{entry.source}</dd>
-                    <dt>Name</dt>
-                    <dd className="mono">{entry.name}</dd>
-                </dl>
-            </Section>
-            {followers.length ? (
-                <Section title="Machines that follow it">
-                    {followers.map(({ device, machine }) => {
-                        const place = machine ?? device;
-                        return (
-                            <button
-                                className="row"
-                                key={place.id}
-                                onClick={() => {
-                                    open({
-                                        page: 'machine',
-                                        machine: place.id,
-                                        tab: 'machinefile',
-                                    });
-                                }}
-                                type="button"
-                            >
-                                {place.name}
-                            </button>
-                        );
-                    })}
-                </Section>
-            ) : null}
+            {about?.sample === undefined ? null : (
+                <section>
+                    <h2>Works right away</h2>
+                    <p className="t2">{about.sample} No account needed.</p>
+                </section>
+            )}
+            {wants.length === 0 ? null : (
+                <section>
+                    <h2>For your own work</h2>
+                    <p className="t2">
+                        {(about?.waits ?? []).length > 0
+                            ? `Sign in to ${wants.join(' and ')} once it is ready.`
+                            : `It can use ${wants.join(', ')}.`}
+                    </p>
+                </section>
+            )}
         </div>
     );
 }
+
+// value: the page of an entry the engine serves: the computer first, then what one gets, and the file on demand.
 export function Contents({
     every,
     library,
@@ -111,41 +152,41 @@ export function Contents({
     readonly every: Opened;
     readonly library: readonly LibraryEntry[];
 }): ReactElement {
-    const { entry, open } = every;
-
-    const related = library
-        .filter((one) => one.kind === entry.kind && one.id !== entry.id)
-        .slice(0, 3);
-
+    const { entry, spawn } = every;
+    const about = useAbout(entry.id);
+    const made = useMade(entry);
+    const { title } = identity(entry);
     return (
         <>
-            <div className="entry-details">
-                <Facts {...every} />
-                <FileInfo {...every} />
-            </div>
-            {related.length ? (
-                <Section bare title="Explore more">
-                    <div className="related">
-                        {related.map((one) => (
-                            <button
-                                className="entry-link"
-                                key={one.id}
-                                onClick={() => {
-                                    open({ id: one.id, page: 'machinefile' });
+            <Computer
+                actions={
+                    <>
+                        {creationSource(entry) ? (
+                            <Button
+                                icon={<Icon name="plus" />}
+                                press={() => {
+                                    spawn(entry);
                                 }}
-                                type="button"
+                                weight="primary"
                             >
-                                <Icon name={identity(one).icon} />
-                                <span>
-                                    <b>{identity(one).title}</b>
-                                    <span className="t2">{one.sentence}</span>
-                                </span>
-                                <Icon name="chev" />
-                            </button>
-                        ))}
-                    </div>
-                </Section>
-            ) : null}
+                                Spawn this computer
+                            </Button>
+                        ) : null}
+                        {made === '' ? null : <span>{made}</span>}
+                    </>
+                }
+                life="asleep"
+                mark={<Sign entry={entry} />}
+                says={entry.sentence}
+                title={title}
+            />
+            <div className="two-up">
+                <div>
+                    <Can about={about} library={library} />
+                </div>
+                <First about={about} entry={entry} />
+            </div>
+            <FileInfo {...every} />
         </>
     );
 }
