@@ -5,6 +5,12 @@ import { several } from '../several.ts';
 const busy = new Mode({ code: 'a.busy', repair: 'wait', type: refused, when: 'it is busy' });
 const broke = new Mode({ code: 'a.broke', repair: 'mend it', type: failed, when: 'it broke' });
 
+// value: every field a failure has, those a call answers too, but its subject and the words made of it.
+function fieldsOf(one: FailureError) {
+    const own = Object.entries(one).filter(([name]) => !['message', 'stack', 'subject'].includes(name));
+    return { ...Object.fromEntries(own), said: one.said(), unwrapped: one.unwrap() };
+}
+
 describe('several', () => {
     test('every failure is said with why, by the mode of the first that failed rather than one refused', () => {
         // Given - one refused and one that failed for a cause
@@ -53,16 +59,8 @@ describe('several', () => {
         const more = whole.adding('not tried: lab').adding('nor: box');
 
         // Then - every other field is the one it had, whichever fields a failure has
-        const fields = (one: FailureError) => ({
-            ...one,
-            message: '',
-            said: one.said(),
-            stack: '',
-            subject: '',
-            unwrapped: one.unwrap(),
-        });
         expect(more.subject).toBe('dev; not tried: lab; nor: box');
         expect(more.seen).toBe('doubt:5e1f0c3a5e1f0c3a');
-        expect(fields(more)).toStrictEqual(fields(whole));
+        expect(fieldsOf(more)).toStrictEqual(fieldsOf(whole));
     });
 });

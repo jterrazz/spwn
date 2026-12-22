@@ -17,7 +17,9 @@ import { freed, stored } from './storage.ts';
 
 function unmarked(document: unknown): unknown {
     return typeof document === 'object' && document !== null
-        ? Object.fromEntries(Object.entries(document).filter(([key]) => !['doubt', 'proof', 'seen'].includes(key)))
+        ? Object.fromEntries(
+              Object.entries(document).filter(([key]) => !['doubt', 'proof', 'seen'].includes(key)),
+          )
         : document;
 }
 

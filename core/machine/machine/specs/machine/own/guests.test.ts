@@ -7,7 +7,7 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over } from '../../../composition.ts';
-import { cleanup, create, list, read, remove } from '../../../contract/machines.ts';
+import { cleanup, create, list, remove, read as show } from '../../../contract/machines.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
 import { owned } from '../__setup__/owned.ts';
 
@@ -166,7 +166,7 @@ describe('guests', () => {
         // When - the fleet is listed, dev shown, then deleted by its name
         await ask(list, context, {});
         const listed = reads;
-        const shown = await ask(read, context, { name: 'dev' });
+        const shown = await ask(show, context, { name: 'dev' });
         const first = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
 
         // Then - a list reads no identity, and the word shown is the one the delete goes by
@@ -189,8 +189,10 @@ describe('guests', () => {
         const [same, swapped] = [ground(spwns, undefined), ground(spwns, undefined)];
         const asks = [];
         for (const { ask } of [same, swapped]) {
-            const { doubt } = shownBy(await ask(read, context, { name: 'dev' }));
-            asks.push(async () => await refusal(ask(remove, word('Build Box', doubt), { name: 'dev' })));
+            const { doubt } = shownBy(await ask(show, context, { name: 'dev' }));
+            asks.push(
+                async () => await refusal(ask(remove, word('Build Box', doubt), { name: 'dev' })),
+            );
         }
         swapped.technology.identity = async () => await Promise.resolve('else/1/12/1/22');
 
@@ -211,7 +213,7 @@ describe('guests', () => {
         technology.identity = async () => await Promise.reject(new Error('no such file'));
 
         // When - dev is shown
-        const shown = await ask(read, context, { name: 'dev' });
+        const shown = await ask(show, context, { name: 'dev' });
 
         // Then - it is still shown, and says it was not read
         expect(shown).toMatchObject({ id: 'dev', proof: 'unread' });

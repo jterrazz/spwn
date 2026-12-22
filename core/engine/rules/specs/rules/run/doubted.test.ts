@@ -1,5 +1,5 @@
-import { background, recordedTarget } from '../../../../../kernel/confirmation/context.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background, recordedTarget } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { compose } from '../../../composition.ts';

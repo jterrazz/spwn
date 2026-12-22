@@ -127,7 +127,10 @@ describe('space', () => {
         // Given - five throwaways: one fails, one is doubtful and one is another's
         const { host, run } = cleanup(4096, true, '/dev/test', 'doubted', 'foreign', 'last');
         const remove = host.delete.bind(host);
-        const refusals = { doubted: unproved.asking('doubted', 'doubt:1'), foreign: strange.of('') };
+        const refusals = {
+            doubted: unproved.asking('doubted', 'doubt:1'),
+            foreign: strange.of(''),
+        };
         host.delete = async (asked, name) => {
             if (name === 'doubted' || name === 'foreign') {
                 throw refusals[name];
