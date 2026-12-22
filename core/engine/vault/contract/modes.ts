@@ -59,7 +59,7 @@ export const noSignIn = new Mode({
 
 export const noKeychain = new Mode({
     code: 'vault.no-keychain',
-    repair: 'use a build that can access the unlocked keychain and review `spwn vault list` before retrying',
+    repair: 'run `spwn vault list` to see what the vault holds, then run again. If it is refused again, check in Keychain Access that your login keychain opens',
     type: failed,
     when: 'the vault operation failed and may be incomplete, check the affected name',
 });
@@ -79,7 +79,7 @@ export const keychainLocked = new Mode({
 // refused too, though macOS would let it change the value, and so is a delete macOS refuses its owner's right.
 export const keychainUntrusted = new Mode({
     code: 'keychain.untrusted',
-    repair: 'remove the item in Keychain Access, then keep it again',
+    repair: 'remove the item in Keychain Access, then run again',
     type: failed,
     when: 'this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change',
 });
