@@ -1,5 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
@@ -8,6 +17,7 @@ import { heldFolder, lastingFolder, rootOf, sweep } from '../../../run/folder.ts
 const preload = join(import.meta.dir, '../../__setup__/preload.ts');
 const source = join(import.meta.dir, '../../../run/folder.ts');
 const made: string[] = [];
+const shut: string[] = [];
 
 function root(): string {
     const folder = heldFolder('r');
@@ -15,7 +25,24 @@ function root(): string {
     return folder;
 }
 
+// invariant: a folder closed by its mode stands beside the runs, under a name no sweep reads, so a proof killed before
+// it opens the folder again stops no later run.
+function beside(): string {
+    const at = rootOf(tmpdir());
+    const folder = mkdtempSync(join(at, 'closed-'));
+    made.push(folder);
+    return folder;
+}
+
+function close(folder: string): void {
+    shut.push(folder);
+    chmodSync(folder, 0);
+}
+
 afterEach(() => {
+    for (const folder of shut.splice(0).filter((one) => existsSync(one))) {
+        chmodSync(folder, 0o700);
+    }
     for (const folder of made.splice(0)) {
         rmSync(folder, { force: true, recursive: true });
     }
@@ -66,28 +93,62 @@ describe('folder', () => {
         expect(left).toStrictEqual([]);
     });
 
+    test('fails a run whose test leaves a folder named as a lasting one is', () => {
+        // Given - a test that makes a folder of that name by hand
+        const { code, said } = ran("lastingFolder('door'); heldFolder('door-');");
+
+        // Then - only the one made to last is passed over
+        expect(code).toBe(1);
+        expect(said).toContain('the tests left 1 in the temporary folder: door-');
+    });
+
     test('sweeps the folder of a run that is gone, and no other', () => {
-        // Given - the folder of a process that ended, one of a living process and one named otherwise
+        // Given - the folder of a run that ended, one of a living run, and one that bears such a name and no mark
         const at = root();
         const { pid } = spawnSync('/bin/sh', ['-c', 'exit 0']);
         const gone = `t${String(pid)}.abcdef`;
-        const kept = ['other', `t${String(process.pid)}.abcdef`];
-        for (const name of [gone, ...kept]) {
+        const living = `t${String(process.pid)}.abcdef`;
+        const backup = `t${String(pid)}.backup`;
+        for (const name of [gone, living, backup]) {
             mkdirSync(join(at, name));
         }
+        writeFileSync(join(at, gone, '.run'), `${String(pid)}\n`);
+        writeFileSync(join(at, living, '.run'), `${String(process.pid)}\n`);
 
         // Then - only the first is swept
         expect(sweep(at)).toStrictEqual([gone]);
-        expect(readdirSync(at).toSorted()).toStrictEqual(kept);
+        expect(readdirSync(at).toSorted()).toStrictEqual([backup, living].toSorted());
+    });
+
+    test('sweeps what a killed run left closed by its mode, and leaves what it cannot read', () => {
+        // Given - two folders of runs that ended: one holds a folder of mode 000, the other is of that mode itself
+        const at = beside();
+        const { pid } = spawnSync('/bin/sh', ['-c', 'exit 0']);
+        const inside = `t${String(pid)}.inside`;
+        const whole = `t${String(pid)}.closed`;
+        for (const name of [inside, whole]) {
+            mkdirSync(join(at, name, 'shut', 'deep'), { recursive: true });
+            writeFileSync(join(at, name, 'shut', 'deep', 'file'), '');
+            writeFileSync(join(at, name, '.run'), `${String(pid)}\n`);
+        }
+        close(join(at, inside, 'shut'));
+        close(join(at, whole));
+
+        // When - a run opens beside them
+        const swept = sweep(at);
+
+        // Then - the first is gone, the second is left, and the run goes on
+        expect(swept).toStrictEqual([inside]);
+        expect(readdirSync(at)).toStrictEqual([whole]);
     });
 
     test('makes a lasting folder inside the temporary folder of the run', () => {
         // Given - a folder asked to last
         const folder = lastingFolder('proof');
 
-        // Then - it stands in the folder of the run, under the name the last check passes over
+        // Then - it stands in the folder of the run, under its own name
         expect(existsSync(folder)).toBe(true);
         expect(dirname(folder)).toBe(realpathSync(tmpdir()));
-        expect(basename(folder)).toStartWith('run.proof-');
+        expect(basename(folder)).toStartWith('proof-');
     });
 });

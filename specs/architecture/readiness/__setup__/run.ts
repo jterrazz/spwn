@@ -5,7 +5,7 @@ import { tierRead } from '../../../../packages/test/route/read.ts';
 import { specificationsOf } from '../../../../packages/test/tiers.ts';
 import { filesOnDisk } from '../../../__setup__/files.ts';
 import { measure } from '../../__setup__/ceilings.ts';
-import { readiness } from './readiness.ts';
+import { casesIn, readiness } from './readiness.ts';
 
 const root = resolve(import.meta.dir, '../../../..');
 
@@ -66,24 +66,13 @@ async function elsewhere(tracked: readonly string[]): Promise<readonly string[]>
     return found;
 }
 
-// value: the files a JUnit report names, as `make real REPORT=<file>` writes one, for a case that passed.
-function reported(paths: readonly string[]): ReadonlySet<string> {
-    return new Set(
-        paths.flatMap((path) =>
-            [...readFileSync(path, 'utf8').matchAll(/<testcase[^>]*\sfile="(?<file>[^"]+)"/gu)].map(
-                (one) => one.groups?.file ?? '',
-            ),
-        ),
-    );
-}
-
 const tracked = git('ls-files');
 const found = readiness({
+    cases: process.argv.slice(2).flatMap((path) => casesIn(readFileSync(path, 'utf8'))),
     counts: measure(filesOnDisk(root)),
     drifted: await drifted(),
     elsewhere: await elsewhere(tracked),
     files: filesOnDisk(root),
-    ran: reported(process.argv.slice(2)),
     tracked,
 });
 for (const line of [...found.dropped, ...found.gaps]) {
