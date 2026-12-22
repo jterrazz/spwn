@@ -237,6 +237,24 @@ describe('activity', () => {
         ]).toStrictEqual(['Overloaded', 'Busy', 'Overloaded', 'Busy', 'Overloaded']);
     });
 
+    test.each([
+        [[12, 14], {}, 'No verdict yet'],
+        [[12, 14], { limit: 90 }, 'No verdict yet'],
+        [[12, undefined, 14], { limit: 90 }, 'No verdict yet'],
+        [[12, 13, 14], {}, 'Calm'],
+        [[12, 14], { limit: 90, overloaded: false }, 'Calm'],
+    ] as const)('%j read with %j is said %s', (values, words, said) => {
+        // Given - samples of a small load, one of them perhaps never read
+        const samples = values.map((busy, i) => ({
+            at: new Date(NOW + i * 30_000).toISOString(),
+            ...(busy === undefined ? { unread: 'no answer' } : { busy }),
+        }));
+
+        // Then - calm only once somebody can judge it, and the figure is kept either way
+        const load = cpuOf(seriesOf({ cores: 8, samples, ...words }, 'cpu'));
+        expect([load?.strain, load?.value]).toStrictEqual([said, values.at(-1)]);
+    });
+
     test('an overload says since when, unless it was there before the history', () => {
         // Given - a run that began three minutes ago, one with no beginning, and none at all
         const said = [

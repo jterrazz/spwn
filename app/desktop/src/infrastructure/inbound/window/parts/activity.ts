@@ -75,10 +75,11 @@ export function lastReadOf(series: Series | undefined, now: number): string | un
 
 export const latest = (series: Series | undefined) => series?.sample?.value;
 
-export type Strain = 'Busy' | 'Calm' | 'Overloaded';
+export type Strain = 'Busy' | 'Calm' | 'No verdict yet' | 'Overloaded';
 
 // invariant: "Overloaded" is the engine's word: its verdict when the answer carries it, otherwise the need it raised
-// invariant: for this machine or three samples in a row above capacity. One peak is never an overload.
+// invariant: for this machine or three samples in a row above capacity. One peak is never an overload, and a verdict
+// invariant: nobody can give is never said as calm.
 export function strainOf(series: Series | undefined, needed = false): Strain | undefined {
     const sample = series?.sample;
     if (sample?.value === undefined) {
@@ -86,6 +87,9 @@ export function strainOf(series: Series | undefined, needed = false): Strain | u
     }
     if (sample.overloaded ?? (needed || sample.high === true)) {
         return 'Overloaded';
+    }
+    if (sample.unjudged === true) {
+        return 'No verdict yet';
     }
     return sample.value >= 70 ? 'Busy' : 'Calm';
 }

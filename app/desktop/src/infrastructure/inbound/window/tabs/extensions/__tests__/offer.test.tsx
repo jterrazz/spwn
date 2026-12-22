@@ -57,11 +57,7 @@ describe('offer', () => {
         // Given - an engine that carries no act here
         const { Tab } = servers;
         const result = await component.render(
-            drawn(
-                <Tab machine="This Mac" />,
-                { ...fixture('real'), built: () => false },
-                heard(),
-            ),
+            drawn(<Tab machine="This Mac" />, { ...fixture('real'), built: () => false }, heard()),
             async (visitor) => {
                 await visitor.see(content('In a terminal'));
             },

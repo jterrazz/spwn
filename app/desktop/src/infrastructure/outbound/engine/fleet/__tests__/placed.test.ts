@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import { line } from './bench.ts';
+import { windowed } from '../../__tests__/windowed.ts';
+import { FLEET, heard, line } from './bench.ts';
 import { told } from './told.ts';
 
-describe('held', () => {
+describe('placed', () => {
     test.each([
         [
             { inputs: { device: 'this-mac', for: '4h' }, name: 'awake.keep' },
@@ -59,7 +60,9 @@ describe('held', () => {
         ['servers.list', 'servers', { inputs: { machine: 'm1' }, name: 'servers.enable' }],
     ] as const)('%s is read again once its act is done', async (read, part, call) => {
         // Given - the page follows the read, answered once
-        const { engine, fleet } = told();
+        const { engine, fleet } = windowed();
+        heard(fleet.devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
         const stop = fleet[part](part === 'awake' ? 'this-mac' : 'm1')(() => undefined);
         engine.of(read)[0]?.tell(line({ answer: {} }));
 

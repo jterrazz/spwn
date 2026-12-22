@@ -42,7 +42,7 @@ function lastingOf(answer: unknown, values: readonly (number | undefined)[]) {
         : lasting;
 }
 
-// value: the word of the engine on a lasting overload, when it serves it, and the first sample of the present run.
+// value: the word of the engine on a lasting overload, when it serves it, or that none can be said, and the first sample of the present run.
 // invariant: a run already there when the history starts has no known beginning, so none is said.
 function overloadOf(
     answer: unknown,
@@ -50,7 +50,9 @@ function overloadOf(
     { high, raw }: { readonly high: boolean; readonly raw: readonly (number | undefined)[] },
 ) {
     const overloaded = boolOf(answer, 'overloaded');
-    const word = overloaded === undefined ? {} : { overloaded };
+    const known = raw.length >= LASTING && !raw.slice(-LASTING).includes(undefined);
+    const word =
+        overloaded === undefined ? (known ? {} : { unjudged: true as const }) : { overloaded };
     if (!(overloaded ?? high)) {
         return word;
     }
