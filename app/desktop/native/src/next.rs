@@ -1,10 +1,7 @@
-use std::collections::HashMap;
 use std::env;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::Shutdown;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -129,12 +126,7 @@ pub enum Heard {
     Ended,
 }
 
-// value: the calls in flight, by handle, each held so that it can be hung up.
-#[derive(Default)]
-pub struct Calls {
-    next: AtomicU32,
-    held: Mutex<HashMap<u32, UnixStream>>,
-}
+pub use crate::calls::Calls;
 
 // invariant: the socket is the engine's own place under the home, and no variable moves it.
 pub fn socket_path() -> PathBuf {
@@ -257,20 +249,6 @@ pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(He
     }
 }
 
-impl Calls {
-    fn hold(&self, handle: u32, stream: &UnixStream) {
-        if let (Ok(mut held), Ok(clone)) = (self.held.lock(), stream.try_clone()) {
-            held.insert(handle, clone);
-        }
-    }
-
-    pub fn hang(&self, handle: u32) {
-        if let Some(stream) = self.held.lock().ok().and_then(|mut held| held.remove(&handle)) {
-            let _ = stream.shutdown(Shutdown::Both);
-        }
-    }
-}
-
 // invariant: every command runs off the main thread, so an engine that stalls never freezes the window.
 #[tauri::command]
 pub async fn next_ask(
@@ -287,7 +265,7 @@ pub async fn next_ask(
         return Err(refused);
     }
     let calls = std::sync::Arc::clone(&calls);
-    let handle = calls.next.fetch_add(1, Ordering::Relaxed);
+    let handle = calls.reserve(&call)?;
     tauri::async_runtime::spawn_blocking(move || {
         let told = |heard: Heard| channel.send(heard).is_ok();
         ask(&socket_path(), &call, &input, &word, &told, &|stream| calls.hold(handle, stream));

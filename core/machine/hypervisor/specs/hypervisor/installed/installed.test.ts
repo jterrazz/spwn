@@ -329,7 +329,9 @@ describe('installed', () => {
                               ? { ...read, bytes: new Uint8Array([...read.bytes, 0x01]) }
                               : read;
                       }
-                    : Reflect.get(target, key, target),
+                    : key === 'digest'
+                      ? undefined
+                      : Reflect.get(target, key, target),
         });
         const runner = new Runner({ [binary]: { says: '[]' } });
 

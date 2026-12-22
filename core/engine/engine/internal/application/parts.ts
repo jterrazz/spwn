@@ -49,6 +49,7 @@ import type { Declared } from './switches.ts';
 // engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
+    readonly wake?: (() => void) | undefined;
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
     readonly checks: readonly Check[];
     readonly configuration: Resolved;
@@ -208,6 +209,7 @@ export function composeParts(given: Holding): Parts {
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
     return {
+        wake: settled.fleet.wake,
         calls: [
             ...(settled.fleet.calls ?? []),
             bind(on, switches.turn(true)),

@@ -13,9 +13,9 @@ import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
 import type { Identity } from '../../contract/local.ts';
 import { clean, kept } from '../domain/name.ts';
 import { discarded } from './discard.ts';
-import { fileIdentity, folderIdentity, holdFile } from './identity.ts';
+import { fileIdentity, fileStamp, folderIdentity, holdFile } from './identity.ts';
 import { moved } from './move.ts';
-import { held, land, ownFolder, readFile, still } from './named.ts';
+import { digestFile, held, land, ownFolder, readFile, still } from './named.ts';
 import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
 import { tightened } from './tighten.ts';
@@ -43,15 +43,16 @@ async function traded(reach: Reach, spot: Spot): Promise<void> {
     }
 }
 
-// value: the files below one folder of this computer, its root, resolved once when it is opened, a root that is a
-// link holding the folder it names, and held open from then on: every name is reached from that descriptor, never from
-// a path.
+// value: a held root descriptor anchors every file access, even if the original path was a link.
 export class Files implements Door {
     readonly #reach: Reach;
 
     constructor(kernel: Kernel, door: Verbs, root: number) {
         this.#reach = new Reach(kernel, door, root);
     }
+
+    readonly digest = async (_context: Context, name: string, most: number): Promise<string> =>
+        await digestFile(this.#reach, name, most);
 
     async read(_context: Context, name: string, most: number): Promise<Read> {
         return await readFile(this.#reach, name, most);
@@ -101,8 +102,7 @@ export class Files implements Door {
         });
     }
 
-    // invariant: a folder is listed from the descriptor it was opened at, one name at a time from the root with no
-    // link followed, so what is listed is the folder that was reached.
+    // invariant: list the held directory with no links followed.
     async list(_context: Context, folder: string): Promise<readonly string[]> {
         const fd = await this.#reach.listed(folder);
         try {
@@ -115,6 +115,11 @@ export class Files implements Door {
     nonce(): Uint8Array {
         return this.#reach.kernel.random(32);
     }
+
+    async fileStamp(_context: Context, name: string): Promise<string> {
+        return await fileStamp(this.#reach, name);
+    }
+
     async fileIdentity(_context: Context, name: string): Promise<Identity> {
         return await fileIdentity(this.#reach, name);
     }
@@ -216,9 +221,7 @@ export class Files implements Door {
         }
     }
 
-    // invariant: a name is under one of the folders when the deepest folder of its way that is there, opened one name
-    // at a time with no link followed, or any folder above it up to the system's root, is one of them, each known by
-    // its device and its number, never by its name. Nothing is written to answer.
+    // invariant: compare the deepest existing directory and its ancestors by device and inode without writes.
     async under(_context: Context, name: string, folders: readonly string[]): Promise<boolean> {
         const reach = this.#reach;
         const numbers = reach.door.constants;

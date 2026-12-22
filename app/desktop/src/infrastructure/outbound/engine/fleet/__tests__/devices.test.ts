@@ -108,7 +108,8 @@ describe('devices', () => {
 
         // Then - kept, and unread with the window's words for an absent engine
         expect(last(keptReads)).toMatchObject({ kept: true, kind: 'read' });
-        expect(last(unreadReads)).toStrictEqual({ kind: 'unread', said: 'no engine answers' });
+        expect(last(unreadReads)).toMatchObject({ kind: 'unread', said: 'no engine answers' });
+        expect(last(unreadReads)).toHaveProperty('retry');
     });
 
     test("a refusal of the watch is said in the engine's words", () => {
@@ -124,7 +125,8 @@ describe('devices', () => {
             );
 
         // Then - its sentence
-        expect(last(reads)).toStrictEqual({ kind: 'unread', said: 'the host is unplugged' });
+        expect(last(reads)).toMatchObject({ kind: 'unread', said: 'the host is unplugged' });
+        expect(last(reads)).toHaveProperty('retry');
     });
 
     // invariant: a watch the engine refused, as for a Mac with no hypervisor installed, is not asked again every two

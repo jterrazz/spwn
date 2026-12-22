@@ -14,9 +14,9 @@ export type Waits = ReturnType<typeof waitsOf>;
 export function waitsOf() {
     const dates = new Map<string, number>();
     const waits = new Map<symbol, { key: string | symbol; read: Pending }>();
-    const listeners = new Set<Parameters<Waiting>[0]>();
-    function current() {
-        const all = [...waits.values()];
+    const listeners = new Set<() => void>();
+    function current(except: readonly string[] = []) {
+        const all = [...waits.values()].filter(({ read }) => !except.includes(read.call ?? ''));
         const first =
             all.find((one) => typeof one.key === 'symbol') ??
             all.find((one) => one.read.retry) ??
@@ -36,11 +36,14 @@ export function waitsOf() {
             },
         };
     }
-    const waiting: Waiting = (heard) => {
-        listeners.add(heard);
-        heard(current());
+    const waiting: Waiting = (heard, except) => {
+        const listener = () => {
+            heard(current(except));
+        };
+        listeners.add(listener);
+        listener();
         return () => {
-            listeners.delete(heard);
+            listeners.delete(listener);
         };
     };
     function update(id: symbol, key: string | symbol, read?: Pending) {
@@ -50,7 +53,7 @@ export function waitsOf() {
             return;
         }
         for (const listener of listeners) {
-            listener(current());
+            listener();
         }
     }
     return { dates, update, waiting };

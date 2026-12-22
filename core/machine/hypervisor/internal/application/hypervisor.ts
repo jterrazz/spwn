@@ -44,6 +44,10 @@ export class Hypervisor implements Contract {
 
     readonly identity: NonNullable<Contract['identity']> = async (context, name, issue) =>
         await identityOf(this.technology, context, name, issue);
+    async stamp(context: Context, name: string): Promise<string | undefined> {
+        return await this.technology.stamp?.(context, name);
+    }
+
     async guests(context: Context): Promise<readonly Guest[]> {
         return await this.technology.guests(context);
     }

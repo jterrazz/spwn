@@ -242,20 +242,42 @@ describe('notices', () => {
         const after = await told.next();
         s.says = ['the clock drifts'];
         await read();
+        const gone = await told.next();
         s.says = ['the clock drifts', 'the disk is full'];
         await read();
         const back = await told.next();
 
-        // Then - the new need is told alone, once; a failed reading forgets none it knew, so the fan alone is told after it; and the one that came back is told again, nothing between
+        // Then - the new need is told alone, once; a failed reading forgets none it knew, so the fan alone is told after it; the ones that left are told once with no words of theirs; and the one that came back is told again, nothing between
         expect(first).toStrictEqual({
             body: 'This Mac: the clock drifts',
             kind: 'need',
             title: 'Spwn needs you',
         });
+        expect(gone).toStrictEqual({ body: '', kind: 'needs-left', title: 'Less needs you' });
         expect([after.body, back.body]).toStrictEqual([
             'This Mac: the fan stops',
             'This Mac: the disk is full',
         ]);
+    });
+
+    test('a need cleared by another client is told as gone at once, with no confirmed act and no wait', async () => {
+        // Given - a watch opened over one need, which another client lists
+        const s = sayer(8);
+        s.says = ['the disk is full'];
+        const [core, told] = await watched(s);
+        const other = async (name: string, input: string): Promise<string> => {
+            const handler = core.calls.find((one) => one.meta().name === name);
+            return JSON.stringify(await handler?.invoke(background(), input, () => undefined));
+        };
+        const listed = await other('needs.list', '{}');
+        const id = /"id":"(?<id>[^"]+)"/u.exec(listed)?.groups?.id ?? '';
+
+        // When - that client clears it
+        await other('needs.clear', JSON.stringify({ id }));
+        const gone = await told.next();
+
+        // Then - the watch hears that a need left, and never which
+        expect(gone).toStrictEqual({ body: '', kind: 'needs-left', title: 'Less needs you' });
     });
 
     test('testTwoWatchesShareOneReadingOfTheNeeds', async () => {

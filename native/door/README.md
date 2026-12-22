@@ -83,6 +83,8 @@ checks the path, size and permissions for the operation the caller requested.
   following a link. Rename and hard link both use one directory. Rename
   has plain, exclusive and swap modes. A hard link to a symlink names
   the link itself. Creating a symlink does not read its target.
+- `writer` uses `F_GETLK` on a descriptor to report a conflicting POSIX
+  writer's process id or zero. It takes no lock.
 - `flock` accepts nonblocking shared or exclusive locks and unlock.
   `peercred` needs a connected local socket and valid credentials of the
   expected size. A listener, network socket or non-socket gives no peer.
