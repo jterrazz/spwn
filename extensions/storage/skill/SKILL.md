@@ -51,7 +51,7 @@ When it fails:
 
 ## storage erase
 
-Erase what one plugin keeps in the home of This Mac, back to nothing, once its name is typed again.
+Erase what one plugin keeps in the home of the machine, back to nothing, once its name is typed again.
 
 ```sh
 spwn-next storage erase npm --confirm npm
@@ -67,14 +67,14 @@ When it fails:
 
 - `storage.no-data` (not-found, exit 2): the plugin keeps nothing in the home that an erase takes. Repair: name a plugin whose data the Storage page shows.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
-- `storage.no-home` (refused, exit 2): the files of a home are erased and moved on This Mac alone. Repair: run it for This Mac.
+- `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.not-erased` (failed, exit 1): the folder could not be erased whole. Repair: check what holds it, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
 ## storage move
 
-Move the folder a plugin left in the home of This Mac to where its tool says it keeps it now, once its name is typed again.
+Move the folder a plugin left in the home of the machine to where its tool says it keeps it now, once its name is typed again.
 
 ```sh
 spwn-next storage move npm --confirm npm
@@ -90,7 +90,7 @@ When it fails:
 
 - `storage.not-misplaced` (not-found, exit 2): Spwn found no folder it can move for this plugin. Repair: only npm supports moving data. Check that .npm exists and that .npmrc sets cache to a separate folder under the home.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
-- `storage.no-home` (refused, exit 2): the files of a home are erased and moved on This Mac alone. Repair: run it for This Mac.
+- `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.unsaid` (failed, exit 1): the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved. Repair: set the place in the tool's settings as a path below the home, then run it again.
 - `storage.held` (refused, exit 2): something is already where the tool keeps its folder now, which a move never replaces, so nothing moved. Repair: move or erase what is there yourself, then run it again.
 - `storage.not-moved` (failed, exit 1): the folder could not be moved whole, and what did not land is still where it was. Repair: check the free space and what holds the folder, then run it again.

@@ -113,8 +113,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Disable this server?',
     },
     'servers.enable': {
-        detail: 'Its check is asked each time it is read. Spwn does not start it, bring it back or keep its disk.',
-        loses: 'Nothing: `servers disable` takes it back. A throwaway stays one until `machines keep` keeps it.',
+        detail: 'Spwn marks it, and asks its check each time its servers are listed. It neither starts it, brings it back nor protects it from a stop.',
+        loses: 'Nothing: `servers disable` takes the mark back.',
         title: 'Make this machine a server?',
     },
     'settings.unset': {
@@ -123,7 +123,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Take this setting back?',
     },
     'storage.erase': {
-        detail: 'What the plugin keeps in the home of This Mac is deleted.',
+        detail: 'What the plugin keeps in the home of the machine is deleted.',
         loses: 'Its data, which nothing rebuilds.',
         title: 'Erase the data of this plugin?',
     },
