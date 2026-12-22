@@ -77,7 +77,10 @@ describe('composed', () => {
             home: folder(),
             kernel,
             state: folder(),
-            system: { ...system, sessions: { ...system.sessions, booted: system.sessions.booted, here: unsaid } },
+            system: {
+                ...system,
+                sessions: { ...system.sessions, booted: system.sessions.booted, here: unsaid },
+            },
         });
 
         // When - the terminal is named
