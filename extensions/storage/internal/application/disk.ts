@@ -165,7 +165,7 @@ type Progress = { readonly cleared: readonly string[]; readonly left: readonly s
 
 // value: the way out of a folder with a mount in it, which no later cleanup empties either.
 const byHand =
-    'empty by hand the folder with something mounted in it: Spwn never does. If a Machinefile asks for its space, lower `storage` there or remove it';
+    'emptying by hand the folder with something mounted in it, which Spwn never does, and lowering `storage` in a Machinefile that asks for its space';
 
 function told(machine: Machine, { cleared, left }: Progress): string {
     const gone = cleared.length === 0 ? 'nothing else is gone' : `gone: ${cleared.join(', ')}`;
@@ -221,7 +221,8 @@ export async function free(context: Context, machine: Machine, input: FolderInpu
     }
     const home = await asked(context, machine);
     const cleared = await clear(context, machine, emptied(input.folder), home);
-    const gone = cleared.length === 0 ? 'nothing was there to empty' : `gone: ${cleared.join(', ')}`;
+    const gone =
+        cleared.length === 0 ? 'nothing was there to empty' : `gone: ${cleared.join(', ')}`;
     try {
         const disk = await measured(context, machine);
         return { machine: machine.name(), free: disk.free };

@@ -206,9 +206,7 @@ export async function remove(
     const held = await fileOf(context, machine, label, name);
     const plist = new TextDecoder().decode(held);
     if (labelled(plist) !== label) {
-        throw outside.of(
-            `${machine.name()}: ${label}: ${folder}/${name} ${notOf(plist)}`,
-        );
+        throw outside.of(`${machine.name()}: ${label}: ${folder}/${name} ${notOf(plist)}`);
     }
     const uid = await said(context, machine, numbered);
     await ran(context, machine, 'launchctl', 'bootout', `gui/${uid}/${label}`);

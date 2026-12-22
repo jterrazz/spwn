@@ -45,7 +45,8 @@ const mounts = [
 // folder not there is said so.
 const reach: readonly string[] = [
     'LC_ALL=C; export LC_ALL',
-    `case "$1/" in (*/../*|*/./*) exit ${String(notNamed)};; (/*) ;; (*) exit ${String(notNamed)};; esac`,
+    `case "$1" in (/*) ;; (*) exit ${String(notNamed)};; esac`,
+    `case "$1/" in (*/../*|*/./*) exit ${String(notNamed)};; esac`,
     `case "$2" in (${rebuilt.map((folder) => `'${folder}'`).join('|')}) ;; (*) exit ${String(notNamed)};; esac`,
     'cd -- "$1" || exit 1',
     'at=$2',

@@ -45,7 +45,7 @@ When it fails:
 
 - `storage.unreadable` (failed, exit 1): the disk of the machine, or the folder of its images, could not be read. Repair: check that the machine is running, then run it again.
 - `storage.not-freed` (failed, exit 1): a cache folder was not cleared whole, so no space is said freed. Repair: check each folder it names on the machine, then run it again.
-- `storage.home-cache` (refused, exit 2): on This Mac a free empties the home's .cache only when the owner types --folder .cache, never on a yes alone. Repair: run it again with --folder .cache and --yes to empty it whole.
+- `storage.home-cache` (refused, exit 2): --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone. Repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
