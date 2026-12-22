@@ -1,8 +1,13 @@
+import { newMachine } from '@spwn/core/engine/extensiontest';
+import { settled } from '@spwn/test/double';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { clearing } from '../../../internal/domain/clearing.ts';
+import { storage } from '../../../extension.ts';
+import { free } from '../../../internal/application/disk.ts';
+import { clearing, mountedIn } from '../../../internal/domain/clearing.ts';
 import { laid } from '../__setup__/homes.ts';
+import { context } from '../__setup__/said.ts';
 import { shellOf, unlocked } from '../__setup__/shell.adapter.ts';
 
 // value: a path as Linux writes it in its list of mounts.
@@ -36,6 +41,20 @@ const names = ['plain', 'a space', 'a\ttab', String.raw`back\slash`, 'new\nline'
 afterEach(unlocked);
 
 describe('mounted', () => {
+    afterEach(settled);
+
+    test('a cleanup refused for a mount says the way out, since a later one is refused too', async () => {
+        // Given - a machine whose .cache holds something mounted
+        const dev = newMachine('dev', storage(), 'linux')
+            .answer('/home/me\n', 0, 'printenv', 'HOME')
+            .answer('', mountedIn, ...clearing('/home/me', '.cache'));
+
+        // Then - it says to empty it by hand, or to ask for less space in the file
+        await expect(free(context, dev, { folder: '.cache' })).rejects.toMatchObject({
+            repair: 'empty by hand the folder with something mounted in it: Spwn never does. If a Machinefile asks for its space, lower `storage` there or remove it',
+        });
+    });
+
     test('a folder with a mount in it is left whole, whatever letters its home is written with', () => {
         // Given - a list with a mount in the folder, then one with a mount beside it alone
         const inside = (cache: string): string =>
