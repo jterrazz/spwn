@@ -1,7 +1,9 @@
 set -eu
 umask 077
+# invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
+export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=job-notebook-2.0.1-4.7.0-3.11.2-6392bc90
+root=job-notebook-2.0.1-4.7.0-3.11.2-89cdb7ce
 names='duckdb jupyter-lab'
 fetch() {
     curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1200 --max-filesize 1073741824 --retry 3 --retry-max-time 1200 "$1" -o "$3" ||
@@ -13,7 +15,8 @@ build() {
     tar -xzf archive -C tools/bin duckdb
     fetch https://files.pythonhosted.org/packages/5a/6c/0d41e03cfe2040eacdab390a7218a4d4e010c942ca67189be93cdec8b6bf/jupyterlab-4.7.0-py3-none-any.whl 90370f33a822029fb5729f40a392883088b416cad3ad4611f44893b87cd20f39 jupyterlab-4.7.0-py3-none-any.whl
     fetch https://files.pythonhosted.org/packages/f4/84/32549e7a462dc311aed2ab62e5d2538028840b5c53a8be0195c789937c3d/matplotlib-3.11.2-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl 1b9a7ad579856284135e401ecc918c5f8a017ee30539298862a109f51b971710 matplotlib-3.11.2-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl
-    export UV_NO_CONFIG=1 UV_PYTHON_INSTALL_DIR="$share/uv/python"
+    # invariant: the notebook runs on the Python uv fetched for it, never on one the system or the person has.
+    export UV_NO_CONFIG=1 UV_PYTHON_PREFERENCE=only-managed UV_PYTHON_INSTALL_DIR="$share/uv/python"
     uv venv --no-project --relocatable --python 3.12 tools/lab
     uv pip install --python tools/lab/bin/python ./jupyterlab-4.7.0-py3-none-any.whl ./matplotlib-3.11.2-*.whl
     ln -s ../lab/bin/jupyter-lab tools/bin/jupyter-lab

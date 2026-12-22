@@ -1,3 +1,4 @@
+title: Developer
 tags: [Dev, GitHub, Docker, Linux]
 icon: code
 system: linux
@@ -5,3 +6,6 @@ proof: preview
 accounts:
     claude: 'vault:claude-token'
     github: 'vault:github-token'
+start:
+    waits: [claude]
+    sample: 'Fixes a failing test and checks the change.'

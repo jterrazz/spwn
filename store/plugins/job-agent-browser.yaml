@@ -9,7 +9,7 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-agent-browser-0.45.1-046152f2/.whole }
+              installed-if: { path: ~/.local/share/job-agent-browser-0.45.1-d0cf575a/.whole }
 skills:
     - name: agent-browser
       summary: 'Drive agent-browser, the browser automation command.'

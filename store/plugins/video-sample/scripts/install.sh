@@ -1,7 +1,9 @@
 set -eu
 umask 077
+# invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
+export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=job-hyperframes-0.10.41-f0441414
+root=job-hyperframes-0.10.41-7afbb1f9
 names='hyperframes'
 fetch() {
     curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1200 --max-filesize 1073741824 --retry 3 --retry-max-time 1200 "$1" -o "$3" ||
@@ -16,14 +18,14 @@ build() {
     cat > tools/bin/hyperframes <<'LAUNCH'
 #!/bin/sh
 set -eu
-here="$(dirname "$(dirname "$(readlink -f "$0")")")"
+here="$(/usr/bin/dirname "$(/usr/bin/dirname "$(/usr/bin/readlink -f "$0")")")"
 export HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_SKIP_SKILLS=1
-bin="$(dirname "$(dirname "$here")")/bin"
+bin="$(/usr/bin/dirname "$(/usr/bin/dirname "$here")")/bin"
 export HYPERFRAMES_BROWSER_PATH="$bin/chromium" PATH="$PATH:$bin"
 # invariant: Node looks for missing modules in every folder above a program, the home among them. A check or a sample
 # gives a room outside the home, and the program is started from there.
 if [ -n "${JOB_ROOM-}" ]; then
-    ln -sfnT "$here" "$JOB_ROOM/tools"
+    /usr/bin/ln -sfnT "$here" "$JOB_ROOM/tools"
     here="$JOB_ROOM/tools"
     export NODE_OPTIONS='--preserve-symlinks --preserve-symlinks-main'
 fi

@@ -2,6 +2,7 @@ import {
     existsSync,
     mkdirSync,
     mkdtempSync,
+    readdirSync,
     readFileSync,
     rmSync,
     symlinkSync,
@@ -204,6 +205,22 @@ describe('job checks', () => {
                 .filter((check) => !byExit.includes(check.name))
                 .map((check) => [check.name, 'needs a look', check.fix]),
         );
+    });
+
+    test('a compiler works on a machine that runs no program from /tmp', () => {
+        // Given - a compiler whose programs run everywhere but in the folder of the check
+        const at = checked();
+        const folder = join(at.home, '.local/share');
+        mkdirSync(folder, { recursive: true });
+        at.fake(
+            'gcc',
+            String.raw`for last; do :; done; printf '#!/bin/sh\ncase "$0" in ./*) exit 126 ;; esac\necho 42\n' > "$last"; chmod +x "$last"`,
+        );
+
+        // Then - the check says so, and leaves nothing beside the tools
+        const check = asked.find((one) => one.name === 'compiler-ready');
+        expect(check && at.row(check).state).toBe('as expected');
+        expect(readdirSync(folder)).toStrictEqual([]);
     });
 
     // value: the files a person's home may hold that a Python or a notebook loads without being asked.
