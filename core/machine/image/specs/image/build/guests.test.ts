@@ -1,4 +1,4 @@
-import { typed } from '../../../../../kernel/confirmation/confirmation.ts';
+import { typed as typedAs } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { shownAs } from '../../../../../kernel/confirmation/known.ts';
@@ -266,8 +266,10 @@ describe('guests', () => {
         const other = await ground(name === 'dev' ? 'macos' : 'dev', 'unkept');
         const seen = await shownBy(ask(context));
         const elsewhere = await shownBy(other.ask(context));
-        const answer = async (mark: string, act: (asked: Context) => Promise<unknown>) =>
-            await ended(act(typed(shownAs(context, mark), name)));
+        const answer = async (mark: string, act: (asked: Context) => Promise<unknown>) => {
+            const word = typedAs(shownAs(context, mark), name);
+            return await ended(act(word));
+        };
         const remove = async (asked: Context) => await images.delete(asked, { image: name });
 
         // When - its name comes with no mark, with the other's, then with its own once it was swapped

@@ -59,8 +59,8 @@ function ends(runs: string): readonly string[] {
 async function answered(place: Parameters<typeof call>[0], image: string): Promise<string> {
     const line = { call: 'images.delete', confirmed: true, input: { image }, typed: image };
     const asked = await call(place, JSON.stringify(line));
-    const { failure } = JSON.parse(asked) as { readonly failure?: { readonly seen?: string } };
-    return await call(place, JSON.stringify({ ...line, seen: failure?.seen }));
+    const seen = /"seen":"(?<mark>[^"]+)"/u.exec(asked)?.groups?.mark;
+    return await call(place, JSON.stringify({ ...line, seen }));
 }
 
 describe('killed', () => {

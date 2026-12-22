@@ -15,6 +15,7 @@ import {
     shown,
 } from '../domain/image.ts';
 import type { Held, Known, Recipe } from '../domain/image.ts';
+import { besideName } from '../domain/way.ts';
 import { compared, digest } from './digest.ts';
 import { Fetching } from './fetching.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
