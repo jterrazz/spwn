@@ -43,7 +43,7 @@ runs:
       stdout: ''
       stderr: |
           a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed: dev is a machine
-            repair: give the Machinefile another filename; if a machine has that name, `spwn-next machines delete <machine> --confirm <machine>` frees it
+            repair: give the Machinefile another filename; if a machine has that name, `spwn-next machines delete <machine> --confirm <machine>` frees it, and if another image has it, `spwn-next images delete <image> --confirm <image>` does
     - command: memory dump --store machine.images --json
       exit: 0
       stdout: |
