@@ -1,6 +1,7 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
 import type { Dumped, Exact, Provider } from '../../../contract/provider.ts';
+import { saidInC } from '../spoken.ts';
 import { exactly, held, lines, printed, text } from './read.ts';
 
 // invariant: every step of Homebrew, an install, an upgrade or an uninstall, a cask's or a formula's, runs with
@@ -14,7 +15,8 @@ const unrefreshed = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE
 
 // value: one step that asks Homebrew to install or upgrade one cask or formula, its own refresh off.
 function brewing(does: string, verb: string, kind: Kind, pkg: string): Step {
-    return writes(does, [...unrefreshed, 'brew', verb, `--${kind.one}`, pkg], ...kind.written);
+    const words = [...unrefreshed, 'brew', verb, `--${kind.one}`, pkg];
+    return writes(does, saidInC(words), ...kind.written);
 }
 
 // value: the version Homebrew holds a cask at, when it answers exactly one cask whose full token is that very name:

@@ -1,5 +1,6 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Dumped, Provider } from '../../../contract/provider.ts';
+import { saidInC } from '../spoken.ts';
 import { exactly, lines } from './read.ts';
 
 const written = ['/Applications'];
@@ -34,6 +35,10 @@ const told = (...words: readonly string[]): readonly string[] => [
     'mas',
     ...words,
 ];
+
+// invariant: an app mas lists is installed again by no plan. A list it cannot give proves nothing: the plan then asks
+// for the app, which mas leaves as it is when it is there.
+const listsApps = ['/bin/sh', '-c', 'mas list 2>/dev/null || :'];
 
 // value: the folders mas is found in when it runs as root, whose PATH holds the system's folders alone: Homebrew's on
 // Apple silicon then on Intel, then the system's own.
@@ -84,17 +89,18 @@ export const mas: Provider = {
     dump: { asks: ['mas', 'list'], holds: listed },
     exact: { asks: (name) => ['mas', 'info', name], holds },
     found: foundAsRoot,
+    globals: { asks: listsApps, names: (output) => listed(output).map((one) => one.name) },
     install: ({ pkg, plugin, program, version }) =>
         writes(
             `install the app ${exactly(pkg, version)} of the App Store for ${plugin}${program === undefined ? '' : `, by ${program}`}`,
-            toldAsRoot(program, 'install', pkg),
+            saidInC(toldAsRoot(program, 'install', pkg)),
             ...written,
         ),
     key: 'mas',
     later: (pkg, plugin, checked) =>
         writes(
             `install the app ${pkg} of the App Store for ${plugin}${checked}`,
-            toldAsRoot(undefined, 'install', pkg),
+            saidInC(toldAsRoot(undefined, 'install', pkg)),
             ...written,
         ),
     one: 'app',

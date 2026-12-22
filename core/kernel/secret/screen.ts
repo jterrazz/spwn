@@ -1,3 +1,4 @@
+import { unassigned } from './assigned.ts';
 import { issuedSpans, replaced } from './issued.ts';
 import { bare, credentials, header, privateKey, query, run } from './shapes.ts';
 import { marker } from './value.ts';
@@ -25,6 +26,7 @@ export function screen(text: string): readonly [kept: string, withheld: boolean]
     words = words.replaceAll(header, named);
     words = credentials(words);
     words = words.replaceAll(query, named);
+    words = unassigned(words);
     words = replaced(words, issuedSpans(words));
     words = bareRuns(words);
     return [words, words !== text];

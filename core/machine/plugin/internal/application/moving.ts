@@ -3,6 +3,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import { newer } from '../domain/ordering.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { forbiddenBy } from './managed.ts';
@@ -68,7 +69,7 @@ async function sorted(context: Context, handed: Handed, machine: Machine): Promi
     return { left, moving };
 }
 
-// invariant: a record moves when its manager names another version than the one it holds, as the listing says it
+// invariant: a record moves when its manager names a newer version than the one it holds (`newer`), as the listing says it
 // behind (`standing.ts`): an act whose version is the one recorded is no update, and neither is one of a record that
 // holds no version of that name, which nothing says behind, so a machine whose managers name nothing newer plans
 // nothing. A script's act has no version to compare, and always moves.
@@ -79,7 +80,7 @@ function behind(records: readonly Install[], act: Act): boolean {
     }
     const record = records.find((one) => one.plugin === act.plugin);
     const held = record?.versions?.find((one) => one.name === exact.name)?.version;
-    return held !== undefined && exact.version !== '' && held !== exact.version;
+    return newer(exact.way, held, exact.version);
 }
 
 // value: the steps a carry answered, each with what it printed.

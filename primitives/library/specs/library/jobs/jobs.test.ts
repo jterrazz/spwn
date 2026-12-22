@@ -35,6 +35,7 @@ describe('jobs', () => {
             shipped: files,
             yours: {
                 create: async () => await Promise.reject(new Error('no writes')),
+                createEntry: async () => await Promise.reject(new Error('no writes')),
                 folder: async () => await Promise.resolve(files),
                 tree: () => files,
                 where: (path: string) => path,

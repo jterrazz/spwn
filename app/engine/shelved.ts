@@ -1,17 +1,8 @@
 import type { Source, Sources } from '@spwn/core/engine/engine';
 import { errTaken as engineTaken } from '@spwn/core/engine/engine';
-import {
-    changed,
-    link,
-    noFolder,
-    noFile as noSystemFile,
-    notAFile,
-    twoNames,
-} from '@spwn/core/engine/system';
+import { noFolder, noFile as noSystemFile } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { held as failureOf } from '@spwn/core/kernel/failure/failure';
-import type { Mode } from '@spwn/core/kernel/failure/mode';
 import {
     badName,
     errExists,
@@ -26,6 +17,8 @@ import type { Filesystem, Folder, Kept, Listed, Record } from '@spwn/primitives/
 import { carried } from '@spwn/store';
 import { dirname } from 'node:path';
 
+import { absent, inTheWay, is, laid } from './laying.ts';
+
 // value: the store the program carries, embedded when it was built: the bytes of each file by its path in the store.
 export type Carried = ReadonlyMap<string, Uint8Array>;
 
@@ -37,10 +30,6 @@ export type Read = (
 
 // value: the files below one folder, opened through the one door when first asked.
 export type Opened = () => Promise<Files>;
-
-export function is(error: unknown, mode: Mode): boolean {
-    return failureOf(error)?.mode.code === mode.code;
-}
 
 // invariant: a folder of this computer is opened through the one door when it is first asked, and once; a folder that
 // is not there is errNoFolder, and is asked again by the next read.
@@ -100,14 +89,17 @@ export function held(files: Opened, made?: Made): Folder {
                 await opened.write(context, name, {
                     data,
                     mode: 0o644,
-                    seen: { sum: '', there: false },
+                    seen: absent,
                 });
             } catch (error) {
-                if ([changed, link, notAFile, twoNames].some((mode) => is(error, mode))) {
+                if (inTheWay.some((mode) => is(error, mode))) {
                     throw errExists;
                 }
                 throw error;
             }
+        },
+        createEntry: async (context, entry) => {
+            await laid(context, await making(context), entry);
         },
         list: async (context, folder) => {
             const opened = await reached();

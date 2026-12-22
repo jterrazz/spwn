@@ -9,6 +9,7 @@ import {
     cask,
     confine,
     inArchive,
+    inLists,
     installing,
     pointed,
     recordOf,
@@ -168,36 +169,31 @@ describe('pinned', () => {
         ]);
     });
 
-    test('a move asks its manager again once the old copy is removed: a version changed meanwhile refuses the new install after the refresh of the lists, before it is recorded or apt installs it', async () => {
-        // Given - tool installed, then apt's lists refreshed while root is asked for the removal of the move
+    test('a move asks its manager again after the refresh: a version changed meanwhile refuses it with the copy in use untouched', async () => {
+        // Given - tool installed, then its plugin asks for one more package, whose version the refresh moves
         const { dev, root, shelf } = bench();
         await dev.command(...installing('tool'));
+        const before = await recordOf(shelf, context, 'tool');
+        const wanted = root.library.get('tool') ?? '';
+        root.library.set('tool', wanted.replace('git]', 'git, other]'));
         simulates(dev, 'tool');
         root.ran.splice(0);
-        root.authorizing = () => {
-            dev.answer(
-                'Package: tool\nVersion: 9.9\n',
-                0,
-                'apt-cache',
-                'show',
-                '--no-all-versions',
-                'tool',
-            );
+        root.refreshing = () => {
+            inLists(dev, 'Package: other\nVersion: 9.9\n', 0, 'other');
         };
 
         // When - it is moved to apt
         const told = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
-        const record = await recordOf(shelf, context, 'tool');
 
-        // Then - refused by name: the old copy went, the lists were refreshed, nothing of the new install was recorded or run
-        expect([told, root.ran, record]).toStrictEqual([
+        // Then - refused by name: the lists were refreshed, nothing was removed or installed, and the record stands
+        expect([told, root.ran, await recordOf(shelf, context, 'tool')]).toStrictEqual([
             [
                 2,
                 '',
-                'plugins.no-such-package: tool: apt holds "tool" at 9.9, not at the 1.0 the plan showed',
+                'plugins.no-such-package: tool: apt holds "other" at 9.9, not at the 1.0 the plan showed',
             ],
-            ['apt-get remove -y -qq tool', 'apt-get update -qq'],
-            undefined,
+            ['apt-get update -qq'],
+            before,
         ]);
     });
 
@@ -287,21 +283,26 @@ describe('pinned', () => {
         await dev.command(...installing('tool'));
         simulates(dev, 'tool');
 
-        const refreshedFirst = async (...words: readonly string[]): Promise<readonly unknown[]> => {
+        const refreshedFirst = async (
+            name: string,
+            ...words: readonly string[]
+        ): Promise<readonly unknown[]> => {
             dev.ran.splice(0);
             root.ran.splice(0);
             let atRefresh = -1;
             root.refreshing = () => {
-                atRefresh = asks(dev.ran, 'tool');
+                atRefresh = asks(dev.ran, name);
             };
             const [exit] = await dev.command(...words);
-            const carried = root.ran.find((line) => !line.startsWith('apt-get remove '));
-            return [exit, carried, atRefresh, asks(dev.ran, 'tool')];
+            return [exit, root.ran[0], atRefresh, asks(dev.ran, name)];
         };
 
-        // When - it is updated, then moved to apt
-        const updated = await refreshedFirst(...updating('tool'));
-        const moved = await refreshedFirst('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
+        // When - it is updated, then moved to apt with one more package
+        const updated = await refreshedFirst('tool', ...updating('tool'));
+        const wanted = root.library.get('tool') ?? '';
+        root.library.set('tool', wanted.replace('git]', 'git, other]'));
+        const move = ['plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt'];
+        const moved = await refreshedFirst('other', ...move);
 
         // Then - each refreshed before its first change, apt asked once before and once after
         expect([updated, moved]).toStrictEqual([

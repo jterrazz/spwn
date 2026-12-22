@@ -6,6 +6,18 @@ function token(...parts: readonly string[]): string {
     return parts.join('');
 }
 
+// value: a dumped environment whose secrets hold the values given, in the order it names them.
+function environment(...held: readonly string[]): string {
+    const names = [
+        ['PASS', 'WORD='],
+        ['PGPASS', 'WORD='],
+        ['MY_API', '_KEY='],
+        ['export DB', '_PWD='],
+    ];
+    const lines = names.map((name, at) => token(...name, held[at] ?? ''));
+    return ['HOME=/home/dev', ...lines, 'PWD=/srv'].join('\n');
+}
+
 const shapes: readonly (readonly [string, string, string])[] = [
     ['GitHub', `token ${token('g', 'hp_A1b2C3')} set`, 'token withheld set'],
     ['GitHub fine-grained', token('github', '_pat_', '11ABCDEF_xyz'), 'withheld'],
@@ -111,6 +123,41 @@ const shapes: readonly (readonly [string, string, string])[] = [
         'open smb://CORP;bob:hunter2@nas/share',
         'open smb://withheld@nas/share',
     ],
+    [
+        'a password given to a command',
+        `login ${token('--pass', 'word=', 'hunter2')} failed`,
+        `login ${token('--pass', 'word=', 'withheld')} failed`,
+    ],
+    [
+        'a quoted secret',
+        `run ${token('SEC', 'RET=', "'correct horse'")} now`,
+        `run ${token('SEC', 'RET=', 'withheld')} now`,
+    ],
+    [
+        "a dumped environment's words",
+        environment('correct horse', 'a"b c', 'abc', 'x y'),
+        environment('withheld', 'withheld', 'withheld', 'withheld'),
+    ],
+    [
+        'a Cookie header',
+        `> ${token('Cook', 'ie: ', 'sid=', 'hunter2; theme=dark')}\nend`,
+        `> ${token('Cook', 'ie: ', 'withheld')}\nend`,
+    ],
+    [
+        'a Set-Cookie header',
+        `'${token('set-cook', 'ie: ', 'sid=', 'hunter2; Path=/')}' sent`,
+        `'${token('set-cook', 'ie: ', 'withheld')}' sent`,
+    ],
+    [
+        'a key in a header',
+        `${token('X-Api', '-Key: ', 'hunter2')} refused`,
+        `${token('X-Api', '-Key: ', 'withheld')} refused`,
+    ],
+    [
+        'a token in a header',
+        token('"PRIVATE', '-TOKEN": "', 'hunter2"'),
+        token('"PRIVATE', '-TOKEN": "', 'withheld"'),
+    ],
 ];
 
 const hex40 = '0a1b2c3d4e'.repeat(4);
@@ -139,6 +186,10 @@ const ownData: readonly string[] = [
     '{"url":"https://example.com:8080","email":"a@b.com"}',
     'https://x.io:8080,2024-01-01T10:00:00,me@x.io',
     'http://[fe80::1]:80/a@b',
+    'PASSWORD= is empty: set PASSWORD, then run it again',
+    'the password: ask your administrator',
+    'accept the cookie: it keeps you signed in',
+    'PWD=/srv OLDPWD=/home/dev TOKEN_FILE=/run/token max_tokens=4096',
 ];
 
 // value: the oracle's JWT shape as Go writes it, which a backtracking engine reads in quadratic time; the screen reads
@@ -174,6 +225,9 @@ const hostile: readonly (readonly [string, string])[] = [
     ['authorization and blanks', `${'authorization:'.repeat(4000)}${' '.repeat(140_000)}`],
     ['a query run', `?${'tokenx'.repeat(32_000)}`],
     ['queries', '&a.b-c'.repeat(32_000)],
+    ['names of secrets with no value', 'password-token.api_key'.repeat(9000)],
+    ['headers with no value', 'x-api-key-'.repeat(20_000)],
+    ['cookies with no value', 'cookie: '.repeat(25_000)],
     ['URLs with no user', 'https://'.repeat(24_000)],
     ['a run of runs', 'Ab3dE5fG7hIj9kL1mNo3pQ5rSt7uV9wXy1 '.repeat(5600)],
 ];

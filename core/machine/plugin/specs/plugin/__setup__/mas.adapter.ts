@@ -93,6 +93,9 @@ function told(
     if (argv[0] !== '/bin/sh' || argv[1] !== '-c') {
         return undefined;
     }
+    if (argv[2] === 'mas list 2>/dev/null || :') {
+        return { root: false, words: ['list'] };
+    }
     if (argv[2] === 'exec mas "$@" 2>&1' || argv[2] === asRoot) {
         return { root: argv[2] === asRoot, words: argv.slice(4) };
     }
@@ -140,7 +143,9 @@ export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | un
     }
     const [verb = '', id = ''] = asked.words;
     if (!there(held)) {
-        return { exit: 127, output: 'mas: command not found\n' };
+        return argv[2]?.endsWith('|| :') === true
+            ? { exit: 0, output: '' }
+            : { exit: 127, output: 'mas: command not found\n' };
     }
     const holding = apps(held);
     switch (verb) {

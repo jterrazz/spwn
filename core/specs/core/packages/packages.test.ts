@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { wordsOf } from '../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { strict } from '../../../extension/strict.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { compose } from '../../../machine/machinefile/composition.ts';
@@ -116,7 +117,10 @@ describe('packages', () => {
         expect([removed, refused, rooted]).toStrictEqual([
             0,
             '',
-            ['dev: apt-get update -qq', 'dev: apt-get install -y -qq --no-remove tool=1.0'],
+            [
+                'dev: apt-get update -qq',
+                'dev: env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove tool=1.0',
+            ],
         ]);
         expect(strict(answer, changed).notices).toStrictEqual([
             'tool: left tool, the installed copy changed',
@@ -162,7 +166,7 @@ describe('packages', () => {
             value: async (...args: Parameters<typeof run>) => {
                 if (
                     !lost &&
-                    args[1] === 'dpkg-query' &&
+                    wordsOf(args)[0] === 'dpkg-query' &&
                     one.root.ran.at(-1)?.endsWith('git=1.0') === true
                 ) {
                     lost = true;

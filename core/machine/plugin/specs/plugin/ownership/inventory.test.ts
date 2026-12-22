@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { bench, installing, recordOf, removal, updating } from '../__setup__/bench.ts';
 import { requirements, walk } from './__setup__/walk.adapter.ts';
@@ -110,7 +111,7 @@ describe('inventory', () => {
         const { run } = one.dev;
         Object.defineProperty(one.dev, 'run', {
             value: async (...args: Parameters<typeof run>) =>
-                args[2] === 'list' && args[3] === '--formula'
+                wordsOf(args).join(' ') === 'brew list --formula'
                     ? { exit: 0, output: 'cannot read formula directory' }
                     : await run(...args),
         });
