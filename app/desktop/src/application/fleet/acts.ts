@@ -5,7 +5,7 @@ import { deleted, rebuilding, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
 import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
-import { gb } from './said.ts';
+import { gb, serviceName } from './said.ts';
 import { levelTarget, levelTitle } from './scope.ts';
 import type { Said, View } from './viewed.ts';
 import {
@@ -176,9 +176,9 @@ function simple(target: string, [title, verb, body]: readonly [string, string, s
 const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'accounts.sign-in': (call) =>
         simple(text(call, 'on'), [
-            `Sign ${text(call, 'on')} in to GitHub?`,
+            `Sign ${text(call, 'on')} in to ${serviceName(text(call, 'account'))}?`,
             'Sign in',
-            "A browser opens to sign in. The token goes to the vault, never to the machine's disk.",
+            `${serviceName(text(call, 'account'))}'s own sign-in starts on ${text(call, 'on')}, which keeps the session. Spwn shows what it prints.`,
         ]),
     'checks.run': checked,
     'devices.forget': (call, view) => unlinked(view, text(call, 'device'), call.windowDevice),
@@ -196,9 +196,9 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         ]),
     'images.update': (call) =>
         simple(text(call, 'image'), [
-            'Update the macOS system image?',
+            `Update ${text(call, 'image')}?`,
             'Update',
-            'New machines will start from the latest macOS. No existing machine changes.',
+            'New machines will start from its latest version. No existing machine changes.',
         ]),
     'machinefile.apply': applied,
     'machines.delete': (call, view) => deleted(view, text(call, 'name')),
