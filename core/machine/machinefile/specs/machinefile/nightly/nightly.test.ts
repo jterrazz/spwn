@@ -382,7 +382,7 @@ describe('nightly', () => {
         expect(leftOf(morning)).toStrictEqual([
             {
                 key: 'rooted',
-                says: 'install git: an admin step, which the night never takes; it is behind, and needs you by day',
+                says: 'install git: it needs an administrator, so the night left it for you',
             },
         ]);
     });

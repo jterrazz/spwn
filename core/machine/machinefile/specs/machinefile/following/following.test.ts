@@ -77,7 +77,7 @@ function following(): readonly Outcome[] {
         no(
             'confirmation.needed',
             'unfollow --on fen',
-            'confirmation.needed: the machine is no longer brought to what its file says; nothing installed is removed',
+            'confirmation.needed: the machine is no longer brought to what its file says; nothing installed is removed, and a plan already running its steps finishes them',
         ),
         done('done', 'unfollow --on fen --yes', '{"machine":"fen","file":"","was":"Machinefile"}'),
         done(

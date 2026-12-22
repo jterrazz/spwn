@@ -13,8 +13,9 @@ import { leftOf } from './listed.ts';
 import { fails, listOfWords, machineOf, projectOf } from './proofs.ts';
 import type { Project } from './proofs.ts';
 
-// value: a Library of the proofs: each file by its name, its text and the commit it is read at, both the proof's to move.
-export type Shelf = Record<string, { commit: string; text: string }>;
+// value: a Library of the proofs: each file by its name, its text, the commit it is read at and where its source comes
+// from, all the proof's to move.
+export type Shelf = Record<string, { commit: string; from?: string; text: string }>;
 
 export const commit = 'a'.repeat(40);
 
@@ -22,7 +23,12 @@ function shelved(shelf: Shelf): NonNullable<Composed['library']> {
     return async (_context, name) => {
         const held = shelf[name];
         const raw = new TextEncoder().encode(`kind: machinefile\n${held?.text ?? ''}`);
-        return await Promise.resolve([raw, held !== undefined, held?.commit ?? ''] as const);
+        return await Promise.resolve([
+            raw,
+            held !== undefined,
+            held?.commit ?? '',
+            held?.from ?? '',
+        ] as const);
     };
 }
 

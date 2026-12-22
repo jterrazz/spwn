@@ -77,10 +77,12 @@ export const machineGuidance = {
         'Validation found an unknown key or refused value. A successful validation can still miss a planning failure.',
     'machinefile.night-cut':
         'A scheduled run was interrupted. Spwn tries that night once more. `machinefile list` says when the second attempt also stopped.',
+    'machinefile.night-ended':
+        'A person followed a file, changed the hour or unfollowed while the night worked. Nothing is left to do.',
     'machinefile.night-refused':
         'Unattended work refuses plans with admin steps. A completed refusal ends that night.',
     'machinefile.night-unpinned':
-        'Updates of installed items can still run. Following the same file again keeps the saved hour and allows its current shared sources.',
+        'Updates of installed items still run. A source joined the file, or its name leads elsewhere. Following the same file again allows it and keeps the hour.',
     'machinefile.night-waits':
         'Updates of installed items can still run. New work of a project file always waits for an apply by day.',
     'machinefile.plan-changed':
