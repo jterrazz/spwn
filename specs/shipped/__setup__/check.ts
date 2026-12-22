@@ -43,6 +43,8 @@ for (const refusal of found) {
     process.stderr.write(`${refusal}\n`);
 }
 if (found.length === 0 && runtime !== undefined) {
-    process.stdout.write(`${program} holds bytecode; that its runtime takes it is not checked here\n`);
+    process.stdout.write(
+        `${program} holds bytecode; that its runtime takes it is not checked here\n`,
+    );
 }
 process.exitCode = found.length === 0 ? 0 : 1;
