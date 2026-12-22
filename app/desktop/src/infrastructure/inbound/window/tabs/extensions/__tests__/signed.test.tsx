@@ -68,16 +68,13 @@ describe('signed', () => {
         const here = mac();
         const { fleet } = read(claude, { ...claude, said: 'Signed in', signedIn: true });
         let waits = '';
-        await component.render(
-            tab(fleet, got, here),
-            async (visitor) => {
-                await visitor.click(button('Sign in to Claude'));
-                await visitor.see(content('Waiting for you to finish in Terminal.'));
-                waits = row();
-                here.back();
-                await visitor.see(content('Signed in'));
-            },
-        );
+        await component.render(tab(fleet, got, here), async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            waits = row();
+            here.back();
+            await visitor.see(content('Signed in'));
+        });
 
         // Then - Terminal opened once on it, and only the engine said who is signed in
         expect(here.calls).toStrictEqual([`claude on ${MACHINE}`]);
@@ -90,16 +87,13 @@ describe('signed', () => {
         const here = mac();
         const { fleet, times } = read(claude);
         let said = '';
-        await component.render(
-            tab(fleet, heard(), here),
-            async (visitor) => {
-                await visitor.click(button('Sign in to Claude'));
-                await visitor.see(content('Waiting for you to finish in Terminal.'));
-                here.back();
-                await visitor.see(button('Sign in to Claude'));
-                said = row();
-            },
-        );
+        await component.render(tab(fleet, heard(), here), async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            here.back();
+            await visitor.see(button('Sign in to Claude'));
+            said = row();
+        });
 
         // Then - the accounts were read again, and the row says what is left
         expect(times()).toBe(2);
@@ -110,13 +104,10 @@ describe('signed', () => {
         // Given - Claude unread
         const { fleet } = read({ ...claude, said: 'Could not be read', unknown: true });
         let said = '';
-        await component.render(
-            tab(fleet, heard(), mac()),
-            async (visitor) => {
-                await visitor.see(button('Check again'));
-                said = row();
-            },
-        );
+        await component.render(tab(fleet, heard(), mac()), async (visitor) => {
+            await visitor.see(button('Check again'));
+            said = row();
+        });
 
         // Then - it is not said signed out
         expect(said).toContain('Spwn could not read whether you are signed in to Claude.');
