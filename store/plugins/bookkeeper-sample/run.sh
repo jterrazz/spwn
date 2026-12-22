@@ -9,7 +9,7 @@ pdftotext -layout receipts.pdf receipts.txt
 pdftoppm -r 200 -singlefile -png receipts.pdf receipts
 tesseract receipts.png scanned --psm 6
 grep -q 1200 scanned.txt
-awk '
+awk -F, '
 NR == FNR { if (FNR > 1) receipt[$1] = $2; next }
 FNR == 1 { next }
 {
@@ -19,7 +19,7 @@ FNR == 1 { next }
     delete receipt[$1]
 }
 END { for (id in receipt) print id, "missing statement entry", receipt[id] }
-' -F, receipts.csv statement.csv > reconciliation.txt
+' receipts.csv statement.csv > reconciliation.txt
 grep -qx '101 matched 1200' reconciliation.txt
 grep -qx '102 difference 50' reconciliation.txt
 grep -qx '103 missing receipt 2000' reconciliation.txt

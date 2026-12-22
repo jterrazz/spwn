@@ -189,4 +189,24 @@ chmod +x "$4/rtk"`,
         const expected = [0, 0, 0, '{"theme":"light"}'];
         expect([attempt(), attempt()]).toStrictEqual([expected, expected]);
     });
+
+    test('the sample reconciles both sides and reports the difference in cents', () => {
+        // Given - the shipped script and a successful receipt scan
+        const { fake, run, sample } = guest();
+        const script = readFileSync(join(plugins, 'bookkeeper-sample/run.sh'), 'utf8');
+        fake('soffice', 'exit 0');
+        fake('pdftotext', 'exit 0');
+        fake('pdftoppm', 'exit 0');
+        fake('tesseract', 'echo 1200 > scanned.txt');
+
+        // Then - every item is matched, missing or different
+        expect(run(script)).toBe(0);
+        const result = readFileSync(join(sample, 'reconciliation.txt'), 'utf8');
+        expect(result.trim().split('\n')).toStrictEqual([
+            '101 matched 1200',
+            '102 difference 50',
+            '103 missing receipt 2000',
+            '104 missing statement entry 500',
+        ]);
+    });
 });
