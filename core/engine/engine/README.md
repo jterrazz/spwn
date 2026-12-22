@@ -133,7 +133,12 @@ hold on a low battery. An extension cannot claim this for its own job.
 
 `extensions state --machine <machine>` says for each extension whether it is on,
 off, absent on that kind of machine, or not read, and whether the file, the
-owner's switch or the default decided it. It writes nothing.
+owner's switch or the default decided it. It names the file the machine follows
+and each line of it that is not read. It says when the machine is stopped, since
+an extension that is on then runs only once the machine starts.
+
+It changes no switch and no file. The first time a machine is asked since it
+started, one command reads which system it is, and the memory keeps the answer.
 
 ### What does turning a switch do?
 

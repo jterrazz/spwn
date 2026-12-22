@@ -14,7 +14,7 @@ import {
     unnamed,
 } from '../../contract/switches.ts';
 import type { Switch, Switched, Turned } from '../../contract/switches.ts';
-import { entriesOf, noEntry, refusalOf } from './entries.ts';
+import { entriesOf, noEntry, refusalOf, unreadOf } from './entries.ts';
 import type { Entries } from './entries.ts';
 import { store as factsStore } from './facts.ts';
 
@@ -131,13 +131,14 @@ export class Switches {
             : { from: 'file', on: said };
     }
 
-    // value: the file a machine follows, by its name, empty when it follows none or when it could not be read.
-    async followed(context: Context, machine: string): Promise<string> {
+    // value: the file a machine follows, by its name, and each line of it that names no extension of this build; empty
+    // when it follows none or when the file could not be opened, which each extension then says.
+    async followed(context: Context, machine: string): Promise<readonly [string, string[]]> {
         try {
-            const [file] = await this.declared(context, machine);
-            return file;
+            const [file, entries] = await this.declared(context, machine);
+            return [file, unreadOf(entries)];
         } catch {
-            return '';
+            return ['', []];
         }
     }
 

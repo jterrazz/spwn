@@ -225,6 +225,7 @@ export function composeParts(given: Holding): Parts {
             ...shownCalls(held, {
                 gate: gateOf(known, switches),
                 locate: reachedOf(() => settled.fleet).locate,
+                stopped: keys.stopped,
                 switches,
             }),
             ...(given.spaces?.calls?.(keys) ?? []),

@@ -63,6 +63,15 @@ function strange(strangers: Entries['strangers']): FailureError | undefined {
         : strangeName.of(`no extension of this build: ${said.join('; ')}`);
 }
 
+// value: each line of the key that names no extension of this build, as a person is told it.
+export function unreadOf({ strangers }: Entries): string[] {
+    return strangers.map(({ name, near }) =>
+        near === ''
+            ? `a line of the file is not read: \`${name}\``
+            : `a line of the file is not read: \`${name}\`, the nearest is \`${near}\``,
+    );
+}
+
 // value: why a person who plans or applies a file is refused its key `extensions`: what cannot be read whole, then a
 // value that is no switch, then a name of no extension of this build; none when every line is read.
 export function refusalOf({ said, strangers, whole }: Entries): FailureError | undefined {

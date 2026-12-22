@@ -18,7 +18,7 @@ import { chosen, local, probe, reach } from './parts.ts';
 import { holds, watched, watcher } from './watcher.ts';
 
 // value: one machine, `dev`, and what the file it follows declares: nothing when `follows` is empty.
-export type Ground = { follows: string; declared: string };
+export type Ground = { follows: string; declared: string; stopped?: boolean };
 
 export type Run = (...args: readonly string[]) => Promise<readonly [number, string, string]>;
 
@@ -66,6 +66,7 @@ function spacesOf(on: Ground, handed: (given: Handed) => void): Spaces {
                 return await Promise.resolve(name === thisMac ? name : 'dev');
             },
             names: async () => await Promise.resolve(['dev']),
+            stopped: async () => await Promise.resolve(on.stopped === true),
         }),
         parts: (given) => {
             handed(given);

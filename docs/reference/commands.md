@@ -86,7 +86,7 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 | Command                             | Call             | Link eligibility | Takes        | Options                                        |
 | ----------------------------------- | ---------------- | ---------------- | ------------ | ---------------------------------------------- |
 | `spwn devices forget`               | `devices.forget` | No               | `<device>`   | `--plan` `--confirm <device>`                  |
-| `spwn devices key`                  | `devices.key`    | No               |              |                                                |
+| `spwn devices key`                  | `devices.key`    | No               |              | `--plan`                                       |
 | `spwn devices link`                 | `devices.link`   | No               | `<name>`     | `--plan`                                       |
 | `spwn devices list`, `spwn devices` | `devices.list`   | No               |              |                                                |
 | `spwn devices pair`                 | `devices.pair`   | No               | `<name>`     | `--key <key>` `--channels <channels>` `--plan` |
