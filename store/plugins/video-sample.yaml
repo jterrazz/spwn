@@ -1,0 +1,95 @@
+kind: plugin
+summary: HyperFrames, video skills and a captioned cut from two pictures and a clip.
+provides: [hyperframes]
+requires:
+    - '@spwn/job-node'
+    - '@spwn/browser-shell'
+    - '@spwn/ffmpeg'
+    - '@spwn/fonts'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/job-hyperframes-0.10.41-4d2e4c65/.whole }
+files:
+    - from: start.md
+      to: ~/work/start.md
+    - from: index.html
+      to: ~/.local/share/job-sample/example/index.html
+    - from: dawn.svg
+      to: ~/.local/share/job-sample/example/dawn.svg
+    - from: dusk.svg
+      to: ~/.local/share/job-sample/example/dusk.svg
+    - from: render.sh
+      to: ~/.local/share/job-sample/run.sh
+skills:
+    - name: hyperframes
+      summary: 'Write a HyperFrames composition: the HTML contract, the timeline, and the validate loop with `hyperframes check --json`.'
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: hyperframes-cli
+      summary: 'Drive the hyperframes command: init, check, preview, render, doctor.'
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes-cli
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: hyperframes-registry
+      summary: 'Add the blocks and components of the HyperFrames catalogue to a composition.'
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes-registry
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: media-use
+      summary: 'Work with the media of a video: footage, audio, captions and stills.'
+      repo: heygen-com/hyperframes
+      path: skills/media-use
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: remotion-to-hyperframes
+      summary: 'Port a Remotion video to HyperFrames.'
+      repo: heygen-com/hyperframes
+      path: skills/remotion-to-hyperframes
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: remotion-best-practices
+      summary: 'Write a Remotion video the way its makers do.'
+      repo: remotion-dev/skills
+      path: skills/remotion-best-practices
+      ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
+    - name: remotion-render
+      summary: 'Render a Remotion composition to a file.'
+      repo: remotion-dev/skills
+      path: skills/remotion-render
+      ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
+    - name: remotion-captions
+      summary: 'Add and style captions in a Remotion video.'
+      repo: remotion-dev/skills
+      path: skills/remotion-captions
+      ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
+checks:
+    - name: hyperframes-doctor
+      summary: 'Whether HyperFrames finds everything it needs to make a video.'
+      read: [job-check, hyperframes-doctor]
+      values:
+          ok: 'hyperframes-doctor: works'
+          broken: 'hyperframes-doctor: broken'
+      fix: 'In the machine run `hyperframes doctor`, which names what is missing. In the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-hyperframes-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/video-sample --on <machine> --confirm @spwn/video-sample`, then apply the job again.'
+    - name: hyperframes-telemetry
+      summary: 'Whether HyperFrames is set to send no usage data.'
+      read: [job-check, hyperframes-telemetry]
+      values:
+          'off': 'hyperframes-telemetry: works'
+          'on': 'hyperframes-telemetry: broken'
+      fix: 'In the machine run `hyperframes telemetry disable`.'
+    - name: encoder-ready
+      summary: 'Whether FFmpeg makes a film and FFprobe counts its frames.'
+      read: [job-check, encoder-ready]
+      values:
+          ok: 'encoder-ready: works'
+          broken: 'encoder-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall ffmpeg`, which puts FFmpeg back.'
+    - name: fonts-ready
+      summary: 'Whether the machine has a font to draw text with.'
+      read: [job-check, fonts-ready]
+      values:
+          ok: 'fonts-ready: works'
+          broken: 'fonts-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall fontconfig fonts-dejavu-core`, which puts the fonts back.'

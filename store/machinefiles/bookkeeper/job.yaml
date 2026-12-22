@@ -1,0 +1,8 @@
+tags: [Finance, Accounting, Receipts, Spreadsheets]
+icon: calc
+system: linux
+proof: preview
+accounts:
+    claude: 'vault:claude-token'
+    accounting: 'vault:accounting'
+    bank: 'vault:bank-readonly'

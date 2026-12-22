@@ -1,0 +1,11 @@
+kind: plugin
+summary: Run Python tools with uv on Ubuntu.
+provides: [uv, uvx]
+requires:
+    - '@spwn/job-workspace'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/job-uv-0.14.0-0b58117d/.whole }
