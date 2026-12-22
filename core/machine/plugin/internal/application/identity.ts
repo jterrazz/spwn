@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { pinning } from '../domain/providers/mise.ts';
 import { inC } from '../domain/spoken.ts';
 
 const dollar = '$';
@@ -69,6 +70,18 @@ const bun = [
     'if [ "$(uname)" = Darwin ]; then /usr/bin/stat -f "%i:%.9Fc" "$dir"; else stat -c "%i:%.9Z" -- "$dir"; fi',
 ].join('\n');
 
+// invariant: the folder of a version is what an install of it writes anew; the folder above it moves with every other
+// version. The version is the one Spwn's own file of mise pins, so a copy no line of that file asks for is not read.
+const mise = [
+    `t=$2; case "${dollar}{2##*@}" in "$2"|*/*) ;; *) t="${dollar}{2%@*}" ;; esac`,
+    pinning,
+    '[ -n "$v" ] || exit 1',
+    'dir=$(mise -C / where "$t@$v")',
+    '[ -d "$dir" ] && [ ! -L "$dir" ] || exit 1',
+    'echo "$v"',
+    'if [ "$(uname)" = Darwin ]; then /usr/bin/stat -f "%i:%.9Fc" "$dir"; else stat -c "%i:%.9Z" -- "$dir"; fi',
+].join('\n');
+
 const one = /^[\w.+~:-]+\n\d+:\d+\.\d{9}$/u;
 
 // value: how a manager is read for the identity of a copy, and the commands a person runs for themselves. A manager of
@@ -98,6 +111,13 @@ const managers = {
         repair: 'brew uninstall --cask',
         script: homebrew,
         update: { says: 'brew upgrade --cask' },
+    },
+    mise: {
+        evident: true,
+        id: one,
+        repair: 'mise uninstall',
+        script: mise,
+        update: { each: '', says: 'mise use -g' },
     },
     uv: {
         evident: true,

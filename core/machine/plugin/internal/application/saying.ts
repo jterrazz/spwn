@@ -15,6 +15,10 @@ const whys = {
         'the global packages of its manager and the files it keeps of them do not agree, so an update could touch the others',
         'the global packages of their manager and the files it keeps of them do not agree, so an update could touch the others',
     ],
+    asked: [
+        'its manager kept it: another of its files asks for it, or a program still runs from it',
+        'their manager kept them: another of its files asks for them, or a program still runs from them',
+    ],
     changed: ['the installed copy changed', 'the installed copies changed'],
     confirmed: ['it was confirmed for updates only', 'they were confirmed for updates only'],
     crowded: [
@@ -153,7 +157,7 @@ function waits(old: readonly LeftCopy[]): string {
 }
 
 // value: the reasons no command of Spwn's settles, which a person looks into.
-const unsettled: ReadonlySet<Why> = new Set(['apart', 'crowded', 'unclear']);
+const unsettled: ReadonlySet<Why> = new Set(['apart', 'asked', 'crowded', 'unclear']);
 
 // invariant: what an update leaves is said in one sentence for each manager and reason, however many copies it is.
 export async function saidLeft(

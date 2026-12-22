@@ -1,0 +1,229 @@
+import { settled } from '@spwn/test/double';
+
+import { updatesOf } from '../../../../../extension/filed.ts';
+import { strict } from '../../../../../extension/strict.ts';
+import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { changed, planned } from '../../../contract/documents.ts';
+import { installing, removal, updating } from '../__setup__/asked.ts';
+import { following, inWorld, planOf } from '../__setup__/store.ts';
+import type { World } from '../__setup__/world.adapter.ts';
+
+const plugin = '@fleet/node';
+const other = '@fleet/npm';
+const night = withheld(background());
+const manifest = "kind: plugin\nsummary: 'Node.'\napp:\n    install:\n        mise: node\n";
+const gives = 'To give it to Spwn, run `mise uninstall node@22`, then apply';
+const seen = `${plugin}: left node@22, it is on the machine, and Spwn does not know who installed it. To update it yourself, run \`mise use -g node@22\`. ${gives}`;
+const asked = `${plugin}: left node@22, its manager kept it: another of its files asks for it, or a program still runs from it`;
+
+// value: an Ubuntu that holds mise and what is given, and follows a file that pins the plugins of Node to mise at 22.
+function ubuntu(names: readonly string[], ...marks: readonly string[]) {
+    const pins = names.map((name) => ({ name, version: '22', via: 'mise' }));
+    const beside = new Map([plugin, other].map((name) => [name, manifest] as const));
+    const dev = inWorld(
+        'linux',
+        { beside, store: true },
+        new Map(),
+        following({ plugins: JSON.stringify(pins) }),
+    );
+    for (const mark of ['mise', ...marks]) {
+        dev.held.add(mark);
+    }
+    return dev;
+}
+
+// value: the root's word in a night: never given.
+async function noRoot(): Promise<never> {
+    return await Promise.reject(new Error('the night asks no root'));
+}
+
+// value: each command that changed a tool of mise, by its words and the names it was handed.
+function acts(dev: World): readonly string[] {
+    return dev.ran.flatMap((line) => {
+        const verb = /--yes (?<verb>use|unuse) --path/u.exec(line)?.groups?.verb;
+        return verb === undefined ? [] : [`${verb} ${line.split(' sh ').at(-1) ?? ''}`];
+    });
+}
+
+// value: the night's plan of the file the machine follows.
+async function nightly(dev: ReturnType<typeof ubuntu>) {
+    const moves = (dev.part.keys ?? []).find((one) => one.name === 'plugins');
+    return moves === undefined ? undefined : await updatesOf(moves)?.(night, dev);
+}
+
+// value: the versions of Node on the machine, by who asks for them.
+function nodes(dev: World): readonly string[] {
+    return [...dev.held].filter((one) => /^mise(?:-his|-other)?:/u.test(one)).toSorted();
+}
+
+// value: the same machine once Spwn installed Node, whose copy and record then say an older version, its trace empty.
+async function installed(...names: readonly string[]) {
+    const all = names.length === 0 ? [plugin] : names;
+    const dev = ubuntu(all);
+    const [exit] = await dev.command(...installing(...all));
+    const rows = await dev.shelf.rows(background());
+    dev.ran.splice(0);
+    return { dev, exit, rows };
+}
+
+function noticesOf(output: string): readonly string[] | undefined {
+    return strict(output, changed).notices;
+}
+
+afterEach(settled);
+
+describe('mise', () => {
+    test('a tool Spwn installs has a receipt, and a removal takes that version alone', async () => {
+        // Given - Node installed by Spwn, beside another version of the owner's
+        const { dev, exit, rows } = await installed();
+        dev.held.add('mise-other:node@20.11.0');
+
+        // When - it is removed
+        const [removed, said] = await dev.command(...removal(plugin));
+
+        // Then - one command, no word, and the owner's version is there
+        expect([exit, removed, noticesOf(said)]).toStrictEqual([0, 0, undefined]);
+        expect([...rows.values()].join('')).toContain('"receipts":[{');
+        expect([acts(dev), nodes(dev)]).toStrictEqual([['unuse node'], ['mise-other:node@20.11.0']]);
+        expect(await dev.shelf.rows(background())).toStrictEqual(new Map());
+    });
+
+    // invariant: an update stays within the version the file pins, and the version it replaces goes with it.
+    test('a night updates the tool within its pin, and the next has nothing to do', async () => {
+        // Given - Node, whose record says an older version
+        const { dev, rows } = await installed();
+        const [[key, row] = ['', '']] = rows;
+        dev.shelf.lay(key, row.replace('"version":"22.24.0"', '"version":"22.1.0"'));
+
+        // When - two nights pass
+        const plan = await nightly(dev);
+        const carried = await plan?.carry?.(night, noRoot);
+        const next = await nightly(dev);
+
+        // Then - one command, at 22, and no word
+        expect([carried?.[0].length, carried?.[1], acts(dev)]).toStrictEqual([
+            1,
+            undefined,
+            ['use node 22.24.0'],
+        ]);
+        expect([next?.steps, next?.notices]).toStrictEqual([[], undefined]);
+    });
+
+    // invariant: mise keeps a version another of its files asks for, with exit 0: the removal says that it stays.
+    test('a version another file asks for stays after the removal, and is said', async () => {
+        // Given - Node installed by Spwn, which a project of the owner asks for too
+        const { dev } = await installed();
+        dev.held.add('mise-asks:node@22.24.0');
+
+        // When - it is removed
+        const [removed, said] = await dev.command(...removal(plugin));
+
+        // Then - it is there, and said
+        expect([removed, noticesOf(said), nodes(dev)]).toStrictEqual([
+            0,
+            [asked],
+            ['mise-other:node@22.24.0'],
+        ]);
+    });
+
+    test('a copy its owner put in its place is never updated or removed', async () => {
+        // Given - the version installed again by hand
+        const { dev } = await installed();
+        dev.held.delete('mise:node@22.24.0');
+        dev.held.add('mise:node@22.24.0');
+
+        // When - the person updates it, then removes it
+        const [updated, first] = await dev.command(...updating(plugin));
+        const [removed, second] = await dev.command(...removal(plugin));
+
+        // Then - it is left and said each time, and mise changed nothing
+        const why = `${plugin}: left node@22, the installed copy changed`;
+        expect([updated, noticesOf(first)]).toStrictEqual([0, [`${why}. ${gives}`]]);
+        expect([removed, noticesOf(second)]).toStrictEqual([0, [why]]);
+        expect([acts(dev), nodes(dev)]).toStrictEqual([[], ['mise:node@22.24.0']]);
+    });
+
+    // invariant: mise ends 0 for a version already there, so an install over the owner's copy earns no receipt.
+    test('a version the owner installed by hand is never taken for a copy of Spwn', async () => {
+        // Given - the very version the pin resolves to, which no file asks for
+        const dev = ubuntu([plugin], 'mise-other:node@22.24.0');
+
+        // When - the plugin is installed, then removed
+        const [exit] = await dev.command(...installing(plugin));
+        const rows = await dev.shelf.rows(background());
+        const [removed] = await dev.command(...removal(plugin));
+
+        // Then - no receipt was taken, and the version was never removed
+        expect([exit, removed]).toStrictEqual([0, 0]);
+        expect([...rows.values()].join('')).not.toContain('"receipts":[{');
+        expect(acts(dev)).toStrictEqual(['use node@22.24.0']);
+    });
+
+    // invariant: the owner's own file wins: nothing is installed for the plugin, and nothing is recorded.
+    test("a tool the owner's own file pins is said, and no record is written", async () => {
+        // Given - the owner's file, which pins Node at another version
+        const dev = ubuntu([plugin], 'mise-his:node@24.22.2');
+
+        // When - the plugin is planned, then installed
+        const [exit, output] = await planOf(dev, plugin);
+        const [second] = await dev.command(...installing(plugin));
+
+        // Then - no step, his file named, and the memory holds nothing
+        const { notices, steps } = strict(output, planned);
+        expect([exit, second, steps, acts(dev)]).toStrictEqual([0, 0, [], []]);
+        expect(notices).toStrictEqual([expect.stringContaining('his file wins')]);
+        expect(await dev.shelf.rows(background())).toStrictEqual(new Map());
+    });
+
+    test("a tool Spwn's file pins with no record is left, and said by the plan and the night", async () => {
+        // Given - Node, which an earlier Spwn installed with no record
+        const dev = ubuntu([plugin], 'mise:node@22.24.0');
+
+        // When - it is planned, then a night plans
+        const [exit, output] = await planOf(dev, plugin);
+        const plan = await nightly(dev);
+
+        // Then - no step, and the same sentence
+        const { notices, steps } = strict(output, planned);
+        expect([exit, steps, notices]).toStrictEqual([0, [], [seen]]);
+        expect([plan?.steps, plan?.notices]).toStrictEqual([[], [seen]]);
+    });
+
+    test('two plugins of one tool share it, and the last one removed takes it', async () => {
+        // Given - Node, asked by two plugins
+        const { dev, exit } = await installed(plugin, other);
+
+        // When - one is removed, then the other
+        const [, first] = await dev.command(...removal(plugin));
+        const between = nodes(dev);
+        const [, second] = await dev.command(...removal(other));
+
+        // Then - it stays for the other, then goes
+        expect([exit, noticesOf(first), between]).toStrictEqual([
+            0,
+            [`${plugin}: left node@22, another plugin needs it`],
+            ['mise:node@22.24.0'],
+        ]);
+        expect([noticesOf(second), nodes(dev)]).toStrictEqual([undefined, []]);
+    });
+
+    // invariant: mise ends 0 with no version when no server answers: that is never said as a tool it does not hold.
+    test('no network refuses an update, and leaves a night as it is', async () => {
+        // Given - Node installed by Spwn, and no network
+        const { dev } = await installed();
+        dev.held.add('mise-offline');
+
+        // When - the person updates it, then a night plans
+        const [updated, , error] = await dev.command(...updating(plugin));
+        const plan = await nightly(dev);
+
+        // Then - the update says why, the night leaves it, and mise changed nothing
+        const why = `${plugin}: mise could not read the versions of node`;
+        expect([updated === 0, plan?.steps, acts(dev)]).toStrictEqual([false, [], []]);
+        expect(error).toContain(why);
+        expect(plan?.notices).toStrictEqual([
+            expect.stringContaining(`${why}; left as it is`),
+        ]);
+    });
+});

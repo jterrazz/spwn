@@ -26,6 +26,12 @@ export function listsName(globals: Globals, listed: readonly string[], name: str
     return listed.some((one) => normal(one) === normal(name));
 }
 
+// value: whether two names are one package of a manager, as it compares names: mise's `node` is its `node@22`.
+export function sameName(way: string, one: string, other: string): boolean {
+    const normal = providers.get(way)?.globals?.normal ?? ((name: string): string => name);
+    return normal(one) === normal(other);
+}
+
 // value: whether a manager's globals hold a name at what it asks: at the version its pin admits, for a manager that
 // answers versions (`meets`); by the name alone otherwise.
 export function holdsName(globals: Globals, listed: readonly string[], name: string): boolean {

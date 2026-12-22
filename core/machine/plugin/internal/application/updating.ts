@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
-import { providerOf } from '../domain/providers/registry.ts';
+import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { installs, names, updates } from '../domain/steps.ts';
 import { saidBeside } from './alongside.ts';
 import { reading } from './archive.ts';
@@ -91,7 +91,8 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
             source: one.source,
         }).map((step) => ({ fetched: true, plugin: one.name, step }));
     }
-    if (names(one.method).some((name) => !record.names.includes(name))) {
+    const has = (name: string) => record.names.some((own) => sameName(record.way, own, name));
+    if (!names(one.method).every(has)) {
         throw stepFailed.of(
             `${record.plugin}: incomplete install record, run plugins install again`,
         );

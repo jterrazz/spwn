@@ -30,7 +30,7 @@ import type { Handed } from './reading.ts';
 import { broughtBy } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
 import { lists } from './refreshed.ts';
-import { after, before } from './settling.ts';
+import { after, before, stayed } from './settling.ts';
 import { claimed, renewed } from './sharing.ts';
 import { inTheWay } from './simulated.ts';
 import { osOf } from './system.ts';
@@ -202,6 +202,7 @@ export async function carry(
             const done = await execute(context, given, act);
             steps.push(doneOf(act));
             outputs.push(done.output.trim());
+            left.push(...(await stayed(context, machine, act)));
             await received(context, given, records, {
                 acts: [act, ...acts.slice(at + 1)],
                 brought: broughtBy(act, done, update),
