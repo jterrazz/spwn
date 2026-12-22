@@ -46,10 +46,18 @@ export function around(value: unknown): readonly unknown[] {
 }
 
 // invariant: the reading's own word on the structure of a document, the rules across its keys left out, which the
-// schema names and does not say.
-export function structural(described: Described, document: unknown): boolean {
+// schema names and does not say. Given the names a schema gives, a rule it does not name is a refusal like any other.
+export function structural(
+    described: Described,
+    document: unknown,
+    named?: ReadonlySet<string>,
+): boolean {
     const [, refusals] = described.judge('near.yaml', JSON.stringify(document));
-    return refusals.list.every((one) => one.rule.startsWith('rule.'));
+    return refusals.list.every(
+        ({ rule }) =>
+            rule.startsWith('rule.') &&
+            (named === undefined || named.has(rule.slice('rule.'.length))),
+    );
 }
 
 function differs(described: Described, schema: unknown, document: unknown): boolean {
