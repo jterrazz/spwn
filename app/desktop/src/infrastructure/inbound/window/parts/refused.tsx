@@ -60,7 +60,7 @@ export function Refusal({
         return null;
     }
     return (
-        <p className="st refusal" role="alert">
+        <p className="refusal" role="alert">
             <span className="told">
                 <Dot tone="bad" />
                 <span>{refused.said}</span>

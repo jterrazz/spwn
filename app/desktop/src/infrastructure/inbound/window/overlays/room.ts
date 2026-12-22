@@ -7,9 +7,11 @@ const ROOM = '--noticed';
 export function useRoom(): (notice: HTMLElement) => () => void {
     return useCallback((notice: HTMLElement) => {
         const { style } = document.documentElement;
-        const seen = new ResizeObserver(() => {
+        const make = (): void => {
             style.setProperty(ROOM, `${String(notice.offsetHeight)}px`);
-        });
+        };
+        make();
+        const seen = new ResizeObserver(make);
         seen.observe(notice);
         return () => {
             seen.disconnect();
