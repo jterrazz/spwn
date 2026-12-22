@@ -152,14 +152,11 @@ function same(detail: unknown, guest: Guest): boolean {
     );
 }
 
-export function verifyOf(
-    link: Link,
-    known: Known,
-    ready: () => boolean,
-): NonNullable<Fleet['verify']> {
+// invariant: `acting` holds no guest while the list is stale, so a stale list verifies none.
+export function verifyOf(link: Link, acting: () => Known): NonNullable<Fleet['verify']> {
     return async (job, guest, claim) => {
         const { id } = guest;
-        const local = (): boolean => ready() && localGuest(known, guest);
+        const local = (): boolean => localGuest(acting(), guest);
         if (
             !claim.spawn ||
             claim.target !== id ||

@@ -265,8 +265,18 @@ mod mac {
             asking: extern "C" fn(*const c_char, *const c_char, u64),
             doing: extern "C" fn(u32),
         );
+        fn spwn_window_observe(window: *mut std::ffi::c_void);
         fn spwn_menubar_heard(token: u64, kind: u32, text: *const c_char);
         fn spwn_menubar_quit(quit: bool) -> bool;
+    }
+
+    pub fn observe(window: &tauri::WebviewWindow) {
+        let main = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(pointer) = main.ns_window() {
+                unsafe { spwn_window_observe(pointer) };
+            }
+        });
     }
 
     static SOURCE: OnceLock<Source> = OnceLock::new();
@@ -288,6 +298,7 @@ mod mac {
     // invariant: every call of the panel is answered off the main thread, so an engine that stalls never freezes the
     // invariant: menu bar; its end is handed back once, under the token it was asked with.
     extern "C" fn asking(call: *const c_char, input: *const c_char, token: u64) {
+        crate::calls::trace(format_args!("panel"));
         let call = owned(call);
         let input = serde_json::from_str::<Value>(&owned(input)).unwrap_or(Value::Null);
         thread::spawn(move || {
@@ -295,6 +306,7 @@ mod mac {
                 || super::Heard::Absent(String::from("the menu bar has no source")),
                 |source| answer(source, &call, &input),
             );
+            crate::calls::trace(format_args!("panel-heard call={call} kind={}", heard.kind()));
             let text = c_text(heard.text());
             unsafe { spwn_menubar_heard(token, heard.kind(), text.as_ptr()) };
         });
@@ -311,6 +323,18 @@ mod mac {
         let Some(app) = APP.get() else { return };
         match gesture {
             0 => crate::window::reopened(app),
+            2..=7 => {
+                let visible = gesture == 2;
+                let calls = tauri::Manager::state::<std::sync::Arc<crate::next::Calls>>(app);
+                let (serial, closed) = calls.visibility(visible);
+                let engine = tauri::Manager::state::<std::sync::Arc<crate::engine_child::Engine>>(app);
+                engine.window_visible(visible);
+                let event = (visible, serial, crate::calls::probing());
+                let sent = tauri::Emitter::emit(app, "spwn-window-visible", event).is_ok();
+                crate::calls::trace(format_args!(
+                    "native serial={serial} reason={gesture} visible={visible} closed={closed} sent={sent}"
+                ));
+            }
             1 => {
                 let app = app.clone();
                 thread::spawn(move || {
@@ -347,7 +371,7 @@ mod mac {
 }
 
 #[cfg(target_os = "macos")]
-pub use mac::start;
+pub use mac::{observe, start};
 
 #[cfg(test)]
 #[path = "menubar_test.rs"]

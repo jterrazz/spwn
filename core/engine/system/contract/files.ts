@@ -61,11 +61,14 @@ export type HeldFile = {
 //   and its number before its mode is set through that descriptor, so nothing but the name handed ever changes: a link,
 //   the way through a link and a name not there are refused.
 export type Files = {
+    // invariant: the same path and size checks as read, without retaining the contents.
+    readonly digest?: (context: Context, name: string, most: number) => Promise<string>;
     readonly discard: (context: Context, folder: string) => Promise<void>;
     readonly erase: (context: Context, folder: string) => Promise<void>;
     readonly exchange: (context: Context, one: string, other: string) => Promise<void>;
     readonly nonce?: () => Uint8Array;
     readonly holdFile?: (context: Context, root: string, name: string) => Promise<HeldFile>;
+    readonly fileStamp?: (context: Context, name: string) => Promise<string>;
     readonly fileIdentity?: (context: Context, name: string) => Promise<Identity>;
     readonly identity: (context: Context, folder: string) => Promise<Identity>;
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;

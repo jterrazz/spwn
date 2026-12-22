@@ -67,7 +67,10 @@ function reads(open: Open): readonly Case[] {
             run: async () => {
                 const [done, cancel] = withCancel(context);
                 cancel();
-                return [await code(open(dev).watch(done, async () => {})), ''];
+                return [
+                    await code(open(dev).watch(done, async () => await Promise.resolve(false))),
+                    '',
+                ];
             },
         },
         {

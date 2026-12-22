@@ -1,6 +1,5 @@
-import { ENGINE_ACTS } from '../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Call, Operation } from '../../../../application/fleet/model.ts';
+import type { Operation } from '../../../../application/fleet/model.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { engineLine } from '../engine.ts';
@@ -16,6 +15,7 @@ import { defaultsOf } from './defaults.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
+import { gateOf } from './gate.ts';
 import { jobOf, verifyOf } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { healthOf, rulesOf } from './observed.ts';
@@ -26,7 +26,6 @@ import { jobsOf, journalOf } from './reports.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { usageOf } from './usage.ts';
 import { secretsOf } from './vault.ts';
-import { wiredOf } from './wired.ts';
 
 function renewed<T>(link: Link, follow: Follow<T>): Follow<T> {
     return (heard) => {
@@ -156,9 +155,9 @@ function exposed(
 export function engineFleet(source: Link): Fleet {
     const waits = waitsOf();
     const link = { ...source, waits };
-    const known = { devices: undefined, pending: false };
+    const known = { devices: undefined, peers: false, pending: false };
     const devices = observed(link, known);
-    const ready = (): boolean => !known.pending && link.visibility?.current() !== false;
+    const gate = gateOf(link, known);
     const { local } = targetsOf(known);
     return {
         waiting: waits.waiting,
@@ -169,13 +168,11 @@ export function engineFleet(source: Link): Fleet {
             askedOnce(link, { call: 'settings.levels', what: 'plugin settings', read: choicesOf }),
         ),
         canReview: local,
-        preview: previewOf(link, (id) => ready() && local(id)),
-        built: (name: string, call?: Call) =>
-            ready() &&
-            (call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, known) !== undefined),
+        preview: previewOf(link, (id) => targetsOf(gate.acting()).local(id)),
+        built: gate.built,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         job: async (file) => await jobOf(link, file),
-        verify: verifyOf(link, known, ready),
+        verify: verifyOf(link, gate.acting),
         defaults: (file) => defaultsOf(link, file),
         devices,
         leftovers: leftoversOf(devices),
@@ -202,10 +199,10 @@ export function engineFleet(source: Link): Fleet {
             what: 'permissions',
         }),
         run: async (call, answer, attempt, progress) => {
-            if (!ready()) {
-                return { kind: 'refused', said: 'Wait for the machines to refresh.' };
+            if (gate.held(call)) {
+                return { kind: 'refused', said: 'Refresh the machines before acting on one.' };
             }
-            const ran = await run(link, known, call, { answer, attempt, progress });
+            const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
             link.acts?.answered();
             return ran;
         },

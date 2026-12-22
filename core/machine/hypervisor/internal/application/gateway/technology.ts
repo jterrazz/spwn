@@ -79,6 +79,7 @@ export type Technology = {
         purpose?: 'image',
     ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
+    readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;
     readonly wireless: (context: Context, onto: string) => Promise<boolean>;

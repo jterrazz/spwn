@@ -68,8 +68,14 @@ with no guest, shown as `not-made`. Ordinary commands exclude build
 guests. A guest with no matching record stays outside this fleet. A
 record under a reused id alone cannot establish disk identity.
 
-- `spwn machines watch --json` returns the fleet, then polls with a one-second
-  wait and emits changes. It can miss intermediate states.
+- `spwn machines watch --json` returns the fleet, then emits changes.
+  An act from any client wakes the watch as it finishes. Between full
+  reads the engine checks [Tart's guest files](../hypervisor/README.md#where-does-tart-keep-guest-data)
+  at least every four seconds while idle. A changed file or lock triggers
+  a new list. After a one-second recheck, a stable fleet gets a full
+  read every 30 seconds. Without stamps, waits double up to the same
+  limit. A change resets the wait. Slow reads add time. Brief transitions between
+  checks can be missed.
 - `machines show dev --json` can omit CPU and memory if sizing fails.
   Its [pages](contract/documents.ts) carry id, title, icon, order,
   pattern, call and optional code. The engine supplies the list.

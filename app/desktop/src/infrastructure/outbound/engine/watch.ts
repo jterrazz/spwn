@@ -2,7 +2,7 @@ import type { Pending } from '../../../application/fleet/read.ts';
 import { request } from './deadline.ts';
 import type { Request } from './transport.ts';
 import { whileVisible } from './visible.ts';
-import { FIRST_BREAK, NEXT_BREAK, retryAfter } from './watched.ts';
+import { breaking } from './watched.ts';
 import type { Acts, Link, Told } from './watched.ts';
 
 export const LINE_EVERY = 10_000;
@@ -19,6 +19,7 @@ type Schedule = {
 
 // invariant: the schedule starts after a reply or expiry, never while a request is outstanding.
 // invariant: a one-time read retries absence only and rechecks its seat on every attempt.
+// invariant: each good answer doubles the wait before the next up to a minute, and a break or an expiry starts over.
 export function watched(
     link: Link,
     asked: Request,
@@ -27,10 +28,11 @@ export function watched(
 ): () => void {
     const { every, acts, poll = false } = options;
     let finished = false;
-    let breaks = 0;
+    const breaks = breaking(poll ? 0 : 1);
     return whileVisible(link.visibility, () => {
         let wait: (() => void) | undefined;
         let hang: (() => void) | undefined;
+        let pace = every;
         function open(): void {
             wait = undefined;
             if (finished) {
@@ -38,14 +40,23 @@ export function watched(
             }
             hang = request(link, asked, answer, {
                 ...options,
-                ...(every === undefined ? {} : { resumeAfter: every }),
+                ...(every === undefined ? {} : { resumeAfter }),
             });
+        }
+        function resumeAfter(): number {
+            pace = every;
+            return every ?? TREE_EVERY;
         }
         function answer(told: Told) {
             const broken = told.kind === 'absent' || (poll && told.kind === 'lost');
-            breaks = broken ? breaks + 1 : 0;
-            const delay = poll ? (breaks > 1 ? NEXT_BREAK : FIRST_BREAK) : retryAfter(breaks + 1);
-            const ms = broken ? delay : every;
+            let ms = pace;
+            if (broken) {
+                ms = breaks.after(told.kind === 'absent');
+                pace = every;
+            } else {
+                breaks.clear();
+                pace &&= Math.min(TREE_EVERY, pace * 2);
+            }
             if (ms === undefined) {
                 finished = true;
             } else {

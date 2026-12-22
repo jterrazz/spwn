@@ -29,6 +29,7 @@ import { clean, disk, find, lines, room, runs, start } from '../domain/machine.t
 import type { Machine } from '../domain/machine.ts';
 import { called, computerCalled, idFor, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
+import { leftoverOf } from './leftover.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
@@ -36,7 +37,7 @@ import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './
 
 export class Machines {
     readonly host: Host;
-    // invariant: composition supplies the pages in order. The machine knows none by name.
+    // invariant: the pages are handed in when the program is composed, and answered as they came, none known by name.
     readonly pages: readonly Page[];
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];
@@ -60,13 +61,11 @@ export class Machines {
         this.unshared = given.unshared;
     }
 
-    // invariant: missing measurements leave a machine visible. Only a verified stopped disk earns a review.
+    // invariant: missing measurements leave a machine visible.
     async read(context: Context, input: NameInput): Promise<Detail> {
-        const { id, name, state, ephemeral } = await this.machine(context, input.name);
-        const leftover =
-            ephemeral === true && state === 'stopped'
-                ? await this.host.leftover?.(context, id).catch(() => undefined)
-                : undefined;
+        const machine = await this.machine(context, input.name);
+        const { id, name, state } = machine;
+        const leftover = await leftoverOf(this.host, context, machine);
         const { cpus, memory } = await this.host.sized(context, id).catch((): Sized => ({}));
         return {
             id,
@@ -74,7 +73,7 @@ export class Machines {
             state,
             ...(cpus === undefined ? {} : { cpus }),
             ...(memory === undefined ? {} : { memory }),
-            ...(leftover === undefined ? {} : { leftover }),
+            ...leftover,
             pages: this.pages.map(ordered),
         };
     }
@@ -262,10 +261,11 @@ export class Machines {
     }
 
     // invariant: each read completes before the next host tick. A failed read ends the watch at that tick.
-    async watch(context: Context, answer: () => Promise<void>): Promise<void> {
+    async watch(context: Context, answer: () => Promise<boolean>): Promise<void> {
         try {
+            const since = this.host.watchSignal?.();
             await answer();
-            await this.host.watch(context, answer);
+            await this.host.watch(context, answer, since);
         } catch (error) {
             const failure = held(error);
             throw failure?.mode === hostFailed ? failure : hostFailed.because('', error);

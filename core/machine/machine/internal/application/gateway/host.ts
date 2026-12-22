@@ -41,9 +41,14 @@ export type Host = {
     // invariant: a machine, running or stopped, takes the new name and keeps its id and everything the host keeps of
     // it under the id; one not there is `machine.no-machine`.
     readonly rename: (context: Context, id: string, name: string) => Promise<void>;
+    readonly watchSignal?: () => AbortSignal;
     // invariant: changed is called each time the fleet may have changed, and awaited; the watch ends when the
     // context is done or the host has nothing more to say.
-    readonly watch: (context: Context, changed: () => Promise<void>) => Promise<void>;
+    readonly watch: (
+        context: Context,
+        changed: () => Promise<boolean>,
+        since?: AbortSignal,
+    ) => Promise<void>;
     // invariant: a command that ran and failed is an answer, with its exit status; a throw is a command that could not
     // run.
     readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
