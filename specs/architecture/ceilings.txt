@@ -7,7 +7,7 @@ extensions/automations/specs/stories/pending.txt ceiling 0
 extensions/awake/specs/stories/pending.txt ceiling 15
 extensions/ports/specs/stories/pending.txt ceiling 0
 extensions/servers/specs/stories/pending.txt ceiling 0
-extensions/storage/specs/stories/pending.txt ceiling 6
+extensions/storage/specs/stories/pending.txt ceiling 3
 packages/test/systems/declared.txt ceiling 1
 packages/test/systems/dropped.txt ceiling 5
 packages/test/systems/pending.txt ceiling 55
@@ -21,7 +21,7 @@ specs/port/divergences.md:go-tests ceiling 66
 specs/port/divergences.md:lines ceiling 52
 specs/port/station-words.txt ceiling 5
 specs/port/stories-dropped.txt ceiling 29
-specs/port/stories-passing.txt floor 205
+specs/port/stories-passing.txt floor 206
 specs/port/untranslated.txt:calls ceiling 0
 specs/port/untranslated.txt:dropped ceiling 206
 specs/port/untranslated.txt:tests ceiling 0
