@@ -1,3 +1,6 @@
+// value: the folder of the home every program of its user may keep a cache in, the word the owner types on This Mac.
+export const cacheFolder = '.cache';
+
 // value: what a plugin keeps in a home that an erase takes back to nothing: its folders, by their path from the home.
 export type Kept = {
     readonly plugin: string;
@@ -18,8 +21,13 @@ export const keeps: readonly Kept[] = [
 export const rebuilt: readonly string[] = [
     'Library/Developer/Xcode/DerivedData',
     '.npm/_cacache',
-    '.cache',
+    cacheFolder,
 ];
+
+// value: the folders a free empties, by the folder typed: that one alone, or every one of the table when none is.
+export function emptied(folder: string): readonly string[] {
+    return folder === '' ? rebuilt : [folder];
+}
 
 // value: a folder a plugin's tool kept in the home before it was told to keep it elsewhere, and where the tool reads
 // where it keeps it now: the file of its settings in the home, and the key that names the place.

@@ -125,7 +125,7 @@ function Result({ source, store }: { source: Fleet; store: (ran: Ran) => void })
             >
                 Rebuild
             </button>
-            {result}
+            {result(() => undefined)}
         </>
     );
 }
@@ -148,7 +148,7 @@ function Checks({ source, store }: { source: Fleet; store: (ran: Ran) => void })
                     {`Check ${machine}`}
                 </button>
             ))}
-            {result}
+            {result(() => undefined)}
         </>
     );
 }
@@ -187,15 +187,15 @@ describe('results', () => {
             await visitor.click(button('Check m2'));
             globalThis.dispatchEvent(new Event('hashchange'));
             checks()[1]?.tell(verdict('2 of 2 pass'));
-            await visitor.see(content('m2 · 2 of 2 pass'));
+            await visitor.see(content('tmp-bench4 · 2 of 2 pass'));
             checks()[0]?.tell(verdict('3 of 3 pass'));
-            await visitor.see(content('m1 · 3 of 3 pass'));
+            await visitor.see(content('development-linux · 3 of 3 pass'));
         });
 
         // Then - neither was cancelled
         expect(returned).toStrictEqual([
-            { kind: 'done', said: 'm2 · 2 of 2 pass' },
-            { kind: 'done', said: 'm1 · 3 of 3 pass' },
+            { kind: 'done', said: 'tmp-bench4 · 2 of 2 pass' },
+            { kind: 'done', said: 'development-linux · 3 of 3 pass' },
         ]);
     });
 
@@ -212,12 +212,12 @@ describe('results', () => {
             const press = notice()?.retry;
             press?.();
             engine.of('checks.run')[1]?.tell(verdict('3 of 3 pass'));
-            await visitor.see(content('m1 · 3 of 3 pass'));
+            await visitor.see(content('development-linux · 3 of 3 pass'));
         });
 
         // Then - one answer, and no word of a review
         expect(engine.of('checks.run').map((one) => one.hung())).toStrictEqual([true, true]);
-        expect(returned).toStrictEqual([{ kind: 'done', said: 'm1 · 3 of 3 pass' }]);
+        expect(returned).toStrictEqual([{ kind: 'done', said: 'development-linux · 3 of 3 pass' }]);
     });
 
     test('a check with no answer keeps its retry until another page is opened', async () => {
@@ -228,7 +228,7 @@ describe('results', () => {
             <Checks source={fleet} store={() => undefined} />,
             async (visitor) => {
                 await visitor.click(button('Check m1'));
-                timer.pass(30_000);
+                timer.pass(32_000);
                 await visitor.see(content('No response.'));
                 kinds.push(notice()?.kind);
                 globalThis.dispatchEvent(new Event('hashchange'));

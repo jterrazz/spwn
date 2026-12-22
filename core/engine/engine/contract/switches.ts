@@ -2,32 +2,66 @@ import type { InputOf, Plans } from '../../../kernel/call/call.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { bool, Document, label, object, required, wire } from '../../../kernel/schema/schema.ts';
+import type { Carried } from '../../../kernel/schema/schema.ts';
 import { noMachine, unreachable } from '../../host/host.ts';
 import { noExtension } from './extensions.ts';
 
-// value: the extension a switch turns, by the name it gives itself, and the machine it is turned for.
+// value: the extension a switch turns, by the name it gives itself, and what it is turned for: one machine, or several.
 const turnedInput = {
     extension: {
         help: 'the name of an extension of this build, as extensions list says it',
         how: 'argument',
     },
     machine: { help: 'the machine to turn it for', how: 'flag', short: 'm' },
+    all: { help: 'choose for every machine of this engine', how: 'switch' },
+    'with-machines': { help: 'choose for this Mac and its machines', how: 'switch' },
 } as const;
 
 export type Turned = InputOf<typeof turnedInput>;
 
-// value: an extension of this build as it now stands on one machine: on, or off.
-export type Switched = {
-    readonly extension: string;
-    readonly machine: string;
-    readonly on: boolean;
-};
+// value: one machine as a choice for several leaves it: whether it changes, how the extension stands there, `on`,
+// `off`, `absent` or `unread`, what decides it, and why a machine that does not change keeps what it has.
+const reached = wire.document('Reached', {
+    machine: wire.text(),
+    changes: wire.bool(),
+    state: wire.text(),
+    from: wire.sometimes(wire.text()),
+    says: wire.sometimes(wire.text()),
+});
 
+export type Reached = Carried<typeof reached>;
+
+// value: a choice for several machines: each machine of this engine, the linked Macs it leaves out, whose engines keep
+// their own choices, and why those could not be read.
+const widely = wire.document('Widely', {
+    machines: wire.list(reached),
+    beyond: wire.list(wire.text()),
+    says: wire.sometimes(wire.text()),
+});
+
+export type Widely = Carried<typeof widely>;
+
+// value: an extension as it was turned: on one machine, or for several, each named under `widely`.
 const switched = wire.document('Switched', {
     extension: wire.text(),
-    machine: wire.text(),
+    machine: wire.sometimes(wire.text()),
     on: wire.bool(),
+    widely: wire.sometimes(widely),
 });
+
+export type Switched = Carried<typeof switched>;
+
+// value: an extension on one machine once the choice made for that machine is removed: on or off, and what decides it
+// now: `file`, `mac`, `all` or `default`; or each machine under `widely`, when the choice was made for several.
+const unsetAnswer = wire.document('Unset', {
+    extension: wire.text(),
+    machine: wire.sometimes(wire.text()),
+    on: wire.sometimes(wire.bool()),
+    from: wire.sometimes(wire.text()),
+    widely: wire.sometimes(widely),
+});
+
+export type Unset = Carried<typeof unsetAnswer>;
 
 // value: one switch as the memory keeps it: whether an extension is on for one machine.
 export type Switch = { readonly on: boolean };
@@ -56,6 +90,13 @@ export const unnamed = new Mode({
     repair: 'name the machine with --machine',
     type: refused,
     when: 'no machine was named, and this terminal works on none',
+});
+
+export const badScope = new Mode({
+    code: 'engine.bad-scope',
+    repair: 'use --all alone, --with-machines alone or on this Mac, or --machine for one machine',
+    type: refused,
+    when: 'the choice names more than one reach, so which machines it is for cannot be told',
 });
 
 export const badSwitches = new Mode({
@@ -100,7 +141,7 @@ export const notLetGo = new Mode({
     when: 'the extension is off for this machine, but something it kept there may still be held',
 });
 
-const errors = [noExtension, unnamed, declared, badSwitches, noMachine, unreachable];
+const errors = [noExtension, unnamed, badScope, declared, badSwitches, noMachine, unreachable];
 
 // invariant: a switch changes what the engine keeps of a machine and asks no word; its plan says what would change
 // there, refuses what the switch would refuse, and writes nothing.
@@ -112,7 +153,7 @@ export const on: Plans<typeof turnedInput, Switched> = {
     mark: 'plans',
     name: 'extensions.on',
     summary:
-        "Turn an extension on for one machine: its pages come back in that machine's navigation.",
+        "Turn an extension on for one machine, or for several: its pages come back in each one's navigation.",
 };
 
 export const off: Plans<typeof turnedInput, Switched> = {
@@ -123,5 +164,16 @@ export const off: Plans<typeof turnedInput, Switched> = {
     mark: 'plans',
     name: 'extensions.off',
     summary:
-        "Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.",
+        "Turn an extension off for one machine, or for several: it leaves each one's navigation, and nothing it holds is deleted.",
+};
+
+export const unset: Plans<typeof turnedInput, Unset> = {
+    answers: unsetAnswer,
+    errors: [noExtension, unnamed, badScope, badSwitches, noMachine, unreachable, notLetGo],
+    example: 'extensions unset example --machine linux-dev',
+    inputs: turnedInput,
+    mark: 'plans',
+    name: 'extensions.unset',
+    summary:
+        'Remove the choice made for one machine, or for several: the extension goes back to what is chosen more widely, or to its default.',
 };

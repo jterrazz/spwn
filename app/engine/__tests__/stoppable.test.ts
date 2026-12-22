@@ -1,0 +1,119 @@
+import type { Dialed, Link } from '@spwn/core/engine/link';
+import { stopped, unanswered } from '@spwn/core/engine/link/contract';
+import { bind } from '@spwn/core/kernel/call/call';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { given } from '@spwn/core/kernel/confirmation/confirmation';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { wire } from '@spwn/core/kernel/schema/schema';
+
+import { Operations } from '../operations.ts';
+import {
+    asker,
+    engine,
+    found,
+    lasting,
+    made,
+    reached,
+    reading,
+    states,
+} from './__setup__/lasting.ts';
+import type { Lasting } from './__setup__/lasting.ts';
+import { dialed, keyMade, linkOf } from './__setup__/paired.ts';
+import { settled } from './__setup__/specimens.ts';
+
+// value: two engines of this computer, each with its own registry, the first asking its make of the second over the
+// link: `make` is the work at the second, `cut` cuts the line between them.
+type Two = {
+    readonly cut: () => void;
+    readonly far: Operations;
+    readonly make: Lasting;
+    readonly near: Operations;
+    readonly nears: readonly Handler[];
+};
+
+function peered(link: () => { readonly dialed: Dialed; readonly link: Link }): Handler {
+    return bind(
+        {
+            answers: wire.any(),
+            errors: [stopped, unanswered],
+            example: 'machines create',
+            inputs: { name: { help: 'name', how: 'flag' } },
+            lasts: 'operation',
+            mark: 'acts',
+            name: 'machines.create',
+            summary: 'Make a machine at the other engine.',
+        },
+        async (context, input) => {
+            const { dialed: to, link: over } = link();
+            if (to.peer === undefined) {
+                throw to.refused ?? new Error('no peer');
+            }
+            const call = { answers: wire.any(), name: 'machines.create' };
+            return await over.ask(context, to.peer, call, input);
+        },
+    );
+}
+
+async function two(): Promise<Two> {
+    const [near, far] = [new Operations({ now: () => 1 }), new Operations({ now: () => 1 })];
+    const make = lasting('machines.create', false, made);
+    const [mine, theirs] = [keyMade(), keyMade()];
+    const fars = engine([make.handler], far, {}).map((one) => ({
+        invoke: one.invoke,
+        meta: () => ({ ...one.meta(), far: true }),
+    }));
+    const door = linkOf(theirs, { key: mine, name: 'studio' }, fars);
+    const link = linkOf(mine, { key: theirs, name: 'mini' }, fars);
+    const [to, cut] = await dialed(link, door, 'mini');
+    const nears = engine([peered(() => ({ dialed: to, link }))], near, {});
+    return { cut, far, make, near, nears };
+}
+
+describe('stoppable', () => {
+    // invariant: the cancel of an operation whose work runs at another engine cancels the operation there too.
+    test('an operation cancelled at one engine is cancelled at the engine that runs it', async () => {
+        // Given - a make asked at one engine runs at another
+        const { cut, far, make, near, nears } = await two();
+        const making = settled(
+            found(nears, 'machines.create').invoke(asker([], reading), '{"name":"web"}'),
+        );
+        await make.started;
+        const { id } = await reached(near, 'running');
+
+        // When - it is cancelled at the first
+        await found(nears, 'operations.cancel').invoke(given(background()), JSON.stringify({ id }));
+        await making;
+        cut();
+
+        // Then - each engine holds it cancelled
+        expect([states(near), states(far)]).toStrictEqual([
+            ['machines.create cancelled'],
+            ['machines.create cancelled'],
+        ]);
+    });
+
+    // invariant: an operation whose cancel no longer reaches the engine that runs it is never said cancelled: it
+    // failed, unanswered, and the work goes on there.
+    test('an operation cancelled on a cut line is failed, never cancelled, and the work goes on', async () => {
+        // Given - a make asked at one engine runs at another
+        const { cut, far, make, near, nears } = await two();
+        const making = settled(
+            found(nears, 'machines.create').invoke(asker([], reading), '{"name":"web"}'),
+        );
+        await make.started;
+        const { id } = await reached(near, 'running');
+
+        // When - the line is cut as it is cancelled
+        cut();
+        near.cancel(id);
+        await making;
+        const going = states(far);
+        const { failure, state } = near.find(id);
+        make.release();
+        await reached(far, 'done');
+
+        // Then - the first does not know, and the second finished it
+        expect([state, failure]).toStrictEqual(['failed', 'link.unanswered']);
+        expect(going).toStrictEqual(['machines.create running']);
+    });
+});

@@ -8,11 +8,12 @@ import type {
 import type { Work } from '../application/gateway/work.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
 import type { Permitted } from '../infrastructure/outbound/around/framed.ts';
+import type { Line } from '../infrastructure/outbound/engine/deadline.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import { tellerOf } from '../infrastructure/outbound/engine/told.ts';
-import type { Acts, Line, Timer } from '../infrastructure/outbound/engine/watched.ts';
+import type { Acts, Timer } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { answering } from './answered.ts';
 import type { Framed } from './confirmed.ts';

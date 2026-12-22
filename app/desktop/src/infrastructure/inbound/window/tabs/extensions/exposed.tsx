@@ -4,8 +4,9 @@ import type { Follow, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { stampOf } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
+import { Unread } from '../../parts/unread.tsx';
 import { useRead } from '../../shell/context.tsx';
-import { Unread, Unserved } from './here.tsx';
+import { Unserved } from './here.tsx';
 
 // invariant: what an extension exposes is drawn from its own read, in the read's state: bones while it has not
 // invariant: answered, the engine's sentence when it could not be read, its empty state when no call serves it, and
@@ -27,7 +28,7 @@ export function Exposed<T>({
         return <div aria-busy="true" className="bones" />;
     }
     if (read.kind === 'unread') {
-        return <Unread said={read.said} />;
+        return <Unread read={read} said={read.said} />;
     }
     if (isUnserved(read.value)) {
         return <Unserved sentence={unserved} />;

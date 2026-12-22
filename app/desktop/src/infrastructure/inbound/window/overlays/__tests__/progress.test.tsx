@@ -57,7 +57,7 @@ describe('progress', () => {
         let held = '';
         const { engine, header } = await spawn('silent', async (visitor, { time, ...one }) => {
             await visitor.see(content('Preparing the installation'));
-            time.pass(30_000);
+            time.pass(32_000);
             await visitor.see(content('Paused', { exact: true }));
             held = document.querySelector('main .setup-overview')?.textContent ?? '';
             time.pass(1000);
