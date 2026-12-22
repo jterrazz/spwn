@@ -15,8 +15,8 @@ import { carried as vaultCarried, unnamed as vaultUnnamed } from '../../../vault
 import { homedOf } from './handle.ts';
 import type { Account } from './handle.ts';
 import type { composeNotices } from './notices.ts';
+import { carried as switchesCarried } from './rows.ts';
 import type { Reach } from './spaces.ts';
-import { carried as switchesCarried } from './switches.ts';
 
 // value: the bricks the engine composes after the parts it holds, which what the spaces are handed reads once they
 // stand: the devices, the needs and the notices.

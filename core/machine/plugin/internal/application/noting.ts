@@ -1,9 +1,10 @@
 import { witnessOf } from '../../../../engine/host/told.ts';
 import type { Asked } from '../../../../engine/host/told.ts';
+import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { way } from '../domain/method.ts';
 import { managerOf } from './exact.ts';
-import type { Act } from './planning.ts';
+import type { Act, Notice } from './planning.ts';
 import type { Chosen } from './reading.ts';
 
 // value: an address a step's words name, up to the first character no address holds unquoted.
@@ -42,4 +43,14 @@ export function noted(context: Context, chosen: readonly Chosen[], acts: readonl
             summary: manifest.summary,
         });
     }
+}
+
+// invariant: what a plan says of the sources that were not asked, or did not answer, is said by its kind to the witness of
+// the plan, and is kept in the journal of an act: the steps read from older lists stand beside the reason.
+export function silences(context: Context, stale: readonly string[]): readonly Notice[] {
+    return stale.map((says) => {
+        witnessOf(context)?.silent(says);
+        managerOutput(context, { output: says });
+        return { plugin: '', says };
+    });
 }

@@ -179,22 +179,25 @@ When it fails:
 
 ## extensions on
 
-Turn an extension on for one machine: its pages come back in that machine's navigation.
+Turn an extension on for one machine, or for several: its pages come back in each one's navigation.
 
 ```sh
 spwn-next extensions on example --machine linux-dev
 ```
 
-Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--plan] [--json]`
+Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--all] [--with-machines] [--plan] [--json]`
 
 - `<extension>`: the name of an extension of this build, as extensions list says it
 - `--machine`, `-m`: the machine to turn it for
+- `--all`: choose for every machine of this engine
+- `--with-machines`: choose for this Mac and its machines
 - `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
 - `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
+- `engine.bad-scope` (refused, exit 2): the choice names more than one reach, so which machines it is for cannot be told. Repair: use --all alone, --with-machines alone or on this Mac, or --machine for one machine.
 - `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`.
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
@@ -202,22 +205,25 @@ When it fails:
 
 ## extensions off
 
-Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
+Turn an extension off for one machine, or for several: it leaves each one's navigation, and nothing it holds is deleted.
 
 ```sh
 spwn-next extensions off example --machine linux-dev
 ```
 
-Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--plan] [--json]`
+Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--all] [--with-machines] [--plan] [--json]`
 
 - `<extension>`: the name of an extension of this build, as extensions list says it
 - `--machine`, `-m`: the machine to turn it for
+- `--all`: choose for every machine of this engine
+- `--with-machines`: choose for this Mac and its machines
 - `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
 - `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
+- `engine.bad-scope` (refused, exit 2): the choice names more than one reach, so which machines it is for cannot be told. Repair: use --all alone, --with-machines alone or on this Mac, or --machine for one machine.
 - `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`.
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.

@@ -58,13 +58,14 @@ export type Moved = { readonly name: string; readonly from: string; readonly to:
 
 // value: how a manager says, asked as the user and changing nothing, what an install or an update of some names would
 // replace: the words it runs, given the options that say which lists it reads, and the packages its answer lists. An
-// answer that would remove a package is none.
+// answer that would remove a package is none, and the packages it would remove are named (`removes`).
 export type Dry = {
     readonly asks: (
         asked: readonly { readonly name: string; readonly version: string }[],
         given: { readonly options: readonly string[]; readonly update: boolean },
     ) => readonly string[];
     readonly moves: (output: string) => readonly Moved[] | undefined;
+    readonly removes?: ((output: string) => readonly string[]) | undefined;
 };
 
 // value: a name a file of a manager other than Spwn's own pins, the version it asks, and that file.

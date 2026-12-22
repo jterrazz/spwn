@@ -12,7 +12,8 @@ import type { RootPort } from '../../../../system/contract/root.ts';
 import type { Histories, Place } from '../gateway/histories.ts';
 import { handle, homedOf, noFleet } from '../handle.ts';
 import type { Fleet, Port } from '../handle.ts';
-import { openSwitches, Switches } from '../switches.ts';
+import { openSwitches } from '../rows.ts';
+import { Switches } from '../switches.ts';
 
 function key(at: Place): string {
     return `${at.history}/${at.machine}`;

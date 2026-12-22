@@ -3,8 +3,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { background, recordedOutput, recording } from '../../../../../kernel/confirmation/context.ts';
 import { reading } from '../../../internal/application/archive.ts';
+import { silences } from '../../../internal/application/noting.ts';
 import { silent, skipping, trusted } from '../../../internal/application/silence.ts';
 import { updating } from '../__setup__/asked.ts';
 import { archiveRead, bench, installing, readsTheArchive } from '../__setup__/bench.ts';
@@ -229,6 +230,18 @@ describe('silent', () => {
         const says =
             'https://ppa.example was not asked for its package lists on dev: it did not answer 12 minutes ago. It is asked again in 48 minutes, or now by `spwn plugins update --on dev`';
         expect([exit, refused, plan.split(says).length]).toStrictEqual([0, '', 2]);
+    });
+
+    test('the journal of an act keeps what its plan said of a silent source', () => {
+        // Given - an act the journal records
+        const act = recording(background(), 'plugins.install');
+
+        // When - its plan says a source was not asked
+        const notices = silences(act, ['https://ppa.example was not asked']);
+
+        // Then - the plan says it, and the journal keeps it
+        expect(notices).toStrictEqual([{ plugin: '', says: 'https://ppa.example was not asked' }]);
+        expect(recordedOutput(act)).toBe('https://ppa.example was not asked');
     });
 
     test('a home whose path has a space is read where it is', async () => {
