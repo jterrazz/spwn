@@ -7,12 +7,20 @@ const sessionStreams = [0, 2] as const;
 
 // value: the sessions of the terminals of this computer, read from the system itself, through the door for the
 // session a process is in, and through the kernel for its streams and for whether a process runs.
+// invariant: the start of the computer is read once, as it is the same for as long as this process runs.
 // invariant: the door is asked for only once a stream is found to be a terminal, so a process in none loads nothing.
 export class Sessions implements Read {
+    readonly booted: () => Promise<string>;
     readonly #door: () => Promise<Pick<Door, 'getsid'>>;
     readonly #kernel: Kernel;
 
-    constructor(kernel: Kernel, door: () => Promise<Pick<Door, 'getsid'>>) {
+    constructor(
+        kernel: Kernel,
+        door: () => Promise<Pick<Door, 'getsid'>>,
+        booted: () => Promise<string>,
+    ) {
+        let read: Promise<string> | undefined;
+        this.booted = async () => await (read ??= booted());
         this.#door = door;
         this.#kernel = kernel;
     }
@@ -27,7 +35,13 @@ export class Sessions implements Read {
             if (described !== undefined && 'value' in described) {
                 const door = await this.#door();
                 const id = await door.getsid(this.#kernel.self.pid);
-                return 'errno' in id ? undefined : { device: described.value.rdev, id: id.value };
+                return 'errno' in id
+                    ? undefined
+                    : {
+                          booted: await this.booted(),
+                          device: described.value.rdev,
+                          id: id.value,
+                      };
             }
         }
         return undefined;

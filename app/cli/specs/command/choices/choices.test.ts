@@ -18,12 +18,23 @@ import { echo, refusing } from '../__setup__/run.ts';
 
 type Session = { readonly device: bigint; readonly id: number };
 
+// value: two starts of one computer, as the system says each, and what the name of a terminal holds of the first.
+const firstStart = '0f1e2d3c4b5a69788796a5b4c3d2e1f0';
+const secondStart = 'f0e1d2c3b4a5968778695a4b3c2d1e0f';
+const started = 'b0f1e2d3c4b5a6978';
+
 // value: the sessions of a computer whose terminals the proof opens and closes: the one the command line runs in, none
 // outside a terminal, and the ones still running.
-function sessionsOf(here: Session | undefined, running: ReadonlySet<number>): Sessions {
+function sessionsOf(
+    here: Session | undefined,
+    running: ReadonlySet<number>,
+    booted = firstStart,
+): Sessions {
     return {
         alive: async (id) => await Promise.resolve(running.has(id)),
-        here: async () => await Promise.resolve(here),
+        booted: async () => await Promise.resolve(booted),
+        here: async () =>
+            await Promise.resolve(here === undefined ? undefined : { ...here, booted }),
     };
 }
 
@@ -118,7 +129,10 @@ describe('choices', () => {
             refusedHere.out.includes('SPWN_CLI_TERMINAL'),
         ]).toStrictEqual([true, true, false]);
         const kept = readdirSync(join(stateIn(home), 'use'));
-        expect(kept.toSorted()).toStrictEqual(['s4101-t34816', 's4202-t34817']);
+        expect(kept.toSorted()).toStrictEqual([
+            `${started}-s4101-t34816`,
+            `${started}-s4202-t34817`,
+        ]);
     });
 
     // invariant: the next `use` takes away the choice of every terminal whose session is gone, and keeps the others:
@@ -150,7 +164,38 @@ describe('choices', () => {
         // Then - the choices of the ended sessions are gone, the others kept
         const kept = readdirSync(join(stateIn(home), 'use'));
         expect(used).toStrictEqual([0, 0, 0, 0, 0]);
-        expect(kept.toSorted()).toStrictEqual(['s4101-t34816', 'work']);
+        expect(kept.toSorted()).toStrictEqual([`${started}-s4101-t34816`, 'work']);
+    });
+
+    // invariant: a computer started again gives the same numbers to new terminals: none of them is the terminal that had
+    // them before, so it runs on This Mac, and the next `use` takes the old choices away, those kept before a name held
+    // its start among them.
+    test('a choice ends with the start of the computer it was made in', async () => {
+        // Given - a terminal that chose a machine, a choice kept with no start, and one the configuration named
+        const home = folder();
+        const session: Session = { device: 34_816n, id: 4101 };
+        const running = new Set([session.id]);
+        const typed = async (booted: string, given: string, ...args: readonly string[]) => {
+            const sessions = sessionsOf(session, running, booted);
+            const asked: string[][] = [];
+            const at = await named(given, sessions);
+            const { run } = await choosing(echo(asked), folderOf(home, sessions), at, pipe);
+            await run.do(background(), args);
+            return asked.flat().join(' ');
+        };
+        await typed(firstStart, '', 'use', 'build');
+        await typed(firstStart, 'work', 'use', 'build');
+        const uses = join(stateIn(home), 'use');
+        writeFileSync(join(uses, 's4101-t34816'), '{"machine":"build"}\n', { mode: 0o600 });
+
+        // When - the computer starts again, and a terminal of the same numbers acts, then chooses
+        const before = await typed(firstStart, '', 'plugins', 'list');
+        const after = await typed(secondStart, '', 'plugins', 'list');
+        await typed(secondStart, '', 'use', 'lab');
+
+        // Then - it acted on This Mac, and only its own choice and the configuration's are left
+        expect([before, after]).toStrictEqual(['plugins list --on build', 'plugins list']);
+        expect(readdirSync(uses).toSorted()).toStrictEqual(['bf0e1d2c3b4a59687-s4101-t34816', 'work']);
     });
 
     // invariant: a terminal whose choice the engine could not rewrite at a rename finds the rename kept beside it, says

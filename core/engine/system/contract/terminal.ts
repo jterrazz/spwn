@@ -9,15 +9,17 @@ import type { Command } from './local.ts';
 // that could not run, or ended by a signal.
 export type Attended = { readonly attend: (context: Context, command: Command) => Promise<number> };
 
-// value: the session of a terminal a process runs in: the id of its session, which every process of that terminal
-// shares, a subshell included, and the device of the terminal that controls it.
-export type Session = { readonly device: bigint; readonly id: number };
+// value: the session of a terminal a process runs in: the start of the computer it was opened in, the id of its session,
+// which every process of that terminal shares, a subshell included, and the device of the terminal that controls it. The
+// system gives the ids and the devices again from the first at each start, so no two are one without it.
+export type Session = { readonly booted: string; readonly device: bigint; readonly id: number };
 
 // value: the sessions of the terminals of this computer, read through the one door. `here` is the session this process
 // runs in, found when its standard input or its stream of errors is a terminal, read in that order; a process with
 // neither, run from a pipe or by a service, is in none. A session runs while the process that leads it does; one whose
-// leader ended is gone.
+// leader ended is gone. `booted` is this start of the computer: a session of another one is gone.
 export type Sessions = {
     readonly alive: (id: number) => Promise<boolean>;
+    readonly booted: () => Promise<string>;
     readonly here: () => Promise<Session | undefined>;
 };
