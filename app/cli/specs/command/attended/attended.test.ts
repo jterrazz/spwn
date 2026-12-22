@@ -1,5 +1,5 @@
-import { initOf, unnamed } from '@spwn/core/machine/setup/contract/setup';
 import { bindPlan } from '@spwn/core/kernel/call/call';
+import { initOf, unnamed } from '@spwn/core/machine/setup/contract/setup';
 import {
     chmodSync,
     existsSync,
@@ -33,9 +33,40 @@ function preferencesOf(home: string): string | undefined {
     return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 }
 
+// value: an engine of a home whose Mac has no name, which keeps each name it is asked, none as an empty text.
+function unnamedIn(home: string): { readonly names: string[]; readonly stop: () => void } {
+    const names: string[] = [];
+    const stop = answering(home, [
+        bindPlan(
+            initOf,
+            async (_context, input) => {
+                names.push(input.name ?? '');
+                return await Promise.reject(unnamed.of(''));
+            },
+            async () => await Promise.reject(unnamed.of('')),
+        ),
+    ]);
+    return { names, stop };
+}
+const asking = 'name: ';
+// value: the commands the help lists, by their words.
+function listed(help: string): readonly string[] {
+    return help
+        .split('\n')
+        .filter((line) => line.startsWith('  '))
+        .map((line) => line.slice(2, line.indexOf(':')))
+        .toSorted();
+}
+
+// value: how a script of bash or of zsh writes the case of a command, and the commands a script offers so, sorted.
+const cased = /^ +'(?<words>[^']+)'\|'\k<words> '\*\)/gmu;
+function offered(script: string, written: RegExp): readonly string[] {
+    return [...script.matchAll(written)].map((one) => one.groups?.words ?? '').toSorted();
+}
+
 // invariant: the shipped command line opens the owner's preferences in the editor the configuration names, at his
 // terminal alone, and writes nothing of them itself (audit C08).
-describe('preferences edit', () => {
+describe('attended', () => {
     test('the editor is handed the file last, at the terminal, and what it saved is kept word for word, valid or not', async () => {
         // Given - a home with no preferences, and an editor that saves its words and lines Spwn cannot read
         const home = homeOf();
@@ -87,15 +118,13 @@ describe('preferences edit', () => {
         const seats = [seatIn(bare), seatIn(linked)];
         const refused = [];
         for (const seat of seats) {
-            refused.push((await seat.typed('preferences edit', '')).exit);
+            const { exit } = await seat.typed('preferences edit', '');
+            refused.push(exit);
         }
 
         // Then - each is refused, and no file is there
-        expect([asked.exit, asked.out, asked.err.includes('needs a person')]).toStrictEqual([
-            2,
-            '',
-            true,
-        ]);
+        expect([asked.exit, asked.out]).toStrictEqual([2, '']);
+        expect(asked.err).toContain('needs a person');
         expect(refused).toStrictEqual([1, 1]);
         expect([piped, bare, linked].map(preferencesOf)).toStrictEqual([
             undefined,
@@ -104,27 +133,7 @@ describe('preferences edit', () => {
         ]);
         expect(existsSync(join(elsewhere, 'preferences.yaml'))).toBe(false);
     });
-});
 
-// value: an engine of a home whose Mac has no name, which keeps each name it is asked, none as an empty text.
-function unnamedIn(home: string): { readonly names: string[]; readonly stop: () => void } {
-    const names: string[] = [];
-    const stop = answering(home, [
-        bindPlan(
-            initOf,
-            async (_context, input) => {
-                names.push(input.name ?? '');
-                return await Promise.reject(unnamed.of(''));
-            },
-            async () => await Promise.reject(unnamed.of('')),
-        ),
-    ]);
-    return { names, stop };
-}
-
-const asking = 'name: ';
-
-describe('init', () => {
     test('a person is asked the name once, and it is asked again of the engine', async () => {
         // Given - a Mac with no name, and a person at a terminal
         const home = homeOf();
@@ -139,7 +148,7 @@ describe('init', () => {
         engine.stop();
 
         // Then - the engine heard no name, then theirs, and its second refusal stands
-        expect(shown.includes('the name other devices see')).toBe(true);
+        expect(shown).toContain('the name other devices see');
         expect([engine.names, exit]).toStrictEqual([['', 'macbook'], 2]);
     });
 
@@ -164,9 +173,7 @@ describe('init', () => {
             true,
         ]);
     });
-});
 
-describe('what is drawn', () => {
     test('a person reads tones on each stream that is a terminal, and a pipe, a file and --json read none', async () => {
         // Given - a terminal of a home with Spwn closed
         const seat = seatIn(homeOf());
@@ -197,38 +204,27 @@ describe('what is drawn', () => {
             true,
         ]);
     });
-});
 
-// value: the commands the help lists, by their words.
-function listed(help: string): readonly string[] {
-    return help
-        .split('\n')
-        .filter((line) => line.startsWith('  '))
-        .map((line) => line.slice(2, line.indexOf(':')))
-        .toSorted();
-}
-
-describe('completion', () => {
     test('each shell completes the commands the help lists, the extensions among them, and no hidden one', async () => {
         // Given - the help of the shipped command line, and the script of each shell
         const seat = seatIn(homeOf());
-        const help = listed((await seat.typed('help')).out);
+        const helped = await seat.typed('help');
+        const help = listed(helped.out);
         const scripts = [];
         for (const shell of ['bash', 'zsh', 'fish']) {
-            scripts.push((await seat.typed(`completion ${shell}`)).out);
+            const { out } = await seat.typed(`completion ${shell}`);
+            scripts.push(out);
         }
 
         // When - the commands each script completes the flags of are read
         const [bash = '', zsh = '', fish = ''] = scripts;
-        const cased = (script: string): readonly string[] =>
-            [...script.matchAll(/^ +'([^']+)'\|'\1 '\*\)/gmu)].map(([, words = '']) => words);
-        const matched = [...fish.matchAll(/ -- "\^([^(]+)\(/gu)].map(([, words = '']) => words);
+        const matched = offered(fish, / -- "\^(?<words>[^(]+)\(/gu);
 
         // Then - each is the help's list
-        expect(help.includes('storage free')).toBe(true);
-        expect(help.includes('memory dump')).toBe(false);
+        expect(help).toContain('storage free');
+        expect(help).not.toContain('memory dump');
         expect(
-            [cased(bash), cased(zsh), matched].map((offered) => offered.toSorted()),
+            [offered(bash, cased), offered(zsh, cased), matched],
         ).toStrictEqual([help, help, help]);
     });
 });

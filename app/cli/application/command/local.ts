@@ -86,7 +86,8 @@ export async function local(
                     throw homeless.of('');
                 }
                 await prepare?.(asking);
-                const exit = (await seat?.edit(asking, (await editor?.(asking)) ?? '', preferences)) ?? 0;
+                const exit =
+                    (await seat?.edit(asking, (await editor?.(asking)) ?? '', preferences)) ?? 0;
                 edited = exit === 0 ? 0 : 1;
                 return {};
             }),

@@ -37,7 +37,7 @@ export function answering(home: string, handlers: readonly Handler[]): () => voi
             data: (socket, chunk) => {
                 socket.data.heard(new Uint8Array(chunk));
             },
-            open: (socket) => {
+            open: async (socket) => {
                 const reading = new ReadableStream<Uint8Array>({
                     start: (controller) => {
                         let open = true;
@@ -54,19 +54,16 @@ export function answering(home: string, handlers: readonly Handler[]): () => voi
                     },
                 }).getReader();
                 const connection = {
-                    read: async () => (await reading.read()).value,
+                    read: async () => {
+                        const { value } = await reading.read();
+                        return value;
+                    },
                     write: (bytes: Uint8Array) => {
                         socket.write(bytes);
                     },
                 };
-                serve(background(), connection, handlers).then(
-                    () => {
-                        socket.end();
-                    },
-                    () => {
-                        socket.end();
-                    },
-                );
+                await serve(background(), connection, handlers).catch(() => undefined);
+                socket.end();
             },
         },
         unix: join(stateOf(home), 'engine.sock'),

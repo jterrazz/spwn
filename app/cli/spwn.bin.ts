@@ -199,6 +199,21 @@ function announceImport(): void {
     err.write('Reading package managers and matching installed packages against the Library…\n');
 }
 
+// value: the engine of this home, asked through its socket, its answers read by the program that declares them.
+function engineOf(program: Program): Socket {
+    return new Socket({
+        bound,
+        look: async (path) => {
+            const looked = await kernel.boot.lstat(path);
+            return 'value' in looked ? looked.value : undefined;
+        },
+        listing: bindings,
+        path: place === '' ? '' : join(place, socket),
+        program,
+        uid: kernel.self.uid,
+    });
+}
+
 // value: the command line's run, over the program composed and the seat of this terminal, read once.
 async function runOf(): Promise<Run> {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
@@ -229,17 +244,7 @@ async function runOf(): Promise<Run> {
         data,
         drawn: drawnWith(said, answers, reader),
         desktop: opener,
-        engine: new Socket({
-            bound,
-            look: async (path) => {
-                const looked = await kernel.boot.lstat(path);
-                return 'value' in looked ? looked.value : undefined;
-            },
-            listing: bindings,
-            path: place === '' ? '' : join(place, socket),
-            program: engineProgram,
-            uid: kernel.self.uid,
-        }),
+        engine: engineOf(engineProgram),
         header: new Header({ err, hour, reader, said }),
         name: named,
         named: (asked) => program.named(asked),

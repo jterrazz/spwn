@@ -193,9 +193,8 @@ describe('terminal', () => {
     // by, with the flags they read, then `--json` and `--help`.
     test('testTheCommandsTypedAreTheCallsBoundButTheHidden', () => {
         // Given - a program of two calls the command line binds, then the same with one of them hidden
-        const calls = [completionOf, editOf].map((declared) =>
-            bind(declared, async () => await Promise.resolve({})),
-        );
+        const nothing = async () => await Promise.resolve({});
+        const calls = [bind(completionOf, nothing), bind(editOf, nothing)];
         const shown = typed(new Program({ calls, name: 'spwn-next' }));
         const hidden = typed(
             new Program({ calls, hidden: new Set([editOf.name]), name: 'spwn-next' }),
