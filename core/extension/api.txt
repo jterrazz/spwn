@@ -364,14 +364,21 @@ export declare function defineKind<Document>(definition: KindDefinition<Document
 export declare function entriesOf<Document>(document: Wired<Document>, context: Context, machine: Machine, kind: string): Promise<Document[]>;
 export declare function historyOf<Document>(document: Wired<Document>, context: Context, machine: Machine, history: string): Promise<Document[]>;
 export declare function remember(context: Context, machine: Machine, history: string, document: unknown): Promise<void>;
-type CallDefinition<I extends Inputs, Out> = {
-    readonly declaration: Unplanned<I, Out>;
+type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
     readonly command?: Omit<Command, 'call'>;
 };
+type CallDefinition<I extends Inputs, Out> = (Answers<I, Out> & {
+    readonly declaration: Unplanned<I, Out>;
+    readonly plan?: never;
+}) | Foretold<I, Out>;
 type ConfigurationDefinition<F extends Fields> = {
     readonly fields: F;
     readonly summary: string;
+};
+type Foretold<I extends Inputs, Out> = Answers<I, Out> & {
+    readonly declaration: Plans<I, Out>;
+    readonly plan: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Plan>;
 };
 type KindDefinition<Document> = {
     readonly name: string;
@@ -1366,6 +1373,10 @@ export type Meta = {
     readonly when: string;
     readonly word: string;
     readonly yesFor?: readonly string[];
+};
+export type Plan = {
+    readonly steps: readonly string[];
+    readonly writes: readonly string[];
 };
 
 file core/kernel/configuration/configuration.ts

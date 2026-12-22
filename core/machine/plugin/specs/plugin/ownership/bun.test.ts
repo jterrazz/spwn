@@ -10,6 +10,7 @@ import { following, inWorld, planOf } from '../__setup__/store.ts';
 import type { World } from '../__setup__/world.adapter.ts';
 
 const plugin = '@fleet/say';
+const other = '@fleet/tell';
 const night = withheld(background());
 const gives = 'To give it to Spwn, run `bun remove -g cowsay`, then apply';
 const seen = `${plugin}: left cowsay, it is on the machine, and Spwn does not know who installed it. To update it yourself, run \`bun add -g cowsay@latest\`. ${gives}`;
@@ -24,7 +25,7 @@ function ubuntu(...marks: readonly string[]) {
     const said = '{"name":"cowsay","version":"1.0.0","bin":{"cowsay":"cli.js"}}\n';
     const dev = inWorld(
         'linux',
-        { beside: new Map([[plugin, manifest]]), store: true },
+        { beside: new Map([plugin, other].map((name) => [name, manifest] as const)), store: true },
         new Map(),
         following({ plugins: JSON.stringify([plugin]) }),
     );
@@ -237,5 +238,58 @@ describe('bun', () => {
             [],
             [expect.stringContaining(`${unheard}; left as it is`)],
         ]);
+    });
+
+    // invariant: Bun that cannot write its folder of commands installs the package, links nothing and fails.
+    test('a folder of commands Bun cannot write refuses the install before Bun runs', async () => {
+        // Given - a folder of commands of another user
+        const dev = ubuntu('bun-closed');
+
+        // When - the plugin is installed
+        const [exit, , error] = await dev.command(...installing(plugin));
+
+        // Then - the refusal names the folder, Bun ran nothing, and no record is left
+        expect([exit === 0, acts(dev)]).toStrictEqual([false, []]);
+        expect(error).toContain('bun cannot write its folder of commands, /usr/local/bin');
+    });
+
+    // invariant: with no lock Bun lists nothing at all, so the lock is looked at before the list.
+    test.each([
+        { mark: 'bun-no-lock', says: 'the lock file of its global packages is missing' },
+        {
+            mark: 'bun-asks:prettier',
+            says: 'disagree about prettier. `bun install` run in /home/admin/.bun/install/global puts back',
+        },
+    ])('$mark is named with the way out', async ({ mark, says }) => {
+        // Given - a package of the owner, and files of Bun that do not agree
+        const dev = ubuntu('bun:semver@7.0.0', mark);
+
+        // When - the plugin is installed
+        const [exit, , error] = await dev.command(...installing(plugin));
+
+        // Then - the reason is said, and Bun ran nothing
+        expect([exit === 0, acts(dev)]).toStrictEqual([false, []]);
+        expect(error).toContain(says);
+    });
+
+    // invariant: a package Spwn installed for one plugin is Spwn's for the next one too, in a later command as well.
+    test('a second plugin shares the package, which goes with the last one that names it', async () => {
+        // Given - the package installed for one plugin, then named by another
+        const dev = ubuntu();
+        await dev.command(...installing(plugin));
+        const [joined, said] = await dev.command(...installing(other));
+
+        // When - each is removed
+        const [, left] = await dev.command(...removal(plugin));
+        const between = dev.held.has('bun:cowsay@1.0.0');
+        const [, gone] = await dev.command(...removal(other));
+
+        // Then - one install, one removal, and no word of a stranger
+        expect([joined, noticesOf(said), between]).toStrictEqual([0, undefined, true]);
+        expect([noticesOf(left), noticesOf(gone)]).toStrictEqual([
+            [`${plugin}: left cowsay, another plugin needs it`],
+            undefined,
+        ]);
+        expect(acts(dev)).toStrictEqual(['bun add -g cowsay@1.0.0', 'bun remove -g cowsay']);
     });
 });

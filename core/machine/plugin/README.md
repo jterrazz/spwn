@@ -289,6 +289,8 @@ fail authorization because its approved words lacked that version.
   Existing globals from `bun pm ls -g` or `uv tool list` can skip the
   install. A failed list stops the plan. So does a tool uv keeps a folder of
   and does not list, as it does when the tool's own file is broken.
+  An update of everything and `plugins list` [set apart](internal/application/typed.ts)
+  a plugin whose manager is absent or fails, name it, and go on with the others.
   uv is also found in `~/.local/bin`, where its installer puts it.
 
 ### Which other installers need attention?
@@ -365,8 +367,9 @@ names it.
   `INSTALL_RECEIPT.json` in the formula's keg or the cask's
   `.metadata` directory. Multiple kegs make the copy ambiguous.
 - uv uses the version with the inode and change time of two files: uv's own
-  `uv-receipt.toml` and the package's `RECORD`. A reinstall, an install with
-  `--with` or a `uv pip install` inside the tool each change one of them. The
+  `uv-receipt.toml` and the package's `RECORD`, and a sum of the names and
+  versions of the packages beside it. A reinstall, an install with `--with` or
+  a package you add, move or remove inside the tool each change one of them. The
   receipt is taken when the tool was absent just before the command and is
   there after it, never from uv's words. `uv tool upgrade` rewrites the first
   file even when no version moved: the tool is then left to you.
@@ -374,15 +377,20 @@ names it.
   read only while Bun lists the package. Bun can remove or move your other
   global packages when its own `package.json` or lock is missing. When its
   list, file and lock [do not agree](internal/domain/providers/kept.ts), an
-  update leaves the package, and an install is refused.
-- Bun links a package's commands over whatever has their names. Spwn asks
+  update leaves the package, and an install is refused. A forced install of any
+  global package writes every folder again: Spwn then leaves its own as changed.
+- Bun links a package's commands over any link of their names. Spwn asks
   [which commands it brings](internal/application/beside.ts) first, and runs
-  nothing when one is already there as something else.
+  nothing when one is already there as something else, or when Bun cannot
+  write its folder of commands.
 - A tool uv or Bun already holds with no record is [left as it is](internal/application/sighted.ts).
   The plan, `plugins list`, an update, a removal and the night say so, with the
   command to update it and the one to give it to Spwn. Nothing is recorded.
   Spwn never passes `--force` to uv: a command of that name already there refuses
-  the install.
+  the install, which names it.
+- A tool of uv or Bun Spwn installed for one plugin is shared by the next plugin that
+  names it, now or in a later apply: no step, and a record of its own. Only a
+  copy that still matches its receipt is shared.
 - Spwn checks each receipt again just before the removal command, and just
   before [each update command](internal/application/sharing.ts), by hand or by night.
   A missing, changed or unreadable receipt leaves the package in place. An

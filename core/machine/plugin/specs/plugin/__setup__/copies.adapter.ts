@@ -20,7 +20,7 @@ function keyOf(way = '', name = ''): string {
 // value: what the reader of a manager prints of a copy: its version or its time, then each file it reads.
 function written(way: string | undefined, id: string): string {
     if (way === 'uv') {
-        return `1.0\n${id}\n${id}\n`;
+        return `1.0\n${id}\n${id}\n1700000000 64\n`;
     }
     const versions = new Map([
         ['apt', '1.0'],

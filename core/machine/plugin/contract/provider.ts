@@ -59,12 +59,14 @@ export type Globals = {
 
 // value: how a manager that links the commands of its packages in one folder is asked, as the user, before a package
 // goes in: the commands a version of it brings (`brings`, none when its answer does not say them), and which of them are
-// there already as something else (`there`, whose answer `taken` reads).
+// there already as something else (`there`, whose answer `taken` reads), and the folder when the manager
+// cannot write there (`closed`).
 export type Commands = {
     readonly asks: (name: string, version: string) => readonly string[];
     readonly brings: (name: string, output: string) => readonly string[] | undefined;
     readonly there: (name: string, commands: readonly string[]) => readonly string[];
     readonly taken: (output: string) => readonly string[];
+    readonly closed: (output: string) => string | undefined;
 };
 
 // value: a package a step replaces besides the one it names, with the version there and the one that comes.
@@ -149,6 +151,8 @@ export type Provider = {
     readonly found?: readonly string[] | undefined;
     readonly globals?: Globals | undefined;
     readonly commands?: Commands | undefined;
+    // value: the commands an install that failed says are there already, none when it says none.
+    readonly taken?: ((said: string) => string | undefined) | undefined;
     readonly dry?: Dry | undefined;
     readonly dump?: Dump | undefined;
     readonly account?: Account | undefined;

@@ -17,6 +17,10 @@ const whys = {
     ],
     changed: ['the installed copy changed', 'the installed copies changed'],
     confirmed: ['it was confirmed for updates only', 'they were confirmed for updates only'],
+    closed: [
+        'its manager cannot write its folder of commands',
+        'their manager cannot write its folder of commands',
+    ],
     crowded: [
         'a command of the new version is already there as something else',
         'commands of the new versions are already there as something else',
@@ -153,7 +157,7 @@ function waits(old: readonly LeftCopy[]): string {
 }
 
 // value: the reasons no command of Spwn's settles, which a person looks into.
-const unsettled: ReadonlySet<Why> = new Set(['apart', 'crowded', 'unclear']);
+const unsettled: ReadonlySet<Why> = new Set(['apart', 'closed', 'crowded', 'unclear']);
 
 // invariant: what an update leaves is said in one sentence for each manager and reason, however many copies it is.
 export async function saidLeft(
