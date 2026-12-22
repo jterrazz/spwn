@@ -122,7 +122,7 @@ function reads(e: Extension): readonly Outcome[] {
             [
                 2,
                 '',
-                'confirmation.needed: everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home, which its tools fetch or build again; every program of the user shares .cache',
+                'confirmation.needed: everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home, which its tools fetch or build again; every program of the user shares .cache; Spwn cannot tell whether a program is using Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache',
             ],
         ),
         outcome(
