@@ -11,5 +11,5 @@ runs:
     - command: machines delete dev --confirm lab
       exit: 2
       stderr: |
-          the name typed after --confirm is not the one the command acts on, so nothing ran: lab
+          the name typed after --confirm is not the one the command acts on, so nothing ran: lab, where the command acts on dev
             repair: type after --confirm the very name the command acts on

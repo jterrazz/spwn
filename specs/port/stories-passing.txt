@@ -78,6 +78,7 @@ app/cli/specs/stories/machinefile/review-update-linux.spec.yaml
 app/cli/specs/stories/machinefile/selection-linux.spec.yaml
 app/cli/specs/stories/machines/absent-target-linux.spec.yaml
 app/cli/specs/stories/machines/cleanup-consent-linux.spec.yaml
+app/cli/specs/stories/machines/cleanup-doubt-linux.spec.yaml
 app/cli/specs/stories/machines/closed-machine-details.spec.yaml
 app/cli/specs/stories/machines/closed-machine-lifecycle.spec.yaml
 app/cli/specs/stories/machines/consent-linux.spec.yaml

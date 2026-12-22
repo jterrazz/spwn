@@ -2,7 +2,7 @@ import type { Context } from '../confirmation/context.ts';
 import { failed, notFound, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
 import type { Wired } from '../schema/schema.ts';
-import { documentOf, inputsOf, once } from './inputs.ts';
+import { callNameRefusal, documentOf, inputsOf, once } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
 import type { Undone } from './undone.ts';
@@ -30,6 +30,8 @@ export type Meta = {
     // call's document is said to. Undefined for a call that never names one.
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
+    // value: the input that holds an id whose thing a person knows by a name (declaration.ts, `Worded`).
+    readonly knows?: string | undefined;
     // value: `operation` for an act that lasts (declaration.ts, `Lasting`); absent for every other call.
     readonly lasts?: 'operation';
     readonly name: string;
@@ -127,6 +129,7 @@ export type Shape = {
     readonly far?: boolean;
     readonly here: boolean;
     readonly inputs: Inputs;
+    readonly knows?: string;
     readonly lasts?: 'operation' | undefined;
     readonly mark?: string;
     readonly name: string;
@@ -241,13 +244,6 @@ export function markRefusal(d: Shape, plans: boolean): string {
     return paths && !d.here ? 'takes a path of the Mac that answers, and says no `here`' : '';
 }
 
-function nameRefusal(name: string): string {
-    const dot = name.indexOf('.');
-    return dot <= 0 || dot === name.length - 1
-        ? `${JSON.stringify(name)} is not named <brick>.<verb>`
-        : '';
-}
-
 type Said = Pick<Meta, 'lasts' | 'secret' | 'undone' | 'yesFor'>;
 
 function said({ lasts, secret, undone, yesFor }: Shape): Said {
@@ -271,7 +267,7 @@ export function metaOf(
 ): Meta {
     const [inputs, underived] = inputsOf(d.inputs);
     const refusal =
-        underived || nameRefusal(d.name) || wordRefusal(d, inputs) || markRefusal(d, how.plans);
+        underived || callNameRefusal(d.name) || wordRefusal(d, inputs) || markRefusal(d, how.plans);
     if (refusal !== '') {
         throw new Error(`call: ${d.name}: ${refusal}`);
     }
@@ -287,6 +283,7 @@ export function metaOf(
         follows: false,
         here: how.here,
         inputs,
+        knows: d.knows,
         name: d.name,
         names: d.names ?? '',
         plans: how.plans,
