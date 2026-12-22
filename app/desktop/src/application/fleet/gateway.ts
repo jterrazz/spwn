@@ -47,10 +47,14 @@ export type About = {
 // value: what the owner answered a confirmation: the yes, or the name typed for an act that asks one.
 export type Answer = { readonly kind: 'typed'; readonly name: string } | { readonly kind: 'yes' };
 
+// value: the act that leads on from what another became, with the verb of its button; it asks its own question first.
+export type Offer = { readonly call: Call; readonly verb: string };
+
 // value: what an act became once it ran: done, with the live line that says it; or refused in a sentence with the number
 // value: of machines already created when part of a batch succeeded.
 export type Ran =
     | {
+          readonly offer?: Offer;
           readonly kind: 'done';
           readonly said: string;
           readonly guests?: readonly Guest[];
@@ -71,6 +75,7 @@ export type Ran =
           readonly seen?: string;
           readonly completed?: number;
           readonly unfollowed?: true;
+          readonly offer?: Offer;
           // value: nothing was made: what the owner was shown is not what the engine holds, and is read again.
           readonly stale?: true;
           // value: refused before it was sent, on a list not read again: the same act may pass once it is.
