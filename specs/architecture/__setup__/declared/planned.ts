@@ -12,10 +12,6 @@ export const unplanned: Readonly<Record<string, string>> = {
     'automations.remove': 'owed: the job it stops and the file it deletes',
     'awake.keep': 'one switch with a term the command writes, which ends by itself',
     'awake.off': 'one switch, given back by `awake keep`',
-    'devices.forget': 'owed: the way out or the access it takes away, by the lot of the devices',
-    'devices.link':
-        'owed: what it writes here and asks of the other Mac, by the lot of the devices',
-    'devices.pair': 'owed: the access it gives, by the lot of the devices',
     'engine.beat':
         'the clock asks it, and no person: each job it runs is foretold by the call of its own part',
     'engine.open': 'it opens the app, which the person sees, and changes no machine',
