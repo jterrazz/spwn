@@ -305,7 +305,8 @@ fail authorization because its approved words lacked that version.
   A version must start with a digit. Aliases like `lts` and `latest` can
   give `plugins.version-alias`. Without a pin or preference mise ranks
   last. It uses `mise use --path` with `conf.d/spwn.toml` in the folder
-  named by `mise doctor`. A missing folder answer can block installation.
+  named by `mise doctor`. When mise cannot read a file of its own, nothing is
+  planned, and the refusal repeats the file and the place mise names.
   A detected owner pin takes precedence and can leave only a notice.
   The check compares Spwn's pins with `mise ls --json` and can accept
   a longer version matching a prefix. The bundled Bun plugin has no
@@ -396,6 +397,8 @@ names it.
   versions stay. mise keeps one that another of its files asks for, and the
   removal says so. mise does not know a project it never read or does not
   trust: a version only that project asks for goes, and mise installs it again.
+  A version you had installed before is used as it is and stays yours: the plan
+  and the install say so, and no receipt is written.
 - A tool uv, Bun or mise already holds with no record is [left as it is](internal/application/sighted.ts).
   The plan, `plugins list`, an update, a removal and the night say so, with the
   command to update it and the one to give it to Spwn. Nothing is recorded.
