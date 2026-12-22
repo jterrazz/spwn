@@ -226,7 +226,7 @@ export async function uninstall(context: Context, found: Install): Promise<Unins
         throw stillOpen.of(`${inHome(found, state)}/${socket}`);
     }
     await sound(context, found);
-    const { left, own: install } = await owned(context, found);
+    const { left, own: install } = await owned(context, found, inHome(found, command));
     const taken = new Taken();
     await local(context, install, taken);
     if (install.apps !== undefined) {
@@ -242,14 +242,14 @@ export async function uninstall(context: Context, found: Install): Promise<Unins
 // invariant: the word of an uninstall is asked for what will go: an app that will be kept is said to stay, and two copies
 // refuse here as they refuse the run.
 export async function uninstallSeen(context: Context, found: Install): Promise<Seen> {
-    const { left } = await owned(context, found);
+    const { left } = await owned(context, found, inHome(found, command));
     return left.length === 0 ? '' : keepingApp;
 }
 
 // invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away: a step takes the
 // app or its command only where the writes name them, and an app kept is said. Whose the app is is all it reads.
 export async function uninstallPlan(context: Context, found: Install): Promise<Plan> {
-    const { left, own: install } = await owned(context, found);
+    const { left, own: install } = await owned(context, found, inHome(found, command));
     const writes: string[] = [];
     if (install.home !== undefined) {
         if (install.apps !== undefined) {
