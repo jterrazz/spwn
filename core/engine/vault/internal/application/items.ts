@@ -4,12 +4,19 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Book as Stored } from '../../../../kernel/record/record.ts';
 import { hold } from '../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
-import { appeared, duplicate, keychainLocked, noKeychain, unknown } from '../../contract/modes.ts';
+import {
+    appeared,
+    duplicate,
+    keychainLocked,
+    keychainUntrusted,
+    noKeychain,
+    unknown,
+} from '../../contract/modes.ts';
 import { remove } from '../../contract/vault.ts';
 import type { BookDocument, Removed } from '../../contract/vault.ts';
 import { Book, held, item, validName } from '../domain/book.ts';
 import { noted } from './bounds.ts';
-import { different, taken, unread } from './gateway/gateway.ts';
+import { different, StatusError, taken, unread } from './gateway/gateway.ts';
 import type { Added, Keychain } from './gateway/gateway.ts';
 import { bookKey, rowOf, written } from './store.ts';
 
@@ -28,9 +35,17 @@ function isLock(error: unknown): boolean {
     return failureIn(error)?.mode === keychainLocked;
 }
 
-// invariant: a lock is said as one only where the keychain changed nothing; any other refusal may be incomplete.
-function refusal(error: unknown, name: string): FailureError {
-    return isLock(error) ? keychainLocked.of(name) : noKeychain.of(name);
+// invariant: a lock is said as one only where the keychain changed nothing, and an item kept by another build by its own
+// name. Any other refusal may be incomplete, and says the number macOS answered and nothing else of the keychain.
+function refusal(error: unknown, name: string, finishing?: string): FailureError {
+    if (isLock(error) && finishing === undefined) {
+        return keychainLocked.of(name);
+    }
+    if (failureIn(error)?.mode === keychainUntrusted) {
+        return keychainUntrusted.of(item(name));
+    }
+    const number = error instanceof StatusError ? `: the keychain answered ${error.status}` : '';
+    return noKeychain.of(`${name}${number}`, finishing);
 }
 
 export class Items {
@@ -155,11 +170,9 @@ export class Items {
                 await this.#book.put(context, bookKey, written(next));
             }
             await this.#book.delete(context, removing(name));
-        } catch {
-            throw noKeychain.of(
-                name,
-                `\`spwn vault remove ${name} --yes\` again to finish its removal`,
-            );
+        } catch (error) {
+            const finishing = `\`spwn vault remove ${name} --yes\` again to finish its removal`;
+            throw refusal(error, name, finishing);
         }
         return result;
     }

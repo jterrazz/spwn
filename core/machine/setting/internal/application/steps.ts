@@ -100,7 +100,7 @@ export class Steps {
         const apply = async (): Promise<Change> => {
             const chosen = await way();
             if (chosen.kind === 'stopped') {
-                return { machine, status: 'not reached' };
+                return { machine, status: 'stopped' };
             }
             if (chosen.kind === 'settled') {
                 await state.repair();

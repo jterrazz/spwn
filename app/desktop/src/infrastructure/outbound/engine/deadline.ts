@@ -1,4 +1,5 @@
-import type { Attempt, Pending } from '../../../application/fleet/read.ts';
+import type { Attempt, Hearing, Pending } from '../../../application/fleet/read.ts';
+import { sayComing, triesOf } from './coming.ts';
 import refusals from './fleet/refusals.generated.json' with { type: 'json' };
 import { acts } from './transport.ts';
 import type { Request } from './transport.ts';
@@ -34,8 +35,12 @@ type Options = {
     readonly operated?: ((operation: unknown) => void) | undefined;
     readonly expired?: (said: string) => void;
     readonly attempt?: Attempt | undefined;
+    readonly coming?: Hearing['coming'];
 };
 const nothing = () => undefined;
+
+const dated = (read: Pending, last: number | undefined): Pending =>
+    last === undefined ? read : { ...read, last };
 
 function notices(link: Link, asked: Request, options: Options) {
     const { call, input } = asked;
@@ -45,6 +50,7 @@ function notices(link: Link, asked: Request, options: Options) {
     const id = Symbol(call);
     const { waits } = link;
     let followed = false;
+    let coming = false;
     // invariant: the operation of an act speaks for it: once heard, the act says nothing of its own wait.
     function operated(operation: unknown) {
         if (act) {
@@ -54,11 +60,11 @@ function notices(link: Link, asked: Request, options: Options) {
         options.operated?.(operation);
     }
     function show(read?: Pending) {
+        coming &&= read?.kind !== 'unread';
         if (followed) {
             return;
         }
-        const last = waits?.dates.get(key);
-        const pending = read && { ...read, call, ...(last === undefined ? {} : { last }) };
+        const pending = read && { ...dated(read, waits?.dates.get(key)), call };
         waits?.update(id, options.attempt ? id : group, pending);
         options.attempt?.report?.(pending);
         if (pending) {
@@ -77,11 +83,19 @@ function notices(link: Link, asked: Request, options: Options) {
             waits.dates.set(key, at ?? link.timer.now?.().getTime() ?? Date.now());
         }
     }
+    // invariant: a list still coming is one line with no button, kept from one try to the next.
+    const hold = () => {
+        coming = true;
+        sayComing(options.coming, show);
+    };
+    const held = () => coming;
     return {
         act,
         show,
         date,
         operated,
+        hold,
+        held,
         stuck: asked.stuck,
         begin: act ? undefined : options.report,
     };
@@ -95,8 +109,13 @@ function alarms(
     expired: (said: string) => void,
 ) {
     const { act, show, stuck } = notice;
-    notice.begin?.({ kind: 'waiting' });
+    if (!notice.held()) {
+        notice.begin?.({ kind: 'waiting' });
+    }
     const slow = link.timer.after(4000, () => {
+        if (notice.held()) {
+            return;
+        }
         show(
             act
                 ? { kind: 'waiting', acting: 'Waiting for the engine to finish.' }
@@ -136,8 +155,9 @@ export function request<const Call extends string>(
 ): Stop {
     const notice = notices(link, asked, options);
     let stop: Stop = nothing;
+    const tries = triesOf(link, notice, options.ready);
     function start(): void {
-        if (options.ready?.() === false) {
+        if (!tries.begin()) {
             return;
         }
         let waiting = options.quiet !== true;
@@ -179,22 +199,22 @@ export function request<const Call extends string>(
             if (options.stream !== true || told.kind !== 'answer') {
                 stop();
             }
-            answer(told);
+            tries.heard(told, start, answer);
         }, expire);
     }
     start();
-    return () => {
+    return tries.leaving(() => {
         stop();
-    };
+    });
 }
 
 export async function once(
     link: Link,
     asked: Request,
-    attempt?: Attempt,
+    attempt?: Attempt | Hearing,
     operated?: Options['operated'],
 ): Promise<Told> {
-    const owner = acts(asked) ? undefined : attempt;
+    const owner = acts(asked) || !attempt || !('signal' in attempt) ? undefined : attempt;
     return await new Promise((resolve) => {
         let stop: Stop = nothing;
         const lost = (said: string) => {
@@ -213,7 +233,12 @@ export async function once(
             owner?.signal.removeEventListener('abort', cancel);
             resolve(told);
         };
-        stop = request(link, asked, answer, { operated, attempt: owner, expired: lost });
+        stop = request(link, asked, answer, {
+            operated,
+            attempt: owner,
+            expired: lost,
+            ...(attempt?.coming ? { coming: attempt.coming } : {}),
+        });
     });
 }
 
