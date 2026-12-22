@@ -66,7 +66,7 @@ function declared(meta: Meta, thrown: unknown): unknown {
 
 // invariant: a call asks the word its input requires before it runs, with what it sees at that moment, which it reads
 // only to ask: a word given runs the call whatever it would have seen, at once, so calls run in the order they came.
-async function asking(
+async function unanswered(
     bound: Bound,
     context: Context,
     document: Document,
@@ -94,7 +94,7 @@ async function invoked(
     }
     const waits = awaited(bound, context, raw, document);
     if (waits !== undefined) {
-        throw await asking(bound, context, document, waits);
+        throw await unanswered(bound, context, document, waits);
     }
     return await bound.run(context, document, each ?? (() => undefined)).catch((error: unknown) => {
         throw declared(meta, error);
