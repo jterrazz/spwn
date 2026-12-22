@@ -34,7 +34,8 @@ function field(of: unknown, name: string): unknown {
 function done(story: string): readonly string[] {
     const runs = field(Bun.YAML.parse(story), 'runs');
     return (Array.isArray(runs) ? runs : []).flatMap((run: unknown) => {
-        const typed = String(field(run, 'command') ?? '').split(/\s+/u);
+        const command = field(run, 'command');
+        const typed = typeof command === 'string' ? command.split(/\s+/u) : [];
         return field(run, 'exit') === 0 && !typed.includes('--plan') && !typed.includes('--help')
             ? [typed.join(' ')]
             : [];

@@ -1,6 +1,6 @@
 description: signing out of one account leaves the other signed in
 
-fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/two-signed-in/]
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/sign-out/]
 
 runs:
     - command: accounts list --on dev

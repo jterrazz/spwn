@@ -1,6 +1,6 @@
 description: a port taken back is no longer reached, and the share of the next port stays
 
-fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/two-shares/]
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/unshare/]
 
 runs:
     - command: ports share 8000 --on dev

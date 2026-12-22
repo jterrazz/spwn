@@ -343,8 +343,7 @@ describe('again', () => {
         // Given - an open hypervisor whose program is gone, and a fetch that goes on until it is let go
         const started = Promise.withResolvers<undefined>();
         const over = Promise.withResolvers<undefined>();
-        const read = Promise.withResolvers<undefined>();
-        const looking = { second: false };
+        let read = Promise.withResolvers<undefined>();
         const curl: Program = {
             answers: async () => {
                 started.resolve(undefined);
@@ -358,9 +357,7 @@ describe('again', () => {
             installs: {
                 installed: async () => {
                     const found = await opening.installs.installed();
-                    if (looking.second) {
-                        read.resolve(undefined);
-                    }
+                    read.resolve(undefined);
                     return found;
                 },
             },
@@ -372,7 +369,7 @@ describe('again', () => {
         const first = code(open(context));
         await started.promise;
         sealed(folder);
-        looking.second = true;
+        read = Promise.withResolvers<undefined>();
         const second = code(open(context));
         await read.promise;
         await Bun.sleep(0);

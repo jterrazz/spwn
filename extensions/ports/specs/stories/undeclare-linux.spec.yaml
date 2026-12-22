@@ -1,6 +1,6 @@
 description: a declaration taken back leaves the one of the next port
 
-fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/two-shares/]
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/unshare/]
 
 runs:
     - command: ports declare 8080 --via lan --url https://example.com --on dev
