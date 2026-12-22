@@ -314,8 +314,8 @@ describe('locks', () => {
             // Then - each is refused, by what it is
             const { state, linked } = result.value;
             expect(result.value.evidence).toStrictEqual([
-                `refused: the engine works in a folder of its user's alone, at mode 0700, and ${state} is open to others, mode 0750`,
-                `refused: the engine works in a folder of its user's alone, at mode 0700, and ${linked} is a link, or no folder`,
+                `${state} is open to others, mode 0750: the engine works in a folder of yours alone, at mode 0700`,
+                `${linked} is a link, or no folder: the engine works in a folder of yours alone, at mode 0700`,
             ]);
         },
     );

@@ -22,6 +22,10 @@ Usage: `spwn-next images list [--json]`
 When it fails:
 
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 
 ## images show
 
@@ -39,6 +43,10 @@ When it fails:
 
 - `image.no-image` (not-found, exit 2): this build knows no image of that name, or this Mac does not hold it. Repair: name an image as `spwn images list` names it.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 
 ## images update
 
@@ -64,6 +72,10 @@ When it fails:
 - `image.no-room` (refused, exit 2): the new image is made beside the old one, and this Mac has no room for both at the most the new one may take, so nothing was fetched and the old one is as it was. Repair: free disk space, then ask again. To go without the image meanwhile, choose `spwn images delete <image> --confirm <image>` first; if what follows fails, no image is left.
 - `image.name-held` (refused, exit 2): a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed. Repair: give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it, and if another image has it, `spwn images delete <image> --confirm <image>` does.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 
 ## images build
 
@@ -88,6 +100,10 @@ When it fails:
 - `image.no-room` (refused, exit 2): the new image is made beside the old one, and this Mac has no room for both at the most the new one may take, so nothing was fetched and the old one is as it was. Repair: free disk space, then ask again. To go without the image meanwhile, choose `spwn images delete <image> --confirm <image>` first; if what follows fails, no image is left.
 - `image.name-held` (refused, exit 2): a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed. Repair: give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it, and if another image has it, `spwn images delete <image> --confirm <image>` does.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 
 ## images delete
 
@@ -107,3 +123,7 @@ When it fails:
 - `image.no-image` (not-found, exit 2): this build knows no image of that name, or this Mac does not hold it. Repair: name an image as `spwn images list` names it.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor replaced. Repair: stop what runs it, then ask again.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.

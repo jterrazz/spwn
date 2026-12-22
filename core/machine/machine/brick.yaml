@@ -23,6 +23,7 @@ handed:
     - locks
     - machinefiles
     - monotonic
+    - none
     - open
     - pages
     - paired

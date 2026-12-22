@@ -82,6 +82,10 @@ When it fails:
 - `machine.press-needed` (refused, exit 2): a create with --preview was given no word of its own, or one already used, so nothing was made. Repair: give `--press` a word no other create was given: one word ties one machine to its preview.
 - `machine.unfollowed` (failed, exit 1): the machine was made from a Machinefile, then could not follow it, so it follows none. Repair: the machine is kept: make it follow the file with `machinefile follow <file> --on <machine>` once it can, or delete it.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 
 ## machines start
 

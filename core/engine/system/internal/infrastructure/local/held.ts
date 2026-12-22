@@ -17,11 +17,11 @@ async function described(kernel: Kernel, path: string): Promise<Described | stri
         return told.value;
     }
     const why = kernel.named(told.errno);
-    return why === 'ENOENT' ? undefined : `refused: ${path} cannot be read: ${why}`;
+    return why === 'ENOENT' ? undefined : `${path} cannot be read: ${why}`;
 }
 
 function said(path: string, what: string): string {
-    return `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${path} ${what}`;
+    return `${path} ${what}: every folder the engine's lies in must be yours or root's, and no one else may write in it`;
 }
 
 export function judged(user: number, path: string, stat: Described): string | undefined {
@@ -45,9 +45,9 @@ export function judged(user: number, path: string, stat: Described): string | un
 export async function made(kernel: Kernel, path: string): Promise<Described | string> {
     const told = await kernel.boot.mkdir(path, 0o700);
     if ('errno' in told && kernel.named(told.errno) !== 'EEXIST') {
-        return `refused: ${path} could not be made: ${kernel.named(told.errno)}`;
+        return `${path} could not be made: ${kernel.named(told.errno)}`;
     }
-    return (await described(kernel, path)) ?? `refused: ${path} could not be made: ENOENT`;
+    return (await described(kernel, path)) ?? `${path} could not be made: ENOENT`;
 }
 
 // value: the folders from the home down to the folder of the state, the home first.
@@ -91,7 +91,7 @@ async function walked(
     const { home, making, state } = where;
     const path = steps(state, home);
     if (path === undefined) {
-        return `refused: the engine's state is held in its home, and ${state} is not under ${home}`;
+        return `the engine's state is held in its home, and ${state} is not under ${home}`;
     }
     for (const at of path) {
         const stood = await described(kernel, at);
@@ -112,7 +112,7 @@ async function walked(
 
 export async function opened(kernel: Kernel, state: string): Promise<number | string> {
     const refused = (what: string): string =>
-        `refused: the engine works in a folder of its user's alone, at mode 0700, and ${state} ${what}`;
+        `${state} ${what}: the engine works in a folder of yours alone, at mode 0700`;
     const told = await kernel.boot.openFolder(state);
     if ('errno' in told) {
         const why = kernel.named(told.errno);
@@ -248,7 +248,7 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
         listen: async (name) => {
             const told = await kernel.listen(fd, name, 0o600);
             if ('errno' in told) {
-                return `refused: ${state}/${name} could not be listened on: ${kernel.named(told.errno)}`;
+                return `${state}/${name} could not be listened on: ${kernel.named(told.errno)}`;
             }
             kernel.self.releaseAtExit({ listener: told.value });
             return told.value;

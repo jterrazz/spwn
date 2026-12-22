@@ -156,6 +156,7 @@ export type Owned = {
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
     readonly machinefiles?: Machinefiles | undefined;
+    readonly none?: Parameters<typeof fleetOver>[2]['none'];
     readonly open: (context: Context) => Promise<Hypervisor>;
     readonly pages?: readonly Page[];
     readonly programs?: ReadonlyMap<string, Program>;
@@ -227,6 +228,7 @@ export function own(given: Owned): OwnFleet {
             pinned,
         },
         made: async (context, name) => await host.made(context, name),
+        none: given.none,
         ...(given.home && { home: given.home }),
         ...(given.machinefiles && { machinefiles: given.machinefiles }),
         ...(given.programs && { programs: given.programs }),

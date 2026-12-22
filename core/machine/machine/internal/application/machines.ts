@@ -37,6 +37,12 @@ import type { Reaching } from './reaching.ts';
 import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import { unkept } from './unkept.ts';
 
+export type None = (error: unknown) => readonly never[];
+
+function refusing(error: unknown): never {
+    throw error;
+}
+
 export class Machines {
     readonly host: Host;
     // invariant: the pages are handed in when the program is composed, and answered as they came, none known by name.
@@ -47,17 +53,21 @@ export class Machines {
     readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
+    // value: the machines of a host that runs none of its own, from what refused its list; every other refusal is thrown.
+    readonly #none: None;
     readonly #names = new Names();
 
     constructor(given: {
         readonly host: Host;
         readonly keep?: (context: Context, name: string, system: string) => Promise<void>;
+        readonly none?: None | undefined;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
         readonly unshared: readonly string[];
     }) {
         this.host = given.host;
         this.keep = given.keep;
+        this.#none = given.none ?? refusing;
         this.pages = given.pages;
         this.reaching = given.reaching ?? unreachable;
         this.unshared = given.unshared;
@@ -94,7 +104,7 @@ export class Machines {
     }
 
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
-        const fleet = await this.fleet(context, '');
+        const fleet: readonly Machine[] = await this.fleet(context, '').catch(this.#none);
         return { machines: fleet.filter((one) => one.build !== true).map((one) => shown(one)) };
     }
 
@@ -104,7 +114,8 @@ export class Machines {
 
     // invariant: a machine is resized only stopped, and its disk only grows; a rename changes its name alone, never its
     // id, so it is given running or stopped, under a name no other machine holds, their case aside. Everything asked is
-    // read before the host is asked anything, so a size or a name that does not read changes nothing.
+    // read before the host is asked anything, so a size or a name that does not read changes nothing; an
+    // edit that asks nothing answers the machine as it is.
     private async edited(context: Context, input: EditInput): Promise<Shown> {
         const fleet = await this.fleet(context, input.machine);
         const machine = acted(fleet, called(input.machine));
@@ -116,7 +127,7 @@ export class Machines {
             disk: disk(machine.name, machine.system ?? '', machine.disk ?? 0, wanted.disk),
         };
         let edited = machine;
-        if (sizes(size) || input.name === '') {
+        if (sizes(size)) {
             if (machine.state === 'running') {
                 throw resizeRunning.of(machine.name);
             }

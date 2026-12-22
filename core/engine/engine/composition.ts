@@ -86,8 +86,8 @@ export type { Declared } from './internal/application/switches.ts';
 export type { Source, Sources } from './contract/sources.ts';
 export { errTaken } from './contract/sources.ts';
 export { followed, openSources as sources } from './internal/application/sources.ts';
-
 export { channels, guards } from './internal/application/channels.ts';
+export { heard } from './internal/application/heard.ts';
 export { told } from './internal/application/notices.ts';
 export { forgetRoot, hereAlone, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { atTheTerminal, home } from './internal/infrastructure/process/environment.ts';

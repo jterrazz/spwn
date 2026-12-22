@@ -220,12 +220,6 @@ commands:
           because: 'the process that holds the composed core while the program is open: the desktop app starts it',
       }
     - {
-          name: internal guest,
-          group: internal,
-          closed: true,
-          because: 'the same program inside a machine, which answers one call at a time for the engine of its Mac',
-      }
-    - {
           name: internal pipe,
           group: internal,
           closed: true,

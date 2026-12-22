@@ -29,6 +29,7 @@ import type { Guests } from './gateway/guest.ts';
 import type { Host, Machinefiles } from './gateway/host.ts';
 import { instance, resolved } from './instance.ts';
 import { Machines } from './machines.ts';
+import type { None } from './machines.ts';
 import { creation, starting } from './plans.ts';
 import { Keeper } from './program.ts';
 import type { Program } from './program.ts';
@@ -51,6 +52,8 @@ export type Given = {
     readonly made?: (context: Context, name: string) => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
     readonly machinefiles?: Machinefiles | undefined;
+    // value: the list of a host that runs no machine of its own, from what refused it.
+    readonly none?: None | undefined;
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
@@ -212,6 +215,7 @@ function fleetOf(
     const made = given.made ?? unmade;
     const machines: Machines = new Machines({
         host,
+        none: given.none,
         pages,
         unshared,
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),

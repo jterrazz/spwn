@@ -1,8 +1,18 @@
-description: a guest distinguishes missing jobs and files from a refused bootout
+description: a guest lists every job, and distinguishes missing jobs and files from a refused bootout
 
 fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/agents/]
 
 runs:
+    - command: automations list --all --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          automations
+          local	unknown		waiting	0	0
+          shared	unknown		waiting	0	0
+          folded
+          none
+      stderr: ''
     - command: automations remove absent --on dev --confirm absent
       exit: 2
       stdout: ''

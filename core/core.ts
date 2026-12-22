@@ -1,5 +1,5 @@
 import type { Core, Fleet, Given, Reach, Spaces, World } from './engine/engine/composition.ts';
-import { guestHomes, hereAlone, over, rooted } from './engine/engine/composition.ts';
+import { guestHomes, heard, hereAlone, over, rooted } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
 import { guestDial } from './engine/link/composition.ts';
 import { stores as ruleStores, Upkeep } from './engine/rules/composition.ts';
@@ -85,8 +85,7 @@ export type Grounds = {
     readonly hosting: Tart['hosting'];
     readonly kernel: Kernel;
     readonly mac?: boolean;
-    // value: the program that asks the owner the rights of an administrator on This Mac, named by the face that draws
-    // its question (ADR-011); none where no face draws it, and every plan with an admin step is refused there.
+    // value: the program a face names to ask the owner an administrator's rights (ADR-011); none refuses admin steps.
     readonly askpass?: string;
     readonly project: { readonly files: Files; readonly path: string };
     readonly self: string;
@@ -95,6 +94,7 @@ export type Grounds = {
     readonly state: string;
     readonly stores?: readonly Store[];
     readonly system: System;
+    readonly unread?: readonly Mode[];
 };
 
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
@@ -106,10 +106,11 @@ export const questions: readonly Question[] = [
 
 const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
+// value: the calls that read the Library, whose refusal of a read (`unread`) each says as its own.
+const readers = /^(?:checks|images|machinefile|plugins|settings)\.|^machines\.create$/u;
 
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
-function tartOf(grounds: Grounds): Opening {
-    const { data, folder, hosting, system } = grounds;
+function tartOf({ data, folder, hosting, system }: Grounds): Opening {
     return { data, folder, hosting, installs: system.installs, runner: system.programs };
 }
 
@@ -154,13 +155,11 @@ function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
     let held: (Besides & Parameters<typeof judging>[0] & Parameters<typeof setting>[2]) | undefined;
     return (given: Given) => {
         const reached = { data, homes: guestHomes, host: backing(mac, given, part) };
-        held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) };
-        return held;
+        return (held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) });
     };
 }
 
-function setupOf(grounds: Grounds, { shelf }: Given) {
-    const { data, folder: open, home } = grounds;
+function setupOf({ data, folder: open, home }: Grounds, { shelf }: Given) {
     return { data, home: home.path, judge: computerNamed, open, shelf, taken: takenOn(shelf) };
 }
 
@@ -245,6 +244,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         locks: locks(reach.shelf),
         machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
+        none: noneUnplaced,
         open,
         pages: reach.pages,
         pressure: given.builds.upkeep.pressure(grounds.system, grounds.home.path),
@@ -283,7 +283,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
-        names: async (context) => await fleet.names(context).catch(noneUnplaced),
+        names: async (context) => await fleet.names(context),
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
         run: async (context, name, command) => await said(name, ranOn(context, name, command)),
@@ -296,5 +296,5 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
 }
 
 export function compose(world: World, grounds: Grounds, ...extensions: readonly Extension[]): Core {
-    return over(world, spaced(grounds, world.clock), ...extensions);
+    return over(world, heard(spaced(grounds, world.clock), readers, grounds.unread), ...extensions);
 }

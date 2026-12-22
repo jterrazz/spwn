@@ -59,7 +59,7 @@ export function opener(given: Opening): (context: Context) => Promise<Contract> 
 
 // invariant: a host where the engine's own `tart` is not placed, any system but macOS (`owned`), runs no machine of its
 // own, so it names none; any other refusal of the names is said.
-export function noneUnplaced(error: unknown): readonly string[] {
+export function noneUnplaced(error: unknown): readonly never[] {
     for (let at = held(error); at !== undefined; at = held(at.unwrap())) {
         if (at.mode.code === tartMissing.code) {
             return [];
