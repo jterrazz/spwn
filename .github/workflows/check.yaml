@@ -81,8 +81,18 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
+            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+              id: ubuntu
+              with:
+                  path: .artifacts/real-ubuntu
+                  key: real-ubuntu-${{ runner.arch }}-${{ hashFiles('packages/test/specs/oracle/attest/__fixtures__/ubuntu/**') }}
             - run: make attest-linux
               if: steps.touched.outputs.systems != 'skip'
+            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+              if: steps.touched.outputs.systems != 'skip' && steps.ubuntu.outputs.cache-hit != 'true'
+              with:
+                  path: .artifacts/real-ubuntu
+                  key: ${{ steps.ubuntu.outputs.cache-primary-key }}
 
     build:
         name: Build

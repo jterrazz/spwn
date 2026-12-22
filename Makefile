@@ -399,6 +399,7 @@ attest: bun ## In a marked throwaway guest alone: run the cases .artifacts/attes
 # it, so any Linux with Docker may hold it, marked or not; it is removed however the run ends.
 attest-linux: bun ## On any Linux with Docker: ask the real programs of an Ubuntu container the cases it can hold, and compare
 	test "$$(uname -s)" = Linux
+	bun packages/test/specs/oracle/attest/__setup__/image.ts
 	bun test ./packages/test/specs/oracle/attest/linux.guest.test.ts
 
 port-ssh: bun ## In tmp-bench4 or tmp-desktop1-build alone: ssh2 on Bun as the link's guest dial and agent against a real sshd, and its door and dial against ssh2's peers

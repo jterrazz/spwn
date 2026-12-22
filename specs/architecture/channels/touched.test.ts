@@ -101,11 +101,11 @@ describe('touched', () => {
             'packages/test/specs/__setup__/preload.ts',
         ]);
 
+        const both = unread.filter((folder) => [...read, 'store', 'scripts'].includes(folder));
+
         // Then - the two share none
         expect(unread.length).toBeGreaterThan(0);
         expect(read).toStrictEqual(['packages']);
-        expect(unread.filter((folder) => [...read, 'store', 'scripts'].includes(folder))).toStrictEqual(
-            [],
-        );
+        expect(both).toStrictEqual([]);
     });
 });

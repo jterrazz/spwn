@@ -1,38 +1,18 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import type { Standing } from '../../../../double/src/asked.ts';
 import type { Ask, Marks } from '../../../../double/src/attest.ts';
 import type { Ground, Home, Host } from '../../../../double/src/attesting.ts';
-import { committed, git, root } from './committed.ts';
+import { committed, git } from './committed.ts';
+import { started, told } from './docker.ts';
+import type { Printed } from './docker.ts';
+import { built } from './image.ts';
 
 // value: the words every container of a real run carries, by which one left behind is found.
 export const label = 'spwn.real-run';
 
-const folder = join(import.meta.dir, '../__fixtures__/ubuntu');
 const release = 'Ubuntu 24.04';
 
 // value: the longest a container lives, in seconds.
 const life = 600;
-
-interface Printed {
-    readonly exit: number;
-    readonly stderr: string;
-    readonly stdout: string;
-}
-
-function started(command: readonly string[], stdin = ''): Printed {
-    const run = Bun.spawnSync([...command], { cwd: root, stdin: Buffer.from(stdin) });
-    return { exit: run.exitCode, stderr: run.stderr.toString(), stdout: run.stdout.toString() };
-}
-
-function told(command: readonly string[], stdin = ''): string {
-    const { exit, stderr, stdout } = started(command, stdin);
-    if (exit !== 0) {
-        throw new Error(`${command.slice(0, 3).join(' ')} ended ${String(exit)}: ${stderr}`);
-    }
-    return stdout.trim();
-}
 
 // value: a throwaway Ubuntu of the run's own: `inside` runs a command there as its ordinary user.
 export interface Container {
@@ -120,29 +100,11 @@ function living(flags: readonly string[], name: string, image: string): () => vo
         void run.stdin.end();
         started(['docker', 'rm', '-f', name]);
         // value: Docker answers before the container is gone, so its going is waited for, five seconds at most.
-        for (let left = 50; left > 0 && started(['docker', 'inspect', name]).exit === 0; left -= 1) {
+        const stands = (): boolean => started(['docker', 'inspect', name]).exit === 0;
+        for (let left = 50; left > 0 && stands(); left -= 1) {
             Bun.sleepSync(100);
         }
     };
-}
-
-// value: the image of the folder's files, named by their sum, so two copies of the tree never build over each other. An
-// archive that does not answer is asked three times in all.
-function built(): string {
-    const sum = new Bun.CryptoHasher('sha256');
-    for (const file of readdirSync(folder).toSorted()) {
-        sum.update(`${file}\n`).update(readFileSync(join(folder, file)));
-    }
-    const tag = `spwn-real-run:${sum.digest('hex').slice(0, 12)}`;
-    const build = ['docker', 'build', '-q', '-t', tag, folder];
-    for (let left = 2; left > 0; left -= 1) {
-        if (started(build).exit === 0) {
-            return tag;
-        }
-        Bun.sleepSync(5000);
-    }
-    told(build);
-    return tag;
 }
 
 // invariant: the container reaches no network, nothing of its host is mounted in it, and its user is an ordinary one.
