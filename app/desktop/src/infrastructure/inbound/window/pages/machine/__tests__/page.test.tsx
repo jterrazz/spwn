@@ -185,7 +185,7 @@ describe('page', () => {
             />,
             async (visitor) => {
                 // When - the owner presses the header's Apply (the need below it carries the same words)
-                await visitor.see(content('Node is behind and xcodes is missing.'));
+                await visitor.see(content('2 programs differ'));
                 header()?.click();
                 acts.push(await asked.promise);
             },

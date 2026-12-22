@@ -44,6 +44,7 @@ function doorOf(says: (value: Uint8Array) => string): KeychainDoor {
         add: async (_path, _item, value) => await Promise.reject(new Error(says(value))),
         delete: unheld,
         forget: unheld,
+        holds: unheld,
         keep: async (_path, _item, value) => await Promise.reject(new Error(says(value))),
         read: unheld,
     };

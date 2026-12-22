@@ -61,7 +61,7 @@ export const enable = {
     answers: server,
     confirm: () => ({
         consequence:
-            'the machine is marked as a server: Spwn asks its check each time its servers are listed, and neither starts it, brings it back nor protects it from a stop',
+            'the machine is marked as a server: Spwn asks its check each time its servers are listed, and neither starts it, brings it back nor protects it from a stop. The mark does not keep it: a cleanup, or the rule `old-benches` when it is on, can still delete a stopped throwaway, until `machines keep` keeps it',
     }),
     errors: [badCheck, declared],
     example: 'servers enable --on mini-web --check https://web.example/health --confirm mini-web',

@@ -13,7 +13,7 @@ const SHEET = <style>{parts}</style>;
 // invariant: the pointer an earlier test left may rest where the row mounts, so the rest state moves it beside the row first.
 const ELSEWHERE = { kind: 'text', name: 'Elsewhere on the page' } as const;
 
-// invariant: the card fades for 150 ms, so a state is read once every transition of the page has ended.
+// invariant: the sentence opens in 300 ms, so a state is read once every transition of the page has ended.
 async function settled(): Promise<void> {
     await Promise.all(
         document.getAnimations().map(async (animation) => {
@@ -50,18 +50,18 @@ describe('need', () => {
         // Given - a need of the now band
         const result = await component.render(restart([]));
 
-        // Then - the sentence is the row's description, the verb last
+        // Then - the sentence is the row's description, told after its one line
         await expect(result.tree).toMatch(`- text: "development-linux: not answering"
-- tooltip "Its agent has not answered for 92 minutes; a restart brings it back."
 - 'button "Why: not answering"'
 - button "Open terminal"
-- button "Restart…"`);
+- button "Restart…"
+- tooltip "Its agent has not answered for 92 minutes; a restart brings it back."`);
         expect(result.html.text).toContain(
             '<i aria-hidden="true" class="dot" data-tone="warn"></i>',
         );
     });
 
-    test('its sentence shows as a raised card on hover, and is transparent otherwise', async () => {
+    test('its sentence opens in its own row on hover, and is transparent otherwise', async () => {
         // Given - the row under the sheets, first with the pointer moved beside it, then hovered
         const rest = await component.render(
             <>
@@ -100,7 +100,7 @@ describe('need', () => {
         });
 
         // Then - pinned once, the chevron says it, and the verb answered without unpinning
-        expect(result.html.text).toContain('class="row need two pinned"');
+        expect(result.html.text).toContain('class="row need pinned"');
         expect(result.html.text).toContain('aria-expanded="true"');
         expect(pressed).toStrictEqual(['restart']);
     });
