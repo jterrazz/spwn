@@ -1,12 +1,15 @@
-import { compose, kept } from '@spwn/core/engine/vault';
-import type { Keychain } from '@spwn/core/engine/vault';
+import { fieldOf, loginOf, over } from '@spwn/core/engine/engine';
+import { createSystem, realKernel } from '@spwn/core/engine/system';
+import type { Kept, KeychainDoor } from '@spwn/core/engine/system/contract';
 import { marshal } from '@spwn/core/kernel/call/json';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { inProcess } from '@spwn/core/kernel/record/process';
-import { hold } from '@spwn/core/kernel/secret/value';
 import { compose as journalOf } from '@spwn/primitives/journal';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { found } from '../../../__tests__/__setup__/lasting.ts';
 import { guarded, One } from '../../../guarded.ts';
@@ -16,54 +19,100 @@ const clock = { now: () => new Date(at) };
 const here = given(background());
 const plain = 'the owner typed exactly this phrase';
 
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+const closing: (() => Promise<void> | void)[] = [];
+const made: string[] = [];
+
+afterEach(async () => {
+    for (const close of closing.splice(0)) {
+        await close();
+    }
+    for (const folder of made.splice(0)) {
+        rmSync(folder, { force: true, recursive: true });
+    }
+});
+
+// value: the folder of state of a proof, held as the engine holds its own, taken away with the proof.
+async function stateOf() {
+    const scratch = mkdtempSync(join(realpathSync(tmpdir()), 'vaulted-'));
+    made.push(scratch);
+    const state = join(scratch, 'state');
+    const told = await createSystem(kernel).opened(state, scratch);
+    if ('refused' in told) {
+        throw new Error(told.refused);
+    }
+    const folder = await told.local.held(state);
+    if (typeof folder === 'string') {
+        throw new TypeError(folder);
+    }
+    return { folder, uid: told.local.uid };
+}
+
 async function none(): Promise<never> {
     return await Promise.reject(new Error('not asked by this proof'));
 }
 
-function keychainOf(): Keychain {
+// value: the door's keychain acts over the names of the items alone.
+function doorOf(): KeychainDoor {
     const items = new Set<string>();
+    const told = async (there: boolean): Promise<Kept<undefined>> =>
+        await Promise.resolve(there ? { value: undefined } : { status: -25_300 });
     return {
-        add: async (_context, item) => {
+        add: async (_path, item) => {
             items.add(item);
-            return await Promise.resolve(kept);
+            return await told(true);
         },
-        drop: async (_context, item) => {
-            items.delete(item);
-            await Promise.resolve();
-        },
+        delete: async (_path, item) => await told(items.delete(item)),
         forget: none,
-        has: async (_context, item) => await Promise.resolve(items.has(item)),
+        holds: async (_path, item) => await told(items.has(item)),
         keep: none,
-        open: none,
+        read: none,
     };
 }
 
-// value: the calls of a vault as the engine serves them, beside the journal it keeps.
-function served() {
-    const shelf = inProcess();
-    const journal = journalOf(shelf, clock.now);
-    const vault = compose({
-        clock,
-        creation: async (_context, machine) => await Promise.resolve(`${machine}@20261130T000000Z`),
-        field: {
-            available: async () => await Promise.resolve(true),
-            typed: async () =>
-                await Promise.resolve(hold('typed', new TextEncoder().encode(plain))),
+// value: the calls of the vault as the engine of a Mac composes and serves them, beside the journal it keeps.
+async function served() {
+    const { folder, uid } = await stateOf();
+    const journal = journalOf(inProcess(), clock.now);
+    const core = over(
+        {
+            clock,
+            field: fieldOf({
+                available: async () => await Promise.resolve(true),
+                typed: async () =>
+                    await Promise.resolve({ value: new TextEncoder().encode(plain) }),
+            }),
+            home: { files: none, path: '/Users/proof' },
+            login: loginOf(doorOf()),
+            presence: { ask: async () => await Promise.resolve('accepted') },
+            started: { pid: 0, since: '', socket: '' },
         },
-        keychain: keychainOf(),
-        machines: async () => await Promise.resolve(['build']),
-        presence: { ask: async () => await Promise.resolve('accepted') },
-        shelf,
+        {
+            fleet: () => ({
+                creation: async (_context, machine) =>
+                    await Promise.resolve(`${machine}@20261130T000000Z`),
+                names: async () => await Promise.resolve(['build']),
+            }),
+        },
+    );
+    closing.push(await core.remember(folder, uid));
+    closing.unshift(async () => {
+        await core.end(background());
     });
     return guarded(new One(), background(), {
-        calls: [...vault.calls, ...journal.calls],
+        calls: [
+            ...core.calls.filter((one) => one.meta().name.startsWith('vault.')),
+            ...journal.calls,
+        ],
         keep: journal.keep,
         log: { write: () => undefined },
         now: () => 0,
     });
 }
 
-async function asked(calls: ReturnType<typeof served>, name: string, input: unknown) {
+async function asked(calls: Awaited<ReturnType<typeof served>>, name: string, input: unknown) {
     try {
         return await found(calls, name).invoke(here, marshal(input));
     } catch (error) {
@@ -76,7 +125,7 @@ describe('vaulted', () => {
         'every change of the vault leaves a line naming the secret %s and its machine, and nothing of the value',
         async (secret) => {
             // Given - the vault behind the journal of the engine
-            const calls = served();
+            const calls = await served();
 
             // When - a secret is added, approved for a machine, taken back and removed
             await asked(calls, 'vault.add', { name: secret });
@@ -101,7 +150,7 @@ describe('vaulted', () => {
 
     test('a word the vault does not know is never repeated in the journal, since it may be a value', async () => {
         // Given - a vault that keeps nothing
-        const calls = served();
+        const calls = await served();
         const word = 'hunter2-typed-in-the-wrong-place';
 
         // When - the word is given as a secret, as a machine and as a name of no right form
