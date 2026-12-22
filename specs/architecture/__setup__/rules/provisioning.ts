@@ -127,6 +127,14 @@ async function setting(text: string): Promise<Setting> {
     };
 }
 
+// value: an update of what is behind its manager, whose version now is newer than the one recorded.
+async function updated(dev: ReturnType<typeof prepared>, words: readonly string[]): Promise<void> {
+    await dev.shelf.aged(context);
+    const line = words.length === 0 ? updating(name) : [...updating(), ...words];
+    const [exit, , error] = await dev.command(...line);
+    deepStrictEqual([exit, error], [0, '']);
+}
+
 const machine: Machine = (text, ground = {}) => {
     const dev = prepared(text, ground);
     const key = dev.part.keys?.find((one) => one.name === 'plugins');
@@ -157,12 +165,8 @@ const machine: Machine = (text, ground = {}) => {
         const record = await recordOf(dev.shelf, context, name);
         return { admin, ran: asked.slice(before), record, steps };
     };
-    // value: an update of what is behind its manager, whose version now is newer than the one recorded.
     const update = async (...words: readonly string[]) => {
-        await dev.shelf.aged(context);
-        const line = words.length === 0 ? updating(name) : [...updating(), ...words];
-        const [exit, , error] = await dev.command(...line);
-        deepStrictEqual([exit, error], [0, '']);
+        await updated(dev, words);
     };
     const refuse = async () => {
         const told = await dev.command(...installing(name));
