@@ -72,3 +72,25 @@ export const windowTimer: Timer = {
     },
     now: () => new Date(),
 };
+
+// invariant: each desktop counts only its own pending timers and completed ticks.
+export function countedTimer(clock: Timer): Timer & { readonly counts: () => readonly number[] } {
+    let ticks = 0;
+    const pending = new Set<() => void>();
+    return {
+        ...clock,
+        counts: () => [pending.size, ticks],
+        after: (ms, then) => {
+            const cancel = clock.after(ms, () => {
+                pending.delete(cancel);
+                ticks += 1;
+                then();
+            });
+            pending.add(cancel);
+            return () => {
+                pending.delete(cancel);
+                cancel();
+            };
+        },
+    };
+}

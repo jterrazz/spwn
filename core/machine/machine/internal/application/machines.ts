@@ -38,8 +38,7 @@ import { unkept } from './unkept.ts';
 
 export class Machines {
     readonly host: Host;
-    // invariant: the pages are handed in when the program is composed, and answered as they came: no page is known
-    // here by name.
+    // invariant: the pages are handed in when the program is composed, and answered as they came, none known by name.
     readonly pages: readonly Page[];
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];
@@ -238,10 +237,11 @@ export class Machines {
     }
 
     // invariant: each read completes before the next host tick. A failed read ends the watch at that tick.
-    async watch(context: Context, answer: () => Promise<void>): Promise<void> {
+    async watch(context: Context, answer: () => Promise<boolean>): Promise<void> {
         try {
+            const since = this.host.watchSignal?.();
             await answer();
-            await this.host.watch(context, answer);
+            await this.host.watch(context, answer, since);
         } catch (error) {
             const failure = held(error);
             throw failure?.mode === hostFailed ? failure : hostFailed.because('', error);

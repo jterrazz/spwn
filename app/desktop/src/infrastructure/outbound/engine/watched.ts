@@ -59,13 +59,32 @@ export type Timer = {
     readonly now?: () => Date;
 };
 
-// value: how long a watch the engine broke on waits before it is opened again: the first time, and on each break
-// value: after it, until the engine answers again.
-export const FIRST_BREAK = 1000;
-export const NEXT_BREAK = 2000;
+// value: the first wait after a break; each break after it doubles the wait, up to `AWAY_BREAK` for an absent engine and
+// value: `LONG_BREAK` for one that answers badly.
+const FIRST_BREAK = 1000;
+const AWAY_BREAK = 4000;
+const LONG_BREAK = 60_000;
 
-export function retryAfter(breaks: number): number {
-    return Math.min(60_000, FIRST_BREAK * 2 ** (breaks - 1));
+// invariant: an engine that fails may run a program per try, so only the search for an absent one stays quick.
+// invariant: the two are counted apart, so the first failure after a long outage is tried again soon, and an engine that
+// invariant: fails between absences still waits longer each time.
+export function breaking(first = 0) {
+    let away = first;
+    let failed = first;
+    return {
+        after: (absent: boolean): number => {
+            if (absent) {
+                away += 1;
+                return Math.min(AWAY_BREAK, FIRST_BREAK * 2 ** (away - 1));
+            }
+            failed += 1;
+            return Math.min(LONG_BREAK, FIRST_BREAK * 2 ** (failed - 1));
+        },
+        clear: (): void => {
+            away = first;
+            failed = first;
+        },
+    };
 }
 
 const SAID = 'the engine wrote a line this desktop cannot read';

@@ -69,7 +69,7 @@ const nothing = (): void => undefined;
 // invariant: The refusal read last is said at once with each line that says nobody answers after it, then read again,
 // invariant: so the reason never flickers out while the engine is down; a line of an engine that answers forgets it.
 // invariant: A shell that reads none, and a refusal read after another line came, change nothing. Given a wait, the
-// invariant: refusal is read again every `READ_AGAIN` while that line is the last, since a line is said once and the
+// invariant: refusal is read again with backoff while that line is the last, since a line is said once and the
 // invariant: process learns the refusal only once the engine it started has ended, which may come after the first
 // invariant: read (PREVIEW-FIX, the preview of 2026-12-06's finding 1); another line, or the end of the follow, stops it.
 export function refusedIn<Followed extends Lined>(
@@ -89,7 +89,7 @@ export function refusedIn<Followed extends Lined>(
             let latest = 0;
             let kept: Known = {};
             let waiting = nothing;
-            const read = (line: EngineLine, asked: number): void => {
+            const read = (line: EngineLine, asked: number, attempt = 0): void => {
                 work.begin(async () => {
                     const found = await known();
                     if (asked !== latest) {
@@ -100,9 +100,10 @@ export function refusedIn<Followed extends Lined>(
                         heard({ ...line, ...found });
                     }
                     if (later !== undefined) {
-                        waiting = later(READ_AGAIN, () => {
+                        const delay = Math.min(60_000, READ_AGAIN * 2 ** Math.max(0, attempt - 2));
+                        waiting = later(delay, () => {
                             if (asked === latest) {
-                                read(line, asked);
+                                read(line, asked, attempt + 1);
                             }
                         });
                     }

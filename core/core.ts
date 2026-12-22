@@ -235,50 +235,52 @@ function buildsOf({ by }: Builds, owned: ReturnType<typeof own>) {
     return { ...(by && { bake: by.bake }), holds, mark, seal: hereAlone(seal), unmark };
 }
 
-function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
-    const open = opener(tartOf(grounds));
-    const owned = own({
+function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
+    return own({
         clock: reach.now,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,
         knows: knows(reach.shelf),
         locks: locks(reach.shelf),
-        machinefiles: fleeted.builds.by?.instances,
+        machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
         open,
         pages: reach.pages,
-        pressure: fleeted.builds.upkeep.pressure(grounds.system, grounds.home.path),
+        pressure: given.builds.upkeep.pressure(grounds.system, grounds.home.path),
         programs: shipped(grounds.guests),
         reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
-        ...(fleeted.root === undefined ? {} : { root: fleeted.root }),
+        ...(given.root === undefined ? {} : { root: given.root }),
         shelf: reach.shelf,
         ...spelled(grounds, reach),
         thisMac: here(reach.shelf),
         warn: reach.tell,
     });
+}
+
+function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
+    const open = opener(tartOf(grounds));
+    const owned = ownOn(grounds, reach, fleeted, open);
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
-    const { recipes } = fleeted.builds;
     const { now: clock, shelf } = reach;
     const builds = buildsOf(fleeted.builds, owned);
-    const imageGrounds = { builds, clock, open, recipes, shelf };
+    const imageCalls = ownImages({ builds, clock, open, recipes: fleeted.builds.recipes, shelf });
+    const disks = reclaimable({ builds, clock, open, recipes: fleeted.builds.recipes, shelf });
     const creation = creationOf(reach.shelf);
-    fleeted.builds.upkeep.connect(owned.benches, reclaimable(imageGrounds), creation);
+    fleeted.builds.upkeep.connect(owned.benches, disks, creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
+        looking: owned.looking,
+        wake: owned.wake,
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>
             grounds.mac === true && name === thisMac
                 ? { id: thisMac, name: thisMac }
                 : await said(name, fleet.resolve(context, name)),
-        calls: [
-            ...fleet.calls,
-            ...ownImages({ builds, clock, open, recipes, shelf }),
-            ...macCalls(macs),
-        ],
+        calls: [...fleet.calls, ...imageCalls, ...macCalls(macs)],
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,

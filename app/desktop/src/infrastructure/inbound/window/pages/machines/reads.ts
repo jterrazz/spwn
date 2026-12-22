@@ -26,9 +26,11 @@ function valueOf<T>(read: Read<T>): T | undefined {
 
 // value: the usage series of every machine shown, followed while the page shows, by `id:metric`; a series the source
 // value: does not serve is left out, and its meter draws unmeasured.
-function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
-    const { clock, fleet } = usePage();
-    const [series, setSeries] = useState<ReadonlyMap<string, Series>>(new Map());
+type Usage = ReadonlyMap<string, Read<Served<Series>>>;
+
+function useUsage(ids: readonly string[]): Usage {
+    const { fleet } = usePage();
+    const [series, setSeries] = useState<Usage>(new Map());
     const key = ids.map((id) => encodeURIComponent(id)).join('/');
     useEffect(() => {
         const places = key.split('/').map((id) => decodeURIComponent(id));
@@ -37,16 +39,7 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
             .flatMap((id) =>
                 METRICS.map((metric) =>
                     historyOf(fleet, { id, metric })((read) => {
-                        const value = observed(read, clock());
-                        setSeries((before) => {
-                            const next = new Map(before);
-                            if (value === undefined) {
-                                next.delete(`${id}:${metric}`);
-                            } else {
-                                next.set(`${id}:${metric}`, value);
-                            }
-                            return next;
-                        });
+                        setSeries((before) => new Map(before).set(`${id}:${metric}`, read));
                     }),
                 ),
             );
@@ -55,7 +48,7 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
                 stop();
             }
         };
-    }, [clock, fleet, key]);
+    }, [fleet, key]);
     return series;
 }
 
@@ -104,7 +97,9 @@ export function useFleetwide(): Fleetwide {
             library: valueOf(library) ?? [],
             now,
             operations: valueOf(operations) ?? [],
-            usage: (id, metric) => usage.get(`${id}:${metric}`),
+            // invariant: freshness is judged each time the page is drawn, never once at the answer.
+            usage: (id, metric) =>
+                observed(usage.get(`${id}:${metric}`) ?? { kind: 'waiting' }, now),
         };
         const view: View = {
             devices: known,

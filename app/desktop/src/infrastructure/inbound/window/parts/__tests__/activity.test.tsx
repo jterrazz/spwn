@@ -10,7 +10,7 @@ import { module as extensions } from '../../pages/extensions/page.tsx';
 import { fixture, flat, hosted, NOW } from '../../pages/journal/__tests__/hosted.tsx';
 import { cpuOf } from '../../pages/machines/load.ts';
 import { module as post } from '../../pages/overview/page.tsx';
-import { historyOf } from '../activity.ts';
+import { historyOf, latest, observed } from '../activity.ts';
 
 const GB = 1024 ** 3;
 type End = 'gap' | 'low' | 'old';
@@ -130,6 +130,31 @@ describe('activity', () => {
         // Then - only the first wait and the slow one reach it, never the moment of a refresh
         expect(heard).toStrictEqual(['waiting', 'read', 'read', 'slow', 'unread']);
     });
+
+    test.each([
+        ['a minute', [60, 60, 60], 123, 125],
+        ['five minutes', [300, 300, 300], 363, 365],
+        ['a minute before a night asleep', [60, 60, 28_800], 123, 125],
+        ['an hour', [3600, 3600, 3600], 663, 665],
+    ] as const)(
+        'a figure sampled every %s lasts until its next one is late',
+        (_, gaps, on, off) => {
+            // Given - the last sample at the clock, the others spaced before it
+            let at = NOW;
+            const dates = [NOW];
+            for (const gap of gaps.toReversed()) {
+                at -= gap * 1000;
+                dates.unshift(at);
+            }
+            const samples = dates.map((one) => ({ at: new Date(one).toISOString(), busy: 12 }));
+            const value = seriesOf({ samples, cores: 8 }, 'cpu') ?? UNSERVED;
+            const read = { at: NOW, kept: false, kind: 'read', value } as const;
+
+            // Then - one interval, one poll and a slow answer, with a bound a sleep or a rare sample cannot pass
+            const seen = [on, off].map((after) => latest(observed(read, NOW + after * 1000)));
+            expect(seen).toStrictEqual([12, undefined]);
+        },
+    );
 
     test('three separate peaks cannot combine into a warning', () => {
         // Given - sixty pairs ending with alternating spikes and low readings

@@ -39,6 +39,26 @@ the [watcher](src/engine_child.rs) retries after 1, 2, 4, 8 and 16 seconds. A ru
 of at least a minute resets that sequence. A changed or missing program, a failed
 start or a requested quit stops the watcher.
 
+## How do I check a sleeping window?
+
+AppKit reports visibility, minimization, occlusion and screen lock. The
+[native connection registry](src/calls.rs) releases fleet and operation
+watches immediately, including a watch still connecting. An action can
+finish while hidden. The child watcher checks once a second in this state.
+Notices remain connected. The [webview](../src/infrastructure/outbound/shell/visibility.ts)
+checks the current report number before resuming so queued reveals cannot
+restart old subscriptions.
+
+In a disposable Mac guest, launch the bundle executable with
+`SPWN_IDLE_PROBE=1` and filter standard error for lines starting with
+`spwn-idle `. Match the `native` and `web` report numbers (`serial`).
+The latter reports the document's visibility, active state, animation
+counts, canvas count, pending engine timers and cumulative timer firings.
+A covered window should show `active=0` even if the document reports
+`hidden=0`. Watch starts and ends, blocked polls, menu requests and notice
+reconnections have separate entries. The probe adds no periodic work
+and records no request payloads.
+
 ## When can I set the memory aside?
 
 After a failed start the app retains the child pid and up to four lines of
@@ -115,8 +135,9 @@ does not prove a specific machine is reachable.
 or provisional delivery. The permission prompt comes from the owner's
 **Allow** action. While the app runs, [the watch](src/notices.rs) forwards
 recognized notices about a long action ending or a new need. It needs a
-nonempty title. It reconnects five seconds after the watch ends, including
-after an overlong line (64 KiB limit). Expect no delivery from this watch
+nonempty title. While no engine answers it looks every 250 ms for fifteen
+seconds, then every five seconds. A watch that ends within five seconds is
+asked again after five. An overlong line (64 KiB limit) ends the watch. Expect no delivery from this watch
 while the app is closed.
 
 ## What does the menu bar know?
@@ -128,7 +149,12 @@ The panel keeps the engine's ordering and tones and offers a fix only for
 a need read on this Mac that carries one. It never displays the underlying call.
 An unreadable reply is foreign and cannot establish that the engine stopped.
 
-The panel refreshes on launch, on opening, after actions and every 30 seconds.
+The panel refreshes on launch, on opening, after actions, on incoming engine
+notices and when the notice connection opens or ends. A normal launch can
+show the slashed mark until the starting engine accepts that connection.
+The engine reads the needs again after any act from any client and says when
+one left. A need that changes with no act, such as a disk freed in Finder,
+can leave the mark out of date for up to five minutes.
 [Overlapping reads](macos/menubar/sources/panel/Flights.swift) of one kind
 share the outstanding request. The last answer can remain visible with its
 age. An action during a read schedules another read when that one ends.
