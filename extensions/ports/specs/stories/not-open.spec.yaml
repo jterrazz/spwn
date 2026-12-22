@@ -1,36 +1,49 @@
 description: with Spwn Next closed, every ports command, a worded public share too, is refused, exit 3
 
 runs:
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{workdir}}/.home/.local/state/spwn-next/engine.sock"},"citation":null,"machine":null}
+      stderr: ''
     - command: ports
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: ports list --all
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: ports share 3000 --on dev --to public --confirm public
       exit: 3
       stdout: ''
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: ports share 3000 --plan
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: ports unshare 3000 --plan
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: ports declare 8080 --via lan --url https://example.com --plan
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: ports undeclare 8080 --plan
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: ports https on --plan
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open

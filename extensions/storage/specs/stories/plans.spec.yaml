@@ -1,0 +1,44 @@
+description: a plan of an erase and of a move says what goes and where, and every file of the home stays
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/npm-home/]
+
+runs:
+    - command: storage free --plan
+      exit: 1
+      stdout: ''
+      stderr: |
+          --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone: {{any}}
+    - command: storage free --on dev --plan
+      exit: 1
+      stdout: ''
+      stderr: |
+          the disk of the machine, or the folder of its images, could not be read: dev: `printenv HOME` answered exit 64
+            repair: check that the machine is running, then run it again
+    - command: storage erase npm --plan
+      exit: 0
+      stdout: |
+          steps
+          Delete .npm in the home of This Mac: {{any}}
+          Keep everything else in the home, and stop nothing
+          writes
+          .npm
+      stderr: ''
+    - command: storage move npm --plan
+      exit: 0
+      stdout: |
+          steps
+          Copy .npm to .cache/npm in the home of This Mac: {{any}}
+          Check each file at .cache/npm, then delete .npm
+          Keep everything else in the home, and stop nothing
+          writes
+          .cache/npm
+          .npm
+      stderr: ''
+      files:
+          .home/.npm/_cacache/index:
+              equals: |
+                  index
+          .home/.npm/_logs/a.log:
+              equals: |
+                  log
+          .home/.cache/npm: absent

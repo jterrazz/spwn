@@ -46,6 +46,7 @@ async function elsewhere(_context: Context, _machine: string): Promise<Document>
 function laid(given: {
     readonly answer?: (command: readonly string[]) => Ran;
     readonly refused?: boolean;
+    readonly unread?: string;
 }): {
     readonly place: (machine: string) => Promise<Document>;
     readonly ran: string[][];
@@ -58,6 +59,13 @@ function laid(given: {
                 bind(list, async () => {
                     if (given.refused === true) {
                         throw hostFailed.of('the hypervisor');
+                    }
+                    if (given.unread !== undefined) {
+                        return await Promise.resolve({
+                            machines: [
+                                { id: 'dev', name: 'dev', note: given.unread, state: 'unread' },
+                            ],
+                        });
                     }
                     return await Promise.resolve({
                         machines: [
@@ -141,6 +149,19 @@ describe('home', () => {
             ['State', { figure: 'Online', kind: 'said', words: '' }, 'the engine runs here'],
             ['Machines', { amount: { unit: 'count', value: 2 }, kind: 'amount' }, '1 running'],
             ['Memory', { amount: { unit: 'GB', value: 32 }, kind: 'amount' }, 'installed'],
+        ]);
+    });
+
+    test('a machine that cannot be read is a card that says why, still and never under way', async () => {
+        // Given - a Mac whose machine dev is listed unread
+        const fleet = laid({ unread: 'its tart is missing' });
+
+        // When - the place of This Mac is read
+        const machines = blockOf(await fleet.place(thisMac), 'cards');
+
+        // Then - its card stays, plain, with the reason
+        expect(machines?.cards.map((one) => [one.label, one.line, one.badge])).toStrictEqual([
+            ['dev', 'dev · on This Mac · its tart is missing', { text: 'Unread', tone: 'plain' }],
         ]);
     });
 
