@@ -9,8 +9,8 @@ import type { Extension } from '../extension.ts';
 import { thisMac } from '../machine.ts';
 import { writes, writesUnknown } from '../vocabulary.ts';
 import type { Action, Declaration, Mode } from '../vocabulary.ts';
+import { mismatches } from './__setup__/mismatches.ts';
 import { camel, declarations, imported, ported, renamesOf } from './__setup__/surface.ts';
-import { mismatches } from './__setup__/types.ts';
 
 const zone = join(import.meta.dir, '..');
 const files = readdirSync(zone)

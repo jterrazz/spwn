@@ -3,7 +3,7 @@ import { sourceOf } from '../../../../plugin/contents.ts';
 import type { Manifest, Scripted } from '../../../../plugin/manifest.ts';
 import { filesSaid, insideStore } from './landed.ts';
 import { probes } from './probes.ts';
-import { installSaid, misesName } from './tools.ts';
+import { installSaid, misesName } from './tooled.ts';
 import { climbs, fetchedSafely, quoted } from './written.ts';
 
 // invariant: a repository is `owner/name`, neither of them `.` or `..`, so no address built from it climbs.

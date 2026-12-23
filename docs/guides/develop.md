@@ -96,6 +96,11 @@ Write product code without commentary unless a detached `// invariant:` or `// v
 block explains a constraint the code cannot express. Put the reason for a change in Git.
 Use [the decision index](../reference/decisions.md) for choices that need a record.
 
+### Names
+
+Name a file or a folder for the subject it holds, as `tree.ts` or `fields.ts`.
+The lint refuses `utils`, `helpers`, `types`, `common` and their like in every folder.
+
 ## What can a Linux build miss?
 
 `make lint` and `make skeleton` both run `make darwin`. A Linux-only

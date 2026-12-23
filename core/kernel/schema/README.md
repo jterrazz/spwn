@@ -43,7 +43,7 @@ value's JSON and rejects a missing, empty or repeated tag.
 
 ## What changes with a field?
 
-1. Describe it alongside the other fields of the document. Start with [types](types.ts)
+1. Describe it alongside the other fields of the document. Start with [the typed readers](typed.ts)
    and the [object reader](object.ts).
 2. Exercise an accepted value and the relevant failures. The
    [document rules](../../../specs/architecture/__setup__/rules/documents.ts) check each

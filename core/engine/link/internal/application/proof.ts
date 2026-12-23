@@ -3,8 +3,8 @@ import type { Greeting } from '../../../../kernel/channel/channel.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Row } from '../../../device/contract/device.ts';
 import { unproved } from '../../contract/link.ts';
+import type { Composed } from './composed.ts';
 import { decoder, encoder, keyOf } from './peer.ts';
-import type { Composed } from './types.ts';
 
 // value: the door that proves a hello: the link as composed, the context, and the key line the transport proved.
 export type Proving = {

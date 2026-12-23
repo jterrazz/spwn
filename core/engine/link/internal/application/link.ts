@@ -17,15 +17,15 @@ import { noKey } from '../../../device/contract/modes.ts';
 import { off, refused } from '../../contract/link.ts';
 import { Answering } from './answering.ts';
 import { asking, patience } from './asking.ts';
+import type { Asked, Composed, Dialed } from './composed.ts';
 import type { Transport } from './gateway/transport.ts';
 import { decoder, encoder, keyOf, nothing, Peer, read, refusedWhole } from './peer.ts';
 import type { Held } from './peer.ts';
 import { Peers } from './peers.ts';
 import { said } from './session.ts';
-import type { Asked, Composed, Dialed } from './types.ts';
 
 export { Peer } from './peer.ts';
-export type { Asked, Composed, Dialed, Greeted, Own, Proves, Sign } from './types.ts';
+export type { Asked, Composed, Dialed, Greeted, Own, Proves, Sign } from './composed.ts';
 
 // value: the link of this Mac: its door, which holds what each device that said hello told it, and the far Macs it
 // dialed.

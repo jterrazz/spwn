@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "lint": "typescript check",
+        "lint": "typescript check && bun specs/architecture/cruised/__setup__/run.ts",
         "lint:fix": "typescript fix"
     },
     "devDependencies": {

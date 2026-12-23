@@ -10,6 +10,15 @@ function drawn(answer: string): Document {
     return page.blocks(answer);
 }
 
+// value: the words of the amber badge a server of this health is drawn with.
+function warned(health: string): string | undefined {
+    const server = { check: 'web:443', health, kept: 'kept', machine: 'web', next: '', why: '' };
+    const page = JSON.stringify(
+        drawn(JSON.stringify({ servers: [{ ...server, runs: true, server: true, up: true }] })),
+    );
+    return /\{"kind":"badge","text":"(?<text>[^"]*)","tone":"warn"\}/u.exec(page)?.groups?.text;
+}
+
 describe('page', () => {
     test('the Servers page is a page of each machine, read by servers.list, that offers no act', () => {
         // Given - the page the extension gives
@@ -26,11 +35,7 @@ describe('page', () => {
                 '{"servers":[{"machine":"web","server":true,"check":"","up":false,"health":"unreached","runs":false,"kept":"kept","next":"2026-12-22T14:05:00.000Z","why":"its last start failed"}]}',
             ),
         );
-        const lacking = JSON.stringify(
-            drawn(
-                '{"servers":[{"machine":"web","server":true,"check":"web:443","up":true,"health":"no-nc","runs":true,"kept":"kept","next":"","why":""}]}',
-            ),
-        );
+        const lacking = ['no-nc', 'no-curl'].map(warned);
         const none = drawn('{"servers":[]}');
 
         // Then - it is listed under each machine, answers by the list, and draws the server or says it is none
@@ -45,7 +50,7 @@ describe('page', () => {
         expect(down).toContain(
             '{"kind":"text","quiet":true,"text":"its last start failed"},{"kind":"instant","at":"2026-12-22T14:05:00.000Z"}',
         );
-        expect(lacking).toContain('{"kind":"badge","text":"No nc","tone":"warn"}');
+        expect(lacking).toStrictEqual(['No nc', 'No curl']);
         expect(none.blocks[0]?.kind === 'table' ? none.blocks[0].rows : undefined).toStrictEqual(
             [],
         );

@@ -3,7 +3,7 @@ import { strict } from '../../../../extension/strict.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { itemIn, itemName } from '../domain/item.ts';
-import { plain } from '../domain/tools.ts';
+import { plain } from '../domain/tooled.ts';
 import type { Policies } from './resolving.ts';
 
 // value: the key of a Machinefile that says the chain's policy over managers (ADR-030), and the key of its accounts.

@@ -12,7 +12,7 @@ import {
     string,
 } from '../schema.ts';
 import type { Refusals } from '../schema.ts';
-import type { Bound } from '../types.ts';
+import type { Bound } from '../typed.ts';
 import { recipes } from './__setup__/recipes.ts';
 
 // value: a pot, which holds a list of names, or one name written alone.
