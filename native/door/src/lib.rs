@@ -24,5 +24,7 @@ mod verbs;
 mod enclave_test;
 #[cfg(test)]
 mod keychain_test;
+#[cfg(all(test, target_os = "macos"))]
+mod unseen_test;
 #[cfg(test)]
 mod verbs_test;

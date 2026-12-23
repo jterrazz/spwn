@@ -48,17 +48,17 @@ const portsOpen = [
     '',
 ].join('\n');
 
-// value: a section of divergences whose one row excuses a Go test and a TypeScript test, and names the Go test twice.
-export const divergenceRows = [
-    '## The door',
-    '',
-    '| Verb | The oracle | Now | Asked by | Red |',
-    '| --- | --- | --- | --- | --- |',
-    '| `a` | x | y | `PLAN-TS-2026-12-01.md` section 10, amendment 39 | `b_test.go` › TestB<br>`b.test.ts` › b |',
-    '| `c` | x | y | DECISIONS "the vision wins over the Go" | `b_test.go` › TestB |',
-    '| `e` | x | y | a reader | `e.test.ts` › e |',
-    '',
-].join('\n');
+// value: the rows that let a recorded line differ, each a call and what it follows, a decision or nobody.
+export function differences(...rows: readonly (readonly [string, string])[]): string {
+    return JSON.stringify(
+        rows.map(([call, by]) => ({
+            asked: `{"call":"${call}","input":{}}`,
+            by,
+            now: 'y',
+            recorded: 'x',
+        })),
+    );
+}
 
 // value: a tree with a count of each kind: lists, a baseline, the port's two lists, stories that
 // answer only "Spwn is not open", one that tells, and a fixture that is never a debt.
@@ -79,9 +79,8 @@ export function tree(
         'extensions/ports/specs/stories/pending.txt': 'option ports share --plan\n',
         'specs/architecture/baseline.txt':
             'I-04 a.tsx 2 T5-DESKTOP a reason\nI-04 b.tsx 4 T5-DESKTOP a reason\n',
-        'specs/port/compared.txt': 'engine.status compared\nmachines.list owed\n',
         'specs/port/stories-passing.txt': 'app/cli/specs/stories/bare/configuration.spec.yaml\n',
-        'specs/port/divergences.md': divergenceRows,
+        'specs/port/replay/differences.json': '[]\n',
         'specs/port/untranslated.txt': 'a_test.go::TestA owed by T1-HOST: why\n',
         'packages/test/systems/__fixtures__/pending.txt': 'a fixture is never a debt\n',
         'packages/test/systems/pending.txt': 'a\nb\n',
@@ -97,12 +96,10 @@ export function without(...paths: readonly string[]): Readonly<Record<string, st
 // value: the file of counts the tree stands at.
 export const written = [
     'app/cli/specs/stories/pending.txt ceiling 3',
-    'compared floor 1',
     'extensions/ports/specs/stories/pending.txt ceiling 4',
     'specs/architecture/baseline.txt ceiling 6',
     'specs/port/stories-passing.txt floor 1',
-    'specs/port/divergences.md:go-tests ceiling 1',
-    'specs/port/divergences.md:lines ceiling 0',
+    'specs/port/replay/differences.json:lines ceiling 0',
     'specs/port/untranslated.txt:calls ceiling 0',
     'specs/port/untranslated.txt:dropped ceiling 0',
     'specs/port/untranslated.txt:tests ceiling 1',

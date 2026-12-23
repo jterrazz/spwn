@@ -38,7 +38,7 @@ function held(socket: string, pid: string): string {
     return `another engine answers on this socket: ${socket}${pid}\n  repair: quit the app that holds it, or wait for it to end, then open it again\n`;
 }
 
-// value: the subjects the system brick refuses a folder of the start with (`divergences.md`, "The engine's start").
+// value: the subjects the system brick refuses a folder of the start with.
 function rootRefused(place: Place): string {
     return `${place.state}: ${place.root} is a link: every folder the engine's lies in must be yours or root's, and no one else may write in it`;
 }
@@ -68,7 +68,7 @@ function rootLinked(place: Place, intoTheirs: boolean): void {
 }
 
 // value: the cases whose folder of state is the engine's own, so the start loads its door before the lock refuses it,
-// and leaves the folder its door is loaded from (`divergences.md`, "The files left").
+// and leaves the folder its door is loaded from.
 const doorLeft: ReadonlySet<string> = new Set([
     'its lock, a link to another program lock',
     'its lock, a hard link to another program lock',

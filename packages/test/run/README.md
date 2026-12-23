@@ -52,6 +52,9 @@ under the same guard with a [shorter list](../../../app/cli/specs/__setup__/boun
   is fetched under a size limit that its step measures with `du`, and that proof runs the whole step in its scratch
   home. `du` only reads sizes.
 - A Mac offers no such guard. Nothing is held there.
+- A throwaway guest that its [marker](../../../docs/guides/test.md) names runs `make kernel-cases` and
+  `make guest-engine` without the guard: they use `sudo`, and the guard takes that right away. On any other computer
+  the same commands stay under it.
 
 ## Why does a suite with a browser not hear of the network?
 

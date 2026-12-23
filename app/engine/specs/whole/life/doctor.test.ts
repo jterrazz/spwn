@@ -108,7 +108,7 @@ describe('doctor', () => {
 
     // invariant: doctor names each leftover of Spwn's own with its repair, and touches none: a socket left at the
     // engine's place that answers nobody is said before the checks that wait for Spwn open, the PATH it was not sent
-    // judged not at all (`divergences.md`, "the doctor sent no PATH"), and the home keeps every path as it was, the
+    // judged not at all, and the home keeps every path as it was, the
     // folder its door is loaded from included (plan amendment 123 (a)).
     test('testDoctorNamesALeftoverSocket: with Spwn closed, doctor says the socket that answers nobody and Spwn not open, and changes nothing', async () => {
         // Given - the engine's folder of state, closed to others, holding a socket whose listener was killed

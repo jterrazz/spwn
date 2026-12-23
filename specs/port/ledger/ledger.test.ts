@@ -3,11 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
-import { onBase } from '../../__setup__/branch.ts';
-import { divergences, engines, lots, untranslated } from '../../__setup__/ledger.ts';
+import { lots, untranslated } from '../../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../../__setup__/lots.ts';
-import { sumsOf, unmoved } from '../../__setup__/sum.ts';
-import { commandBy, held, owed } from '../__setup__/owing.ts';
+import { commandBy, owed } from '../__setup__/owing.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -34,16 +32,6 @@ function read(name: string): string {
 }
 
 describe('ledger', () => {
-    test('every divergence row is five cells, says what asked for it, and names tests their files still hold', () => {
-        // Given - the divergences of the port, read as the machine reads them
-        const ledger = divergences(read('divergences.md'));
-
-        // Then - nothing in the file is refused, and every test it names is written in its file
-        expect(ledger.refused).toStrictEqual([]);
-        expect(ledger.rows.flatMap((row) => held(root, row.tests))).toStrictEqual([]);
-        expect(ledger.rows.length).toBeGreaterThan(0);
-    });
-
     test('every untranslated line names a Go test its file still holds and a lot of the plan that owes it', () => {
         // Given - the tests of the oracle with no twin yet, and the lots of the plan
         const ledger = untranslated(read('untranslated.txt'));
@@ -131,20 +119,8 @@ describe('ledger', () => {
         ]);
     });
 
-    test('a row of four cells, a row with no test, a test no file holds and a line no lot owes are each refused', () => {
-        // Given - a ledger of each kind with one defect a row
-        const rows = divergences(
-            [
-                '## The wire',
-                '',
-                '| Call | The oracle | Now | Asked by | Red |',
-                '| --- | --- | --- | --- | --- |',
-                '| `{"call":"a.b"}` | x | y | z |',
-                '| `{"call":"a.c"}` | x | y | z | no test named here |',
-                '| `{"call":"a.d"}` | x | y | | `specs/port/divergences.md` › the oracle |',
-                '| `{"call":"a.e"}` | x | y | z | `specs/port/divergences.md` › a test written nowhere |',
-            ].join('\n'),
-        );
+    test('a line of no form and a line no lot owes are each refused', () => {
+        // Given - a line owed by a lot no plan holds, and one with no path and no owner
         const lines = untranslated(
             [
                 'specs/port/calls/driver/main.go::TestNothing owed by T9-NONE: a lot no plan holds',
@@ -153,14 +129,6 @@ describe('ledger', () => {
         );
 
         // Then - each is named with its line, and nothing else
-        expect(rows.refused).toStrictEqual([
-            'divergences.md:5: a row of 4 cells, where a section holds 5',
-            'divergences.md:6: `no test named here` names no test as `<path>` › <name>',
-            'divergences.md:7: the row says nothing of what asked for it',
-        ]);
-        expect(rows.rows.flatMap((row) => held(root, row.tests))).toStrictEqual([
-            'specs/port/divergences.md is no test file a ledger may name',
-        ]);
         expect(lines.refused).toStrictEqual([
             'untranslated.txt:2: `no path and no owner` is no `<path>::<name> owed by <lot>: <reason>`, nor `<path>::<name> dropped by DECISIONS "<title>": <reason>` (or `STATE.md "<title>"`)',
         ]);
@@ -168,35 +136,6 @@ describe('ledger', () => {
         expect(owed(root, lines.lines, plan)).toStrictEqual([
             'specs/port/calls/driver/main.go holds no Go test TestNothing',
             'untranslated.txt:1: TestNothing is owed by T9-NONE, which is no lot of the plan',
-        ]);
-    });
-
-    test('a row of the two engines writes its line and both answers exactly, and names a test no ledger stands for', () => {
-        // Given - the reader's attack: the status let through by cells that are no answer and a test that is the ledger itself; then a test named by its words alone, in a file that declares no test of that name
-        const rows = divergences(
-            [
-                `## ${engines}`,
-                '',
-                '| Line | The oracle | Now | Asked by | Red |',
-                '| --- | --- | --- | --- | --- |',
-                '| `{"call":"engine.status","input":{}}` | x | y | z | `specs/port/divergences.md` › the oracle |',
-                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{"a":"b\\|c"}}` | z | `specs/port/divergences.md` › the oracle |',
-                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `specs/port/ledger/ledger.test.ts` › every divergence row is five cells |',
-                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `core/kernel/schema/typed.ts` › is a yes or no written |',
-                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `core/kernel/schema/__tests__/composer.test.ts` › a yes or no the port refuses |',
-            ].join('\n'),
-        );
-
-        // Then - the first row is refused, the second reads its bar, and none of the four tests is held
-        expect(rows.refused).toStrictEqual([
-            `divergences.md:5: a row of ${engines} writes the oracle's answer and the port's, each exactly as told, in backticks, alone in its cell`,
-        ]);
-        expect(rows.rows[0]?.now).toBe('{"answer":{"a":"b|c"}}');
-        expect(rows.rows.flatMap((row) => held(root, row.tests))).toStrictEqual([
-            'specs/port/divergences.md is no test file a ledger may name',
-            'specs/port/ledger/ledger.test.ts is no test file a ledger may name',
-            'core/kernel/schema/typed.ts is no test file a ledger may name',
-            'core/kernel/schema/__tests__/composer.test.ts declares no test named `a yes or no the port refuses`',
         ]);
     });
 
@@ -240,25 +179,5 @@ describe('ledger', () => {
             declared: [],
             ledger: declaredCommands.toSorted(),
         });
-    });
-
-    test('the kept source sum never moves from main', () => {
-        // Given - the reader's attack: the oracle's source sum rewritten; then the sum as main keeps it
-        const sums = { fixture: 'f', source: 'a' };
-        const wrong = [
-            unmoved(sums, { fixture: 'g', source: 'b' }),
-            unmoved(sums, { fixture: 'g', source: 'a' }),
-            unmoved({ fixture: '', source: '' }, sums),
-        ];
-        const sumsBase = onBase('specs/port/oracle.sum');
-        const sumsNow = sumsOf(read('oracle.sum'));
-
-        // Then - the wrong move is named, a right one is not, and this tree does not move from its base
-        expect(wrong).toStrictEqual([
-            ['the oracle source sum moved from a to b: the oracle is frozen'],
-            [],
-            [],
-        ]);
-        expect(sumsBase === undefined ? [] : unmoved(sumsOf(sumsBase), sumsNow)).toStrictEqual([]);
     });
 });

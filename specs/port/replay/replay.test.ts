@@ -1,7 +1,10 @@
+import { realKernel } from '@spwn/core/engine/system';
 import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import { divergences, recordedRows, untranslated } from '../../__setup__/ledger.ts';
+import { declared as declaredBy } from '../../../app/engine/declared.ts';
+import { untranslated } from '../../__setup__/ledger.ts';
+import { callBy } from '../__setup__/owing.ts';
 import {
     bare,
     called,
@@ -10,19 +13,28 @@ import {
     shapes,
     unshared,
     withoutOperations,
-} from '../__setup__/differential.ts';
-import type { Told } from '../__setup__/differential.ts';
-import { callBy } from '../__setup__/owing.ts';
-import { declaredCalls } from '../__setup__/readers.ts';
-import { compact, recordings } from '../__setup__/recordings.ts';
-import type { Recorded } from '../__setup__/recordings.ts';
-import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
+} from './__setup__/answers.ts';
+import type { Told } from './__setup__/answers.ts';
+import { compact, recordings } from './__setup__/recordings.ts';
+import type { Recorded } from './__setup__/recordings.ts';
+import { answerOn, opening, socketIn } from './__setup__/socket.ts';
 import { recordedWorld } from './__setup__/world.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
 const entry = join(import.meta.dir, '__setup__/engine.ts');
 const homes: string[] = [];
+
+// invariant: the kernel the readers of the port's declarations are handed throws where a process would end: a reader
+// never ends the run that asked it, so a proof that reads the declarations is always judged (read finding 8).
+const readersKernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+
+// value: the name of every call the engine the port serves declares, read over the readers' kernel.
+function declaredCalls(): ReadonlySet<string> {
+    return new Set(declaredBy(readersKernel).map((handler) => handler.meta().name));
+}
 
 // value: the home of the proof as the recording writes it in an answer, its angle brackets escaped as Go's encoder
 // escapes them.
@@ -48,10 +60,9 @@ function placed(line: string, told: string, home: string): string {
 }
 
 // invariant: a recorded line of a call the port declares is asked of the port's engine and passes when its answer,
-// placed, is the recording's to the byte, or when a row of "The recordings" writes that very line with the recording's
+// placed, is the recording's to the byte, or when a row of `differences.json` writes that very line with the recording's
 // answer and the port's as told; a row whose line now matches, or is no line the engine was asked, is stale. A recorded
-// line of a call the port does not declare, or declares and still owes (compared on refusals alone, as the differential
-// keeps it), passes only when a line of `untranslated.txt` owes its call or drops it by a decision, and is counted as
+// line of a call the port does not declare, or declares and still owes, passes only when a line of `untranslated.txt` owes its call or drops it by a decision, and is counted as
 // owed or as dropped, apart.
 function replayed(given: {
     readonly answers: ReadonlyMap<string, string>;
@@ -188,12 +199,18 @@ function ledgerText(name: string): string {
     return readFileSync(join(port, name), 'utf8');
 }
 
+type Row = { readonly asked: string; readonly now: string; readonly recorded: string };
+
+function isRow(one: unknown): one is Row {
+    return ['asked', 'by', 'now', 'recorded'].every((name) => typeof field(one, name) === 'string');
+}
+
 function rowsOf(text: string): ReadonlyMap<string, Told> {
-    return new Map(
-        divergences(text)
-            .rows.filter((one) => one.section === recordedRows)
-            .map((one) => [one.asked, { now: one.now, oracle: one.oracle }]),
-    );
+    const rows = document(text);
+    if (!Array.isArray(rows) || !rows.every(isRow)) {
+        throw new Error('differences.json is not a list of rows');
+    }
+    return new Map(rows.map((one) => [one.asked, { now: one.now, oracle: one.recorded }]));
 }
 
 describe('replay', () => {
@@ -223,7 +240,7 @@ describe('replay', () => {
         ]);
     });
 
-    test('a recorded line of a call the port declares and still owes is counted owed and never asked, as the differential keeps it owed', () => {
+    test('a recorded line of a call the port declares and still owes is counted owed and never asked', () => {
         // Given - a line of machines.stop, which the port declares, its call owed; then the same, owed by no line
         const given = {
             answers: new Map([[stop.asked, '{"failure":{"code":"machine.no-machine"}}']]),
@@ -359,7 +376,7 @@ describe('replay', () => {
             dropped: new Set(callLines.filter((one) => one.dropped !== '').map((one) => one.name)),
             lines: kept.lines,
             owed: owedCalls,
-            rows: rowsOf(ledgerText('divergences.md')),
+            rows: rowsOf(ledgerText('replay/differences.json')),
         });
 
         // Then - the recording is read whole, every line is replayed, owed or dropped, and none differs that no row lets through

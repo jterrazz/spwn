@@ -117,7 +117,7 @@ describe('darwin', () => {
     test('builds every program from a runtime struck of its switches, reading nothing of a working folder and leaving no module out', () => {
         // Given - the recipes that build a program, printed and not run
         const sealed = `--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --define 'SPWN_CHANNEL="next"' ${builtOf(tree)}`;
-        const lines = ['darwin', 'port-differential'].flatMap((target) =>
+        const lines = ['darwin', 'port-engine'].flatMap((target) =>
             Bun.spawnSync(['make', '--no-print-directory', '-n', target, 'GUESTS='], { cwd: tree })
                 .stdout.toString()
                 .split('\n')

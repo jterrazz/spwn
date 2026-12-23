@@ -224,7 +224,7 @@ export const library = 'library';
 // invariant: an engine with no project, started in the root of the computer as the app starts it, keeps the owner's
 // own files of the Library in the folder `library` of its data folder, made through the door of the home when a file
 // of his is first made there, never in `/`; an engine started in a project keeps them in the project, as the oracle
-// does (`app/program.go` `Shelve`; plan amendment 138 (Q1), a DIVERGENT row of specs/port/divergences.md). A home that
+// does (`app/program.go` `Shelve`; plan amendment 138 (Q1)). A home that
 // gives no data folder keeps the project's.
 export function yoursOf(
     local: Pick<Local, 'files'>,

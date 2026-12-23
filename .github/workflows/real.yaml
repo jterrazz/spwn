@@ -1,0 +1,91 @@
+name: Real
+
+on:
+    pull_request:
+        branches: [main]
+        paths:
+            - .github/workflows/real.yaml
+            - app/engine/specs/whole/footprint/**
+            - core/engine/engine/specs/contract/**
+            - core/engine/engine/specs/engine/guest/**
+            - core/engine/system/**
+            - core/machine/*/specs/cell/**
+            - core/machine/*/specs/contract/**
+            - native/door/**
+            - packages/test/cell/**
+            - packages/test/double/src/bin.ts
+            - packages/test/route/**
+            - specs/adapters/**
+            - specs/port/kernel/**
+            - specs/port/ssh-settle/**
+    push:
+        branches: [main]
+
+# invariant: the real tiers on throwaway runners of GitHub: each is marked as one in the words `packages/test/cell/src/linux/marker.regex` and `packages/test/double/src/bin.ts` take, which this file alone writes (rule R-07), and is gone after its job with its mark
+# invariant: every job calls the Makefile's gestures, `-k` so that one red hides no other; a pull request runs them only when it changes the real kernel, the cell, a suite of a guest or this file
+
+permissions:
+    contents: read
+
+jobs:
+    cells:
+        name: Cells
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/packages.sh
+            - run: pnpm install --frozen-lockfile
+            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
+            - run: make real
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              if: failure()
+              with:
+                  name: red-cells
+                  path: .artifacts/real/worker-*.log
+                  if-no-files-found: ignore
+                  include-hidden-files: true
+                  retention-days: 14
+
+    contracts:
+        name: Contracts
+        runs-on: macos-26
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/install.sh
+            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
+            - run: make mac-real
+
+    guest:
+        name: Guest
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/packages.sh
+            - run: pnpm install --frozen-lockfile
+            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
+            - run: make -k kernel-cases guest-engine guest-adapters port-ssh
+
+    guest-mac:
+        name: Guest on macOS
+        runs-on: macos-26
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/install.sh
+            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
+            - run: make -k kernel-cases guest-engine guest-adapters guest-sheet port-ssh

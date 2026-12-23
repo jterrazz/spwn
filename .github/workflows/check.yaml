@@ -23,6 +23,7 @@ jobs:
                   persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: bash .github/release/gitleaks.sh
+            - run: bash .github/release/verify.test.sh
             - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
             - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -179,3 +180,15 @@ jobs:
               with:
                   path: .artifacts/turbo
                   key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
+
+    hardened:
+        name: Hardened
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/packages.sh
+            - run: pnpm install --frozen-lockfile
+            - run: make port-hardened

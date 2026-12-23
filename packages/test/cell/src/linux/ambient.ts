@@ -1,9 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// value: the lines `<fact>: <bare> -> <celled>` H5 (b) of TIER-R holds a cell to.
+import { marker } from './cell.ts';
+
+const onRunner = (): boolean => readFileSync(marker, 'utf8').startsWith('github-actions ');
+
+// value: the lines `<fact>: <bare> -> <celled>` H5 (b) of TIER-R holds a cell to: a runner of GitHub mounts its own
+// folders otherwise than the guests of the owner, so it has a list of its own, as exact.
 export const knownDifferences = (): string =>
-    readFileSync(join(import.meta.dir, 'differences.txt'), 'utf8');
+    readFileSync(
+        join(import.meta.dir, onRunner() ? 'differences-runner.txt' : 'differences.txt'),
+        'utf8',
+    );
 
 function told(said: string): ReadonlyMap<string, string> {
     return new Map(

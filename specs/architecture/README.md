@@ -10,6 +10,7 @@ The rules of the tree, each a border with the fixtures that prove it bites, and 
 | A change to an API or generated page | [Surface checks](surface/)                                                     |
 | What the lint really read            | [Toolchain](toolchain/), each source held to the passes that opened it         |
 | What the menu bar's panel can read   | [Panel](panel/), its Swift reader held to the engine's contracts               |
+| Which tests no job of CI runs        | [Played](played/), each silent file named with who runs it and why             |
 | An existing exception or count       | [Baseline](baseline.txt), [limits](ceilings.txt) and [their checks](ceilings/) |
 
 ## Owns
@@ -136,8 +137,7 @@ reads it where the branch last took `origin/main`. If the file is absent there,
   ceiling counts crossings. Pending CLI and extension stories include
   obligations covered only by a closed-app result.
 - Ceilings for outstanding work, including untranslated calls and tests,
-  can fall. The floors for compared calls and passing story files can
-  rise. Do not reverse a direction or remove a count still measured.
+  can fall. The floor for passing story files can rise. Do not reverse a direction or remove a count still measured.
   The sum of ordinary debt cannot grow, even across renames.
 - [Exceptions](__setup__/debts.ts) let specified counts of
   dropped cases, stories, entries and documented differences rise with

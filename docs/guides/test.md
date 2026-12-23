@@ -187,14 +187,27 @@ Keep the full run out of a shared session.
 | `make build`       | The Darwin build for arm64                                                 |
 
 The [Check workflow](../../.github/workflows/check.yaml) runs lint, test, build, the native
-desktop's Cargo tests and the desktop stories on pushes and pull requests to `main`. The stories
-run in Chromium and WebKit on the system the references were recorded on, Ubuntu 24.04 for arm64.
+desktop's Cargo tests, the desktop stories and `make port-hardened` on pushes and pull requests
+to `main`. The stories run in Chromium and WebKit on the system the references were recorded on,
+Ubuntu 24.04 for arm64. `make port-hardened` builds the port's engine and tries to make a
+stranger's file run through it.
+
+Two more workflows run on every push to `main`, and on a pull request that changes what they prove.
+[Real](../../.github/workflows/real.yaml) marks its own throwaway runners. It runs `make real` on
+Linux, `make mac-real` on macOS, and the suites of a marked guest on both.
+[Mac](../../.github/workflows/mac.yaml) runs `make mac-bundle`,
+`make mac-native` and `make mac-menubar` on a virtual Mac, with no signing identity.
+
+A file of tests that no job runs turns the [architecture checks](../../specs/architecture/played/played.test.ts)
+red. Give it a job. When none can hold it, add it to the
+[list](../../specs/architecture/played/unplayed.txt) under who runs it and why no job does.
+A line of that list turns red once a job runs its file.
 
 The Native job holds [the gate](../../app/desktop/native/src/next.rs) that decides which acts a
 page of the window may ask of the engine. A change that opens it to one more act turns the job
 red until [its tests](../../app/desktop/native/src/next_test.rs) say so too. `make native-test`
 needs the `libwebkit2gtk-4.1-dev` package. The tests that read a real Mac appear in its output as
-`ignored, runs on a Mac alone, by make mac-native`. No job runs them: use a macOS VM.
+`ignored, runs on a Mac alone, by make mac-native`. The Mac workflow runs them.
 
 A red story leaves its picture and its reasons in `.artifacts/desktop/stories/red/`. The workflow
 keeps them as the artifact `red-stories`. A measured part that differs is outlined: dashed where the
@@ -251,11 +264,21 @@ engine. The scripted exception is only for a test's own scripts.
 
 Some target descriptions name `tmp-bench4`. The guard checks marker
 contents, currently accepting the label `tmp-bench3`,
-`tmp-desktop1-build` or `tour-mac` in its prescribed format. A hostname alone cannot
+`tmp-desktop1-build` or `tour-mac` in its prescribed format. Since 2026-12-23 it also accepts
+`github-actions throwaway runner`, so that these suites run on every change. Those words count only
+on a runner that GitHub hosts, and only [Real](../../.github/workflows/real.yaml) writes them. On a
+person's machine or a self-hosted runner they mark nothing. The guard keeps an accident out, not an
+intent: a person who writes the marker and sets `GITHUB_ACTIONS` and `RUNNER_ENVIRONMENT` by hand
+has marked that machine. `make real` reads the words alone, on Linux. A hostname alone cannot
 authorize a run. Leave the marker in place and stop on refusal.
 
 - `make guest-adapters` uses the real fingerprint tool. Only the macOS
   guest exercises the [keychain service](../../specs/adapters/README.md).
+- `make guest-engine` runs the engine's proofs on a guest's files, some laid by `sudo`,
+  and on macOS checks what the engine leaves on the Mac.
+- `make guest-sheet` checks on a marked macOS guest that nobody is waited for where no finger can be read.
+- `make guest-unseen` asks for Touch ID on a Mac where no session is open
+  on the screen. GitHub's Macs have one open, so only `tour-mac` runs it.
 - `make port-ssh` uses a real SSH server and client and checks the guest
   connection and agent as well as both ends against library peers.
   [Setup](../../specs/port/ssh-settle/run.sh) uses temporary keys and,

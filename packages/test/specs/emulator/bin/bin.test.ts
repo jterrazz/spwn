@@ -242,4 +242,39 @@ describe('bin', () => {
             [true, false, false, true, false, false, false],
         ]);
     });
+
+    test("a runner's words mark a guest on a runner GitHub hosts alone, and no words near them do", () => {
+        // Given - the words of the workflow and words near them, and where each is read
+        const folder = mkdtempSync(join(tmpdir(), 'marker-'));
+        const hosted = { GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted' };
+        const said =
+            'github-actions throwaway runner, marked for TIER-R by amendment 61, 2026-12-23';
+        const read = (words: string, env: Readonly<Record<string, string>>): boolean => {
+            writeFileSync(join(folder, 'runner'), `${words}\n`);
+            return guest(join(folder, 'runner'), env);
+        };
+
+        // When - the words are read on that runner, on other hosts, and near words on that runner
+        const taken = read(said, hosted);
+        const elsewhere = [
+            {},
+            { GITHUB_ACTIONS: 'true' },
+            { RUNNER_ENVIRONMENT: 'github-hosted' },
+            { ...hosted, GITHUB_ACTIONS: 'false' },
+            { ...hosted, RUNNER_ENVIRONMENT: 'self-hosted' },
+        ].map((env) => read(said, env));
+        const near = [
+            said.replace('github-actions', 'github-actions2'),
+            said.replace('github-actions', 'my github-actions'),
+            said.replace('runner', 'guest'),
+            said.replace('2026-12-23', 'today'),
+            `${said} and more`,
+            '',
+        ].map((words) => read(words, hosted));
+        rmSync(folder, { force: true, recursive: true });
+
+        // Then - the first alone is a guest
+        expect(taken).toBe(true);
+        expect([...elsewhere, ...near].filter(Boolean)).toStrictEqual([]);
+    });
 });

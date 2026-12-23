@@ -119,7 +119,7 @@ const documents: readonly Case[] = [
     written('second-document', 'kind: probe\n---\nkind: probe\n'),
 ];
 
-// value: what the port refuses and the oracle reads, each a row of `specs/port/divergences.md`, "The host's entries":
+// value: what the port refuses and the oracle reads, on purpose:
 // an anchor, an alias, a merge key and a second document, which the strict tree refuses in every file, and an explicit
 // tag on a scalar, which the port refuses whatever it tags.
 const diverging = new Set([
@@ -183,7 +183,7 @@ async function portOf(one: Case): Promise<Answer> {
 }
 
 // value: how the port's answer differs from the oracle's, or nothing: the same document, or a refusal by both, in the
-// same words when they are the host's own; a refusal of the port alone where a row of the divergences says so.
+// same words when they are the host's own; a refusal of the port alone where `diverging` names the case.
 function differs(one: Case, go: Answer, port: Answer): string {
     if (diverging.has(one.name)) {
         return go.error === '' && port.error !== ''

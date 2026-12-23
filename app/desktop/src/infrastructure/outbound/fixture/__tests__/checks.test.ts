@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import { servedOf } from '../../../../application/fleet/read.ts';
@@ -31,6 +32,26 @@ describe('checks', () => {
 
         // Then - each machine's checks are the demo's checks()
         expect(Object.fromEntries(checks)).toStrictEqual(tight(DEMO.health));
+    });
+
+    test('every command of the program the demo shows is one the program has', () => {
+        // Given - the commands of the program, and each one the demo shows after its name
+        const commands = readFileSync(
+            new URL('../../../../../../../docs/reference/commands.md', import.meta.url),
+            'utf8',
+        );
+        const has = new Set(
+            [...commands.matchAll(/`spwn (?<name>[a-z][a-z -]*)`/gu)].map(
+                (one) => one.groups?.name,
+            ),
+        );
+        const shown = [
+            ...JSON.stringify(DEMO).matchAll(/"spwn-next (?<words>[a-z]+(?: [a-z][a-z-]*)?)/gu),
+        ].map((one) => one.groups?.words);
+
+        // Then - it shows some, and none that is not there
+        expect(shown).toContain('accounts list');
+        expect(shown.filter((words) => !has.has(words))).toStrictEqual([]);
     });
 
     test("the Health matrix and its line are the demo's", () => {

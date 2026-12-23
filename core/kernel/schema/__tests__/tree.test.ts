@@ -216,7 +216,7 @@ describe('tree', () => {
         ['dashes', `note:\n${'- '.repeat(257)}x\n`, 5],
         ['question marks', `${'? '.repeat(257)}x\n`, 4],
     ])('a nesting of 257 %s, which the oracle reads, is refused', (_does, nested, line) => {
-        // Given - one level more than the port reads (a row of the divergences)
+        // Given - one level more than the port reads
 
         // Then - it is refused before any call stack is as deep
         expect(sentences(`${head}${steps}${nested}`)).toStrictEqual([

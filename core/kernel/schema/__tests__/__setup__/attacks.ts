@@ -4,7 +4,7 @@ const separator = String.fromCodePoint(0x20_28);
 const nextLine = String.fromCodePoint(0x85);
 
 // value: the documents a reader that is not go-yaml reads otherwise than go-yaml: each was read wrong, or refused
-// where the oracle reads, by the reading this one replaced. The oracle judges every one in the differential.
+// where the oracle reads, by the reading this one replaced. The oracle's answer to every one is frozen.
 export const attacks: readonly string[] = [
     `${head}    - boil: !!binary aGk=\n`,
     `${head}    - !!binary boil: x\n`,
@@ -177,7 +177,7 @@ function utf16Cases(little: boolean): readonly Uint8Array[] {
 
 // value: the documents that are bytes no JSON string holds: a UTF-8 text that is no text (a surrogate, a code past the
 // last plane, an overlong form, a lead or a trailing octet that is wrong, a sequence cut short) and the same document
-// in UTF-16 of either order, with its pairs whole, cut or wrong. The oracle judges every one in the differential.
+// in UTF-16 of either order, with its pairs whole, cut or wrong. The oracle's answer to every one is frozen.
 export const byteAttacks: readonly Uint8Array[] = [
     framed([0xed, 0xa0, 0x80]),
     framed([0xed, 0xaf, 0xbf]),

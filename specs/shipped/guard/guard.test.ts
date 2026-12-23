@@ -105,10 +105,10 @@ describe('guard', () => {
         expect(refused).toStrictEqual([`refused: no guard at ${missing}: run make door`, 'exit 1']);
     });
 
-    test('make darwin and port-differential place the guard of their system beside the engine they build, once it is built', () => {
+    test('make darwin and port-engine place the guard of their system beside the engine they build, once it is built', () => {
         // Given - the recipes, printed and not run
         const darwin = recipe('darwin');
-        const port = recipe('port-differential');
+        const port = recipe('port-engine');
 
         // Then - each engine is followed by its guard, the Mac's for make darwin, the host's for the port's
         const host = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';

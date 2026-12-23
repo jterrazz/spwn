@@ -1,5 +1,3 @@
-import { program } from '@spwn/core/extension/display';
-
 import type { RawFile } from './shapes.ts';
 
 // value: the seven ready-made Machinefiles shown as previews (data.js `MF`, `ship` without `launch`).
@@ -23,7 +21,7 @@ export const PREVIEWS: readonly RawFile[] = [
         dirs: ['~/lists', '~/sequences', '~/call-notes'],
         work: [
             ['dkim', 'Sending domain', 'SPF and DKIM set', 'dig txt'],
-            ['cap', 'Daily sends', 'Under the cap', `${program} check send-cap`],
+            ['cap', 'Daily sends', 'Under the cap', 'ls ~/sequences/sent-today | wc -l'],
         ],
         file: '@spwn/sales-prospecting.yaml',
     },
@@ -48,7 +46,7 @@ export const PREVIEWS: readonly RawFile[] = [
             ['notes', 'Cloud notes'],
         ],
         dirs: ['~/sources', '~/notes', '~/briefs'],
-        work: [['src', 'Every brief', 'Has its sources', `${program} check sources ~/briefs`]],
+        work: [['src', 'Every brief', 'Has its sources', 'grep -L Sources ~/briefs/*']],
         file: '@spwn/researcher.yaml',
     },
     {
@@ -74,7 +72,7 @@ export const PREVIEWS: readonly RawFile[] = [
         dirs: ['~/Brand', '~/Work', '~/Exports'],
         work: [
             ['fonts', 'Brand fonts', 'Installed', 'fc-list'],
-            ['brand', 'Brand folder', 'Matches its hash list', `${program} check hashes ~/Brand`],
+            ['brand', 'Brand folder', 'Matches its hash list', 'shasum -c ~/Brand/hashes.txt'],
         ],
         file: '@spwn/graphic-designer.yaml',
     },
@@ -98,9 +96,7 @@ export const PREVIEWS: readonly RawFile[] = [
             ['mail', 'Mailbox'],
         ],
         dirs: ['~/Matters', '~/Templates', '~/Redlines'],
-        work: [
-            ['sync', 'Matter folders', 'Never synced outside', `${program} check sync ~/Matters`],
-        ],
+        work: [['sync', 'Matter folders', 'Never synced outside', 'rclone listremotes']],
         file: '@spwn/paralegal.yaml',
     },
     {
@@ -120,7 +116,7 @@ export const PREVIEWS: readonly RawFile[] = [
             ['mail', 'Mailbox'],
         ],
         dirs: ['~/roles', '~/resumes'],
-        work: [['crit', 'Each role', 'Has its criteria', `${program} check criteria ~/roles`]],
+        work: [['crit', 'Each role', 'Has its criteria', 'grep -L Criteria ~/roles/*']],
         file: '@spwn/recruiter.yaml',
     },
     {
@@ -145,7 +141,7 @@ export const PREVIEWS: readonly RawFile[] = [
         dirs: ['~/specs', '~/runs', '~/recordings'],
         work: [
             ['stg', 'Staging', 'Reachable', 'curl -fsS $STAGING'],
-            ['pii', 'Test data', 'No real personal data', `${program} check pii ~/runs`],
+            ['pii', 'Test data', 'No real personal data', 'grep -r @ ~/runs'],
         ],
         file: '@spwn/qa-tester.yaml',
     },
@@ -171,8 +167,8 @@ export const PREVIEWS: readonly RawFile[] = [
         ],
         dirs: ['~/runbooks', '~/inventory', '~/audit'],
         work: [
-            ['keys', 'SSH keys', 'In the vault, not on disk', `${program} check keys`],
-            ['audit', 'Every command', 'Appends to the audit log', `${program} check audit`],
+            ['keys', 'SSH keys', 'In the vault, not on disk', 'ls ~/.ssh'],
+            ['audit', 'Every command', 'Appends to the audit log', 'tail -1 ~/audit/commands.log'],
         ],
         file: '@spwn/it-admin.yaml',
     },

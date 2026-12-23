@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dir, '../../..');
 
-// value: the port's engine as `make port-differential` builds it for the system it runs on.
+// value: the port's engine as `make port-engine` builds it for the system it runs on.
 const program = join(root, '.artifacts/port/engine');
 const worlds: string[] = [];
 

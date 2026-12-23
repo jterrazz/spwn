@@ -24,7 +24,7 @@ The screen predicted one scanner from the text in front of another, so each camp
 
 Amendment 14's rejection of the full port is overturned by this; its rule that a file the Go wrote is never refused stands.
 
-The port keeps go-yaml's quirks where a document can show them, its words for a refusal and the line it names. It differs on purpose in four places, each a row of `specs/port/divergences.md`, "The schema": a file past 4,194,304 bytes, a nesting past 256 levels, a yes or no written otherwise than `true` or `false`, and the refusals of one file past the first thousand.
+The port keeps go-yaml's quirks where a document can show them, its words for a refusal and the line it names. It differs on purpose in four places, each a row of `specs/port/divergences.md` (kept in git, retired with the differential on 2026-12-23), "The schema": a file past 4,194,304 bytes, a nesting past 256 levels, a yes or no written otherwise than `true` or `false`, and the refusals of one file past the first thousand.
 
 ## Consequences
 

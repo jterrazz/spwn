@@ -1,0 +1,192 @@
+import { resolve } from 'node:path';
+
+import { filesOnDisk } from '../../__setup__/files.ts';
+import { judged, lacking, none, workflow } from './__setup__/planted.ts';
+import { unplayed, unplayedFile } from './__setup__/played.ts';
+
+const root = resolve(import.meta.dir, '../../..');
+
+function said(...argv: readonly string[]): string {
+    const ran = Bun.spawnSync([...argv], { cwd: root });
+    if (ran.exitCode !== 0) {
+        throw new Error(ran.stderr.toString());
+    }
+    return ran.stdout.toString();
+}
+
+// value: a workflow of one job on a system, which marks its runner or does something else, then runs every suite.
+const on = (system: string, mark: string): Readonly<Record<string, string>> => ({
+    '.github/workflows/real.yaml': workflow(
+        `    real:\n        runs-on: ${system}\n        steps:\n            - run: |\n                  ${mark}\n                  bun test ./core\n`,
+    ),
+});
+
+describe('played', () => {
+    test('every file of tests of the tree is run whole by a job, or is listed under who runs it and why', () => {
+        // Given - the files git holds, the workflows, and what make would run for each target of a job
+        const found = unplayed({
+            files: filesOnDisk(root),
+            recipe: (target) => said('make', '-n', target),
+            tracked: said('git', 'ls-files').split('\n'),
+        });
+
+        // Then - none is silent, and no line of the list is stale
+        expect(found).toStrictEqual([]);
+    });
+
+    test('a file no command of a job reaches is red, whatever leaves it out', () => {
+        // Given - a suite of a folder no target names, one an ignore pattern leaves, one of a real tier, one of Rust
+        const specification = "import { cell } from '@spwn/test/cell';\ncell();\n";
+        const found = judged({
+            'core/b/b.spec.ts': "import { b } from './b.specification.ts';\n",
+            'core/b/b.specification.ts': specification,
+            'native/c/c_test.rs': '#[test]\nfn c() {}\n',
+            'other/d.test.ts': '',
+            'specs/left/e.test.ts': '',
+        });
+
+        // Then - each is named
+        expect(judged({})).toStrictEqual([]);
+        expect(found).toStrictEqual(
+            [
+                'core/b/b.spec.ts',
+                'native/c/c_test.rs',
+                'other/d.test.ts',
+                'specs/left/e.test.ts',
+            ].map((file) => lacking(file, none)),
+        );
+    });
+
+    test('a suite its job skips is red, until a job of its host runs it', () => {
+        // Given - suites of a guest, of one system's guest, of the real kernel and of a Mac
+        const suites = {
+            'core/g/g.test.ts': "onGuest('g', () => {});\n",
+            'core/k/k.test.ts': "    test.each(realKernels())('k', () => {});\n",
+            'core/l/l.test.ts':
+                "const onLinux = process.platform === 'linux' ? onGuest : describe.skip;\n",
+            'core/m/m.test.ts':
+                "const onAMac = process.platform === 'darwin' ? describe : describe.skip;\n",
+            'core/n/n.test.ts': 'const onMac = mac ? onGuest : describe.skip;\n',
+        };
+        const mark = 'echo "a mark" | sudo tee /var/tmp/spwn-proof-guest';
+        const lost = (added: Readonly<Record<string, string>>): readonly string[] =>
+            judged({ ...suites, ...added }).map((line) => line.split(' ')[0] ?? '');
+
+        // Then - each is named with what is skipped, and a job counts for the suites of its own host alone
+        expect(judged(suites)).toStrictEqual(
+            [
+                ['g', 'suites of a marked guest'],
+                ['k', 'suites of a marked guest'],
+                ['l', 'suites of a marked guest of Linux'],
+                ['m', 'tests of a Mac'],
+                ['n', 'suites of a marked guest of macOS'],
+            ].map(([name = '', what = '']) =>
+                lacking(
+                    `core/${name}/${name}.test.ts`,
+                    `its ${what} are skipped by the job that runs it`,
+                ),
+            ),
+        );
+        expect(lost(on('ubuntu-24.04-arm', mark))).toStrictEqual([
+            'core/m/m.test.ts:',
+            'core/n/n.test.ts:',
+        ]);
+        expect(lost(on('macos-26', mark))).toStrictEqual(['core/l/l.test.ts:']);
+        expect(lost(on('macos-26', 'true'))).toHaveLength(4);
+    });
+
+    test('a test of Rust its job ignores is red, until a marked job runs the ignored ones of its module', () => {
+        // Given - a crate a job runs, with a test ignored but on a marked guest, and jobs that run ignored tests
+        const crate = {
+            '.github/workflows/mac.yaml': workflow(
+                '    native:\n        runs-on: macos-26\n        steps:\n            - run: cd native/c && cargo test\n',
+            ),
+            'native/c/c_test.rs':
+                '#[test]\n#[ignore = "runs on a marked guest alone"]\nfn c() {}\n',
+        };
+        const marked = (module: string): readonly string[] =>
+            judged({
+                ...crate,
+                ...on(
+                    'macos-26',
+                    `echo "a mark" | sudo tee /var/tmp/spwn-proof-guest\n                  cd native/c && cargo test ${module} -- --ignored`,
+                ),
+            });
+        const skipped = lacking(
+            'native/c/c_test.rs',
+            'its suites of a marked guest are skipped by the job that runs it',
+        );
+
+        // Then - it is named until its own module is run on a marked runner
+        expect([judged(crate), marked('d_test'), marked('c_test')]).toStrictEqual([
+            [skipped],
+            [skipped],
+            [],
+        ]);
+    });
+
+    test('a test that returns where no marker is is red, listed or not, and one that throws there is not', () => {
+        // Given - a test of Rust and three of TypeScript that leave by themselves, and one that refuses
+        const found = judged({
+            'core/a/early.test.ts':
+                "test('a', () => {\n    if (!guest(guestMarker)) {\n        return;\n    }\n});\n",
+            'core/a/named.test.ts': "test('a', () => {\n    if (!marked) return;\n});\n",
+            'core/a/noted.test.ts':
+                "test('a', () => {\n    if (!existsSync('/var/tmp/spwn-proof-guest')) {\n        // no guest\n        return;\n    }\n});\n",
+            'core/a/refused.test.ts':
+                "test('a', () => {\n    if (!guest(guestMarker)) {\n        throw new Error('refused');\n    }\n});\n",
+            'native/c/c_test.rs':
+                '#[test]\nfn c() {\n    if !Path::new("/var/tmp/spwn-proof-guest").exists() {\n        return;\n    }\n}\n',
+            [unplayedFile]: 'nobody: no job runs the crate\n    native/c/c_test.rs\n',
+        });
+
+        // Then - each that leaves is named, the one of the list too
+        expect(found.map((line) => line.split(': ').slice(0, 2).join(': '))).toStrictEqual(
+            [
+                'core/a/early.test.ts',
+                'core/a/named.test.ts',
+                'core/a/noted.test.ts',
+                'native/c/c_test.rs',
+            ].map(
+                (file) =>
+                    `${file}: a test returns where no marker is, so it passes there without running`,
+            ),
+        );
+    });
+
+    test('a workflow a tag or a hand starts runs nothing for a pull request', () => {
+        // Given - a suite only the workflow of the releases runs
+        const job =
+            '    test:\n        runs-on: macos-26\n        steps:\n            - run: bun test other/d.test.ts\n';
+        const found = judged({
+            '.github/workflows/publish.yaml': workflow(job, "push:\n        tags: ['v*']"),
+            'other/d.test.ts': '',
+        });
+
+        // Then - it is red
+        expect(found).toStrictEqual([lacking('other/d.test.ts', none)]);
+    });
+
+    test('the words the workflow of the real tiers marks its runner with are ones the cell takes, in each job', () => {
+        // Given - the words it echoes, on a day, and the form a marker is read by
+        const files = filesOnDisk(root);
+        const written = files.read('.github/workflows/real.yaml') ?? '';
+        const marks = [
+            ...written.matchAll(
+                /echo "(?<words>[^"]*), \$\(date -u \+%F\)" \| sudo tee \/var\/tmp\/spwn-proof-guest$/gmu,
+            ),
+        ];
+        const form = files.read('packages/test/cell/src/linux/marker.regex')?.trim() ?? '';
+
+        // Then - every job of it writes them, and they are taken
+        expect(marks).toHaveLength(written.split('runs-on: ').length - 1);
+        expect(
+            marks.filter(
+                (one) =>
+                    !new RegExp(`^(?:${form})$`, 'u').test(
+                        `${one.groups?.words ?? ''}, 2026-12-23`,
+                    ),
+            ),
+        ).toStrictEqual([]);
+    });
+});

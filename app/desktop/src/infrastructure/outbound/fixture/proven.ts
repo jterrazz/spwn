@@ -1,5 +1,3 @@
-import { program } from '@spwn/core/extension/display';
-
 import type { RawFile } from './shapes.ts';
 
 // value: the five Machinefiles a real spawn proves today (data.js `MF`, `launch`).
@@ -32,7 +30,7 @@ export const PROVEN: readonly RawFile[] = [
         dirs: ['~/work', '~/scratch', '~/agent/cache'],
         work: [
             ['docker', 'Docker', 'Answers', 'docker info'],
-            ['egress', 'Outbound network', 'Listed hosts only', `${program} egress --check`],
+            ['egress', 'Outbound network', 'Listed hosts only', '! curl -sm 5 https://example.com'],
         ],
         file: '@spwn/software-developer.yaml',
     },
@@ -114,8 +112,13 @@ export const PROVEN: readonly RawFile[] = [
         ],
         dirs: ['~/clients', '~/exports'],
         work: [
-            ['feed', 'Bank feed', 'Refreshed within 24 h', `${program} check bank-feed`],
-            ['export', 'Last export', 'Exported within 24 h', `${program} check export ~/exports`],
+            [
+                'feed',
+                'Bank feed',
+                'Refreshed within 24 h',
+                'find ~/clients -name feed.csv -mtime -1',
+            ],
+            ['export', 'Last export', 'Exported within 24 h', 'find ~/exports -mtime -1'],
         ],
         file: '@spwn/bookkeeper.yaml',
     },

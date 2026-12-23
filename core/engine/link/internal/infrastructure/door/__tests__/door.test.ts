@@ -75,7 +75,7 @@ describe('door', () => {
 
     // invariant: an `x11`, `forwarded-tcpip` or `forwarded-streamlocal@openssh.com` channel asked with none of the fields its type carries is no channel
     // ssh2's door reads: the connection ends there and nothing is opened, where x/crypto refused it as unknown and went
-    // on (`specs/port/divergences.md`, "The link's transport").
+    // on.
     test.each(['x11', 'forwarded-tcpip', 'forwarded-streamlocal@openssh.com'])(
         'a %s channel asked bare ends its connection, and opens nothing',
         async (kind) => {
@@ -223,7 +223,7 @@ describe('door', () => {
     });
 
     // invariant: the door refuses a handshake whose peer does not ask for the strict key exchange, which ssh2 enforces
-    // only when both ends ask (plan amendment 60, `specs/port/divergences.md`, "The link's transport"): x/crypto
+    // only when both ends ask (plan amendment 60): x/crypto
     // accepted such a peer, the door does not, and nothing is signed, proved or served: the peer's KEXINIT is judged
     // before the device key signs the exchange.
     test('a peer that does not ask for the strict key exchange is refused before the device key signs', async () => {

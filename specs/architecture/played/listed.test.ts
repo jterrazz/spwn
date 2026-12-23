@@ -1,0 +1,23 @@
+import { judged } from './__setup__/planted.ts';
+import { unplayedFile } from './__setup__/played.ts';
+
+const stale = (file: string): string =>
+    `${unplayedFile} names ${file}, which a job runs, which is gone or which is named twice: remove the line`;
+
+describe('listed', () => {
+    test('a line of the list is red once a job runs its file, twice named, or with no reason above it', () => {
+        // Given - a list that names a silent file, one a job runs, and a file before any reason
+        const found = judged({
+            'other/d.test.ts': '',
+            [unplayedFile]:
+                '    other/d.test.ts\nnobody: no job holds it\n    other/d.test.ts\n    other/d.test.ts\n    core/a/a.test.ts\n',
+        });
+
+        // Then - the silent file is held, and each wrong line is named
+        expect(found).toStrictEqual([
+            stale('other/d.test.ts'),
+            stale('core/a/a.test.ts'),
+            `${unplayedFile} holds a line that says neither who runs a file and why, nor a file:     other/d.test.ts`,
+        ]);
+    });
+});

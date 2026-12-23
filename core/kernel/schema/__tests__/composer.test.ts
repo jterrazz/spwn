@@ -52,7 +52,7 @@ function shown(said: readonly Said[]): string {
     );
 }
 
-// value: a yes or no the port refuses and the oracle read as no: a row of `specs/port/divergences.md`, "The schema".
+// value: a yes or no the port refuses and the oracle read as no.
 function worded(one: Said): boolean {
     return one.rule === 'wrong-type' && one.says.includes(' is a yes or no written `');
 }
@@ -70,8 +70,8 @@ function read(judged: Judged): readonly [Node | null, readonly Said[]] {
 }
 
 // invariant: the port reads every document as the oracle did: the same tree with every place, and the same refusals
-// at the same places in the same words, go-yaml's own included. One difference is let through, a row of the
-// divergences: a yes or no written otherwise than `true` or `false`, which the port refuses where the oracle read
+// at the same places in the same words, go-yaml's own included. One difference is let through:
+// a yes or no written otherwise than `true` or `false`, which the port refuses where the oracle read
 // no, and then judged no rule across the keys.
 function compared(judged: Judged): string {
     const [node, port] = read(judged);
