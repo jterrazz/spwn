@@ -90,11 +90,11 @@ describe('found', () => {
         ]);
     });
 
-    test('an unreachable device offers Try again now, and a machine on it only its history', () => {
+    test('an unreachable device offers Try again, and a machine on it only its history', () => {
         // Given - the fleet of the demo
         // Then - it holds
         expect(labels('mac-mini-old')).toStrictEqual([
-            'Try again now…',
+            'Try again',
             'Its history',
             'Unlink this device…',
         ]);
@@ -163,7 +163,7 @@ describe('found', () => {
             .map((one) => one.label);
 
         // Then - the device reads "Mac mini", and the macOS update met in System Settings is left out
-        expect(listed).toContain('Mac mini: its disk is 86 % full');
+        expect(listed).toContain('Mac mini: its disk is 86% full');
         expect(listed.filter((label) => label.startsWith('mac-mini:'))).toStrictEqual([]);
         expect(listed.filter((label) => label.includes('macOS 26.2'))).toStrictEqual([]);
     });

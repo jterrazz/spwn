@@ -14,10 +14,12 @@ import type {
     Start,
 } from '../../contract/hypervisor.ts';
 import { unaddressed, unguarded, unlocked, unpinned, unstopped } from '../../contract/modes.ts';
+import { pinned } from '../../contract/pinned.ts';
 import { meaningful } from '../domain/console.ts';
 import { proved } from '../domain/proof.ts';
 import type { Proof } from '../domain/proof.ts';
-import { pinned, shared } from '../domain/source.ts';
+import { shared } from '../domain/source.ts';
+import { bearerOf } from './bearing.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
 import type { Technology } from './gateway/technology.ts';
@@ -56,6 +58,8 @@ export class Hypervisor implements Contract {
 
     readonly identity: NonNullable<Contract['identity']> = async (context, name, issue) =>
         await identityOf(this.technology, context, name, issue);
+    readonly bearer: NonNullable<Contract['bearer']> = async (context, name, kept) =>
+        await bearerOf(this.technology, { kept, name }, context);
     async stamp(context: Context, name: string): Promise<string | undefined> {
         return await this.technology.stamp?.(context, name);
     }

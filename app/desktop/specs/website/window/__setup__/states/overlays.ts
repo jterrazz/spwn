@@ -99,7 +99,7 @@ const more = (name: string): string => `More actions for ${name}`;
 function confirmation({ id, keys, machine, press, row }: Asked): State {
     return {
         counted: SAID,
-        source: id === 'retry' || id === 'check-now' ? 'built' : 'demo',
+        source: id === 'check-now' ? 'built' : 'demo',
         decided: [],
         demo: `/machine/${machine}/overview`,
         id,
@@ -152,11 +152,6 @@ export const STATES: readonly State[] = [
         keys: { done: BEGUN, verb: 'Stop' },
         machine: 'development-linux',
         press: [more('development-linux'), 'Stop…'],
-    }),
-    confirmation({
-        id: 'retry',
-        machine: 'mac-mini-old',
-        press: [more('Mac mini (old)'), 'Try again now…'],
     }),
     {
         ...confirmation({ id: 'check-now', machine: 'mac-mini', press: ['Check now'] }),

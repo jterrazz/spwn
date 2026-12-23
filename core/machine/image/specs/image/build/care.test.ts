@@ -4,7 +4,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { reclaimable } from '../../../composition.ts';
 import { noImage } from '../../../contract/modes.ts';
 import { clock, code, devGuest, pinned, plantAt } from '../__setup__/images.ts';
-import { fetchedAt, held, names } from './__setup__/replaced.ts';
+import { fetchedAt, held, names } from '../__setup__/replaced.ts';
 
 const context = background();
 

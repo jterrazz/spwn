@@ -13,7 +13,7 @@ import {
     plant,
     plantAt,
 } from '../__setup__/images.ts';
-import { answering, fetchedAt, held, listed, names } from './__setup__/replaced.ts';
+import { answering, fetchedAt, held, listed, names } from '../__setup__/replaced.ts';
 
 const context = background();
 const unread = async () => await Promise.reject(new Error('unread'));

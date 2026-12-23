@@ -12,7 +12,6 @@ machinefile apply | core/machine/machinefile/specs/machinefile/outcomes/outcomes
 machinefile update | core/machine/machinefile/specs/machinefile/updating/updating.test.ts | a manager must hold a newer version: the steps shown are the steps run
 machines cp | core/machine/machine/specs/machine/machines/machines.test.ts | the file crosses SSH: the row done copies it to the machine
 machines create | core/machine/machine/specs/machine/machines/machines.test.ts | a disk is made: the row done makes the machine and records it
-machines delete | core/machine/machine/specs/machine/machines/machines.test.ts | a disk is deleted: the row done takes the machine named and no other
 machines exec | core/machine/machine/specs/machine/machines/machines.test.ts | the command crosses SSH: the row done runs it in the machine
 machines keep | core/machine/machine/specs/machine/machines/machines.test.ts | a throwaway must stand: the row done keeps it
 machines rebuild | core/machine/machine/specs/machine/rebuild/unavailable.test.ts | this build refuses every rebuild, before the host is touched
