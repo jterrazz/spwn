@@ -130,6 +130,40 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         await page.context().close();
     });
 
+    test.each([
+        ['left', 'overview'],
+        ['right', 'network'],
+    ] as const)(
+        'the Tab key brings a tab half out of the %s end clear of the arrows',
+        async (end, view) => {
+            // Given - a strip wider than its place, scrolled until its open tab stands half out of one end
+            const route = `machine/mac-mini/${view}`;
+            const page = await windowOn(website, engine, { query: 'drawn', route, width: 390 });
+            const open = page.locator('.tabs [aria-selected="true"]');
+            await page.locator('.mh button').last().focus();
+            await page.locator('.tabs').evaluate((bar, side) => {
+                const tab = bar.querySelector<HTMLElement>('[aria-selected="true"]');
+                const middle = (tab?.offsetLeft ?? 0) + (tab?.offsetWidth ?? 0) / 2;
+                bar.scrollLeft = side === 'left' ? middle : middle - bar.clientWidth;
+            }, end);
+
+            // When - Tab reaches that tab
+            await page.keyboard.press('Tab');
+            await expect(open.evaluate((tab) => tab.matches(':focus'))).resolves.toBe(true);
+
+            // Then - an arrow is drawn, and none covers any of the tab
+            const tab = await boxOf(open);
+            const arrows = await page.locator('.tarr').filter({ visible: true }).all();
+            const places = await Promise.all(arrows.map(boxOf));
+            const over = places.filter(
+                ({ width, x }) => tab.x < x + width && x < tab.x + tab.width,
+            );
+            expect(places.length).toBeGreaterThan(0);
+            expect(over).toStrictEqual([]);
+            await page.context().close();
+        },
+    );
+
     test('a device nothing was read for is a card of one line', async () => {
         // Given - the devices of the Command post, of which the engine reads the first alone
         const page = await windowOn(website, engine, {

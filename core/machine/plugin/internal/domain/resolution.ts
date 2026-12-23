@@ -5,7 +5,7 @@ import { always, entries, fits } from './method.ts';
 import type { Method, System } from './method.ts';
 import { providerOf } from './providers/registry.ts';
 import { before, coverer, covers, exact, preferred } from './ranking.ts';
-import { aliased } from './tools.ts';
+import { aliased } from './tooled.ts';
 
 // value: the chain's policy over managers, merged from its files and nothing else: its order (`prefer`), the managers
 // it never uses (`deny`), and, for one item, the manager it is pinned to (`via`) and the version asked of it.

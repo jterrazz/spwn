@@ -1,0 +1,4 @@
+{
+    "extends": "@jterrazz/typescript/tsconfig/node",
+    "include": ["*.config.ts"]
+}

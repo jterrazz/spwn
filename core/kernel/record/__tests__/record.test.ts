@@ -9,7 +9,7 @@ import {
     required,
     string,
 } from '../../schema/schema.ts';
-import type { Bound } from '../../schema/types.ts';
+import type { Bound } from '../../schema/typed.ts';
 import { inProcess } from '../process.ts';
 import type { Process } from '../process.ts';
 import { damaged, declare, keyed, open, refillable, unfit } from '../record.ts';

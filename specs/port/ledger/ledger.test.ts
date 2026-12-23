@@ -182,7 +182,7 @@ describe('ledger', () => {
                 '| `{"call":"engine.status","input":{}}` | x | y | z | `specs/port/divergences.md` › the oracle |',
                 '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{"a":"b\\|c"}}` | z | `specs/port/divergences.md` › the oracle |',
                 '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `specs/port/ledger/ledger.test.ts` › every divergence row is five cells |',
-                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `core/kernel/schema/types.ts` › is a yes or no written |',
+                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `core/kernel/schema/typed.ts` › is a yes or no written |',
                 '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `core/kernel/schema/__tests__/composer.test.ts` › a yes or no the port refuses |',
             ].join('\n'),
         );
@@ -195,7 +195,7 @@ describe('ledger', () => {
         expect(rows.rows.flatMap((row) => held(root, row.tests))).toStrictEqual([
             'specs/port/divergences.md is no test file a ledger may name',
             'specs/port/ledger/ledger.test.ts is no test file a ledger may name',
-            'core/kernel/schema/types.ts is no test file a ledger may name',
+            'core/kernel/schema/typed.ts is no test file a ledger may name',
             'core/kernel/schema/__tests__/composer.test.ts declares no test named `a yes or no the port refuses`',
         ]);
     });
