@@ -12,6 +12,19 @@ export const busy = new Mode({
     when: 'the engine takes no call now',
 });
 
+// value: the engine as it stands to a program that holds too much of it: the same refusal, with what that program is to do
+// to be answered again, since no other call holds it up.
+export class Crowded extends Mode {
+    constructor(repair: string) {
+        super({
+            code: busy.code,
+            repair,
+            type: busy.type,
+            when: 'one program holds as much of Spwn as it may, and Spwn takes no more from it',
+        });
+    }
+}
+
 export const readTimeout = new Mode({
     code: 'engine.read-timeout',
     repair: 'try the read again and check the engine log if it keeps timing out',

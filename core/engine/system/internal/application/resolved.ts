@@ -1,4 +1,4 @@
-import { failed, noProgram } from '../../contract/errors.ts';
+import { failed, noProgram, UnstartedError } from '../../contract/errors.ts';
 import type { Kernel } from '../../contract/kernel.ts';
 import type { Command } from '../../contract/local.ts';
 
@@ -23,7 +23,8 @@ export function environmentOf(command: Command): Readonly<Record<string, string>
     for (const line of command.env ?? []) {
         const at = line.indexOf('=');
         if (at < 1) {
-            throw failed.because(command.program, 'a line of its environment is no NAME=value');
+            const why = 'a line of its environment is no NAME=value';
+            throw new UnstartedError(failed, command.program, why);
         }
         environment.set(line.slice(0, at), line.slice(at + 1));
     }
@@ -55,7 +56,7 @@ export async function resolved(kernel: Kernel, command: Command): Promise<string
     const name = command.program;
     if (name.includes('/')) {
         if (!name.startsWith('/') || !(await runs(kernel, name))) {
-            throw noProgram.of(name);
+            throw new UnstartedError(noProgram, name);
         }
         return name;
     }
@@ -67,5 +68,5 @@ export async function resolved(kernel: Kernel, command: Command): Promise<string
             }
         }
     }
-    throw noProgram.of(name);
+    throw new UnstartedError(noProgram, name);
 }

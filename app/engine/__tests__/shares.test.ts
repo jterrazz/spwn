@@ -1,18 +1,20 @@
-import { statusOf } from '@spwn/core/engine/engine/contract';
+import { busy, statusOf } from '@spwn/core/engine/engine/contract';
 import { bind } from '@spwn/core/kernel/call/call';
-import { connect } from 'node:net';
 
 import { Shares } from '../shares.ts';
-import type { Share } from '../shares.ts';
 import { unbound } from '../unbound.ts';
 import { asked, cleared, grounded } from './__setup__/ground.ts';
 import {
+    aborting,
+    answeredWithin,
+    large,
     mebibyte,
     padded,
     serving,
     settled,
     silent,
     status,
+    unread,
     user,
     whole,
     wired,
@@ -67,6 +69,78 @@ describe('shares', () => {
             true,
         ]);
         expect(told.log.split(why).length - 1).toBe(1);
+    });
+
+    test('a program that aborts its calls gets its share back, however often it does', async () => {
+        // Given - a program held to three connections, that aborts three calls four times, their answers unread
+        const answered = await serving(
+            { bytes: 9 * mebibyte, connections: 3 },
+            () => 7,
+            async (path) => {
+                const read: boolean[] = [];
+                for (let round = 0; round < 4; round += 1) {
+                    await aborting(path);
+
+                    // When - it asks again, for two seconds at most, less than a closed connection lingers
+                    read.push(await answeredWithin(path, 2000));
+                }
+                return read;
+            },
+            large,
+        );
+
+        // Then - it is answered after each round, so no aborted call kept its place
+        expect(answered).toStrictEqual([true, true, true, true]);
+    });
+
+    test('a program refused reads what it holds too much of and what to do about it', async () => {
+        // Given - a program of one connection and one mebibyte
+        const told = await serving(
+            { bytes: mebibyte, connections: 1 },
+            () => 7,
+            async (path) => {
+                // When - it asks past its bytes, then past its connections
+                const bytes = await whole(path, padded(mebibyte + 512));
+                const held = await silent(path);
+                const connections = await whole(path, status);
+                held.socket.destroy();
+                return [bytes, connections];
+            },
+        );
+
+        // Then - each refusal is the engine's busy one, with its own advice in place of the general one
+        const advice = [
+            'ask less at once from that program, or quit it, then ask again',
+            'let that program finish what it asked and close its connections, or quit it, then ask again',
+        ];
+        expect(
+            told.map((line, at) => line.includes(busy.code) && line.includes(advice[at] ?? '?')),
+        ).toStrictEqual([true, true]);
+    });
+
+    test('what a call asked is held no more once it ended, though its answer still waits', async () => {
+        // Given - a call of 700 KiB that ended, whose connection is not over, in a program of one mebibyte
+        const shares = new Shares({ bytes: mebibyte, connections: 4 }, () => undefined);
+        const call = wired();
+        const over = Promise.withResolvers<undefined>();
+        const settling = async (): Promise<void> => {
+            await over.promise;
+        };
+        const one = shares.let(7, { ...call.connection, settled: settling });
+        call.send(Buffer.from(`${padded(700 * 1024)}\n`));
+        const first = 'gone' in one ? 'refused' : await settled(one.connection.read());
+        const leaving = 'gone' in one ? one.gone : one.left();
+
+        // When - the program sends 700 KiB more on another
+        const next = wired();
+        const other = shares.let(7, next.connection);
+        next.send(new Uint8Array(700 * 1024));
+        const second = 'gone' in other ? 'refused' : await settled(other.connection.read());
+        over.resolve(undefined);
+        await leaving;
+
+        // Then - it is within its share
+        expect([first, second, next.wrote()]).toStrictEqual(['read', 'read', '']);
     });
 
     test('a program that asks without end is told and closed, and another is answered', async () => {
@@ -177,38 +251,7 @@ describe('shares', () => {
 
     test('answers nobody reads stay counted once their calls ended, by their bytes and by their connections', async () => {
         // Given - calls that each answer 700 KiB at once, and a program that reads none of three
-        const large = bind(
-            statusOf,
-            async () =>
-                await Promise.resolve({
-                    open: true,
-                    pid: 0,
-                    since: 'a'.repeat(700 * 1024),
-                    socket: '',
-                }),
-        );
-        const unread = async (share: Share): Promise<{ log: string; next: string }> =>
-            await serving(
-                share,
-                () => 7,
-                async (path, log) => {
-                    const sockets = [connect(path), connect(path), connect(path)];
-                    for (const socket of sockets) {
-                        socket.pause();
-                        socket.on('error', () => undefined);
-                        socket.write(`${status}\n`);
-                    }
-                    await Bun.sleep(200);
-
-                    // When - it asks once more
-                    const next = await whole(path, status);
-                    for (const socket of sockets) {
-                        socket.destroy();
-                    }
-                    return { log: log(), next };
-                },
-                large,
-            );
+        // When - it asks once more
         const byBytes = await unread({ bytes: mebibyte, connections: 9 });
         const byConnections = await unread({ bytes: 9 * mebibyte, connections: 3 });
 
@@ -219,17 +262,6 @@ describe('shares', () => {
 
     test('a caller that reads its answer is not cut for what it asked', async () => {
         // Given - a call of 900 KiB that answers 700 KiB, in a program held to one mebibyte of each
-        const large = bind(
-            statusOf,
-            async () =>
-                await Promise.resolve({
-                    open: true,
-                    pid: 0,
-                    since: 'a'.repeat(700 * 1024),
-                    socket: '',
-                }),
-        );
-
         // When - its caller reads
         const read = await serving(
             { bytes: mebibyte, connections: 3 },
