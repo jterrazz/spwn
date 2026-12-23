@@ -13,9 +13,13 @@ export function hostOf(plan: unknown): string | undefined {
     return steps?.map((step) => STEP.exec(step)?.groups?.host).find((host) => host !== undefined);
 }
 
-// invariant: asked with no word, a link is its plan: the door marks it so, and the engine reaches and keeps nothing.
+// invariant: a link is asked for its plan, so the engine reaches and keeps nothing.
 export async function aimedAt(link: Link, name: string): Promise<Aimed> {
-    const told = await once(link, { call: 'devices.link', input: { name }, word: {} });
+    const told = await once(link, {
+        call: 'devices.link',
+        input: { name },
+        word: { planned: true },
+    });
     const host = told.kind === 'answer' ? hostOf(told.answer) : undefined;
     return host === undefined ? { said: unreadOf(told, 'a link') } : { host };
 }

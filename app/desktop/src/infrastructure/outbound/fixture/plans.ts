@@ -6,6 +6,10 @@ const PLANS: Readonly<Record<string, readonly string[]>> = {
         'sign gh out on This Mac',
         'its tools ask for a sign-in the next time they need GitHub',
     ],
+    'devices.forget': [
+        'forget the way from this Mac to this device',
+        'SSH access is unchanged, on both sides',
+    ],
     'extensions.off': [
         'its pages, calls, jobs and checks stop on This Mac, and on no other machine',
         'it lets go of what it keeps alive there; nothing it holds is deleted',

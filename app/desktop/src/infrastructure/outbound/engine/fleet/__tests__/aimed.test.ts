@@ -20,7 +20,7 @@ const STEPS = readFileSync(
     .filter((step) => step !== '');
 
 describe('aimed', () => {
-    test("the host of a link is read in the engine's own plan of it, asked with no word", async () => {
+    test("the host of a link is read in the engine's own plan of it, asked as a plan", async () => {
         // Given - the engine of the window
         const { engine, fleet } = told();
 
@@ -31,7 +31,7 @@ describe('aimed', () => {
 
         // Then - the host is named, and the ask carried no yes
         await expect(aimed).resolves.toStrictEqual({ host: 'mini.tail.example' });
-        expect([asked?.input, asked?.word]).toStrictEqual([{ name: 'mini' }, {}]);
+        expect([asked?.input, asked?.word]).toStrictEqual([{ name: 'mini' }, { planned: true }]);
         expect(engine.of('devices.link')).toHaveLength(1);
     });
 

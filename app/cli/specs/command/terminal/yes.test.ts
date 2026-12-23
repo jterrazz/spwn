@@ -57,9 +57,9 @@ describe('yes', () => {
         // When - a job is removed with no --yes
         const told = await typed({ answer, here: true }, remove);
 
-        // Then - what goes was in the one question, and only a whole yes goes on, with the mark of what was read
+        // Then - what goes was in the one question, read for a person about to answer, and only a whole yes goes on, with its mark
         expect([told.exit, told.person]).toStrictEqual([exit, [QUESTION]]);
-        expect(told.asked.slice(1)).toStrictEqual(then);
+        expect(told.asked).toStrictEqual([[...remove, ''], [...remove, 'asking'], ...then]);
     });
 
     test.each([
@@ -94,7 +94,7 @@ describe('yes', () => {
         const told = await typed({ answer: 'yes', here: true }, remove, changed);
 
         // Then - it ends refused after one question, with the new one said
-        expect([told.exit, told.person.length, told.asked.length]).toStrictEqual([2, 1, 2]);
+        expect([told.exit, told.person.length, told.asked.length]).toStrictEqual([2, 1, 3]);
         expect(told.said).toContain('the job backup, which now runs other');
     });
 
@@ -106,7 +106,7 @@ describe('yes', () => {
         const told = await typed({ answer: 'yes', here: true }, words);
 
         // Then - it is an option of the command
-        expect(told.asked[1]).toStrictEqual([
+        expect(told.asked[2]).toStrictEqual([
             'machines',
             'run',
             'dev',

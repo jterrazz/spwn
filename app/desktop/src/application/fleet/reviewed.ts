@@ -9,7 +9,7 @@ import { list, seatName, text } from './viewed.ts';
 import type { View } from './viewed.ts';
 
 // invariant: an act that destroys, moves or frees shows its plan; one that is undone by its own button folds it, one
-// invariant: press away. Its call carries the mark of that plan.
+// invariant: press away, and so does an unlink, whose sentence says it. Its call carries the mark of that plan.
 function foretold(asked: Act, view: View, { mark, steps: plan }: Marked): Act {
     const shown = { mark, name: asked.typed ?? '' };
     const act = { ...asked, call: { ...asked.call, shown } };
@@ -20,10 +20,30 @@ function foretold(asked: Act, view: View, { mark, steps: plan }: Marked): Act {
             word === id ? name : word,
         ),
     );
-    const plain = act.typed === undefined && act.call.name !== 'storage.free';
+    const plain =
+        act.call.name === 'devices.forget' ||
+        (act.typed === undefined && act.call.name !== 'storage.free');
     return plain
         ? { ...act, exact: steps }
         : { ...act, consequences: steps.map((step) => ({ text: step })) };
+}
+
+// value: an act the engine plans, with its plan as it is now; as it is when its own page refuses it or waits.
+async function plannedNow(
+    call: Call,
+    view: View,
+    { built, plan }: Pick<Fleet, 'built'> & { readonly plan: NonNullable<Fleet['plan']> },
+    attempt?: Attempt,
+): Promise<Act> {
+    const act = actOf(call, view, built);
+    if ('waits' in act.command || act.blocked) {
+        return act;
+    }
+    const marked = await plan(act.call, attempt);
+    // invariant: the host a question names and the mark that goes with its yes come of one reading.
+    const said =
+        marked.host === undefined ? act : actOf({ ...call, windowHost: marked.host }, view, built);
+    return foretold(said, view, marked);
 }
 
 export async function reviewed(
@@ -34,8 +54,7 @@ export async function reviewed(
 ): Promise<Act | undefined> {
     const { plan, preview } = fleet;
     if (plan !== undefined && PLANNED.has(call.name) && needOf(call) === '') {
-        const act = actOf(call, view, fleet.built);
-        return 'waits' in act.command ? act : foretold(act, view, await plan(act.call, attempt));
+        return await plannedNow(call, view, { built: fleet.built, plan }, attempt);
     }
     if (
         call.name !== 'machinefile.apply' ||

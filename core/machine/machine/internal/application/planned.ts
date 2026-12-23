@@ -1,7 +1,9 @@
 import { bindPlan } from '../../../../kernel/call/call.ts';
-import type { Handler } from '../../../../kernel/call/call.ts';
+import type { Handler, Sight } from '../../../../kernel/call/call.ts';
+import { foreseen } from '../../../../kernel/call/foreseen.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { asksPerson } from '../../../../kernel/confirmation/known.ts';
+import { asksPerson, marked, tells, untold } from '../../../../kernel/confirmation/known.ts';
+import type { CleanupInput } from '../../contract/inputs.ts';
 import { cleanup, create, edit, remove, restart, start, stop } from '../../contract/machines.ts';
 import { thisMacName } from '../../contract/modes.ts';
 import { folded } from '../domain/name.ts';
@@ -84,6 +86,23 @@ function editing(machines: Machines, thisMac: Making['thisMac']): Handler {
     );
 }
 
+// invariant: a person is asked of a cleanup by the machines it would delete, each by its creation: another made under
+// one of their names since is another question, and one whose creation nothing says refuses the whole of it.
+async function cleaned(machines: Machines, context: Context, input: CleanupInput): Promise<Sight> {
+    return await foreseen(context, async (on) => {
+        const [fleet, chosen] = await machines.cleaning(on, input);
+        const seen: string[] = [];
+        for (const one of fleet.filter(({ id }) => chosen.deleted.includes(id))) {
+            const born = (await machines.host.creation?.(on, one.id)) ?? '';
+            if (!tells(born)) {
+                throw untold.of(one.name);
+            }
+            seen.push(marked([born, one.name]));
+        }
+        return { ...(await cleaning(machines, on, input)), seen: marked(seen) };
+    });
+}
+
 // value: the calls that end what runs on a machine, or the machine, each with what it would do.
 function ending(
     machines: Machines,
@@ -93,6 +112,7 @@ function ending(
             cleanup,
             async (context, input) => await machines.cleanup(context, input),
             async (context, input) => await cleaning(machines, context, input),
+            async (context, input) => await cleaned(machines, context, input),
         ),
         remove: bindPlan(
             remove,

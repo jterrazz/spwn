@@ -7,6 +7,7 @@ import { defineKey, Key } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
 import { refusal, strict } from '../../extension/strict.ts';
+import { foreseeing } from '../../kernel/call/foreseen.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
@@ -17,6 +18,7 @@ import { importOf, installOf, list, move, plan, remove, show, update } from './c
 import { allowing } from './internal/application/allowing.ts';
 import { blank, unchosen } from './internal/application/blank.ts';
 import type { Declared } from './internal/application/followed.ts';
+import { plansOf } from './internal/application/foretelling.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import { importing } from './internal/application/importing.ts';
 import { prepareUpdate } from './internal/application/moving.ts';
@@ -201,12 +203,13 @@ export type Standings = (context: Context, machine: Machine) => Promise<readonly
 
 // value: the calls that change the plugins of a machine, each bound with the plan it then runs.
 function changing(plugins: Plugins): readonly Call[] {
+    const plans = plansOf((machine) => plugins.foreseeing(machine));
     return [
         knownFirst(
             defineCall({
                 declaration: installOf,
-                plan: async (context, machine, input) =>
-                    await plugins.foreseeing(machine).install(context, input),
+                plan: plans.install,
+                sees: foreseeing(plans.install),
                 run: async (context, machine, input) =>
                     await plugins.install(context, machine, input),
             }),
@@ -214,20 +217,19 @@ function changing(plugins: Plugins): readonly Call[] {
         ),
         defineCall({
             declaration: update,
-            plan: async (context, machine, input) =>
-                await plugins.foreseeing(machine).update(context, input),
+            plan: plans.update,
+            sees: foreseeing(plans.update),
             run: async (context, machine, input) => await plugins.update(context, machine, input),
         }),
         defineCall({
             declaration: remove,
-            plan: async (context, machine, input) =>
-                await plugins.foreseeing(machine).remove(context, input),
+            plan: plans.remove,
+            sees: foreseeing(plans.remove),
             run: async (context, machine, input) => await plugins.remove(context, machine, input),
         }),
         defineCall({
             declaration: move,
-            plan: async (context, machine, input) =>
-                await plugins.foreseeing(machine).move(context, input),
+            plan: plans.move,
             run: async (context, machine, input) => await plugins.move(context, machine, input),
         }),
     ];

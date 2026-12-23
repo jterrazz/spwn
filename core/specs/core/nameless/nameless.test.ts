@@ -42,6 +42,15 @@ const waits = new Set(['confirmation.name-needed', 'confirmation.word-needed', '
 // value: what a call that must read a thing before it asks is refused by when it cannot, as an erase on a stopped machine.
 const unasked: Readonly<Record<string, string>> = { 'storage.erase': 'storage.linked' };
 
+// value: what a person at a terminal is refused by before any question, when the plan they would be asked with cannot be
+// read; a script is still told what the call waits for.
+const unplanned: Readonly<Record<string, string>> = {
+    'plugins.install': 'extension.machine-unreachable',
+    'plugins.remove': 'plugins.not-installed',
+    'plugins.update': 'plugins.not-installed',
+    'storage.move': 'storage.linked',
+};
+
 // value: the commands of `tart` that change a guest.
 const changing = new Set(['clone', 'create', 'delete', 'exec', 'rename', 'run', 'set', 'stop']);
 
@@ -105,8 +114,15 @@ describe('nameless', () => {
         const after = await on.rows();
         const codes = said.map((one) => /"code":"(?<code>[^"]+)"/u.exec(one)?.groups?.code ?? one);
         const unread = unasked[call];
+        const [script = '', ...person] = codes;
+        const foretold = unplanned[call];
+        expect(unread === undefined ? waits.has(script) : script === unread).toBe(true);
         expect(
-            codes.filter((code) => (unread === undefined ? !waits.has(code) : code !== unread)),
+            person.filter((code) =>
+                (foretold ?? unread) === undefined
+                    ? !waits.has(code)
+                    : code !== (foretold ?? unread),
+            ),
         ).toStrictEqual([]);
         expect(after).toStrictEqual(before);
         expect(on.asked.flat().filter((word) => changing.has(word))).toStrictEqual([]);

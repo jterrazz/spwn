@@ -128,8 +128,18 @@ export function seatedOf(call: Call, known: Known): readonly Asking[] | undefine
     ];
 }
 
+// value: the acts on a device, by the one input that names it.
+const DEVICES: Readonly<Record<string, string>> = {
+    'devices.forget': 'device',
+    'devices.link': 'name',
+};
+
 // value: what the plan of an act is asked with: everything the act names, in its input.
 export function plannedInput(call: Call, known: Known): Asking['input'] | undefined {
+    const device = Object.hasOwn(DEVICES, call.name) ? DEVICES[call.name] : undefined;
+    if (device !== undefined) {
+        return given(call, [device]) ? { [device]: text(call, device) } : undefined;
+    }
     const placed = placedIn(call, known);
     return placed && { ...placed.input, machine: placed.machine };
 }

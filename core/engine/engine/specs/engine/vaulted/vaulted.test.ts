@@ -1,4 +1,8 @@
+import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { personAsked, shownAs } from '../../../../../kernel/confirmation/known.ts';
+import { from } from '../../../../../kernel/failure/mode.ts';
 import type { FieldDoor } from '../../../../system/contract/local.ts';
 import { fieldOf, loginOf, over } from '../../../composition.ts';
 import type { Reach } from '../../../composition.ts';
@@ -18,6 +22,7 @@ type Door = Awaited<ReturnType<FieldDoor['typed']>>;
 // what a proof says, as the addon's own Buffer, the keychain is a file held in memory, the owner accepts, and one machine, dev, lives there.
 async function engine(answers: () => Promise<Door>): Promise<{
     readonly buffers: Uint8Array[];
+    readonly calls: Awaited<ReturnType<typeof opened>>['calls'];
     readonly dev: { creation: string };
     readonly memory: ReturnType<typeof memories>;
     readonly reach: Reach;
@@ -52,18 +57,25 @@ async function engine(answers: () => Promise<Door>): Promise<{
                 holder.reach = reach;
                 return {
                     ...memory.fleet,
-                    creation: async () => await Promise.resolve(dev.creation),
-                    names: async () => await Promise.resolve(['dev']),
+                    creation: async (_context, name) =>
+                        await Promise.resolve(dev.creation.replace('dev', name)),
+                    names: async () => await Promise.resolve(['dev', 'lab']),
                 };
             },
         },
     );
-    const { run } = await opened(core);
+    const { calls, run } = await opened(core);
     const { reach } = holder;
     if (reach === undefined) {
         throw new TypeError('the space was handed no reach');
     }
-    return { buffers, dev, memory, reach, run };
+    return { buffers, calls, dev, memory, reach, run };
+}
+
+// value: the yes of a person to the question that carried that mark.
+function yes(seen: string): Context {
+    const shown = shownAs(background(), seen);
+    return given(shown);
 }
 
 describe('vaulted', () => {
@@ -113,5 +125,42 @@ describe('vaulted', () => {
         // Then - the addition is refused, and the vault holds no row
         const kept = rows.filter((row) => row.store === 'vault.book');
         expect([exit, refused.split(':')[0], kept]).toStrictEqual([2, 'vault.blank', []]);
+    });
+
+    test('the yes a person gave to vault.remove stands for the grants they read', async () => {
+        // Given - a secret granted to dev, a person asked at a terminal, then the secret granted to one more machine
+        const { calls, run } = await engine(
+            async () => await Promise.resolve({ value: Buffer.from(typed) }),
+        );
+        await run('vault', 'add', 'token');
+        await run('vault', 'grant', 'token', '--to', 'dev');
+        const told = async (asked: Context) => {
+            const call = calls.find((one) => one.meta().name === 'vault.remove');
+            try {
+                await call?.invoke(asked, JSON.stringify({ secret: 'token' }));
+                return { code: 'ran', seen: '' };
+            } catch (error) {
+                const { mode, seen } = from(error);
+                return { code: mode.code, seen };
+            }
+        };
+        const asked = await told(personAsked(background()));
+        const [granted, , error] = await run('vault', 'grant', 'token', '--to', 'lab');
+        const [, before] = await run('vault', 'list');
+
+        // When - their yes comes back, then their yes to the question as it is now
+        const refused = await told(yes(asked.seen));
+        const [, after] = await run('vault', 'list');
+        const ran = await told(yes(refused.seen));
+
+        // Then - the first changed nothing, the second was heard, and no mark says a value
+        expect([granted, error, refused.code, ran.code]).toStrictEqual([
+            0,
+            '',
+            'confirmation.changed',
+            'ran',
+        ]);
+        expect(after).toBe(before);
+        expect(`${asked.seen}${refused.seen}`).not.toContain('token');
     });
 });

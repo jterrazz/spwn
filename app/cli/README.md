@@ -116,8 +116,9 @@ run the executable in several terminals at once.
   `--plan`, nothing is asked.
 - A command that waits for `--yes` says what it does and asks for the word yes,
   once, in the same place. Another answer, or none, changes nothing and ends 2.
-- What was typed before a question is on the screen never answers it, and an
-  answer counts once Enter ends it.
+- What was typed before a question is on the screen never answers it, a long
+  paste neither: it is dropped until nothing more comes. One that goes on for
+  three seconds is asked nothing. An answer counts once Enter ends it.
 - Some questions carry a mark of what they showed, as those of `automations remove`,
   `storage erase` and a public `ports share`. When it changed before the
   answer, nothing runs and the command says what is there now. A `--yes` or a

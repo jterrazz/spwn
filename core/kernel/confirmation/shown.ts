@@ -8,6 +8,11 @@ export function shownAs(context: Context, seen: string): Context {
     return seen === '' ? context : withValue(context, seenKey, seen);
 }
 
+// value: the same context, holding no mark.
+export function unshown(context: Context): Context {
+    return withValue(context, seenKey, undefined);
+}
+
 export function shownOf(context: Context): string {
     const seen = value(context, seenKey);
     return typeof seen === 'string' ? seen : '';
