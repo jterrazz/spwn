@@ -242,9 +242,8 @@ export class Host {
     // nothing is `failure.silent`, never the command's own failure.
     readonly run: Gateway['run'] = async (context, name, command, given = {}) => {
         const opened = await this.open(context);
-        const within = readingWithin(context);
         return await opened
-            .exec(context, name, command, { input: given.input, within })
+            .exec(context, name, command, { input: given.input, within: readingWithin(context) })
             .catch((error: unknown) => {
                 throw is(error, quiet) ? silent.because(name, error) : error;
             });
