@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { Choice, Chosen, Shell } from '../../../../../application/gateway/shell.ts';
-import type { Begin } from '../../../../../application/gateway/work.ts';
+import type { Choice, Chosen, Shell } from '../../../../application/gateway/shell.ts';
+import type { Begin } from '../../../../application/gateway/work.ts';
 
 // value: a switch of the page: the login item, which macOS holds, or a choice the process keeps.
 export type Switched = 'login' | Choice;

@@ -13,7 +13,9 @@ type Seated = {
     readonly may?: readonly string[];
     readonly must: readonly string[];
     readonly names?: string;
-    readonly place?: 'device';
+    readonly place?: 'device' | 'machine';
+    // value: its place is what it is asked on, and that name is what is typed.
+    readonly typed?: true;
     // value: a call that takes its machine as an input of its own, never as its target.
     readonly aside?: true;
 };
@@ -27,7 +29,7 @@ const turning = (done: Seated['done']): Seated => ({
     must: ['extension'],
 });
 
-// value: each act by its call: extensions/accounts, automations, ports and storage, and core/engine/engine's switches.
+// value: each act by its call: extensions/accounts, automations, ports, servers and storage, and core/engine/engine's switches.
 const SEATED: Readonly<Record<string, Seated>> = {
     'accounts.sign-out': {
         done: (_, place) => `${place} is signed out`,
@@ -53,6 +55,13 @@ const SEATED: Readonly<Record<string, Seated>> = {
         done: (call, place) => `Port ${text(call, 'port')} of ${place} is no longer shared`,
         input: (call) => ({ port: text(call, 'port') }),
         must: ['port'],
+    },
+    'servers.enable': {
+        done: (_, place) => `${place} is a server`,
+        input: () => ({}),
+        must: [],
+        place: 'machine',
+        typed: true,
     },
     'storage.free': {
         done: (_, place) => `Freed space on ${place}`,
@@ -91,17 +100,22 @@ function placedIn(call: Call, known: Known): Placed | undefined {
 
 export const isSeated = (call: Call): boolean => Object.hasOwn(SEATED, call.name);
 
+// value: the name the window shows for the place of an act.
+function shownAs(call: Call, known: Known, { machine, one }: Placed): string {
+    return (
+        placedOf(known, text(call, one.place ?? 'on'))?.names[1] ??
+        known.devices?.find((each) => each.local)?.name ??
+        machine
+    );
+}
+
 export function seatedOf(call: Call, known: Known): readonly Asking[] | undefined {
     const placed = placedIn(call, known);
     if (placed === undefined) {
         return undefined;
     }
     const { input, machine, one } = placed;
-    const name =
-        placedOf(known, text(call, one.place ?? 'on'))?.names[1] ??
-        known.devices?.find((each) => each.local)?.name ??
-        machine;
-    const whole = one.done(call, name);
+    const whole = one.done(call, shownAs(call, known, placed));
     if (one.names !== undefined) {
         const { [one.names]: target = '', ...rest } = input;
         return [
@@ -122,14 +136,24 @@ export function seatedOf(call: Call, known: Known): readonly Asking[] | undefine
             said: machine,
             target: one.aside === true ? '' : machine,
             whole,
-            word: 'yes',
+            word: one.typed === true ? 'typed' : 'yes',
             checked: 'folder' in input,
         },
     ];
 }
 
+// value: the acts on a device, by the one input that names it.
+const DEVICES: Readonly<Record<string, string>> = {
+    'devices.forget': 'device',
+    'devices.link': 'name',
+};
+
 // value: what the plan of an act is asked with: everything the act names, in its input.
 export function plannedInput(call: Call, known: Known): Asking['input'] | undefined {
+    const device = Object.hasOwn(DEVICES, call.name) ? DEVICES[call.name] : undefined;
+    if (device !== undefined) {
+        return given(call, [device]) ? { [device]: text(call, device) } : undefined;
+    }
     const placed = placedIn(call, known);
     return placed && { ...placed.input, machine: placed.machine };
 }

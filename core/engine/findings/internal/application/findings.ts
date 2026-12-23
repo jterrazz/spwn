@@ -33,6 +33,8 @@ import type { Mac } from './gateway/mac.ts';
 import { identifier } from './identity.ts';
 import type { Identify } from './identity.ts';
 import { permitted } from './permitted.ts';
+import { resting } from './resting.ts';
+import type { Down } from './resting.ts';
 import { intruded, triedBy } from './tried.ts';
 import { Unwritten } from './unwritten.ts';
 
@@ -79,6 +81,7 @@ export class Findings {
     // value: the acts whose line may be missing from the journal, since the engine opened.
     readonly #unwritten = new Unwritten();
     // value: whether a machine is stopped now; none says none is.
+    readonly #down: Down | undefined;
     readonly #stopped: ((context: Context, machine: string) => Promise<boolean>) | undefined;
 
     constructor(given: {
@@ -87,6 +90,7 @@ export class Findings {
         readonly cleared: Cleared;
         readonly clock?: undefined | { readonly now: () => Date };
         readonly digest: Digest;
+        readonly down?: Down | undefined;
         readonly mac?: Mac;
         readonly machines?: ((context: Context) => Promise<readonly string[]>) | undefined;
         readonly reporters?: (() => readonly Reporter[]) | undefined;
@@ -103,6 +107,7 @@ export class Findings {
         this.#book = given.book;
         this.#identify = identifier(given.digest);
         this.#stopped = given.stopped;
+        this.#down = given.down;
     }
 
     // invariant: a need cleared at this Mac leaves the list and every count, and is listed again, marked, only when
@@ -208,12 +213,14 @@ export class Findings {
         });
     }
 
-    // invariant: a machine stopped needs nothing of its owner: no check is read on it while it is (plan amendment 140
-    // (c)), so a fresh machine never says that its disk or a check could not be read. This Mac is never stopped. A check
-    // is a reading: what it runs on a guest is given `readingTime`, and refused at once while its agent is silent.
+    // invariant: a machine stopped needs nothing of its owner but to run when it is kept so (`resting`): no check is
+    // read on it while it is (plan amendment 140 (c)), so a fresh machine never says that its disk or a check could not
+    // be read. This Mac is never stopped. A check is a reading: what it runs on a guest is given `readingTime`, and
+    // refused at once while its agent is silent.
     async #of(context: Context, machine: string): Promise<readonly Need[]> {
         if (machine !== thisMac && (await this.#stopped?.(context, machine)) === true) {
-            return [];
+            const needs = await resting(context, machine, this.#down);
+            return needs.map((one) => this.#identify(one));
         }
         const drafts: Draft[] = [];
         for (const check of this.#checks) {

@@ -2,16 +2,19 @@ import type { Call, Command } from '../../extension/command.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { thisMac } from '../../extension/machine.ts';
 import type { Machine } from '../../extension/machine.ts';
-import { badInput, undeclared } from '../../kernel/call/call.ts';
+import { question } from '../../kernel/call/awaited.ts';
+import { badInput, isPlanning, undeclared } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
+import { foreseen, isPlan } from '../../kernel/call/foreseen.ts';
 import { fold, keys, marshalMap } from '../../kernel/call/json.ts';
 import { held as heldOf } from '../../kernel/call/meta.ts';
 import { nameNeeded, needed, typedOf } from '../../kernel/confirmation/confirmation.ts';
 import { recordTarget, targeting } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { itself, recognised } from '../../kernel/confirmation/known.ts';
+import { asksPerson, itself, markOf, recognised } from '../../kernel/confirmation/known.ts';
 import type { Known } from '../../kernel/confirmation/known.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
+import type { FailureError } from '../../kernel/failure/failure.ts';
 import { badSwitches, noMachine, unreachable } from './modes.ts';
 import { asksMachine, namedHere, thisMacNamed } from './named.ts';
 import type { Here } from './named.ts';
@@ -181,6 +184,13 @@ async function reaching(
     return [asked.judges ? recognised(context, known) : context, ofFleet];
 }
 
+// invariant: the plan of a call confirmed by the name of its machine carries the mark of that machine, the very one the
+// name typed is judged with, so a yes to the plan of one never fits another that took its name.
+function ofMachine(plan: unknown, opened: Opened): unknown {
+    const seen = opened.known?.seen ?? markOf('', opened.name());
+    return typeof plan === 'object' && plan !== null && seen !== '' ? { seen, ...plan } : plan;
+}
+
 function onTarget(context: Context, own: Meta, opened: Opened, raw: string): Context {
     const [selector] = heldOf(raw, machine);
     if (selector === undefined) {
@@ -190,6 +200,34 @@ function onTarget(context: Context, own: Meta, opened: Opened, raw: string): Con
         recordTarget(context, own.name, opened.display);
     }
     return targeting(context);
+}
+
+// value: the mark of a question a person is about to be asked; none for a script, which is told the option to give.
+function seenOf(context: Context, { seen }: { readonly seen: string }): string {
+    return asksPerson(context) ? seen : '';
+}
+
+// value: what a call that waits for its word asks a person: what it saw itself, or else its plan as it is now, for their
+// word to be held to it. A call that takes the mark of its plan as an input holds itself to it.
+async function questionOf(
+    own: Meta,
+    context: Context,
+    failure: FailureError,
+    plan: (context: Context) => Promise<unknown>,
+): Promise<FailureError> {
+    const waits = failure.mode.code === needed.code || failure.mode.code === nameNeeded.code;
+    const holds = failure.seen !== '' || own.inputs.some((one) => one.name === 'seen');
+    if (!waits || !own.plans || holds) {
+        return failure;
+    }
+    const found = await foreseen(context, async (on) => {
+        const answer = await plan(on);
+        if (!isPlan(answer)) {
+            throw badInput.of(`${own.name}: it has no plan`);
+        }
+        return answer;
+    });
+    return question(failure.mode, failure.subject, found);
 }
 
 // invariant: the host opens the named machine before handing the extension a scoped handle.
@@ -213,16 +251,37 @@ function onMachine(
             const judges = namesMachine(e, own) || asksMachine(own, rest);
             const request = { call: own.name, here, judges, open, written };
             const [asked, opened] = await reaching(context, request);
+            const call = bound(scoped(e, opened));
+            const ask = async (): Promise<unknown> => {
+                try {
+                    return await call.invoke(onTarget(asked, own, opened, raw), rest, each);
+                } catch (error) {
+                    const waits = failureOf(error);
+                    throw waits === undefined
+                        ? error
+                        : await questionOf(
+                              own,
+                              asked,
+                              waits,
+                              async (on) => await call.invoke(on, rest),
+                          );
+                }
+            };
             try {
-                const on = onTarget(asked, own, opened, raw);
-                return await bound(scoped(e, opened)).invoke(on, rest, each);
+                const answer = await ask();
+                return isPlanning(asked) && namesMachine(e, own)
+                    ? ofMachine(answer, opened)
+                    : answer;
             } catch (error) {
                 const failure = failureOf(error);
                 if (own.erases !== '' && failure?.mode.code === nameNeeded.code) {
-                    throw nameNeeded.of(`${failure.subject} on ${written}`);
+                    throw nameNeeded.asking(
+                        `${failure.subject} on ${written}`,
+                        seenOf(asked, failure),
+                    );
                 }
                 if (failure?.mode.code === needed.code && namesMachine(e, own)) {
-                    throw nameNeeded.of(failure.subject);
+                    throw nameNeeded.asking(failure.subject, seenOf(asked, failure));
                 }
                 throw reached(error);
             }

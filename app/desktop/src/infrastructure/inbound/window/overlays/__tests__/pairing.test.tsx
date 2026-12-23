@@ -57,6 +57,35 @@ describe('pairing', () => {
         ]);
     });
 
+    test('a link of the Devices page leaves with the mark of the plan its question showed', async () => {
+        // Given - an engine whose name leads elsewhere by the time the question opens
+        const { fleet, ran } = linking(
+            async () => await Promise.resolve({ host: 'lab.tail.example' }),
+        );
+        const step = 'Connect to other.tail.example over SSH';
+        const planning: Fleet = {
+            ...fleet,
+            plan: async () =>
+                await Promise.resolve({ host: 'other.tail.example', mark: 'a1', steps: [step] }),
+        };
+        let asked = '';
+        await component.render(<Window fleet={planning} />, async (visitor) => {
+            await visitor.click(button('Add a device…'));
+            await visitor.fill(field('Device name'), 'lab');
+            await visitor.click(button('Continue →'));
+            await visitor.see(content('Link lab?'));
+            asked = document.querySelector('[role=alertdialog]')?.textContent ?? '';
+            await visitor.click(button('Link', { exact: true }));
+        });
+
+        // Then - the host shown and the mark sent are those of one plan
+        expect(asked).toContain('Spwn connects over SSH to other.tail.example');
+        expect(asked).toContain(step);
+        expect(ran.map((call) => [call.name, call.shown?.mark])).toStrictEqual([
+            ['devices.link', 'a1'],
+        ]);
+    });
+
     test('a host that was not read is said in the sheet, and no yes is offered', async () => {
         // Given - an engine that knows no host for the first name, and one for the second
         const { fleet, ran } = linking(

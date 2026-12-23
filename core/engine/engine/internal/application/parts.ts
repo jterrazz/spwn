@@ -2,7 +2,6 @@ import type { Extension } from '../../../../extension/extension.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Button } from '../../../../kernel/page/button.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import { keyed } from '../../../../kernel/record/record.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
@@ -18,6 +17,7 @@ import { linesCheck } from './entries.ts';
 import type { Known } from './facts.ts';
 import type { Sections } from './gateway/configuration.ts';
 import { guestsOf } from './handed.ts';
+import { keepingOf } from './keeping.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
@@ -46,10 +46,9 @@ import type { Declared } from './switches.ts';
 import { turningOf } from './turns.ts';
 
 // value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
-// order they are judged, the names of the machines that are there, the pages of the parts for the tree, none when no
-// space is handed; the configuration resolved over their sections; and what the parts set right on This Mac as the
-// engine opens.
-export type Parts = {
+// order they are judged, the machines that are there, the pages for the tree, none when no space is handed; the
+// configuration resolved over their sections; and what the parts set right on This Mac as the engine opens.
+export type Parts = ReturnType<typeof namedOf> & {
     readonly calls: readonly Handler[];
     readonly guests: ReturnType<typeof guestsOf>;
     readonly looking?: Looking | undefined;
@@ -63,13 +62,7 @@ export type Parts = {
     readonly ends: (context: Context) => Promise<void>;
     // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
     readonly jobs: readonly Job[];
-    readonly machines: (context: Context) => Promise<readonly string[]>;
-    // value: the machines as the tree lists them (`Fleet.listed`).
-    readonly listed: (context: Context) => Promise<readonly string[]>;
-    // value: the machines the tree names whatever the others answer (`Fleet.here`).
-    readonly here: readonly string[];
-    // value: the remedy of a refusal of the machines, as the fleet knows it (`Fleet.remedy`).
-    readonly remedy: (error: unknown) => Button | undefined;
+    readonly keeping: ReturnType<typeof keepingOf>;
     // value: one machine the space gives found, and stopped, its disk kept.
     readonly reached: Pick<Machines, 'broken' | 'left' | 'locate' | 'preparing' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;
@@ -79,8 +72,7 @@ export type Parts = {
     readonly parts: readonly Extension[];
     readonly pinned: Pinned;
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
-    // value: the size a machine the space gives holds now, and whether it is stopped now; none and false where the
-    // space says nothing of it.
+    // value: the size a machine of the space holds now, and whether it is stopped; none and false where it says none.
     readonly sized: (context: Context, machine: string) => Promise<Sized>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
     // value: the title a face shows a machine by, none for a machine shown by its name (`readsOf`).
@@ -241,6 +233,7 @@ export function composeParts(given: Holding): Parts {
         creation: keys.creation,
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
+        keeping: keepingOf(held, switches, () => settled.fleet.upholding),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, { known, switches }),

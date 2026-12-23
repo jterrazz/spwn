@@ -1,5 +1,6 @@
 import { bind, bindPlan } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
+import { foreseen } from '../../kernel/call/foreseen.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { FieldDoor, KeychainDoor, Runner } from '../system/contract/local.ts';
@@ -14,6 +15,7 @@ import type {
 } from './internal/application/gateway/gateway.ts';
 import { noGuests } from './internal/application/gateway/guests.ts';
 import type { Guests } from './internal/application/gateway/guests.ts';
+import type { Limit } from './internal/application/handing.ts';
 import { openBook } from './internal/application/store.ts';
 import { Vault as Secrets } from './internal/application/vault.ts';
 import {
@@ -78,12 +80,14 @@ export function sheet(programs: Runner): Presence {
 }
 
 // value: what the engine hands the vault: the shelf of its memory, its clock, the machines of this Mac, and the doors
-// to this Mac; a door left out is the one of a Mac that reaches none.
+// to this Mac; a door left out is the one of a Mac that reaches none. The limit of a list is this computer's own time
+// unless one is given.
 export type Given = Machines & {
     readonly clock: Clock;
     readonly field?: Field;
     readonly guests?: Guests;
     readonly keychain?: Keychain;
+    readonly limit?: (time: number) => Limit;
     readonly presence?: Presence;
     readonly shelf: Shelf;
     readonly signIns?: SignIns;
@@ -110,6 +114,7 @@ export function compose(given: Given): Vault {
         field: given.field ?? noField,
         guests: given.guests ?? noGuests,
         keychain: given.keychain ?? noKeychain,
+        limit: given.limit,
         denied: given.denied,
         machines: given.machines,
         presence: given.presence ?? noPresence,
@@ -128,6 +133,8 @@ export function compose(given: Given): Vault {
                 remove,
                 async (context, input) => await vault.remove(context, input),
                 async (context, input) => await vault.removePlan(context, input),
+                async (context, input) =>
+                    await foreseen(context, async (on) => await vault.removePlan(on, input)),
             ),
             bindPlan(
                 grant,
@@ -138,6 +145,8 @@ export function compose(given: Given): Vault {
                 revoke,
                 async (context, input) => await vault.revoke(context, input),
                 async (context, input) => await vault.revokePlan(context, input),
+                async (context, input) =>
+                    await foreseen(context, async (on) => await vault.revokePlan(on, input)),
             ),
         ],
         forget: async (context) => await vault.forget(context),

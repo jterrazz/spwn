@@ -3,7 +3,6 @@ import type {
     Awake,
     Network,
     Port,
-    Serving,
     Shared,
     Storage,
 } from '../../../../application/fleet/exposed.ts';
@@ -123,36 +122,6 @@ function accountOf(value: unknown): Account | undefined {
 // value: the sign-ins of a machine as accounts.list answers them (extensions/accounts/contract/signins.ts, `signIns`).
 export function accountsOf(answer: unknown): readonly Account[] | undefined {
     return everyOf(listOf(answer, 'signins'), accountOf);
-}
-
-// value: what a server's check answered, in a sentence, by the word servers.list says
-// value: (extensions/servers/contract/servers.ts).
-const HEALTH: Readonly<Record<string, string>> = {
-    answers: 'its check answers',
-    silent: 'its check is silent',
-    unreached: 'it does not answer',
-    unset: 'no check is set',
-};
-
-// invariant: servers.list answers the machine it is asked of when it is a server, and nothing else: an empty list is
-// invariant: a machine that is no server. Its uptime and how long it takes to answer are kept by no call, and its
-// invariant: check was asked when the call was.
-export function servingOf(answer: unknown, at: number): Serving | undefined {
-    const rows = everyOf(listOf(answer, 'servers'), (one) => {
-        const health = HEALTH[textOf(one, 'health') ?? ''];
-        return health === undefined || boolOf(one, 'server') !== true ? undefined : health;
-    });
-    if (rows === undefined) {
-        return undefined;
-    }
-    const [health] = rows;
-    return {
-        answersIn: UNSERVED,
-        checked: at,
-        health: health ?? HEALTH.unset ?? '',
-        server: health !== undefined,
-        uptime: UNSERVED,
-    };
 }
 
 function powerOf(answer: unknown): string | undefined {

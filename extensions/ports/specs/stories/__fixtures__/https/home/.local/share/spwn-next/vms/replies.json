@@ -1,0 +1,92 @@
+[
+  {
+    "argv": [
+      "tailscale",
+      "status"
+    ],
+    "exit": 0,
+    "output": "100.64.0.10 dev ada@ linux -\n"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{\"TCP\":{\"8000\":{\"HTTPS\":true}},\"Web\":{\"dev.example:8000\":{\"Handlers\":{\"/\":{\"Proxy\":\"http://127.0.0.1:8000\"}}}}}\n",
+    "after": "safe"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{\"TCP\":{\"8000\":{\"HTTP\":true}},\"Web\":{\"dev.example:8000\":{\"Handlers\":{\"/\":{\"Proxy\":\"http://127.0.0.1:8000\"}}}}}\n",
+    "after": "plain"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{}\n"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--bg",
+      "--https",
+      "8000",
+      "http://127.0.0.1:8000"
+    ],
+    "exit": 0,
+    "output": "https://dev.example:8000/\n",
+    "becomes": "safe"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--https",
+      "8000",
+      "off"
+    ],
+    "exit": 0,
+    "after": "safe",
+    "becomes": "bare"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--bg",
+      "--http",
+      "8000",
+      "http://127.0.0.1:8000"
+    ],
+    "exit": 0,
+    "output": "http://dev.example:8000/\n",
+    "becomes": "plain"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--http",
+      "8000",
+      "off"
+    ],
+    "exit": 0,
+    "after": "plain",
+    "becomes": "bare"
+  }
+]

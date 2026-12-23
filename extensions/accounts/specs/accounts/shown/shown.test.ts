@@ -45,6 +45,19 @@ describe('shown', () => {
         expect(line).toContain('signed in as bob now');
     });
 
+    test('another account signed in since a sign-out was asked with no plan stays signed in', async () => {
+        // Given - a person at a terminal asked about the sign-out of ada, then bob signed in at her place
+        const question = await left(dev('ada'), { seen: 'asking' });
+        const now = dev('bob');
+
+        // When - the yes comes for ada
+        const line = await left(now, { confirmed: true, seen: said(question)[1] });
+
+        // Then - the question said whose sign-in goes, and nobody is signed out
+        expect(question).toContain('Sign dev out of GitHub as ada');
+        expect([said(line)[0], isOut(now)]).toStrictEqual(['confirmation.changed', false]);
+    });
+
     test('the account planned is the one the service is asked to sign out', async () => {
         // Given - the plan of the sign-out of ada, who is still there
         const here = dev('ada');

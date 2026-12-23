@@ -6,6 +6,10 @@ const PLANS: Readonly<Record<string, readonly string[]>> = {
         'sign gh out on This Mac',
         'its tools ask for a sign-in the next time they need GitHub',
     ],
+    'devices.forget': [
+        'forget the way from this Mac to this device',
+        'SSH access is unchanged, on both sides',
+    ],
     'extensions.off': [
         'its pages, calls, jobs and checks stop on This Mac, and on no other machine',
         'it lets go of what it keeps alive there; nothing it holds is deleted',
@@ -13,6 +17,10 @@ const PLANS: Readonly<Record<string, readonly string[]>> = {
     'extensions.on': ['its pages, calls, jobs and checks come back on This Mac'],
     'extensions.unset': ['storage goes back to the default on This Mac: on'],
     'ports.unshare': ['Stop the link of port 3000', 'Leave the program that listens there running'],
+    'servers.enable': [
+        'Mark This Mac as a server',
+        'Ask it no check: whether it answers is all Spwn says of it',
+    ],
     'storage.free': [
         'Empty ~/.cache on This Mac: 2.2 GB',
         'Keep everything else in the home, and stop nothing',

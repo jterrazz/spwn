@@ -85,7 +85,7 @@ Read the [fleet commands](src/application/fleet/commands.ts), the form the adapt
 can send and the native check together. The native host accepts only listed
 calls and input forms, as [two lists](native/src/next.rs) name them.
 A generated action alone grants no permission.
-Before it asks, the window reads the plan of the eight actions in `PLANNED`.
+Before it asks, the window reads the plan of the nine actions in `PLANNED`.
 A plan carries no approval and changes nothing. If the engine refuses the plan,
 the page says why and asks no question.
 Keep is available for a known local guest.

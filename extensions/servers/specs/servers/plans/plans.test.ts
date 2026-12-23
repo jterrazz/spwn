@@ -2,7 +2,11 @@ import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { servers } from '@spwn/extensions/servers';
 
-const nothing = 'Start nothing now or with the Mac, and bring nothing back when it stops';
+const keeping =
+    'Keep web running from now on: start it when Spwn opens and when it stops by itself, until it is stopped from Spwn';
+const mark = 'the switch of servers on web: on';
+const yes = 'the yes to keep web running';
+const word = 'the last word on web: run';
 
 async function planned(machine: Machine, ...given: readonly string[]): Promise<unknown> {
     const words = ['servers', 'enable', '--on', 'web', ...given, '--plan'];
@@ -20,22 +24,22 @@ describe('plans', () => {
         const bare = await planned(machine);
         const on = await machine.turnedOn();
 
-        // Then - each says what is asked and what is not done, and nothing ran or was kept
-        expect(checked).toStrictEqual({
+        // Then - each says what is asked and when it is started, and nothing ran or was kept
+        expect(checked).toMatchObject({
             steps: [
                 'Mark web as a server',
-                'Ask https://web.example/health from web each time its servers are listed',
-                nothing,
+                'Ask https://web.example/health from web every minute while it runs',
+                keeping,
             ],
-            writes: ['the switch of servers on web: on', 'servers.check/web'],
+            writes: [mark, yes, word, 'servers.check/web'],
         });
-        expect(bare).toStrictEqual({
+        expect(bare).toMatchObject({
             steps: [
                 'Mark web as a server',
                 'Ask it no check: whether it answers is all Spwn says of it',
-                nothing,
+                keeping,
             ],
-            writes: ['the switch of servers on web: on'],
+            writes: [mark, yes, word],
         });
         expect([on, machine.ran]).toStrictEqual([false, []]);
     });
@@ -53,8 +57,8 @@ describe('plans', () => {
         expect(plan).toMatchObject({
             steps: [
                 'Leave web marked as a server',
-                'Ask web:80 from web each time its servers are listed, in place of web:5432',
-                nothing,
+                'Ask web:80 from web every minute while it runs, in place of web:5432',
+                keeping,
             ],
             writes: ['servers.check/web'],
         });
@@ -76,12 +80,78 @@ describe('plans', () => {
             steps: [
                 'Mark web as a server by its own switch: it is one today by a choice made for every machine',
                 'Ask it no check: whether it answers is all Spwn says of it',
-                nothing,
+                keeping,
             ],
-            writes: ['the switch of servers on web: on'],
+            writes: [mark, yes, word],
         });
         expect(again).toMatchObject({ writes: [] });
         expect([before, after]).toStrictEqual([false, true]);
+    });
+
+    test('a machine that stopped by itself since its owner started it is foretold started, and the answer says so too', async () => {
+        // Given - a machine whose owner last asked it to run, and that is stopped
+        const machine = newMachine('web', servers());
+        machine.turning.stopped({ word: 'running' });
+        const soon = 'It is stopped. Spwn starts it within a minute.';
+
+        // When - an enable is foretold, then made
+        const plan = await planned(machine);
+        const [, answered] = await machine.command(
+            'servers',
+            'enable',
+            '--on',
+            'web',
+            '--confirm',
+            'web',
+        );
+
+        // Then - both say it starts, in the same sentence
+        expect(plan).toMatchObject({
+            steps: ['Mark web as a server', expect.any(String), soon],
+            writes: [mark, yes],
+        });
+        expect(JSON.parse(answered)).toMatchObject({ kept: 'kept', runs: false, why: soon });
+    });
+
+    test('a machine whose start waits is promised none: the plan and the answer say what is waited for', async () => {
+        // Given - a machine asked to run, stopped, whose start waits for the power
+        const machine = newMachine('web', servers());
+        const why = 'this Mac is on its battery, at 20% or less';
+        machine.turning.stopped({ why, word: 'running' });
+
+        // When - an enable is foretold, then made
+        const plan = await planned(machine);
+        const enable = ['servers', 'enable', '--on', 'web', '--confirm', 'web'];
+        const [, answered] = await machine.command(...enable);
+
+        // Then - both say it, and neither says within a minute
+        expect(plan).toMatchObject({
+            steps: [
+                'Mark web as a server',
+                expect.any(String),
+                `It is stopped. Spwn starts it once this has changed: ${why}`,
+            ],
+        });
+        expect(JSON.parse(answered)).toMatchObject({ kept: 'kept', runs: false, why });
+    });
+
+    test('a machine its owner stopped is foretold left stopped, and kept from its next start', async () => {
+        // Given - a machine its owner stopped
+        const machine = newMachine('web', servers());
+        machine.turning.stopped({ word: 'stopped' });
+
+        // When - an enable is foretold
+        const plan = await planned(machine);
+
+        // Then - nothing is started, and no word is written of it
+        expect(plan).toMatchObject({
+            steps: [
+                'Mark web as a server',
+                'Ask it no check: whether it answers is all Spwn says of it',
+                'Start nothing now: web is stopped, and is kept running from its next start',
+            ],
+            writes: [mark, yes],
+        });
     });
 
     test('a bad check, and a file that says off, refuse the plan as they refuse the enable', async () => {
@@ -94,7 +164,7 @@ describe('plans', () => {
         const off = await planned(held);
         const named = await planned(newMachine('web', servers()).follows('mac.yaml', true));
 
-        // Then - the first two are refused, and the last writes no switch
+        // Then - the first two are refused, and the last writes the word of its owner beside the file
         expect([bad, off]).toStrictEqual([
             'servers.bad-check: web',
             'servers.declared: mac.yaml: servers: off',
@@ -103,9 +173,9 @@ describe('plans', () => {
             steps: [
                 'Leave web marked as a server, by mac.yaml',
                 'Ask it no check: whether it answers is all Spwn says of it',
-                nothing,
+                keeping,
             ],
-            writes: [],
+            writes: [yes, word],
         });
     });
 });

@@ -77,6 +77,8 @@ export type Band = 'now' | 'wait' | 'will';
 // value: a call as the engine names it, with its inputs by name.
 export type Call = {
     readonly shown?: Shown;
+    // value: the mark of each machine the act is on, by its id, as its question showed it.
+    readonly marks?: Readonly<Record<string, string>>;
     readonly reviewedDisk?: Disk;
     readonly windowCheck?: string;
     readonly windowDevice?: string;
@@ -200,6 +202,7 @@ export type JournalEntry = {
 // value: a Library file, its source and any declared job details.
 export type LibraryEntry = {
     readonly title?: string;
+    readonly checks?: Readonly<Record<string, string>>;
     readonly accounts: Served<readonly (readonly [id: string, name: string])[]>;
     readonly disk: Served<number>;
     readonly file: Served<string>;

@@ -20,9 +20,11 @@ handed:
     - follow
     - forget
     - home
+    - journal
     - key
     - knows
     - locks
+    - mac
     - machinefiles
     - monotonic
     - open

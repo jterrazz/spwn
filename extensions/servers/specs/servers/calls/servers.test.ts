@@ -34,7 +34,7 @@ async function listed(machine: Machine): Promise<string> {
 }
 
 function server(check: string, up: boolean, said: string, on = true): string {
-    return `{"machine":"web","server":${String(on)},"check":"${check}","up":${String(up)},"health":"${said}"}`;
+    return `{"machine":"web","server":${String(on)},"check":"${check}","up":${String(up)},"health":"${said}","runs":true,"kept":"${on ? 'kept' : 'off'}","next":"","why":""}`;
 }
 
 describe('servers', () => {
@@ -182,6 +182,106 @@ describe('servers', () => {
         expect(got).toBe(`{"servers":[${server(health, false, 'unreached')}]}\n`);
     });
 
+    test('testAStoppedServerSaysHowItIsKept: a stopped server runs nothing, and says when it is tried next and why it is down', async () => {
+        // Given - a server that is stopped, waiting for its next try, and one its owner stopped
+        const next = '2026-12-22T14:05:00.000Z';
+        const why = 'it started, then stopped again by itself';
+        const down = web();
+        down.turning.stopped({ next, why, word: 'running' });
+        const left = web();
+        left.turning.stopped({ word: 'stopped' });
+        await enabled(down, '');
+        await enabled(left, '');
+
+        // When - each is listed
+        const said = [await listed(down), await listed(left)];
+
+        // Then - the first says its next try, the second that it is left stopped, and no command ran on either
+        const rest = '"check":"","up":false,"health":"unreached","runs":false';
+        expect([said, down.ran, left.ran]).toStrictEqual([
+            [
+                `{"servers":[{"machine":"web","server":true,${rest},"kept":"kept","next":"${next}","why":"${why}"}]}\n`,
+                `{"servers":[{"machine":"web","server":true,${rest},"kept":"stopped","next":"","why":""}]}\n`,
+            ],
+            [],
+            [],
+        ]);
+    });
+
+    test('testAServerKeptForEveryMachineIsNotKeptRunning: a choice made for every machine marks a server and keeps none', async () => {
+        // Given - a machine that is a server by the choice made for every machine
+        const machine = web().chosenEverywhere(true);
+
+        // When - it is listed, then enabled itself
+        const everywhere = await listed(machine);
+        const own = await enabled(machine, '');
+
+        // Then - only the yes to that one has it kept
+        expect([
+            everywhere.includes('"kept":"unapproved"'),
+            own.includes('"kept":"kept"'),
+        ]).toStrictEqual([true, true]);
+    });
+
+    test('testThreeSilentChecksAreANeed: two say nothing, the third is said, a gap starts the count again, an answer clears it', async () => {
+        // Given - a server whose check is silent, watched by the clock of its engine
+        const machine = web();
+        await enabled(machine, 'db.invalid:5432');
+        const [job] = servers().jobs ?? [];
+        const [check] = servers().checks ?? [];
+        const found: number[] = [];
+        const watch = async (minute: number): Promise<void> => {
+            await job?.run(background(), machine, new Date(minute * 60_000));
+            const needs = await check?.read(background(), machine);
+            found.push(needs?.length ?? -1);
+        };
+
+        // When - it is asked three times, once more an hour later, then given a check that answers
+        await watch(1);
+        await watch(2);
+        await watch(3);
+        await watch(63);
+        await enabled(machine, health);
+        await watch(64);
+
+        // Then - only the third in a row is said
+        expect(found).toStrictEqual([0, 0, 1, 0, 0]);
+    });
+
+    test('testSilencesOfBeforeAStopAreNoNeed: three silent checks are no need while the server is stopped', async () => {
+        // Given - a server whose check was silent three times
+        const machine = web();
+        await enabled(machine, 'db.invalid:5432');
+        const [job] = servers().jobs ?? [];
+        const [check] = servers().checks ?? [];
+        for (const minute of [1, 2, 3]) {
+            await job?.run(background(), machine, new Date(minute * 60_000));
+        }
+        const runs = await check?.read(background(), machine);
+
+        // When - it stops
+        machine.turning.stopped();
+        const stopped = await check?.read(background(), machine);
+
+        // Then - it is a need while it runs alone
+        expect([runs?.length, stopped]).toStrictEqual([1, []]);
+    });
+
+    test('testAFileAloneKeepsNothingRunning: a server by its file is not kept until a person enables it', async () => {
+        // Given - a machine whose file says it is a server
+        const machine = web().follows('Machinefile', true);
+
+        // When - it is listed, enabled, then listed again
+        const before = await listed(machine);
+        await enabled(machine, '');
+        const after = await listed(machine);
+
+        // Then - it is a server both times, and kept only once approved
+        expect([before, after].map((one) => /"kept":"(?<kept>\w+)"/u.exec(one)?.[1])).toStrictEqual(
+            ['unapproved', 'kept'],
+        );
+    });
+
     test('testADisableStopsServingAndKeepsTheCheck: a disable asks yes, then makes an ordinary machine that keeps its check', async () => {
         // Given - a server whose check answers
         const machine = web();
@@ -216,12 +316,12 @@ describe('servers', () => {
         ]);
     });
 
-    test('testTheFileTheMachineFollowsDecides: a file that says off refuses an enable, one that says on refuses a disable and keeps a check', async () => {
+    test('testTheFileTheMachineFollowsDecides: a file that says off refuses an enable, one that says on keeps a check, and a disable that takes the yes back and says the file still asks', async () => {
         // Given - a machine whose file says off, and one whose file says on
         const off = web().follows('Machinefile', false);
         const on = web().follows('Machinefile', true);
 
-        // When - the first is enabled and listed, the second disabled and enabled
+        // When - the first is enabled and listed, the second enabled then disabled
         const refusedOn = await off.command(
             'servers',
             'enable',
@@ -234,21 +334,26 @@ describe('servers', () => {
         );
         const offListed = await listed(off);
         const offKept = await off.history(background(), 'check');
-        const refusedOff = await on.command('servers', 'disable', '--on', 'web', '--yes');
         const kept = await enabled(on, 'db.invalid:5432');
+        const [, disabled] = await on.command('servers', 'disable', '--on', 'web', '--yes');
+        const words = [
+            '"server":true',
+            '"kept":"unapproved"',
+            'Machinefile still says `servers: on`, which starts nothing until a person runs `servers enable`',
+        ];
 
         // Then - each refusal names the file, the refused enable keeps no check, and the file that says on keeps the check
         expect([
             refusedOn,
             offListed,
             offKept,
-            refusedOff,
+            words.filter((word) => !disabled.includes(word)),
             kept.includes('"server":true,"check":"db.invalid:5432"'),
         ]).toStrictEqual([
             [2, '', 'servers.declared: Machinefile: servers: off'],
             none,
             [],
-            [2, '', 'servers.declared: Machinefile: servers: on'],
+            [],
             true,
         ]);
     });

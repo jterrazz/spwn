@@ -177,7 +177,10 @@ const openOf =
         variant === 'unserved'
             ? ENGINE_ACTS.has(call) &&
               (call !== 'storage.free' || asked?.inputs.leftovers === undefined)
-            : call === 'storage.free' || (call !== 'machines.rebuild' && !PLANNED.has(call));
+            : call === 'servers.enable' ||
+              call === 'storage.free' ||
+              call.startsWith('devices.') ||
+              (call !== 'machines.rebuild' && !PLANNED.has(call));
 
 // value: a read of an engine that does not know its call.
 const older = (heard: (read: typeof OLDER) => void): (() => void) => {

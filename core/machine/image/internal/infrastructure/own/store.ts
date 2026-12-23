@@ -254,13 +254,11 @@ export class Images {
         }
     }
 
-    async judged(context: Context, name: string): Promise<boolean> {
+    async judged(context: Context, name: string): Promise<string | undefined> {
         const claims = { book: this.#book, holds: this.#builds.holds };
-        if (!(await claimed(context, claims, name))) {
-            return false;
-        }
-        await judgedFirst(context, await this.#naming(context), name);
-        return true;
+        return (await claimed(context, claims, name))
+            ? await judgedFirst(context, await this.#naming(context), name)
+            : undefined;
     }
 
     async delete(context: Context, name: string): Promise<boolean> {

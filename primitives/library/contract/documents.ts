@@ -1,11 +1,12 @@
 import { wire } from '@spwn/core/kernel/schema/schema';
 
-// value: one file of the Library as a tree lists it: its name, which says its source, its one sentence, and the name a
-// person reads when it has one.
+// value: one file of the Library as a tree lists it: its name, which says its source, its one sentence, the name a
+// person reads when it has one, and the names a person reads of the checks a plugin ships, by their short names.
 export type File = {
     readonly name: string;
     readonly summary: string;
     readonly title?: string;
+    readonly checks?: Readonly<Record<string, string>>;
     readonly icon?: string;
     readonly proof?: 'preview' | 'proven';
     readonly sector?: string;
@@ -15,18 +16,19 @@ export type File = {
 };
 
 const tags = wire.list(wire.text());
-const accounts = wire.map(wire.text());
+const named = wire.map(wire.text());
 
 export const file = wire.document('File', {
     name: wire.text(),
     summary: wire.text(),
     title: wire.sometimes(wire.text()),
+    checks: wire.sometimes(named),
     icon: wire.sometimes(wire.text()),
     proof: wire.sometimes(wire.words('preview', 'proven')),
     sector: wire.sometimes(wire.text()),
     system: wire.sometimes(wire.words('linux', 'macos')),
     tags: wire.sometimes(tags),
-    accounts: wire.sometimes(accounts),
+    accounts: wire.sometimes(named),
 });
 
 export type Kind = { readonly files: readonly File[]; readonly kind: string };

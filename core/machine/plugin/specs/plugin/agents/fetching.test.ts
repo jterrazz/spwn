@@ -44,7 +44,7 @@ function ground() {
     const real = ran(env, '/bin/sh', '-c', 'command -v git');
     const doubles = {
         du: String.raw`if [ -e "$HOME/slow" ]; then printf "600000\t.\n"; else printf "8\t.\n"; fi`,
-        git: `case " $* " in *" fetch "*) cp "$GIT_CONFIG_GLOBAL" "$HOME/used"; [ ! -e "$HOME/slow" ] || exec sleep 5 ;; esac\nexec ${real} "$@"`,
+        git: `echo "$*" >> "$HOME/words"\ncase " $* " in *" fetch "*) ls -l "$GIT_CONFIG_GLOBAL" | cut -c1-10 > "$HOME/mode"; cp "$GIT_CONFIG_GLOBAL" "$HOME/used"; [ ! -e "$HOME/slow" ] || exec sleep 5 ;; esac\nexec ${real} "$@"`,
     };
     for (const [name, body] of Object.entries(doubles)) {
         writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`);
@@ -116,6 +116,34 @@ describe('fetching', () => {
         expect(read('used', 'credential.helper')).toBe(read('.gitconfig', 'credential.helper'));
         expect(read('used', 'http.https://git.example/a b.proxy')).toBe('http://proxy.example:1\n');
         expect(readFileSync(join(home, 'used'), 'utf8')).not.toMatch(/fsmonitor|hooksPath|owner/u);
+    });
+
+    // invariant: the key of an address may hold a token, and any program of the machine reads the words of another.
+    test('no key of the person’s git configuration is a word of a command, and git reads each as it was written', () => {
+        // Given - a proxy of an address with a token, a helper of two lines, an empty value and a key with none
+        const { home, place } = ground();
+        const address = 'https://me:hidden@git.example/a "b"';
+        writeFileSync(
+            join(home, '.gitconfig'),
+            `[http "${address.replaceAll('"', String.raw`\"`)}"]\n\tproxy = http://proxy.example:1\n[credential "https://me:hidden@git.example"]\n\thelper = ""\n\thelper = ${String.raw`"!f() {\n echo \"a\\b\"; }; f"`}\n[http]\n\tsslVerify\n`,
+        );
+        const listed = (file: string) =>
+            Bun.spawnSync([
+                'git',
+                'config',
+                '--file',
+                join(home, file),
+                '-z',
+                '--list',
+            ]).stdout.toString();
+
+        // When - the skill is placed
+        const { exit } = place();
+
+        // Then - git was handed the same keys by a file only the person reads, and no word of a command held one
+        expect([exit, listed('used')]).toStrictEqual([0, listed('.gitconfig')]);
+        expect(readFileSync(join(home, 'mode'), 'utf8')).toBe('-rw-------\n');
+        expect(readFileSync(join(home, 'words'), 'utf8')).not.toContain('hidden');
     });
 
     test('a source that cannot be fetched leaves nothing behind', () => {

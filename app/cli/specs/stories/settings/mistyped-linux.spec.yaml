@@ -1,0 +1,29 @@
+description: a setting named with a slip is refused, and the command the refusal names lists the right name
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: settings refresh timezon --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          no plugin of the store holds this setting: timezon
+            repair: run `settings levels --on <machine>` to check the available setting names
+    - command: settings levels --on dev
+      exit: 0
+      stdout: |
+          settings
+          authorized-key	device This Mac	machine dev; device This Mac; from none
+          dock	device This Mac	machine dev; device This Mac; from none
+          firewall	device This Mac	machine dev; device This Mac; from none
+          git-identity	device This Mac	machine dev; device This Mac; from none
+          git-signing	device This Mac	machine dev; device This Mac; from none
+          hostname	device This Mac	machine dev; device This Mac; from none
+          never-sleeps	device This Mac	machine dev; device This Mac; from none
+          restart-after-power-cut	device This Mac	machine dev; device This Mac; from none
+          timezone	device This Mac	machine dev; device This Mac; from none
+    - command: settings levels timezone --on dev
+      exit: 0
+      stdout: |
+          settings
+          timezone	device This Mac	machine dev; device This Mac; from none

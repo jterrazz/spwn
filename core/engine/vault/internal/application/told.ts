@@ -12,6 +12,20 @@ export function whenOf(error: unknown): string {
     return held(error)?.mode.when ?? 'the machine did not take it';
 }
 
+// value: why the secrets of a start did not reach their machine, none when all did: one by its reason, several by their
+// count and each reason once, with how many had it when they differ. It names no secret, since a locked screen may show it.
+export function unarrived(reasons: readonly string[]): string | undefined {
+    if (reasons.length < 2) {
+        return reasons[0];
+    }
+    const each = [...new Set(reasons)];
+    const said = each.map((reason) => {
+        const count = reasons.filter((one) => one === reason).length;
+        return each.length === 1 ? reason : `${reason} (${String(count)})`;
+    });
+    return `${String(reasons.length)} secrets did not arrive: ${said.join('; ')}`;
+}
+
 export function reasonOf(error: unknown): string {
     const failure = held(error);
     return failure === undefined ? whenOf(error) : `${failure.mode.when}: ${failure.subject}`;

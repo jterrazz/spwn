@@ -1,9 +1,11 @@
+import type { Carried as Done } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Changed, Install } from '../../contract/documents.ts';
 import { recordUnwritten, stepFailed } from '../../contract/modes.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { withReceipts } from '../domain/record.ts';
+import { keptBy } from '../domain/taken.ts';
 import { takesNone } from './beside.ts';
 import type { Exact } from './exact.ts';
 import { inventoryOf } from './held.ts';
@@ -234,6 +236,14 @@ async function left(
     return says.length ? { ...changed, notices: says } : changed;
 }
 
+// value: the steps that ran, each by its words and what it answered.
+export function ranOf(carried: Pick<Carried, 'changed' | 'outputs'>): readonly Done[] {
+    return carried.changed.steps.map((step, at) => ({
+        does: step.does,
+        output: carried.outputs[at] ?? '',
+    }));
+}
+
 // invariant: completion uses the whole method, including requirements with no step.
 export async function settled(
     context: Context,
@@ -247,7 +257,8 @@ export async function settled(
     }
     if (removing) {
         const kept = await saidLeft(context, at.machine, carried.left);
-        const notices = [...removing.notices, ...kept.map((says) => ({ plugin: '', says }))];
+        const said = [...kept, ...keptBy(ranOf(carried))];
+        const notices = [...removing.notices, ...said.map((says) => ({ plugin: '', says }))];
         return await left(context, at, changed, { ...removing, notices });
     }
     let failure = failed;
@@ -265,6 +276,9 @@ export async function settled(
     if (failure) {
         throw failure;
     }
-    const says = await saidLeft(context, at.machine, carried.left);
+    const says = [
+        ...(await saidLeft(context, at.machine, carried.left)),
+        ...keptBy(ranOf(carried)),
+    ];
     return says.length ? { ...changed, notices: says } : changed;
 }

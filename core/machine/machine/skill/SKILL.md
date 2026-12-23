@@ -266,6 +266,7 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.kept` (refused, exit 2): the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone. Repair: leave kept machines in place. For cleanup, name a stopped throwaway from `machines list`.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
+- `confirmation.untold` (refused, exit 2): nothing ran: Spwn cannot tell this machine from another made under its name. Repair: see which machines are there with `spwn machines list`, then make this one again, or act on it by hand.
 
 ## machines watch
 

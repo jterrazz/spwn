@@ -6,7 +6,7 @@ import { isNamed, mismatch, named, namedOf, typedOf } from './confirmation.ts';
 import type { Context } from './context.ts';
 import { shownOf } from './shown.ts';
 
-export { asksPerson, personAsked, shownAs, shownOf } from './shown.ts';
+export { asksPerson, personAsked, shownAs, shownOf, unshown } from './shown.ts';
 
 export const shared = new Mode({
     code: 'confirmation.name-shared',
@@ -20,6 +20,18 @@ export const changed = new Mode({
     repair: 'look again, then answer for what is there now',
     type: needsConfirmation,
     when: 'nothing ran: this changed since you read it',
+});
+
+// invariant: a creation that says no time tells no machine from another made under its name.
+export function tells(creation: string): boolean {
+    return creation !== '' && !creation.endsWith('@');
+}
+
+export const untold = new Mode({
+    code: 'confirmation.untold',
+    repair: 'see which machines are there with `spwn machines list`, then make this one again, or act on it by hand',
+    type: refused,
+    when: 'nothing ran: Spwn cannot tell this machine from another made under its name',
 });
 
 // value: a thing a person knows by its name and every program by its id, as it is now: the ids of the others that have

@@ -134,7 +134,9 @@ from the same release, held to the same sum, and trades it for the folder left:
   program's SHA-256 in `tart.sum` and moves the directory into place last.
   A failure can leave staging data. The next open tries to discard names
   starting with `tart.placing-` or `.tart.spwn-`. A failed sweep can
-  prevent opening with `hypervisor.tart-unplaced`.
+  prevent opening with `hypervisor.tart-unplaced`. It also removes the
+  hidden rest of a replaced copy, read-only directories included, by the
+  exact name Spwn gave it. One that stays never prevents opening.
 
 The [runner](internal/infrastructure/tart/run.ts) uses the absolute path
 to `tart/tart.app/Contents/MacOS/tart` under the data directory. It does

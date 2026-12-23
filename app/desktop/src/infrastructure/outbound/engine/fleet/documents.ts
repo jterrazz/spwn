@@ -150,6 +150,13 @@ function jobFacts(job: unknown) {
     } as const;
 }
 
+// value: the names of the checks a plugin ships, as an engine that names them serves them; one that is no text is left out.
+function checksOf(file: unknown): Pick<LibraryEntry, 'checks'> {
+    const given = isObject(file) && isObject(file.checks) ? Object.entries(file.checks) : [];
+    const named = given.filter((one): one is [string, string] => typeof one[1] === 'string');
+    return named.length === 0 ? {} : { checks: Object.fromEntries(named) };
+}
+
 function entryOf(
     { id, sentence, source, kind }: Pick<LibraryEntry, 'id' | 'kind' | 'sentence' | 'source'>,
     file: unknown,
@@ -157,6 +164,7 @@ function entryOf(
     const title = textOf(file, 'title')?.trim();
     return {
         ...(title !== undefined && title !== '' ? { title } : {}),
+        ...checksOf(file),
         ...jobFacts(kind === 'machinefile' && source === 'spwn' ? file : undefined),
         disk: UNSERVED,
         file: id,

@@ -10,6 +10,14 @@ function parsed(text: string): Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null ? { ...value } : {};
 }
 
+function keyed(value: unknown): Readonly<Record<string, unknown>> {
+    return typeof value === 'object' && value !== null ? { ...value } : {};
+}
+
+function listOf(value: unknown): readonly unknown[] {
+    return Array.isArray(value) ? value : [];
+}
+
 function entriesOf(kind: string): readonly string[] {
     return readdirSync(join(store, kind))
         .filter((file) => file.endsWith('.yaml'))
@@ -33,6 +41,33 @@ describe('titled', () => {
                     'title' in parsed(readFileSync(join(store, 'plugins', `${name}.yaml`), 'utf8')),
             ),
         ).toStrictEqual([]);
+    });
+
+    test('every check the store ships has one human name, its own or the one of the plugin named as it', () => {
+        // Given - the checks each plugin of the store ships, and the names the store gives
+        const { checks, plugins } = parsed(titles);
+        const [byPlugin, named] = [keyed(checks), keyed(plugins)];
+        const shipped = entriesOf('plugins').flatMap((plugin) => {
+            const said = parsed(readFileSync(join(store, 'plugins', `${plugin}.yaml`), 'utf8'));
+            return listOf(said.checks).map((check) => ({
+                name: String(keyed(check).name),
+                plugin,
+            }));
+        });
+
+        // When - each is named as the Library names it
+        const names = shipped.map(
+            ({ name, plugin }) => keyed(byPlugin[plugin])[name] ?? named[name],
+        );
+        const given = Object.entries(byPlugin).flatMap(([plugin, each]) =>
+            Object.keys(keyed(each)).map((name) => `${plugin}: ${name}`),
+        );
+
+        // Then - none is left with its short name alone, no two share one, and no name is of a check nobody ships
+        expect(shipped.filter((_one, at) => typeof names[at] !== 'string')).toStrictEqual([]);
+        expect(new Set(names).size).toBe(names.length);
+        const all = new Set(shipped.map(({ name, plugin }) => `${plugin}: ${name}`));
+        expect(given.filter((one) => !all.has(one))).toStrictEqual([]);
     });
 
     test.each(entriesOf('packs'))('the pack %s says its own name', (name) => {

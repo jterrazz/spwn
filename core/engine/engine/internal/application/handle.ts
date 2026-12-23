@@ -1,6 +1,6 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
-import type { Home, Machine, Ran, Traits } from '../../../../extension/machine.ts';
+import type { Home, Machine, Ran, Traits, Upheld } from '../../../../extension/machine.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -20,6 +20,8 @@ import type { Files } from '../../../system/contract/files.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
 import { guestDoor, guestHome } from './door.ts';
 import type { Histories, Place } from './gateway/histories.ts';
+import { keptBy, unkept } from './keeping.ts';
+import type { Upholding } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
 // value: the one port of root of a machine, reached through the handle the engine opened on it.
@@ -37,6 +39,7 @@ export type Fleet = {
         command: readonly string[],
         input?: Value,
     ) => Promise<Ran>;
+    readonly upheld: Upholding['upheld'];
 };
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries its kinds
@@ -171,8 +174,27 @@ export function handle(given: Handed): Machine {
         runGiven: async (context, input, ...command) =>
             await fleet.run(context, machine, command, input),
         ...switching(given),
+        upheld: async (context, keep) => await upheldOf(context, given, keep),
     };
     return opened;
+}
+
+async function upheldOf(
+    context: Context,
+    given: Handed,
+    keep: boolean | undefined,
+): Promise<Upheld> {
+    const { fleet, machine, of, switches } = given;
+    if (machine === thisMac) {
+        return { ...unkept, asked: false };
+    }
+    if (keep !== undefined) {
+        await switches.chosen.approve(context, { machine, name: of.name }, keep);
+    }
+    return {
+        ...(await fleet.upheld(context, machine, keep === true)),
+        asked: await keptBy(switches, of.name)(context, machine),
+    };
 }
 
 // value: the machines when no space gave them: none is there, and nothing runs.
@@ -180,4 +202,5 @@ export const noFleet: Fleet = {
     address: async () => await Promise.resolve(''),
     locate: async (_context, machine) => await Promise.reject(noMachine.of(machine)),
     run: async (_context, machine) => await Promise.reject(noMachine.of(machine)),
+    upheld: async (_context, machine) => await Promise.reject(noMachine.of(machine)),
 };

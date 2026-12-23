@@ -247,6 +247,7 @@ export function blank(facts: Traits): Blank {
         turn: nowhere,
         fileNaming: async () => await Promise.resolve(''),
         turnedHere: async () => await Promise.resolve(false),
+        upheld: nowhere,
         turnedOn: async () => await Promise.resolve(false),
     };
     return { machine, unanswered: () => [...unanswered].map(([says, kind]) => ({ kind, says })) };
