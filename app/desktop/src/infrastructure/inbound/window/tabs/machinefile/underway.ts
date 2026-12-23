@@ -32,7 +32,8 @@ const plugins = (steps: Operation['steps']): ReadonlySet<string> =>
     named(steps.map(({ name }) => name.replace(STEP, '')));
 
 // invariant: an update is under way for as long as the engine says so, whoever asked it and whichever page is open. One
-// invariant: that ended after this Machinefile was read shows what it moved until it is read again.
+// invariant: that ended after this Machinefile was read shows what it moved, and none starts, until it is read again. A
+// invariant: read that failed gives the buttons back.
 export function flying(
     machine: string,
     view: View,
@@ -50,5 +51,8 @@ export function flying(
     }
     const over = updates.filter(({ ended = 0 }) => file.kind === 'read' && ended > file.at);
     const moved = plugins(over.flatMap(({ step, steps }) => steps.slice(0, step)));
-    return moved.size === 0 ? undefined : { at: NONE, moved, said: 'Updated' };
+    const unread = file.kind === 'read' && file.refresh?.kind === 'unread';
+    return over.length === 0 || (unread && moved.size === 0)
+        ? undefined
+        : { at: NONE, moved, said: 'Updated' };
 }

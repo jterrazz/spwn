@@ -140,7 +140,8 @@ describe('updates', () => {
     test('an update that failed half way names its app, those updated before it and those not started', async () => {
         // Given - three old apps, the second of which its package manager cannot move
         const rows = [GIT, NODE, old('python', '3.12', '3.14', 'apt')];
-        await opened({ library: TITLED, rows }, async (visitor, engine) => {
+        const world = { library: TITLED, rows };
+        await opened(world, async (visitor, engine) => {
             await press(visitor, 'Update all 3…');
             await answer(
                 engine,
@@ -161,6 +162,7 @@ describe('updates', () => {
             expect(places).toStrictEqual(places.toSorted((one, other) => one - other));
             expect(places).not.toContain(-1);
             await press(visitor, 'Update');
+            world.rows = [app('git', 'present', { have: '2.51', want: '2.51' }), ...rows.slice(1)];
             await answer(
                 engine,
                 1,
@@ -174,14 +176,14 @@ describe('updates', () => {
                 }),
             );
 
-            // Then - in its place, once
+            // Then - in its place, once, and the page read again shows what did move
+            await visitor.see(content('1 installed'));
             const said =
                 'Node.js could not be updated: its package manager stopped with an error (exit 1). git was updated before it. python was not started.';
             await visitor.see(content(said, { exact: false }));
             expect(document.querySelectorAll('main .sx .refusal')).toHaveLength(1);
             expect(words().split(said)).toHaveLength(2);
             expect(buttons('Update…').map(({ disabled }) => disabled)).toStrictEqual([
-                false,
                 false,
                 false,
             ]);

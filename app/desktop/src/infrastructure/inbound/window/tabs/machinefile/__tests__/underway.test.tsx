@@ -1,7 +1,7 @@
 import { content } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { line } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { ABSENT, line } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { app } from '../../../../../outbound/engine/fleet/__tests__/drift.ts';
 import {
     answer,
@@ -72,6 +72,39 @@ describe('underway', () => {
         },
     );
 
+    test('an update the engine no longer lists has the Machinefile read again before a button comes back', async () => {
+        // Given - two old apps, and an update of the first this page did not ask
+        const world: { library: typeof TITLED; rows: ReturnType<typeof app>[] } = {
+            library: TITLED,
+            rows: [GIT, NODE],
+        };
+        await opened(world, async (visitor, engine) => {
+            await fed(engine, running('m1', [['@spwn/git', 'running']]));
+            await visitor.see(content('Updating…'));
+            const seen = new Set<string>();
+            const watching = new MutationObserver(() => {
+                for (const disabled of states('Update…')) {
+                    seen.add(disabled ? 'held' : `free, ${String(buttons('Update…').length)} old`);
+                }
+            });
+            watching.observe(document.body, { attributes: true, childList: true, subtree: true });
+
+            // When - the feed breaks, and the next list has no update
+            world.rows = [app('git', 'present', { have: '2.51', want: '2.51' }), NODE];
+            engine.pass(1);
+            engine.of('operations.watch')[0]?.tell(ABSENT);
+            engine.pass(60_000);
+            await engine.came('operations.list', 1);
+            engine.of('operations.list')[1]?.tell(line({ answer: { operations: [] } }));
+
+            // Then - what it moved is read, and only then can the other be updated
+            await visitor.see(content('1 installed'));
+            watching.disconnect();
+            expect(states('Update…')).toStrictEqual([false]);
+            expect(seen).not.toContain('free, 2 old');
+        });
+    });
+
     test('an update running on another machine leaves this one alone', async () => {
         // Given - two old apps here, one of them updating, and an update of the other elsewhere
         const elsewhere = running('tmp-bench4', [['@spwn/node', 'done']]);
@@ -86,6 +119,28 @@ describe('underway', () => {
 
         // Then - what moved there is not said to have moved here
         expect(text).not.toContain('Updated');
+    });
+
+    test('the question of an application of this Mac says to close it, and that of a command does not', async () => {
+        // Given - an old application and an old command, both of Homebrew
+        const zed = app('zed', 'outdated', { have: '1.1', latest: '1.2', manager: 'cask' });
+        const cask = 'zed: update the cask zed (1.2) for zed';
+        const said = 'zed is replaced. Close it first if it is open.';
+        const asking = async (at: string, steps: readonly string[]): Promise<string> => {
+            let question = '';
+            await opened({ at, library: TITLED, rows: [NODE, zed] }, async (visitor, engine) => {
+                await press(visitor, 'Update all 2…');
+                await answer(engine, 0, planned(steps));
+                await visitor.see(content('installs the new version', { exact: false }));
+                question = document.body.textContent ?? '';
+            });
+            return question;
+        };
+
+        // Then - on this Mac alone, for the application alone
+        await expect(asking('This Mac', [MOVES, cask])).resolves.toContain(said);
+        await expect(asking('This Mac', [MOVES])).resolves.not.toContain('Close it first');
+        await expect(asking('m1', [MOVES, cask])).resolves.not.toContain('Close it first');
     });
 
     test('an old app of this Mac is updated with the same question, plan and mark', async () => {

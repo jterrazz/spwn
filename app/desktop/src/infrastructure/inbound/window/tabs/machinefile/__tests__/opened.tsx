@@ -59,12 +59,15 @@ function telling() {
 // value: What the engine answers is read from `world` each time it is asked, so a test may change it.
 export async function opened(
     world: Said,
-    look: (visitor: Visitor, engine: ReturnType<typeof telling>) => Promise<void> = async () =>
-        undefined,
+    look: (
+        visitor: Visitor,
+        engine: Pick<ReturnType<typeof clock>, 'pass'> & ReturnType<typeof telling>,
+    ) => Promise<void> = async () => undefined,
 ) {
     const { at = 'm1', built } = world;
     globalThis.history.replaceState(null, '', `#/machine/${encodeURIComponent(at)}/machinefile`);
-    const engine = telling();
+    const timer = clock();
+    const engine = { ...telling(), pass: timer.pass };
     // value: the engine names the device it runs on by this id.
     const machines = FLEET.machines.map((one) =>
         one.id === 'this-mac' ? { ...one, id: 'This Mac' } : one,
@@ -72,7 +75,6 @@ export async function opened(
     const transport = lined(
         drifting(engine.transport, () => ({ machines, rows: [], steps: [], ...world })),
     );
-    const timer = clock();
     const served = engineFleet({ acts: actsOf(), timer, transport });
     const fleet = built === undefined ? served : { ...served, built: () => built };
     let text = '';

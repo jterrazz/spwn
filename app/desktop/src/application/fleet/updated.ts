@@ -1,6 +1,6 @@
 import type { Act } from './acts.ts';
 import { appNamed } from './apps.ts';
-import { isLeft, plainName, saidLeft } from './leftalone.ts';
+import { isLeft, plainName, saidLeft, together } from './leftalone.ts';
 import type { Titled } from './leftalone.ts';
 import type { Call } from './model.ts';
 import type { Consequence, Said, View } from './viewed.ts';
@@ -44,11 +44,12 @@ export function updated(call: Call, view: View): Said {
 // value: the engine's step that moves one package of an app (core/machine/plugin, each manager's `update`), and the one
 // value: that reads what a manager holds first, which changes no app.
 const MOVES =
-    /^(?:\S+: )?update (?:the (?:formula|cask) )?(?<name>\S+)(?: \((?<version>[^)]+)\))?(?: with \S+)? for (?<plugin>[^\s,]+)(?<root>, as root)?$/iu;
+    /^(?:\S+: )?update (?:the (?:formula|(?<cask>cask)) )?(?<name>\S+)(?: \((?<version>[^)]+)\))?(?: with \S+)? for (?<plugin>[^\s,]+)(?<root>, as root)?$/iu;
 export const READS = /^(?:\S+: )?refresh the lists of /iu;
 
 type Step = { readonly raw: string; readonly said: string };
 type Move = {
+    readonly cask: boolean;
     readonly name: string;
     readonly plugin: string;
     readonly root: boolean;
@@ -56,10 +57,10 @@ type Move = {
 };
 
 function moveOf({ raw }: Step): Move | undefined {
-    const { name, plugin, root, version } = MOVES.exec(raw)?.groups ?? {};
+    const { cask, name, plugin, root, version } = MOVES.exec(raw)?.groups ?? {};
     return name === undefined || plugin === undefined
         ? undefined
-        : { name, plugin, root: root !== undefined, version };
+        : { cask: cask !== undefined, name, plugin, root: root !== undefined, version };
 }
 
 // value: the version a row showed an app at, whichever of its two names the plan gives it.
@@ -81,6 +82,24 @@ function lineOf(move: Move, alone: boolean, call: Call, view: View): Consequence
                 : `${about}: ${from} → ${to}`,
         ...(move.root && { note: 'needs administrator rights' }),
     };
+}
+
+// value: what is said of the applications an update replaces on this Mac, which one that is open may not take well; a
+// value: command has nothing to close.
+function closing(call: Call, moves: readonly Move[], view: View): string {
+    const here = view.devices.some(({ id, local }) => local && id === text(call, 'on'));
+    const titled = moves
+        .filter(({ cask }) => here && cask)
+        .map(({ plugin }) => ({ plugin, title: appNamed(plugin, view.library) }));
+    const apps = titled.filter(
+        ({ title }, at) => titled.findIndex((one) => one.title === title) === at,
+    );
+    if (apps.length === 0) {
+        return '';
+    }
+    return apps.length > 1
+        ? ` ${together(apps)} are replaced: close them first if they are open.`
+        : ` ${together(apps)} is replaced. Close it first if it is open.`;
 }
 
 // invariant: every app that moves has its line, in the order of the page, and a sentence this window does not know is
@@ -117,7 +136,7 @@ export function movedBy(asked: Act, steps: readonly Step[], view: View): Act {
     const { body, title } = updated({ ...call, inputs: { ...call.inputs, plugin } }, view);
     return {
         ...act,
-        body,
+        body: `${body}${closing(call, moves, view)}`,
         consequences: [...lines, ...beside],
         exact: steps.map(({ said }) => said),
         title,

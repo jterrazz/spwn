@@ -35,30 +35,44 @@ import { runningOf, timedBy } from './usual.ts';
 // value: the updates this window has under way, which answer for themselves.
 type Own = { updates: number };
 
+const nowOf = ({ timer }: Link): number => timer.now?.().getTime() ?? 0;
+const isUpdate = ({ asked }: Operation): boolean => asked?.name === UPDATE;
+
+// value: the updates that ran and that a new list no longer holds, over at the moment it was read.
+const lostOf = (
+    was: ReadonlyMap<string, Operation>,
+    now: readonly { readonly id: string }[],
+    ended: number,
+): readonly Operation[] =>
+    [...was.values()]
+        .filter((one) => isUpdate(one) && one.ended === undefined)
+        .filter(({ id }) => !now.some((one) => one.id === id))
+        .map((one) => ({ ...one, ended, state: 'interrupted' }));
+
+// value: whether an update is over that was not when last told, or that ended unseen since the feed was followed.
+const overSince = (was: Operation | undefined, one: Operation, since: number): boolean =>
+    isUpdate(one) &&
+    one.ended !== undefined &&
+    (was === undefined ? one.ended > since : was.ended === undefined);
+
 // value: the operations the engine feeds, from operations.list then operations.watch, each the last told of it.
-// invariant: an update seen running that this window did not ask, or lost with its page, is an act answered when it
-// invariant: ends: what it changed is read again.
+// invariant: an update this window did not ask, or lost with its page, is an act answered once the engine says it ended or
+// invariant: no longer lists it: what it changed is read again. One no longer listed reads ended until the next list.
 function operationsFollowed(link: Link, own: Own): Follow<readonly Operation[]> {
     return (heard) => {
         const all = new Map<string, Operation>();
-        const under = new Set<string>();
-        const followed = (one: Operation): void => {
-            if (one.asked?.name !== UPDATE) {
-                return;
-            }
-            if (one.ended === undefined) {
-                under.add(one.id);
-            } else if (under.delete(one.id) && own.updates === 0) {
-                link.acts?.answered(UPDATE);
-            }
-        };
+        const since = nowOf(link);
         return fedOf(
             link,
             (fed) => {
+                const was = new Map(all);
                 if (fed.kind === 'listed') {
                     all.clear();
-                    for (const one of fed.operations) {
-                        all.set(one.id, runningOf(one));
+                    for (const one of [
+                        ...lostOf(was, fed.operations, nowOf(link)),
+                        ...fed.operations.map(runningOf),
+                    ]) {
+                        all.set(one.id, one);
                     }
                 } else if (fed.kind === 'changed') {
                     all.set(fed.operation.id, runningOf(fed.operation));
@@ -67,8 +81,11 @@ function operationsFollowed(link: Link, own: Own): Follow<readonly Operation[]> 
                 }
                 const value = [...all.values()];
                 heard({ at: heardAt(link), kept: false, kind: 'read', value });
-                for (const one of value) {
-                    followed(one);
+                if (
+                    own.updates === 0 &&
+                    value.some((one) => overSince(was.get(one.id), one, since))
+                ) {
+                    link.acts?.answered(UPDATE);
                 }
             },
             heard,
