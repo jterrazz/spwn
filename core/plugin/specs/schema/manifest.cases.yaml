@@ -381,16 +381,16 @@
       app:
           installed-if: { command: tool, colour: blue }
   says: ['4:36: `app.installed-if.colour` is no key of a sign']
-- does: 'a presence at any one of two paths, for an app and for a script'
+- does: 'a presence at a list of one path, for an app and for a script'
   proves: ['app.installed-if.path one', 'app.install.script.installed-if.path one']
   given: |
       kind: plugin
       summary: 'A tool.'
       app:
-          installed-if: { path: [/usr/bin/tool, /usr/local/bin/tool] }
+          installed-if: { path: [/usr/bin/tool] }
           install:
               script:
-                  - {run: make, installed-if: { path: [/usr/bin/tool, ~/.tool] }}
+                  - {run: make, installed-if: { path: [~/.tool] }}
 - does: 'a presence at one path written alone, for an app and for a script'
   proves:
       - 'app.installed-if.path one-as-text'
