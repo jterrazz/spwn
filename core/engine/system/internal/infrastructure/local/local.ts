@@ -94,7 +94,9 @@ async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
                     return user;
                 }
                 const pid = await door.peerpid(connection);
-                return 'errno' in pid ? user : { pid: pid.value, value: user.value };
+                return 'errno' in pid || pid.value === 0
+                    ? user
+                    : { pid: pid.value, value: user.value };
             },
             pid: kernel.self.pid,
             signalled: (handler) => kernel.self.signalled(['SIGTERM', 'SIGINT'], handler),

@@ -8,7 +8,7 @@ import type { Connection } from '@spwn/core/kernel/command/lines';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
-import { closedOn, drained, peerOf, serve, tracked, write } from './serve.ts';
+import { closedOn, drained, leaving, peerOf, serve, tracked, write } from './serve.ts';
 import type { Logged } from './serve.ts';
 import { share, Shares } from './shares.ts';
 
@@ -63,15 +63,19 @@ async function agented(
         const one = shares.let(peer.pid, connection, (refused) => {
             refused.close();
         });
-        if (one !== undefined) {
+        if ('gone' in one) {
             tracked(each, async () => {
-                try {
-                    await answered(context, connection, asked.agent);
-                } finally {
-                    one.left();
-                }
+                await leaving(context, connection, one.gone);
             });
+            continue;
         }
+        tracked(each, async () => {
+            try {
+                await answered(context, connection, asked.agent);
+            } finally {
+                one.left();
+            }
+        });
     }
     await drained(each, asked, 'agent connection');
 }

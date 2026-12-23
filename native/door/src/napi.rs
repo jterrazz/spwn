@@ -293,8 +293,8 @@ macro_rules! verb {
     };
 }
 
-verb!(peercred, call, call.number(call.descriptor(0).and_then(verbs::peercred).map(f64::from)));
-verb!(peerpid, call, call.number(call.descriptor(0).and_then(verbs::peerpid).map(f64::from)));
+verb!(peercred, call, call.number(call.descriptor(0).and_then(verbs::peer).map(|(user, _)| f64::from(user))));
+verb!(peerpid, call, call.number(call.descriptor(0).and_then(verbs::peer).map(|(_, pid)| f64::from(pid))));
 verb!(writer, call, call.number(call.descriptor(0).and_then(verbs::writer).map(f64::from)));
 verb!(getsid, call, call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from)));
 verb!(getpgid, call, call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from)));

@@ -87,7 +87,8 @@ describe('shares', () => {
                 const held = [await silent(path), await silent(path), await silent(path)];
 
                 // When - it asks for two more, another program asks, then the first lets one go and asks again
-                const more = [await (await silent(path)).ended, await (await silent(path)).ended];
+                const first = await asked(path, status);
+                const more = [first, await asked(path, status)];
                 pid = 8;
                 const other = await asked(path, status);
                 pid = 7;
@@ -144,6 +145,38 @@ describe('shares', () => {
         // Then - it was told it holds too much, and the other reads its answer
         expect(told.read).toContain('one program (pid 7) makes Spwn hold more than 1 MiB for it');
         expect(told.other).toContain('"open":true');
+    });
+
+    test('bytes no one reads wait with their sender, and are all read once asked', async () => {
+        // Given - a connection the engine reads nothing of, and 8 MiB written to it
+        const g = await grounded();
+        process.chdir(g.p.state);
+        const bound = await g.p.bound(g.folder);
+        if ('refused' in bound) {
+            throw bound.refused;
+        }
+        const { socket } = await silent(g.p.socket());
+        const connection = await bound.listener.accept();
+        socket.write(Buffer.alloc(8 * mebibyte, 'a'));
+        await Bun.sleep(100);
+        const left = socket.writableLength;
+
+        // When - they are read to their end
+        socket.end();
+        let read = 0;
+        for (
+            let chunk = await connection?.read();
+            chunk !== undefined;
+            chunk = await connection?.read()
+        ) {
+            read += chunk.length;
+        }
+        connection?.close();
+        await unbound(g.folder, bound.listener, bound.made);
+        await g.folder.close();
+
+        // Then - most had waited with the sender, and none was lost
+        expect([left > 4 * mebibyte, read]).toStrictEqual([true, 8 * mebibyte]);
     });
 
     test('the kernel names the process at the other end of a connection', async () => {

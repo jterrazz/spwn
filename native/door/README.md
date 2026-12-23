@@ -88,7 +88,8 @@ checks the path, size and permissions for the operation the caller requested.
 - `flock` accepts nonblocking shared or exclusive locks and unlock.
   `peercred` needs a connected local socket and valid credentials of the
   expected size. A listener, network socket or non-socket gives no peer.
-  `peerpid` names the process that connected, under the same conditions.
+  `peerpid` names the process that connected, or 0 when the system names
+  none, under the same conditions.
   `getpwuid` looks up the real user independently of `HOME`, `USER`
   and `LOGNAME`.
 

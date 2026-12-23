@@ -164,6 +164,27 @@ describe('watch', () => {
         expect(engine.asked.filter((one) => one.call.startsWith('engine.'))).toHaveLength(6);
     });
 
+    test('a window refused as holding too much asks again by itself and is ready once answered', () => {
+        // Given - an engine that refuses the status and the verdict, as it does a program past its share
+        const { timer, engine, fleet } = bench();
+        const lines = heard(fleet.engine);
+        const refused = line({
+            failure: { code: 'engine.busy', when: 'the engine takes no call now' },
+        });
+        engine.of('engine.status')[0]?.tell(refused);
+        engine.of('engine.judge')[0]?.tell(refused);
+        const before = last(lines)?.kind;
+
+        // When - the next poll comes, with nobody pressing anything
+        timer.pass(30_000);
+        engine.of('engine.status')[1]?.tell(line({ answer: { pid: 7 } }));
+        engine.of('engine.judge')[1]?.tell(line({ answer: { compatible: true } }));
+
+        // Then - it was not ready, and is
+        expect(before).not.toBe('read');
+        expect(valueOf(last(lines)).state).toBe('running');
+    });
+
     test.each(['removal', 'picked', 'batch'])(
         'a silent %s preview expires and cannot deliver a late digest',
         async (mode) => {

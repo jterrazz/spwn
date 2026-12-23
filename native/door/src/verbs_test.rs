@@ -55,39 +55,31 @@ fn kind(mode: u32) -> u32 {
 }
 
 #[test]
-fn the_peer_of_a_local_socket_is_the_user_it_runs_as() {
+fn the_peer_of_a_local_socket_is_the_user_and_the_process_it_runs_as() {
     let (one, _other) = UnixStream::pair().unwrap();
-    assert_eq!(verbs::peercred(one.as_raw_fd()), Ok(unsafe { libc::getuid() }));
-}
-
-#[test]
-fn the_peer_of_a_local_socket_is_the_process_that_connected() {
-    let (one, _other) = UnixStream::pair().unwrap();
-    assert_eq!(verbs::peerpid(one.as_raw_fd()), Ok(std::process::id() as c_int));
-    let network = UdpSocket::bind("127.0.0.1:0").unwrap();
-    assert_eq!(verbs::peerpid(network.as_raw_fd()), Err(libc::EOPNOTSUPP));
+    assert_eq!(verbs::peer(one.as_raw_fd()), Ok((unsafe { libc::getuid() }, unsafe { libc::getpid() })));
 }
 
 #[test]
 fn a_descriptor_that_is_no_local_socket_has_no_peer() {
     let held = Held::new();
-    assert_eq!(verbs::peercred(held.dir), Err(libc::ENOTSOCK));
+    assert_eq!(verbs::peer(held.dir), Err(libc::ENOTSOCK));
     let network = UdpSocket::bind("127.0.0.1:0").unwrap();
-    assert_eq!(verbs::peercred(network.as_raw_fd()), Err(libc::EOPNOTSUPP));
-    assert_eq!(verbs::peercred(c_int::MAX), Err(libc::EBADF));
+    assert_eq!(verbs::peer(network.as_raw_fd()), Err(libc::EOPNOTSUPP));
+    assert_eq!(verbs::peer(c_int::MAX), Err(libc::EBADF));
 }
 
 #[test]
 fn a_local_socket_with_no_peer_has_none() {
     let alone = UnixDatagram::unbound().unwrap();
-    assert_eq!(verbs::peercred(alone.as_raw_fd()), Err(libc::ENOTCONN));
+    assert_eq!(verbs::peer(alone.as_raw_fd()), Err(libc::ENOTCONN));
 }
 
 #[test]
 fn a_socket_that_listens_has_no_peer() {
     let held = Held::new();
     let listening = UnixListener::bind(held.at("listening.sock")).unwrap();
-    assert_eq!(verbs::peercred(listening.as_raw_fd()), Err(libc::ENOTCONN));
+    assert_eq!(verbs::peer(listening.as_raw_fd()), Err(libc::ENOTCONN));
 }
 
 #[test]

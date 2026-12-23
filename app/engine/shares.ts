@@ -14,14 +14,34 @@ export const share: Share = { bytes: 64 * 1024 * 1024, connections: 256 };
 // value: a connection counted in its program's share: the bytes it asked, and whether it was refused since.
 type Counted = { asked: number; readonly connection: Accepted; refused: boolean };
 
-// value: what a program holds: its connections, and whether the log said it was refused.
-type Program = { readonly held: Set<Counted>; told: boolean };
+// value: what a program holds: its connections, how many refused ones are still read out, and whether the log said it
+// was refused.
+type Program = { readonly held: Set<Counted>; leaving: number; told: boolean };
 
-// value: a connection let in, and what takes it out of the count once it ended.
-export type Let = { readonly connection: Accepted; readonly left: () => void };
+// value: a connection let in, and what takes it out of the count once it ended; or one refused, and its end.
+export type Let =
+    | { readonly connection: Accepted; readonly left: () => void }
+    | { readonly gone: Promise<void> };
 
-function answered(connection: Accepted, why: string): void {
-    connection.write(encoder.encode(`${toldLine({ failure: busy.of(why), kind: 'failure' })}\n`));
+const newline = 0x0a;
+
+function told(connection: Accepted, why: string): void {
+    const line = toldLine({ failure: busy.of(why), kind: 'failure' });
+    connection.write(encoder.encode(`${line}\n`));
+}
+
+// invariant: a refused connection is read to the end of its line before it is closed, what it reads dropped at once:
+// closed with bytes unread, the system would reset it, and its program would never read why. One that sends on past
+// `most` bytes is closed all the same.
+async function readOut(connection: Accepted, most: number): Promise<void> {
+    let dropped = 0;
+    while (dropped <= most) {
+        const chunk = await connection.read();
+        if (chunk === undefined || chunk.includes(newline)) {
+            break;
+        }
+        dropped += chunk.length;
+    }
     connection.close();
 }
 
@@ -40,17 +60,18 @@ export class Shares {
         this.#say = say;
     }
 
-    // invariant: a connection past its program's share is told why and closed, with none of the others touched.
-    let(pid: number | undefined, connection: Accepted, refusal = answered): Let | undefined {
+    // invariant: a connection past its program's share is told why and closed, with none of the others touched. As many
+    // refused ones as its share are read out at once; one more is closed at once.
+    let(pid: number | undefined, connection: Accepted, say = told): Let {
         if (pid === undefined) {
             return { connection, left: () => undefined };
         }
-        const program = this.#programs.get(pid) ?? { held: new Set(), told: false };
+        const program = this.#programs.get(pid) ?? { held: new Set(), leaving: 0, told: false };
         if (program.held.size >= this.#most.connections) {
             const why = `one program (pid ${String(pid)}) already holds ${String(program.held.size)} connections to Spwn, the most it may`;
             this.#refused(program, why);
-            refusal(connection, why);
-            return undefined;
+            say(connection, why);
+            return { gone: this.#leaving(pid, program, connection) };
         }
         this.#programs.set(pid, program);
         const counted: Counted = { asked: 0, connection, refused: false };
@@ -59,11 +80,29 @@ export class Shares {
             connection: this.#counting(pid, program, counted),
             left: () => {
                 program.held.delete(counted);
-                if (program.held.size === 0) {
-                    this.#programs.delete(pid);
-                }
+                this.#forgotten(pid, program);
             },
         };
+    }
+
+    async #leaving(pid: number, program: Program, connection: Accepted): Promise<void> {
+        if (program.leaving >= this.#most.connections) {
+            connection.close();
+            return;
+        }
+        program.leaving += 1;
+        try {
+            await readOut(connection, this.#most.bytes);
+        } finally {
+            program.leaving -= 1;
+            this.#forgotten(pid, program);
+        }
+    }
+
+    #forgotten(pid: number, program: Program): void {
+        if (program.held.size === 0 && program.leaving === 0) {
+            this.#programs.delete(pid);
+        }
     }
 
     #counting(pid: number, program: Program, counted: Counted): Accepted {
@@ -75,6 +114,9 @@ export class Shares {
                 counted.asked += chunk?.length ?? 0;
                 this.#weighed(pid, program);
                 if (counted.refused) {
+                    if (chunk?.includes(newline) === false) {
+                        await readOut(connection, this.#most.bytes);
+                    }
                     throw new Error('the connection was refused past the share of its program');
                 }
                 return chunk;
@@ -104,7 +146,7 @@ export class Shares {
             if (one.connection.waiting() > 0) {
                 one.connection.cut();
             } else {
-                answered(one.connection, why);
+                told(one.connection, why);
             }
         }
     }

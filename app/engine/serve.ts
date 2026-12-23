@@ -139,6 +139,22 @@ async function answered(
     }
 }
 
+// value: a refused connection read out, closed at once when the engine ends.
+export async function leaving(
+    context: Context,
+    connection: Accepted,
+    gone: Promise<void>,
+): Promise<void> {
+    const unwatch = closedOn(context, () => {
+        connection.close();
+    });
+    try {
+        await gone;
+    } finally {
+        unwatch();
+    }
+}
+
 // invariant: beside the socket's mode, a connection is answered only when the kernel says its peer runs as the
 // engine's own user: a peer of another user, one whose user cannot be read, or any peer when no reader of a peer is
 // handed, is closed unanswered, and the log says so in one line. Each connection answers one call of those handed, as
@@ -177,16 +193,20 @@ export async function serve(
             continue;
         }
         const one = shares.let(peer.pid, connection);
-        if (one !== undefined) {
+        if ('gone' in one) {
             tracked(taken, async () => {
-                try {
-                    await answered(context, one.connection, handlers);
-                } finally {
-                    one.left();
-                }
-                asked.answered?.();
+                await leaving(context, connection, one.gone);
             });
+            continue;
         }
+        tracked(taken, async () => {
+            try {
+                await answered(context, one.connection, handlers);
+            } finally {
+                one.left();
+            }
+            asked.answered?.();
+        });
     }
     unwatch();
     await drained(taken, asked, 'call');
