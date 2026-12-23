@@ -53,6 +53,19 @@ export type Switched =
     | { readonly login: Granting; readonly state: 'switched' }
     | { readonly state: 'refused'; readonly why: string };
 
+// value: what the owner chose of the app itself: its icon in the menu bar, and each kind of notice, a long action that
+// value: ended and a need that appeared.
+export const CHOICES = ['menu-bar', 'act-ended', 'need'] as const;
+export type Choice = (typeof CHOICES)[number];
+export type Chosen = Readonly<Record<Choice, boolean>>;
+
+// value: the choices as the process keeps them: read, and one set, each answering what is then kept; none when nothing
+// value: could be read.
+export type Choices = {
+    readonly choose: (choice: Choice, on: boolean) => Promise<Chosen | undefined>;
+    readonly read: () => Promise<Chosen | undefined>;
+};
+
 /** What a terminal opened on a machine became: done, or refused in the words of the process that refused it. */
 export type Opened =
     | { readonly state: 'done' }
@@ -106,7 +119,8 @@ export type Freshened =
  * amendment 140 (c)). `login` registers the app to open at login, or unregisters it, only when the owner presses
  * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
  * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
- * only where a process holds the engine (plan amendment 162). `app` is the name of the app the window says, Tauri's
+ * only where a process holds the engine (plan amendment 162). `choices` are what the owner chose of the app itself,
+ * there only where a process keeps them. `app` is the name of the app the window says, Tauri's
  * product name as its process gives it, so each channel's window names itself; every shell names one, and no part of
  * the window says a name of its own in its place.
  */
@@ -115,6 +129,7 @@ export type Shell = {
     readonly quit?: () => void;
     readonly quitting?: (heard: (running: readonly string[]) => void) => () => void;
     readonly allow: () => void;
+    readonly choices?: Choices;
     readonly drawn: () => void;
     readonly exec?: (machine: string, command: readonly string[]) => Promise<Ran>;
     readonly focused?: (heard: () => void) => () => void;

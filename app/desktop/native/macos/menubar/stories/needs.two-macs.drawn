@@ -14,6 +14,8 @@ needs:
     acts: clear
 machines:
   > This Mac · 1 need
-  > dev · 1 need
-  > build · 1 need
+    > dev · 1 need
+    > build · nothing needs you
+  - Mac mini
+    - build · 1 need
 footer: Open Spwn Next, Quit Spwn Next

@@ -75,7 +75,8 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
     // value: core/machine/image/contract/images.ts, `remove` (confirm, names `image`): {image}.
     'images.delete': (call) =>
         given(call, ['image']) ? on('images.delete', text(call, 'image'), 'typed') : undefined,
-    // value: core/machine/image/contract/images.ts, `update` (acts): {image}, made on nothing named.
+    // value: core/machine/image/contract/images.ts, `update` (acts): {image}, made on nothing named, or on the image
+    // value: whose name was typed for the doubt of its question.
     'images.update': (call) =>
         given(call, ['image'])
             ? [
@@ -83,8 +84,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                       call: 'images.update',
                       input: { image: text(call, 'image') },
                       said: text(call, 'image'),
-                      target: '',
-                      word: 'yes',
+                      ...(call.shown?.mark === undefined
+                          ? { target: '', word: 'yes' }
+                          : { target: text(call, 'image'), word: 'typed' }),
                   },
               ]
             : undefined,

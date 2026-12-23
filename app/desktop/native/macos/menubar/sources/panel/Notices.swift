@@ -86,12 +86,15 @@ public func spwnNoticesAsk() {
     }
 }
 
+// invariant: a kind of notice the owner turned off posts nothing, and the panel still reads what it told of.
 @_cdecl("spwn_notices_post")
-public func spwnNoticesPost(_ title: UnsafePointer<CChar>, _ body: UnsafePointer<CChar>) {
+public func spwnNoticesPost(_ kind: UnsafePointer<CChar>, _ title: UnsafePointer<CChar>, _ body: UnsafePointer<CChar>) {
+    let kind = String(cString: kind)
     let title = String(cString: title)
     let body = String(cString: body)
     DispatchQueue.main.async {
         Host.shared?.refresh(owing: true)
+        guard Chosen().on(kind) else { return }
         Notices.post(title: title, body: body)
     }
 }

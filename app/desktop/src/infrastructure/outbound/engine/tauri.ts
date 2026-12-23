@@ -8,6 +8,7 @@ import type { Heard, Timer, Word } from './watched.ts';
 // value: a word as the process takes it: every part it may hold, null when the owner gave none.
 export const wordSent = (word: Word) => ({
     confirmed: word.confirmed === true,
+    seen: word.seen ?? null,
     shown: word.shown ?? null,
     target: word.target ?? null,
     typed: word.typed ?? null,

@@ -1,78 +1,29 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, leaf } from '../../../../../kernel/configuration/place.ts';
+import { app } from '../../../../../kernel/configuration/place.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { opener, standing, unplaced as unread } from '../../../composition.ts';
 import { tartHeld, tartUntrusted, unplaced } from '../../../contract/modes.ts';
 import { owned } from '../../../internal/infrastructure/tart/owned.ts';
 import { code } from '../../__setup__/contract.ts';
 import type { Disk } from '../../__setup__/disk.ts';
-import { fetching, unpacking } from '../../__setup__/release.adapter.ts';
-import { Runner } from '../../__setup__/runner.adapter.ts';
+import { fetching } from '../../__setup__/release.adapter.ts';
 import type { Program } from '../../__setup__/runner.adapter.ts';
-import { disk } from '../__setup__/disk.adapter.ts';
-import { hex, hosting, macho, none, ownTart, program, sealed, sumName } from '../__setup__/told.ts';
+import { hex, program, sealed, sumName } from '../__setup__/told.ts';
+import {
+    archive,
+    body,
+    guest,
+    mac,
+    placing,
+    programsOf,
+    release,
+    taken,
+    textOf,
+} from './__setup__/mac.adapter.ts';
 
 const context = background();
-const archive = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0xff, 0xfe, 0x80]);
-const release = { digest: hex(archive), url: 'https://example.test/tart.tar.gz' };
-const guest = 'vms/vms/dev/config.json';
-const body = 'a program\n';
-// value: what the release lays in its app beside its program.
-const rest = [
-    'Info.plist',
-    'Resources/Assets.car',
-    'Resources/UPW Tart.icns',
-    '_CodeSignature/CodeResources',
-    'embedded.provisionprofile',
-];
-const placing = ['/bin/ps', '/usr/bin/curl', '/usr/bin/tar', '/usr/bin/tar', '/bin/ps'];
-
-// value: a Mac whose engine placed its tart once and holds one machine, the runs it lists and what its `curl` serves.
-async function mac(
-    given: {
-        readonly curl?: Program;
-        readonly fetched?: Uint8Array;
-        readonly ps?: Program;
-        readonly runs?: () => string;
-    } = {},
-) {
-    const folder = sealed(await disk(leaf)).lay('tart/LICENSE', 'theirs\n', 0o644);
-    for (const name of rest) {
-        folder.lay(`tart/tart.app/Contents/${name}`, 'theirs\n', 0o644);
-    }
-    folder.lay(guest, '{"os":"linux"}', 0o600);
-    const at = join(folder.root, program);
-    const ps: Program = {
-        answers: () => ({ errors: '', exit: 0, output: given.runs?.() ?? '/sbin/launchd\n' }),
-    };
-    const runner = new Runner({
-        [at]: { answers: none },
-        '/bin/ps': given.ps ?? ps,
-        '/usr/bin/curl': given.curl ?? fetching(given.fetched ?? archive),
-        '/usr/bin/tar': unpacking(body),
-    });
-    const installs = {
-        installed: async () => {
-            const { bytes, there } = folder.holds(program);
-            const head = there && bytes.length > 0 ? macho : new Uint8Array();
-            return await Promise.resolve(there ? { ...ownTart(), head, path: at } : undefined);
-        },
-    };
-    const opening = {
-        data: folder.root,
-        files: folder.files,
-        folder: async () => await Promise.resolve(folder.files),
-        hosting,
-        installs,
-        runner,
-    };
-    return { at, folder, opening, runner };
-}
-
-const programsOf = (runner: Runner) => runner.asked().map((one) => one.program);
-const textOf = (folder: Disk, name: string) => new TextDecoder().decode(folder.holds(name).bytes);
 
 async function refusal(asked: Promise<unknown>): Promise<unknown> {
     try {
@@ -82,10 +33,6 @@ async function refusal(asked: Promise<unknown>): Promise<unknown> {
         return error;
     }
 }
-
-const taken = (folder: Disk): void => {
-    rmSync(join(folder.root, program));
-};
 
 describe('again', () => {
     test.each([
@@ -144,6 +91,7 @@ describe('again', () => {
             'tart/tart.app/Contents/Info.plist/kept',
             'mine\n',
         ],
+        ['a folder named as the file of the Finder', 'tart/.DS_Store/kept', 'mine\n'],
         ['a sum that is none of a placing', sumName, 'not a sum'],
     ] as const)(
         'a folder that holds %s is refused and left as it is',

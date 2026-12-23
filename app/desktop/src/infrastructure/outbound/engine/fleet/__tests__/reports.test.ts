@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import { jobsOf } from '../reports.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
+import { jobsOf, journalOf } from '../reports.ts';
+import { clock, heard, holding, last, line, valueOf } from './bench.ts';
 
 describe('reports', () => {
     test('a background job named known does not become a category', () => {
@@ -44,5 +46,38 @@ describe('reports', () => {
 
         // Then - each its own
         expect(jobs?.map((job) => job.app)).toStrictEqual(['Docker', 'Spwn', undefined]);
+    });
+
+    test.each([
+        [
+            'rules.machine-unproved',
+            'dev and 1 other',
+            'Spwn cannot be sure it made what is there. Delete the ones you do not need',
+        ],
+        [
+            'rules.machine-unproved',
+            'dev',
+            'Spwn cannot be sure it made what is there. Delete it if you do not need it',
+        ],
+        ['rules.machine-not-ours', 'dev and 2 others', 'Spwn did not make what is there now'],
+        ['machine.not-ours', 'dev and 2 others', 'Spwn did not make what is there now'],
+        ['machine.not-ours', 'dev', 'Spwn did not make what is there now'],
+    ])('a clean-up that stopped at %s says of %s why it stayed', (failure, target, why) => {
+        // Given - a night that met a machine it could not remove
+        const engine = holding();
+        const lines = heard(journalOf({ timer: clock(), transport: engine.transport }));
+        const at = '2026-12-13T03:00:00Z';
+        const one = {
+            at,
+            call: 'machines.cleanup',
+            failure,
+            outcome: 'failed',
+            target,
+        };
+        engine.of('journal.show')[0]?.tell(line({ answer: { lines: [one] } }));
+
+        // Then - what it left, why, and what to do
+        const said = servedOf(valueOf(last(lines)));
+        expect(said?.[0]?.sentence).toBe(`It left ${target}: ${why}`);
     });
 });

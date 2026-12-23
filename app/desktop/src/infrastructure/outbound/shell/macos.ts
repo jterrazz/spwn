@@ -10,6 +10,7 @@ import type {
     Shell,
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
+import { choices } from './chosen.ts';
 import { login } from './login.ts';
 import { machineOf } from './machine.ts';
 import { quitIn } from './quitting.ts';
@@ -264,6 +265,7 @@ export function macosShell(work: Work, at: Placed, store: Store = webview): Shel
             work.begin(allow);
         },
         app,
+        choices,
         drawn: () => {
             work.begin(ready);
         },
