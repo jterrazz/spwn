@@ -35,15 +35,21 @@ export function askedBy(
 // invariant: a Mac that does not answer is said in one word with one date, the same on every page.
 export const awayOf = (device: Device): string => {
     const seen = servedOf(device.lastSeen);
-    return seen === undefined ? 'Away' : `Away since ${day(seen)}`;
+    const never = device.linked === true ? 'Not answering' : 'Away';
+    return seen === undefined ? never : `Away since ${day(seen)}`;
 };
+
+// invariant: a linked Mac that answers is on, but no machine is made or opened on it from here.
+export const spawnsOn = (device: Device): boolean =>
+    servedOf(device.reach) === 'ok' && device.linked !== true;
 
 // value: what to look at on a Mac that is away, before it is tried again.
 const LOOK = 'Check that it is on, awake and connected to the network, then try again.';
 
 export function deviceState(device: Device): StateWord {
     if (isUnserved(device.reach)) {
-        return { key: 'other', label: '—', silent: false, tone: 'off' };
+        const label = device.linked === true ? 'Not checked' : '—';
+        return { key: 'other', label, silent: false, tone: 'off' };
     }
     return device.reach === 'ok'
         ? { key: 'running', label: 'Online', silent: true, tone: 'ok' }

@@ -1,9 +1,27 @@
 import { describe, expect, test } from 'vitest';
 
+import type { Device, Machine } from '../../../../../../application/fleet/model.ts';
+import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { NB } from '../../../../../../application/fleet/said.ts';
-import { checksTile, lastChecked, rulesTile, verdictAge } from '../post.ts';
+import { fleetOf, once } from '../../machine/__tests__/fixture.tsx';
+import { checksTile, lastChecked, roomOf, rulesTile, verdictAge } from '../post.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
+
+const [MAC] = once(fleetOf().devices);
+
+function mac(machines: readonly Partial<Machine>[], more: Partial<Device> = {}): Device {
+    const known = MAC?.machines;
+    const one = Array.isArray(known) ? (known as readonly Machine[])[0] : undefined;
+    if (MAC === undefined || one === undefined) {
+        throw new Error('the fixture holds a Mac and a machine');
+    }
+    const drawn = machines.map((each) => ({ ...one, power: 'running' as const, ...each }));
+    return { ...MAC, kept: UNSERVED, machines: drawn, memory: 64, ...more };
+}
+
+const DEV = { colour: '--k2', id: 'dev', memory: 8, name: 'dev' };
+const CHARTS = { colour: '--k1', id: 'charts', memory: 16, name: 'charts' };
 
 describe('post', () => {
     test('nothing read says so in words: the tiles carry no figure, and the last check no dash', () => {
@@ -41,5 +59,30 @@ describe('post', () => {
         // Then - the checks date the first, the list the second
         expect(said[0]).toBe(`Last check 2${NB}min ago`);
         expect(said[1]).toMatch(/^List read at \d\d:00$/u);
+    });
+
+    test('the room draws each running machine in its colour, and says what was given while nobody measures what macOS keeps', () => {
+        // Given - a Mac of 64 GB, two machines on it, and no share kept for macOS
+        const room = roomOf(mac([DEV, CHARTS]), []);
+
+        // Then - given, never free
+        expect(room.segments).toStrictEqual([
+            { name: `dev · 8${NB}GB`, share: 0.125, slot: 'k2' },
+            { name: `charts · 16${NB}GB`, share: 0.25, slot: 'k1' },
+        ]);
+        expect(room.given).toBe(`24${NB}GB given of 64${NB}GB`);
+        expect(JSON.stringify([room.free, room.given])).not.toContain('free');
+    });
+
+    test('the room says no sum with nothing given, with a size unread, or where the share kept is known', () => {
+        // Given - an empty Mac, one with a size not read yet, and one that says what it keeps
+        const rooms = [
+            mac([]),
+            mac([DEV, { ...CHARTS, memory: UNSERVED }]),
+            mac([DEV], { kept: 12 }),
+        ].map((device) => roomOf(device, []).given);
+
+        // Then - none of them says a sum
+        expect(rooms).toStrictEqual([undefined, undefined, undefined]);
     });
 });

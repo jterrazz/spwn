@@ -9,21 +9,30 @@ import { gb, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { lastReadOf, latest } from '../../parts/activity.ts';
 import type { Strain } from '../../parts/activity.ts';
+import { useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { useActivity } from '../../parts/readings.ts';
-import { usePage } from '../../shell/context.tsx';
+import { identified, useActivity } from '../../parts/readings.ts';
+import { usePage, useRead } from '../../shell/context.tsx';
 import { onEnter } from './linked.ts';
 import { roomOf } from './post.ts';
 import type { Room } from './post.ts';
 import { Spark } from './spark.tsx';
+
+function Given({ said }: { readonly said: string | undefined }): null | ReactElement {
+    return said === undefined ? null : (
+        <span title="Memory given to the machines that run">{said}</span>
+    );
+}
 
 function Readings({
     cpu,
     dated,
     memory,
     device,
+    given,
     strain,
 }: {
+    readonly given: string | undefined;
     readonly strain: Strain | undefined;
     readonly dated: string | undefined;
     readonly cpu: Series | undefined;
@@ -59,6 +68,7 @@ function Readings({
                         {machines.length}
                     </span>
                 )}
+                <Given said={given} />
             </div>
         </>
     );
@@ -97,6 +107,11 @@ function RoomHead({
             </span>
         </div>
     );
+}
+
+// invariant: a bar with nothing given on it says nothing, so it is not drawn.
+function drawsBar({ kept, segments, stale }: Room): boolean {
+    return !stale && (segments.length > 0 || kept !== undefined);
 }
 
 // invariant: a device that does not answer is one line: its name and since when.
@@ -141,11 +156,16 @@ function RoomCard({
         >
             <RoomHead asks={asks} dated={dated} device={device} room={room} said={said} />
             {room.stale ? null : (
-                <Readings cpu={cpu} dated={dated} device={device} memory={memory} strain={strain} />
+                <Readings
+                    cpu={cpu}
+                    dated={dated}
+                    device={device}
+                    given={room.given}
+                    memory={memory}
+                    strain={strain}
+                />
             )}
-            {room.measured && !room.stale ? (
-                <ShareBar kept={room.kept} parts={room.segments} size="xl" />
-            ) : null}
+            {drawsBar(room) ? <ShareBar kept={room.kept} parts={room.segments} size="xl" /> : null}
         </div>
     );
 }
@@ -164,6 +184,10 @@ export function Rooms({
         readonly operations: readonly Operation[];
     };
 }): ReactElement {
+    const { fleet } = usePage();
+    const info = useRead(fleet.device);
+    const now = useNow();
+    const devices = view.devices.map((device) => identified(device, info, now));
     return (
         <Section
             action={
@@ -182,7 +206,7 @@ export function Rooms({
             title="Devices"
         >
             <div className="caps">
-                {view.devices.map((device) => (
+                {devices.map((device) => (
                     <RoomCard
                         asks={asks(device.id)}
                         device={device}

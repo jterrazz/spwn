@@ -1,7 +1,13 @@
 import type { Device, Machine } from '../../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
+import { coloursOf } from './coloured.ts';
+import type { Files } from './followed.ts';
 import { THIS_DEVICE } from './listed.ts';
 import type { Listed, Shown } from './listed.ts';
+import type { Met } from './reached.ts';
+
+// value: what is read beside the machines and drawn once it is known.
+export type Beside = { readonly files: Files; readonly met: ReadonlyMap<string, Met> };
 
 const unmeasured = {
     address: UNSERVED,
@@ -23,22 +29,36 @@ function deletionOf(listed: Listed, shown: Shown | undefined): Pick<Machine, 'le
     };
 }
 
-function machineOf(listed: Listed, device: string, shown: Shown | undefined): Machine {
+function machineOf(
+    listed: Listed,
+    device: string,
+    {
+        colour,
+        file,
+        shown,
+    }: {
+        readonly colour: string | undefined;
+        readonly file: string | undefined;
+        readonly shown: Shown | undefined;
+    },
+): Machine {
     const memory = shown?.memory;
     return {
         ...unmeasured,
         agent: UNSERVED,
-        colour: UNSERVED,
+        colour: colour ?? UNSERVED,
         cpus: shown?.cpus ?? UNSERVED,
         device,
         disk: listed.disk ?? UNSERVED,
         id: listed.id,
         ip: UNSERVED,
         ...deletionOf(listed, shown),
+        machinefile: file ?? UNSERVED,
         life: listed.ephemeral === true ? 'temporary' : 'kept',
         memory: memory === undefined ? UNSERVED : memory / 1024,
         name: listed.name,
         power: listed.state,
+        system: listed.system ?? UNSERVED,
     };
 }
 
@@ -60,9 +80,17 @@ function deviceOf(id: string, name: string, local: boolean, machines: Device['ma
     };
 }
 
+function metOf(met: Met | undefined): Pick<Device, 'lastSeen' | 'reach' | 'version'> {
+    return {
+        lastSeen: met?.seen ?? UNSERVED,
+        reach: met?.reach ?? UNSERVED,
+        version: met?.version ?? UNSERVED,
+    };
+}
+
 export type Rows = readonly (readonly string[])[];
 
-export function peersIn([paired = [], linked = []]: Rows): readonly Device[] {
+export function peersIn([paired = [], linked = []]: Rows, met: Beside['met']): readonly Device[] {
     return [
         ...paired.map((name) => ({
             ...deviceOf(`paired:${name}`, name, false, UNSERVED),
@@ -70,6 +98,7 @@ export function peersIn([paired = [], linked = []]: Rows): readonly Device[] {
         })),
         ...linked.map((name) => ({
             ...deviceOf(`linked:${name}`, name, false, UNSERVED),
+            ...metOf(met.get(name)),
             linked: true,
         })),
     ];
@@ -80,14 +109,24 @@ export function devicesOf(
     fleet: readonly Listed[],
     shown: ReadonlyMap<string, Shown>,
     remote: Rows | undefined,
+    { files, met }: Beside,
 ): readonly Device[] {
     const here = fleet.find((one) => one.kind === THIS_DEVICE);
     const id = here?.id ?? THIS_DEVICE;
-    const machines = fleet
-        .filter((one) => one !== here)
-        .map((one) => machineOf(one, id, shown.get(one.id)));
+    const guests = fleet.filter((one) => one !== here);
+    const colours = coloursOf(guests);
+    const machines = guests.map((one) =>
+        machineOf(one, id, {
+            colour: colours.get(one.id),
+            file: files.get(one.id),
+            shown: shown.get(one.id),
+        }),
+    );
     return [
-        deviceOf(id, here?.title ?? here?.name ?? 'This device', true, machines),
-        ...(remote ? peersIn(remote) : []),
+        {
+            ...deviceOf(id, here?.title ?? here?.name ?? 'This device', true, machines),
+            machinefile: files.get(id) ?? UNSERVED,
+        },
+        ...(remote ? peersIn(remote, met) : []),
     ];
 }

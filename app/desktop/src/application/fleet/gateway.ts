@@ -197,6 +197,8 @@ export type Fleet = {
     readonly health: Follow<Served<readonly MachineChecks[]>>;
     readonly hypervisor: Follow<Hypervisor>;
     readonly images: Follow<readonly Image[]>;
+    // value: asks the linked Macs of those names whether they are on, for a page about them that opens. The devices say it.
+    readonly look?: (names: readonly string[]) => void;
     readonly journal: Follow<Served<readonly JournalEntry[]>>;
     readonly leftovers: Follow<Served<readonly Leftover[]>>;
     readonly library: Follow<readonly LibraryEntry[]>;

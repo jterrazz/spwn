@@ -313,7 +313,7 @@ describe('command', () => {
         );
         // Then - three jobs, a readable load, the last refusal and no claim of health
         expect(result.html.text.match(/class="starter"/gu)).toHaveLength(3);
-        expect(result.content.text).toMatch(/Webdev[\s\S]*Support[\s\S]*Analyst/u);
+        expect(result.content.text).toMatch(/Developer[\s\S]*Bookkeeper[\s\S]*Customer support/u);
         expect(result.content.text).toContain('Overloaded');
         expect(result.content.text).toContain('Could not create a machine');
         expect(result.content.text).not.toContain('in order');

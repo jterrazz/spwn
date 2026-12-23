@@ -5,7 +5,7 @@ import type {
     Operation,
 } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { freeMemory } from '../../../../../application/fleet/rules.ts';
+import { freeMemory, spawnsOn } from '../../../../../application/fleet/rules.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
 import { LIFE, systemName } from './declared.ts';
 import type { Kind } from './declared.ts';
@@ -49,7 +49,7 @@ export function fitOf(
         return { kind: 'device' };
     }
     const memory = servedOf(entry.memory);
-    const answering = devices.filter((device) => servedOf(device.reach) === 'ok');
+    const answering = devices.filter(spawnsOn);
     const measured = answering.map((device) => [device, freeMemory(device, operations)] as const);
     if (
         memory === undefined ||

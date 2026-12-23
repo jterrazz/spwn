@@ -14,6 +14,7 @@ import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { askedBy, awayOf, freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
 import { ago, gb, percent, plural, stamp } from '../../../../../application/fleet/said.ts';
+import { givenOf } from '../../parts/given.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { lastNight } from '../journal/lines.ts';
 import { identity } from '../library/title.ts';
@@ -151,8 +152,9 @@ export function lastChecked(at: number | undefined, now: number): string {
 export type Segment = { readonly name: string; readonly share: number; readonly slot: Slot };
 
 // value: a device's card (F4 A): its name, what its name's tooltip says, the free memory or its as-of, its running
-// value: machines as shares, and the share kept for macOS.
+// value: machines as shares, and the share kept for macOS, or what they were given while no share is kept.
 export type Room = {
+    readonly given?: string;
     readonly free?: string;
     readonly measured: boolean;
     readonly id: string;
@@ -172,35 +174,11 @@ const SLOTS: Readonly<Record<string, Slot>> = {
     '--rest': 'rest',
 };
 
-function slotOf(machine: Machine): Slot {
-    return SLOTS[servedOf(machine.colour) ?? '--rest'] ?? 'rest';
-}
-
 function holds(machine: Machine, operations: readonly Operation[]): boolean {
     return (
         machine.power === 'running' ||
         operations.some((one) => one.target === machine.id && one.ended === undefined)
     );
-}
-
-function segmentsOf(
-    device: Device,
-    operations: readonly Operation[],
-    memory: number,
-): readonly Segment[] {
-    return (servedOf(device.machines) ?? []).flatMap((machine) => {
-        const size = servedOf(machine.memory);
-        if (!holds(machine, operations) || size === undefined) {
-            return [];
-        }
-        return [
-            {
-                name: `${machine.id} · ${gb(size)}`,
-                share: size / memory,
-                slot: slotOf(machine),
-            },
-        ];
-    });
 }
 
 function vitalsOf(device: Device, operations: readonly Operation[]): string {
@@ -225,21 +203,26 @@ export const UNREAD_MEMORY = 'free memory not read';
 // invariant: a device that does not answer says since when, and nothing it last had; a room whose memory is not served
 // invariant: has no figure and draws no bar.
 export function roomOf(device: Device, operations: readonly Operation[]): Room {
-    const memory = servedOf(device.memory);
-    const kept = servedOf(device.kept);
+    const given = givenOf(device, operations);
+    const kept = given?.kept;
     const away = device.reach === 'away';
     const free = away ? undefined : freeMemory(device, operations);
     const said = away ? awayOf(device) : free === undefined ? undefined : `${gb(free)} memory free`;
     return {
         ...(said === undefined ? {} : { free: said }),
         id: device.id,
-        ...(memory === undefined || kept === undefined
+        ...(given?.said === undefined ? {} : { given: given.said }),
+        ...(kept === undefined
             ? {}
-            : { kept: { name: `kept for macOS · ${gb(kept)}`, share: kept / memory } }),
+            : { kept: { name: `kept for macOS · ${gb(kept.size)}`, share: kept.share } }),
         label: `${device.name}: ${said ?? UNREAD_MEMORY}`,
-        measured: memory !== undefined,
+        measured: given !== undefined,
         name: device.name,
-        segments: memory === undefined ? [] : segmentsOf(device, operations, memory),
+        segments: (given?.parts ?? []).map((one) => ({
+            name: `${one.name} · ${gb(one.size)}`,
+            share: one.share,
+            slot: SLOTS[one.colour] ?? 'rest',
+        })),
         stale: away,
         vitals: vitalsOf(device, operations),
     };

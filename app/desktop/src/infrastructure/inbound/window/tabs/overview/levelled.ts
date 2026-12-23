@@ -6,38 +6,24 @@ import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import { capital, idOf } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
+import { givenOf } from '../../parts/given.ts';
 import type { Around, Body } from './body.ts';
 
 export function roomOf(around: Around): Body {
     const { device } = around.seat;
-    const [total, kept] = [servedOf(device.memory), servedOf(device.kept)];
+    const total = servedOf(device.memory);
+    const given = givenOf(device, around.operations);
     const free = freeMemory(device, around.operations);
     const answers = device.reach === 'ok';
-    const segments = (servedOf(device.machines) ?? []).flatMap((machine) => {
-        const size = servedOf(machine.memory);
-        const holds =
-            machine.power === 'running' ||
-            around.operations.some((one) => one.target === machine.id && one.ended === undefined);
-        return holds && size !== undefined && total !== undefined
-            ? [
-                  {
-                      colour: servedOf(machine.colour) ?? '--rest',
-                      name: machine.id,
-                      size,
-                      width: (size / total) * 100,
-                  },
-              ]
-            : [];
-    });
-    if (total === undefined) {
+    if (total === undefined || given === undefined) {
         return { kind: 'figure' };
     }
-    const given = segments.reduce((sum, one) => sum + one.size, 0);
+    const { kept } = given;
     return {
-        figure: String(answers && free !== undefined ? free : given),
-        ...(kept === undefined ? {} : { kept: { size: kept, width: (kept / total) * 100 } }),
+        figure: String(answers && free !== undefined ? free : given.total),
+        ...(kept === undefined ? {} : { kept: { size: kept.size, width: kept.share * 100 } }),
         kind: 'room',
-        segments,
+        segments: given.parts.map(({ share, ...one }) => ({ ...one, width: share * 100 })),
         unit: `GB ${answers && free !== undefined ? 'free' : 'given'} of ${gb(total)}`,
     };
 }

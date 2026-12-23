@@ -256,9 +256,9 @@ async function releasedTree(): Promise<void> {
         [
             madeByHand,
             '{"answer":{"id":"dev","name":"dev","state":"running"}}',
-            listedHere('{"id":"dev","name":"dev","state":"running","disk":50}'),
+            listedHere('{"id":"dev","name":"dev","state":"running","disk":50,"system":"linux"}'),
             '{"answer":{"id":"dev","name":"dev","state":"stopped"}}',
-            listedHere('{"id":"dev","name":"dev","state":"stopped","disk":50}'),
+            listedHere('{"id":"dev","name":"dev","state":"stopped","disk":50,"system":"linux"}'),
             '{"answer":{"id":"dev","name":"dev"}}',
             listedHere(),
         ],

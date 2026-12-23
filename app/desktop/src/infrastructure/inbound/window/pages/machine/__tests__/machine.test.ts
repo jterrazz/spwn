@@ -46,6 +46,40 @@ describe('machine', () => {
         expect(seatOf(DEVICES, unknown)).toBeUndefined();
     });
 
+    test('names a shipped Machinefile by its title, a file of a project by its name, and its system once', () => {
+        // Given - a machine that follows each, and one whose title already says its system
+        const [shipped] = LIBRARY;
+        const place = seat('development-linux');
+        if (place.kind !== 'machine' || shipped === undefined) {
+            throw new Error('the fixture holds a machine and a Library');
+        }
+        const facts = (machinefile: string, title: string) => {
+            const machine = { ...place.machine, machinefile, system: 'macos' as const };
+            const entry = { ...shipped, id: '@spwn/developer', name: '@spwn/developer', title };
+            const listed = 'machines/nightly-tests.yaml';
+            const { title: _, ...own } = { ...shipped, id: listed, name: listed };
+            const word = stateOf({ ...place, machine }, undefined);
+            return factsOf({ ...place, machine }, word, [entry, own])
+                .slice(0, 2)
+                .map((fact) => (fact.kind === 'text' ? fact.text : fact.label));
+        };
+
+        // Then - no source name and no folder is read
+        expect(facts('@spwn/developer', 'Developer')).toStrictEqual(['Developer', 'macOS']);
+        expect(facts('machines/ios-build.yaml', 'Developer')).toStrictEqual([
+            'ios-build.yaml',
+            'macOS',
+        ]);
+        expect(facts('machines/nightly-tests.yaml', 'Developer')).toStrictEqual([
+            'nightly-tests.yaml',
+            'macOS',
+        ]);
+        expect(facts('@spwn/developer', 'macOS developer')).toStrictEqual([
+            'macOS developer',
+            'Mac mini',
+        ]);
+    });
+
     test('says its facts in three slots, a fact the source does not serve left out whole', () => {
         // Given - the fixture's library
         expect(LIBRARY.length).toBeGreaterThan(0);
@@ -53,6 +87,7 @@ describe('machine', () => {
         // Then - a machine names its Machinefile, its device, its uptime and who uses it; a device its model
         expect(said('development-linux')).toStrictEqual([
             "Software developer's computer",
+            'Linux',
             'Mac mini',
             `up 3${NB}d`,
             'used by you and 3 agents',
@@ -65,6 +100,7 @@ describe('machine', () => {
         expect(said('mac-mini-old')).toStrictEqual(['Spwn device', `M2 · 8 cores · 16${NB}GB`]);
         expect(said('tmp-bench4')).toStrictEqual([
             'Build bench',
+            'Linux',
             'Mac mini',
             'used by the release gate',
         ]);

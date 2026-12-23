@@ -36,6 +36,9 @@ export async function visible(item: Locator): Promise<string> {
     return texts.join(' ');
 }
 
+// value: one Mac with no machine and no other Mac.
+const ALONE = 'real=none&linked=none';
+
 export async function preview(
     site: Site,
     engine: Engine,
@@ -50,10 +53,10 @@ export async function preview(
     }
     const query =
         scenario === 'legacy'
-            ? 'real&legacy'
+            ? `${ALONE}&legacy`
             : stall === undefined
-              ? 'real'
-              : `real&stall=${stall}`;
+              ? ALONE
+              : `${ALONE}&stall=${stall}`;
     await page.goto(`${await originOf(site)}/proof.html?${query}#/${route}`);
     await page.locator('main').waitFor();
     return page;

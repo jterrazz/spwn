@@ -8,15 +8,24 @@ export const shortName = (entry: LibraryEntry): string => entry.name.replace(/^@
 const spelled = (word: string): string =>
     /^[b-df-hj-np-tv-xz]{2,4}$/u.test(word) ? word.toUpperCase() : word;
 
-export function identity(entry: LibraryEntry) {
+// value: a file on a disk is its own name as it is written there, with no folder, and never words made out of it.
+const fileName = (path: string): string => path.split('/').at(-1) ?? path;
+
+function titled(entry: LibraryEntry): string {
+    if (/\.ya?ml$/u.test(entry.name)) {
+        return fileName(entry.name);
+    }
     const words = entry.name
         .replace(/^@[^/]+\//u, '')
         .split(/[-_]+/u)
         .map((word) => (entry.kind === 'machinefile' ? spelled(word) : word))
         .join(' ')
         .trim();
-    const title =
-        entry.title ?? (words ? words.charAt(0).toUpperCase() + words.slice(1) : entry.name);
+    return words ? words.charAt(0).toUpperCase() + words.slice(1) : entry.name;
+}
+
+export function identity(entry: LibraryEntry) {
+    const title = entry.title ?? titled(entry);
     const source = entry.source === 'project' ? entry.source : `@${entry.source}`;
     return {
         title,
@@ -24,6 +33,12 @@ export function identity(entry: LibraryEntry) {
         target: servedOf(entry.shipped) === undefined ? `${title} from ${source}` : title,
         icon: iconNamed(servedOf(entry.icon), entry.kind),
     };
+}
+
+// value: how a machine names the Machinefile it follows: by its title in the Library, or by the name of its own file.
+export function followedName(file: string, library: readonly LibraryEntry[]): string {
+    const entry = library.find((one) => one.id === file);
+    return entry === undefined ? fileName(file) : identity(entry).title;
 }
 
 export function headingOf(entry: LibraryEntry): string {

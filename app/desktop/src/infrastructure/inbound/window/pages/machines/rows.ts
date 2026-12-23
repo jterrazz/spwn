@@ -12,6 +12,7 @@ import { plural } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { machineIcon } from '../../parts/machine-icon.ts';
 import type { Step } from '../../parts/operation.tsx';
+import { followedName } from '../library/title.ts';
 import type { Load } from './load.ts';
 import { deviceLoad, guestLoad, UNKNOWN } from './loads.ts';
 import type { Seen } from './seen.ts';
@@ -103,7 +104,7 @@ function failingOf(seen: Seen, id: string): ReadonlySet<string> {
 
 function machinefileName(seen: Seen, file: Served<string>): string {
     const id = servedOf(file);
-    return seen.library.find((entry) => entry.id === id)?.name ?? id ?? '';
+    return id === undefined ? '' : followedName(id, seen.library);
 }
 
 function spawnOf(operation: Operation | undefined, now: number): Spawn | undefined {

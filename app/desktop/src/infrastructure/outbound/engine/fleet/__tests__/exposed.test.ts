@@ -4,6 +4,9 @@ import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { heard, last, line, readNow, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
+// value: what the list of the devices asks on its own, beside any read.
+const BESIDE = new Set(['checks.list', 'devices.list', 'machines.show', 'machines.watch']);
+
 describe('exposed', () => {
     test('storage.show is asked of the machine, and its megabytes are said in GB: its caches, the rest, what is free', () => {
         // Given - an engine that knows development-linux
@@ -64,11 +67,7 @@ describe('exposed', () => {
         expect(engine.of('storage.show').map(({ input }) => input)).toStrictEqual([{}]);
         expect(strangers.map((one) => isUnserved(one))).toStrictEqual(strangers.map(() => true));
         expect(
-            engine.asked
-                .map((one) => one.call)
-                .filter(
-                    (call) => !['devices.list', 'machines.show', 'machines.watch'].includes(call),
-                ),
+            engine.asked.map((one) => one.call).filter((call) => !BESIDE.has(call)),
         ).toStrictEqual(['storage.show']);
     });
 
@@ -304,9 +303,7 @@ describe('exposed', () => {
         heard(fleet.usage('m1', 'cpu', '1h'));
 
         // Then - seven calls, each with an empty word
-        const asked = engine.asked.filter(
-            (one) => !['devices.list', 'machines.show', 'machines.watch'].includes(one.call),
-        );
+        const asked = engine.asked.filter((one) => !BESIDE.has(one.call));
         expect(asked.map((one) => one.call).toSorted()).toStrictEqual([
             'accounts.list',
             'activity.show',

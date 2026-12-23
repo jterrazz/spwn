@@ -45,7 +45,7 @@ describe('looked', () => {
         ]);
         expect([gone[0], after]).toStrictEqual([
             0,
-            [0, '{"machines":[{"id":"dev","name":"dev","state":"running"}]}', ''],
+            [0, '{"machines":[{"id":"dev","name":"dev","state":"running","system":"linux"}]}', ''],
         ]);
     });
 

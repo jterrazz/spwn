@@ -4,7 +4,7 @@ import { followWords } from '../../../../application/fleet/commands.ts';
 import type { CreationDefaults, Job } from '../../../../application/fleet/gateway.ts';
 import type { Call, Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
-import { creationSource, freeMemory } from '../../../../application/fleet/rules.ts';
+import { creationSource, freeMemory, spawnsOn } from '../../../../application/fleet/rules.ts';
 import { gb } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { headingOf, identity } from '../pages/library/title.ts';
@@ -36,8 +36,7 @@ export function spawnable(view: View): readonly LibraryEntry[] {
 }
 
 // value: the devices a machine can be spawned on: those that answer.
-export const reachable = (view: View): readonly Device[] =>
-    view.devices.filter((one) => servedOf(one.reach) === 'ok');
+export const reachable = (view: View): readonly Device[] => view.devices.filter(spawnsOn);
 
 export const freeOn = (view: View, device: Device): number | undefined =>
     freeMemory(device, view.operations);

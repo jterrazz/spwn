@@ -7,6 +7,7 @@ import { askingTone } from '../../../../../application/fleet/rules.ts';
 import type { StateWord as Word } from '../../../../../application/fleet/rules.ts';
 import { stamp } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { useLooked } from '../../parts/looked.ts';
 import { machineIcon } from '../../parts/machine-icon.ts';
 import { StateWord } from '../../parts/state.tsx';
 import { TriesGiven } from '../../parts/tries.ts';
@@ -200,6 +201,7 @@ export function Head({
     readonly seat: Seat;
     readonly state: Word;
 }): ReactElement {
+    useLooked([seat.device]);
     const facts = factsOf(seat, state, library);
     const tried = useContext(TriesGiven)[seat.device.id];
     return (

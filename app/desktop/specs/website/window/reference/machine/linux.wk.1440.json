@@ -18,16 +18,20 @@
         "fact01.h": 20,
         "fact02.x": 529.72,
         "fact02.y": 120,
-        "fact02.w": 92.06,
+        "fact02.w": 52.39,
         "fact02.h": 20,
-        "fact03.x": 621.78,
+        "fact03.x": 582.11,
         "fact03.y": 120,
-        "fact03.w": 56.59,
+        "fact03.w": 92.06,
         "fact03.h": 20,
-        "fact04.x": 678.38,
+        "fact04.x": 674.17,
         "fact04.y": 120,
-        "fact04.w": 171.52,
+        "fact04.w": 56.17,
         "fact04.h": 20,
+        "fact05.x": 730.34,
+        "fact05.y": 120,
+        "fact05.w": 171.52,
+        "fact05.h": 20,
         "verb01.x": 1209.86,
         "verb01.y": 84,
         "verb01.w": 134.14,
@@ -165,5 +169,5 @@
         "height": 876,
         "width": 1416
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Overview Find or do… ⌘K development-linux Running Software developer's computer on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Passwords Accounts Activity Storage Ports Servers Needs here Signed out of GitHub Sign in… Since yesterday, pushing code from it fails. CPU Activity 21 % 8 cores Memory Activity 7 of 16 GB held for it on Mac mini Disk Storage 49 GB free of 120 GB 59% used Accounts npm GitHub · Signed out since yesterday Ports 2 listeners 22 · 5173 Its history All in Journal Since last night 6 min ago You Opened a terminal · development-linux 0.9 s Last night 7 h ago Nightly upkeep Applied Machinefile · development-linux 3 min 4 s Earlier 12 h ago An agent Restarted · development-linux 14 s"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Overview Find or do… ⌘K development-linux Running Software developer's computer Linux on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Passwords Accounts Activity Storage Ports Servers Needs here Signed out of GitHub Sign in… Since yesterday, pushing code from it fails. CPU Activity 21 % 8 cores Memory Activity 7 of 16 GB held for it on Mac mini Disk Storage 49 GB free of 120 GB 59% used Accounts npm GitHub · Signed out since yesterday Ports 2 listeners 22 · 5173 Its history All in Journal Since last night 6 min ago You Opened a terminal · development-linux 0.9 s Last night 7 h ago Nightly upkeep Applied Machinefile · development-linux 3 min 4 s Earlier 12 h ago An agent Restarted · development-linux 14 s"
 }
