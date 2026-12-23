@@ -1272,9 +1272,7 @@ export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
 
 file core/kernel/call/awaited.ts
-export type Sight = string | {
-    readonly seen: string;
-};
+export type Sight = string | (Partial<Marked> & Pick<Marked, 'seen'>);
 
 file core/kernel/call/declaration.ts
 export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
@@ -1409,6 +1407,10 @@ export type Meta = {
 };
 
 file core/kernel/call/plan.ts
+export type Marked = {
+    readonly now: string;
+    readonly seen: string;
+};
 export type Plan = {
     readonly seen?: string;
     readonly steps: readonly string[];

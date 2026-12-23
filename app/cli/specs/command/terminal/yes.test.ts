@@ -10,8 +10,7 @@ import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
 import { drawn, sayings } from '../__setup__/run.ts';
 import { Person } from '../__setup__/seat.adapter.ts';
 
-const QUESTION =
-    'the job backup, answer: Continue? Type yes, or nothing to leave it as it is.';
+const QUESTION = 'the job backup, answer: Continue? Type yes, or nothing to leave it as it is.';
 const remove = ['automations', 'remove', 'backup'];
 const agreed = [...remove, '--yes', 'seen-1'];
 

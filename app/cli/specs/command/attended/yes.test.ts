@@ -1,6 +1,6 @@
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { shownOf, unchanged } from '@spwn/core/kernel/confirmation/known';
+import { changed, shownOf, unchanged } from '@spwn/core/kernel/confirmation/known';
 import { wire } from '@spwn/core/kernel/schema/schema';
 import { afterEach, describe, expect, test } from 'vitest';
 
@@ -15,7 +15,7 @@ const question = 'Continue? Type yes, or nothing to leave it as it is.\r\nanswer
 const disable = {
     answers: wire.document('', { on: wire.bool() }),
     confirm: () => ({ consequence: 'turns off this rule' }),
-    errors: [],
+    errors: [changed],
     example: `${command} --yes`,
     inputs: { rule: { help: 'the rule', how: 'argument' } },
     mark: 'confirm',

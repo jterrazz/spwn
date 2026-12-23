@@ -11,7 +11,7 @@ type Document = Readonly<Record<string, unknown>>;
 
 // value: what a call sees as it asks for its word: a sentence said after what it is about to do, the mark of the very
 // thing it is about, which goes back with the word, or both.
-export type Sight = string | (Partial<Marked> & Pick<Marked, 'seen'>);
+export type Sight = (Partial<Marked> & Pick<Marked, 'seen'>) | string;
 
 // value: the question of a call that waits for its word, with what it sees; an empty sentence and an empty mark add
 // nothing.
