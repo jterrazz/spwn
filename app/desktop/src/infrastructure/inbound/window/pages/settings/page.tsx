@@ -260,11 +260,6 @@ function Page(): ReactElement {
             <PageHead title="Settings" />
             <Section title={app}>
                 <Rows app={app} rows={GENERAL} switches={switches} />
-                <div className="setrow">
-                    <span className="t2">
-                        {named('Scheduled rules can run without asking again.', app)}
-                    </span>
-                </div>
             </Section>
 
             <Section title="Notices">

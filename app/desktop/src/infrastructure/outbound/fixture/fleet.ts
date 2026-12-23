@@ -90,7 +90,7 @@ const PERMISSIONS: readonly Permission[] = [
     },
     {
         name: 'Full disk access',
-        reason: 'Not needed: Spwn never reads your own files.',
+        reason: 'Not needed.',
         required: false,
         state: 'not-needed',
     },

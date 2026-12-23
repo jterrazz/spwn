@@ -93,21 +93,19 @@ function asker(
 }
 
 describe('page', () => {
-    test('says the login switch, the permissions with their state, the version and the sentence, never a switch for it', async () => {
+    test('says its switches and the permissions with their state, and no row that names nothing', async () => {
         // Given - the Settings page of the demo
         const result = await component.render(hosted(module, '#/settings'), async (visitor) => {
             await visitor.see(focused(heading('Settings')));
         });
 
-        // Then - each switch is on, the permissions say Allowed or Not asked, the confirmation is a sentence
+        // Then - each switch is on, the permissions say Allowed or Not asked, and no loose sentence stands among them
         const text = flat(result.content.text);
         expect(text).toContain(
             'Local network Needed to reach the machines of this device. Allowed',
         );
-        expect(text).toContain(
-            'Full disk access Not needed: Spwn never reads your own files. Not asked',
-        );
-        expect(text).toContain('Scheduled rules can run without asking again.');
+        expect(text).toContain('Full disk access Not needed. Not asked');
+        expect(text).not.toContain('Scheduled rules');
         expect(states(result.html.text)).toStrictEqual([true, true, true, true]);
         expect(text).toContain('Notices Something needs you A long action ends macOS permissions');
     });

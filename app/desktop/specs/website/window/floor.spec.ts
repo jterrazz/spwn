@@ -1,9 +1,8 @@
-import type { Page } from 'playwright';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import tauri from '../../../native/tauri.conf.json' with { type: 'json' };
 import { website } from '../website.specification.ts';
-import { overflows } from './__setup__/checks.ts';
+import { cut, overflows } from './__setup__/checks.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { builtAt, opened } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
@@ -22,29 +21,6 @@ const DRAWN = STATES.filter(
 const SPARE = DRAWN.filter(({ press, route }) => press === undefined && route.startsWith('#/')).map(
     ({ awaits: _, ...state }) => ({ ...state, route: `?unserved${state.route}` }),
 );
-
-// invariant: the tabs of a machine scroll under arrows of their own, so one past the edge is not lost; a table that
-// invariant: scrolls has none, so it holds only when it is drawn whole.
-// value: what the window cuts: a control or a title past its edge or wider than its box, or a table wider than its place.
-async function cut(page: Page): Promise<string[]> {
-    return await page.evaluate(() => {
-        const all = [...document.querySelectorAll<HTMLElement>('button, a, input, select, h1, h2')];
-        const tables = [...document.querySelectorAll('.tscroll')]
-            .filter((one) => one.scrollWidth > one.clientWidth + 1)
-            .map((one) => `TABLE ${one.scrollWidth} in ${one.clientWidth}`);
-        const past = all
-            .filter((one) => one.closest('[role="tablist"]') === null)
-            .filter((one) => one.checkVisibility({ opacityProperty: true }))
-            .filter((one) => {
-                const { height, left, right, width } = one.getBoundingClientRect();
-                const outside = left < -1 || right > globalThis.innerWidth + 1;
-                const clipped = one.matches('.btn, h1') && one.scrollWidth > one.clientWidth + 1;
-                return width > 0 && height > 0 && (outside || clipped);
-            })
-            .map((one) => `${one.tagName} ${one.textContent.trim()}`);
-        return [...tables, ...past];
-    });
-}
 
 describe.each(['cr', 'wk'] as const)('floor — the narrowest window in %s', (engine) => {
     test.each([
