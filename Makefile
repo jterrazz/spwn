@@ -363,7 +363,7 @@ mac-real: mac-host bun door ## In a macOS VM only: every contract suite, each ch
 	bash packages/test/cell/src/macos/mac-real.sh
 
 kernel-cases: bun door ## In tmp-bench3, tmp-bench4, tmp-desktop1-build or tour-mac alone: every kernel case and the system brick's tests on the real kernel, the door built here
-	$(ROUTE) test $(KERNEL_CASES)
+	$(ROUTE) guest $(KERNEL_CASES)
 
 kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)
 	mkdir -p .artifacts/kernel-fuzz
@@ -382,7 +382,7 @@ library-target: bun door ## On demand: the Library's five launch jobs validated 
 # invariant: the engine's own suites that ask for a marked guest: the files of a guest's home, whose proofs lay another
 # account's file and another disk by sudo, and what the engine leaves on a Mac.
 guest-engine: bun door ## In a marked guest alone: the engine's suites of a guest's files and of what it leaves on a Mac
-	$(ROUTE) test ./core/engine/engine/specs/engine/guest ./app/engine/specs/whole/footprint
+	$(ROUTE) guest ./core/engine/engine/specs/engine/guest ./app/engine/specs/whole/footprint
 
 # invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's answers as its
 # last recording froze them into the fixture: the port in a world of its own, in a marked guest alone, asked the lines

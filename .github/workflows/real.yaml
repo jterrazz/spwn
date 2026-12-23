@@ -11,6 +11,7 @@ on:
             - native/door/**
             - packages/test/cell/**
             - packages/test/double/src/bin.ts
+            - packages/test/route/**
             - specs/adapters/**
             - specs/port/differential/**
             - specs/port/kernel/**
@@ -38,6 +39,14 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make real
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              if: failure()
+              with:
+                  name: red-cells
+                  path: .artifacts/real/worker-*.log
+                  if-no-files-found: ignore
+                  include-hidden-files: true
+                  retention-days: 14
 
     contracts:
         name: Contracts
@@ -79,6 +88,14 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make port-differential
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              if: always()
+              with:
+                  name: differential-last-word
+                  path: .artifacts/port/last-word.json
+                  if-no-files-found: ignore
+                  include-hidden-files: true
+                  retention-days: 14
 
     guest-mac:
         name: Guest on macOS

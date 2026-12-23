@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
     copyFileSync,
+    cpSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -15,9 +16,8 @@ import { fileURLToPath } from 'node:url';
 
 // value: the system the door of this host is built for, the door and the sum its build wrote.
 export const system = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
-export const built = fileURLToPath(
-    new URL(`../../../../../../../../.artifacts/door/${system}`, import.meta.url),
-);
+const root = fileURLToPath(new URL('../../../../../../../..', import.meta.url));
+export const built = join(root, `.artifacts/door/${system}`);
 
 export function sha(given: Uint8Array): string {
     return createHash('sha256').update(given).digest('hex');
@@ -71,34 +71,10 @@ export class Folders {
     // invariant: the loader and the program are copied into a tree of their own, beside this door and the sum given, and
     // compiled there into `other`: a program whose embedded sum is another door's than its own.
     another(sum: string): null | number {
-        const local = 'core/engine/system/internal/infrastructure/local';
-        for (const file of [
-            'answered.ts',
-            'clock.ts',
-            'door.ts',
-            'digest.ts',
-            'enclave.ts',
-            'filed.ts',
-            'holding.ts',
-            'kernel.ts',
-            'keychain.ts',
-            'listened.ts',
-            'placed.ts',
-            'promised.ts',
-            'sockets.ts',
-            'spawned.ts',
-            'standard.ts',
-            'written.ts',
-            '../../../contract/connection.ts',
-            '../../../contract/enclave.ts',
-            '../../../contract/kernel.ts',
-            '__tests__/__fixtures__/program.ts',
-        ]) {
-            mkdirSync(join(this.at('tree'), local, file, '..'), { recursive: true });
-            copyFileSync(
-                fileURLToPath(new URL(`../../${file}`, import.meta.url)),
-                this.at(`tree/${local}/${file}`),
-            );
+        const brick = 'core/engine/system';
+        const local = `${brick}/internal/infrastructure/local`;
+        for (const folder of [local, `${brick}/contract`]) {
+            cpSync(join(root, folder), this.at(`tree/${folder}`), { recursive: true });
         }
         mkdirSync(this.at('tree/.artifacts/door'), { recursive: true });
         copyFileSync(`${built}.door`, this.at(`tree/.artifacts/door/${system}.door`));

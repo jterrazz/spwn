@@ -387,7 +387,7 @@
                 "id": "w:egress",
                 "name": "Outbound network",
                 "want": "Listed hosts only",
-                "check": "spwn-next egress --check",
+                "check": "! curl -sm 5 https://example.com",
                 "state": "pass",
                 "have": "Listed hosts only",
                 "at": -120000,
@@ -2859,7 +2859,12 @@
             "dirs": ["~/work", "~/scratch", "~/.cache/agent"],
             "work": [
                 ["docker", "Docker", "Answers", "docker info"],
-                ["egress", "Outbound network", "Listed hosts only", "spwn-next egress --check"]
+                [
+                    "egress",
+                    "Outbound network",
+                    "Listed hosts only",
+                    "! curl -sm 5 https://example.com"
+                ]
             ],
             "guard": [
                 "A deploy key for one repository",
@@ -2949,13 +2954,13 @@
             ],
             "dirs": ["~/clients", "~/exports"],
             "work": [
-                ["feed", "Bank feed", "Refreshed within 24 h", "spwn-next check bank-feed"],
                 [
-                    "export",
-                    "Last export",
-                    "Exported within 24 h",
-                    "spwn-next check export ~/exports"
-                ]
+                    "feed",
+                    "Bank feed",
+                    "Refreshed within 24 h",
+                    "find ~/clients -name feed.csv -mtime -1"
+                ],
+                ["export", "Last export", "Exported within 24 h", "find ~/exports -mtime -1"]
             ],
             "guard": [
                 "Payments and filings wait for a person",
@@ -3013,7 +3018,7 @@
             "dirs": ["~/lists", "~/sequences", "~/call-notes"],
             "work": [
                 ["dkim", "Sending domain", "SPF and DKIM set", "dig txt"],
-                ["cap", "Daily sends", "Under the cap", "spwn-next check send-cap"]
+                ["cap", "Daily sends", "Under the cap", "ls ~/sequences/sent-today | wc -l"]
             ],
             "guard": ["A daily send limit", "A person approves each new template"],
             "lic": "Sales Navigator and enrichment",
@@ -3040,7 +3045,7 @@
                 ["notes", "Cloud notes"]
             ],
             "dirs": ["~/sources", "~/notes", "~/briefs"],
-            "work": [["src", "Every brief", "Has its sources", "spwn-next check sources ~/briefs"]],
+            "work": [["src", "Every brief", "Has its sources", "grep -L Sources ~/briefs/*"]],
             "guard": ["Every visited address is logged"],
             "lic": "News and database subscriptions",
             "file": "@spwn/researcher.yaml"
@@ -3068,7 +3073,7 @@
             "dirs": ["~/Brand", "~/Work", "~/Exports"],
             "work": [
                 ["fonts", "Brand fonts", "Installed", "fc-list"],
-                ["brand", "Brand folder", "Matches its hash list", "spwn-next check hashes ~/Brand"]
+                ["brand", "Brand folder", "Matches its hash list", "shasum -c ~/Brand/hashes.txt"]
             ],
             "guard": ["The brand folder is read only", "Exports is the only output"],
             "lic": "Adobe or Affinity",
@@ -3094,9 +3099,7 @@
                 ["mail", "Mailbox"]
             ],
             "dirs": ["~/Matters", "~/Templates", "~/Redlines"],
-            "work": [
-                ["sync", "Matter folders", "Never synced outside", "spwn-next check sync ~/Matters"]
-            ],
+            "work": [["sync", "Matter folders", "Never synced outside", "rclone listremotes"]],
             "guard": ["Every file read is logged", "A person reviews before any filing"],
             "lic": "Microsoft 365 and practice management",
             "file": "@spwn/paralegal.yaml"
@@ -3118,7 +3121,7 @@
                 ["mail", "Mailbox"]
             ],
             "dirs": ["~/roles", "~/resumes"],
-            "work": [["crit", "Each role", "Has its criteria", "spwn-next check criteria ~/roles"]],
+            "work": [["crit", "Each role", "Has its criteria", "grep -L Criteria ~/roles/*"]],
             "guard": ["It ranks and drafts, never rejects"],
             "lic": "LinkedIn Recruiter and an applicant tracker",
             "file": "@spwn/recruiter.yaml"
@@ -3145,7 +3148,7 @@
             "dirs": ["~/specs", "~/runs", "~/recordings"],
             "work": [
                 ["stg", "Staging", "Reachable", "curl -fsS $STAGING"],
-                ["pii", "Test data", "No real personal data", "spwn-next check pii ~/runs"]
+                ["pii", "Test data", "No real personal data", "grep -r @ ~/runs"]
             ],
             "guard": ["Staging credentials only, never production", "Recording on by default"],
             "file": "@spwn/qa-tester.yaml"
@@ -3172,8 +3175,13 @@
             ],
             "dirs": ["~/runbooks", "~/inventory", "~/audit"],
             "work": [
-                ["keys", "SSH keys", "In the vault, not on disk", "spwn-next check keys"],
-                ["audit", "Every command", "Appends to the audit log", "spwn-next check audit"]
+                ["keys", "SSH keys", "In the vault, not on disk", "ls ~/.ssh"],
+                [
+                    "audit",
+                    "Every command",
+                    "Appends to the audit log",
+                    "tail -1 ~/audit/commands.log"
+                ]
             ],
             "guard": ["Read-only roles by default", "Every write waits for a person"],
             "file": "@spwn/it-admin.yaml"

@@ -351,6 +351,27 @@ describe('differential', () => {
         const rowsKept = divergences(rowsText).rows;
         const worlds = settledAlike(frozenSettled(fixture), oursSettled, readsOf(rowsKept));
 
+        writeFileSync(
+            join(root, '.artifacts/port/last-word.json'),
+            JSON.stringify(
+                {
+                    fixtureSum,
+                    refused: perCall.refused,
+                    judged: judged.differences,
+                    lists: lists.differences,
+                    differences,
+                    unused,
+                    worlds,
+                    open,
+                    paid,
+                    told: found.told,
+                    written,
+                },
+                null,
+                2,
+            ),
+        );
+
         // Then - nothing differs that no divergence lets through, every compared call was asked its recorded lines, its written inputs and its built ones, the oracle answered what is accepted and refused what is refused, every call the port does not declare is owed, the fixture is the one recorded, and the list of what is compared, with the lines each was asked, is the one kept
         expect([
             fixtureSum,

@@ -46,11 +46,11 @@ function below(file: string, path: string): boolean {
     return file === plain || plain === '.' || file.startsWith(`${plain}/`);
 }
 
-// value: what a `bun test` runs, or the router's `test`, which leaves the real tiers to their own targets: the suites
+// value: what a `bun test` runs, or the router's `test` or `guest`, which leaves the real tiers to their own targets: the suites
 // under its paths, but those its patterns ignore.
 function bunPlays(files: Files, line: string): Plays {
     const [, routed = '', words = ''] =
-        /(?:bun test|(?<routed>route\.ts) test)(?<words>[^;&|]*)/u.exec(line) ?? [];
+        /(?:bun test|(?<routed>route\.ts) (?:guest|test))(?<words>[^;&|]*)/u.exec(line) ?? [];
     const ignored = [...words.matchAll(/--path-ignore-patterns='(?<glob>[^']+)'/gu)].map(
         (one) => new Bun.Glob(one.groups?.glob ?? ''),
     );
@@ -103,7 +103,7 @@ function plays(tree: Played, line: string): readonly Plays[] {
     const [, panel] = /cd (?<panel>[^\s;&]+) && swift run/u.exec(line) ?? [];
     const [, script] = /bash (?<script>\S+\.test\.sh)/u.exec(line) ?? [];
     return [
-        ...(/bun test|route\.ts test/u.test(line) ? [bunPlays(tree.files, line)] : []),
+        ...(/bun test|route\.ts (?:guest|test)/u.test(line) ? [bunPlays(tree.files, line)] : []),
         ...scriptsOf(tree, line).flatMap(({ member, script: run }) =>
             run
                 .split('&&')

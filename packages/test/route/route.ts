@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { boxReport, currentRun, listingFolder, openCell } from '../cell/src/linux/cell.ts';
 import { declarationIn } from '../cell/src/service.ts';
+import { guest, guestMarker } from '../double/src/bin.ts';
 import { guardAt } from '../run/guard.ts';
 import type { Tier } from '../service.ts';
 import { specificationsOf, tiers } from '../tiers.ts';
@@ -68,10 +69,10 @@ async function ran(argv: readonly string[]): Promise<number> {
 
 // invariant: on Linux, whatever `make test` runs starts no program of the computer but those of `reach.txt`: a start of
 // another is refused, and fails the run once it ended, whatever the proof made of the refusal. The kernel of a Mac
-// offers no such guard.
-async function bounded(argv: readonly string[]): Promise<number> {
+// offers no such guard, and a run told it is free has none.
+async function bounded(argv: readonly string[], free: boolean): Promise<number> {
     const folder = resolve('.artifacts/reach');
-    const guard = guardAt(join(folder, 'guard'));
+    const guard = free ? undefined : guardAt(join(folder, 'guard'));
     if (guard === undefined) {
         return await ran(argv);
     }
@@ -93,7 +94,7 @@ async function bounded(argv: readonly string[]): Promise<number> {
 // invariant: `make test` runs every test file of the emulated tier and every module test with bun test, and names
 // each suite of another tier with the target it is routed to; none of those is started here, and none is skipped
 // silently: a chain of theirs started on this host is refused by its service.
-async function test(given: readonly string[]): Promise<number> {
+async function test(given: readonly string[], free = false): Promise<number> {
     const paths = given.filter((word) => !word.startsWith('-'));
     const away = await routed(paths, (tier) => tier !== 'emulated');
     for (const each of away) {
@@ -102,14 +103,17 @@ async function test(given: readonly string[]): Promise<number> {
         );
     }
     mkdirSync(dirname(testReport), { recursive: true });
-    return await bounded([
-        process.execPath,
-        'test',
-        '--reporter=junit',
-        `--reporter-outfile=${testReport}`,
-        ...given,
-        ...away.map((each) => `--path-ignore-patterns=${each.file}`),
-    ]);
+    return await bounded(
+        [
+            process.execPath,
+            'test',
+            '--reporter=junit',
+            `--reporter-outfile=${testReport}`,
+            ...given,
+            ...away.map((each) => `--path-ignore-patterns=${each.file}`),
+        ],
+        free,
+    );
 }
 
 // invariant: one count per kind of the names listed and of the cells run, which `make real` holds equal.
@@ -241,12 +245,14 @@ const [mode, ...rest] = process.argv.slice(2);
 const modes: Readonly<Record<string, (given: readonly string[]) => Promise<number>>> = {
     cells,
     contract,
+    // invariant: the suites of a guest use `sudo`, a right the guard takes away: a marked guest alone runs without it.
+    guest: async (given) => await test(given, guest(guestMarker)),
     real,
-    test,
+    test: async (given) => await test(given),
 };
 const chosen = modes[mode ?? ''];
 if (chosen === undefined) {
-    process.stderr.write('refused: the router runs test, real, contract or cells\n');
+    process.stderr.write('refused: the router runs test, guest, real, contract or cells\n');
     process.exitCode = 2;
 } else {
     process.exitCode = await chosen(rest);
