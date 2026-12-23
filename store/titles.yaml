@@ -129,3 +129,24 @@ plugins:
     zoxide: zoxide
     zsh: Zsh
     zstd: Zstandard
+# value: the human name of each check a plugin ships under another name than its own, by its plugin. A check named as
+# its plugin is read by the plugin's name above.
+checks:
+    browser-shell:
+        browser-ready: Browser check
+    gh:
+        github-auth: GitHub sign-in
+    job-workspace:
+        claude-auth: Claude Code sign-in
+        compiler-ready: C compiler check
+        docker-daemon: Docker check
+        ocr-ready: Receipt reader check
+        spreadsheet-ready: Spreadsheet check
+    notebook-sample:
+        duckdb-answers: DuckDB check
+        jupyter-kernel: Notebook check
+    video-sample:
+        encoder-ready: Video encoder check
+        fonts-ready: Font check
+        hyperframes-doctor: HyperFrames setup check
+        hyperframes-telemetry: HyperFrames usage data check

@@ -47,11 +47,18 @@ function readOne(home: Home, path: string): string {
     return at === null ? `\n==spwn-home== ${path} dir\n` : `\n==spwn-home== ${path} file\n${at}`;
 }
 
+// value: how a skill Spwn placed stands, told after its mark. This home keeps no file of a skill, so each is as it was
+// placed and its mark holds no sum of them; the real shell proves the rest (`agents/kept.test.ts`).
+function stood(path: string): string {
+    const place = path.replace(/\/\.spwn-skill$/u, '');
+    return place === path ? '' : `\n==spwn-home== ${place} same\n`;
+}
+
 function read(home: Home, paths: readonly string[], held: ReadonlySet<string>): Ran {
     const parts = paths.flatMap((path) =>
         path.includes('*')
             ? globbed(home, path).map(
-                  (one) => `\n==spwn-home== ${one} file\n${home.get(one) ?? ''}`,
+                  (one) => `\n==spwn-home== ${one} file\n${home.get(one) ?? ''}${stood(one)}`,
               )
             : [readOne(home, path)],
     );
@@ -69,6 +76,9 @@ function placed(
 ): Ran {
     if (home.has(place) && !home.has(`${place}/.spwn-skill`)) {
         return { exit: 1, output: '' };
+    }
+    if (home.get(`${place}/SKILL.md`) === 'mine\n') {
+        return { exit: 0, output: `~/${place} stays: it changed after Spwn placed it\n` };
     }
     home.set(place, null);
     home.set(`${place}/.spwn-skill`, `${url} ${path} ${commit} ${plugin} ${sum}\n`);

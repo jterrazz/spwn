@@ -19,6 +19,7 @@ import {
 import { isSaid, markLine } from '../../../../internal/domain/agented.ts';
 import type { Given } from '../../../../internal/domain/agented.ts';
 import { agents } from '../../../../internal/domain/agents.ts';
+import { keeping } from '../../../../internal/domain/kept.ts';
 import { owner, ran, shell, world } from '../../__setup__/shell.ts';
 
 export const commit = '0123456789abcdef0123456789abcdef01234567';
@@ -52,6 +53,18 @@ export function mark(plugin = owner.plugin, at = commit): string {
     return `${markLine({ ...from, ref: at }, { ...owner, plugin })}\n`;
 }
 
+// value: the sum of all a folder holds, as Spwn takes it.
+function digestOf(folder: string): string {
+    const taking = [...keeping, 'digest "$1"'].join('\n');
+    return Bun.spawnSync(['/bin/sh', '-c', taking, 'sh', folder]).stdout.toString();
+}
+
+// value: the steps that take the plugin back from a home as it was read.
+function removed(home: Parameters<typeof agentRemovals>[1]['home']): readonly Given[] {
+    const { skills } = manifest;
+    return agentRemovals(owner.plugin, { agents, home, skills }).map((step) => ({ step }));
+}
+
 // value: a home of this computer's own whose folders of the skill `lore` are written, linked and read by the real shell.
 export function lair() {
     const { home } = world();
@@ -69,13 +82,15 @@ export function lair() {
     };
     return {
         at,
-        // value: the skill as Spwn places it: two files, one that runs, a link between them, and the mark.
-        copy: (place: string, marked = mark()): void => {
+        // value: the skill as Spwn places it: two files, one that runs, a link between them, and the mark, which says the sum
+        // of them unless an older Spwn wrote it.
+        copy: (place: string, marked = mark(), recorded = true): void => {
             mkdirSync(at(`${place}/scripts`), { recursive: true });
             writeFileSync(at(`${place}/SKILL.md`), '---\nname: lore\n---\nLore.\n');
             writeFileSync(at(`${place}/scripts/run.sh`), 'echo lore\n', { mode: 0o755 });
             symlinkSync('scripts/run.sh', at(`${place}/run`));
-            writeFileSync(at(`${place}/.spwn-skill`), marked);
+            const line = recorded ? `${marked.trimEnd()} ${digestOf(at(place))}` : marked;
+            writeFileSync(at(`${place}/.spwn-skill`), line);
         },
         holds: (place: string): boolean => existsSync(at(`${place}/SKILL.md`)),
         link: (target: string, path: string): void => {
@@ -103,8 +118,7 @@ export function lair() {
         // value: what the plugin taken back holds, by what the home says alone.
         removal: async () => {
             const seen = await homeOf(background(), machine, pathsOf([{}], agents));
-            const gone = agentRemovals(owner.plugin, { agents, home: seen });
-            return planned(gone.map((step) => ({ step })));
+            return planned(removed(seen));
         },
         stands: (path: string): boolean =>
             lstatSync(at(path), { throwIfNoEntry: false }) !== undefined,

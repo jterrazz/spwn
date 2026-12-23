@@ -30,20 +30,30 @@ function fixture(config: string, clone: string, shortened = (body: string) => bo
         `#!/bin/sh\ncase " $* " in\n*" clone "*)\n${clone.replaceAll('GIT ', `${git} `)}\n;;\n*) exec ${git} "$@" ;;\nesac\n`,
         { mode: 0o755 },
     );
+    const words = () => ['/bin/sh', '-c', shortened(readFileSync(file, 'utf8'))];
+    const at = {
+        cwd: home,
+        env: { HOME: home, PATH: `${home}/bin:/usr/bin:/bin`, TMPDIR: join(home, 'tmp') },
+    };
     const run = (env: Readonly<Record<string, string>> = {}) => {
-        const body = shortened(readFileSync(file, 'utf8'));
-        const done = Bun.spawnSync(['/bin/sh', '-c', body], {
-            cwd: home,
-            env: {
-                HOME: home,
-                PATH: `${home}/bin:/usr/bin:/bin`,
-                TMPDIR: join(home, 'tmp'),
-                ...env,
-            },
-        });
+        const done = Bun.spawnSync(words(), { ...at, env: { ...at.env, ...env } });
         return { exit: done.exitCode, says: `${done.stdout.toString()}${done.stderr.toString()}` };
     };
-    return { home, run, seen: () => readFileSync(join(home, 'seen'), 'utf8').split('\n') };
+    return {
+        begin: () => Bun.spawn(words(), { ...at, stderr: 'ignore', stdout: 'ignore' }),
+        home,
+        run,
+        seen: () => readFileSync(join(home, 'seen'), 'utf8').split('\n'),
+    };
+}
+
+// value: whether a program still runs.
+function runs(pid: number): boolean {
+    try {
+        return process.kill(pid, 0);
+    } catch {
+        return false;
+    }
 }
 
 // value: what git itself makes of its configuration for the address of the clone.
@@ -245,6 +255,77 @@ describe('ohmyzsh', () => {
         expect([exit, says]).toStrictEqual([
             1,
             'ohmyzsh: its clone from github.com took more than 10 minutes and was stopped. Nothing was installed. Plan again when the network is faster\n',
+        ]);
+    });
+
+    // invariant: a shell just forked still holds the trap of the one that forked it, and loses a TERM that comes then.
+    test('a clone that ends at once ends the script, though its watch heeds no TERM', () => {
+        // Given - a git that ends at once, and a watch that loses the signal, whose limit of two seconds stops the install
+        const { run } = fixture('', ':', (body) =>
+            body.replace('left=600', "trap '' TERM\n    left=2"),
+        );
+
+        // When - it is installed
+        const { exit, says } = run();
+
+        // Then - it is installed, that limit never reached
+        expect([exit, says]).toStrictEqual([0, '']);
+    });
+
+    test.each(['SIGHUP', 'SIGINT', 'SIGTERM'] as const)(
+        'a script stopped by %s ends its clone, and leaves nothing of its own',
+        async (signal) => {
+            // Given - a clone that never ends, told by its number once it runs
+            const { begin, home } = fixture(
+                '',
+                'echo $$ > "$HOME/pid"; mv "$HOME/pid" "$HOME/seen"; exec sleep 60',
+            );
+            const script = begin();
+            while (!existsSync(join(home, 'seen'))) {
+                await Bun.sleep(5);
+            }
+            const clone = Number(readFileSync(join(home, 'seen'), 'utf8'));
+
+            // When - the script is stopped
+            script.kill(signal);
+            const exit = await script.exited;
+            for (let tries = 0; runs(clone) && tries < 200; tries += 1) {
+                await Bun.sleep(5);
+            }
+
+            // Then - its clone ended with it, and its folder is gone
+            const left = runs(clone);
+            if (left) {
+                process.kill(clone, 'SIGKILL');
+            }
+            expect([exit, left, readdirSync(join(home, 'tmp'))]).toStrictEqual([1, false, []]);
+        },
+    );
+
+    test('what a killed script left goes at the next one, and nothing else', () => {
+        // Given - a private folder whose script is gone, one whose script runs, and one without the name Spwn gives
+        const { home, run } = fixture('', ':');
+        const { pid } = Bun.spawnSync(['/bin/sh', '-c', ':']);
+        for (const [folder, by] of [
+            ['dead', pid],
+            ['living', process.pid],
+            ['person', undefined],
+        ] as const) {
+            mkdirSync(join(home, 'tmp', folder));
+            writeFileSync(join(home, 'tmp', folder, 'credentials'), 'token');
+            if (by !== undefined) {
+                writeFileSync(join(home, 'tmp', folder, '.spwn-ohmyzsh'), `${by}\n`);
+            }
+        }
+
+        // When - it is installed
+        const { exit, says } = run();
+
+        // Then - only the dead one is gone
+        expect([exit, says, readdirSync(join(home, 'tmp')).toSorted()]).toStrictEqual([
+            0,
+            '',
+            ['living', 'person'],
         ]);
     });
 });

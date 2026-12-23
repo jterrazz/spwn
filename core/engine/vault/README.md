@@ -53,12 +53,14 @@ deleted with the next copy of that secret, handed or taken back.
 
 `spwn vault list` says one of four things of each copy: `ready on the machine`,
 `lost, given again at the next start`, `given at the next start` for a stopped
-machine, or `not read` when it did not answer or could not be proved. Spwn does not
+machine, or `not read` when it did not answer or could not be proved. Every machine is
+asked at once, and the list waits [5 seconds](internal/application/handing.ts) for them all. Spwn does not
 hand a lost copy again by itself. Run `spwn machines restart <machine>`.
 
 A value that could not be handed never stops a machine from starting. A locked
 keychain is one reason: macOS is asked with its prompts off, so nobody has to be
-there. The start says so, and the open app shows a notice with the machine and the reason. Solve it, then run
+there. The start says so, and the open app shows a notice with the machine and the reason, or how many secrets did not arrive and
+every reason when several failed. Solve it, then run
 `spwn machines restart <machine>`.
 
 `vault.unproved-machine`, `vault.unfit-machine` and `vault.unreached-machine` refuse

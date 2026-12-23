@@ -191,9 +191,10 @@ export async function agentTakings(
     ]);
     const taken = read.map((one) =>
         acted(one.name, [
-            ...[...agentRemovals(one.name, { agents, home }), ...fileRemovals(one.name, home)].map(
-                (step) => ({ step }),
-            ),
+            ...[
+                ...agentRemovals(one.name, { agents, home, skills: one.manifest.skills }),
+                ...fileRemovals(one.name, home),
+            ].map((step) => ({ step })),
             ...defaultTakings(one.name, marksOf(home)),
         ]),
     );

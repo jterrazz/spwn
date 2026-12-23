@@ -1,8 +1,8 @@
 import { mounts } from '../../../../kernel/step/mounts.ts';
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import { skillMark } from './agented.ts';
 import { skillFolders } from './agents.ts';
+import { finders, skillMark } from './kept.ts';
 import { ownPath } from './pathed.ts';
 
 // value: the copy of a skill an older Spwn placed for one agent, the place its new copy stands or will stand at, and the
@@ -88,12 +88,13 @@ const looking = [
 ];
 
 // value: run over all a copy holds, fails at the first the other copy does not hold alike: a folder, a link to the same
-// words, or a file of the same bytes that runs or does not.
+// words, or a file of the same bytes that runs or does not; a plain file of the Finder's counts for neither.
 const holding = [
     'o=$1; shift',
     'runs() { if [ -x "$1" ]; then echo x; fi; }',
     'for f; do',
     `    if [ "$f" = './${skillMark}' ]; then [ ! -L "$f" ]`,
+    `    elif [ "\${f##*/}" = ${finders} ] && [ ! -L "$f" ] && [ -f "$f" ]; then :`,
     '    elif [ -L "$f" ]; then [ -L "$o/$f" ] && [ "$(readlink "$f")" = "$(readlink "$o/$f")" ]',
     '    elif [ -L "$o/$f" ]; then false',
     '    elif [ -d "$f" ]; then [ -d "$o/$f" ]',
