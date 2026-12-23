@@ -114,7 +114,8 @@ A closing connection with pending bytes can be cut after five seconds.
 [Each program](shares.ts), known by its process, is held to three limits:
 
 - **256 connections**, each counted until its answer is written or it is cut.
-  One more is answered `engine.busy` with that program's pid, and never runs.
+  One more is answered `engine.busy` with that program's pid and what to
+  close, and never runs.
 - **64 MiB of requests**, each counted until its call ends. Past it, the
   heaviest one still being sent gets the same `engine.busy` and never runs.
 - **64 MiB of answers not read yet**, also after their calls ended. Past it,
@@ -160,9 +161,15 @@ end. The [service](serve.ts) allows five seconds by default for outstanding
 calls and logs a count if they overrun. Agent connections have a similar
 grace. Work cut by the stop starts no new program through the
 [runner](../../core/engine/system/internal/application/runner.ts).
+Taking back what a call left half done, such as a machine half made, goes
+on after the stop and still starts programs.
 Other shutdown steps have their own waits. A second [signal](signalled.ts)
 or four grace periods after the first can force immediate exit.
 Do not assume every caller received a final answer.
+
+Closing the memory comes last and has no limit of its own. It moves the last
+changes into the database file, which can take a second or more on a slow
+disk. [Why it is not cut short](../../core/engine/memory/README.md#why-has-the-close-no-limit).
 
 [Quit and restart](../../core/engine/engine/internal/application/ending.ts)
 can require confirmation to interrupt running operations. Restart builds
