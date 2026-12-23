@@ -14,9 +14,9 @@ import type {
     Size,
 } from '../../../contract/hypervisor.ts';
 import { missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
+import { pinned } from '../../../contract/pinned.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
 import type { Neighbour } from '../../domain/fresh.ts';
-import { pinned } from '../../domain/source.ts';
 import { keptIn, recalledIn } from './boots.ts';
 import { beforeDispatch, cloned, rolledBack } from './cloning.ts';
 import { Consoles } from './consoles.ts';
