@@ -75,7 +75,7 @@ const done: Ran = { exit: 0, output: '' };
 // value: what a manager answers of the names it is asked for, one or several in one read: the one package of each very
 // name, at a version, as Homebrew prints them, and nothing it would replace for Node: Node's is a real one (2026-12-23), which plugins count from.
 const managed: readonly (readonly [RegExp, (names: readonly string[]) => string])[] = [
-    [/^env LC_ALL=C \S*env HOMEBREW_NO_AUTO_UPDATE=1 .*brew install --dry-run --formula node$/u, () => ''],
+    [/^env HOMEBREW_NO_AUTO_UPDATE=1 .*brew install --dry-run --formula node$/u, () => ''],
     [
         /^brew info --cask --json=v2 (?<names>\S+(?: \S+)*)$/u,
         (names) =>

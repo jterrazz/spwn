@@ -11,8 +11,7 @@ const plugin = '@fleet/tool';
 const tool =
     "kind: plugin\nsummary: 'A tool.'\nprovides: [tool]\nrequires: ['@spwn/node']\nneeds: { node: '22.19.0' }\napp:\n    install:\n        mise: tool\n";
 
-// value: a Linux that holds mise and what is given, whose Library has a tool that needs Node 22.19, and whose file
-// names what is given.
+// value: a Linux that holds what is given, and whose file names the plugins given.
 function linux(held: readonly string[], file = '[]') {
     return moving(file, held).dev;
 }
@@ -42,7 +41,12 @@ describe('oldest', () => {
     // invariant: a program is never installed beside a Node too old to start it: the plan says both versions and one way
     // out, and nothing ran.
     test.each([
-        ['apt', 'apt:nodejs', '"18.19.1" at "/usr/bin/node"', 'Run `sudo apt-get remove nodejs` on dev'],
+        [
+            'apt',
+            'apt:nodejs',
+            '"18.19.1" at "/usr/bin/node"',
+            'Run `sudo apt-get remove nodejs` on dev',
+        ],
         [
             'nvm',
             'nvm:v18.20.0',

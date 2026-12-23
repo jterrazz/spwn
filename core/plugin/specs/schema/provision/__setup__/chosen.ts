@@ -15,8 +15,11 @@ async function only({ machine, text }: Input, held: readonly string[]) {
 
 async function byBun(input: Input): Promise<void> {
     const { left, step } = await only(input, ['bun']);
-    deepStrictEqual([step.at(0), step.at(-1), left], ['/bin/sh', 'clock@1.0.0', ['bun:clock@1.0.0']]);
-    ok(step[2]?.startsWith('bun add -g "$1" || exit $?\n'));
+    deepStrictEqual(
+        [step.at(0), step.at(-1), left],
+        ['/bin/sh', 'clock@1.0.0', ['bun:clock@1.0.0']],
+    );
+    ok(String(step[2]).startsWith('bun add -g "$1" || exit $?\n'));
 }
 
 async function byItsWord(input: Input): Promise<void> {

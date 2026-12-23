@@ -5,7 +5,7 @@ import type { Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { recordOf } from '../__setup__/bench.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
+import { inWorld, planOf, ubuntu } from '../__setup__/store.ts';
 import { brewInstaller, bunPlaced, served } from '../__setup__/world.adapter.ts';
 import type { World } from '../__setup__/world.adapter.ts';
 
@@ -59,11 +59,10 @@ function bunRan(world: Pick<World, 'ran'>, from = 0): readonly string[] {
                 line.startsWith('/bin/bash -c'),
         )
         .map((line) => {
-            if (line.includes(' home .bun/bin/bun')) {
-                return probed;
-            }
             const read = line.includes('==lock==') ? 'its packages' : 'the commands there';
-            return line.endsWith(bunPlaced) || !line.includes('bun pm ls -g') ? line : read;
+            return line.endsWith(bunPlaced) || !line.includes('bun pm ls -g')
+                ? line.replace(/^.* home \.bun\/bin\/bun.*$/su, probed)
+                : read;
         });
 }
 
@@ -105,13 +104,6 @@ async function keyed(
             throw new Error('no admin step was planned');
         })) ?? ([[], undefined] as const);
     return [prepared, carried];
-}
-
-// value: an Ubuntu with a Node of the person, which agent-browser needs, so its plan brings Bun alone.
-function ubuntu(): ReturnType<typeof inWorld> {
-    const dev = inWorld('linux');
-    dev.held.add('node:v22.19.0');
-    return dev;
 }
 
 describe('later', () => {

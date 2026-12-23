@@ -1740,10 +1740,7 @@
       needs: { node: '>=22' }
       app:
           install: { apt: tool }
-  says:
-      [
-          '3:16: `needs.node` is not a whole version, three numbers such as `22.19.0`',
-      ]
+  says: ['3:16: `needs.node` is not a whole version, three numbers such as `22.19.0`']
 - does: 'a preference written as text'
   proves: ['app.prefer wrong-type']
   given: |

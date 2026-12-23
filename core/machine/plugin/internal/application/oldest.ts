@@ -3,8 +3,8 @@ import type { Machine } from '../../../../extension/machine.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { nodeTooOld } from '../../contract/modes.ts';
-import { way } from '../domain/method.ts';
 import { older, pinnedOlder } from '../domain/aged.ts';
+import { way } from '../domain/method.ts';
 import { dpkgQuery } from '../domain/pathed.ts';
 import { unchosen } from '../domain/versioned.ts';
 import { quoted } from '../domain/written.ts';
@@ -75,7 +75,12 @@ const removing = { repair: 'sudo apt-get remove' };
 
 // value: the package of apt that put a file there, by dpkg, which alone knows it: another system, a file of nobody's and a
 // package of another name are never guessed.
-async function packageOf(context: Context, machine: Machine, at: string, wait: Waiting) {
+async function packageOf(
+    context: Context,
+    machine: Machine,
+    at: string,
+    wait: Waiting,
+): Promise<string | undefined> {
     if (!at.startsWith('/usr/bin/')) {
         return undefined;
     }
