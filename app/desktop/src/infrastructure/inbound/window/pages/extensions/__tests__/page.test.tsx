@@ -30,7 +30,7 @@ async function listedCards() {
         /All machines\s+Tailnet only, no public port[\s\S]*Port 8080 shared on the tailnet/u,
     );
     expect([
-        result.content.text.includes('On every Mac; Mac mini and MacBook Pro have their own'),
+        result.content.text.includes('On every device; Mac mini and MacBook Pro have their own'),
         result.errors.text,
     ]).toStrictEqual([true, '']);
 }

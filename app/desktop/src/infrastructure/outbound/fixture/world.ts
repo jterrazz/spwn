@@ -205,7 +205,7 @@ function setWhere(state: Mutable, extension: RawExtension): string {
     if (levels.all === undefined) {
         return own.length > 0 ? `Only on ${listed(own)}` : 'Not set';
     }
-    const everywhere = extension.hostOnly === 1 ? 'On every Mac' : 'On every machine';
+    const everywhere = extension.hostOnly === 1 ? 'On every device' : 'On every machine';
     return own.length === 0
         ? everywhere
         : `${everywhere}; ${listed(own)} ${own.length > 1 ? 'have their own' : 'has its own'}`;

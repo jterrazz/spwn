@@ -67,13 +67,6 @@ const AGE_UNSERVED = [
     'the macOS image\'s state word: the demo says "9 days old", a figure the fleet read model does not carry (Image has a state, no age), so the page says "Out of date"; the sidebar says "Away since Dec 10" for the demo\'s "Unreachable"; every other word is the demo\'s',
 ] as const;
 
-// invariant: the fixture names no system folder, so the developer's cache folder is said `~/agent/cache` where the
-// invariant: demo says `~/.cache/agent` (lot UI-2, 4229adab89): the one word of the page that differs.
-const FOLDER_RENAMED = [
-    'text',
-    "the developer's third folder: the fixture says ~/agent/cache where the demo's data.js says ~/.cache/agent, since the fixture names no system folder (UI-2, 4229adab89); the sidebar says 'Away since Dec 10' for the demo's 'Unreachable'; every other word is the demo's",
-] as const;
-
 // invariant: the demo's sidebar says a Mac that gives no answer is "Unreachable"; the window says it in one word with
 // invariant: one date on every page, "Away since Dec 10".
 const AWAY_SAID = [
@@ -82,7 +75,10 @@ const AWAY_SAID = [
 ] as const;
 
 // invariant: on a phone the demo slides the images table sideways, its names out of sight beside its buttons. The page
-// invariant: folds each row instead, so that width is held to its own record.
+// invariant: folds each row instead, so that width is held to its own record. So is the gallery's, whose first card is
+// invariant: there as tall as what it says, where the demo leaves its lower half empty.
+// invariant: a Machinefile's page says one guardrail a line, where the demo runs them into one sentence: every row under
+// invariant: them stands lower than the demo's, so the page is held to its own record at every width.
 export const STATES: readonly State[] = [
     {
         budget: 250,
@@ -92,7 +88,18 @@ export const STATES: readonly State[] = [
         lot: 'library',
         parts: GALLERY,
         route: '#/library/gallery',
-        widths: [1440, 390],
+        widths: [1440],
+    },
+    {
+        budget: 250,
+        decided: [],
+        demo: '/library/gallery',
+        id: 'gallery-folded',
+        lot: 'library',
+        parts: GALLERY,
+        route: '#/library/gallery',
+        source: 'built',
+        widths: [390],
     },
     {
         budget: 250,
@@ -137,22 +144,24 @@ export const STATES: readonly State[] = [
     },
     {
         budget: 250,
-        decided: [FOLDER_RENAMED],
+        decided: [],
         demo: '/library/webdev',
         id: 'proven',
         lot: 'library',
         parts: MACHINEFILE,
         route: '#/library/webdev',
+        source: 'built',
         widths: [1440, 390],
     },
     {
         budget: 250,
-        decided: [AWAY_SAID],
+        decided: [],
         demo: '/library/design',
         id: 'preview',
         lot: 'library',
         parts: MACHINEFILE,
         route: '#/library/design',
+        source: 'built',
         widths: [1440, 390],
     },
 ];

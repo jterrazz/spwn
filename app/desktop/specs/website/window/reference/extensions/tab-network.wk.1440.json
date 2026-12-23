@@ -12,14 +12,14 @@
         "section03.y": 620,
         "section03.w": 820,
         "section03.h": 112,
-        "origin01.x": 899.55,
-        "origin01.y": 694,
-        "origin01.w": 20,
-        "origin01.h": 20
+        "origin01.x": 810.03,
+        "origin01.y": 695,
+        "origin01.w": 109.52,
+        "origin01.h": 18
     },
     "size": {
         "height": 876,
         "width": 1416
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Network Find or do… ⌘K development-linux Running Software developer's computer on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Passwords Accounts Usage Storage Network Servers Reach it Address development-linux.spwn · 192.168.64.39 Sign-in Key only · its key is pinned ssh development-linux.spwn Copy What listens Port Program What it is Who can reach it 22 sshd Sign-in its host only 5173 node Dev server the tailnet Setting Set by the Network extension; the nearest level wins. Every level Tailnet only, no public port Change for this machine…"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Ports Find or do… ⌘K development-linux Running Software developer's computer on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Passwords Accounts Activity Storage Ports Servers Reach it Address development-linux.spwn · 192.168.64.39 Sign-in Key only · its key is pinned ssh development-linux.spwn Copy What listens Port Program What it is Who can reach it 22 sshd Sign-in Its host only 5173 node Dev server The tailnet Setting Set by the Ports extension; the nearest level wins. Every level Tailnet only, no public port From All machines Change for this machine…"
 }
