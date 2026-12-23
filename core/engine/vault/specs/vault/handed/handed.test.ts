@@ -8,6 +8,7 @@ import {
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import type { Value } from '../../../../../kernel/secret/value.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
 import type { Mac } from '../__setup__/mac.ts';
 import { ask, asked, code, handed, list, must, newMac, typed } from '../__setup__/mac.ts';
@@ -147,6 +148,27 @@ describe('handed', () => {
 
         // Then - no command was even run in it
         expect([got, mac.guests.asked.length]).toStrictEqual([undefined, words]);
+    });
+
+    test('the vault keeps no copy of a value it handed, whether the machine took it or not', async () => {
+        // Given - build approved, and every value the keychain opens
+        const mac = await granted();
+        const opened: Value[] = [];
+        const open = mac.keychain.open.bind(mac.keychain);
+        mac.keychain.open = async (at, item) => {
+            const value = await open(at, item);
+            opened.push(value);
+            return value;
+        };
+
+        // When - it starts well, then answers nothing
+        await mac.vault.started(context, 'build');
+        mac.guests.failing = new Error('gone');
+        await mac.vault.started(context, 'build');
+
+        // Then - what was opened and what each command was handed hold nothing
+        const left = [...opened, ...mac.guests.inputs].map((value) => value.empty());
+        expect(left).toStrictEqual([true, true, true, true, true]);
     });
 
     test('an approval whose value did not arrive stands, says why, and is no success', async () => {

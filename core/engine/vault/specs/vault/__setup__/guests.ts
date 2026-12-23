@@ -15,14 +15,13 @@ export class Guests implements Port {
     // value: the value each machine holds, by `<machine>/<secret>`.
     readonly holds = new Map<string, Uint8Array>();
     readonly off = new Set<string>();
-    // value: every machine whose proof was asked.
-    readonly judged: string[] = [];
+    // value: every input a command was handed, as the vault left it.
+    readonly inputs: Value[] = [];
     status = 0;
     readonly systems = new Map<string, string>();
     readonly unproved = new Set<string>();
 
     async proved(_context: Context, machine: string): Promise<boolean> {
-        this.judged.push(machine);
         return await Promise.resolve(!this.unproved.has(machine));
     }
 
@@ -33,6 +32,7 @@ export class Guests implements Port {
         input?: Value,
     ): Promise<number> {
         this.asked.push([machine, ...command]);
+        this.inputs.push(...(input === undefined ? [] : [input]));
         if (this.failing !== undefined) {
             throw this.failing;
         }
