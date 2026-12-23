@@ -6,7 +6,7 @@ Runs on ubuntu-24.04.
 
 ## Scenarios
 
-- `ss -Hltn`: run by no case on ubuntu-24.04
+- `ss -Hltn`: attested on ubuntu-24.04
 
 ## Cases
 
@@ -30,7 +30,7 @@ LISTEN 0      4096   *:8080 *:*
 
 Status:
 
-- ubuntu-24.04: pending, no real run attested it
+- ubuntu-24.04: attested by runner `c48891b2` on Ubuntu 24.04.5 LTS, at 2026-12-23T13:24:12Z
 
 ### loopback
 
@@ -52,30 +52,4 @@ LISTEN 0      4096   [::1]:5432 [::]:*
 
 Status:
 
-- ubuntu-24.04: pending, no real run attested it
-
-### several
-
-three ports that listen, their addresses and ports aligned to the widest
-
-Case file: `programs/ss/emulated/several.spec.yaml`
-
-- Runs on ubuntu-24.04.
-- Environment: `HOME=$WORKDIR`.
-- Starts `listening` with `ADDRESS=127.0.0.1`, `PORT=80`.
-- Starts `listening` with `ADDRESS=::1`, `PORT=80`.
-- Starts `listening` with `ADDRESS=::`, `PORT=65000`.
-
-Run 1: `ss -Hltn`, which answers exit 0.
-
-Standard output:
-
-```text
-LISTEN 0      4096   127.0.0.1:80    0.0.0.0:*
-LISTEN 0      4096       [::1]:80       [::]:*
-LISTEN 0      4096           *:65000       *:*
-```
-
-Status:
-
-- ubuntu-24.04: pending, no real run attested it
+- ubuntu-24.04: attested by runner `c48891b2` on Ubuntu 24.04.5 LTS, at 2026-12-23T13:24:12Z

@@ -33,17 +33,16 @@ describe('addresses', () => {
             ['::1', '80'],
             ['::', '65000'],
         ] as const;
-        const { state } = ubuntu(packageData()).boot({});
-        const held = given.reduce(
-            (one, [ADDRESS, PORT]) => listen(one, { ADDRESS, PORT })[0],
-            state,
-        );
+        let { state } = ubuntu(packageData()).boot({});
+        for (const [ADDRESS, PORT] of given) {
+            [state] = listen(state, { ADDRESS, PORT });
+        }
 
         // When - the model is asked
-        const [answer] = program.scenarios[0]!.respond(held, {}, '');
+        const answer = program.scenarios[0]?.respond(state, {}, '')[0];
 
         // Then - the lines are the real ones, in an order of its own
-        expect(answer.stdout.trimEnd().split('\n').toSorted()).toStrictEqual([
+        expect(answer?.stdout.trimEnd().split('\n').toSorted()).toStrictEqual([
             'LISTEN 0      4096           *:65000       *:*',
             'LISTEN 0      4096       [::1]:80       [::]:*',
             'LISTEN 0      4096   127.0.0.1:80    0.0.0.0:*',

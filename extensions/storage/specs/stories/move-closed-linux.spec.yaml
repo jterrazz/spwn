@@ -1,4 +1,4 @@
-description: a move into the folder of another program, through a door that is closed, or from settings that are no plain file is refused, and nothing moved
+description: a move from settings or into a folder that spwn cannot use is refused, and nothing moved
 
 fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/move-closed/]
 

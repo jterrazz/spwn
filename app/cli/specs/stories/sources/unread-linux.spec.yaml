@@ -1,4 +1,4 @@
-description: a source this build cannot read is said by each command that needs it, and nothing is written over it
+description: a source this build cannot read is said by each command that needs it, and stays as it is
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/source-unread/]
 
