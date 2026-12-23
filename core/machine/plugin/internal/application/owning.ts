@@ -1,18 +1,15 @@
 import type { Step } from '../../../../kernel/step/step.ts';
-import { sourceOf } from '../../../../plugin/contents.ts';
-import type { Manifest, Skill } from '../../../../plugin/manifest.ts';
+import type { Manifest } from '../../../../plugin/manifest.ts';
 import {
     blockOwner,
     blocksServer,
     markRead,
-    placeOf,
-    plain,
     says,
     skillMark,
     unentersServer,
     unplacesSkill,
 } from '../domain/agented.ts';
-import type { Given, Owner, Placed } from '../domain/agented.ts';
+import type { Owner, Placed } from '../domain/agented.ts';
 import { blockIn, blockNames, ledgerOf, unpaired } from '../domain/agents.ts';
 import type { Agent, Reader } from '../domain/agents.ts';
 import type { Home } from './agentry.ts';
@@ -63,11 +60,11 @@ export type Found = {
 // nobody's, and nothing is removed by it.
 const skillName = /^[a-z][a-z0-9-]*$/u;
 
-// value: every skill of one folder whose mark names the plugin, by its name.
-function skillsIn(folder: string, plugin: string, home: Home): readonly [string, Owner][] {
+// value: every skill of one folder whose mark names a plugin, by its name, and the plugin and sum it was placed from.
+export function skillsIn(folder: string, at: Home['at']): readonly [string, Owner][] {
     const prefix = `${folder}/`;
     const suffix = `/${skillMark}`;
-    return [...home.at].flatMap(([path, seen]): [string, Owner][] => {
+    return [...at].flatMap(([path, seen]): [string, Owner][] => {
         const name = path.slice(prefix.length, -suffix.length);
         if (
             seen.kind !== 'file' ||
@@ -78,7 +75,7 @@ function skillsIn(folder: string, plugin: string, home: Home): readonly [string,
             return [];
         }
         const { owner } = markRead(seen.text);
-        return owner?.plugin === plugin ? [[name, owner]] : [];
+        return owner === undefined ? [] : [[name, owner]];
     });
 }
 
@@ -92,8 +89,10 @@ export function ownedOf(plugin: string, agents: readonly Reader[], home: Home): 
         const folders = [...(agent.readers.length === 0 ? [] : [agent.skills]), ...agent.former];
         for (const folder of folders) {
             const former = folder !== agent.skills;
-            for (const [name, owner] of skillsIn(folder, plugin, home)) {
-                found.push({ agent: command, folder, former, kind: 'skill', name, owner });
+            for (const [name, owner] of skillsIn(folder, home.at)) {
+                if (owner.plugin === plugin) {
+                    found.push({ agent: command, folder, former, kind: 'skill', name, owner });
+                }
             }
         }
         for (const [name, owner] of serversOf(agent, home)) {
@@ -177,52 +176,4 @@ export function goneOf(
             .filter((one) => !skills.has(one.name))
             .map((one) => placedAt(agent, one)),
     };
-}
-
-// invariant: a skill an older Spwn placed where an agent's makers no longer say it is read moves: the copy there goes
-// once the plugin's copy stands, or is placed by the same plan (`stands`), where the agent reads it now. Until then it
-// stays, so no agent loses a skill, and a folder without Spwn's mark is the owner's, never looked at.
-function movedOf(
-    found: readonly Found[],
-    agent: Reader,
-    manifest: Pick<Manifest, 'skills'>,
-    stands: (name: string) => boolean,
-): readonly Placed[] {
-    const skills = new Set((manifest.skills ?? []).map((one) => one.name));
-    return found
-        .filter((one) => one.kind === 'skill')
-        .filter((one) => one.agent === agent.command && one.former)
-        .filter((one) => skills.has(one.name) && stands(one.name))
-        .map((one) => placedAt(agent, one));
-}
-
-// value: whether the skill stands where the agent reads it, as this plugin's, once the plan ran: its mark is there, or
-// its folder is not and the plan places it.
-function standing(plugin: string, agent: Agent, skill: Skill, home: Home): boolean {
-    const place = placeOf(agent, skill);
-    const mark = home.at.get(`${place}/${skillMark}`);
-    if (mark?.kind === 'file') {
-        return markRead(mark.text).owner?.plugin === plugin;
-    }
-    const free = (home.at.get(place)?.kind ?? 'none') === 'none';
-    return free && home.git && sourceOf(skill) !== undefined;
-}
-
-// value: the steps that take back the copies an older Spwn placed elsewhere, once each skill stands where it is read.
-export function movings(
-    plugin: string,
-    manifest: Manifest,
-    given: {
-        readonly agents: readonly Reader[];
-        readonly found: readonly Found[];
-        readonly home: Home;
-    },
-): readonly Given[] {
-    return given.agents.flatMap((agent) =>
-        movedOf(given.found, agent, manifest, (name) =>
-            (manifest.skills ?? []).some(
-                (skill) => skill.name === name && standing(plugin, agent, skill, given.home),
-            ),
-        ).map((one) => plain(unplacesSkill(plugin, one))),
-    );
 }

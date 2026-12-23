@@ -241,6 +241,11 @@ file the probe looks for.
   `core.fsmonitor` name programs it would run. Only `credential.*` and
   `http.*` are kept: a private source needs your credential helper, your
   proxy and your certificates. An `insteadOf` address is not followed.
+- Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. A
+  [copy an older Spwn placed](internal/domain/older.ts) in `~/.codex/skills`
+  or `~/.gemini/skills` is taken back once the new one stands and holds the
+  very same files. One you changed, one of another commit and one another
+  agent reads through a link stay, and the plan says where.
 
 Names alone cannot rule out manager syntax such as APT patterns.
 [Exact checks](internal/application/exact.ts) ask the configured manager

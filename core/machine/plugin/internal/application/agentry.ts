@@ -18,18 +18,22 @@ import {
     skillMark,
 } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
-import { ledgerOf, readersOf } from '../domain/agents.ts';
+import { agents as known, ledgerOf, readersOf } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
+import type { Standing } from '../domain/older.ts';
 import { heldElsewhere, heldOf } from './holders.ts';
 import type { Held } from './holders.ts';
-import { goneOf, leftBehind, movings, ownedOf } from './owning.ts';
+import { changedSince, movings, oldersOf } from './older.ts';
+import { goneOf, leftBehind, ownedOf } from './owning.ts';
 import { serverSteps } from './serving.ts';
 
 // value: what the home holds at a path asked: a file and its text, a folder, or nothing.
 export type Seen = { readonly kind: 'dir' | 'file' | 'none'; readonly text: string };
 
-// value: what one read of the home answered: each path asked, and whether `jq` and `git` are on the PATH.
+// value: what one read of the home answered: each path asked, whether `jq` and `git` are on the PATH, and how each copy
+// of a skill an older Spwn placed elsewhere stands beside the new one, by its place.
 export type Home = {
+    readonly older: ReadonlyMap<string, Standing>;
     readonly at: ReadonlyMap<string, Seen>;
     readonly jq: boolean;
     readonly git: boolean;
@@ -41,6 +45,15 @@ const record = '\n==spwn-home== ';
 // value: the tools the one read of the home answers for beside its paths.
 const tools = ['jq', 'git'] as const;
 
+// value: every folder of skills an agent reads or an older Spwn used, as a pattern of the shell.
+const folders = known
+    .flatMap((agent) => [agent.skills, ...agent.former])
+    .map((folder) => `*/${folder}`)
+    .join('|');
+
+// invariant: a skill the person linked to a copy in another folder of skills is not a second copy: the one it leads to
+// answers for both, so no step takes the link back.
+//
 // invariant: the home is read once per plan, as the user and reading only, by the shell named from the root: each
 // path from `$HOME` answered as a file with its text, a folder, or nothing, a path with a `*` as every file it names,
 // and whether `jq` and `git` are on the PATH; each answer opens with its path then its kind, the kind its last word,
@@ -48,8 +61,9 @@ const tools = ['jq', 'git'] as const;
 // since without them it is the stub that asks to install them, and it is never run to find out. What it reads stays in
 // the engine: no step and no sentence of the plan carries a byte of the owner's files.
 const reading = [
+    `again() { case $1 in */.spwn-skill) if [ -L "\${1%/*}" ]; then case $(cd -P "\${1%/*}/.." && pwd) in ${folders}) return 0 ;; esac; fi ;; esac; return 1; }`,
     'for p; do case $p in',
-    `*'*'*) for f in "$HOME"/$p; do if [ -f "$f" ]; then printf '\\n==spwn-home== %s file\\n' "\${f#"$HOME"/}"; cat "$f"; fi; done ;;`,
+    `*'*'*) for f in "$HOME"/$p; do if [ -f "$f" ] && ! again "$f"; then printf '\\n==spwn-home== %s file\\n' "\${f#"$HOME"/}"; cat "$f"; fi; done ;;`,
     `*) f="$HOME/$p"`,
     `if [ -f "$f" ]; then printf '\\n==spwn-home== %s file\\n' "$p"; cat "$f"`,
     `elif [ -d "$f" ]; then printf '\\n==spwn-home== %s dir\\n' "$p"`,
@@ -66,7 +80,7 @@ export async function homeOf(
     paths: readonly string[],
 ): Promise<Home> {
     if (paths.length === 0) {
-        return { at: new Map(), git: false, jq: false };
+        return { at: new Map(), git: false, jq: false, older: new Map() };
     }
     const ran = await machine.run(context, '/bin/sh', '-c', reading, 'sh', ...new Set(paths));
     if (ran.exit !== 0) {
@@ -89,7 +103,8 @@ export async function homeOf(
             at.set(path, { kind: kind === 'file' || kind === 'dir' ? kind : 'none', text });
         }
     }
-    return { at, git: found.has('git'), jq: found.has('jq') };
+    const older = await oldersOf(context, machine, at);
+    return { at, git: found.has('git'), jq: found.has('jq'), older };
 }
 
 // value: what the one read of the home answers on a machine whose home holds nothing yet, `jq` and `git` on its PATH;
@@ -225,17 +240,16 @@ export function agentSteps(
     }
     const mine = (names: ReadonlyMap<string, string>, name: string): boolean =>
         (names.get(name) ?? plugin) === plugin;
+    const placed = skills.filter((skill) => mine(held.skills, skill.name));
     const steps = [
         ...heldElsewhere(plugin, manifest, held),
         ...agents
             .filter((agent) => agent.readers.length > 0)
             .map((agent) => ({ ...agent, command: agent.readers.join(' and ') }))
             .flatMap((agent) =>
-                skills
-                    .filter((skill) => mine(held.skills, skill.name))
-                    .flatMap((skill) => skillSteps(owner, agent, skill, to.home)),
+                placed.flatMap((skill) => skillSteps(owner, agent, skill, to.home)),
             ),
-        ...movings(plugin, manifest, { agents, found, home: to.home }),
+        ...movings(plugin, placed, { agents, home: to.home }),
         ...servers
             .filter((server) => mine(held.servers, server.name))
             .flatMap((server) => serverSteps(owner, server, to)),
@@ -253,8 +267,7 @@ export function agentSteps(
             ),
         ),
     ];
-    const changed = found.some((one) => one.owner.sum !== owner.sum);
-    return changed
+    return changedSince(found, owner.sum)
         ? steps.map((given) =>
               isSaid(given.step)
                   ? given

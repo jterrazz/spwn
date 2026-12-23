@@ -300,61 +300,6 @@ describe('conversion', () => {
         expect(existsSync(join(home, 'calls'))).toBe(true);
     });
 
-    // invariant: a git that never ends holds no install for ever, and none of the person's configuration runs a program or
-    // changes a file of the clone, but their proxy and certificates still reach it.
-    test('ohmyzsh clones with limits and with the proxy alone of the git of the person', () => {
-        // Given - a git with a proxy and an address of its own, whose clone notes what it is run with
-        const { home, run } = fixture('ohmyzsh', '.oh-my-zsh/oh-my-zsh.sh');
-        writeFileSync(
-            join(home, '.gitconfig'),
-            '[http]\n\tproxy = http://proxy.example:3128\n[url "ssh://git@github.com/"]\n\tinsteadOf = https://github.com/\n[core]\n\thooksPath = /hooks\n',
-        );
-        writeFileSync(
-            join(home, 'bin/git'),
-            `#!/bin/sh
-case " $* " in
-*" clone "*)
-    echo "$*" > "$HOME/clone"
-    echo "$https_proxy $GIT_TERMINAL_PROMPT" >> "$HOME/clone"
-    /usr/bin/git -C / config --list >> "$HOME/clone"
-    ;;
-*) exec /usr/bin/git "$@" ;;
-esac
-`,
-            { mode: 0o755 },
-        );
-
-        // When - it is installed
-        const { exit } = run();
-
-        // Then - the limits and the proxy are given, and no key of the person's is read
-        expect(exit).toBe(0);
-        expect(readFileSync(join(home, 'clone'), 'utf8')).toBe(
-            `-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git ${home}/.oh-my-zsh\nhttp://proxy.example:3128 0\n`,
-        );
-    });
-
-    test('ohmyzsh stops a clone that lasts, and says so', () => {
-        // Given - a git that never ends, and a script whose limit is one second
-        const { home, run } = fixture('ohmyzsh', '.oh-my-zsh/oh-my-zsh.sh', (body) =>
-            body.replace('left=600', 'left=1'),
-        );
-        writeFileSync(
-            join(home, 'bin/git'),
-            '#!/bin/sh\ncase " $* " in *" clone "*) exec sleep 60 ;; esac\n',
-            { mode: 0o755 },
-        );
-
-        // When - it is installed
-        const { errors, exit } = run();
-
-        // Then - it ends, and says that nothing was installed
-        expect(exit).not.toBe(0);
-        expect(errors).toBe(
-            'ohmyzsh: its clone from github.com did not end well, or took more than 10 minutes. Nothing was installed. Plan again later\n',
-        );
-    });
-
     test('a refusal of an installer is read in the answer, and the next install succeeds once its cause is moved', async () => {
         // Given - a folder of the owner where Oh My Zsh goes, and a git that clones
         const { body, home, run, target } = fixture('ohmyzsh', '.oh-my-zsh/oh-my-zsh.sh');

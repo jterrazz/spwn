@@ -1,0 +1,87 @@
+import {
+    cpSync,
+    existsSync,
+    lstatSync,
+    mkdirSync,
+    readFileSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import { background } from '../../../../../../kernel/confirmation/context.ts';
+import type { Manifest } from '../../../../../../plugin/manifest.ts';
+import { agentSteps, homeOf, pathsOf } from '../../../../internal/application/agentry.ts';
+import { isSaid, markLine } from '../../../../internal/domain/agented.ts';
+import type { Given } from '../../../../internal/domain/agented.ts';
+import { agents } from '../../../../internal/domain/agents.ts';
+import { owner, programs, ran, shell, world } from '../../__setup__/shell.ts';
+
+export const commit = '0123456789abcdef0123456789abcdef01234567';
+export const shared = '.agents/skills/lore';
+export const codexs = '.codex/skills/lore';
+export const geminis = '.gemini/skills/lore';
+export const claudes = '.claude/skills/lore';
+
+const from = { path: 'skills/lore', ref: commit, repo: 'someone/lore' };
+const manifest: Manifest = {
+    internal: false,
+    skills: [{ ...from, name: 'lore', summary: 'Lore.' }],
+    summary: 'Lore.',
+};
+
+// value: the mark of the skill `lore` as the plugin given placed it, at the commit given.
+export function mark(plugin = owner.plugin, at = commit): string {
+    return `${markLine({ ...from, ref: at }, { ...owner, plugin })}\n`;
+}
+
+// value: a home of this computer's own whose folders of the skill `lore` are written, linked and read by the real shell.
+export function lair() {
+    const { home, root } = world();
+    const bin = programs(root, ['cat', 'uname', 'git', 'jq', 'find', 'dirname', 'readlink', 'cmp']);
+    const at = (path: string): string => join(home, path);
+    return {
+        at,
+        // value: the skill as Spwn places it: two files, one that runs, a link between them, and the mark.
+        copy: (place: string, marked = mark()): void => {
+            mkdirSync(at(`${place}/scripts`), { recursive: true });
+            writeFileSync(at(`${place}/SKILL.md`), '---\nname: lore\n---\nLore.\n');
+            writeFileSync(at(`${place}/scripts/run.sh`), 'echo lore\n', { mode: 0o755 });
+            symlinkSync('scripts/run.sh', at(`${place}/run`));
+            writeFileSync(at(`${place}/.spwn-skill`), marked);
+        },
+        holds: (place: string): boolean => existsSync(at(`${place}/SKILL.md`)),
+        link: (target: string, path: string): void => {
+            mkdirSync(dirname(at(path)), { recursive: true });
+            symlinkSync(target, at(path));
+        },
+        // value: what a plan of the agents given holds for the plugin: its steps, and the lines it only says.
+        plan: async (
+            commands: readonly string[] = ['codex', 'gemini', 'claude'],
+            held?: Parameters<typeof agentSteps>[2]['held'],
+        ) => {
+            const found = agents.filter((one) => commands.includes(one.command));
+            const seen = await homeOf(background(), shell(home, bin), pathsOf([manifest], found));
+            const given: readonly Given[] = agentSteps(owner, manifest, {
+                accounts: new Set(),
+                agents: found,
+                home: seen,
+                unserved: [],
+                ...(held === undefined ? {} : { held }),
+            });
+            const acts = given.filter((one) => !isSaid(one.step));
+            return {
+                acts,
+                does: acts.map((one) => one.step.does()),
+                run: (): readonly number[] => acts.map((one) => ran(home, one.step.run())),
+                says: given.filter((one) => isSaid(one.step)).map((one) => one.step.does()),
+            };
+        },
+        stands: (path: string): boolean =>
+            lstatSync(at(path), { throwIfNoEntry: false }) !== undefined,
+        text: (path: string): string => readFileSync(at(path), 'utf8'),
+        twin: (one: string, other: string): void => {
+            cpSync(at(one), at(other), { recursive: true, verbatimSymlinks: true });
+        },
+    };
+}

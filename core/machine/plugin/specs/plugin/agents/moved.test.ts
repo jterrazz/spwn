@@ -21,14 +21,15 @@ function marked(plugin = '@fleet/lore', at = commit): string {
 const documents = { plugins: '["@fleet/codex","@fleet/gemini","@fleet/lore"]' };
 const placed = `@fleet/lore: place the skill lore for codex and gemini in ~/.agents/skills/lore, from someone/lore skills/lore at ${commit}`;
 const back = (command: string): string =>
-    `@fleet/lore: take back the skill lore of ${command} from ~/.${command}/skills/lore, where Spwn placed it`;
+    `@fleet/lore: take back the skill lore of ${command} from ~/.${command}/skills/lore, where Spwn placed it, unless a file there changed`;
 
 function both(): ReturnType<typeof dev> {
     return dev(lore, ['codex', 'gemini']);
 }
 
 // invariant: Codex and Gemini CLI read one folder of skills, `~/.agents/skills`, so a skill is placed there once for
-// both; a copy an older Spwn placed in the folder of either goes once the shared one stands, and only when it is Spwn's.
+// both; a copy an older Spwn placed in the folder of either goes once the shared one stands, and only while it is
+// exactly what Spwn placed.
 describe('moved', () => {
     afterEach(settled);
 
@@ -102,7 +103,7 @@ describe('moved', () => {
         expect(said).toStrictEqual([]);
     });
 
-    test('an older copy at another commit goes too, as the shared one is placed at the one named', async () => {
+    test('an older copy at another commit stays, and the plan says where', async () => {
         // Given - the older copy at another commit
         const machine = both();
         machine.homeFiles.set('.gemini/skills/lore', null);
@@ -110,8 +111,12 @@ describe('moved', () => {
 
         // When - the plugins are planned
         const said = await loreSteps(machine, documents);
+        const notices = await loreNotices(machine, documents);
 
-        // Then - the shared one is placed, then the older one goes
-        expect(said).toStrictEqual([placed, back('gemini')]);
+        // Then - the shared one alone is placed, and one line says where the older one is
+        expect(said).toStrictEqual([placed]);
+        expect(notices).toStrictEqual([
+            '@fleet/lore: ~/.gemini/skills/lore stays, since it changed or Spwn cannot tell that it did not: gemini may list the skill lore twice',
+        ]);
     });
 });
