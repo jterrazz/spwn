@@ -1,5 +1,4 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { pinned } from '../../contract/hypervisor.ts';
 import type { Guest, Made, Network, Ran, Share, Size, System } from '../../contract/hypervisor.ts';
 import {
     halted,
@@ -11,12 +10,14 @@ import {
     unpinned,
     unstopped,
 } from '../../contract/modes.ts';
+import { pinned } from '../../contract/pinned.ts';
 import type {
     Bridged,
     Console,
     Technology as Port,
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
+import { bornBy } from './born.ts';
 import { heldOf, hostKey, keeping, madeOf, moved, Neighbourhood, resized, shared } from './held.ts';
 import type { Held, Inside } from './held.ts';
 
@@ -38,6 +39,7 @@ export class Technology implements Port {
     readonly #consoles = new Map<string, Console>();
     readonly #stops: PromiseWithResolvers<undefined>[] = [];
     readonly #held: PromiseWithResolvers<undefined>[] = [];
+    readonly bearer = bornBy(this.#guests);
     readonly near = new Neighbourhood();
     readonly #kept = keeping();
     readonly keep = this.#kept.keep;
@@ -292,8 +294,6 @@ export class Technology implements Port {
         );
     }
 
-    async interface(): Promise<string> {
-        return await Promise.resolve(this.#onto);
-    }
+    readonly interface: Port['interface'] = async () => await Promise.resolve(this.#onto);
     readonly wireless: Port['wireless'] = async (_, onto) => await this.near.wireless(onto);
 }

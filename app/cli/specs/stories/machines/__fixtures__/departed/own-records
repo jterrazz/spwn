@@ -1,0 +1,2 @@
+{"kind":"machine-record","id":"dev","name":"dev","image":"ubuntu","system":"linux","made":"2026-12-01T00:00:00Z"}
+{"kind":"machine-record","id":"tmp","name":"tmp","image":"ubuntu","system":"linux","made":"2026-12-01T00:00:00Z","ephemeral":true,"guest":"mark/1/10/1/20"}

@@ -2,7 +2,7 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
-import { bridged, pinned, verified } from '../../../contract/hypervisor.ts';
+import { bridged, verified } from '../../../contract/hypervisor.ts';
 import type {
     Expected,
     Guest,
@@ -14,13 +14,14 @@ import type {
     Size,
 } from '../../../contract/hypervisor.ts';
 import { missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
+import { pinned } from '../../../contract/pinned.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
 import type { Neighbour } from '../../domain/fresh.ts';
 import { keptIn, recalledIn } from './boots.ts';
 import { beforeDispatch, cloned, rolledBack } from './cloning.ts';
 import { Consoles } from './consoles.ts';
 import { execIn } from './exec.ts';
-import { identity, issued } from './identity.ts';
+import { bearer, identity, issued } from './identity.ts';
 import { Live } from './live.ts';
 import { Names } from './lock.ts';
 import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
@@ -77,6 +78,8 @@ export class Tart implements Technology {
 
     readonly identity: NonNullable<Technology['identity']> = async (context, name, issue) =>
         await identity(context, this.#consoles.files, name, issue);
+    readonly bearer: NonNullable<Technology['bearer']> = async (context, name, kept) =>
+        await bearer(context, this.#consoles.files, name, kept);
     async stamp(context: Context, name: string): Promise<string | undefined> {
         return await stampOf(context, this.#consoles.files, name);
     }

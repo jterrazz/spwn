@@ -14,3 +14,10 @@ export const strange = new Mode({
     type: refused,
     when: 'the guest of that name is not the one Spwn made for this machine, so nothing was deleted',
 });
+
+export const moved = new Mode({
+    code: 'machine.renamed-outside',
+    repair: 'give that guest its first name back with Tart, then delete the machine; or keep both as they are',
+    type: refused,
+    when: 'the guest Spwn made for this machine has another name in Tart now, so nothing was deleted or forgotten',
+});

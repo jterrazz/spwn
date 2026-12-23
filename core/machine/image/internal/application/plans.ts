@@ -1,5 +1,6 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import { buildGuestOf, nextGuestOf } from '../domain/image.ts';
 import type { Known, Recipe } from '../domain/image.ts';
 import type { Files } from './files.ts';
@@ -79,7 +80,8 @@ function fetching({ disk, name, source }: Known, onlyHeld: boolean): Wanted {
 }
 
 function building(recipe: Recipe, again: boolean): Wanted {
-    const { base, digest, machinefile, name } = recipe;
+    const { base, digest, name } = recipe;
+    const machinefile = imagePath(recipe.machinefile);
     return {
         asked: { again, name, onlyHeld: false, recipe, same: (held) => held.recipe === digest },
         current: `it is as ${machinefile} builds it`,

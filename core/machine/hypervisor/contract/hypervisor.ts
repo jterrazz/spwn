@@ -18,16 +18,6 @@ export function anImage(name: string): boolean {
     return imageName.test(name);
 }
 
-// value: an image of a registry named by its content: a repository, then `@sha256:` and the sixty-four small hex
-// digits of its digest, and nothing a tag could move.
-const pinnedSource =
-    /^[a-z0-9]+(?:[._-][a-z0-9]+)*(?:\.[a-z0-9-]+)*(?::[0-9]+)?(?:\/[a-z0-9]+(?:[._-][a-z0-9]+)*)+@sha256:[0-9a-f]{64}$/u;
-
-// value: whether a source names its image by its digest alone.
-export function pinned(source: string): boolean {
-    return pinnedSource.test(source);
-}
-
 // value: a guest as its hypervisor says it is now: its name, whether it runs, and the size of its disk in gigabytes,
 // zero when the hypervisor said none.
 export type Guest = { readonly disk: number; readonly name: string; readonly running: boolean };
@@ -165,6 +155,9 @@ export type Hypervisor = {
         purpose?: 'image',
     ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
+    // value: the name a guest gone from its name stands under now, by the identity kept of it; empty when none does, and
+    // a failure when that cannot be told.
+    readonly bearer?: (context: Context, name: string, kept: string) => Promise<string>;
     readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly leased: (context: Context, name: string) => Promise<string>;

@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { pinned } from '../../../../hypervisor/contract/hypervisor.ts';
+import { pinned } from '../../../../hypervisor/contract/pinned.ts';
 import { imagePath } from '../../../../machinefile/contract/machinefile.ts';
 import { nameHeld, running, unpinned } from '../../../contract/modes.ts';
 import type { Asked, Foretold } from '../../application/gateway/store.ts';
