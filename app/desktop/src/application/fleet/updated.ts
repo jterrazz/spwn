@@ -3,6 +3,7 @@ import { appNamed } from './apps.ts';
 import { isLeft, plainName, saidLeft, together } from './leftalone.ts';
 import type { Titled } from './leftalone.ts';
 import type { Call } from './model.ts';
+import { servedOf } from './read.ts';
 import type { Consequence, Said, View } from './viewed.ts';
 import { plain, seatName, text } from './viewed.ts';
 
@@ -102,15 +103,25 @@ function closing(call: Call, moves: readonly Move[], view: View): string {
         : ` ${together(apps)} is replaced. Close it first if it is open.`;
 }
 
+// value: how long the same apps usually take to update together: each step the engine runs begins by its app.
+function timeOf(call: Call, steps: readonly Step[], view: View): number | undefined {
+    const run = steps.filter(({ raw }) => !isLeft(raw));
+    const part = new Set(run.flatMap(({ raw }) => /^(?<app>\S+): /u.exec(raw)?.groups?.app ?? []));
+    return part.size === 0 || view.usual === undefined
+        ? undefined
+        : servedOf(view.usual(call, [...part].join(',')));
+}
+
 // invariant: every app that moves has its line, in the order of the page, and a sentence this window does not know is
 // invariant: said whole after them: what else moves with it is never dropped. An app the engine leaves is not asked
-// invariant: about, and with none to move nothing is. How long it takes is not said: nothing measures one update alone.
+// invariant: about, and with none to move nothing is. It is timed by past updates of the very same apps.
 export function movedBy(asked: Act, steps: readonly Step[], view: View): Act {
     if (steps.every(({ raw }) => READS.test(raw))) {
         throw new Error('There is nothing left to update here. Check now reads it again.');
     }
     const { usual: _, ...act } = asked;
     const { call } = asked;
+    const usual = timeOf(call, steps, view);
     const apps = appsOf(call).map(plainName);
     const moves = steps.map(moveOf).filter((one) => one !== undefined);
     const moving = new Set(moves.map(({ plugin }) => plainName(plugin)));
@@ -136,6 +147,7 @@ export function movedBy(asked: Act, steps: readonly Step[], view: View): Act {
     const { body, title } = updated({ ...call, inputs: { ...call.inputs, plugin } }, view);
     return {
         ...act,
+        ...(usual === undefined ? {} : { usual }),
         body: `${body}${closing(call, moves, view)}`,
         consequences: [...lines, ...beside],
         exact: steps.map(({ said }) => said),

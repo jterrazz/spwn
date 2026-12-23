@@ -180,9 +180,14 @@ function Whole({ beside, storage, unmeasured }: Kept): ReactElement {
                 <div className="row">
                     <div className="tx">
                         <span>{countedIn(beside, storage)}</span>
+                        {beside.shared === true ? (
+                            <span className="t3">Some share a base, counted in each.</span>
+                        ) : null}
                         <Unsized count={unmeasured} />
                     </div>
-                    <span className="mono t2">{gb(beside.size)}</span>
+                    <span className="mono t2">
+                        {beside.shared === true ? `up to ${gb(beside.size)}` : gb(beside.size)}
+                    </span>
                 </div>
             </Section>
         </>

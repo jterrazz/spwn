@@ -9,8 +9,9 @@ export type Asked = {
 
 // value: how what follows an install stands: not there (`lacks`), not there and its tool neither (`soon`), begun by Spwn
 // and never ended (`cut`), as Spwn placed it (`placed`), so but with the program gone that takes it back (`lone`),
-// another's (`other`), or another's that cannot answer (`mute`); empty when the machine does not say.
-export type State = '' | 'cut' | 'lacks' | 'lone' | 'mute' | 'other' | 'placed' | 'soon';
+// another's (`other`), another's that cannot answer (`mute`), or placed whole by Spwn and set aside by the person since
+// (`unset`); empty when the machine does not say.
+export type State = '' | 'cut' | 'lacks' | 'lone' | 'mute' | 'other' | 'placed' | 'soon' | 'unset';
 
 // value: what a tool of a Linux needs beside its package to answer by its name: whose install it follows, the words
 // that say how it stands, which change nothing, the step that puts it there, the one that takes back what that step
@@ -25,7 +26,16 @@ export type Follow = {
     readonly stays: (plugin: string, state: State) => string | undefined;
 };
 
-const states: readonly State[] = ['cut', 'lacks', 'lone', 'mute', 'other', 'placed', 'soon'];
+const states: readonly State[] = [
+    'cut',
+    'lacks',
+    'lone',
+    'mute',
+    'other',
+    'placed',
+    'soon',
+    'unset',
+];
 
 export function stateOf(output: string): State {
     return states.find((one) => one === output.trim()) ?? '';

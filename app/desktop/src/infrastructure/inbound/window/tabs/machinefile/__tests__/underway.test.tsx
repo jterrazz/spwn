@@ -73,6 +73,23 @@ describe('underway', () => {
         },
     );
 
+    test('an update that still prepares is on the row of its own app alone', async () => {
+        // Given - three old apps, and an update of the second that reads the lists first
+        const rows = [GIT, NODE, PYTHON];
+        await opened({ ...FED, rows }, async (visitor, engine) => {
+            const one = running('m1', [], undefined, '@spwn/node');
+            const steps = [{ name: 'refresh the lists of apt', state: 'running' }];
+            await fed(engine, { ...one, steps });
+            await visitor.see(content('Updating…'));
+
+            // Then - its row says so, and the two others say only that they wait
+            const said = buttons('Update…').map(({ disabled, title }) => [disabled, title]);
+            const waits = [true, 'One update at a time'];
+            expect(said).toStrictEqual([waits, waits]);
+            expect(document.body.textContent?.split('Updating…')).toHaveLength(2);
+        });
+    });
+
     test('an update the engine no longer lists has the Machinefile read again before a button comes back', async () => {
         // Given - two old apps, and an update of the first this page did not ask
         const world: typeof FED & { rows: ReturnType<typeof app>[] } = {

@@ -11,6 +11,7 @@ export const RAN = {
     at: '2026-12-13T09:00:00Z',
     call: 'plugins.update',
     outcome: 'done',
+    part: '@spwn/node',
     target: 'domekitchen-linux',
     took: 120_000,
 };
@@ -70,6 +71,7 @@ export const running = (
     name: string,
     steps: readonly (readonly [string, string])[],
     ended?: number,
+    part?: string,
 ) => ({
     by: 'owner',
     call: 'plugins.update',
@@ -81,4 +83,5 @@ export const running = (
     steps: steps.map(([plugin, state]) => ({ name: `update ${plugin}`, state })),
     target: { kind: name === '' ? 'host' : 'machine', name },
     ...(ended === undefined ? {} : { ended }),
+    ...(part === undefined ? {} : { part }),
 });

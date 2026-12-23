@@ -54,7 +54,7 @@ function imageIn(value: unknown): Image | undefined {
     ) {
         return undefined;
     }
-    const repair = textOf(value, 'repair');
+    const [repair, source] = [textOf(value, 'repair'), textOf(value, 'source')];
     return {
         ...(repair === undefined ? {} : { repair }),
         ...(isObject(value) ? { ...doubtIn(value), ...wayIn(value.way) } : {}),
@@ -62,6 +62,7 @@ function imageIn(value: unknown): Image | undefined {
         state,
         system,
         ...sizeIn(value),
+        ...(source === undefined || source === '' ? {} : { source }),
         usedBy: usersIn(value),
     };
 }

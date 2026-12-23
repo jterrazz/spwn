@@ -69,6 +69,11 @@ export function gb(value: number): string {
     return value > 999 ? `${num(value / 1000)}${NB}TB` : `${num(value)}${NB}GB`;
 }
 
+// value: the GB in use, whole from one on and to a tenth under it: what runs never reads as 0.
+export function usedGb(value: number): string {
+    return value >= 1 ? String(Math.round(value)) : num(value > 0 ? Math.max(value, 0.1) : 0);
+}
+
 // value: how long an act took, as its live line says it: tenths of a second under 10 s, then seconds, then minutes.
 export function dur(ms: number): string {
     if (ms < 10_000) {

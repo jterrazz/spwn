@@ -8,7 +8,7 @@ import {
     thisMacName,
     twoMacs,
 } from '../../../contract/modes.ts';
-import { deletable, find, macOS, room, start } from '../machine.ts';
+import { deletable, find, macOS, room, runs, start } from '../machine.ts';
 import type { Machine } from '../machine.ts';
 import { free, idFor, idOf, named, unheld } from '../name.ts';
 
@@ -18,6 +18,15 @@ function code(thrown: () => unknown): string {
         return '';
     } catch (error) {
         return from(error).mode.code;
+    }
+}
+
+function restingOf(thrown: () => unknown): string | undefined {
+    try {
+        thrown();
+        return undefined;
+    } catch (error) {
+        return from(error).mode.resting;
     }
 }
 
@@ -255,5 +264,23 @@ describe('machine', () => {
 
         // Then - each skips what holds its slug, the number counting on
         expect(ids).toStrictEqual(['test-3', 'base-ubuntu-2', 'dev']);
+    });
+
+    // invariant: an extension tells the two apart by what the refusal says the machine was, never by its code.
+    test.each([
+        ['stopped', 'machine.not-running', 'stopped'],
+        ['not-made', 'machine.unmade', 'unmade'],
+    ] as const)('a machine %s runs nothing, and its refusal says what it was', (state, id, was) => {
+        // Given - a machine that is there and does not run
+        const machine = { id: 'dev', name: 'dev', state };
+
+        // When - a command is asked of it
+        const refusal = (): void => {
+            runs(machine);
+        };
+
+        // Then - it is refused by what it is
+        expect(code(refusal)).toBe(id);
+        expect(restingOf(refusal)).toBe(was);
     });
 });

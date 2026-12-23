@@ -23,6 +23,7 @@ commands:
       refuses:
           - accounts.no-provider
           - accounts.machine-off
+          - accounts.machine-unmade
           - accounts.machine-failed
     - call: accounts.sign-in
       on: machine
@@ -41,6 +42,7 @@ commands:
           - accounts.already-signed-in
           - accounts.needs-terminal
           - accounts.machine-off
+          - accounts.machine-unmade
           - accounts.machine-failed
     - call: accounts.sign-out
       on: machine
@@ -56,6 +58,7 @@ commands:
           - accounts.no-provider
           - accounts.not-signed-in
           - accounts.machine-off
+          - accounts.machine-unmade
           - accounts.machine-failed
       question:
           title: 'Sign out of this service?'

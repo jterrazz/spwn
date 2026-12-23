@@ -52,7 +52,8 @@ export function settingNamed(name: string, among: readonly string[]): string {
     return shared ? `${title} (${name})` : title;
 }
 
-const SECRET_NAME = /token|secret|passw|passphrase|credential|(?:api|private|access)-key/iu;
+const SECRET_NAME =
+    /token|secret|passw|passphrase|passcode|credential|(?:api|private|access)-key|(?:^|[-_.])(?:pass|pin|psk|pwd)(?:$|[-_.])/iu;
 const PATH = /^(?:~|\.{1,2})\/|^\/[a-z][\w.-]*\/[\w.]/iu;
 
 // value: a secret as its issuer writes it, its case included: a key block, a known prefix, a web address that carries
@@ -60,11 +61,22 @@ const PATH = /^(?:~|\.{1,2})\/|^\/[a-z][\w.-]*\/[\w.]/iu;
 const ISSUED =
     /PRIVATE KEY|^sk-[\w-]{16}|^[prs]k_(?:live|test)_|^gh[oprsu]_|^github_pat_|^glpat-|^npm_|^xox[a-z]-|^tskey-|^A[KS]IA[\dA-Z]{12}|^eyJ[\w-]+\.|:\/\/[^\s/:@]*:[^\s/@]+@/u;
 
-// value: a secret by its shape: one long run of letters and digits mixed, which no words joined by dashes make, or a
-// value: padded base64 string.
+// value: a secret by its shape: one long run of letters and digits mixed, or of letters alone longer than a word, which
+// value: no words joined by dashes make, or a padded base64 string.
 const SHAPED =
-    /^(?=[\w+=.-]{24,}$).*?(?=[a-z]*\d)(?=\d*[a-z])[a-z\d+]{16}|^(?=.*\d)[\w+/-]{22,}={1,2}$/iu;
+    /^(?=[\w+=.-]{24,}$)(?:.*?(?=[a-z]*\d)(?=\d*[a-z])[a-z\d+]{16}|.*?[a-z]{24})|^(?=.*\d)[\w+/-]{22,}={1,2}$/iu;
 
-// value: a value nobody should read over a shoulder, by its setting's name or by its own shape; a path never is one.
+// value: a key whose alphabet holds a slash, told from folders by its capitals inside words; and a password that mixes
+// value: all four kinds of signs.
+const MIXED = /^(?=.*\d)(?=.*[a-z][A-Z].*[a-z][A-Z])[\w+/=-]{24,}$/u;
+const PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!#$%^&*?])[^\s/:]{8,64}$/u;
+
+// value: the name Git gives a commit, which is public.
+const COMMIT = /^[\da-f]{40}$/u;
+
+const isShaped = (value: string): boolean =>
+    !COMMIT.test(value) && [SHAPED, MIXED, PASSWORD].some((shape) => shape.test(value));
+
+// invariant: no setting declares itself private, so this is a guess, and it errs to hide. A path never is a secret.
 export const looksSecret = (name: string, value: string): boolean =>
-    !PATH.test(value) && (SECRET_NAME.test(name) || ISSUED.test(value) || SHAPED.test(value));
+    !PATH.test(value) && (SECRET_NAME.test(name) || ISSUED.test(value) || isShaped(value));

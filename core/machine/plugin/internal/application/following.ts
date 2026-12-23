@@ -102,7 +102,7 @@ export async function unfollowed(
         return { acts: [], notices: [] };
     }
     const state = await stateFor(context, machine, one);
-    const ours = state === 'placed' || state === 'cut';
+    const ours = state === 'placed' || state === 'cut' || state === 'unset';
     return {
         acts: ours ? [{ fetched: false, plugin, step: one.back(plugin) }] : [],
         notices: told(plugin, one.stays(plugin, state)),

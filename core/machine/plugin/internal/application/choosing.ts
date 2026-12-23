@@ -10,6 +10,7 @@ import { followedPolicies } from './followed.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recordNamed } from './naming.ts';
 import { oldEnough, saidOld } from './oldest.ts';
+import { tellChosen } from './parting.ts';
 import type { Act } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -85,6 +86,12 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
     );
     const policies = await followedPolicies(context, handed, machine);
     updatable(policies, chosen);
+    if (typed.length > 0) {
+        tellChosen(
+            context,
+            chosen.map((record) => record.plugin),
+        );
+    }
     const { here, left: gone } = await unlessGone(context, handed, machine, chosen);
     const { acts, besides, left } = await updatedAll(
         context,

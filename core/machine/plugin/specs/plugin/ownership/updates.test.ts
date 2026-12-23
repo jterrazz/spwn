@@ -3,8 +3,9 @@ import { settled } from '@spwn/test/double';
 import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
-import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { progressingOn } from '../../../../../kernel/call/progress.ts';
+import { named, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background, recordedPart, recording } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../contract/documents.ts';
 import { installing, updating } from '../__setup__/asked.ts';
 import { following, inWorld } from '../__setup__/store.ts';
@@ -87,6 +88,24 @@ async function noRoot(): Promise<never> {
     return await Promise.reject(new Error('the night asks no root'));
 }
 
+// value: the parts a running update of a plugin says, each before which command, and the one its line keeps.
+async function partsOf(dev: Awaited<ReturnType<typeof behind>>['dev'], plugin: string) {
+    const told: (readonly [part: string, ran: number])[] = [];
+    const context = recording(background(), 'plugins.update');
+    const on = progressingOn(named(context, plugin), {
+        measure: () => undefined,
+        part: (name) => {
+            told.push([name, dev.ran.length]);
+        },
+        step: () => undefined,
+    });
+    const update = (dev.part.calls ?? [])
+        .map((bound) => bound(dev))
+        .find((one) => one.meta().name === 'plugins.update');
+    await update?.invoke(on, JSON.stringify({ manager: '', plugin }));
+    return { recorded: recordedPart(context), told };
+}
+
 function reinstalled(dev: World): void {
     dev.held.delete('formula:jq');
     dev.held.add('formula:jq');
@@ -95,6 +114,19 @@ function reinstalled(dev: World): void {
 afterEach(settled);
 
 describe('updates', () => {
+    test('an update says its apps before it asks a manager, and its line keeps those that moved', async () => {
+        // Given - a formula one version behind
+        const { dev } = await behind();
+
+        // When - it is updated, then updated again with nothing left to move
+        const first = await partsOf(dev, tool);
+        const again = await partsOf(dev, tool);
+
+        // Then - its app is said before any command and kept, and one that moved nothing keeps none
+        expect(first.told[0]).toStrictEqual([tool, 0]);
+        expect([first.recorded, again.recorded]).toStrictEqual([tool, undefined]);
+    });
+
     // invariant: an update takes the place of a copy as a removal takes it away, so it needs the same receipt.
     test.each(managers)('%s never updates a copy its owner put in its place', async (by) => {
         // Given - the package was installed again by hand, at the very same version

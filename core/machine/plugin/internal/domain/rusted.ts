@@ -7,7 +7,9 @@ const rustup = 'rustup';
 // invariant: a toolchain is a person's unless the file Spwn leaves in the one it fetched says otherwise, and it leaves it
 // only in one whose `cargo` and `rustc` answered. Spwn fetches into a folder of its own, `.spwn`, never among the
 // toolchains: what a fetch cut midway leaves is there, so no toolchain is ever judged by how whole it looks. A default,
-// a toolchain, one a folder or the environment asks for: any of them is a choice, and Spwn then changes nothing.
+// a toolchain, one a folder or the environment asks for: any of them is a choice, and Spwn then changes nothing. So is no
+// default over the toolchain Spwn placed, `rustup default none`: a step killed before it chose leaves its folder in
+// `.spwn`, and with none there the person chose it.
 const standing = [
     `h=\${RUSTUP_HOME:-$HOME/.rustup}`,
     'look() { n=0; t=; s=other',
@@ -17,7 +19,7 @@ const standing = [
     'if [ -n "$RUSTUP_TOOLCHAIN$o" ]; then :',
     'elif [ -z "$d" ] && [ "$n" = 0 ]; then s=lacks; [ ! -d "$h/.spwn" ] || s=cut',
     `elif [ "$n" = 1 ] && [ ! -L "$t" ] && [ -f "$t/.spwn" ] && [ "\${d:-\\"\${t##*/}\\"}" = "\\"\${t##*/}\\"" ]; then`,
-    's=placed; [ -n "$d" ] || s=cut',
+    's=placed; [ -n "$d" ] || { s=unset; [ ! -d "$h/.spwn" ] || s=cut; }',
     `else s=mute; d=\${d#?}; d=\${d%?}`,
     'for f in "$h/toolchains/$d"*; do [ -z "$d" ] || { [ ! -L "$f" ] && [ ! -x "$f/bin/cargo" ]; } || s=other; done; fi; }',
     'look',
@@ -53,10 +55,11 @@ const swept = [
 // value: a toolchain for rustup, whose package answers `cargo` with an error until one is chosen. It joins the others
 // whole, in one rename, and only if none was chosen while it was fetched. The toolchains may be on another disk, where a
 // move is a copy, so it is first moved beside them under a hidden name of Spwn's, which no look counts. A fetch that fails clears its own folder; the
-// next one clears that of a fetch that was killed, by the process that named it.
+// next one clears that of a fetch that was killed, by the process that named it. From the rename to the default the
+// folder stays whatever ends the step, since it alone tells a default never chosen from one taken away.
 export const rusted: Follow = {
     asks: script(
-        `case $s$n in lacks*) ${found} || s=soon ;; placed*|cut1) ${found} || s=lone ;; esac`,
+        `case $s$n in lacks*) ${found} || s=soon ;; placed*|unset*|cut1) ${found} || s=lone ;; esac`,
         'echo "$s"',
     ),
     back: (plugin) =>
@@ -64,7 +67,7 @@ export const rusted: Follow = {
             `remove the Rust toolchain Spwn fetched into ~/.rustup for ${plugin}`,
             script(
                 'case $s$n in',
-                `placed*|cut1) ${found} || exit 0`,
+                `placed*|unset*|cut1) ${found} || exit 0`,
                 'read -r w <"$t/.spwn"',
                 `${rustup} toolchain uninstall "\${t##*/}" && ${rustup} default none || exit $? ;;`,
                 `cut0) ${word} ;;`,
@@ -79,10 +82,14 @@ export const rusted: Follow = {
             '.rustup',
         ),
     gives: ({ names, way }) => way === 'apt' && names.includes(rustup),
-    met: (plugin, state) =>
-        state === 'mute'
+    met: (plugin, state) => {
+        if (state === 'unset') {
+            return `${plugin}: rustup has no default toolchain, as you chose, so cargo does not answer everywhere and Spwn changes nothing. Run \`rustup default stable\` to choose one again`;
+        }
+        return state === 'mute'
             ? `${plugin}: ~/.rustup holds a toolchain Spwn did not fetch and no default that works, so cargo does not answer everywhere and Spwn changes nothing. Run \`rustup toolchain list\`, then \`rustup default <one of them>\`, or \`rustup toolchain uninstall\` one that is broken`
-            : undefined,
+            : undefined;
+    },
     put: (plugin) =>
         writes(
             `fetch Rust's stable toolchain from static.rust-lang.org with rustup for ${plugin}, into ~/.rustup, and make it the default: cargo and rustc need one, and none is chosen there`,
@@ -103,8 +110,10 @@ export const rusted: Follow = {
                 '"$new/bin/cargo" --version && "$new/bin/rustc" --version && echo "$w" >"$new/.spwn" || exit $?',
                 '/bin/mkdir -p "$by" && /bin/mv "$new" "$by/" || exit $?',
                 'look; [ "$s$n" = cut0 ] || exit 0',
-                `/bin/mv "$by/\${new##*/}" "$h/toolchains/" || exit $?`,
-                `${rustup} default "\${new##*/}"`,
+                'trap - EXIT',
+                `/bin/mv "$by/\${new##*/}" "$h/toolchains/" || { e=$?; clear; exit $e; }`,
+                `${rustup} default "\${new##*/}" || exit $?`,
+                'clear; :',
             ),
             '.rustup',
         ),

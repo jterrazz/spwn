@@ -36,6 +36,23 @@ describe('mode', () => {
         ]);
     });
 
+    test('a refusal said in other words still says what the machine was', () => {
+        // Given - a refusal of a machine that was stopped
+        const stopped = new Mode({
+            code: 'specimen.stopped',
+            repair: 'start it',
+            resting: 'stopped',
+            type: refused,
+            when: 'it is stopped',
+        });
+
+        // Then - restated or copied, it says so
+        expect([
+            new Restated(stopped, { when: 'it sleeps' }).resting,
+            new Mode(stopped).resting,
+        ]).toStrictEqual(['stopped', 'stopped']);
+    });
+
     test('a refusal made of another keeps its words, a name given to it included', () => {
         // Given - a refusal whose repair was given a name after its declared words were filled
         class Named extends Mode {

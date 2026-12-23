@@ -409,7 +409,8 @@ On Linux `cargo` and `rustc` answer only once rustup has a toolchain.
 Where none is chosen, `@spwn/rustup` [fetches the stable one](internal/domain/rusted.ts)
 as a step of its plan, into a folder of its own. It joins your toolchains
 only once its `cargo` and `rustc` have answered. Any choice already made is
-left alone. When it is one `cargo` cannot run, the plan says so. A removal
+left alone, `rustup default none` included. When it is one `cargo` cannot run,
+the plan says so. A removal
 takes back only the toolchain Spwn placed, while it is the only one and the
 default. Any other stays and is named, as when you removed `rustup` by hand.
 

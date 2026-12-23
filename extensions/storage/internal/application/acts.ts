@@ -1,4 +1,4 @@
-import { marked, Mode, refused, unchanged } from '@spwn/core/extension';
+import { marked, Mode, unchanged } from '@spwn/core/extension';
 import type { Context, Home, Machine, Sight } from '@spwn/core/extension';
 
 import { keeps, leaves, listed } from '../../contract/acts.ts';
@@ -8,6 +8,7 @@ import {
     homeless,
     linked,
     machineOff,
+    machineUnmade,
     noData,
     notErased,
     notLeft,
@@ -37,21 +38,24 @@ async function holds(context: Context, home: Home, folder: string): Promise<bool
     }
 }
 
-// value: whether the engine asked a virtual machine nothing because it refused to: the reason inside its failure is then
-// a refusal, which a stopped machine alone gives.
-function isOff(machine: Machine, error: unknown): boolean {
+// value: why a folder of a machine could not be told: the machine is stopped or not made yet, as the reason the
+// engine gave in place of asking it says, or a link stands there.
+function untoldOf(machine: Machine, folder: string, error: unknown): Error {
     const asked = error instanceof Error && 'unwrap' in error ? error.unwrap : undefined;
     const reason: unknown = typeof asked === 'function' ? asked.call(error) : undefined;
-    return (
-        machine.guest() &&
-        reason instanceof Error &&
-        'mode' in reason &&
-        reason.mode instanceof Mode &&
-        reason.mode.type === refused
-    );
+    const resting =
+        reason instanceof Error && 'mode' in reason && reason.mode instanceof Mode
+            ? reason.mode.resting
+            : undefined;
+    if (machine.guest() && resting === 'stopped') {
+        return machineOff.of(machine.name());
+    }
+    return machine.guest() && resting === 'unmade'
+        ? machineUnmade.of(machine.name())
+        : linked.because(folder, error);
 }
 
-// invariant: a folder is first looked at here, so a stopped machine is said to be stopped before a word of links.
+// invariant: a folder is first looked at here, so a machine that runs nothing is said to be so before a word of links.
 async function identityOf(
     context: Context,
     machine: Machine,
@@ -61,7 +65,7 @@ async function identityOf(
     try {
         return await home.identity(context, folder);
     } catch (error) {
-        throw isOff(machine, error) ? machineOff.of(machine.name()) : linked.because(folder, error);
+        throw untoldOf(machine, folder, error);
     }
 }
 

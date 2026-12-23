@@ -53,6 +53,22 @@ describe('usual', () => {
         expect(usual([...two, ran(60_000, { target: 'tmp-bench9' })])).toBeUndefined();
     });
 
+    test('an update is timed by past updates of the same apps, whichever name each is given', () => {
+        // Given - three updates of two apps, and three that do not say of what
+        const update: Call = { inputs: { on: 'm1', plugin: '@spwn/jq' }, name: 'plugins.update' };
+        const both = { call: 'plugins.update', part: '@spwn/gh,@spwn/jq' };
+        const unsaid = { call: 'plugins.update', part: '' };
+        const lines = [10_000, 11_000, 12_000].flatMap((took) => [
+            ran(took, both),
+            ran(9 * took, unsaid),
+        ]);
+
+        // Then - the two have their time, and neither one alone nor an unsaid one has any
+        expect(usual(lines, update, 'jq,gh')).toBe(11_000);
+        expect(usual(lines, update, 'jq')).toBeUndefined();
+        expect(usual(lines, update)).toBeUndefined();
+    });
+
     test('an apply is timed by its like alone, and a run that does not say its part counts for none', () => {
         // Given - three runs of one app alone, two of the whole, and three that do not say
         const jq = [ran(10_000), ran(11_000), ran(12_000)].map((one) => ({ ...one, part: 'jq' }));

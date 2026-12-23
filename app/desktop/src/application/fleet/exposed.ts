@@ -155,6 +155,8 @@ export type Image = {
     readonly repair?: string;
     // value: the GB it takes on the disk, never 0 for one that was not measured.
     readonly size: Served<number>;
+    // value: what it was made from, as its source names it.
+    readonly source?: string;
     readonly state: ImageState;
     readonly unproved?: true;
     readonly system: string;

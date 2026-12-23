@@ -56,6 +56,7 @@ commands:
       refuses:
           - storage.no-data
           - storage.machine-off
+          - storage.machine-unmade
           - storage.linked
           - storage.no-home
           - storage.untold
@@ -77,6 +78,7 @@ commands:
       refuses:
           - storage.not-misplaced
           - storage.machine-off
+          - storage.machine-unmade
           - storage.linked
           - storage.no-home
           - storage.unsaid

@@ -23,6 +23,7 @@ import {
     npmHome,
     scratch,
     set,
+    unborn,
 } from '../__setup__/homes.ts';
 
 const npm = '.npm/_cacache';
@@ -173,7 +174,10 @@ function reads(e: Extension): readonly Outcome[] {
     ];
 }
 
-function erases(e: Extension, stopped: Machine): readonly Outcome[] {
+// value: a machine that is stopped, and one not made yet.
+type Resting = { readonly making: Machine; readonly stopped: Machine };
+
+function erases(e: Extension, { making, stopped }: Resting): readonly Outcome[] {
     return [
         outcome(homed(e, npmHome), erase, [
             0,
@@ -196,6 +200,7 @@ function erases(e: Extension, stopped: Machine): readonly Outcome[] {
         ),
         outcome(linked(e), erase, [2, '', 'storage.linked: .npm: system.link: .npm']),
         outcome(stopped, erase, [2, '', `storage.machine-off: ${mac}`]),
+        outcome(making, erase, [2, '', `storage.machine-unmade: ${mac}`]),
         outcome(
             newMachine('dev', e),
             ['erase', '--on', 'dev', 'npm', '--confirm', 'npm'],
@@ -205,7 +210,7 @@ function erases(e: Extension, stopped: Machine): readonly Outcome[] {
     ];
 }
 
-function moves(e: Extension, stopped: Machine): readonly Outcome[] {
+function moves(e: Extension, { making, stopped }: Resting): readonly Outcome[] {
     return [
         outcome(leaving(e, npmHome), move, [
             0,
@@ -228,6 +233,7 @@ function moves(e: Extension, stopped: Machine): readonly Outcome[] {
         ]),
         outcome(linked(e), move, [2, '', 'storage.linked: .npm: system.link: .npm']),
         outcome(stopped, move, [2, '', `storage.machine-off: ${mac}`]),
+        outcome(making, move, [2, '', `storage.machine-unmade: ${mac}`]),
         outcome(
             newMachine('dev', e),
             ['move', '--on', 'dev', 'npm', '--confirm', 'npm'],
@@ -286,8 +292,9 @@ describe('outcomes', () => {
         const e = storage();
         const lab = newMachine('lab', e);
         const opened = await homedWith(e, laid(npmHome), asleep);
-        const stopped = opened.hosted();
-        const outcomes = [...reads(e), ...erases(e, stopped), ...moves(e, stopped)];
+        const born = await homedWith(e, laid(npmHome), unborn);
+        const resting = { making: born.hosted(), stopped: opened.hosted() };
+        const outcomes = [...reads(e), ...erases(e, resting), ...moves(e, resting)];
 
         // When - each is commanded
         const told: (readonly [string, readonly [number, string, string]])[] = [];

@@ -232,6 +232,37 @@ describe('upheld', () => {
         expect([off[0], again[0], running(on)]).toStrictEqual([0, 0, ['dev']]);
     });
 
+    // invariant: a yes given while the file said on has no switch of its own beside it: once the line is gone, no row of
+    // the machine says the off that ends it, so the next turn does, before any look.
+    test.each([
+        ['for every machine', ['--all']],
+        ['on that machine', ['--machine', 'lab']],
+    ])(
+        'testAnOffNoLookSawEndsTheYes: its line gone, then turned on %s, it is a server nobody approved',
+        async (_where, reach) => {
+            // Given - lab, approved and started while its file says it is a server
+            let line = 'extensions:\n  servers: on\n';
+            const { on, tick } = await kept(100, { besides: followed(() => line) });
+            await on.run('machinefile', 'follow', '--on', 'lab', '@studio/lab');
+            await enable(on);
+            await on.run('machines', 'start', 'lab');
+
+            // When - the line leaves the file, servers are turned on again before any look, lab crashes, and the engine looks
+            line = '';
+            const [again] = await on.run('extensions', 'on', 'servers', ...reach);
+            crashed(on, 'lab');
+            await tick();
+            const [, listed] = await on.run('servers', 'list', '--on', 'lab');
+
+            // Then - it is left stopped, a server that waits for a yes
+            expect([again, running(on), listed.includes('"kept":"unapproved"')]).toStrictEqual([
+                0,
+                ['dev'],
+                true,
+            ]);
+        },
+    );
+
     test('testAMachineDeletedTakesItsYes: made again under its name, it is kept by nobody', async () => {
         // Given - lab, approved, and the image base
         const { on, tick } = await kept(100, {

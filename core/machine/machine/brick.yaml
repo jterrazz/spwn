@@ -208,6 +208,7 @@ publishes:
                 machine.no-machine,
                 machine.elsewhere,
                 machine.not-running,
+                machine.unmade,
                 machine.unpinned,
                 machine.host-failed,
             ]
@@ -218,6 +219,7 @@ publishes:
                 machine.no-machine,
                 machine.elsewhere,
                 machine.not-running,
+                machine.unmade,
                 machine.unpinned,
                 machine.host-failed,
             ]
@@ -227,6 +229,7 @@ publishes:
                 machine.bad-name,
                 machine.no-machine,
                 machine.not-running,
+                machine.unmade,
                 machine.exists,
                 machine.unpinned,
                 machine.unreached,
