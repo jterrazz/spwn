@@ -13,7 +13,8 @@
         "./example": "./example/extension.ts",
         "./ports": "./ports/extension.ts",
         "./servers": "./servers/extension.ts",
-        "./storage": "./storage/extension.ts"
+        "./storage": "./storage/extension.ts",
+        "./storage/contract/storage": "./storage/contract/storage.ts"
     },
     "dependencies": {
         "@spwn/core": "workspace:*"

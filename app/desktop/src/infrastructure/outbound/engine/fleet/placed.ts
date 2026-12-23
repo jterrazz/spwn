@@ -50,7 +50,12 @@ export function shownAs(known: Known, target: string): string | undefined {
 // value: the input each act names its machine by.
 const SEATS: Readonly<Record<string, string>> = {
     'accounts.sign-in': 'on',
+    'accounts.sign-out': 'on',
+    'automations.remove': 'on',
     'checks.run': 'machine',
+    'extensions.off': 'on',
+    'extensions.on': 'on',
+    'extensions.unset': 'on',
     'machinefile.apply': 'machines',
     'machinefile.follow': 'machine',
     'machines.delete': 'name',
@@ -58,7 +63,10 @@ const SEATS: Readonly<Record<string, string>> = {
     'machines.restart': 'name',
     'machines.start': 'name',
     'machines.stop': 'names',
+    'ports.unshare': 'on',
     'servers.enable': 'machine',
+    'storage.free': 'device',
+    'storage.move': 'on',
     'rules.choose': 'machine',
     'settings.refresh': 'machine',
 };

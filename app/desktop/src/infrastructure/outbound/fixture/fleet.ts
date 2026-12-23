@@ -1,4 +1,4 @@
-import { ENGINE_ACTS } from '../../../application/fleet/commands.ts';
+import { ENGINE_ACTS, PLANNED } from '../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../application/fleet/gateway.ts';
 import type {
     Device,
@@ -169,6 +169,16 @@ function usageOf(
 export function fixtureFleet(options: Options): Fleet {
     return options.variant === 'real' ? realFleet(options.timer) : demoFleet(options);
 }
+
+// invariant: the demo offers no act its world cannot carry out, and the engine's source none in a form it does not take.
+const openOf =
+    (variant: Variant): Fleet['built'] =>
+    (call, asked) =>
+        variant === 'unserved'
+            ? ENGINE_ACTS.has(call) &&
+              (call !== 'storage.free' || asked?.inputs.leftovers === undefined)
+            : call === 'storage.free' || (call !== 'machines.rebuild' && !PLANNED.has(call));
+
 // value: a read of an engine that does not know its call.
 const older = (heard: (read: typeof OLDER) => void): (() => void) => {
     heard(OLDER);
@@ -192,8 +202,7 @@ function demoFleet(options: Options): Fleet {
         aimed: async (name) => await Promise.resolve({ host: `${name}.local` }),
         automations: () => follow(() => UNSERVED),
         awake: exposed((place) => awakeOf(state, place)),
-        built: (call) =>
-            call !== 'machines.rebuild' && (variant !== 'unserved' || ENGINE_ACTS.has(call)),
+        built: openOf(variant),
         device: follow(() => THIS_DEVICE),
         devices: follow(() => devicesOf(state, variant, at)),
         engine: follow(() => ({ state: 'running' as const, version: '1.0.0-beta.5' })),

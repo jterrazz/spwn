@@ -6,6 +6,7 @@ import type { BackgroundJob } from '../../../../../application/fleet/exposed.ts'
 import { plural } from '../../../../../application/fleet/said.ts';
 import { Exposed } from './exposed.tsx';
 import type { Here } from './here.tsx';
+import { Offer } from './offer.tsx';
 
 const total = (jobs: readonly BackgroundJob[]): number =>
     jobs.reduce((sum, job) => sum + (job.many ?? 1), 0);
@@ -23,16 +24,35 @@ function byApp(jobs: readonly BackgroundJob[]) {
         .toSorted((a, b) => Number(b.running) - Number(a.running) || a.app.localeCompare(b.app));
 }
 
-function Named({ job }: { readonly job: BackgroundJob }): ReactElement {
+// invariant: only a job of a machine is offered to be removed: the engine never removes one of this Mac, nor its own.
+function Named({ here, job }: { readonly here: Here; readonly job: BackgroundJob }): ReactElement {
     return (
         <div className="row">
             <span className="tx mono">{job.name}</span>
             <span className="t2">{job.state}</span>
+            {here.spot.isDevice || job.own === true || job.many !== undefined ? null : (
+                <Offer
+                    call={{
+                        inputs: { label: job.name, on: here.spot.id },
+                        name: 'automations.remove',
+                    }}
+                    here={here}
+                    row
+                >
+                    Remove…
+                </Offer>
+            )}
         </div>
     );
 }
 
-function Verdict({ jobs }: { readonly jobs: readonly BackgroundJob[] }): ReactElement {
+function Verdict({
+    here,
+    jobs,
+}: {
+    readonly here: Here;
+    readonly jobs: readonly BackgroundJob[];
+}): ReactElement {
     const broken = jobs.filter((job) => job.broken === true);
     const running = jobs.filter((job) => job.running === true).length;
     const counted = jobs.some((job) => job.many !== undefined);
@@ -51,14 +71,20 @@ function Verdict({ jobs }: { readonly jobs: readonly BackgroundJob[] }): ReactEl
                 </span>
             </div>
             {broken.map((job, index) => (
-                <Named job={job} key={index} />
+                <Named here={here} job={job} key={index} />
             ))}
         </>
     );
 }
 
 // value: the jobs of no app Spwn knows, folded under their count, each by the name the machine gives it.
-function Others({ jobs }: { readonly jobs: readonly BackgroundJob[] }): null | ReactElement {
+function Others({
+    here,
+    jobs,
+}: {
+    readonly here: Here;
+    readonly jobs: readonly BackgroundJob[];
+}): null | ReactElement {
     if (jobs.length === 0) {
         return null;
     }
@@ -70,18 +96,24 @@ function Others({ jobs }: { readonly jobs: readonly BackgroundJob[] }): null | R
             {jobs
                 .filter((job) => job.many === undefined)
                 .map((job, index) => (
-                    <Named job={job} key={index} />
+                    <Named here={here} job={job} key={index} />
                 ))}
         </details>
     );
 }
 
 // invariant: what failed comes first, then the apps a person can recognise, then the rest, folded.
-function Found({ jobs }: { readonly jobs: readonly BackgroundJob[] }): ReactElement {
+function Found({
+    here,
+    jobs,
+}: {
+    readonly here: Here;
+    readonly jobs: readonly BackgroundJob[];
+}): ReactElement {
     const well = jobs.filter((job) => job.broken !== true);
     return (
         <>
-            <Verdict jobs={jobs} />
+            <Verdict here={here} jobs={jobs} />
             {byApp(well).map(({ app, held, running }) => (
                 <div className="row" key={app}>
                     <b className="tx">{app}</b>
@@ -91,7 +123,7 @@ function Found({ jobs }: { readonly jobs: readonly BackgroundJob[] }): ReactElem
                     </span>
                 </div>
             ))}
-            <Others jobs={well.filter((job) => job.app === undefined)} />
+            <Others here={here} jobs={well.filter((job) => job.app === undefined)} />
         </>
     );
 }
@@ -109,7 +141,7 @@ export function Jobs({ here }: { readonly here: Here }): ReactElement {
                     jobs.length === 0 ? (
                         <p className="empty">No background jobs.</p>
                     ) : (
-                        <Found jobs={jobs} />
+                        <Found here={here} jobs={jobs} />
                     )
                 }
             </Exposed>

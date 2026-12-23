@@ -9,6 +9,8 @@ export type Asking = {
     readonly call: string;
     readonly input: Readonly<Record<string, string>>;
     readonly said: string;
+    // value: beside a yes, the text its question had typed, which the process alone checks.
+    readonly checked?: boolean;
     readonly whole?: string;
     readonly target: string;
     readonly word: 'none' | 'typed' | 'yes';

@@ -8,15 +8,18 @@ export function Offer({
     call,
     children,
     here,
+    row = false,
 }: {
     readonly call: Call;
     readonly children: ReactNode;
     readonly here: Here;
+    // value: beside a value in its row, rather than under what the section says.
+    readonly row?: boolean;
 }): null | ReactElement {
     const { fleet, run } = here.held;
     return fleet.built(call.name, call) ? (
         <button
-            className="btn sm foot offer"
+            className={row ? 'btn sm ghost' : 'btn sm foot offer'}
             onClick={() => {
                 run(call);
             }}

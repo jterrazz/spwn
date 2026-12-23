@@ -1,5 +1,7 @@
+import { PLANNED } from '../../../../application/fleet/commands.ts';
 import type { Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
+import { CHANGED } from '../../../../application/fleet/replanned.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 import type { Failure } from '../watched.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
@@ -42,6 +44,9 @@ function doubtOf({ shown }: Call, name: string, failure: Failure): Ran {
 // value: an act refused for what its machine or its image is now: asked again when a name typed for it can pass, with
 // value: the mark of that refusal; or what to do when none can.
 export function reaskedOf(call: Call, failure: Failure): Ran | undefined {
+    if (PLANNED.has(call.name) && failure.code === refusals.changed) {
+        return { again: { changed: true }, kind: 'refused', said: CHANGED };
+    }
     const nothing = NOTHING[call.name];
     if (nothing === undefined) {
         return undefined;

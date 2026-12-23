@@ -168,6 +168,12 @@ export const deviceName = (view: View, id: string): string => placed(view, id).d
 // value: a machine as its person calls it: the engine is asked by its id, which a question never says.
 export const machineName = (view: View, id: string): string => placed(view, id).machine?.name ?? id;
 
+// value: a machine or this device as its person calls it.
+export const seatName = (view: View, id: string): string => {
+    const { device, machine } = placed(view, id);
+    return machine?.name ?? device?.name ?? id;
+};
+
 export const running = (view: View, id: string): Operation | undefined =>
     view.operations.find((one) => one.target === id && one.ended === undefined);
 
