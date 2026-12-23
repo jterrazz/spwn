@@ -10,29 +10,17 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use super::{bundled, handed, kept_from, quit, start, unplaced, watch, watched, Ended, OPEN_FOLDER, Engine, Held, Last, AGAIN, GRACE, KEPT_LENGTH, KEPT_LINES, LASTED, UNDER_RESOURCES};
-
-static NEXT: AtomicU32 = AtomicU32::new(0);
-
-fn folder(name: &str) -> PathBuf {
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let folder = std::env::temp_dir().join(format!("engine-child-{name}-{}-{n}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
-    folder
-}
+use crate::scratch::{folder, program};
 
 // value: a stand-in for the engine, a script that writes its pid beside it, then runs the body given.
 fn stand_in(name: &str, body: &str) -> (PathBuf, PathBuf) {
     let at = folder(name);
-    let program = at.join("spwn-next");
-    let pid = at.join("pid");
-    std::fs::write(
-        &program,
-        format!("#!/bin/sh\n[ \"$1 $2\" = \"internal engine\" ] || exit 7\necho $$ > '{}'\n{body}\n", pid.display()),
-    )
-    .unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-    (program, pid)
+    let (engine, pid) = (at.join("spwn-next"), at.join("pid"));
+    program(
+        &engine,
+        &format!("#!/bin/sh\n[ \"$1 $2\" = \"internal engine\" ] || exit 7\necho $$ > '{}'\n{body}\n", pid.display()),
+    );
+    (engine, pid)
 }
 
 fn alive(pid: i32) -> bool {
@@ -78,6 +66,7 @@ impl Drop for Laid {
 }
 
 fn bundle(name: &str) -> Laid {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("target")
@@ -85,8 +74,7 @@ fn bundle(name: &str) -> Laid {
     let _ = std::fs::remove_dir_all(&root);
     let resources = root.join("Spwn Next.app/Contents/Resources");
     std::fs::create_dir_all(resources.join("bin")).unwrap();
-    std::fs::write(resources.join(UNDER_RESOURCES), "#!/bin/sh\n").unwrap();
-    std::fs::set_permissions(resources.join(UNDER_RESOURCES), std::fs::Permissions::from_mode(0o755)).unwrap();
+    program(&resources.join(UNDER_RESOURCES), "#!/bin/sh\n");
     Laid { root, resources }
 }
 
@@ -352,21 +340,16 @@ fn starts(file: &Path) -> usize {
 fn counted(name: &str, body: &str) -> (Laid, PathBuf, PathBuf) {
     let laid = bundle(name);
     let count = laid.root.join("starts");
-    let program = laid.resources.join(UNDER_RESOURCES);
-    std::fs::write(
-        &program,
-        format!(
+    let engine = laid.resources.join(UNDER_RESOURCES);
+    program(
+        &engine,
+        &format!(
             "#!/bin/sh\n[ \"$1 $2\" = \"internal engine\" ] || exit 7\ncount='{}'\necho $$ >> \"$count\"\n{body}\nexit 3\n",
             count.display()
         ),
-    )
-    .unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-    (laid, program, count)
+    );
+    (laid, engine, count)
 }
-
-// value: a run long enough that the waits start over after it, in the proofs: far shorter than the app's `LASTED`.
-const LASTS: Duration = Duration::from_millis(400);
 
 // invariant: an engine that ends on its own is started again after each wait in turn, and no more past the last.
 #[test]
@@ -377,7 +360,7 @@ fn an_engine_that_ends_on_its_own_is_started_again_within_its_waits() {
     engine.hold(start(&program).unwrap());
 
     // When - the app watches it with two short waits
-    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTED);
 
     // Then - it was started three times, the first and once after each wait, and the watch then ended
     assert_eq!(starts(&count), 3);
@@ -424,7 +407,7 @@ fn an_engine_that_ended_with_status_0_unasked_is_started_again() {
     engine.hold(start(&program).unwrap());
 
     // When - the app watches it with two short waits
-    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTED);
 
     // Then - it was started three times
     assert_eq!(starts(&count), 3);
@@ -440,7 +423,7 @@ fn an_engine_ended_by_a_sigterm_with_status_0_is_started_again() {
     engine.hold(start(&program).unwrap());
 
     // When - the app watches it with two short waits
-    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTED);
 
     // Then - it was started three times
     assert_eq!(starts(&count), 3);
@@ -455,7 +438,7 @@ fn an_engine_ended_by_a_signal_is_started_again() {
     engine.hold(start(&program).unwrap());
 
     // When - the app watches it with two short waits
-    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTED);
 
     // Then - it was started three times
     assert_eq!(starts(&count), 3);
@@ -471,7 +454,7 @@ fn the_engine_the_app_ends_is_never_started_again() {
     let started = started_pid(&count);
     let watched = std::sync::Arc::clone(&engine);
     let resources = laid.resources.clone();
-    let watcher = thread::spawn(move || watch(&resources, &watched, &[Duration::from_millis(10)], LASTS));
+    let watcher = thread::spawn(move || watch(&resources, &watched, &[Duration::from_millis(10)], LASTED));
 
     // When - the app ends it
     let ended = engine.end();
@@ -487,33 +470,40 @@ fn the_engine_the_app_ends_is_never_started_again() {
 // end, and no engine is started after it.
 #[test]
 fn the_app_that_ends_during_a_wait_starts_no_engine_again() {
-    // Given - an engine that ends at once, and counts a start before any SIGTERM could end it, watched with one long wait
-    let (laid, program, count) = counted("during", "");
-    let script = std::fs::read_to_string(&program).unwrap().replacen("count='", "trap '' TERM\ncount='", 1);
-    std::fs::write(&program, script).unwrap();
+    // Given - an app that ended while the watch waited: a computer too busy to end it before the wait was over proves
+    // nothing, so it is asked again
+    let ended_during = (0..20).find_map(|_| ended_during_a_wait(Duration::from_millis(600)));
+
+    // Then - the watch asked no start after the wait, and the engine was started once
+    assert_eq!(ended_during, Some((0, 1)));
+}
+
+// value: the app ends its engine, ended on its own, while the watch waits `wait` to start it again: how many starts the
+// value: watch asked, and how many times the engine was started; none when the app ended only once the wait could be
+// value: over.
+fn ended_during_a_wait(wait: Duration) -> Option<(usize, usize)> {
+    let (laid, ending, count) = counted("during", "");
+    let script = std::fs::read_to_string(&ending).unwrap().replacen("count='", "trap '' TERM\ncount='", 1);
+    program(&ending, &script);
     let engine = std::sync::Arc::new(Engine::default());
-    engine.hold(start(&program).unwrap());
+    engine.hold(start(&ending).unwrap());
+    started_pid(&count);
     let held = std::sync::Arc::clone(&engine);
     let resources = laid.resources.clone();
     let asked = std::sync::Arc::new(AtomicUsize::new(0));
-    let counted = std::sync::Arc::clone(&asked);
+    let counting = std::sync::Arc::clone(&asked);
+    let began = Instant::now();
     let watcher = thread::spawn(move || {
-        watched(&resources, &held, &[Duration::from_millis(600)], LASTS, |program: &Path| {
-            counted.fetch_add(1, Ordering::SeqCst);
+        watched(&resources, &held, &[wait], LASTED, |program: &Path| {
+            counting.fetch_add(1, Ordering::SeqCst);
             start(program)
         });
     });
-
-    // When - the app ends while the watch waits
-    started_pid(&count);
     thread::sleep(Duration::from_millis(250));
     engine.end();
+    let during = began.elapsed() < wait;
     watcher.join().unwrap();
-
-    // Then - the watch asked no start after the wait, and the engine was started once
-    thread::sleep(Duration::from_millis(100));
-    assert_eq!(asked.load(Ordering::SeqCst), 0);
-    assert_eq!(starts(&count), 1);
+    during.then(|| (asked.load(Ordering::SeqCst), starts(&count)))
 }
 
 // value: the watch of a held engine with two short waits, handed a start that counts its calls: how many starts it
@@ -524,7 +514,7 @@ fn starts_asked(resources: &Path, engine: &Engine) -> usize {
         resources,
         engine,
         &[Duration::from_millis(20), Duration::from_millis(20)],
-        LASTS,
+        LASTED,
         |program: &Path| {
             asked.fetch_add(1, Ordering::SeqCst);
             start(program)
@@ -554,15 +544,23 @@ fn an_engine_held_once_the_app_is_ending_is_ended_at_once() {
 // invariant: the waits are counted in a row: an engine that ran for `lasted` before it ended starts them over.
 #[test]
 fn the_waits_start_over_after_an_engine_that_lasted() {
-    // Given - an engine whose second start runs longer than `lasted`, the others ending at once, watched with one wait
-    let (laid, program, count) = counted("row", "[ \"$(wc -l < \"$count\")\" -eq 2 ] && sleep 0.8\nexit 1");
+    // Given - an engine that ends at once, watched with one wait, its second start dated `LASTED` before it was made
+    let (laid, program, count) = counted("row", "");
     let engine = Engine::default();
     engine.hold(start(&program).unwrap());
+    let asked = AtomicUsize::new(0);
 
     // When - the app watches it
-    watch(&laid.resources, &engine, &[Duration::from_millis(20)], LASTS);
+    watched(&laid.resources, &engine, &[Duration::from_millis(20)], LASTED, |program: &Path| {
+        let mut held = start(program)?;
+        if asked.fetch_add(1, Ordering::SeqCst) == 0 {
+            held.since -= LASTED;
+        }
+        Ok(held)
+    });
 
     // Then - started three times: the first, after the one wait, then, the second having lasted, after the wait again
+    assert_eq!(asked.load(Ordering::SeqCst), 2);
     assert_eq!(starts(&count), 3);
 }
 
@@ -576,7 +574,7 @@ fn an_engine_whose_bundle_others_can_write_since_is_not_started_again() {
     engine.hold(start(&program).unwrap());
 
     // When - the app watches it with two short waits
-    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTED);
 
     // Then - it was started once: the program placed again was refused
     assert_eq!(starts(&count), 1);
@@ -622,18 +620,17 @@ fn an_engine_whose_program_was_rewritten_since_its_start_is_not_started_again() 
 #[test]
 fn a_program_laid_between_the_check_and_the_start_is_ended_never_held() {
     // Given - an engine that ends at once, and a start that lays a program that runs on over its path first
-    let (laid, program, count) = counted("raced", "");
+    let (laid, ending, count) = counted("raced", "");
     let engine = std::sync::Arc::new(Engine::default());
-    engine.hold(start(&program).unwrap());
+    engine.hold(start(&ending).unwrap());
     let held = std::sync::Arc::clone(&engine);
     let resources = laid.resources.clone();
     let watcher = thread::spawn(move || {
-        watched(&resources, &held, &[Duration::from_millis(20)], LASTS, |program: &Path| {
-            let other = program.with_extension("laid");
-            std::fs::write(&other, "#!/bin/sh\nwhile :; do sleep 1; done\n").unwrap();
-            std::fs::set_permissions(&other, std::fs::Permissions::from_mode(0o755)).unwrap();
-            std::fs::rename(&other, program).unwrap();
-            start(program)
+        watched(&resources, &held, &[Duration::from_millis(20)], LASTED, |placed: &Path| {
+            let other = placed.with_extension("laid");
+            program(&other, "#!/bin/sh\nwhile :; do sleep 1; done\n");
+            std::fs::rename(&other, placed).unwrap();
+            start(placed)
         });
     });
 
@@ -651,15 +648,17 @@ fn a_program_laid_between_the_check_and_the_start_is_ended_never_held() {
     assert!(ended_on_its_own);
 }
 
-fn refused_within(engine: &Engine, limit: Duration) -> Option<String> {
+// value: what the engine is said to have refused in, once `whole` finds every word there, or as it stands at the limit:
+// value: the thread that reads the words may still hold some when the engine has already ended.
+fn refused_within(engine: &Engine, limit: Duration, whole: impl Fn(&str) -> bool) -> Option<String> {
     let until = Instant::now() + limit;
-    while Instant::now() < until {
-        if let Some(said) = engine.refused() {
-            return Some(said);
+    loop {
+        let said = engine.refused();
+        if said.as_deref().is_some_and(&whole) || Instant::now() >= until {
+            return said;
         }
         thread::sleep(Duration::from_millis(20));
     }
-    None
 }
 
 // invariant: an engine that refuses its start is said in its own words: the last lines it wrote on its stream of
@@ -678,10 +677,9 @@ fn an_engine_that_refuses_its_start_is_said_in_its_own_words() {
     started_pid(&pid);
 
     // Then - the window is handed its two lines, as it wrote them
-    assert_eq!(
-        refused_within(&engine, Duration::from_secs(5)).as_deref(),
-        Some("the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again")
-    );
+    let lines = "the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again";
+    let said = refused_within(&engine, Duration::from_secs(5), |said| said == lines);
+    assert_eq!(said.as_deref(), Some(lines));
     engine.end();
 }
 
@@ -695,7 +693,7 @@ fn an_engine_that_runs_or_that_the_app_ended_is_never_said_refused() {
     started_pid(&pid);
 
     // When - it runs, then the app ends it
-    let running = refused_within(&engine, Duration::from_millis(500));
+    let running = refused_within(&engine, Duration::from_millis(500), |_| true);
     engine.end();
 
     // Then - nothing is said refused, before or after
@@ -764,7 +762,7 @@ fn an_engine_that_writes_bytes_that_are_no_text_is_still_said_in_its_own_words()
     started_pid(&pid);
 
     // Then - its refusal is said, after the odd line
-    let said = refused_within(&engine, Duration::from_secs(5)).unwrap_or_default();
+    let said = refused_within(&engine, Duration::from_secs(5), |said| said.ends_with("the home is not absolute")).unwrap_or_default();
     engine.end();
     assert!(said.ends_with("the home is not absolute"), "said: {said:?}");
 }
@@ -778,7 +776,7 @@ fn the_last_refusal_is_said_while_the_engine_started_again_runs() {
     let engine = Engine::default();
     engine.hold(start(&refusing).unwrap());
     started_pid(&refused_pid);
-    let first = refused_within(&engine, Duration::from_secs(5));
+    let first = refused_within(&engine, Duration::from_secs(5), |_| true);
 
     // When - the app starts the engine again, and it runs
     engine.hold(start(&running).unwrap());
@@ -813,7 +811,7 @@ fn a_refusal_is_never_said_for_an_end_two_starts_later() {
     let engine = Engine::default();
     engine.hold(start(&refusing).unwrap());
     started_pid(&refused_pid);
-    let first = refused_within(&engine, Duration::from_secs(5));
+    let first = refused_within(&engine, Duration::from_secs(5), |_| true);
 
     // When - the app starts the second, which ends, then the third, which ends too
     engine.hold(start(&silent).unwrap());
@@ -858,7 +856,7 @@ fn an_engine_that_ended_is_kept_with_its_pid_and_its_words() {
     let while_running = engine.ended_last();
     engine.hold(start(&refusing).unwrap());
     let second = started_pid(&refusing_pid);
-    let refused = refused_within(&engine, Duration::from_secs(5));
+    let refused = refused_within(&engine, Duration::from_secs(5), |_| true);
     let refusing_last = engine.ended_last();
     engine.end();
 
@@ -917,12 +915,13 @@ fn an_engine_started_during_a_wait_of_the_watch_is_left_as_it_is() {
     let watching = std::sync::Arc::clone(&engine);
     let resources = laid.resources.clone();
     let watcher = thread::spawn(move || {
-        watch(&resources, &watching, &[Duration::from_millis(600)], LASTS);
+        watch(&resources, &watching, &[Duration::from_millis(600)], LASTED);
     });
     thread::sleep(Duration::from_millis(150));
 
     // When - the owner's gesture starts it again during the wait, and the wait ends
     let again = engine.again(&laid.resources);
+    starts_within(&count, 2, Duration::from_secs(5));
     thread::sleep(Duration::from_millis(1200));
     let started = starts(&count);
     engine.end();

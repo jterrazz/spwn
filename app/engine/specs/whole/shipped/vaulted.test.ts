@@ -76,7 +76,7 @@ function doorOf(): KeychainDoor {
         forget: none,
         holds: async (_path, item) => await told(items.has(item)),
         keep: none,
-        read: none,
+        read: async () => await Promise.resolve({ value: new TextEncoder().encode(plain) }),
     };
 }
 
@@ -102,6 +102,9 @@ async function served(beside: (vault: readonly Handler[]) => readonly Handler[] 
                 creation: async (_context, machine) =>
                     await Promise.resolve(`${machine}@20261130T000000Z`),
                 names: async () => await Promise.resolve(['build']),
+                proved: async () => await Promise.resolve(true),
+                run: async () => await Promise.resolve({ exit: 0, output: plain }),
+                system: async () => await Promise.resolve('linux'),
             }),
         },
     );
@@ -183,6 +186,7 @@ describe('vaulted', () => {
 
             // Then - each line holds its call, the two names and how it ended, and no other field
             const line = { actor: 'you', at, outcome: 'done', output: secret, took: 0 };
+            expect(JSON.stringify(read)).not.toContain(plain);
             expect(read).toStrictEqual({
                 damaged: [],
                 lines: [

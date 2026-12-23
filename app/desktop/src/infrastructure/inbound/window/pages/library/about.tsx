@@ -139,7 +139,14 @@ export function What({
         ) : null,
         guardrails !== undefined && guardrails.length > 0 ? (
             <Line icon="lock" key="guardrails">
-                <b className="w5">Guardrails</b> <span className="t2">{guardrails.join('; ')}</span>
+                <b className="w5">Guardrails</b>{' '}
+                <span className="t2">
+                    {guardrails.map((one) => (
+                        <span className="guard" key={one}>
+                            {one}
+                        </span>
+                    ))}
+                </span>
             </Line>
         ) : null,
     ].filter((line) => line !== null);

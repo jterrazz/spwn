@@ -22,7 +22,9 @@ describe('carried', () => {
         }
         const granted = await mac.shelf.list(background(), store.name);
         const scoped = granted[0]?.document ?? new Uint8Array();
-        const bare = encoder.encode(decoder.decode(scoped).replaceAll('@20261130T000000Z', ''));
+        const bare = encoder.encode(
+            decoder.decode(scoped).replaceAll('@20261130T000000Z+value', ''),
+        );
         const move = carried('build', 'ci');
 
         // When - build is renamed ci, and a book with no grant of build, another row and a document no book is offered

@@ -1,5 +1,3 @@
-permissions: The plugin installer has no target permission requester.
-app.bundle: App detection uses installed-if and package listings. It never searches application bundles.
 app.updates: The update path follows the recorded method. No updater reads the self declaration.
 app.install.script.installed-if.script: Nested probes check paths and commands only. Probe scripts cannot run before consent.
 service: The reader requires a provided command but no service relay runs.

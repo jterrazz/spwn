@@ -191,6 +191,12 @@
 .pcard .pf .no {
     color: var(--warn);
 }
+.guard {
+    display: block;
+}
+.row:has(.guard) {
+    padding-block: var(--sp2);
+}
 @container pg (min-width: 800px) {
     .pgrid,
     .shelves {
@@ -207,6 +213,14 @@
     :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(2n + 3),
     .shelves .shh + .pcard:nth-last-child(2n + 3) {
         grid-column: span 2;
+    }
+    /* invariant: a card alone on its row is as tall as what it says. */
+    .shelves .shelf.all {
+        grid-template-rows: auto;
+        grid-auto-rows: auto;
+    }
+    .shelves .shh + .pcard:nth-last-child(2n + 3) .pd {
+        min-height: 0;
     }
 }
 @container pg (min-width: 800px) and (max-width: 1027.98px) {

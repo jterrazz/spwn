@@ -21,8 +21,8 @@ async function listedCards() {
         },
     );
 
-    expect(result.content.text).toContain('6 installed');
-    expect(result.html.text.match(/class="ecard/gu)?.length).toBe(6);
+    expect(result.content.text).toContain('7 installed');
+    expect(result.html.text.match(/class="ecard/gu)?.length).toBe(7);
     expect(result.html.text).toMatch(
         /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Ports<\/b>/u,
     );
@@ -30,7 +30,7 @@ async function listedCards() {
         /All machines\s+Tailnet only, no public port[\s\S]*Port 8080 shared on the tailnet/u,
     );
     expect([
-        result.content.text.includes('Mac mini, MacBook Pro · devices only'),
+        result.content.text.includes('On every Mac; Mac mini and MacBook Pro have their own'),
         result.errors.text,
     ]).toStrictEqual([true, '']);
 }
@@ -41,7 +41,7 @@ async function openCard() {
     await component.render(
         drawn(<Page route={{ page: 'extensions' }} />, fixture(), got),
         async (visitor) => {
-            await visitor.click(button('Servers Only on web-server, studio-infrastructure'));
+            await visitor.click(button('Servers Only on web-server and studio-infrastructure'));
         },
     );
 

@@ -49,6 +49,7 @@ sha256sum
 shasum
 sleep
 sort
+stat
 sync
 tail
 tar

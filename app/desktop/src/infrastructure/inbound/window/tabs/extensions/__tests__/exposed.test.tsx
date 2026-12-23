@@ -7,6 +7,7 @@ import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module as accounts } from '../../accounts/tab.tsx';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
+import { module as passwords } from '../../passwords/tab.tsx';
 import { module as servers } from '../../servers/tab.tsx';
 import { module as storage } from '../../storage/tab.tsx';
 import { module as usage } from '../../usage/tab.tsx';
@@ -165,18 +166,23 @@ describe('exposed', () => {
         ]);
     });
 
-    test('the vault approvals of Accounts draw each secret by its name and what it is for, and never anything else of it', async () => {
+    test('the Passwords tab draws each secret by its name, what it is for and what became of its copy, and never anything else of it', async () => {
         // Given - the fixture, then an engine whose secret carries, against the model, a value
-        const { Tab } = accounts;
+        const { Tab } = passwords;
         const leaking = [
-            { kind: 'token', name: 'deploy-token', purpose: UNSERVED, value: 'hunter2' },
+            {
+                held: 'ready on the machine',
+                kind: 'token',
+                name: 'deploy-token',
+                purpose: UNSERVED,
+                value: 'hunter2',
+            },
         ];
 
         // When - each is drawn
         const demo = await component.render(
             drawn(<Tab machine="development-linux" />, fixture(), heard()),
             async (visitor) => {
-                await visitor.click(button('Vault approvals'));
                 await visitor.see(heading('Vault entries'));
             },
         );
@@ -187,18 +193,19 @@ describe('exposed', () => {
                 heard(),
             ),
             async (visitor) => {
-                await visitor.click(button('Vault approvals'));
                 await visitor.see(heading('Vault entries'));
             },
         );
 
-        // Then - the demo's three rows; the engine's name and kind, and no value in the page
+        // Then - the demo's three rows; the engine's name, kind and what it read of the copy, and no value in the page
         expect(demo.content.text).toMatch(
             /GitHub token\s*for Accounts\s*npm token\s*for Accounts\s*Tailscale key\s*to join the tailnet/u,
         );
-        expect(real.content.text).toMatch(/deploy-token\s*token/u);
+        expect(real.content.text).toMatch(/deploy-token\s*token · ready on the machine/u);
         expect(real.html.text).not.toContain('hunter2');
-        expect(real.content.text).toContain('No build of Spwn hands the value to a machine yet.');
+        expect(real.content.text).toContain(
+            'An approved machine is given these at each start, in memory only.',
+        );
     });
 
     test('the Servers tab says its three figures; on the engine the unmeasured two are a dash', async () => {
@@ -232,10 +239,10 @@ describe('exposed', () => {
 
         // Then - the demo's figures; the engine's dashes and its check's word
         expect(demo.content.text).toMatch(
-            /Uptime\s*99\.98\s*% · 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*checked every minute/u,
+            /Uptime\s*99\.98\s*%\s*over 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*Checked every minute/u,
         );
         expect(real.content.text).toMatch(
-            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*its check answers/u,
+            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*Its check answers/u,
         );
     });
 

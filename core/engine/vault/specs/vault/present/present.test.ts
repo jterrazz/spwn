@@ -4,6 +4,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { compose, keychainFile } from '../../../composition.ts';
 import { Field } from '../__setup__/field.ts';
+import { Guests } from '../__setup__/guests.adapter.ts';
 import { Keys, noAccessForItem } from '../__setup__/keychain-door.adapter.ts';
 import { ask, clock, code, typed } from '../__setup__/mac.ts';
 import { Presence } from '../__setup__/presence.ts';
@@ -12,8 +13,9 @@ const here = given(background());
 const plan = planning(here);
 const secret = 'deploy-token';
 
-function vaultOver(door: Keys) {
+function vaultOver(door: Keys, guests = new Guests()) {
     return compose({
+        guests,
         clock,
         creation: async () => await Promise.resolve('build@20261130T000000Z'),
         field: new Field(typed),
@@ -25,10 +27,12 @@ function vaultOver(door: Keys) {
 }
 
 describe('present', () => {
-    test('no plan, addition, grant, revocation or removal reads a value to learn that a secret is there', async () => {
+    test('no plan, addition, revocation or removal, nor the grant to a stopped machine, reads a value to learn that a secret is there', async () => {
         // Given - a vault over the door of the keychain, which says each act it was asked
         const door = new Keys();
-        const { calls } = vaultOver(door);
+        const guests = new Guests();
+        guests.off.add('build');
+        const { calls } = vaultOver(door, guests);
 
         // When - a secret is planned and added, planned and granted, revoked, planned and removed
         const codes: string[] = [];

@@ -4,6 +4,15 @@
     gap: var(--sp2);
     align-items: center;
 }
+/* invariant: the filters share one row, whatever each of them says. */
+.fsels {
+    display: grid;
+    flex: 0 1 600px;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--sp2);
+    min-width: 0;
+}
 .fsel {
     height: var(--ctl);
     padding: 0 var(--sp3);
@@ -13,7 +22,6 @@
     box-shadow: inset 0 0 0 1px var(--edge);
     color: var(--t2);
     cursor: pointer;
-    max-width: min(100%, 300px);
     min-width: 0;
     text-overflow: ellipsis;
 }
@@ -77,8 +85,12 @@
     box-shadow: none;
 }
 @media (max-width: 720px) {
+    .fsels {
+        flex-basis: 100%;
+    }
+    /* invariant: a filter that is not set says its whole name on a phone. */
     .fsel {
-        flex: 1 1 140px;
+        padding: 0 var(--sp1);
     }
     .hl {
         grid-template-columns: 72px minmax(0, 1fr);

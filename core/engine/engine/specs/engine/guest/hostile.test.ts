@@ -72,6 +72,7 @@ describe('hostile', () => {
             'mkdir',
             'mv',
             'rm',
+            'stat',
             'wc',
         ];
         planted(

@@ -262,3 +262,8 @@ export async function read(
         }
     }
 }
+
+// value: the commands each plugin of a plan promises, by its name.
+export function promised(chosen: readonly Chosen[]): ReadonlyMap<string, readonly string[]> {
+    return new Map(chosen.map(({ manifest, name }) => [name, manifest.provides ?? []] as const));
+}

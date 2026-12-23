@@ -6,7 +6,18 @@ import { presenting } from '../../../../device/contract/presented.ts';
 import { absent, accepted, compose, declined } from '../../../composition.ts';
 import type { Answer } from '../../../composition.ts';
 import { assertRemoved, assertRow } from '../__setup__/answers.ts';
-import { ask, asked, clock, code, list, must, newMac, thrown, typed } from '../__setup__/mac.ts';
+import {
+    ask,
+    asked,
+    clock,
+    code,
+    handed,
+    list,
+    must,
+    newMac,
+    thrown,
+    typed,
+} from '../__setup__/mac.ts';
 
 const context = background();
 const decoder = new TextDecoder();
@@ -19,13 +30,8 @@ async function excluded(): Promise<void> {
     await must(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
     denied = true;
     const grant = await asked(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
-    const delivery = await thrown(
-        async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
-    );
-    expect([code(grant.error), delivery]).toStrictEqual([
-        'vault.bench-denied',
-        'vault.bench-denied',
-    ]);
+    const delivery = await handed(mac, 'build', 'deploy-token');
+    expect([code(grant.error), delivery]).toStrictEqual(['vault.bench-denied', undefined]);
 }
 
 describe('vault', () => {
@@ -178,24 +184,19 @@ describe('vault', () => {
         await must(mac, 'vault.add', { name: 'deploy-token' });
 
         // When - it is delivered before a grant, after it, and after a revoke
-        const before = await thrown(
-            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
-        );
+        const before = await handed(mac, 'build', 'deploy-token');
         await must(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
-        const delivered = await mac.vault.deliver(context, 'build', 'deploy-token');
+        const delivered = await handed(mac, 'build', 'deploy-token');
         await must(mac, 'vault.revoke', { from: 'build', secret: 'deploy-token' });
-        const after = await thrown(
-            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
-        );
+        const after = await handed(mac, 'build', 'deploy-token');
         const again = await asked(mac, 'vault.revoke', { from: 'build', secret: 'deploy-token' });
         const gone = await asked(mac, 'vault.revoke', { from: 'build', secret: 'gone' });
 
-        // Then - only the granted machine received the value, which marshals as its name, and the revoke stopped it
-        expect(before).toBe('vault.not-granted');
-        expect(decoder.decode(delivered.reveal())).toBe(clear);
-        expect(JSON.stringify(delivered)).not.toContain(clear);
+        // Then - only the granted machine received the value, and the revoke stopped it
+        expect(before).toBeUndefined();
+        expect(decoder.decode(delivered)).toBe(clear);
         expect([after, code(again.error), code(gone.error)]).toStrictEqual([
-            'vault.not-granted',
+            undefined,
             'vault.not-granted',
             'vault.unknown',
         ]);
@@ -208,30 +209,20 @@ describe('vault', () => {
         await must(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
 
         // When - it is asked through the link, for a machine no longer of this Mac, and from a locked keychain
-        const far = await thrown(
-            async () =>
-                await mac.vault.deliver(
-                    presenting(context, 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStandInOfAPhoneKey'),
-                    'build',
-                    'deploy-token',
-                ),
+        const far = await handed(
+            mac,
+            'build',
+            'deploy-token',
+            presenting(context, 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStandInOfAPhoneKey'),
         );
         mac.machines = ['web'];
-        const elsewhere = await thrown(
-            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
-        );
+        const elsewhere = await handed(mac, 'build', 'deploy-token');
         mac.machines = ['build', 'web'];
         mac.keychain.locked = true;
-        const locked = await thrown(
-            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
-        );
+        const locked = await handed(mac, 'build', 'deploy-token');
 
-        // Then - each delivery is refused by its own rule
-        expect([far, elsewhere, locked]).toStrictEqual([
-            'vault.far',
-            'vault.unknown-machine',
-            'keychain.locked',
-        ]);
+        // Then - none is handed anything
+        expect([far, elsewhere, locked]).toStrictEqual([undefined, undefined, undefined]);
     });
 
     test('testForgettingTheItemsOfSpwnIsRefusedWhenAskedThroughTheLink', async () => {
@@ -267,9 +258,7 @@ describe('vault', () => {
         const before = await list(mac);
         mac.keychain.refusing = false;
         const removed = await must(mac, 'vault.remove', { secret: 'deploy-token' });
-        const delivered = await thrown(
-            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
-        );
+        const delivered = await handed(mac, 'build', 'deploy-token');
         const again = await asked(mac, 'vault.remove', { secret: 'deploy-token' });
         const after = await list(mac);
 
@@ -281,7 +270,7 @@ describe('vault', () => {
             ['build', 'web'],
         ]);
         expect([mac.keychain.items(), after.secrets]).toStrictEqual([[], []]);
-        expect([delivered, code(again.error)]).toStrictEqual(['vault.unknown', 'vault.unknown']);
+        expect([delivered, code(again.error)]).toStrictEqual([undefined, 'vault.unknown']);
     });
 
     test('testARemovalAndARevokeAskForTheWord', async () => {

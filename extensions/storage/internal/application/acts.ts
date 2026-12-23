@@ -1,6 +1,7 @@
-import type { Context, Home, Machine } from '@spwn/core/extension';
+import { marked, unchanged } from '@spwn/core/extension';
+import type { Context, Home, Machine, Sight } from '@spwn/core/extension';
 
-import { keeps, leaves } from '../../contract/acts.ts';
+import { keeps, leaves, listed } from '../../contract/acts.ts';
 import type { Left } from '../../contract/acts.ts';
 import {
     held,
@@ -10,7 +11,9 @@ import {
     notErased,
     notLeft,
     notMoved,
+    replaced,
     unsaid,
+    untold,
 } from '../../contract/storage.ts';
 import type { Erased, Moved, PluginInput } from '../../contract/storage.ts';
 import { placed } from '../domain/settings.ts';
@@ -33,42 +36,94 @@ async function holds(context: Context, home: Home, folder: string): Promise<bool
     }
 }
 
+async function identityOf(
+    context: Context,
+    home: Home,
+    folder: string,
+): ReturnType<Home['identity']> {
+    try {
+        return await home.identity(context, folder);
+    } catch (error) {
+        throw linked.because(folder, error);
+    }
+}
+
+// value: a folder an erase takes, and what tells it from another put at its name.
+type Found = { readonly folder: string; readonly identity: string };
+
 // invariant: an erase takes a plugin's folders of the table through the home of the door alone. Every folder is
-// judged before any goes: one that is a link, or behind one, refuses the whole erase, and a folder not there is no
-// folder to erase.
+// judged before any goes: one that is a link, or behind one, or that its disk does not tell from another, refuses the
+// whole erase, however it is asked, and a folder not there is no folder to erase. The mark tells the machine and each
+// folder of the table by what it is, never by what it holds.
 export async function erasable(
     context: Context,
     machine: Machine,
     input: PluginInput,
-): Promise<{ readonly folders: readonly string[]; readonly home: Home }> {
+): Promise<{ readonly folders: readonly Found[]; readonly home: Home; readonly seen: string }> {
     const kept = keeps.find((one) => one.plugin === input.plugin);
     if (kept === undefined) {
         throw noData.of(input.plugin);
     }
     const home = await homeOf(context, machine);
-    const there: string[] = [];
+    const all: Found[] = [];
     for (const folder of kept.folders) {
-        if (await holds(context, home, folder)) {
-            there.push(folder);
+        const { is, sure } = await identityOf(context, home, folder);
+        if (!sure) {
+            throw untold.of(folder);
         }
+        all.push({ folder, identity: is });
     }
-    return { folders: there, home };
+    return {
+        folders: all.filter((one) => one.identity !== ''),
+        home,
+        seen: marked([machine.name(), ...all.flatMap((one) => [one.folder, one.identity])]),
+    };
 }
 
+// invariant: the question of an erase carries the mark of what it would take. A folder that cannot be read, or told from
+// another, is refused here with why, before anyone is asked: a question with no mark would hold the answer to nothing.
+export async function shown(
+    context: Context,
+    machine: Machine,
+    input: PluginInput,
+): Promise<Sight> {
+    const { seen } = await erasable(context, machine, input);
+    return { seen };
+}
+
+// value: how an erase that failed is said: another folder that took the place is there, whole, and else what is left.
+async function failedOf(
+    context: Context,
+    home: Home,
+    { folder, identity }: Found,
+    error: unknown,
+): Promise<Error> {
+    const now = await home.identity(context, folder).catch(() => ({ is: '' }));
+    const other = now.is !== '' && now.is !== identity;
+    return (other ? replaced : notErased).because(folder, error);
+}
+
+// invariant: the name typed erases what its question showed: another folder at the place, or the machine made again,
+// asks again before anything goes, and a folder put there since this look is refused by the home and kept.
 export async function erase(
     context: Context,
     machine: Machine,
     input: PluginInput,
 ): Promise<Erased> {
-    const { folders, home } = await erasable(context, machine, input);
+    const { folders, home, seen } = await erasable(context, machine, input);
+    unchanged(
+        context,
+        `what ${input.plugin} keeps in the home of ${machine.name()}: ${listed(input.plugin)}`,
+        seen,
+    );
     const erased: string[] = [];
-    for (const folder of folders) {
+    for (const one of folders) {
         try {
-            await home.erase(context, folder);
+            await home.erase(context, one.folder, one.identity);
         } catch (error) {
-            throw notErased.because(folder, error);
+            throw await failedOf(context, home, one, error);
         }
-        erased.push(folder);
+        erased.push(one.folder);
     }
     return { machine: machine.name(), plugin: input.plugin, erased };
 }

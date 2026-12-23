@@ -13,6 +13,8 @@ import {
 } from '../../../findings/composition.ts';
 import type { Memory } from '../../../memory/composition.ts';
 import { carried as vaultCarried, unnamed as vaultUnnamed } from '../../../vault/composition.ts';
+import type { Vault } from '../../../vault/composition.ts';
+import { handedAt } from './handed.ts';
 import { homedOf } from './handle.ts';
 import type { Account } from './handle.ts';
 import type { composeNotices } from './notices.ts';
@@ -102,7 +104,7 @@ function drawn(random: ((count: number) => Uint8Array) | undefined): () => Uint8
 }
 
 // value: what the machines of a space are composed on, beside the shelf and the pages the parts give: the carries of
-// the engine's own stores that name a machine, the vault's delivery, the one clock, this Mac's device key, the book of
+// the engine's own stores that name a machine, what the vault hands a machine that started, the one clock, this Mac's device key, the book of
 // paired Macs, and the notices, each read once the engine composed it. A machine renamed is followed by the choice of
 // every terminal of this home, which names it; an engine with no home follows none.
 export function reachOf(
@@ -111,12 +113,19 @@ export function reachOf(
         readonly random?: ((count: number) => Uint8Array) | undefined;
     },
     clock: { readonly now: () => Date },
-    { deliver, follow }: Pick<Reach, 'deliver' | 'follow'>,
+    {
+        follow,
+        vault,
+    }: Pick<Reach, 'follow'> & {
+        readonly vault: () => Pick<Vault, 'started'>;
+    },
     late: Late,
 ): Omit<Reach, 'forget' | 'pages' | 'shelf'> {
+    const tell: Reach['tell'] = (title, body) => {
+        late.notices?.tell(title, body);
+    };
     return {
         carries: [switchesCarried, findingsCarried, vaultCarried],
-        deliver,
         follow,
         homed: homedOf(world.home),
         mark: markedBy(drawn(world.random)),
@@ -124,8 +133,7 @@ export function reachOf(
         own: async (context) => await ready(late.devices).own(context),
         paired: async (context, name) => await pairedOf(ready(late.devices), context, name),
         sign: async (context, message) => await ready(late.devices).sign(context, message),
-        tell: (title, body) => {
-            late.notices?.tell(title, body);
-        },
+        started: handedAt(vault, tell),
+        tell,
     };
 }

@@ -384,6 +384,50 @@ account's own zsh files run. The shell has no input and no terminal, and is
 ended after 5 seconds with what it started. A program those files detach
 into a session of its own stays, as it does when a terminal opens.
 
+### Which apps does Spwn install and then leave to you?
+
+An app of the App Store or of an installer package has no install record.
+`plugins list` [reads them from the Mac](internal/application/apart.ts) each
+time: every app a plugin of the Library installs that way and that is there,
+with its version, where it comes from, and how you update and remove it.
+Nobody is named as the one who installed it. `plugins update` and
+`plugins remove` of such an app run no step and say the same.
+
+- The App Store's apps are the ones `mas list` answers.
+- A package is named by `pkgutil --file-info`, asked of the path or command the
+  plugin is seen by. The version is the one of that package: an app that updated
+  itself since can be newer. When macOS names no package the origin is said not known.
+- A list that was not read is never taken for an empty one. With no mas, or when
+  either program fails, answers half or gives no answer in
+  [5 seconds](internal/application/apart.ts), one line names the list and why, and
+  `plugins list` ends as it does otherwise. Both are asked at once.
+- macOS has no removal of an installer package, and Spwn builds none.
+
+## Who allows what an app needs?
+
+A person, in System Settings. macOS lets no program allow an app, and
+[tells an app about itself alone](https://developer.apple.com/documentation/applicationservices/1460720-axisprocesstrusted).
+So Spwn never says that a permission is given or missing, and never opens the
+database macOS keeps them in.
+
+1. The plan says what the app needs, in plain words.
+2. After the install, Spwn says what to turn on. When you answered its question at a
+   terminal of the Mac it runs on, it also opens the first place.
+3. `plugins allow <plugin>` says it again, or another with `--permission`, and
+   opens the place for a person at a terminal of that Mac.
+
+Nothing opens for a script or an agent (no terminal, `--json`, or a word given by
+`--confirm`), by a Machinefile's apply or by the night. The
+[command line](../../../app/cli/application/command/attending.ts) alone says that a person is there.
+Nothing opens in a guest nor on another Mac either: you get the words, and
+the command to type at that screen.
+
+The [lists](internal/domain/permitted.ts) are named as the macOS of that Mac names
+them: Accessibility is Device Control and Data Access from 27.0, and System & App
+Protection Override [from 27.3](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes).
+A Mac whose version was never read gets the page above the lists. macOS allows a
+command through the app that runs it, so for one the app to turn on is the terminal that runs it.
+
 ## What does a record prove?
 
 [Install records](internal/infrastructure/memory/installs.ts) in

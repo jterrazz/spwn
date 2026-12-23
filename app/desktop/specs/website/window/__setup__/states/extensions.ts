@@ -20,9 +20,9 @@ const TAB_PARTS: readonly Part[] = [
 
 // value: the tabs measured inside a machine's page, each on development-linux: the ones whose body a read of the fleet
 // value: serves.
-const TABS = ['usage', 'network', 'storage', 'accounts'] as const;
+const TABS = ['usage', 'network', 'storage', 'accounts', 'passwords'] as const;
 
-const IDS = ['accounts', 'usage', 'storage', 'network', 'awake', 'servers'] as const;
+const IDS = ['passwords', 'accounts', 'usage', 'storage', 'network', 'awake', 'servers'] as const;
 
 export const STATES: readonly State[] = [
     {

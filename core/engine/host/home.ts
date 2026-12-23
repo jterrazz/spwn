@@ -3,8 +3,9 @@ import { leaf, roots } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held, refused } from '../../kernel/failure/failure.ts';
 import { Mode } from '../../kernel/failure/mode.ts';
-import { noFile, noFolder } from '../system/contract/errors.ts';
+import { changed, noFile, noFolder } from '../system/contract/errors.ts';
 import type { Files } from '../system/contract/files.ts';
+import type { FolderIdentity } from '../system/contract/local.ts';
 
 export const homeless = new Mode({
     code: 'extension.no-home',
@@ -103,6 +104,28 @@ async function holds(context: Context, files: Files, folder: string): Promise<bo
     }
 }
 
+function told({ born, dev, ino }: FolderIdentity): string {
+    return `${String(dev)}:${String(ino)}:${String(born)}`;
+}
+
+// invariant: a folder is told by its device, its number and when it was made, less surely where the disk does not say
+// when, and one not there by nothing; a link is an error, as `holds` answers it.
+async function identityOf(
+    context: Context,
+    files: Files,
+    folder: string,
+): Promise<{ readonly is: string; readonly sure: boolean }> {
+    try {
+        const found = await files.identity(context, folder);
+        return { is: told(found), sure: found.born > 0n };
+    } catch (error) {
+        if (said(error, noFolder.code)) {
+            return { is: '', sure: true };
+        }
+        throw error;
+    }
+}
+
 // invariant: a file is read by the door, held to its bounds; a name the door says is no file, or under no folder, is
 // nothing there, and every other answer, a link the first, is an error.
 async function settingsOf(
@@ -143,15 +166,24 @@ async function below(
 // programs know it by.
 export function home(root: string, files: Files): Held {
     return {
-        erase: async (context, folder) => {
+        erase: async (context, folder, identity) => {
             await claim(context, files, folder);
-            await files.erase(context, folder);
+            if (identity === undefined) {
+                await files.erase(context, folder);
+                return;
+            }
+            const now = await files.identity(context, folder);
+            if (told(now) !== identity) {
+                throw changed.of(folder);
+            }
+            await files.erase(context, folder, now);
         },
         file: async (context, at) => {
             const read = await files.read(context, at, plainMost);
             return read.bytes;
         },
         holds: async (context, folder) => await holds(context, files, folder),
+        identity: async (context, folder) => await identityOf(context, files, folder),
         make: async (context, folder) => {
             await claim(context, files, folder);
             await files.make(context, folder);

@@ -12,8 +12,15 @@ import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
 import type { Bar, Strain } from '../../parts/activity.ts';
 
+export type Segment = {
+    readonly colour: string;
+    readonly name: string;
+    readonly size: number;
+    readonly width: number;
+};
+
 // value: what a widget draws: a figure (unmeasured when `figure` is none) with its unit, one line, a spark, a bar and
-// value: a verb; or a state said by its dot.
+// value: a verb; the room of a device on its share bar; or a state said by its dot.
 export type Body =
     | {
           readonly act?: { readonly call: Call; readonly label: string };
@@ -27,6 +34,13 @@ export type Body =
           // value: a load no full machine is known for, drawn with no line of one.
           readonly unscaled?: true;
           readonly verdict?: boolean;
+      }
+    | {
+          readonly figure: string;
+          readonly kept?: { readonly size: number; readonly width: number };
+          readonly kind: 'room';
+          readonly segments: readonly Segment[];
+          readonly unit: string;
       }
     | { readonly kind: 'said'; readonly line: string; readonly text: string; readonly tone: Tone };
 

@@ -20,6 +20,7 @@ export const EXTRA: Readonly<
 > = { 'development-macos': [{ name: 'ripgrep', have: '14.1' }] };
 
 export const EXTENSIONS: readonly RawExtension[] = [
+    { id: 'passwords', name: 'Passwords', ic: 'lock', all: 'One vault, 14 items' },
     {
         id: 'accounts',
         name: 'Accounts',

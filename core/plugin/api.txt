@@ -19,6 +19,7 @@ face core/plugin/manifest.ts
     Manager  core/plugin/app.ts
     Manifest  core/plugin/manifest.ts
     Mcp  core/plugin/contents.ts
+    Permission  core/plugin/words.ts
     Pkg  core/plugin/app.ts
     Restart  core/plugin/defaults.ts
     Script  core/plugin/app.ts
@@ -420,7 +421,7 @@ export declare const document: Document<Manifest>;
 export type Manifest = {
     readonly provides?: readonly string[];
     readonly requires?: readonly string[];
-    readonly permissions?: readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[];
+    readonly permissions?: readonly Permission[];
     readonly app?: App;
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
@@ -467,3 +468,6 @@ export declare function said(given: Step): Error | undefined;
 file core/plugin/restart.ts
 export declare function restartOf(step: Step): Restart | undefined;
 export declare function restarts(named: Restart): Step;
+
+file core/plugin/words.ts
+export type Permission = 'accessibility' | 'full-disk-access' | 'remote-desktop' | 'screen-recording';

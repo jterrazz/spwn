@@ -444,6 +444,19 @@ button.row {
     .tarr svg {
         display: none;
     }
+    /* invariant: the dot of a problem out of sight stands on the page's own colour, never over a tab. */
+    .tarr.l {
+        left: 0;
+        width: 32px;
+        background: linear-gradient(90deg, var(--s0) 20px, transparent);
+    }
+    .tabwrap.alertl .tarr.l::after,
+    .tabwrap.alertr .tarr.r::after {
+        top: calc(50% - 3px);
+    }
+    .tabwrap.alertl .tarr.l::after {
+        left: var(--sp2);
+    }
 }
 .tn {
     display: inline-flex;

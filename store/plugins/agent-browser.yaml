@@ -4,9 +4,6 @@ provides:
     - agent-browser
 requires:
     - '@spwn/bun'
-permissions:
-    - accessibility
-    - screen-recording
 app:
     install:
         bun: agent-browser

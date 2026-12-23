@@ -1,6 +1,7 @@
 import { Button, Dot } from '@spwn/components/graphite';
 import type { CSSProperties, ReactElement } from 'react';
 
+import { gb } from '../../../../../application/fleet/said.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
 import { barStyle } from '../../parts/activity.ts';
 import { Reading } from '../../parts/number.tsx';
@@ -121,13 +122,62 @@ function BodyOf({
     if (body.kind === 'figure') {
         return <Figure acting={acting} body={body} load={load} />;
     }
+    if (body.kind === 'said') {
+        return (
+            <>
+                <div className="st" style={{ whiteSpace: 'normal' }}>
+                    <Dot tone={body.tone} />
+                    {body.text}
+                </div>
+                <div className="mt">{body.line}</div>
+            </>
+        );
+    }
+    return <Room body={body} />;
+}
+
+function Room({ body }: { readonly body: Extract<Body, { kind: 'room' }> }): ReactElement {
+    const { kept } = body;
     return (
         <>
-            <div className="st" style={{ whiteSpace: 'normal' }}>
-                <Dot tone={body.tone} />
-                {body.text}
+            <div className="fig">
+                {body.figure}
+                <small>{body.unit}</small>
             </div>
-            <div className="mt">{body.line}</div>
+            <div className="share big">
+                {body.segments.map((one) => (
+                    <i
+                        key={one.name}
+                        style={{
+                            backgroundColor: `var(${one.colour})`,
+                            width: `${String(one.width)}%`,
+                        }}
+                        title={`${one.name} · ${gb(one.size)}`}
+                    />
+                ))}
+                <i style={{ background: 'none', flex: 1 }} />
+                {kept === undefined ? null : (
+                    <i
+                        className="rs"
+                        style={{ width: `${String(kept.width)}%` }}
+                        title={`kept for macOS · ${gb(kept.size)}`}
+                    />
+                )}
+            </div>
+            <div className="legend">
+                {body.segments.map((one) => (
+                    <span key={one.name}>
+                        <i style={{ background: `var(${one.colour})` }} />
+                        {one.name} <b>{gb(one.size)}</b>
+                    </span>
+                ))}
+                {kept === undefined ? null : (
+                    <span>
+                        <i className="rs" style={{ backgroundColor: 'var(--s3)' }} />
+                        macOS <b>{gb(kept.size)}</b>
+                    </span>
+                )}
+            </div>
         </>
     );
 }
@@ -142,6 +192,7 @@ export function WidgetBox({
     readonly widget: Widget;
 }): ReactElement {
     const { open } = usePage();
+    const { tab } = widget;
     const unknown = isUnknown(widget.body);
     const spans: CSSProperties & Record<'--w' | '--wm' | '--wp', number> = {
         '--w': widget.w,
@@ -158,16 +209,20 @@ export function WidgetBox({
             style={spans}
         >
             <div className="wgh">
-                <button
-                    className="wt"
-                    onClick={() => {
-                        open({ machine: place, page: 'machine', tab: widget.tab });
-                    }}
-                    title={`Open the ${widget.by ?? widget.title} tab`}
-                    type="button"
-                >
-                    {widget.title}
-                </button>
+                {tab === undefined ? (
+                    <b>{widget.title}</b>
+                ) : (
+                    <button
+                        className="wt"
+                        onClick={() => {
+                            open({ machine: place, page: 'machine', tab });
+                        }}
+                        title={`Open the ${widget.by ?? widget.title} tab`}
+                        type="button"
+                    >
+                        {widget.title}
+                    </button>
+                )}
                 {unknown ? (
                     <span className="by" title={`${widget.title}: unknown`}>
                         —

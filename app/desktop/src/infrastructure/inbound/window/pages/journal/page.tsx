@@ -81,21 +81,23 @@ function Bar({
     const machines = targetsOf(entries, known, fleet.source === 'engine');
     return (
         <div className="fbar">
-            {machines.size > 0 ? (
+            <div className="fsels">
+                {machines.size > 0 ? (
+                    <Filter
+                        label="Machine"
+                        name="machine"
+                        options={[...machines].map((one): Option => [one, one])}
+                        query={query}
+                    />
+                ) : null}
+                <Filter label="Rule" name="rule" options={rulesOf(rules)} query={query} />
                 <Filter
-                    label="Machine"
-                    name="machine"
-                    options={[...machines].map((one): Option => [one, one])}
+                    label="Result"
+                    name="result"
+                    options={fleet.source === 'engine' ? ENGINE_RESULTS : RESULTS}
                     query={query}
                 />
-            ) : null}
-            <Filter label="Rule" name="rule" options={rulesOf(rules)} query={query} />
-            <Filter
-                label="Result"
-                name="result"
-                options={fleet.source === 'engine' ? ENGINE_RESULTS : RESULTS}
-                query={query}
-            />
+            </div>
             {query.night === undefined ? null : (
                 <Chip
                     press={() => {

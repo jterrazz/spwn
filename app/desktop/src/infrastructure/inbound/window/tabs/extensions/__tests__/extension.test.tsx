@@ -150,7 +150,7 @@ describe('extension', () => {
 
         // Then - where it is set, and the command
         expect(result.content.text).toContain(
-            'Not set here. Set on web-server, studio-infrastructure.',
+            'Not set here. Set on web-server and studio-infrastructure.',
         );
         expect(result.content.text).toContain(
             'spwn-next settings set servers … --on development-linux',
