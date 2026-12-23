@@ -1,0 +1,9 @@
+commit refs/heads/main
+committer Team <team@example.invalid> 1790000000 +0000
+data <<END
+A file that is no plugin
+END
+M 100644 inline plugins/lint.yaml
+data <<END
+summary: Lint.
+END

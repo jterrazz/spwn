@@ -1,0 +1,32 @@
+description: an extension switched off answers nothing, and a folder or an address it does not take is refused
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: extensions off storage --machine dev
+      exit: 0
+      stdout: |
+          extension	storage
+          machine	dev
+          on	no
+    - command: storage show --on dev
+      exit: 2
+      stderr: |
+          the extension is switched off on this machine: it is absent and idle there until it is turned on: storage on dev
+            repair: turn it on for the machine: `extensions on <extension> --machine <machine>`
+    - command: extensions on storage --machine dev
+      exit: 0
+      stdout: |
+          extension	storage
+          machine	dev
+          on	yes
+    - command: storage free --folder Library --on dev --yes
+      exit: 2
+      stderr: |
+          --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone: dev: "Library" is no folder a free empties alone
+            repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names
+    - command: ports declare 3000 --on dev --via lan --url ftp://dev.example
+      exit: 2
+      stderr: |
+          the URL is not an http or https URL with a host and no user in it, so nothing was declared: dev: 3000
+            repair: give `--url` a URL such as `https://app.example.com/`, with no user and no password in it

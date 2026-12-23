@@ -6,7 +6,6 @@ devices key | core/engine/device/specs/device/pairing/pairing.test.ts | the key 
 devices link | core/engine/device/specs/device/linking/linking.test.ts | a second Mac must answer: the route is kept once it does
 devices pair | core/engine/device/specs/device/pairing/pairing.test.ts | the owner accepts at this Mac: the device is then known by its fingerprint
 images build | core/specs/core/build/build.test.ts | a whole system is made in a guest: the image is recorded and its build guest goes
-images delete | core/machine/image/specs/image/build/recovery.test.ts | a guest nothing proves waits for a typed name: each leftover goes once it is given
 images update | core/specs/core/build/build.test.ts | a whole system is fetched or made: the image is then here and current
 machinefile apply | core/machine/machinefile/specs/machinefile/outcomes/outcomes.test.ts | the machine takes several steps: each of them runs, and is run once
 machinefile update | core/machine/machinefile/specs/machinefile/updating/updating.test.ts | a manager must hold a newer version: the steps shown are the steps run
@@ -21,11 +20,9 @@ needs fix | core/engine/findings/specs/findings/far/far.test.ts | the call a nee
 plugins import | core/machine/plugin/specs/plugin/imported/imported.test.ts | the managers of a real machine are read: a draft is made, and nothing else is written
 plugins install | core/machine/plugin/specs/plugin/install/install.test.ts | its script goes in by the input of the machine, which the tart of the stories does not take: the record is begun before it and read again after
 plugins move | core/machine/plugin/specs/plugin/ownership/move.test.ts | two managers run: the new copy stands before the old one goes
-plugins remove | core/machine/plugin/specs/plugin/install/install.test.ts | an install must stand first, which no story can make: what the record added goes, and what the owner held stays
+plugins remove | core/machine/plugin/specs/plugin/install/install.test.ts | a package must leave a real guest: what the record added goes, and what the owner held stays
 plugins update | core/machine/plugin/specs/plugin/moving/moving.test.ts | a manager must name a newer version: the plugin moves to it, and the record keeps it
 settings refresh | core/machine/setting/specs/setting/levels/recovery.test.ts | only a value for all machines leaves one pending, and it would change the machine that runs the stories: the machine takes it, and one that is off is said
-sources add | primitives/library/specs/library/outcomes/outcomes.test.ts | a repository must answer: the row done follows it at its commit
-sources update | primitives/library/specs/library/outcomes/outcomes.test.ts | a repository must move: the row done says from which commit to which
 storage erase | extensions/storage/specs/storage/acts/acts.test.ts | a folder of a plugin goes: the name is typed again, and --yes erases nothing
 storage free | extensions/storage/specs/storage/free/free.test.ts | the caches of a home go: each folder of the table by its name, and no pattern
 storage move | extensions/storage/specs/storage/acts/acts.test.ts | a folder changes place: every file lands whole, and the owner's beside it stays
