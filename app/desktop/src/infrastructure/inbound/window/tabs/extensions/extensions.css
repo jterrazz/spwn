@@ -495,6 +495,12 @@
     display: grid;
     gap: 12px;
 }
+@media (max-width: 720px) {
+    .sx .row > .copy {
+        flex: 1 0 100%;
+        padding-left: calc(16px + var(--sp3));
+    }
+}
 .xtab > .sx:not(:has(.chart, .wgrid, .tree)),
 .xtab > .empty,
 .xtab > .vault-access {

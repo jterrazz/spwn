@@ -2,7 +2,6 @@ import { bind, bindPlan } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
-import type { Value } from '../../kernel/secret/value.ts';
 import type { FieldDoor, KeychainDoor, Runner } from '../system/contract/local.ts';
 import { add, grant, list, remove, revoke } from './contract/vault.ts';
 import type { Machines } from './internal/application/access.ts';
@@ -13,6 +12,8 @@ import type {
     Presence,
     SignIns,
 } from './internal/application/gateway/gateway.ts';
+import { noGuests } from './internal/application/gateway/guests.ts';
+import type { Guests } from './internal/application/gateway/guests.ts';
 import { openBook } from './internal/application/store.ts';
 import { Vault as Secrets } from './internal/application/vault.ts';
 import {
@@ -36,6 +37,8 @@ export type {
     Presence,
     SignIns,
 } from './internal/application/gateway/gateway.ts';
+
+export type { Guests } from './internal/application/gateway/guests.ts';
 
 export {
     absent,
@@ -79,20 +82,21 @@ export function sheet(programs: Runner): Presence {
 export type Given = Machines & {
     readonly clock: Clock;
     readonly field?: Field;
+    readonly guests?: Guests;
     readonly keychain?: Keychain;
     readonly presence?: Presence;
     readonly shelf: Shelf;
     readonly signIns?: SignIns;
 };
 
-// value: the vault as the engine holds it: its calls, the delivery of a secret to a machine of this Mac, which the
-// part that starts a machine asks, the forgetting of every item it keeps in the keychain, which the uninstall asks,
+// value: the vault as the engine holds it: its calls, the handing of what a machine of this Mac was granted, which the
+// engine asks as one started and which answers why one was not handed, the forgetting of every item it keeps in the keychain, which the uninstall asks,
 // with how many went, and the grants of a machine deleted taken out of the book, which the delete asks, with how many
 // rows went.
 export type Vault = {
     readonly calls: readonly Handler[];
-    readonly deliver: (context: Context, machine: string, name: string) => Promise<Value>;
     readonly forget: (context: Context) => Promise<number>;
+    readonly started: (context: Context, machine: string) => Promise<string | undefined>;
     readonly unnamed: (context: Context, creation: string) => Promise<number>;
 };
 
@@ -104,6 +108,7 @@ export function compose(given: Given): Vault {
         clock: given.clock,
         creation: given.creation,
         field: given.field ?? noField,
+        guests: given.guests ?? noGuests,
         keychain: given.keychain ?? noKeychain,
         denied: given.denied,
         machines: given.machines,
@@ -135,8 +140,8 @@ export function compose(given: Given): Vault {
                 async (context, input) => await vault.revokePlan(context, input),
             ),
         ],
-        deliver: async (context, machine, name) => await vault.deliver(context, machine, name),
         forget: async (context) => await vault.forget(context),
+        started: async (context, machine) => await vault.started(context, machine),
         unnamed: async (context, creation) => await vault.unnamed(context, creation),
     };
 }

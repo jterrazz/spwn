@@ -9,6 +9,7 @@ import { told } from './told.ts';
 const signins = (state: string) =>
     line({ answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] } });
 
+const DEV = 'development-linux';
 const SIGN_IN = { name: 'accounts.sign-in', inputs: { account: 'npm', on: 'm1' } };
 
 // value: a window whose acts are wired, over its devices read.
@@ -226,6 +227,20 @@ describe('acted', () => {
         });
         expect(held?.hung()).toBe(true);
         expect(waits.at(-1)?.acting).toBeUndefined();
+    });
+
+    test('a start that is done says what the engine answered beside it, a secret that was not handed', async () => {
+        // Given - an engine whose fleet was told, and a start in flight
+        const { engine, fleet } = told();
+        const ran = fleet.run({ inputs: { name: DEV }, name: 'machines.start' }, { kind: 'yes' });
+        await Promise.resolve();
+
+        // When - the engine answers it with a note
+        const note = 'dev started without a secret you approved: the keychain is locked.';
+        engine.of('machines.start')[0]?.tell(line({ answer: { id: DEV, name: DEV, note } }));
+
+        // Then - the window says it too
+        await expect(ran).resolves.toMatchObject({ kind: 'done', said: `Started ${DEV}. ${note}` });
     });
 
     test('a check asked again is told by the name its owner reads, and asked by its id', async () => {

@@ -72,6 +72,35 @@ describe('reach', () => {
         ]);
     });
 
+    test('what follows a start is asked once its program is kept, and what it answers is said by the start', async () => {
+        // Given - a machine whose keep and what follows are written down in turn
+        const turns: string[] = [];
+        const program = new Program({
+            calls: kept(
+                new Host({ name: 'dev', state: 'stopped', system: 'linux' }),
+                [],
+                {
+                    started: async (_context, id) => {
+                        turns.push(`followed ${id}`);
+                        return await Promise.resolve('dev holds nothing yet');
+                    },
+                },
+                async () => {
+                    turns.push('kept');
+                    await Promise.resolve();
+                },
+            ).calls,
+            name: 'spwn',
+        });
+
+        // When - it is started
+        const [exit, said] = await program.told(context, ['machines', 'start', 'dev']);
+
+        // Then - the keep came first, and the person who started it is told
+        expect([exit, turns]).toStrictEqual([0, ['kept', 'followed dev']]);
+        expect(said).toContain('dev holds nothing yet');
+    });
+
     test('a start keeps the program this build ships for the system of the machine, and no other', async () => {
         // Given - a Linux machine and a macOS one, each on an older program, a build that ships one for Linux alone
         const host = new Host(
