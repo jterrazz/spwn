@@ -98,11 +98,32 @@ export const unknownMachine = new Mode({
     when: 'this Mac runs no machine of that name, and only a machine of this Mac can be approved for its secrets',
 });
 
+export const unproved = new Mode({
+    code: 'vault.unproved-machine',
+    repair: 'read `spwn machines show <machine> --json`, whose `proof` says what is known of it, or make a new machine and approve that one',
+    type: refused,
+    when: 'Spwn cannot prove that it made this machine, so it hands it no secret',
+});
+
+export const unfit = new Mode({
+    code: 'vault.unfit-machine',
+    repair: 'choose a Linux machine with its swap off, then approve it',
+    type: refused,
+    when: 'a secret is kept in the memory of a machine alone, and this one cannot hold it there',
+});
+
+export const unreached = new Mode({
+    code: 'vault.unreached-machine',
+    repair: 'restart the machine with `spwn machines restart <machine>`, then run again',
+    type: failed,
+    when: 'the machine runs and did not do what the vault asked of it',
+});
+
 export const alreadyGranted = new Mode({
     code: 'vault.already-granted',
-    repair: 'nothing to do: run `spwn vault list` to read every grant',
+    repair: 'restart the machine with `spwn machines restart <machine>` if `spwn vault list` says it does not hold the value',
     type: refused,
-    when: 'your approval of that machine for that secret is already recorded; no build of Spwn hands the value to a machine yet',
+    when: 'your approval of that machine for that secret is already recorded: it is handed the value each time Spwn starts it',
 });
 
 export const notGranted = new Mode({

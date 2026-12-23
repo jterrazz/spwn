@@ -1,4 +1,5 @@
 import type { InputOf, Plans, Reads } from '../../../kernel/call/call.ts';
+import { undoneIn } from '../../../kernel/call/undone.ts';
 import {
     Document,
     label,
@@ -28,13 +29,12 @@ import {
     noSignIn,
     notGranted,
     presenceRefused,
+    unfit,
     unknown,
     unknownMachine,
+    unproved,
+    unreached,
 } from './modes.ts';
-
-// invariant: a grant is the owner's approval and nothing more until a build hands a machine its secrets: every place a
-// person reads of one says so in these words, never that the machine receives anything.
-export const undelivered = 'no build of Spwn hands the value to a machine yet';
 
 const listInput = {} as const;
 
@@ -57,7 +57,7 @@ const removeInput = { secret: secretInput } as const;
 
 const grantInput = {
     secret: secretInput,
-    to: { help: `the machine of this Mac you approve; ${undelivered}`, how: 'flag' },
+    to: { help: 'the Linux machine of this Mac that is handed the value', how: 'flag' },
 } as const;
 
 const revokeInput = {
@@ -70,17 +70,28 @@ export type RemoveInput = InputOf<typeof removeInput>;
 export type GrantInput = InputOf<typeof grantInput>;
 export type RevokeInput = InputOf<typeof revokeInput>;
 
+// value: what became of the copy of a secret in one machine it is granted to, in a few words: read there as the call
+// answers, or said not read.
+const copy = wire.document('VaultCopy', { machine: wire.text(), copy: wire.text() });
+
+export type Copy = { readonly copy: string; readonly machine: string };
+
 // value: one secret as every reader sees it: its name, its kind, the machines of this Mac it is granted to, sorted,
-// and when it was kept, in UTC. Never its value: no call answers one.
+// when it was kept, in UTC, and the file each of those machines reads it in with what became of each copy, none while
+// there is none. Never its value: no call answers one.
 const row = wire.document('VaultRow', {
     name: wire.text(),
     kind: wire.text(),
     granted: wire.list(wire.text()),
     added: wire.text(),
+    file: wire.sometimes(wire.text()),
+    copies: wire.sometimes(wire.list(copy)),
 });
 
 export type Row = {
     readonly added: string;
+    readonly copies?: readonly Copy[];
+    readonly file?: string;
     readonly granted: readonly string[];
     readonly kind: string;
     readonly name: string;
@@ -91,23 +102,54 @@ const listing = wire.document('VaultListing', { secrets: wire.list(row) });
 
 export type Listing = { readonly secrets: readonly Row[] };
 
-// value: a secret removed, and the machines whose grant ended with it.
-const removed = wire.document('Removed', { name: wire.text(), ended: wire.list(wire.text()) });
+const lefts = wire.sometimes(wire.list(wire.text()));
 
-export type Removed = { readonly ended: readonly string[]; readonly name: string };
+// value: a secret removed, the machines whose grant ended with it, and the ones whose copy could not be deleted, which
+// goes once each is stopped.
+const removed = wire.document('Removed', {
+    name: wire.text(),
+    ended: wire.list(wire.text()),
+    left: lefts,
+});
 
-// value: an approval recorded, and in `note` what it does not do yet.
+export type Removed = {
+    readonly ended: readonly string[];
+    readonly left?: readonly string[];
+    readonly name: string;
+};
+
+// value: an approval recorded: in `note` whether the machine holds the value, in `use` how a program of it reads it, and in
+// `left` the machine when it runs and was not handed it.
 const granted = wire.document('Granted', {
     secret: wire.text(),
     to: wire.text(),
     note: wire.text(),
+    use: wire.text(),
+    left: lefts,
 });
 
-export type Granted = { readonly note: string; readonly secret: string; readonly to: string };
+export type Granted = {
+    readonly left?: readonly string[];
+    readonly note: string;
+    readonly secret: string;
+    readonly to: string;
+    readonly use: string;
+};
 
-const revoked = wire.document('Revoked', { secret: wire.text(), from: wire.text() });
+// value: an approval ended: in `note` what became of the copy, and in `left` the machine when it could not be deleted.
+const revoked = wire.document('Revoked', {
+    secret: wire.text(),
+    from: wire.text(),
+    note: wire.text(),
+    left: lefts,
+});
 
-export type Revoked = { readonly from: string; readonly secret: string };
+export type Revoked = {
+    readonly from: string;
+    readonly left?: readonly string[];
+    readonly note: string;
+    readonly secret: string;
+};
 
 // value: one secret as the book keeps it: its name, its kind, when it was kept, and the machines it is granted to.
 // Its value is kept in this Mac's keychain, never here.
@@ -154,7 +196,8 @@ export const list: Reads<typeof listInput, Listing> = {
     inputs: listInput,
     mark: 'reads',
     name: 'vault.list',
-    summary: `List the secrets this Mac keeps, by name and kind, and the machines you approved for each; never a value. An approval is a record: ${undelivered}.`,
+    summary:
+        'List the secrets this Mac keeps, by name and kind, the machines you approved for each, the file they read it in and whether each holds it now; never a value.',
 };
 
 export const add: Plans<typeof addInput, Row> = {
@@ -180,6 +223,10 @@ export const add: Plans<typeof addInput, Row> = {
     summary: "Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.",
 };
 
+// value: what ends a copy that could not be deleted from the memory of a machine.
+const stopping =
+    '`machines stop` with the name of each one left, since the copy goes with its memory';
+
 export const remove: Plans<typeof removeInput, Removed> = {
     answers: removed,
     confirm: (input) => ({
@@ -191,7 +238,9 @@ export const remove: Plans<typeof removeInput, Removed> = {
     mark: 'plans',
     name: 'vault.remove',
     secret: true,
-    summary: 'Remove a secret from the vault, with every grant made from it.',
+    summary:
+        'Remove a secret from the vault, with every grant made from it and the copies its machines hold.',
+    undone: undoneIn(removed, stopping, ({ left = [] }) => left),
 };
 
 export const grant: Plans<typeof grantInput, Granted> = {
@@ -201,6 +250,9 @@ export const grant: Plans<typeof grantInput, Granted> = {
         unknown,
         unknownMachine,
         benchDenied,
+        unproved,
+        unfit,
+        unreached,
         alreadyGranted,
         keychainLocked,
         keychainUntrusted,
@@ -213,7 +265,9 @@ export const grant: Plans<typeof grantInput, Granted> = {
     mark: 'plans',
     name: 'vault.grant',
     secret: true,
-    summary: `Record your approval for one of this Mac's machines to use a secret, until revoked; you are asked at this Mac every time, and ${undelivered}.`,
+    summary:
+        "Approve one of this Mac's Linux machines for a secret; you are asked at this Mac every time. The machine holds the value in its memory, now and each time Spwn starts it, until you revoke it.",
+    undone: undoneIn(granted, '`machines restart` with that machine', ({ left = [] }) => left),
 };
 
 export const revoke: Plans<typeof revokeInput, Revoked> = {
@@ -228,5 +282,6 @@ export const revoke: Plans<typeof revokeInput, Revoked> = {
     name: 'vault.revoke',
     secret: true,
     summary:
-        'Take back your approval for a machine to use a secret; the secret stays in the vault.',
+        'Take back your approval for a machine to use a secret, and the copy it holds; the secret stays in the vault.',
+    undone: undoneIn(revoked, stopping, ({ left = [] }) => left),
 };

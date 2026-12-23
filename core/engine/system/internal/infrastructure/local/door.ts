@@ -32,6 +32,7 @@ const verbs = [
     'writer',
     'fchdir',
     'getsid',
+    'tcflush',
     'getpgid',
     'dup',
     'symlinkat',
@@ -172,6 +173,7 @@ export type Door = {
     readonly readlinkat: (dir: number, name: string) => Answer<string>;
     readonly renameat: (dir: number, from: string, to: string, flags: number) => Answer<undefined>;
     readonly symlinkat: (dir: number, name: string, target: string) => Answer<undefined>;
+    readonly tcflush: (fd: number) => Answer<undefined>;
     readonly unlinkat: (dir: number, name: string, flags: number) => Answer<undefined>;
 };
 
@@ -260,6 +262,7 @@ function faced(native: Native, constants: Numbers): Door {
         },
         renameat: (dir, from, to, flags) => done(native.renameat(dir, from, to, flags)),
         symlinkat: (dir, name, target) => done(native.symlinkat(dir, name, target)),
+        tcflush: (fd) => done(native.tcflush(fd)),
         unlinkat: (dir, name, flags) => done(native.unlinkat(dir, name, flags)),
     };
 }

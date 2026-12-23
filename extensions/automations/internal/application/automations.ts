@@ -1,4 +1,5 @@
-import type { Context, Machine } from '@spwn/core/extension';
+import { unchanged } from '@spwn/core/extension';
+import type { Context, Machine, Sight } from '@spwn/core/extension';
 
 import {
     noJobManager,
@@ -22,6 +23,8 @@ import {
     unfolded,
 } from '../domain/automations.ts';
 import type { Job } from '../domain/automations.ts';
+import { same, unreadOf } from './marks.ts';
+import type { Marks } from './marks.ts';
 
 const listed = ['launchctl', 'list'];
 const numbered = ['id', '-u'];
@@ -174,10 +177,6 @@ async function fileOf(
     }
 }
 
-function same(one: Uint8Array, other: Uint8Array): boolean {
-    return one.length === other.length && one.every((byte, at) => byte === other[at]);
-}
-
 type Chosen = { readonly held: Uint8Array; readonly name: string; readonly uid: string };
 
 // invariant: a job is removed only when its label is one the job manager lists for the machine's user and is not
@@ -227,12 +226,41 @@ export async function removal(
     };
 }
 
+type Labelled = { readonly label: string };
+
+// value: the mark of the job a removal would take, which its question carries, or that it cannot be read: once it
+// can be, the label typed for that asks again. A job the removal refuses is refused here, for a label typed would remove nothing.
+export function asking(marks: Marks) {
+    return async (context: Context, machine: Machine, { label }: Labelled): Promise<Sight> => {
+        try {
+            const { held } = await chosen(context, machine, label);
+            return { seen: marks.of(machine, label, held) };
+        } catch (error) {
+            if (error instanceof Error && 'mode' in error && error.mode === unreadable) {
+                return {
+                    now: 'Spwn could not read this job, so it cannot tell if it changes before you answer',
+                    seen: unreadOf(machine, label),
+                };
+            }
+            throw error;
+        }
+    };
+}
+
+// invariant: the label typed removes the job its question showed: another file under it asks again before anything stops.
 export async function remove(
+    marks: Marks,
     context: Context,
     machine: Machine,
-    { label }: { readonly label: string },
+    { label }: Labelled,
 ): Promise<{ readonly machine: string; readonly label: string }> {
     const { held, name, uid } = await chosen(context, machine, label);
+    const runs = program(new TextDecoder().decode(held));
+    unchanged(
+        context,
+        `the job ${label}${runs === '' ? '' : `, which now runs ${runs}`}`,
+        marks.of(machine, label, held),
+    );
     await ran(context, machine, 'launchctl', 'bootout', `gui/${uid}/${label}`);
     try {
         if (!same(held, await machine.read(context, folder, name))) {

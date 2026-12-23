@@ -126,6 +126,7 @@ commands:
     - { name: plugins remove, group: machine }
     - { name: plugins move, group: machine }
     - { name: plugins import, group: machine }
+    - { name: plugins allow, group: machine }
     - { name: settings list, group: machine, bare: true }
     - { name: settings show, group: machine }
     - { name: settings diff, group: machine }

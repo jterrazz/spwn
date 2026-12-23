@@ -1,5 +1,6 @@
 import {
     nameNeeded,
+    needed,
     typed as typedAs,
     wordNeeded,
 } from '@spwn/core/kernel/confirmation/confirmation';
@@ -42,6 +43,26 @@ function typing(text: string, name: string) {
 function wantsTyped(refusal: unknown): boolean {
     const { code } = from(refusal).mode;
     return code === nameNeeded.code || code === wordNeeded.code;
+}
+
+// value: the question of a call that waits for a yes, after what the call does.
+const yes = {
+    help: 'Continue? Type yes, or nothing to leave it as it is.',
+    name: 'answer',
+};
+
+// value: the command asked again with the yes a person typed, as the option a script gives, before a lone `--`, and with
+// the mark of what they read, so another thing by then is asked again; none for any other answer.
+async function agreed(run: Run, last: Again, refusal: unknown): Promise<Again | undefined> {
+    const { args, context } = last;
+    const { seen, subject } = from(refusal);
+    const typed = given(args, 'yes') ? '' : await typedAt(run, last, yes, subject);
+    if (typed.toLowerCase() !== 'yes') {
+        return undefined;
+    }
+    const end = args.indexOf('--');
+    const at = end === -1 ? args.length : end;
+    return { args: args.toSpliced(at, 0, '--yes'), context: shownAs(context, seen) };
 }
 
 // value: what a person is shown to type: the input a question asks, by its own help, or the text a command waits for. One
@@ -106,6 +127,7 @@ async function asked(run: Run, [last, refusal]: Turn): Promise<Again | undefined
 // as a sign-in held at a terminal needs. A call that only waits for its name or its word is first asked again as one a person is
 // about to answer, with none given, so it runs nothing: what it would refuse whatever is typed is said with no question,
 // and what it doubts is the question itself, so one name answers both. The name is judged where `--confirm` is.
+// A call that waits for a yes asks it in place, and the whole word alone is one.
 export async function answeredFor(
     run: Run,
     out: Output,
@@ -125,6 +147,8 @@ export async function answeredFor(
     const said = named
         ? ((await ask({ ...last, context: personAsked(last.context) })) ?? refusal)
         : refusal;
-    const again = await asked(run, [last, said]);
+    const again = await (from(said).mode.code === needed.code
+        ? agreed(run, last, said)
+        : asked(run, [last, said]));
     return again === undefined ? [last, said] : [again, await ask(again)];
 }

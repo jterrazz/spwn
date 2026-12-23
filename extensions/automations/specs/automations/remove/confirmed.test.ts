@@ -68,7 +68,7 @@ describe('confirmed', () => {
         expect([machine.ran, existsSync(file)]).toStrictEqual([[], true]);
     });
 
-    test('testARemovalWithNoConfirmationRunsNothing: a removal with no label typed again is refused before anything runs', async () => {
+    test('testARemovalWithNoConfirmationRunsNothing: a removal with no label typed again is refused before anything changes', async () => {
         // Given - a Mac of five jobs
         const machine = mac().on();
 
@@ -81,12 +81,12 @@ describe('confirmed', () => {
             'com.example.backup',
         );
 
-        // Then - the name is needed, and nothing ran
+        // Then - the name is needed, and the job was only read, for the question to be about that one
         expect([
             exit === 0,
             answered,
             refused.startsWith('confirmation.name-needed: '),
         ]).toStrictEqual([false, '', true]);
-        expect(machine.ran).toStrictEqual([]);
+        expect(runs(machine)).toStrictEqual(['launchctl list', 'id -u']);
     });
 });

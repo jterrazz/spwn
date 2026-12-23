@@ -91,6 +91,7 @@ runs:
             plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays.
             plugins move: Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops, the answer names the copy left.
             plugins import: Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.
+            plugins allow: Say what to turn on in System Settings for a plugin's app, and open the place for a person at this Mac.
             checks run: Read every check the machine expects, or just one by name. Nothing on it changes.
             accounts list: List the sign-ins a machine is offered, and who is signed in to each.
             accounts sign-in: Start a sign-in on a machine: answer the code its provider asks to be pasted, or open its questions at this terminal.
@@ -127,11 +128,11 @@ runs:
             devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half. The key is made if there is none.
             devices pair: Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.
             devices forget: Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.
-            vault list: List the secrets this Mac keeps, by name and kind, and the machines you approved for each; never a value. An approval is a record: no build of Spwn hands the value to a machine yet.
+            vault list: List the secrets this Mac keeps, by name and kind, the machines you approved for each, the file they read it in and whether each holds it now; never a value.
             vault add: Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.
-            vault remove: Remove a secret from the vault, with every grant made from it.
-            vault grant: Record your approval for one of this Mac's machines to use a secret, until revoked; you are asked at this Mac every time, and no build of Spwn hands the value to a machine yet.
-            vault revoke: Take back your approval for a machine to use a secret; the secret stays in the vault.
+            vault remove: Remove a secret from the vault, with every grant made from it and the copies its machines hold.
+            vault grant: Approve one of this Mac's Linux machines for a secret; you are asked at this Mac every time. The machine holds the value in its memory, now and each time Spwn starts it, until you revoke it.
+            vault revoke: Take back your approval for a machine to use a secret, and the copy it holds; the secret stays in the vault.
             completion: Print the script that makes Tab complete Spwn's commands and their options in your shell; add it to your shell yourself, since Spwn edits no file of yours.
             open: Open Spwn: the app starts, and with it everything the command line needs.
             use: Make every later command of this terminal run on another machine, as --on would; bare, say which machine this terminal uses.

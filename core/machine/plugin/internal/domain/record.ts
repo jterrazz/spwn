@@ -4,6 +4,14 @@ import { sameName } from './providers/registry.ts';
 export type Requirement = Pick<Install, 'names' | 'plugin' | 'way'>;
 export type Receipt = NonNullable<Install['receipts']>[number];
 
+// invariant: a record an earlier engine made holds no digest of what its plugin does, so there any byte is a change.
+export function same(
+    at: Pick<Install, 'runs' | 'source'>,
+    one: { readonly runs: string; readonly source: string },
+): boolean {
+    return at.source === one.source || (at.runs !== undefined && at.runs === one.runs);
+}
+
 // invariant: a shared package is identified by its manager and name, independently of who installed it.
 export function shared(
     record: Requirement,

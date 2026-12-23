@@ -71,6 +71,7 @@ const hereAlone = [
     'plugins.remove',
     'plugins.move',
     'plugins.import',
+    'plugins.allow',
     'overview.brief',
     'setup.init',
 ];
@@ -337,6 +338,7 @@ describe('far', () => {
             'plugins.remove',
             'plugins.move',
             'plugins.import',
+            'plugins.allow',
             'setup.init',
         ]);
         expect(said.map((one) => one.startsWith(`${local}: `))).toStrictEqual(

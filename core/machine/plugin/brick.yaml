@@ -31,6 +31,7 @@ publishes:
         - plugins.remove
         - plugins.move
         - plugins.import
+        - plugins.allow
     plans:
         - plugins.install
         - plugins.update
@@ -57,6 +58,7 @@ publishes:
         plugins.install:
             - { name: plugin, as: argument, of: library, required: true, many: true, subject: true }
             - { name: seen, as: option, takes: text, grammar: name }
+            - { name: attended, as: switch }
         plugins.update:
             - { name: plugin, as: argument, of: plugins, many: true }
             - { name: manager, as: option, takes: text, grammar: name }
@@ -67,6 +69,10 @@ publishes:
             - { name: plugin, as: argument, of: plugins, required: true, many: true }
         plugins.import:
             - { name: folder, as: argument, takes: text, grammar: free, required: true }
+        plugins.allow:
+            - { name: plugin, as: argument, of: plugins, required: true, subject: true }
+            - { name: permission, as: option, takes: text, grammar: name }
+            - { name: attended, as: switch }
     refuses:
         plugins.list:
             [plugins.record-unreadable, extension.no-machine, extension.machine-unreachable]
@@ -244,6 +250,16 @@ publishes:
                 plugins.no-system,
                 plugins.silent,
                 plugins.step-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.allow:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.no-system,
+                plugins.silent,
+                plugins.no-permission,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

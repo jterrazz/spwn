@@ -193,7 +193,7 @@ When it fails:
 - `machine.renamed-outside` (refused, exit 2): the guest Spwn made for this machine has another name in Tart now, so nothing was deleted or forgotten. Repair: give that guest its first name back with Tart, then delete the machine; or keep both as they are.
 - `machine.not-ours` (refused, exit 2): the guest of that name is not the one Spwn made for this machine, so nothing was deleted. Repair: rename that guest, or delete it yourself, with Tart.
 - `machine.unproved` (refused, exit 2): Spwn cannot tell whether it made the guest of this machine, so it deletes nothing until a person types its name for that. Repair: rename that guest with Tart first, to keep it; at a terminal or in the window, Spwn asks its name.
-- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: what the question was about was renamed or made again since, so it is asked again. Repair: look at it as it is now, then type the name it has now.
+- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
 ## machines edit

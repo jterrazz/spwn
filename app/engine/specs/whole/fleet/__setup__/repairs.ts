@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { homed } from '../../__setup__/homes.ts';
+import { homed, inTree } from '../../__setup__/homes.ts';
 import type { Place } from '../../__setup__/homes.ts';
 import { cloned, said } from './fleet.ts';
 import type { Said } from './fleet.ts';
@@ -46,6 +46,29 @@ export function followed(place: Place, files: Readonly<Record<string, string>>):
     const clone = cloned(homed(), from);
     said(place, ['sources', 'add', 'fleet', '--clone', clone]);
     return clone;
+}
+
+// value: a plugin of the fleet's clone changed by a commit of its owner, as he edits a role in his clone: `added`
+// written at its end, or in the place of the words named.
+export function edited(clone: string, plugin: string, added: string, place = ''): void {
+    const file = join(clone, 'plugins', `${plugin}.yaml`);
+    const text = readFileSync(file, 'utf8');
+    if (!text.includes(place)) {
+        throw new Error(`${plugin} does not say ${place}`);
+    }
+    writeFileSync(file, place === '' ? `${text}${added}` : text.replace(place, () => added));
+    for (const args of [
+        ['add', '-A'],
+        ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', `edit ${plugin}`],
+    ]) {
+        const ran = inTree(
+            ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],
+            { HOME: join(clone, '..', '..'), PATH: '/usr/bin:/bin' },
+        );
+        if (ran.exit !== 0) {
+            throw new Error(`git ${args.join(' ')}: ${ran.stderr}`);
+        }
+    }
 }
 
 // value: a program of the guest replaced by a script of `sh`; what is answered puts the program back.

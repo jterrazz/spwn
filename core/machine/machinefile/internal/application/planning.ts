@@ -202,19 +202,16 @@ async function keyedOf(ask: Ask, k: Keyed, recorded: string | undefined): Promis
     }
 }
 
-// value: the names a plan reads, in the file's order: asked to remove, every key whose owner takes back what it
-// installed too, the ones the file no longer holds included.
-function namesOf(declared: Declared, owners: Owners, removing: boolean): readonly string[] {
-    const names = [...ordered([...declared.keys()], owners.owned)];
-    const takers = owners.keys.filter(
-        (key) => key.remove !== undefined || key.prepare !== undefined,
-    );
-    for (const key of removing ? takers : []) {
-        if (!names.includes(key.name)) {
-            names.push(key.name);
-        }
-    }
-    return names;
+// value: the names a plan reads, in the file's order: a key that keeps its own record and still has one too, so what it
+// left is said; and, asked to remove, every key whose owner takes back what it installed, held by the file or not.
+function namesOf(
+    declared: Declared,
+    owners: Owners,
+    left: (key: Key) => boolean,
+): readonly string[] {
+    const names = ordered([...declared.keys()], owners.owned);
+    const more = owners.keys.filter((key) => !names.includes(key.name) && left(key));
+    return [...names, ...more.map((key) => key.name)];
 }
 
 // invariant: a key is in the plan when the file holds it, when it takes something back, or when the record its plan
@@ -238,8 +235,8 @@ function accepted(declared: Declared, owners: Owners): void {
 // invariant: a plan reads the keys of one part of a machine's life, apply when none is named: a key planned in
 // another is left out of it. Asked to remove, every key of that part whose owner takes back what it installed is
 // read, the ones the file no longer holds included, each handed what the record of the file keeps for it. The record
-// is read for a plan that keeps none too when a key of it keeps its own record (`keeps`), which is handed it. The keys
-// share what they read of the machine for this plan alone (`asOne`).
+// is read for a plan that keeps none too when a key of the program keeps its own record (`keeps`), which is handed it.
+// The keys share what they read of the machine for this plan alone (`asOne`).
 export async function planned(
     context: Context,
     machine: Machine,
@@ -252,13 +249,16 @@ export async function planned(
     },
 ): Promise<readonly Keyed[]> {
     const { declared, owners, part, recorded } = given;
-    const names = namesOf(declared, owners, recorded !== undefined);
     accepted(declared, owners);
-    const keeping = names.some((name) => {
-        const owner = owners.owner(name);
-        return owner !== undefined && inPhase(owner.phase, part) && keptOf(owner) !== undefined;
-    });
+    const keeping = owners.keys.some(
+        (owner) => inPhase(owner.phase, part) && keptOf(owner) !== undefined,
+    );
     const record = recorded ?? (keeping ? await given.record() : new Map<string, string>());
+    const names = namesOf(declared, owners, (key) =>
+        recorded === undefined
+            ? keptOf(key) !== undefined && record.has(key.name)
+            : key.remove !== undefined || key.prepare !== undefined,
+    );
     return await asOne(context, async (reading) => {
         const keys: Keyed[] = [];
         for (const name of waiting(names, owners.waits)) {

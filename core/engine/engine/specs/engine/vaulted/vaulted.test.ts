@@ -3,6 +3,7 @@ import type { FieldDoor } from '../../../../system/contract/local.ts';
 import { fieldOf, loginOf, over } from '../../../composition.ts';
 import type { Reach } from '../../../composition.ts';
 import { Keychain } from '../__setup__/keychain-door.adapter.ts';
+import { memories } from '../__setup__/memories.ts';
 import { opened } from '../__setup__/opened.ts';
 import type { Run } from '../__setup__/opened.ts';
 
@@ -18,11 +19,13 @@ type Door = Awaited<ReturnType<FieldDoor['typed']>>;
 async function engine(answers: () => Promise<Door>): Promise<{
     readonly buffers: Uint8Array[];
     readonly dev: { creation: string };
+    readonly memory: ReturnType<typeof memories>;
     readonly reach: Reach;
     readonly run: Run;
 }> {
     const dev = { creation: 'dev@20261130T000000Z' };
     const buffers: Uint8Array[] = [];
+    const memory = memories();
     const holder: { reach?: Reach } = {};
     const core = over(
         {
@@ -48,6 +51,7 @@ async function engine(answers: () => Promise<Door>): Promise<{
             fleet: (reach) => {
                 holder.reach = reach;
                 return {
+                    ...memory.fleet,
                     creation: async () => await Promise.resolve(dev.creation),
                     names: async () => await Promise.resolve(['dev']),
                 };
@@ -59,22 +63,13 @@ async function engine(answers: () => Promise<Door>): Promise<{
     if (reach === undefined) {
         throw new TypeError('the space was handed no reach');
     }
-    return { buffers, dev, reach, run };
-}
-
-async function delivered(reach: Reach): Promise<string> {
-    try {
-        const value = await reach.deliver(background(), 'dev', 'token');
-        return decoder.decode(value.reveal());
-    } catch (error) {
-        return (error instanceof Error ? error.message : String(error)).split(':')[0] ?? '';
-    }
+    return { buffers, dev, memory, reach, run };
 }
 
 describe('vaulted', () => {
-    test('a value typed in the hidden field reaches the one machine it was granted to, and no answer or row says it', async () => {
+    test('a value typed in the hidden field reaches the one machine it was granted to, and no answer, command or row says it', async () => {
         // Given - the engine of a Mac whose owner types a value
-        const { buffers, dev, reach, run } = await engine(
+        const { buffers, dev, memory, reach, run } = await engine(
             async () => await Promise.resolve({ value: Buffer.from(typed) }),
         );
 
@@ -85,21 +80,25 @@ describe('vaulted', () => {
             await run('vault', 'grant', 'token', '--to', 'dev'),
             await run('vault', 'list'),
         ];
-        const first = await delivered(reach);
+        const first = await memory.started(reach, 'dev');
         dev.creation = 'dev@20261201T000000Z';
-        const second = await delivered(reach);
+        const second = await memory.started(reach, 'dev');
         said.push(await run('vault', 'list'));
         const rows = await reach.shelf.all(background());
 
         // Then - the first dev alone was delivered it, the field was shown once, and its bytes were overwritten
         expect(said.map(([exit]) => exit)).toStrictEqual([0, 0, 0, 0, 0]);
-        expect([first === typed, second]).toStrictEqual([true, 'vault.not-granted']);
+        expect([first === typed, second]).toStrictEqual([true, 'nothing']);
         expect(buffers.map((bytes) => bytes.some(Boolean))).toStrictEqual([false]);
         expect(said.slice(3).map(([, out]) => out.includes('"granted":["dev"]'))).toStrictEqual([
             true,
             false,
         ]);
-        const surfaces = JSON.stringify([said, rows.map((row) => decoder.decode(row.document))]);
+        const surfaces = JSON.stringify([
+            said,
+            memory.words,
+            rows.map((row) => decoder.decode(row.document)),
+        ]);
         expect(surfaces).not.toContain(typed);
     });
 

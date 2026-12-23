@@ -136,6 +136,7 @@ export type Door = {
         flags: number,
     ) => Promise<Answer<undefined>>;
     readonly symlinkat: (dir: number, name: string, target: string) => Promise<Answer<undefined>>;
+    readonly tcflush: (fd: number) => Promise<Answer<undefined>>;
     readonly unlinkat: (dir: number, name: string, flags: number) => Promise<Answer<undefined>>;
 };
 
@@ -257,6 +258,7 @@ export type Releasable = { readonly fd: number } | { readonly listener: Listener
 // go twice. A signal is told to a handler that returns nothing, so it can await nothing before it ends the process;
 // `signalled` is handed the signals its handler is told, every other left to the system's own way, and answers the
 // handler's removal. `shown` writes to the terminal the process runs in, wherever its streams go: ENXIO in none.
+// `typed` answers the next bytes of its input as they are asked for, none taken ahead, and no byte at its end.
 export type KernelSelf = {
     readonly executable: string;
     readonly exit: (code: number) => never;
@@ -270,6 +272,7 @@ export type KernelSelf = {
         handler: (signal: Told) => void,
     ) => () => void;
     readonly standard: () => Standard;
+    readonly typed: () => Promise<Answer<Uint8Array>>;
     readonly uid: number;
 };
 

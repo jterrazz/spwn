@@ -4,18 +4,16 @@ import { join } from 'node:path';
 
 const root = join(import.meta.dir, '../../..');
 
-// value: the files that reach the vault's delivery of a secret, none of which hands the value to a machine.
+// value: the files that hold a secret between the keychain and a machine: the one that opens it and hands it as the
+// input of a command, and the one that asks this of it.
 const reaching = [
-    'core/engine/engine/composition.ts',
-    'core/engine/engine/internal/application/reach.ts',
-    'core/engine/engine/internal/application/spaces.ts',
-    'core/engine/vault/composition.ts',
-    'core/engine/vault/internal/application/vault.ts',
+    'core/engine/vault/internal/application/handing.ts',
+    'core/engine/vault/internal/application/items.ts',
 ];
 
 describe('delivered', () => {
-    test('a file that comes to reach the delivery of a secret hands it as the input of a command, then joins the list', () => {
-        // Given - every file of the programs that names the delivery in its code
+    test('one file alone opens a secret of the vault, and it hands it as the input of a command, never as a word of one', () => {
+        // Given - every file of the programs that opens a kept secret
         const found = ['core', 'extensions', 'app/engine', 'app/cli']
             .flatMap((zone) =>
                 [...new Glob('**/*.ts').scanSync(join(root, zone))].map(
@@ -24,10 +22,12 @@ describe('delivered', () => {
             )
             .filter((path) => !/\/(?:specs|__tests__|node_modules|dist)\//u.test(path))
             .filter((path) =>
-                /^(?!\s*\/\/).*\bdeliver\b/imu.test(readFileSync(join(root, path), 'utf8')),
+                /#items\.open\(|#keys\.open\(/u.test(readFileSync(join(root, path), 'utf8')),
             );
 
-        // Then - they are the ones read, before any of them runs a command with the value (`Machine.runGiven`)
+        // Then - it is the one read, beside the keychain's own opening
         expect(found.toSorted()).toStrictEqual(reaching);
+        const source = readFileSync(join(root, reaching[0] ?? ''), 'utf8');
+        expect(source).toContain('giving(secret), input)');
     });
 });
