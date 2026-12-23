@@ -1,5 +1,6 @@
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { Unread } from '../../../kernel/failure/unread.ts';
 
 export const unknown = new Mode({
     code: 'plugins.unknown',
@@ -154,6 +155,8 @@ export const planChanged = new Mode({
     type: refused,
     when: "the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran",
 });
+
+export const planUnread = new Unread(planChanged);
 
 export const scriptTooLarge = new Mode({
     code: 'plugins.script-too-large',

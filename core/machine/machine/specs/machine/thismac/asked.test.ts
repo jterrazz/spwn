@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { askedInGuest, login } from '../../../composition.ts';
+import { inGuest, login } from '../../../composition.ts';
 
 // value: a home of the proof's own, below this computer's folder of temporary files, by its real path.
 function madeHome(): string {
@@ -12,7 +12,7 @@ function madeHome(): string {
 
 // value: a command a person answers at their terminal, run through this computer's `/bin/sh` with the system's PATH.
 function seated(home: string, command: readonly string[]): { exit: number; output: string } {
-    const done = Bun.spawnSync([...askedInGuest(command, true)], {
+    const done = Bun.spawnSync([...inGuest(command, 'seated')], {
         env: { HOME: home, PATH: '/usr/sbin:/usr/bin:/sbin:/bin' },
         stderr: 'pipe',
         stdout: 'pipe',

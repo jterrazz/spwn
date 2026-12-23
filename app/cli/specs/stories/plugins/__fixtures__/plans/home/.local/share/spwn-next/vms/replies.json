@@ -14,7 +14,7 @@
     "argv": [
       "/bin/sh",
       "-c",
-      "g=$(command -v git 2>/dev/null || true)",
+      "git=$(command -v git 2>/dev/null || :) stub=",
       "sh",
       ".claude/skills/*/.spwn-skill",
       ".claude.json",

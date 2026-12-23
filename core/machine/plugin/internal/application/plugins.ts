@@ -126,7 +126,7 @@ export class Plugins {
         const { acts } = await confirming(context, machine, records, planned.needed);
         const shown = [...acts, ...refreshed(planned.acts)];
         return {
-            digest: digestOf(machine.name(), shown),
+            digest: digestOf(machine, shown),
             machine: machine.name(),
             steps: shown.map(doneOf),
             ...(notices.length === 0 ? {} : { notices }),
@@ -158,7 +158,7 @@ export class Plugins {
         const acts = refreshed(planned);
         const waiting = input.seen === null ? [] : needed;
         const asking = await confirming(context, machine, planning.records, waiting);
-        seenOf(input.seen, machine.name(), [...asking.acts, ...acts]);
+        seenOf(input.seen, machine, [...asking.acts, ...acts]);
         return { ...planning, acts, asking };
     }
 

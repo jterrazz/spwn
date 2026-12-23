@@ -43,8 +43,8 @@ export function is(error: unknown, mode: Mode): boolean {
 
 // value: a guest's own run of a command's words, over the hypervisor's channel.
 export function channel(at: At): GuestRun {
-    return async (context, argv) => {
-        const ran = await at.opened.exec(context, at.name, argv);
+    return async (context, argv, input) => {
+        const ran = await at.opened.exec(context, at.name, argv, { input });
         return { errors: ran.errors ?? '', exit: ran.exit, output: ran.output };
     };
 }

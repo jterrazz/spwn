@@ -5,7 +5,7 @@ import type { Skill, Source } from '../../../../plugin/manifest.ts';
 import { ledgerOf, markersOf } from './agents.ts';
 import type { Agent } from './agents.ts';
 import { fetchingSkill, signingIn } from './cloned.ts';
-import { ownPath } from './pathed.ts';
+import { ownGit, ownPath } from './pathed.ts';
 
 // value: the file a skill Spwn placed holds beside its `SKILL.md`: the repository, the folder and the commit it was
 // taken at, then the plugin that gave it and that plugin's sum. A folder without it is the owner's, never written over
@@ -73,6 +73,8 @@ const placing = [
     ownPath,
     'set -eu',
     ...unmounted,
+    ...ownGit,
+    '[ -n "$git" ] || { echo "this machine has no Git that Spwn can use. On a Mac, xcode-select --install brings one" >&2; exit 1; }',
     'url=$1 commit=$2 path=$3 name=$4 dest="$HOME/$5" plugin=$6 sum=$7',
     'parent=$(dirname "$dest")',
     'mkdir -p "$parent"',
@@ -82,10 +84,10 @@ const placing = [
     'export GIT_CEILING_DIRECTORIES="$parent" GIT_TERMINAL_PROMPT=0',
     ...signingIn,
     'export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$tmp/gitconfig"',
-    'git init -q --template= "$tmp/repo"',
+    '"$git" init -q --template= "$tmp/repo"',
     ...fetchingSkill,
-    'test "$(git -C "$tmp/repo" rev-parse FETCH_HEAD)" = "$commit"',
-    'git -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
+    'test "$("$git" -C "$tmp/repo" rev-parse FETCH_HEAD)" = "$commit"',
+    '"$git" -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
     'test -f "$tmp/$path/SKILL.md"',
     `grep -Eq "^name:[[:space:]]*[\\"']?$name[\\"']?[[:space:]]*$" "$tmp/$path/SKILL.md"`,
     `printf '%s %s %s %s %s\\n' "$url" "$path" "$commit" "$plugin" "$sum" > "$tmp/$path/${skillMark}"`,

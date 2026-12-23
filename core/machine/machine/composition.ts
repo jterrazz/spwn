@@ -21,7 +21,7 @@ import { login as worded } from './internal/domain/login.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
-import { askedInGuest } from './internal/infrastructure/here/local.ts';
+import { inGuest } from './internal/infrastructure/here/local.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
@@ -73,7 +73,10 @@ export function login(
     words: readonly string[] | undefined,
     seated = false,
 ): readonly string[] {
-    const run = words !== undefined && words.length > 0 ? askedInGuest(words, seated) : words;
+    const run =
+        words !== undefined && words.length > 0
+            ? inGuest(words, seated ? 'seated' : 'asked')
+            : words;
     return worded(reached, run, seated);
 }
 
@@ -118,7 +121,7 @@ export {
     ownersFolders,
     beside as thisMacBeside,
 } from './internal/infrastructure/here/local.ts';
-export { askedInGuest, inGuest } from './internal/infrastructure/here/local.ts';
+export { inGuest } from './internal/infrastructure/here/local.ts';
 
 // invariant: the home a machine shares folders of is the one the composition root opened, whose door reaches nothing
 // past it and follows no link; a home that could not be opened shares nothing.
@@ -206,8 +209,8 @@ function commanding(...given: Parameters<typeof over>): Fleet {
     const again = (fleet: Fleet): Fleet => ({
         ...fleet,
         reaching: (project) => again(fleet.reaching(project)),
-        run: async (context, name, command) =>
-            await fleet.run(looking(context, false), name, command),
+        run: async (context, name, command, input) =>
+            await fleet.run(looking(context, false), name, command, input),
     });
     return again(over(...given));
 }

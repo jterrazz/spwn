@@ -457,14 +457,19 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
+// value: the address curl reads on its input, as the engine hands it: past the line the guest's shell takes first.
+function addressRead(): string {
+    return /^url = "(?<at>.*)"$/mu.exec(readFileSync(0, 'utf8'))?.groups?.at ?? '';
+}
+
 // value: what a script answers: fetched from an address, the installer it serves; run, it ends well, and an installer
 // puts its program on the guest. Ubuntu's `sh` is dash, which refuses a script of bash alone before it runs a line of
 // it, as it refused Claude Code's installer on MF day M1 (exit 2); a Mac's `sh` is bash.
 function script(state: State, argv: readonly string[]): Ran | undefined {
     const [named, ...args] = argv;
     const program = named?.replace(/^\/bin\//u, '');
-    if (program === 'curl' && args.length === 13 && args[3] === '=https' && args[5] === '=https') {
-        return { exit: 0, output: served(args[12] ?? '') };
+    if (program === 'curl' && args.length === 14 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(addressRead()) };
     }
     if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
         if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {
@@ -576,7 +581,7 @@ function agentHome(held: string[], argv: readonly string[]): Ran | undefined {
         });
         return { exit: 0, output: `${parts.join('')}\n==spwn-home== git file\n` };
     }
-    if (line.includes('git init')) {
+    if (line.includes(' init -q --template=')) {
         const [url = '', commit = '', path = '', , place = '', plugin = '', sum = ''] = args;
         held.push(`${homeKept}${place}/.spwn-skill\n${url} ${path} ${commit} ${plugin} ${sum}\n`);
         return { exit: 0, output: '' };

@@ -244,9 +244,11 @@ refuses with `plugins.needed-by-hand` and the same sentence.
   Git [fetches it](internal/domain/cloned.ts) without your Git configuration, since keys such as
   `core.fsmonitor` name programs it would run. Only `credential.*` and
   `http.*` are kept: a private source needs your credential helper, your
-  proxy and your certificates. The Git that runs is the system's, or
-  Homebrew's where the system has none, never one from your home folder, and it
-  finds no credential helper kept only there. An `insteadOf` address is not followed.
+  proxy and your certificates. The Git that runs is the system's, never
+  one from your home folder, and it finds no credential helper kept only there.
+  On a Mac without Apple's developer tools, Spwn uses
+  [Homebrew's Git](internal/domain/pathed.ts), or asks you to install the tools
+  with `xcode-select --install`. It never opens their install window to find out. An `insteadOf` address is not followed.
 
 Names alone cannot rule out manager syntax such as APT patterns.
 [Exact checks](internal/application/exact.ts) ask the configured manager

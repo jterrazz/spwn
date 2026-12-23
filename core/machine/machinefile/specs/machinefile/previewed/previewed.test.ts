@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { mark as marking } from '../../../../../extension/__tests__/__setup__/machine.ts';
 import { remember } from '../../../../../extension/bind.ts';
 import { Key } from '../../../../../extension/key.ts';
 import type { Traits } from '../../../../../extension/machine.ts';
@@ -51,6 +52,7 @@ async function differing(
             return { machine: dev, unanswered: () => [] };
         },
         creation: async () => await Promise.resolve('one'),
+        mark: marking,
         now: () => new Date(0),
         presses,
         told: async () => await Promise.resolve(facts),
@@ -92,6 +94,7 @@ describe('previewed', () => {
                 throw new Error('a guest was asked for');
             },
             creation: async () => await Promise.resolve('one'),
+            mark: () => '',
             now: () => new Date(0),
             presses: new Presses(),
             told: async () => await Promise.reject(new Error('a machine was asked')),
@@ -198,6 +201,22 @@ describe('previewed', () => {
 
         // Then - the file is the one difference
         expect(differences).toStrictEqual([expect.stringContaining('was created to follow')]);
+    });
+
+    test('a step handed another input than the preview showed is a difference, said without what it holds', () => {
+        // Given - a step handed an input, known by its mark, and the same step handed another or none
+        const step = { does: 'fetch tool', key: 'plugins', run: ['curl', '-K', '-'] };
+        const said = (input?: string) =>
+            uncovered([{ ...step, input: 'one' }], [{ ...step, input }], '').strange.map(
+                (one) => one.says.split('a difference in ')[1],
+            );
+
+        // Then - the very input is covered, and any other is said by its name alone
+        expect([said('one'), said('two'), said()]).toStrictEqual([
+            [],
+            ['what it is handed'],
+            ['what it is handed'],
+        ]);
     });
 
     test('a guest fills a version only with the words of one', () => {

@@ -74,7 +74,7 @@ async function checkedProbe(
     } else if (steps.includes(bash)) {
         deepStrictEqual(
             asked.filter(([program]) => program === '/usr/bin/curl'),
-            [[...fetch, address]],
+            [[...fetch, '-K', '-', '<', `url = "${address}"`]],
         );
         ok(ran.some((argv) => Bun.deepEquals(argv, bash)));
         deepStrictEqual(record?.names, [address]);
