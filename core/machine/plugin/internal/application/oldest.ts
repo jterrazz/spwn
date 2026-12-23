@@ -83,28 +83,32 @@ async function packageOf(
     return ran?.exit === 0 ? owner?.groups?.name : undefined;
 }
 
+type Copy = { readonly at: string; readonly owner: string | undefined };
+
+// value: what a person types to have a newer Node where mise or Homebrew put this one for Spwn, none for any other.
+function renewing(name: string, node: Chosen, at: string): string | undefined {
+    const by = node.method === undefined ? '' : way(node.method);
+    if (by === 'mise' && /\/(?:shims|\.local\/bin)\/node$/u.test(at)) {
+        return `${program} plugins update ${node.name}${onMachine(name)}`;
+    }
+    return by === 'brew' && at.includes('brew') ? 'brew upgrade node' : undefined;
+}
+
 // value: what a person does to have a newer Node, by who put there the one that is found: one of nvm first, since it is
 // theirs whatever Spwn keeps, then one of apt, which goes before Spwn moves its own to mise: Ubuntu's takes two packages
 // with it, a removal Spwn refuses (Ubuntu 24.04, 2026-12-23).
-function wayOut(
-    name: string,
-    node: Chosen | undefined,
-    { at, owner }: { readonly at: string; readonly owner: string | undefined },
-    { oldest }: Need,
-): string {
+function wayOut(name: string, node: Chosen | undefined, copy: Copy, { oldest }: Need): string {
     const there = name === thisMac ? '' : ` on ${name}`;
-    if (at.includes('/.nvm/')) {
+    if (copy.at.includes('/.nvm/')) {
         return `Run \`nvm install ${oldest} && nvm alias default ${oldest}\`${there}`;
     }
-    const by = node?.method === undefined ? '' : way(node.method);
-    if (owner !== undefined) {
-        const then = node !== undefined && by === 'apt' ? `, then ${toMise(name, node)}` : '';
-        return `Run \`${removing.repair} ${owner}\`${there}${then}`;
+    if (copy.owner !== undefined) {
+        const own = node?.method !== undefined && way(node.method) === 'apt';
+        const then = own ? `, then ${toMise(name, node)}` : '';
+        return `Run \`${removing.repair} ${copy.owner}\`${there}${then}`;
     }
-    if (by === 'mise' && /\/(?:shims|\.local\/bin)\/node$/u.test(at)) {
-        return `Run \`${program} plugins update ${node?.name ?? ''}${onMachine(name)}\``;
-    }
-    return by === 'brew' && at.includes('brew') ? `Run \`brew upgrade node\`${there}` : byHand;
+    const words = node && renewing(name, node, copy.at);
+    return words === undefined ? byHand : `Run \`${words}\`${words.startsWith(program) ? '' : there}`;
 }
 
 function refused({ oldest, plugin }: Need, but: string, out: string): Error {
