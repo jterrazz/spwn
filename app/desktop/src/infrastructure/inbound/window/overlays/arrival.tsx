@@ -79,6 +79,11 @@ function useAgain(props: Arrived): Again & { readonly leave: () => void } {
             }
         });
     };
+    // invariant: a page opened again with a need on it looks once, for its owner may have seen to it meanwhile.
+    const reopened = useRef(props.setup.other === undefined ? undefined : run);
+    useEffect(() => {
+        reopened.current?.();
+    }, []);
     const leave = (): void => {
         const { setup, step } = latest.current;
         looks.current.left = true;

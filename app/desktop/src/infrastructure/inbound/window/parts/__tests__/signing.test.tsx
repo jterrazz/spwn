@@ -7,6 +7,7 @@ import type { Visitor } from '../../overlays/__tests__/pressed.tsx';
 import { mac } from './mac.ts';
 
 const LAB = 'lab-2';
+const OVERVIEW = `#/machine/${LAB}/overview`;
 
 const accounts = (): string => document.querySelector('.signins')?.textContent ?? '';
 
@@ -187,6 +188,9 @@ describe('signing', () => {
             here.back();
             document.querySelector<HTMLButtonElement>('details.quiet button')?.click();
             await visitor.gone(content('Programs and details'));
+            globalThis.location.hash = '#/library/gallery';
+            await visitor.see(content('Build software.'));
+            globalThis.location.hash = OVERVIEW;
             await visitor.see(button('Open terminal'));
             looks.push(looked());
             end = document.querySelector('main')?.textContent ?? '';
@@ -196,5 +200,28 @@ describe('signing', () => {
         const [before = 0, after = 0] = looks;
         expect(after - before).toBe(1);
         expect(end).not.toContain('Programs and details');
+    });
+
+    test('a page opened again after its checks looks once more, and its line goes once all is in order', async () => {
+        // Given - an owner who follows the line to the checks, and sees to what was wrong
+        const here = mac();
+        let end = '';
+        await visited(here, async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            faulty.add(LAB);
+            here.back();
+            await visitor.click(button('See the checks'));
+            await visitor.gone(button('See the checks'));
+            faulty.delete(LAB);
+            globalThis.location.hash = OVERVIEW;
+            await visitor.see(content('Programs and details'));
+            await visitor.gone(content('disk-used needs a look.'));
+            end = document.querySelector('main')?.textContent ?? '';
+        });
+
+        // Then - the computer is ready, and nothing else needs its owner
+        expect(end).toContain('Ready.');
+        expect(end).not.toContain('needs a look');
     });
 });
