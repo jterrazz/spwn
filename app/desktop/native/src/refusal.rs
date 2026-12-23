@@ -7,12 +7,13 @@ use std::os::fd::FromRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::engine_child::Engine;
+use crate::engine_child::{kept_from, Engine};
 
 // value: the name of the engine's lock in its folder of state, where a start it refused once it held the lock leaves
 // value: its refusal (`app/engine/marked.ts`, `refusedIn`).
@@ -98,14 +99,22 @@ fn left(state: &Path) -> Option<(u64, Marked)> {
     ))
 }
 
+// value: a text as the app keeps it when an engine writes it whole on its stream of errors.
+fn kept_of(text: &str) -> String {
+    let said = Mutex::new(Vec::new());
+    kept_from(text.as_bytes(), &said);
+    said.into_inner().unwrap_or_default().join("\n")
+}
+
 // invariant: a lock nobody holds is the lock of the last engine that took it, so the refusal left there is that
 // invariant: engine's own; it is read for an engine of another pid only when no engine holds the lock now and that
-// invariant: engine said the very words the refusal tells: a refused engine the app started again leaves its own pid,
+// invariant: engine said the very words the refusal tells, cut as the app keeps them (`kept_of`): a refused engine
+// invariant: the app started again leaves its own pid,
 // invariant: and the same refusal (PREVIEW-FIX, the preview of 2026-12-06's finding 1). A lock held, or other words,
 // invariant: read none.
 fn left_unheld(state: &Path, said: Option<&str>) -> Option<Marked> {
     let (_, marked) = left(state)?;
-    if said? != told(&marked) {
+    if said? != kept_of(&told(&marked)) {
         return None;
     }
     locked(state).ok()?;

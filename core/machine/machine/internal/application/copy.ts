@@ -8,6 +8,7 @@ import {
     chunk,
     ended,
     homed,
+    keptApart,
     landed,
     mostCopied,
     noFile,
@@ -170,7 +171,7 @@ export class Copier {
 
     async opened(context: Context, raw: string): Promise<Home> {
         if (this.home === undefined) {
-            throw badPath.of(raw);
+            throw badPath.of(`${raw}: Spwn was handed no home folder, and a copy needs one`);
         }
         try {
             return await this.home(context);
@@ -197,18 +198,16 @@ export class Copier {
         const root = `${home.path.replace(/\/$/u, '')}/`;
         const cleaned = clean(full);
         const below = cleaned.startsWith(root) ? cleaned.slice(root.length) : '';
-        const refused = unreachable(isAbsolute(full) ? below : '');
+        const apart = async (): Promise<string | undefined> => {
+            try {
+                return (await home.files.under(context, below, unshared)) ? keptApart : undefined;
+            } catch (error) {
+                throw badPath.because(raw, error);
+            }
+        };
+        const refused = unreachable(isAbsolute(full) ? below : '') ?? (await apart());
         if (refused !== undefined) {
             throw badPath.of(`${raw}: ${refused}`);
-        }
-        let under = true;
-        try {
-            under = await home.files.under(context, below, unshared);
-        } catch {
-            under = true;
-        }
-        if (under) {
-            throw badPath.of(`${raw}: it is a link or lies below one, and a copy follows none`);
         }
         return { machine: '', path: below };
     }

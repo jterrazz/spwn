@@ -1,5 +1,6 @@
 import { mounts } from '../../../../kernel/step/mounts.ts';
 import { badPath } from '../../contract/modes.ts';
+import { unshared } from './machine.ts';
 import { identified } from './name.ts';
 import { clean, isAbsolute } from './paths.ts';
 
@@ -83,8 +84,12 @@ export function unreachable(below: string): string | undefined {
     }
     return below === ''
         ? 'a copy reaches a file or a folder below your home alone'
-        : 'a copy never reaches Library nor a hidden folder of your home, where keys are kept';
+        : 'a copy never reaches Library nor a hidden file or folder of your home, where keys are kept';
 }
+
+// value: why a path of this Mac no word refuses is refused still: a folder of the home no machine shares stands there,
+// when one of them is a link to a folder in sight.
+export const keptApart = `one of the private folders of your home (${unshared.join(', ')}) really lies there, and a copy never reaches them`;
 
 // value: the name a copy read is known by, the last word of its path; a name that is the home or the root whole names
 // nothing a copy may read.

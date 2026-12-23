@@ -6,7 +6,8 @@ import { join } from 'node:path';
 
 import { Process } from '../engine.ts';
 import { marked, refusedIn } from '../marked.ts';
-import { held } from '../modes.ts';
+import { held, unplaced } from '../modes.ts';
+import { told } from '../opening.ts';
 import { entry, stateOf } from './__setup__/entry.ts';
 import { cleared, grounded, heldAt, real, short, swapped } from './__setup__/ground.ts';
 
@@ -14,7 +15,7 @@ const came = process.cwd();
 
 // value: the words of `memory.other-shape` as the memory declares them.
 const OTHER_SHAPE = {
-    repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory',
+    repair: 'start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory',
     when: 'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it',
 };
 
@@ -293,6 +294,36 @@ describe('marked', () => {
                 `${JSON.stringify({ pid: 4242, refused: { code, repair, subject: '/s/engine.sock: pid 41', when } })}\n`,
             ],
         ]);
+    });
+
+    test('a refusal with a cause is left in the lock with the very words the stream of errors tells', async () => {
+        // Given - a refusal the system caused, one another refusal caused, and one whose subject says its cause
+        const marks: string[] = [];
+        const lock = {
+            mark: async (text: string): Promise<string | undefined> => {
+                marks.push(text);
+                await Promise.resolve();
+                return undefined;
+            },
+        };
+        const refusals = [
+            unplaced.because('memory.db', new Error('no such column: at')),
+            unplaced.because('memory.db', held.of('pid 41')),
+            unplaced.because('memory.db: disk full', new Error('disk full')),
+        ];
+
+        // When - each is left in the lock
+        for (const refusal of refusals) {
+            await refusedIn(lock, 4242, refusal);
+        }
+
+        // Then - the mark holds the subject with its cause, so its words are those the engine said
+        const left = marks.map((mark) => {
+            const { refused } = JSON.parse(mark) as { refused: Record<string, string> };
+            return `${refused.when}: ${refused.subject}\n  repair: ${refused.repair}\n`;
+        });
+        expect(left).toStrictEqual(refusals.map((refusal) => told(refusal)));
+        expect(left[0]).toContain('memory.db: no such column: at\n');
     });
 
     test('a memory of another shape refuses the start, said with its repair, and leaves memory.other-shape in the lock', () => {
