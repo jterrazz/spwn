@@ -9,6 +9,7 @@ import type { Standing } from '../../../contract/documents.ts';
 import { strange, unproved } from '../../../contract/guests.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
 import type { Judged } from '../../application/gateway/host.ts';
+import { doubtful } from '../../domain/doubt.ts';
 import { deletable, find } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
@@ -70,7 +71,9 @@ async function owned(
         throw strange.of(name);
     }
     const question =
-        proof === 'proved' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark);
+        proof === 'proved'
+            ? changed.asking(name, mark)
+            : unproved.asking(doubtful(name, disk), mark);
     worded(context, question, [name, id]);
     return now === '' ? undefined : now;
 }
@@ -99,12 +102,6 @@ function worded(context: Context, question: FailureError, names: readonly string
 // value: what tells one guest from the next where its identity cannot be read.
 async function stamped(context: Context, opened: Hypervisor, id: string): Promise<string> {
     return (await opened.stamp?.(context, id).catch(() => undefined)) ?? '';
-}
-
-// value: what is asked about a guest nothing proves, its disk's size said only when it was read.
-function asked(name: string, disk: number): string {
-    const size = disk === 0 ? '' : ` of ${disk} GB`;
-    return `${name}: the guest there may not be the one Spwn made. It would go for good with its disk${size}`;
 }
 
 // invariant: only a stopped guest can be deleted. Its record stays until the guest is gone.

@@ -33,6 +33,9 @@ export type Store = {
     // build left goes too. It answers whether there was anything under the name.
     // A guest that is not proved to be Spwn's is refused, until the context holds its name typed for that very guest.
     readonly delete: (context: Context, name: string) => Promise<boolean>;
+    // invariant: it refuses what the delete would refuse, as the delete does, and removes nothing. It answers whether
+    // anything of Spwn's has the name.
+    readonly judged: (context: Context, name: string) => Promise<boolean>;
     // value: what interrupted builds and updates left, each under the name its way out takes, with the source it was made
     // from; none for one that runs.
     readonly left: (context: Context) => Promise<
