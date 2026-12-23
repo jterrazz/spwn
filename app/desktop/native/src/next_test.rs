@@ -623,13 +623,14 @@ fn the_name_shown_typed_exactly_stands_for_the_id() {
     assert!(settled(text(" "), Some(" "), Some("This Mac")).is_err());
     assert_eq!(settled(text("dev"), None, Some("dev")), Ok(text("dev")));
     assert_eq!(settled(None, None, Some("dev")), Ok(None));
-    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed };
+    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed, seen: None };
     let sent = settled(text("Mac Mini"), Some("Mac Mini"), Some("This Mac")).unwrap();
     assert_eq!(refusal("servers.enable", &json!({}), &word(sent)), None);
     assert!(refusal("servers.enable", &json!({}), &word(text("Mac Mini"))).is_some());
 }
 
-// invariant: wordless acts refuse every word and the rest require a yes or a nonblank name.
+// invariant: wordless acts refuse every word and the rest require a yes or a nonblank name. A link with no word is its
+// plan.
 #[test]
 fn window_acts_enforce_their_word() {
     let yes = Word { confirmed: true, target: Some(String::from("This Mac")), typed: None, seen: None };
@@ -645,7 +646,7 @@ fn window_acts_enforce_their_word() {
         let input = fitting(act);
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
         let named = matches!(act, "devices.forget" | "machines.delete" | "servers.enable");
-        assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
+        assert_eq!(refusal(act, &input, &none).is_none(), wordless || act == "devices.link", "{act}");
         assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named && act != "machines.create", "{act}");
         assert_eq!(refusal(act, &input, &typed).is_none(), named, "{act}");
         for word in [&mixed, &aimed, &wrong, &missing, &unnamed, &blank] {
@@ -655,6 +656,36 @@ fn window_acts_enforce_their_word() {
     }
     assert!(refusal("devices.forget", &json!({"device":"other"}), &typed).is_some());
     assert!(refusal("servers.enable", &json!({"machine":"other"}), &typed).is_some());
+}
+
+// invariant: a link asked with no yes leaves as its plan, and with the yes as the act; no other call is ever planned here.
+#[test]
+fn a_link_with_no_yes_is_asked_for_its_plan() {
+    let yes = Word { confirmed: true, ..Word::default() };
+    let named = json!({ "name": "mini" });
+    let mut asked = Vec::new();
+    for (at, (call, input, word)) in
+        [("devices.link", &named, &Word::default()), ("devices.link", &named, &yes), ("upkeep.set", &json!({ "at": "03:00" }), &Word::default())]
+            .into_iter()
+            .enumerate()
+    {
+        let path = folder(&format!("link-{at}")).join("engine.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        let heard = thread::spawn(move || {
+            let mut line = String::new();
+            BufReader::new(listener.accept().unwrap().0).read_line(&mut line).unwrap();
+            serde_json::from_str::<Value>(&line).unwrap()
+        });
+        assert_eq!(refusal(call, input, word), None, "{call}");
+        ask(&path, call, input, word, &|_| false, &|_| {});
+        let line = heard.join().unwrap();
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+        asked.push((line["planned"] == json!(true), line["confirmed"] == json!(true)));
+    }
+    assert_eq!(asked, [(true, false), (false, true), (false, false)]);
+    for input in [json!({}), json!({ "name": " " })] {
+        assert!(refusal("devices.link", &input, &Word::default()).is_some(), "{input}");
+    }
 }
 
 #[test]

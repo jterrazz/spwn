@@ -10,6 +10,13 @@ import { building, creationIn, unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { looking } from './watch.ts';
 
+// value: what keeps the journal's lines, and the programs that say this Mac's power and memory, for the machines kept
+// running; with no programs none can be read, and none is started.
+export type Reads = {
+    readonly journal?: undefined | { readonly keep: NonNullable<Upholds['journal']> };
+    readonly mac?: Runner | undefined;
+};
+
 // value: the machines made whole and what their owner last asked of each; a build guest is nobody's to ask.
 async function askedIn(context: Context, book: Book<Record>): Promise<readonly Asked[]> {
     const [rows] = await book.list(context);
@@ -38,10 +45,7 @@ async function say(context: Context, book: Book<Record>, id: string, word: Word)
 // Mac says of itself; with no programs nothing of it is read, so nothing is started.
 export function upholdingOn(
     host: Host,
-    given: Pick<Upholds, 'start' | 'warn'> & {
-        readonly journal?: undefined | { readonly keep: NonNullable<Upholds['journal']> };
-        readonly mac?: Runner | undefined;
-    },
+    given: Pick<Upholds, 'start' | 'warn'> & Reads,
 ): Upholding {
     const { journal, mac, start, warn } = given;
     return new Upholding({

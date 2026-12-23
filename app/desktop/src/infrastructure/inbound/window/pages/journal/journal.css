@@ -51,6 +51,11 @@
     align-items: center;
     gap: 0 var(--sp2);
 }
+@media (min-width: 721px) {
+    .hl .what > .dot + span {
+        max-width: calc(100% - 20px);
+    }
+}
 .hl .what .nbtn {
     display: inline-flex;
     font-weight: 400;

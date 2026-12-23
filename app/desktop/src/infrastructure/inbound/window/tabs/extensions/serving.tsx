@@ -82,8 +82,8 @@ function AtLogin(): null | ReactElement {
     const login = useSwitches(shell, announce, begin, fleet.source === 'engine');
     const [pressed, press] = useState(false);
     const id = useId();
-    const on = login.on[0] === true;
-    if (shell?.login === undefined || !login.measured(0) || (on && !pressed)) {
+    const on = login.on('login');
+    if (shell?.login === undefined || login.unread('login') !== undefined || (on && !pressed)) {
         return null;
     }
     return (
@@ -105,7 +105,7 @@ function AtLogin(): null | ReactElement {
                 data-testid="open-at-login"
                 onClick={() => {
                     press(true);
-                    login.flip(0);
+                    login.flip('login');
                 }}
                 role="switch"
                 type="button"

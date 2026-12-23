@@ -10,14 +10,14 @@ import { roots, shell, world } from '../__setup__/shell.ts';
 import { inWorld } from '../__setup__/store.ts';
 
 const signs: readonly InstalledIf[] = [
-    { path: '~/here' },
-    { path: '~/a folder' },
-    { path: '~/gone' },
-    { path: '/bin/sh' },
-    { path: '/no/such/path' },
-    { path: '~/-e' },
-    { path: '~/$(touch ran)' },
-    { path: '~/*' },
+    { path: ['~/here'] },
+    { path: ['~/a folder'] },
+    { path: ['~/gone'] },
+    { path: ['/bin/sh'] },
+    { path: ['/no/such/path'] },
+    { path: ['~/-e'] },
+    { path: ['~/$(touch ran)'] },
+    { path: ['~/*'] },
     { command: '-v' },
     { command: 'cd' },
     { command: 'git' },

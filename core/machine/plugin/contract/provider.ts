@@ -59,6 +59,17 @@ export type Globals = {
     readonly theirs?: ((output: string) => readonly Pinned[]) | undefined;
 };
 
+// value: how the commands of a manager whose own folder is on no PATH are found: by a link to each in `~/.local/bin`,
+// which its steps put and take back. Asked as the user, before a plan and changing nothing, of the packages Spwn holds
+// by it and of the commands the plugins it installs give: which packages have a command with no link (`missing`), and
+// which commands are there already as another file (`taken`); and the step that puts the links of one package (`put`).
+export type Links = {
+    readonly asks: (held: readonly string[], coming: readonly string[]) => readonly string[];
+    readonly missing: (output: string, pkg: string) => boolean;
+    readonly taken: (output: string, command: string) => boolean;
+    readonly put: (pkg: string, plugin: string) => Step;
+};
+
 // value: how a manager that links the commands of its packages in one folder is asked, as the user, before a package
 // goes in: the commands a version of it brings (`brings`, none when its answer does not say them), and which of them are
 // there already as something else (`there`, whose answer `taken` reads), and the folder when the manager
@@ -154,6 +165,7 @@ export type Provider = {
     readonly found?: readonly string[] | undefined;
     readonly globals?: Globals | undefined;
     readonly commands?: Commands | undefined;
+    readonly links?: Links | undefined;
     // value: the commands an install that failed says are there already, none when it says none.
     readonly taken?: ((said: string) => string | undefined) | undefined;
     readonly dry?: Dry | undefined;

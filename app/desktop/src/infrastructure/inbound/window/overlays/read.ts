@@ -15,6 +15,7 @@ import type {
 } from '../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../application/fleet/read.ts';
 import type { Follow, Read, Served } from '../../../../application/fleet/read.ts';
+import { needsNamed } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { useRead } from '../shell/context.tsx';
 
@@ -77,7 +78,7 @@ export function aroundOf(heard: Heard, now: number, usual: View['usual']): Aroun
         ...(usual === undefined ? {} : { usual }),
     };
     return {
-        needs: valueOf(heard.needs) ?? [],
+        needs: needsNamed(valueOf(heard.needs) ?? [], view.library),
         ...(rules === undefined ? {} : { rules }),
         view,
     };

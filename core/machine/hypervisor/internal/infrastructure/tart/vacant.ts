@@ -32,6 +32,9 @@ const laid: ReadonlyMap<string, ReadonlySet<string>> = new Map([
     [`${contents}/_CodeSignature`, new Set(['CodeResources'])],
 ]);
 
+// value: the file the Finder writes by itself in a folder a person opens: how it draws that folder, and nothing of theirs.
+const finders = '.DS_Store';
+
 // value: a sum as an install records it, and the most of its file read.
 const digestMost = 128;
 const digest = /^[0-9a-f]{64}$/u;
@@ -80,7 +83,7 @@ async function plain(context: Context, files: Files, name: string): Promise<bool
 }
 
 // value: the first name under a folder of a placing that no placing leaves there, or that is not the plain file it
-// leaves; none when all of it is a placing's.
+// leaves; none when all of it is a placing's, but for a plain file of the Finder's.
 async function strange(
     context: Context,
     files: Files,
@@ -89,7 +92,7 @@ async function strange(
     const names = laid.get(folder);
     for (const name of await files.list(context, folder)) {
         const at = `${folder}/${name}`;
-        if (names?.has(name) !== true) {
+        if (names?.has(name) !== true && name !== finders) {
             return at;
         }
         if (laid.has(at)) {
@@ -105,7 +108,8 @@ async function strange(
 }
 
 // invariant: with its program gone, the folder `tart` is the engine's to replace only when it holds nothing, or nothing
-// at any depth but what a placing leaves with the sum it recorded. Anything else there is somebody's: it is refused by its name and
+// at any depth but what a placing leaves with the sum it recorded; the one file the Finder writes by itself counts for
+// nothing and goes with the folder, only as a plain file of the engine's account. Anything else there is somebody's: it is refused by its name and
 // left as it is. Answers whether a folder stands there to be replaced.
 export async function vacant(
     context: Context,
@@ -118,7 +122,8 @@ export async function vacant(
     let held: readonly string[];
     let stranger: string | undefined;
     try {
-        held = await given.files.list(context, placeName);
+        const names = await given.files.list(context, placeName);
+        held = names.filter((name) => name !== finders);
         stranger = await strange(context, given.files, placeName);
     } catch (error) {
         throw tartUntrusted.because(`${given.data}/${placeName}`, error);

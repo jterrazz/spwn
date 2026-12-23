@@ -34,7 +34,8 @@ pub enum Dock {
     Accessory,
 }
 
-// invariant: the app is in the Dock while its window shows, and leaves it once the window is closed.
+// invariant: the app is in the Dock while its window shows, and leaves it once the window is closed. With its icon out
+// invariant: of the menu bar it never leaves the Dock, so there is always one way back to it.
 pub fn docked(shown: bool) -> Dock {
     if shown {
         Dock::Regular
@@ -46,11 +47,11 @@ pub fn docked(shown: bool) -> Dock {
 // invariant: a launch macOS made at login claims the window, so neither the page nor the cap shows it, and keeps the
 // invariant: app out of the Dock: the menu bar alone shows until the owner opens the window. A launch by hand leaves
 // invariant: the window to the page.
-pub fn launched_as(at_login: bool, shown: &Shown) -> Dock {
+pub fn launched_as(at_login: bool, icon: bool, shown: &Shown) -> Dock {
     if at_login {
         shown.claim();
     }
-    docked(!at_login)
+    docked(!at_login || !icon)
 }
 
 #[cfg(target_os = "macos")]
@@ -81,7 +82,7 @@ fn reveal(window: &WebviewWindow) {
 
 // value: the launch read at setup: one macOS made at login shows no window and stands out of the Dock.
 pub fn launched_at_login(app: &AppHandle) {
-    let dock = launched_as(crate::login::at_login(), &app.state::<Shown>());
+    let dock = launched_as(crate::login::at_login(), crate::chosen::on(crate::chosen::ICON), &app.state::<Shown>());
     if dock == Dock::Accessory {
         stand(app, dock);
     }
@@ -399,7 +400,7 @@ pub fn launched() -> Vec<String> {
 }
 
 // value: the smallest window the page is drawn for, the configuration's `minWidth` and `minHeight`.
-pub const FLOOR: (f64, f64) = (1080.0, 700.0);
+pub const FLOOR: (f64, f64) = (900.0, 700.0);
 
 // invariant: a size a launch asks is never under the floor: each side under it is raised to it (QA-REAL's finding 12).
 pub fn floored(width: f64, height: f64) -> (f64, f64) {
@@ -452,7 +453,7 @@ pub fn closing(window: &tauri::Window, api: &tauri::CloseRequestApi) {
     if window.label() == MAIN {
         api.prevent_close();
         let _ = window.hide();
-        stand(window.app_handle(), docked(false));
+        stand(window.app_handle(), docked(!crate::chosen::on(crate::chosen::ICON)));
     }
 }
 

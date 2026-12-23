@@ -91,7 +91,7 @@ const PERMISSIONS: readonly Permission[] = [
     },
     {
         name: 'Full disk access',
-        reason: 'Not needed: Spwn never reads your own files.',
+        reason: 'Not needed.',
         required: false,
         state: 'not-needed',
     },
@@ -189,6 +189,7 @@ function demoFleet(options: Options): Fleet {
             follow(() => (variant === 'unserved' ? UNSERVED : read(place)));
     return {
         accounts: exposed((place) => accountsOf(state, place)),
+        aimed: async (name) => await Promise.resolve({ host: `${name}.local` }),
         automations: () => follow(() => UNSERVED),
         awake: exposed((place) => awakeOf(state, place)),
         built: (call) =>

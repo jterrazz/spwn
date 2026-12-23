@@ -1,4 +1,3 @@
-import type { Runner } from '../../engine/system/contract/local.ts';
 import { Key } from '../../extension/key.ts';
 import { refusal } from '../../extension/strict.ts';
 import { bind } from '../../kernel/call/call.ts';
@@ -17,7 +16,6 @@ import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
-import type { Upholds } from './internal/application/upholds.ts';
 import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
 import { login as worded } from './internal/domain/login.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
@@ -29,8 +27,10 @@ import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
+import { markable } from './internal/infrastructure/own/mark.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 import { enginesOf, upholdingOn } from './internal/infrastructure/own/upheld.ts';
+import type { Reads } from './internal/infrastructure/own/upheld.ts';
 import { looking } from './internal/infrastructure/own/watch.ts';
 
 async function none(): Promise<readonly never[]> {
@@ -68,25 +68,25 @@ export type { Reaching } from './internal/application/reaching.ts';
 // engine makes through that call, its place and whether it is stopped.
 export { place, shownBy } from './internal/application/place.ts';
 
-// invariant: the words the command line runs a login to a machine reached by, the system's own ssh first. A program a
-// person answers at their terminal (`seated`) is run as the engine runs one there, found in the machine's fixed folders
-// and never by the shell of its user, whose PATH a session with a command never sets.
+// invariant: the words the command line runs a login to a machine reached by, the system's own ssh first. A command,
+// with a terminal (`seated`) or without one, is run as the engine runs one there, found in the folders Spwn's plugins
+// install into, then on the PATH the person's own login gave, then in the system's.
 export function login(
     reached: Reached,
     words: readonly string[] | undefined,
     seated = false,
 ): readonly string[] {
     const run =
-        seated && words !== undefined && words.length > 0 ? inGuest(words, 'seated') : words;
+        words !== undefined && words.length > 0
+            ? inGuest(words, seated ? 'seated' : 'asked')
+            : words;
     return worded(reached, run, seated);
 }
 
 // value: a name judged a machine's, as every call of a machine judges it, This Mac refused.
-export { identified } from './internal/domain/name.ts';
-export { idOf } from './internal/domain/name.ts';
+export { identified, idOf } from './internal/domain/name.ts';
 
-// value: the name of a computer as a machine's is judged: the name tidied, or the one cause it is refused for; the first
-// value: run hands it.
+// value: the name the first run hands a computer, judged as a machine's: tidied, or the one cause it is refused for.
 export { computerNamed } from './internal/domain/name.ts';
 
 // invariant: the declarations of the calls a face answers by running the system's own ssh at its terminal, after the
@@ -160,7 +160,7 @@ export function over(host: Host, pages: readonly Page[], given: Given = {}): Fle
 }
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
-export type Owned = {
+export type Owned = Reads & {
     readonly monotonic?: () => number;
     readonly pressure?: (context: Context, disk: number) => Promise<string>;
     readonly clock: () => Date;
@@ -183,10 +183,6 @@ export type Owned = {
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
     readonly unplaced?: Parameters<typeof fleetOver>[2]['unplaced'];
     readonly warn?: (title: string, body: string) => void;
-    // value: what keeps the journal's lines, and the programs that say this Mac's power and memory, for the machines
-    // kept running; with no programs none can be read, and none is started.
-    readonly journal?: undefined | { readonly keep: NonNullable<Upholds['journal']> };
-    readonly mac?: Runner;
 };
 
 // value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
@@ -198,6 +194,7 @@ export type OwnFleet = Fleet &
         readonly engines: ReturnType<typeof enginesOf>;
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
+        readonly markable: (context: Context, name: string, clears: boolean) => Promise<void>;
         readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
         readonly unmark: (context: Context, name: string) => Promise<void>;
@@ -283,6 +280,9 @@ export function own(given: Owned): OwnFleet {
         ...fleet,
         ...claimsOf(host.book),
         mark: host.mark.bind(host),
+        markable: async (context, name, clears) => {
+            await markable(context, host, await host.open(context), { clears, name });
+        },
         benches: host.benches,
         engines: enginesOf(host, upholding),
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),

@@ -84,6 +84,7 @@ plugins:
     mise: mise
     never-sleeps: Never sleeps
     node: Node.js
+    node-libraries: Library Node.js needs on Linux
     notebook-sample: Notebook tools and sample
     notion: Notion
     office-python: Python for office files
