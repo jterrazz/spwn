@@ -8,7 +8,13 @@ import type { View } from './viewed.ts';
 
 type Again = NonNullable<Extract<Ran, { kind: 'refused' }>['again']>;
 type Source = Pick<Fleet, 'built' | 'known' | 'run'>;
-type Asking = { readonly ask: Ask; readonly source: Source; readonly view: () => View };
+// value: `tell` draws what ended an act before it left, which no result of the engine says.
+type Asking = {
+    readonly ask: Ask;
+    readonly source: Source;
+    readonly tell: (said: string) => void;
+    readonly view: () => View;
+};
 
 const refused = (said: string): Ran => ({ kind: 'refused', said });
 // value: the acts asked about one thing as it is now.
@@ -46,7 +52,12 @@ function shownNow(call: Call, again: Again, now: Known, before: string): Shown {
 // invariant: once, with the mark read when the question opened. When it changed since, or a doubt was not said yet, the
 // invariant: question is asked again for what is there now, its name typed again; nothing is ever sent again on an answer
 // invariant: given to another question.
-export function knowing({ ask, source, view }: Asking): Pick<Fleet, 'run'> & { readonly ask: Ask } {
+export function knowing({
+    ask,
+    source,
+    tell,
+    view,
+}: Asking): Pick<Fleet, 'run'> & { readonly ask: Ask } {
     const { known } = source;
     const reads = new WeakMap<Call, { doubted: boolean; now: Promise<Known | undefined> }>();
     if (known === undefined) {
@@ -54,6 +65,7 @@ export function knowing({ ask, source, view }: Asking): Pick<Fleet, 'run'> & { r
     }
     async function asked(call: Call, again: Again, now: Known | undefined): Promise<Ran> {
         if (now === undefined) {
+            tell(unread(call));
             return refused(unread(call));
         }
         const shown = shownNow(call, again, now, nameIn(call, view()));

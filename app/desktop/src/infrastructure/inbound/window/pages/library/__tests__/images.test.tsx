@@ -269,6 +269,28 @@ describe('images', () => {
         expect(name?.right).toBeLessThanOrEqual(verb?.left ?? 0);
     });
 
+    test('an image that cannot be read again is not updated, and its person sees why', async () => {
+        // Given - an update whose image the engine cannot say once its question is open
+        const { drawn, engine, tell } = windowAt('#/library/images');
+        let said: unknown;
+        await component.render(drawn, async (visitor) => {
+            tell('images.list', listed({ name: 'macos', state: 'older' }));
+            await visitor.click(button('Update…'));
+            await visitor.see(content('Update macos?'));
+            tell(
+                'images.list',
+                line({ failure: { code: 'image.host-failed', when: 'no answer' } }),
+            );
+            await visitor.click(button('Update', { exact: true }));
+            await visitor.see(button('Dismiss'));
+            said = document.querySelector('.act-result span')?.textContent;
+        });
+
+        // Then - drawn, not only read aloud, and nothing sent
+        expect(said).toBe('The image could not be read again. Nothing changed.');
+        expect(engine.of('images.update')).toHaveLength(0);
+    });
+
     test('no room leads to the deletion of the image, which says what it risks', async () => {
         // Given - an update refused for want of room
         const { drawn, engine, tell } = windowAt('#/library/images');

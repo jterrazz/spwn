@@ -206,7 +206,7 @@ function useWindow(props: Drawn) {
     const layering = useLayering();
     const [toasts, toast] = useToasts();
     const voice = useVoice();
-    const acting = useActing(source, latest, layering, voice.announce);
+    const acting = useActing(source, latest, layering, { announce: voice.announce, report });
     const { fleet } = acting;
     const [paletted, palette, shut] = usePaletted(layering);
     const loose = useMemo(() => ({ again, palette, toast }), [again, palette, toast]);

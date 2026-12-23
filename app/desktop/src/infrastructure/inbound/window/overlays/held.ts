@@ -120,13 +120,19 @@ export type Acting = {
     readonly perform: (call: Call) => void;
 };
 
+// value: what an act became, read aloud, or drawn until it is dismissed.
+type Saying = {
+    readonly announce: (said: string) => void;
+    readonly report: (said: string) => void;
+};
+
 // invariant: the overlays are the window's Ask: an act runs only on the owner's yes, and what it became is said in
 // invariant: the live region, a refusal included.
 export function useActing(
     fleet: Fleet,
     around: RefObject<Around>,
     layering: Layering,
-    announce: (said: string) => void,
+    { announce, report }: Saying,
 ): Acting & { readonly fleet: Fleet } {
     const { remember, shown } = layering;
     const shows = useCallback<Ask>(
@@ -138,8 +144,8 @@ export function useActing(
         [remember, shown],
     );
     const { ask, run } = useMemo(
-        () => knowing({ ask: shows, source: fleet, view: () => around.current.view }),
-        [around, fleet, shows],
+        () => knowing({ ask: shows, source: fleet, tell: report, view: () => around.current.view }),
+        [around, fleet, report, shows],
     );
     const { begin } = useMemo(
         () =>

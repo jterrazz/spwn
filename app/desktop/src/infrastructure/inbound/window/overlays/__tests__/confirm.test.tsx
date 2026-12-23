@@ -78,10 +78,14 @@ function deleting(proof?: string) {
         tell('machines.watch', line({ each: FLEET }));
     };
     const words = () => engine.of('machines.delete').map(({ word }) => word);
-    const open = async (visitor: Visitor, seen?: string, now = proof) => {
+    const open = async (visitor: Visitor, seen?: string, now = proof, reads?: () => void) => {
         await visitor.click(button('Menu'));
         await visitor.click(content('Delete…'));
         await visitor.see(content('Delete tmp-bench4?'));
+        if (reads !== undefined) {
+            reads();
+            return;
+        }
         tell('machines.show', shown(seen, 'tmp-bench4', now));
     };
     const drawn = (
@@ -95,6 +99,9 @@ function deleting(proof?: string) {
     return { again, drawn, open, tell, watches, words };
 }
 
+const UNREAD = 'The machine could not be read again. Nothing was deleted.';
+const LOST = line({ failure: { code: 'machine.unreachable', when: 'Tart did not answer' } });
+const notice = () => document.querySelector('.act-result span')?.textContent;
 const question = () => document.querySelector('#ovl')?.textContent ?? '';
 const entered = () => document.querySelector<HTMLInputElement>('[data-in=typed]')?.value;
 const sent = (seen: string) => ({ seen, shown: 'tmp-bench4', target: 'm2', typed: 'tmp-bench4' });
@@ -194,6 +201,46 @@ describe('confirm', () => {
         expect(seen[0]).not.toContain('m2deleted');
         expect(seen.slice(1)).toStrictEqual(['', 1, true]);
         expect(words()).toStrictEqual([sent(MADE), sent(DOUBT)]);
+    });
+
+    test.each([
+        ['a refusal', LOST],
+        ['an answer that names no machine', line({ answer: { id: 'm2' } })],
+    ])('a machine read as %s is not deleted, and its person sees why', async (_what, read) => {
+        // Given - a question whose machine the engine could not say
+        const { drawn, open, tell, words } = deleting();
+        let said: unknown;
+        await component.render(drawn, async (visitor) => {
+            await open(visitor, MADE, undefined, () => {
+                tell('machines.show', read);
+            });
+            await type(visitor);
+            await visitor.gone(field('Type tmp-bench4 to confirm'));
+            await visitor.see(button('Dismiss'));
+            said = notice();
+        });
+
+        // Then - nothing left for the engine
+        expect([said, words()]).toStrictEqual([UNREAD, []]);
+    });
+
+    test('a machine that changed, then cannot be read, is not asked about by its old name', async () => {
+        // Given - a deletion refused because the machine is another one, which the engine then cannot say
+        const { drawn, open, tell, words } = deleting();
+        let said: unknown;
+        await component.render(drawn, async (visitor) => {
+            await open(visitor, MADE);
+            await type(visitor);
+            tell('machines.delete', refused('confirmation.changed', SINCE));
+            await visitor.gone(field('Type tmp-bench4 to confirm'));
+            tell('machines.show', LOST);
+            await visitor.see(button('Dismiss'));
+            said = [notice(), question()];
+        });
+
+        // Then - no question comes back, and the one call was the first
+        expect(said).toStrictEqual([UNREAD, '']);
+        expect(words()).toStrictEqual([sent(MADE)]);
     });
 
     test('a machine that changed since is asked again as it is now', async () => {

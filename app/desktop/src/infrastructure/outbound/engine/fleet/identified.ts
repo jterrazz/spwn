@@ -5,20 +5,20 @@ import type { Link } from '../watched.ts';
 import { textOf } from './asked.ts';
 import { proofOf } from './listed.ts';
 
-// value: a machine of this device as the engine knows it now: its name and its mark, that of the doubt when nothing
-// value: proves it, or neither when the engine cannot say.
+// invariant: a machine of this device as the engine knows it now: its name and its mark, that of the doubt when nothing
+// invariant: proves it. A read that failed, or that names no machine, is unread: it never passes for one with no doubt.
 export async function knownOf(link: Link, id: string): Promise<Known | undefined> {
     const told = await once(link, { call: 'machines.show', input: { name: id }, word: {} });
-    if (told.kind !== 'answer') {
-        return told.kind === 'failure' ? {} : undefined;
+    const name = told.kind === 'answer' ? textOf(told.answer, 'name') : undefined;
+    if (told.kind !== 'answer' || name === undefined || name === '') {
+        return undefined;
     }
     const { proof } = proofOf(told.answer);
-    const name = textOf(told.answer, 'name');
     const doubt = proof === 'unproved' ? textOf(told.answer, 'doubt') : undefined;
     const mark = doubt ?? textOf(told.answer, 'seen');
     return {
         ...(mark === undefined || mark === '' ? {} : { mark }),
-        ...(name === undefined ? {} : { name }),
+        name,
         ...(proof === undefined ? {} : { proof }),
     };
 }

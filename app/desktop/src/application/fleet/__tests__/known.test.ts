@@ -16,12 +16,12 @@ async function deleting(
     became: readonly Ran[],
     about: Call = call('machines.delete', { name: ID }),
 ) {
-    const [asked, ran]: [Act[], Call[]] = [[], []];
+    const [asked, ran, told]: [Act[], Call[], string[]] = [[], [], []];
     let read = 0;
     const { ask, run } = knowing({
         ask: async (act) => {
             asked.push(act);
-            return { kind: 'typed', name: act.typed ?? '' };
+            return act.typed === undefined ? { kind: 'yes' } : { kind: 'typed', name: act.typed };
         },
         source: {
             built: every,
@@ -31,12 +31,15 @@ async function deleting(
                 return became[ran.length - 1] ?? { kind: 'done', said: 'Deleted' };
             },
         },
+        tell: (said) => {
+            told.push(said);
+        },
         view: () => engine,
     });
     const act = actOf(about, engine, every);
     const answer = await ask(act);
     const end = await run(act.call, answer ?? { kind: 'yes' });
-    return { asked, end, marks: ran.map((one) => one.shown?.mark) };
+    return { asked, end, marks: ran.map((one) => one.shown?.mark), told };
 }
 
 describe('known', () => {
@@ -53,13 +56,14 @@ describe('known', () => {
 
     test('a machine that cannot be read again is not deleted', async () => {
         // Given - an engine that no longer answers
-        const { asked, end, marks } = await deleting([undefined], []);
+        const { asked, end, marks, told } = await deleting([undefined], []);
 
-        // Then - nothing sent, and said
-        expect([asked.length, marks]).toStrictEqual([1, []]);
+        // Then - nothing sent, and said where it is seen
+        const said = 'The machine could not be read again. Nothing was deleted.';
+        expect([asked.length, marks, told]).toStrictEqual([1, [], [said]]);
         expect(end).toStrictEqual({
             kind: 'refused',
-            said: 'The machine could not be read again. Nothing was deleted.',
+            said,
         });
     });
 
