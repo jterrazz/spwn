@@ -1,3 +1,4 @@
+import { UnstartedError } from '@spwn/core/engine/system/contract';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import { value, withValue } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -25,7 +26,7 @@ export function counting(context: Context, spent: Spent): Context {
 
 // invariant: a program run in a context a call counts in tells the call, once it ended, how long it lasted, however it
 // ended, and costs the call one reading of the clock either side and no process, no file and no wait; a program run in
-// any other context is run as it is. What a program says is never read: its first word and its second, the second
+// any other context is run as it is, and one never started is told to none. What a program says is never read: its first word and its second, the second
 // screened, are all the log may name of it.
 export function timing(programs: Runner, now: () => number): Runner {
     return {
@@ -35,9 +36,7 @@ export function timing(programs: Runner, now: () => number): Runner {
                 return await programs.run(context, command);
             }
             const began = now();
-            try {
-                return await programs.run(context, command);
-            } finally {
+            const told = (): void => {
                 const second = command.args?.[0];
                 spent.note(
                     second === undefined
@@ -45,6 +44,16 @@ export function timing(programs: Runner, now: () => number): Runner {
                         : `${basename(command.program)} ${kept(second)}`,
                     now() - began,
                 );
+            };
+            try {
+                const ran = await programs.run(context, command);
+                told();
+                return ran;
+            } catch (error) {
+                if (!(error instanceof UnstartedError)) {
+                    told();
+                }
+                throw error;
             }
         },
     };

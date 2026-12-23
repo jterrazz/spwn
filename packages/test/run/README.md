@@ -45,6 +45,9 @@ under the same guard with a [shorter list](../../../app/cli/specs/__setup__/boun
 - `test` is on it for [`shell.test.ts`](../../../core/machine/plugin/specs/plugin/budget/shell.test.ts) alone. A plan
   asks a machine whether a path is there with `test -e`, and that proof holds the answer of this computer's own `test`
   against the one its shell gives. `test` only looks.
+- `stat` is on it for [`identity.test.ts`](../../../core/engine/engine/specs/engine/guest/identity.test.ts) and
+  [`hostile.test.ts`](../../../core/engine/engine/specs/engine/guest/hostile.test.ts) alone. An erase in a guest asks
+  `stat` which folder stands at a name, and these proofs run the guest's own words on a scratch home. `stat` only looks.
 - `du` is on it for [`scripts.test.ts`](../../../core/machine/plugin/specs/plugin/agents/scripts.test.ts) alone. A skill
   is fetched under a size limit that its step measures with `du`, and that proof runs the whole step in its scratch
   home. `du` only reads sizes.

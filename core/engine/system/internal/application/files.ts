@@ -10,7 +10,7 @@ import {
 } from '../../contract/errors.ts';
 import type { Bounds, Files as Door, Put, Read, Seen } from '../../contract/files.ts';
 import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
-import type { Identity } from '../../contract/local.ts';
+import type { FolderIdentity, Identity } from '../../contract/local.ts';
 import { clean, kept } from '../domain/name.ts';
 import { discarded } from './discard.ts';
 import { fileIdentity, fileStamp, folderIdentity, holdFile } from './identity.ts';
@@ -128,7 +128,7 @@ export class Files implements Door {
         return await holdFile(this.#reach, root, name);
     }
 
-    async identity(_context: Context, folder: string): Promise<Identity> {
+    async identity(_context: Context, folder: string): Promise<FolderIdentity> {
         return await folderIdentity(this.#reach, folder);
     }
 
@@ -153,8 +153,8 @@ export class Files implements Door {
         await tightened(this.#reach, name);
     }
 
-    async erase(context: Context, folder: string): Promise<void> {
-        await this.discard(context, folder);
+    async erase(context: Context, folder: string, identity?: FolderIdentity): Promise<void> {
+        await discarded(this.#reach, context, folder, identity);
     }
 
     async move(context: Context, from: string, to: string): Promise<void> {

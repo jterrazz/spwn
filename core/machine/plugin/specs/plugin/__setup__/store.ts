@@ -57,6 +57,8 @@ export type Library = {
     readonly beside: ReadonlyMap<string, string>;
     readonly store: boolean;
     readonly files?: ReadonlyMap<string, string>;
+    // value: the kernel's wait, which limits a read; none unless given.
+    readonly wait?: Given['wait'];
 };
 
 const theStore: Library = { beside: new Map(), store: true };
@@ -123,6 +125,7 @@ export function inWorld(
         root: rootOf,
         shelf,
         declared,
+        wait: library.wait,
     });
     return Object.assign(new World('dev', part, os), { part, shelf });
 }

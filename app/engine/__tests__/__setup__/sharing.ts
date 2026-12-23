@@ -21,6 +21,42 @@ const open = bind(
     async () => await Promise.resolve({ open: true, pid: 0, since: '', socket: '' }),
 );
 
+// value: a status whose answer takes 700 KiB.
+export const large = bind(
+    statusOf,
+    async () =>
+        await Promise.resolve({ open: true, pid: 0, since: 'a'.repeat(700 * 1024), socket: '' }),
+);
+
+// value: three calls asked on connections of their own, then aborted with nothing of their answers read, and what
+// `meanwhile` answers while they wait.
+export async function aborting(path: string, meanwhile?: () => Promise<string>): Promise<string> {
+    const sockets = [connect(path), connect(path), connect(path)];
+    for (const socket of sockets) {
+        socket.pause();
+        socket.on('error', () => undefined);
+        socket.write(`${status}\n`);
+    }
+    await Bun.sleep(200);
+    const read = (await meanwhile?.()) ?? '';
+    for (const socket of sockets) {
+        socket.destroy();
+    }
+    return read;
+}
+
+// value: whether the status is answered within a time, in milliseconds, asked again while it is refused.
+export async function answeredWithin(path: string, most: number): Promise<boolean> {
+    const until = performance.now() + most;
+    while (performance.now() < until) {
+        const read = await whole(path, status);
+        if (read.includes('"open":true')) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // value: a connection that says nothing, what it was told, and its end.
 export async function silent(path: string): Promise<{ ended: Promise<string>; socket: Socket }> {
     const socket = connect(path);
@@ -145,4 +181,19 @@ export async function serving<T>(
         await unbound(g.folder, bound.listener, bound.made);
         await g.folder.close();
     }
+}
+
+// value: what a program reads that asks once more while three answers of 700 KiB wait unread, and what the log says.
+export async function unread(
+    share: Share,
+): Promise<{ readonly log: string; readonly next: string }> {
+    return await serving(
+        share,
+        () => 7,
+        async (path, log) => {
+            const next = await aborting(path, async () => await whole(path, status));
+            return { log: log(), next };
+        },
+        large,
+    );
 }

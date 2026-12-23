@@ -1,5 +1,11 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { failed, interrupted, rootUnsupervised, tooLoud } from '../../contract/errors.ts';
+import {
+    failed,
+    interrupted,
+    rootUnsupervised,
+    tooLoud,
+    UnstartedError,
+} from '../../contract/errors.ts';
 import type { Child, Exit, Kernel } from '../../contract/kernel.ts';
 import type { Command, Ran, Runner as Runs, Talk } from '../../contract/local.ts';
 import { environmentOf, resolved } from './resolved.ts';
@@ -69,11 +75,12 @@ export class Runner implements Runs {
     // context ends and when it says more than its bound, then killed past a bound; and in a session of its own, its
     // group is ended once its leader exits, so it answers with nothing it started left, even a child that holds its
     // pipes. A context that ended before the start starts nothing: an engine that stops waits for no new program.
+    // One that was never started answers `UnstartedError`, whatever kept it.
     async run(context: Context, command: Command): Promise<Ran> {
         const environment = environmentOf(command);
         const program = await resolved(this.#kernel, command);
         if (context.signal.aborted) {
-            throw interrupted.of(command.program);
+            throw new UnstartedError(interrupted, command.program);
         }
         const started = await this.#kernel.spawn({
             args: [...(command.args ?? [])],
@@ -84,7 +91,8 @@ export class Runner implements Runs {
             streams: 'piped',
         });
         if ('errno' in started) {
-            throw failed.because(command.program, this.#kernel.named(started.errno));
+            const why = this.#kernel.named(started.errno);
+            throw new UnstartedError(failed, command.program, why);
         }
         const most = command.most !== undefined && command.most > 0 ? command.most : defaultMost;
         const { exit, said } = await this.#ended(context, started.value, command, most);

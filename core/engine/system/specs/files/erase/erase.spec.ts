@@ -69,6 +69,38 @@ describe('erase', () => {
     );
 
     test.each(kernels(marked))(
+        `${hazards}: an erase of one folder takes no other put at its name, and takes that one (%s)`,
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - what tells the cache folder and what tells another
+                const [files] = await hazardous(kernelName, machines);
+                const shown = await files.identity(context, '.npm');
+                const other = await files.identity(context, '.cache');
+
+                // When - the cache folder is erased as the other, as one made before it under its number, then as itself
+                const refused: string[] = [];
+                for (const one of [other, { ...shown, born: shown.born - 1n }]) {
+                    refused.push(
+                        await code(async () => {
+                            await files.erase(context, '.npm', one);
+                        }),
+                    );
+                }
+                const kept = await files.list(context, '.npm');
+                await files.erase(context, '.npm', shown);
+                return [refused, kept, await files.list(context, '.')];
+            });
+
+            // Then - the first two are refused whole, and the last went
+            expect(result.value).toStrictEqual([
+                ['system.changed', 'system.changed'],
+                ['_cacache'],
+                ['.cache'],
+            ]);
+        },
+    );
+
+    test.each(kernels(marked))(
         `${hazards}: a folder that is a link, or behind one, is neither erased nor moved, and what it names is untouched (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
