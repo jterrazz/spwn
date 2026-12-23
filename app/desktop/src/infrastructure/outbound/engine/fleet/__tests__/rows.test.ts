@@ -48,6 +48,25 @@ describe('rows', () => {
         expect(read.extras).toStrictEqual([{ have: '1.7', name: '@spwn/jq', plugin: '@spwn/jq' }]);
     });
 
+    test('what is neither an app nor a check is counted, never left out in silence', () => {
+        // Given - an app there, a key that differs and a kind of row this window does not know
+        const rows = [app('bun', 'present'), KEY, { ...KEY, kind: 'later' as const }];
+
+        const alone = listing([app('bun', 'present')]);
+
+        // Then - each has its count, and a file of apps alone has none
+        expect(rowsOf(listing(rows), AT).apart).toStrictEqual({ at: AT, changed: 1, unread: 1 });
+        expect(rowsOf(alone, AT).apart).toBeUndefined();
+    });
+
+    test('what was not read has no time of its own', () => {
+        // Given - an app that was read and one that was not
+        const { checks } = readOf([app('bun', 'present'), app('jq', 'unknown')]);
+
+        // Then - only the first is dated
+        expect(checks.map((one) => one.at)).toStrictEqual([AT, 0]);
+    });
+
     test('only a failed check that names a service is met by signing in to it', () => {
         // Given - the same check failed and passing, and one that failed for another reason
         const read = readOf([

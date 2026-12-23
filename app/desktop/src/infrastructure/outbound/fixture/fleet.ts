@@ -243,6 +243,7 @@ function demoFleet(options: Options): Fleet {
                     at.now,
                 ),
             ),
-        usual: (call) => (variant === 'unserved' ? UNSERVED : (usualOf(call) ?? UNSERVED)),
+        usual: (call, part = 'whole') =>
+            variant === 'unserved' || part !== 'whole' ? UNSERVED : (usualOf(call) ?? UNSERVED),
     };
 }

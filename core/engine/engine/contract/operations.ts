@@ -31,8 +31,9 @@ export type Step = {
 // value: an act that lasts, as the engine registers it once its word is given (LONG-ACTIONS section 3.3, as
 // JUDGEMENT-2026-12-05 section 1.4 amends it): a random id, its call, its target and label, who asked it, where it
 // stands, its steps, when it started and ended, the code it failed on and the words of that failure, kept so a reader
-// after a restart still says why (LA-L8 F5), and whether it can be cancelled. It never holds
-// the call's answer, nor anything the call was handed. Its state is `queued`, `running`, `cancelling`, `done`,
+// after a restart still says why (LA-L8 F5), whether it can be cancelled, and how much of its call it does (`whole`, or
+// the names of the items it was asked alone), so its time is compared with its like. It never holds the call's answer,
+// nor its input. Its state is `queued`, `running`, `cancelling`, `done`,
 // `failed`, `cancelled` or `interrupted`, and `by` is `owner` or `engine`.
 export type Operation = {
     readonly by: string;
@@ -42,6 +43,7 @@ export type Operation = {
     readonly failure?: string | undefined;
     readonly id: string;
     readonly label: string;
+    readonly part?: string | undefined;
     readonly said?: string | undefined;
     readonly started: number;
     readonly state: string;
@@ -69,6 +71,7 @@ export const operation = wire.document('Operation', {
     failure: wire.sometimes(wire.text()),
     id: wire.text(),
     label: wire.text(),
+    part: wire.sometimes(wire.text()),
     said: wire.sometimes(wire.text()),
     started: wire.number(),
     state: wire.text(),
@@ -110,6 +113,7 @@ export const storedOperation = new Document<Stored>({
             failure: optional(text, 'the code of the failure it ended on', label),
             id: required(text, 'its random id', label),
             label: required(text, 'what it is called in the window', label),
+            part: optional(text, 'how much of its call it does', label),
             said: optional(
                 text,
                 'the words of the failure it ended on, what it is about after them',
@@ -156,6 +160,7 @@ export function readBack(one: Stored): Operation {
         target: { kind: one.target.kind, name: one.target.name },
         ...(one.ended === undefined ? {} : { ended: Number(one.ended) }),
         ...(one.failure === undefined ? {} : { failure: one.failure }),
+        ...(one.part === undefined ? {} : { part: one.part }),
         ...(one.said === undefined ? {} : { said: one.said }),
     };
 }

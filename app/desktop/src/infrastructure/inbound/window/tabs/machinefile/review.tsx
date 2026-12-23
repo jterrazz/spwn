@@ -2,8 +2,10 @@ import { useState } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import { commandOf } from '../../../../../application/fleet/commands.ts';
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, Plan } from '../../../../../application/fleet/model.ts';
 import { plainly } from '../../../../../application/fleet/plainly.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Pending } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { useAttempt } from '../../parts/review.ts';
@@ -77,13 +79,20 @@ export function useReview(
     };
 }
 
-// value: past runs time a whole apply, never a part of it nor one that removes.
-function timedWhole(
-    usual: number | undefined,
-    only: string | undefined,
-    remove: boolean,
-): { readonly usual?: number } {
-    return usual === undefined || only !== undefined || remove ? {} : { usual };
+type Asked = { only: string | undefined; remove: boolean; repair: Repair | undefined };
+
+// value: which past runs time what is asked: those of the whole, or those of that one app. One that removes, or that takes
+// value: several changes the person picked, is like no other.
+function partOf({ only, remove, repair }: Asked): string | undefined {
+    if (remove) {
+        return undefined;
+    }
+    return only === undefined ? 'whole' : repair?.plugin;
+}
+
+function timedBy(fleet: Fleet, whole: Call, part: string | undefined): { usual?: number } {
+    const usual = part === undefined ? undefined : servedOf(fleet.usual(whole, part));
+    return usual === undefined ? {} : { usual };
 }
 
 function useApproval(
@@ -92,21 +101,16 @@ function useApproval(
     view: undefined | View,
 ) {
     const { announce, ask, clock, fleet } = usePage();
-    return async function approve(
-        picked: Plan,
-        {
-            only,
-            remove,
-            repair,
-        }: { only: string | undefined; remove: boolean; repair: Repair | undefined },
-    ) {
+    return async function approve(picked: Plan, asked: Asked) {
+        const { only, remove, repair } = asked;
         const call = reviewedCall(machine, picked.digest, only, remove);
-        const { usual, ...base } = actOf(
-            { name: call.name, inputs: { machines: [machine] } },
+        const whole: Call = { name: call.name, inputs: { machines: [machine] } };
+        const { usual: _, ...base } = actOf(
+            whole,
             view ?? { devices: [], library: [], now: clock(), operations: [] },
             fleet.built,
         );
-        const timed = timedWhole(usual, only, remove);
+        const timed = timedBy(fleet, whole, partOf(asked));
         const command = commandOf(call, fleet.built);
         if ('waits' in command) {
             announce('This machine is unavailable');

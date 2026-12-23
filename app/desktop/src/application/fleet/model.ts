@@ -145,7 +145,14 @@ export type Extra = { readonly have: string; readonly name: string; readonly plu
 
 // value: the Machinefile one machine follows, as its tab reads it: the file, whether the machine matches it, its
 // value: checks, the programs that differ and the ones installed by hand.
+// value: `apart` counts what a Machinefile holds that is neither an app nor a check: its other settings that differ, and
+// value: what this window does not know how to read.
 export type MachineMachinefile = {
+    readonly apart?: {
+        readonly at: number;
+        readonly changed: number;
+        readonly unread: number;
+    };
     readonly follows?: boolean;
     readonly checked?: number;
     readonly checks: Served<readonly Check[]>;
@@ -187,22 +194,6 @@ export type Rule = {
 };
 
 export type Rules = { readonly rules: readonly Rule[]; readonly upkeep: string };
-
-export type JournalEntry = {
-    readonly call?: string;
-    readonly sentence?: string;
-    readonly actor?: string;
-    readonly took?: number;
-    readonly output?: string;
-    readonly at: number;
-    readonly duration: number;
-    readonly night?: boolean;
-    readonly result?: string;
-    readonly rule?: number | string;
-    readonly what: string;
-    readonly where: string;
-    readonly who: string;
-};
 
 // value: a Library file, its source and any declared job details.
 export type LibraryEntry = {
@@ -249,6 +240,7 @@ export type Extension = {
     readonly tab: boolean;
 };
 
+export type { JournalEntry } from './entry.ts';
 export type { Metric, Series, Span } from './series.ts';
 
 // value: the hypervisor that runs the machines of this device, as hypervisor.show says it: its name; how the engine
@@ -285,6 +277,7 @@ export type OperationStep = { readonly name: string; readonly usual: Served<numb
 // value: the act ended, what the live line said, and whether it may be cancelled.
 export type Operation = {
     readonly asked?: Call;
+    readonly part?: string;
     readonly state?: string;
     readonly cancellable: boolean;
     readonly ended?: number;

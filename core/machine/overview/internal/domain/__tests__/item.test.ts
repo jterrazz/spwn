@@ -129,4 +129,29 @@ describe('item', () => {
             expect(judged).toStrictEqual({ ...head, ...row });
         },
     );
+
+    test('a command of Spwn names the machine it is for, and a sentence that says what to do stays as it is', () => {
+        // Given - an app missing, one behind, one left over, and one that moves to another manager
+        const standings: readonly Omit<Standing, 'plugin'>[] = [
+            { named: true },
+            { kept, latest: '14.1.1', named: true },
+            { kept, named: false },
+            { kept, moves: 'mise', named: true },
+            { moves: 'bun', named: true, seen: true },
+        ];
+
+        // When - each is judged for one machine
+        const fixes = standings.map(
+            (one) => rowOf({ plugin: '@spwn/ripgrep', ...one }, ' --on dev').fix,
+        );
+
+        // Then - the commands alone name it
+        expect(fixes).toStrictEqual([
+            'spwn-next machinefile apply --on dev',
+            'spwn-next machinefile update --on dev',
+            'spwn-next machinefile apply --remove --on dev',
+            'remove it, then apply: an item moves only once removed',
+            'remove it, then apply: an item moves only once removed',
+        ]);
+    });
 });

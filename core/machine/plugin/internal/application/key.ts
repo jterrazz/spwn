@@ -229,7 +229,7 @@ export async function prepare(
             }
         },
         removes: removesOf(left, taking.acts),
-        steps: [...asking.acts, ...plan.installs].map((act) => act.step),
+        steps: [...asking.acts, ...plan.installs].map((act) => act.step.of(act.plugin)),
         notices: [...notices, ...terminal],
     };
     const mute = new Set((taking.mute ?? []).map((one) => one.plugin));

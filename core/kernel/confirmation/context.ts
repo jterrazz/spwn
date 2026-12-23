@@ -96,6 +96,7 @@ const limit = 16_384;
 class Transcript {
     readonly above: Transcript | undefined;
     readonly call: string | undefined;
+    part?: string;
     // value: whether the act reached what holds the names of secrets.
     reached = false;
     readonly secret: boolean;
@@ -154,6 +155,19 @@ export function recordSecret(
     if (named.machine !== undefined) {
         recordTarget(context, call, named.machine);
     }
+}
+
+// value: what the journaled act did of its call: the whole, or the names of the parts it was asked alone.
+export function recordPart(context: Context, call: string, part: string): void {
+    const held = value(context, transcript);
+    if (held instanceof Transcript && held.call === call) {
+        held.part = part;
+    }
+}
+
+export function recordedPart(context: Context): string | undefined {
+    const held = value(context, transcript);
+    return held instanceof Transcript && held.part !== undefined ? held.said(held.part) : undefined;
 }
 
 export function recordedTarget(context: Context): string | undefined {

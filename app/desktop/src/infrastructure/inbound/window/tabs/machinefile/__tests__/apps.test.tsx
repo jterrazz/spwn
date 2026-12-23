@@ -1,66 +1,14 @@
-import { button, component, content, heading } from '@jterrazz/test';
+import { button, content } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import {
-    clock,
-    FLEET,
-    holding,
-    lined,
-} from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
-import {
     app,
     check,
-    drifting,
     installs,
+    KEY,
     SETTING,
 } from '../../../../../outbound/engine/fleet/__tests__/drift.ts';
-import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
-import { Overlaid } from '../../../overlays/overlaid.tsx';
-import { module as page } from '../../../pages/machine/page.tsx';
-import { module } from '../tab.tsx';
-
-type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
-type World = ReturnType<Parameters<typeof drifting>[1]>;
-type Said = Partial<Omit<World, 'machines'>> & { readonly at?: string };
-
-const RAN = {
-    actor: 'you',
-    at: '2026-12-13T09:00:00Z',
-    call: 'machinefile.apply',
-    outcome: 'done',
-    target: 'development-linux',
-    took: 120_000,
-};
-
-// value: the page of a machine on its Machinefile tab, in the whole window, from answers of an engine.
-async function opened(
-    { at = 'm1', ...world }: Said,
-    look: (visitor: Visitor) => Promise<void> = async () => undefined,
-) {
-    globalThis.history.replaceState(null, '', `#/machine/${at}/machinefile`);
-    const engine = holding();
-    const { machines } = FLEET;
-    const transport = lined(
-        drifting(engine.transport, () => ({ machines, rows: [], steps: [], ...world })),
-    );
-    const timer = clock();
-    const fleet = engineFleet({ timer, transport });
-    let text = '';
-    await component.render(
-        <Overlaid
-            clock={() => timer.now?.().getTime() ?? 0}
-            fleet={fleet}
-            pages={[page]}
-            tabs={[module]}
-        />,
-        async (visitor) => {
-            await visitor.see(heading(at === 'm1' ? 'development-linux' : 'tmp-bench4'));
-            await look(visitor);
-            text = document.body.textContent ?? '';
-        },
-    );
-    return { engine, text };
-}
+import { opened, RAN } from './opened.tsx';
 
 const verbs = (): number =>
     [...document.querySelectorAll('main button')].filter((one) =>
@@ -82,11 +30,23 @@ const SIGNED_OUT = check('github-auth', 'needs a look', {
     want: 'signed in',
 });
 const OLD = app('node', 'outdated', {
-    fix: 'spwn machinefile update',
+    fix: 'spwn machinefile update --on development-linux',
     have: '22.1',
     latest: '24.0',
 });
 const PRESENT = app('bun', 'present', { have: '1.3', want: '1.3' });
+
+const WHOLE = [RAN, RAN, RAN];
+const ONE = WHOLE.map((one) => ({ ...one, part: '@spwn/jq', took: 20_000 }));
+const DRIFT = { rows: [app('jq', 'absent')], steps: [installs('jq'), SETTING] };
+
+const asked = async (lines: readonly object[]): Promise<string> => {
+    const { text } = await opened({ ...DRIFT, lines }, async (visitor) => {
+        await visitor.click(button('Install…'));
+        await visitor.see(content('Repair jq?'));
+    });
+    return text;
+};
 
 describe('apps', () => {
     test('each app says in one word whether it is there, missing, old or not read', async () => {
@@ -148,53 +108,6 @@ describe('apps', () => {
         ]);
     });
 
-    test('the header applies every change of the plan, and says how long that usually takes', async () => {
-        // Given - two changes, and three past runs
-        const lines = [RAN, RAN, RAN];
-        const { text } = await opened(
-            { lines, rows: [app('jq', 'absent')], steps: [installs('jq'), SETTING] },
-            async (visitor) => {
-                await visitor.click(button('Apply 2 changes…'));
-                await visitor.see(content('Usually takes about', { exact: false }));
-            },
-        );
-
-        // Then - the question carries the time of the whole act
-        expect(text).toMatch(/Usually takes about 2\s?min/u);
-    });
-
-    test('the question of one app gives no time, since past runs only time the whole act', async () => {
-        // Given - one app missing, and three past runs of the whole Machinefile
-        const { text } = await opened(
-            {
-                lines: [RAN, RAN, RAN],
-                rows: [app('jq', 'absent')],
-                steps: [installs('jq'), SETTING],
-            },
-            async (visitor) => {
-                await visitor.click(button('Install…'));
-                await visitor.see(content('Repair jq?'));
-            },
-        );
-
-        // Then - nothing is said of how long it takes
-        expect(text).not.toContain('Usually takes');
-    });
-
-    test('with too few past runs the question gives no time', async () => {
-        // Given - two past runs
-        const { text } = await opened(
-            { lines: [RAN, RAN], rows: [app('jq', 'absent')], steps: [installs('jq'), SETTING] },
-            async (visitor) => {
-                await visitor.click(button('Apply 2 changes…'));
-                await visitor.see(content('Apply its Machinefile', { exact: false }));
-            },
-        );
-
-        // Then - nothing is invented
-        expect(text).not.toContain('Usually takes');
-    });
-
     test('a machine that matches its file offers nothing to apply', async () => {
         // Given - its one app there, and a plan with no step
         const { text } = await opened({ rows: [PRESENT] });
@@ -237,7 +150,52 @@ describe('apps', () => {
         });
 
         // Then - the command names the machine, so that it never runs on this Mac by mistake
-        expect(text).toContain('spwn machinefile update --on development-linux');
+        expect(text).toMatch(
+            /Updates every app[^]*spwn machinefile update --on development-linux/u,
+        );
+    });
+
+    test('an app that moved is told how in the words of the engine, with nothing added to them', async () => {
+        // Given - an app the plan cannot move, whose repair is a sentence
+        const fix = 'remove it, then apply: an item moves only once removed';
+        const { text } = await opened(
+            { rows: [app('gh', 'changed', { fix })] },
+            async (visitor) => {
+                await visitor.click(button('gh', { exact: false }));
+                await visitor.see(content('@spwn/gh'));
+            },
+        );
+
+        // Then - the sentence stands alone, with no option of a command after it
+        expect(text).toContain(fix);
+        expect(text).not.toContain('--on');
+    });
+
+    test('the button of one app never runs a plan that has come to hold another', async () => {
+        // Given - a button drawn for one app, and a plan that has turned to another since
+        const steps = [installs('jq'), SETTING];
+        const rows = [app('jq', 'absent'), app('gh', 'absent')];
+        const { engine } = await opened({ rows, steps }, async (visitor) => {
+            await visitor.see(button('Install…'));
+            steps.splice(0, 1, installs('gh'));
+            await visitor.click(button('Install…'));
+            await visitor.see(content('jq can no longer be repaired alone', { exact: false }));
+        });
+
+        // Then - nothing is asked of the machine
+        expect(engine.of('machinefile.apply')).toHaveLength(0);
+    });
+
+    test('the ring is never full beside what was not read, and says how many', async () => {
+        // Given - one app there, two not read, then one there and a setting that differs
+        const unread = await opened({
+            rows: [PRESENT, app('jq', 'unknown'), app('gh', 'unknown')],
+        });
+        const other = await opened({ rows: [PRESENT, KEY], steps: [SETTING] });
+
+        // Then - each says what keeps it from being full
+        expect(unread.text).toMatch(/1\/3\s*2 not read/u);
+        expect(other.text).toMatch(/1\/2\s*1 setting differs/u);
     });
 
     test('a machine being read for the first time is said to be checked', async () => {
@@ -281,5 +239,42 @@ describe('apps', () => {
         expect(text).toContain('tmp-bench4 is not running.');
         expect(engine.of('machinefile.list')).toHaveLength(0);
         expect(engine.of('machinefile.plan')).toHaveLength(0);
+    });
+
+    test('the header applies every change of the plan, and says how long that usually takes', async () => {
+        // Given - two changes, and three past runs
+        const lines = [RAN, RAN, RAN];
+        const { text } = await opened(
+            { lines, rows: [app('jq', 'absent')], steps: [installs('jq'), SETTING] },
+            async (visitor) => {
+                await visitor.click(button('Apply 2 changes…'));
+                await visitor.see(content('Usually takes about', { exact: false }));
+            },
+        );
+
+        // Then - the question carries the time of the whole act
+        expect(text).toMatch(/Usually takes about 2\s?min/u);
+    });
+
+    test('with too few past runs the question gives no time', async () => {
+        // Given - two past runs
+        const { text } = await opened(
+            { lines: [RAN, RAN], rows: [app('jq', 'absent')], steps: [installs('jq'), SETTING] },
+            async (visitor) => {
+                await visitor.click(button('Apply 2 changes…'));
+                await visitor.see(content('Apply its Machinefile', { exact: false }));
+            },
+        );
+
+        // Then - nothing is invented
+        expect(text).not.toContain('Usually takes');
+    });
+
+    test('the question of one app is timed by the past runs of that app alone', async () => {
+        // Given - one app missing, with three past runs of the whole, then three of that app too
+
+        // Then - the whole teaches nothing about it, and its own runs do
+        await expect(asked(WHOLE)).resolves.not.toContain('Usually takes');
+        await expect(asked([...WHOLE, ...ONE])).resolves.toMatch(/Usually takes about 20\s?s/u);
     });
 });

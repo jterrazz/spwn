@@ -270,6 +270,8 @@ export declare class Step {
     given(input: Value): Step;
     handed(text: string): Step;
     saying(does: string): Step;
+    of(item: string): Step;
+    about(): string;
     does(): string;
     run(): string[];
     input(): undefined | Value;

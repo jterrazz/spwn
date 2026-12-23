@@ -6,6 +6,14 @@ import type { Pressed } from './pressed.ts';
 import type { Line, Seen } from './seen.ts';
 import { Act } from './verbs.tsx';
 
+// value: what keeps the ring from being full and stands in no row of its own.
+const besideOf = ({ others, unread }: Extract<Line, { kind: 'ring' }>): readonly string[] => [
+    ...(unread === 0 ? [] : [`${String(unread)} not read`]),
+    ...(others === 0
+        ? []
+        : [others === 1 ? '1 setting differs' : `${String(others)} settings differ`]),
+];
+
 function RingFacts({
     line,
     stamped,
@@ -21,6 +29,11 @@ function RingFacts({
             ) : (
                 <>
                     <span className="mono">{`${String(line.pass)}/${String(line.total)}`}</span>
+                    {besideOf(line).map((said) => (
+                        <span className="t2" key={said}>
+                            {said}
+                        </span>
+                    ))}
                     <span className="t3">
                         checked{' '}
                         <time dateTime={line.iso} title={line.title}>

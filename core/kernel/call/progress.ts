@@ -7,9 +7,10 @@ import type { Context } from '../confirmation/context.ts';
 export type Measure = { readonly kind: 'percent'; readonly size?: number; readonly value: number };
 
 // value: the progress an operation's work tells as it goes (LONG-ACTIONS section 3.3, "Progress port"): a step it
-// begins, which ends the one before, and the measure of the step that runs.
+// begins, which ends the one before, the measure of the step that runs, and the part of its call it does.
 export type Progress = {
     readonly measure: (measure: Measure) => void;
+    readonly part?: (name: string) => void;
     readonly step: (name: string) => void;
 };
 

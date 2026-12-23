@@ -303,16 +303,28 @@ describe('key', () => {
 
         // Then - the refresh is shown first, as root; nothing ran as root, and apt refreshed only the plan's own folder, as the user
         expect([
-            prepared?.steps.map((step) => [step.run().join(' '), step.root()]),
+            prepared?.steps.map((step) => [step.run().join(' '), step.root(), step.about()]),
             root.machines,
             root.ran,
             dev.ran.filter((line) => line.includes('apt-get ')),
         ]).toStrictEqual([
             [
-                ['apt-get update -qq', true],
-                ['/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0', true],
-                ['/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool-data=1.0', true],
-                ['/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove git=1.0', true],
+                ['apt-get update -qq', true, 'tool'],
+                [
+                    '/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
+                    true,
+                    'tool',
+                ],
+                [
+                    '/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool-data=1.0',
+                    true,
+                    'tool',
+                ],
+                [
+                    '/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove git=1.0',
+                    true,
+                    'tool',
+                ],
             ],
             [],
             [],

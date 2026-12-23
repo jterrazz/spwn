@@ -31,6 +31,7 @@ function details(item: Record<string, unknown>) {
     return {
         ...(typeof item.actor === 'string' ? { actor: item.actor } : {}),
         ...(typeof item.rule === 'string' ? { rule: item.rule } : {}),
+        ...(typeof item.part === 'string' ? { part: item.part } : {}),
         ...(typeof item.took === 'number' ? { took: item.took } : {}),
         ...(reason === undefined ? {} : { sentence: reason }),
     };
