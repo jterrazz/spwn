@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 
 import type { Device, Operation, Series } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { askingTone, deviceState } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { lastReadOf, latest } from '../../parts/activity.ts';
@@ -68,11 +69,13 @@ function memoryFree(room: Room, free: number | undefined): string | undefined {
 }
 
 function RoomHead({
+    asks,
     dated,
     device,
     room,
     said,
 }: {
+    readonly asks: boolean;
     readonly dated: string | undefined;
     readonly device: Device;
     readonly room: Room;
@@ -82,7 +85,7 @@ function RoomHead({
     return (
         <div className="hd">
             <b title={room.measured ? `${room.name} · ${room.vitals}` : room.name}>{room.name}</b>
-            <Dot tone={room.stale || device.reach !== 'ok' ? 'off' : 'ok'} />
+            <Dot tone={room.stale ? 'off' : askingTone(deviceState(device), asks)} />
             <span className="sp" />
             <span
                 className={quiet ? 't3' : 'mono'}
@@ -98,11 +101,13 @@ function RoomHead({
 
 // invariant: a device that does not answer is one line: its name and since when.
 function RoomCard({
+    asks,
     device,
     open,
     room,
     lacking,
 }: {
+    readonly asks: boolean;
     readonly open: (route: Route) => void;
     readonly room: Room;
     readonly device: Device;
@@ -134,7 +139,7 @@ function RoomCard({
             role="link"
             tabIndex={0}
         >
-            <RoomHead dated={dated} device={device} room={room} said={said} />
+            <RoomHead asks={asks} dated={dated} device={device} room={room} said={said} />
             {room.stale ? null : (
                 <Readings cpu={cpu} dated={dated} device={device} memory={memory} strain={strain} />
             )}
@@ -146,15 +151,18 @@ function RoomCard({
 }
 
 export function Rooms({
-    devices,
-    open,
-    operations,
+    asks,
     lacking,
+    open,
+    view,
 }: {
-    readonly devices: readonly Device[];
-    readonly open: (route: Route) => void;
-    readonly operations: readonly Operation[];
+    readonly asks: (id: string) => boolean;
     readonly lacking: (id: string, is: boolean) => void;
+    readonly open: (route: Route) => void;
+    readonly view: {
+        readonly devices: readonly Device[];
+        readonly operations: readonly Operation[];
+    };
 }): ReactElement {
     return (
         <Section
@@ -174,13 +182,14 @@ export function Rooms({
             title="Devices"
         >
             <div className="caps">
-                {devices.map((device) => (
+                {view.devices.map((device) => (
                     <RoomCard
+                        asks={asks(device.id)}
                         device={device}
                         key={device.id}
                         lacking={lacking}
                         open={open}
-                        room={roomOf(device, operations)}
+                        room={roomOf(device, view.operations)}
                     />
                 ))}
             </div>

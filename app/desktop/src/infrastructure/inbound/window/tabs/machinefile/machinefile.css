@@ -32,7 +32,7 @@
 }
 .srow {
     display: grid;
-    grid-template-columns: minmax(96px, 1fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(96px, 1fr) minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1.2fr);
     gap: var(--sp4);
     align-items: center;
 }

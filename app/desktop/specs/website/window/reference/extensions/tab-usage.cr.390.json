@@ -32,14 +32,14 @@
         "span03.y": 268,
         "span03.w": 42,
         "span03.h": 24,
-        "origin01.x": 338,
-        "origin01.y": 776,
-        "origin01.w": 20,
-        "origin01.h": 20
+        "origin01.x": 32,
+        "origin01.y": 811,
+        "origin01.w": 152,
+        "origin01.h": 18
     },
     "size": {
         "height": 844,
         "width": 390
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Usage Find or do… ⌘K development-linux Running Software developer's computer on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Passwords Accounts Usage Storage Network Servers CPU 6 min 1 h 24 h 1 h max 100% 10:00 Memory 1 h max 16 GB 10:00 Setting Set by the Usage extension; the nearest level wins. Every level Every 2 s while watched, 60 s otherwise Change for this machine…"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Activity Find or do… ⌘K development-linux Running Software developer's computer on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Accounts Activity Storage Ports Servers CPU 6 min 1 h 24 h 1 h max 100% 10:00 Memory 1 h max 16 GB 10:00 Setting Set by the Activity extension; the nearest level wins. Every level Every 2 s while watched, 60 s otherwise From All machines Change for this machine…"
 }

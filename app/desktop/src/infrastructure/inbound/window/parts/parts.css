@@ -12,18 +12,19 @@
 .dots > span {
     display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
     margin-left: -12px;
 }
 .dots > span > span {
-    position: relative;
     min-width: 0;
     padding-left: 12px;
 }
 .dots > span > span > i {
-    position: absolute;
-    left: 0;
+    display: inline-block;
     width: 12px;
+    margin-left: -12px;
     font-style: normal;
+    white-space: pre;
     text-align: center;
 }
 .empty {

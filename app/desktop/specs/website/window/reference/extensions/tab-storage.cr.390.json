@@ -8,14 +8,14 @@
         "section02.y": 444,
         "section02.w": 358,
         "section02.h": 148,
-        "origin01.x": 338,
-        "origin01.y": 528,
-        "origin01.w": 20,
-        "origin01.h": 20
+        "origin01.x": 32,
+        "origin01.y": 563,
+        "origin01.w": 152,
+        "origin01.h": 18
     },
     "size": {
         "height": 844,
         "width": 390
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Storage Find or do… ⌘K development-linux Running Software developer's computer on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Passwords Accounts Usage Storage Network Servers What its disk holds 120 GB in all Its system 14 GB Programs 22 GB Its data 28 GB Caches 7 GB Free 49 GB Setting Set by the Storage extension; the nearest level wins. Every level Read every 5 min Change for this machine…"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Storage Find or do… ⌘K development-linux Running Software developer's computer on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Accounts Activity Storage Ports Servers What its disk holds 120 GB in all Its system 14 GB Programs 22 GB Its data 28 GB Caches 7 GB Free 49 GB Setting Set by the Storage extension; the nearest level wins. Every level Read every 5 min From All machines Change for this machine…"
 }
