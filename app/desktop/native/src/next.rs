@@ -212,6 +212,10 @@ pub struct Word {
     pub seen: Option<String>,
 }
 
+// value: the acts held by the mark of the one machine they are on, beside what their own input says.
+pub const STANDING: [&str; 6] =
+    ["machinefile.apply", "machinefile.follow", "rules.choose", "settings.refresh", "settings.set", "settings.unset"];
+
 impl Word {
     fn carried(&self) -> bool {
         self.confirmed || self.target.is_some() || self.typed.is_some() || self.seen.is_some()
@@ -219,11 +223,17 @@ impl Word {
 
     // invariant: the engine's mark of what a question showed goes back only with the word given for what it is of: the
     // invariant: name typed for a machine or an image deleted, or for an image nothing proves; and the word of an act
-    // invariant: whose question showed a plan, which never leaves without it.
-    fn marked(&self, call: &str) -> bool {
+    // invariant: whose question showed a plan, which never leaves without it. That of a machine goes with the word given
+    // invariant: for an act of `STANDING` on it, never for This Mac nor for every machine.
+    fn marked(&self, call: &str, input: &Value) -> bool {
         let is_mark = |mark: &str| mark.len() == 16 && mark.bytes().all(|one| matches!(one, b'0'..=b'9' | b'a'..=b'f'));
         if PLANNED.iter().any(|(name, _)| *name == call) {
             return self.seen.as_deref().is_some_and(is_mark);
+        }
+        if STANDING.contains(&call) {
+            let on = if call == "rules.choose" { input["machine"].as_str() } else { self.target.as_deref() };
+            let guest = on.is_some_and(|name| !name.trim().is_empty() && name != "This Mac");
+            return self.seen.as_deref().is_none_or(|mark| guest && is_mark(mark));
         }
         self.seen.as_deref().is_none_or(|seen| {
             matches!(call, "images.delete" | "images.update" | "machines.delete")
@@ -404,7 +414,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if let Some(refused) = unasked(call, input, word) {
         return Some(refused);
     }
-    if !word.marked(call) {
+    if !word.marked(call, input) {
         return Some(format!("{call} goes only with the mark its question showed"));
     }
     if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {

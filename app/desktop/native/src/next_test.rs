@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 
 use super::{
     ask, plan, quitting, quitting_within, refusal, settled, unended, unplanned, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, HOLDS, LIFE,
-    OPERATIONS, OWN, PLANNED, QUIT_PATIENCE, REACHED, TERMS, TOLD, UNSAID, WINDOW_ACTS,
+    OPERATIONS, OWN, PLANNED, QUIT_PATIENCE, REACHED, STANDING, TERMS, TOLD, UNSAID, WINDOW_ACTS,
 };
 use crate::scratch::folder;
 
@@ -309,6 +309,38 @@ fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
         }
         assert_eq!(unplanned(call, input, &Word { seen: mark(), ..Word::default() }), Some(format!("the plan of {call} carries no word")), "{call}");
     }
+}
+
+// invariant: an act on one machine may leave with the mark that machine had, whole, and with no other; on This Mac or on
+// invariant: every machine it leaves with none.
+#[test]
+fn an_act_on_a_machine_leaves_with_the_mark_of_that_machine_alone() {
+    let on = |target: Option<&str>, seen: Option<&str>| Word {
+        confirmed: true,
+        target: target.map(String::from),
+        typed: None,
+        seen: seen.map(String::from),
+    };
+    let whole = mark();
+    for call in STANDING {
+        let mut input = fitting(call);
+        let chosen = call == "rules.choose";
+        if chosen {
+            input["machine"] = json!("dev");
+        }
+        let place = (!chosen).then_some("dev");
+        assert_eq!(refusal(call, &input, &on(place, None)), None, "{call}");
+        assert_eq!(refusal(call, &input, &on(place, whole.as_deref())), None, "{call}");
+        for seen in ["", "0123", "doubt:0123456789abcdef", "0123456789ABCDEF"] {
+            assert!(refusal(call, &input, &on(place, Some(seen))).is_some(), "{call} {seen:?}");
+        }
+        if chosen {
+            input["machine"] = json!("This Mac");
+        }
+        assert!(refusal(call, &input, &on((!chosen).then_some("This Mac"), whole.as_deref())).is_some(), "{call} on This Mac");
+        assert!(refusal(call, &input, &Word { confirmed: false, ..on(place, whole.as_deref()) }).is_some(), "{call} with no yes");
+    }
+    assert!(refusal("machines.stop", &json!({}), &on(Some("dev"), whole.as_deref())).is_some());
 }
 
 // invariant: the folder typed to empty the cache of This Mac is held here, and the engine is told the yes and the mark.

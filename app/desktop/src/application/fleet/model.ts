@@ -77,6 +77,8 @@ export type Band = 'now' | 'wait' | 'will';
 // value: a call as the engine names it, with its inputs by name.
 export type Call = {
     readonly shown?: Shown;
+    // value: the mark of each machine the act is on, by its id, as its question showed it.
+    readonly marks?: Readonly<Record<string, string>>;
     readonly reviewedDisk?: Disk;
     readonly windowCheck?: string;
     readonly windowDevice?: string;

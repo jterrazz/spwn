@@ -31,6 +31,10 @@ const emptied: Plans<{ readonly machine: typeof machine }, object> = {
 // and what it did.
 type Ground = { creation: string; did: string[]; folder: string };
 
+// value: the mark the window was shown a machine of that creation with, none for one it cannot tell.
+const shownWith = (creation: string): string =>
+    creation.startsWith('dev@') ? marked(['shown', creation]) : '';
+
 // value: a call on dev that empties the folder the ground holds, its yes held to that machine: one that is asked by its
 // words alone, and one whose person is asked with its plan.
 function emptying(way: 'planned' | 'worded'): readonly [Ground, Handler] {
@@ -58,7 +62,8 @@ function emptying(way: 'planned' | 'worded'): readonly [Ground, Handler] {
         }
         return await Promise.resolve(ground.creation);
     };
-    return [ground, standing(call, creation)];
+    const known = async (): Promise<string> => await Promise.resolve(shownWith(ground.creation));
+    return [ground, standing(call, { creation, known })];
 }
 
 type Told = { readonly code: string; readonly seen: string; readonly subject: string };
@@ -164,6 +169,46 @@ describe('standing', () => {
             [],
         ]);
         expect([ran.code, ground.did]).toStrictEqual(['ran', ['dev@2 ~/old']]);
+    });
+
+    test('the mark of a machine holds a yes given in the window to a call that has no plan', async () => {
+        // Given - a question the window asked beside dev as it was shown, then dev made again
+        const [ground, handler] = emptying('worded');
+        const seen = shownWith(ground.creation);
+        const heard = await told(handler, yes(seen));
+        ground.creation = 'dev@2';
+
+        // When - the same yes comes back, then the yes to dev as it is now
+        const refused = await told(handler, yes(seen));
+        const before = [...ground.did];
+        const ran = await told(handler, yes(refused.seen));
+
+        // Then - only the yes of each very machine ran
+        expect([heard.code, refused.code, refused.subject]).toStrictEqual([
+            'ran',
+            'confirmation.changed',
+            'dev changed since it was shown',
+        ]);
+        expect([before, ran.code, ground.did]).toStrictEqual([
+            ['dev@1 ~/old'],
+            'ran',
+            ['dev@1 ~/old', 'dev@2 ~/old'],
+        ]);
+    });
+
+    test('the mark of a machine alone is no yes to a call whose plan has a mark of its own', async () => {
+        // Given - a call that says what it would empty, and the mark dev was shown with
+        const [ground, handler] = emptying('planned');
+
+        // When - a yes comes with that mark alone
+        const refused = await told(handler, yes(shownWith(ground.creation)));
+
+        // Then - nothing ran, and the plan is said
+        expect([refused.code, refused.subject, ground.did]).toStrictEqual([
+            'confirmation.changed',
+            'Empty ~/old',
+            [],
+        ]);
     });
 
     test.each(['unread', ''])(

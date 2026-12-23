@@ -6,11 +6,12 @@ import { unreadAgain } from './read.ts';
 import { isPlanned, replanning } from './replanned.ts';
 import { reviewed } from './reviewed.ts';
 import type { Shown } from './shown.ts';
+import { isStanding, standing } from './stood.ts';
 import { machineName, placed, text } from './viewed.ts';
 import type { View } from './viewed.ts';
 
 type Again = NonNullable<Extract<Ran, { kind: 'refused' }>['again']>;
-type Source = Pick<Fleet, 'built' | 'known' | 'plan' | 'run'>;
+type Source = Pick<Fleet, 'built' | 'known' | 'plan' | 'preview' | 'run'>;
 // value: `tell` draws what ended an act before it left, which no result of the engine says.
 type Asking = {
     readonly ask: Ask;
@@ -18,6 +19,8 @@ type Asking = {
     readonly tell: (said: string) => void;
     readonly view: () => View;
 };
+
+type Held = Pick<Fleet, 'run'> & { readonly ask: Ask };
 
 const refused = (said: string): Ran => ({ kind: 'refused', said });
 // value: the acts asked about one thing as it is now.
@@ -69,12 +72,7 @@ function heldAs(now: Known, doubted: boolean, name: string): Shown {
 // invariant: question is asked again for what is there now, its name typed again; nothing is ever sent again on an answer
 // invariant: given to another question. An act that showed its plan is held by that plan, and one a page asks without it is
 // invariant: asked with it: the yes leaves with that mark.
-export function knowing({
-    ask,
-    source,
-    tell,
-    view,
-}: Asking): Pick<Fleet, 'run'> & { readonly ask: Ask } {
+function showing({ ask, source, tell, view }: Asking, otherwise: Fleet['run']): Held {
     const { known } = source;
     const reads = new WeakMap<Call, { doubted: boolean; now: Promise<Known | undefined> }>();
     const planned = replanning({ ask, source, view });
@@ -113,7 +111,7 @@ export function knowing({
                 return await planned(plans.get(call) ?? call, answer, ...given);
             }
             if (read === undefined) {
-                return await source.run(call, answer, ...given);
+                return await otherwise(call, answer, ...given);
             }
             const now = await read.now;
             const name = answer.kind === 'typed' ? answer.name : nameIn(call, view());
@@ -126,5 +124,15 @@ export function knowing({
             }
             return await sent({ ...call, shown: heldAs(now, doubted, name) }, answer);
         },
+    };
+}
+
+// invariant: every page's act passes here: one that names a machine without a plan of its own is held by that machine.
+export function knowing(asking: Asking): Held {
+    const stands = standing(asking);
+    const { ask, run } = showing(asking, stands.run);
+    return {
+        ask: async (act) => await (isStanding(act.call) ? stands.ask(act) : ask(act)),
+        run,
     };
 }

@@ -1,4 +1,8 @@
+import { given, named } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { personAsked, shownAs } from '../../../../../kernel/confirmation/known.ts';
+import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { kept } from '../../../../../kernel/record/record.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
@@ -50,6 +54,53 @@ describe('composition', () => {
             'the image macos, until it is fetched or built again',
             'what has the name build-dev, with its disk: the guest an interrupted build left, or the image of that name',
             'what has the name next-macos, with its disk: the new copy an interrupted update left, or the image of that name',
+        ]);
+    });
+
+    test('the name typed at a terminal deletes the image it was typed for, not one fetched again since', async () => {
+        // Given - the image of the engine, and a person asked its name
+        const technology = new Technology().registry(pinned, 'macos');
+        const shelf = inProcess();
+        const fetch = async (fetched: string): Promise<void> => {
+            await technology.fetch(context, 'macos', pinned);
+            const guest = await technology.identity(context, 'macos');
+            plantAt(shelf, 'macos', { fetched, guest, name: 'macos', source: pinned });
+        };
+        await fetch('2026-10-01T09:00:00Z');
+        const open = async () => await Promise.resolve(fake(technology));
+        const builds = new Built(() => false).builds();
+        const call = own({ builds, clock, open, recipes: undefined, shelf }).find(
+            (one) => one.meta().name === remove.name,
+        );
+        const told = async (on: Context) => {
+            try {
+                await call?.invoke(on, '{"image":"macos"}');
+                return { code: 'ran', seen: '' };
+            } catch (error) {
+                const { mode, seen } = from(error);
+                return { code: mode.code, seen };
+            }
+        };
+        const asked = await told(personAsked(context));
+
+        // When - it is fetched again, and the name typed comes back, then the name typed for the new one
+        await technology.delete(context, 'macos');
+        await fetch('2026-10-02T09:00:00Z');
+        const word = (seen = '') => named(shownAs(context, seen), 'macos');
+        const refused = await told(given(word(asked.seen)));
+        const [stands] = await technology.guests();
+        const ran = await told(given(word(refused.seen)));
+
+        // Then - the first did nothing and asked again with the mark of the new one, which its own name deletes
+        expect(asked.code).toBe('confirmation.name-needed');
+        expect([refused.code, refused.seen === asked.seen]).toStrictEqual([
+            'confirmation.changed',
+            false,
+        ]);
+        expect([stands?.name, ran.code, await technology.guests()]).toStrictEqual([
+            'macos',
+            'ran',
+            [],
         ]);
     });
 

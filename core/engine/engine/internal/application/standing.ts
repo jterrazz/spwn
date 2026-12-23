@@ -29,6 +29,10 @@ import { noMachine } from '../../../host/modes.ts';
 // value: the creation of the machine a word names, a machine deleted and made again under its name having another.
 type Creation = (context: Context, machine: string) => Promise<string>;
 
+// value: how a machine is told from another made under its name: its creation, and the mark a window was shown it with,
+// empty when nothing tells it.
+export type Told = { readonly creation: Creation; readonly known: Creation };
+
 const kept = 'kept:';
 const doubt = 'doubt:';
 const plain = /^[0-9a-f]{16}$/u;
@@ -36,15 +40,29 @@ const judgedKey = Symbol('standing.judged');
 
 type Asked = { readonly context: Context; readonly raw: string };
 
-// value: the machine a call is asked on: the one its selector names, This Mac when it is left out, or the one its
-// input of that name holds; none for a call that names no machine there.
+// value: the input that names the machine a call is on, as its contract says it: its selector, or else the one whose
+// thing a person knows by a name, or else the one called so; none for a call on no machine.
+function naming(meta: Meta): Meta['inputs'][number] | undefined {
+    const { inputs, knows } = meta;
+    return (
+        inputs.find((one) => one.on) ??
+        inputs.find((one) => one.name === knows && !one.many) ??
+        inputs.find((one) => one.name === 'machine' && !one.many)
+    );
+}
+
+// value: the machine a call is asked on, This Mac when its selector is left out; none for a call that names none.
 function aimed(meta: Meta, raw: string): string {
-    const selector = meta.inputs.find((one) => one.on);
-    const input = selector ?? meta.inputs.find((one) => one.name === 'machine' && !one.many);
+    const input = naming(meta);
     if (input === undefined) {
         return '';
     }
-    return field(raw, input.name) || (selector === undefined ? '' : thisMac);
+    return field(raw, input.name) || (input.on ? thisMac : '');
+}
+
+// value: whether a call is confirmed by the name of its machine, whose mark it judges itself.
+function byName(meta: Meta): boolean {
+    return meta.names !== '' && meta.names === naming(meta)?.name;
 }
 
 const waiting = new Set([nameNeeded.code, needed.code, wordNeeded.code]);
@@ -59,12 +77,12 @@ type Question = {
 };
 
 class Standing {
-    readonly #creation: Creation;
     readonly #handler: Handler;
+    readonly #told: Told;
 
-    constructor(handler: Handler, creation: Creation) {
-        this.#creation = creation;
+    constructor(handler: Handler, told: Told) {
         this.#handler = handler;
+        this.#told = told;
     }
 
     // invariant: a machine that is not there is told as such, so one made since is another; a creation that cannot be
@@ -75,7 +93,7 @@ class Standing {
         }
         let creation = '';
         try {
-            creation = await this.#creation(context, machine);
+            creation = await this.#told.creation(context, machine);
         } catch (error) {
             if (held(error)?.mode.code === noMachine.code) {
                 return 'none';
@@ -99,7 +117,7 @@ class Standing {
     async #folded({ context, raw }: Asked, seen: string): Promise<string> {
         const meta = this.#handler.meta();
         const made = await this.#made(context, aimed(meta, raw));
-        return meta.names === 'machine' ? seen : marked([made, seen]);
+        return byName(meta) ? seen : marked([made, seen]);
     }
 
     // value: the question the call asks a person now, or its answer where it asks none.
@@ -145,7 +163,7 @@ class Standing {
             throw changed.asking(this.#since(raw, refusal.subject, another), seen);
         }
         const meta = this.#handler.meta();
-        const byMachine = refusal.mode.code === nameNeeded.code && meta.names === 'machine';
+        const byMachine = refusal.mode.code === nameNeeded.code && byName(meta);
         const own = byMachine || refusal.seen.startsWith(foreseenMark) ? '' : refusal.seen;
         return await this.#handler.invoke(shownAs(unshown(context), own), raw, each);
     }
@@ -166,17 +184,33 @@ class Standing {
             : plan;
     }
 
-    // value: the context the mark of a plan runs the call in, once that plan is the same as it was.
+    // value: the plan a call would be held to, none for one that has none, or is handed the digest of the one it runs.
+    async #holding({ context, raw }: Asked): Promise<readonly [Plan, string] | undefined> {
+        const { plans } = this.#handler.meta();
+        return !plans || field(raw, 'seen') !== ''
+            ? undefined
+            : await this.#planned({ context: unshown(wordless(context)), raw });
+    }
+
+    // value: the context a plain mark runs the call in, once it is the one of its machine or of its plan as they are now.
+    // invariant: the mark of the machine alone holds a call whose own plan says no mark; any other mark is refused, with
+    // the one to answer now. A call confirmed by the name of its machine judges its mark itself.
     async held({ context, raw }: Asked): Promise<Context> {
-        const found = await this.#planned({ context: unshown(wordless(context)), raw });
-        if (found === undefined) {
+        const machine = aimed(this.#handler.meta(), raw);
+        if (byName(this.#handler.meta())) {
             return context;
+        }
+        const found = await this.#holding({ context, raw });
+        if (found === undefined) {
+            const known = await this.#told.known(context, machine).catch(() => '');
+            if (known !== '' && shownOf(context) === known) {
+                return unshown(context);
+            }
+            await this.#made(context, machine);
+            throw changed.asking(`${machine} changed since it was shown`, known);
         }
         const [plan, own] = found;
         const seen = await this.#folded({ context, raw }, own);
-        if (this.#handler.meta().names === 'machine') {
-            return context;
-        }
         if (shownOf(context) !== seen) {
             throw changed.asking(plan.steps.join('; '), seen);
         }
@@ -188,8 +222,8 @@ class Standing {
 // back with a mark is held to it, whatever the call. The question or the plan is read again and must be the very one
 // shown, on the machine it was shown for. A word with no mark, as a script gives, runs as it is; a call another call
 // asks is judged by the first alone.
-export function standing(handler: Handler, creation: Creation): Handler {
-    const stands = new Standing(handler, creation);
+export function standing(handler: Handler, told: Told): Handler {
+    const stands = new Standing(handler, told);
     return {
         invoke: async (context, raw, each) => {
             const meta = handler.meta();
@@ -208,7 +242,7 @@ export function standing(handler: Handler, creation: Creation): Handler {
             if (asksPerson(context)) {
                 return await stands.ask(asked, each);
             }
-            const holds = plain.test(shown) && meta.plans && aimed(meta, raw) !== '';
+            const holds = plain.test(shown) && aimed(meta, raw) !== '';
             return await handler.invoke(holds ? await stands.held(asked) : inner, raw, each);
         },
         meta: () => handler.meta(),

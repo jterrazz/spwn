@@ -84,7 +84,7 @@ export function beaten(
 } {
     const beats = beatsOf(bricks.held);
     const calls = listed(world, bricks).map((call) =>
-        standing(looked(call, bricks.held.looking), bricks.held.creation),
+        standing(looked(call, bricks.held.looking), bricks.held),
     );
     return {
         beats,

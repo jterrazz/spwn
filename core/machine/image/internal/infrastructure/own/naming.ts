@@ -10,7 +10,7 @@ import { leftOf, taken } from './interrupted.ts';
 import type { Leaving, Left } from './interrupted.ts';
 import { withdraw } from './reclaim.ts';
 import { attempt } from './undo.ts';
-import { allowed, blocked, judged, known } from './verdict.ts';
+import { allowed, blocked, judged, known, seenOf } from './verdict.ts';
 import type { Kept, Verdict } from './verdict.ts';
 
 function leavingOf(at: Naming): Leaving {
@@ -197,17 +197,20 @@ async function imageCleared(context: Context, at: Naming, name: string): Promise
 }
 
 // invariant: the guest a delete of that name would take is judged where the delete judges it, and nothing is removed: one
-// that runs, one that is not Spwn's and one nothing can tell are each refused as the delete refuses them.
-export async function judgedFirst(context: Context, at: Naming, name: string): Promise<void> {
+// that runs, one that is not Spwn's and one nothing can tell are each refused as the delete refuses them. It answers the
+// mark of that guest.
+export async function judgedFirst(context: Context, at: Naming, name: string): Promise<string> {
     if ((await at.holds?.(context, name)) === 'build' && at.unmark !== undefined) {
-        allowed(context, name, await benchJudged(context, at, name));
-        return;
+        const bench = await benchJudged(context, at, name);
+        allowed(context, name, bench);
+        return seenOf(name, bench);
     }
     const { record, recorded } = await foundAt(context, at, name);
     const one = (await copies(context, at, name))
         ? await judged(context, at.opened, name, { record, recorded })
         : await imageJudged(context, at, name, { record, recorded });
     deletable(context, name, one);
+    return seenOf(name, one);
 }
 
 // invariant: the guest an interrupted build or update left goes with its image, or alone when it is named itself.

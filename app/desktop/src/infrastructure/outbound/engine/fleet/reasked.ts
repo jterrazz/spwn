@@ -47,7 +47,7 @@ const CHANGES: ReadonlySet<string> = new Set([refusals.changed, refusals.deviceC
 // value: an act refused for what its machine or its image is now: asked again when a name typed for it can pass, with
 // value: the mark of that refusal; or what to do when none can.
 export function reaskedOf(call: Call, failure: Failure): Ran | undefined {
-    if (PLANNED.has(call.name) && CHANGES.has(failure.code)) {
+    if ((PLANNED.has(call.name) || call.marks !== undefined) && CHANGES.has(failure.code)) {
         return { again: { changed: true }, kind: 'refused', said: CHANGED };
     }
     const nothing = NOTHING[call.name];

@@ -1,86 +1,12 @@
-import { ports } from '@spwn/extensions/ports';
 import { settled } from '@spwn/test/double';
 
-import { given, named } from '../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
-import type { Context } from '../../../kernel/confirmation/context.ts';
-import { personAsked, shownAs } from '../../../kernel/confirmation/known.ts';
-import { from } from '../../../kernel/failure/mode.ts';
-import { homeAnswers } from '../../../machine/plugin/specs/plugin/__setup__/home.adapter.ts';
-import { debian, library } from '../__setup__/library.ts';
-import { fleet, released } from '../__setup__/machines.ts';
+import { personAsked } from '../../../kernel/confirmation/known.ts';
+import { released } from '../__setup__/machines.ts';
+import { acting, asking, dev, readied, typed } from './__setup__/remade.ts';
 
 const context = background();
 const tool = { machine: 'dev', plugin: 'tool' };
-
-// value: dev, running, beside the image it is made from: the version of the package apt has, the clock its
-// creation is read on, what ran as root in it, and each call asked in a context.
-async function dev() {
-    const world = { now: new Date('2026-11-30T00:00:00Z'), version: '1.0' };
-    const rooted: string[] = [];
-    const guest = debian(rooted);
-    const on = await fleet(
-        [
-            { name: 'dev', running: true, whole: true },
-            { name: 'base', recorded: false, running: false, whole: true },
-        ],
-        {
-            besides: library,
-            extensions: [ports()],
-            guests: {
-                ...guest,
-                answers: (name, command, input) => {
-                    const ran = guest.answers?.(name, command, input);
-                    if (command[1] === '-ec' && command.at(-1) === 'tool') {
-                        const output = `${world.version}\n31:1700000000.123456789\n`;
-                        return { errors: '', exit: 0, output };
-                    }
-                    if (command[0] === 'sudo' && command.includes('install')) {
-                        return { errors: '', exit: 0, output: 'Unpacking tool (1.0) ...\n' };
-                    }
-                    if (command.join(' ').endsWith('apt-get -s remove tool')) {
-                        return { errors: '', exit: 0, output: 'Remv tool [1.0]\n' };
-                    }
-                    const home = homeAnswers(new Map(), new Set(), command);
-                    const said = home ? { errors: '', ...home } : ran;
-                    return said && { ...said, output: said.output.replace('1.0', world.version) };
-                },
-                registry: 'base',
-                resizes: true,
-            },
-            world: { clock: { now: () => world.now } },
-        },
-    );
-    const told = async (name: string, input: object, asked: Context) => {
-        const call = on.calls.find((one) => one.meta().name === name);
-        try {
-            await call?.invoke(asked, JSON.stringify(input));
-            return { code: 'ran', seen: '', subject: '' };
-        } catch (error) {
-            const { mode, seen, subject } = from(error);
-            return { code: mode.code, seen, subject };
-        }
-    };
-    const remade = async (): Promise<readonly number[]> => {
-        world.now = new Date('2026-12-01T00:00:00Z');
-        const [stopped] = await on.run('machines', 'stop', 'dev', '--yes');
-        const [gone] = await on.run('machines', 'delete', 'dev', '--confirm', 'dev');
-        const [made] = await on.run('machines', 'create', 'dev', '--image', 'base');
-        const [started] = await on.run('machines', 'start', 'dev');
-        return [stopped, gone, made, started];
-    };
-    return { on, remade, rooted, told, world };
-}
-
-// value: the word a person types at the question that carried that mark.
-function typed(seen: string, word: string): Context {
-    const shown = shownAs(context, seen);
-    return given(named(shown, word));
-}
-
-// value: the commands that share a port of a guest.
-const sharing = (asked: readonly (readonly string[])[]): readonly (readonly string[])[] =>
-    asked.filter((one) => one.includes('funnel') || one.includes('serve'));
 
 afterEach(settled);
 
@@ -88,32 +14,58 @@ afterEach(settled);
 describe('remade', () => {
     afterEach(released);
 
-    test.each([
-        ['plugins.install', tool, 'tool'],
-        ['ports.share', { machine: 'dev', port: '3000', to: 'public' }, 'public'],
-    ] as const)(
-        'the word typed to %s on dev does nothing on a dev deleted and made again since',
-        async (name, input, word) => {
-            // Given - a person asked at a terminal, then dev deleted and made again
-            const { on, remade, rooted, told } = await dev();
-            const asked = await told(name, input, personAsked(context));
-            const exits = await remade();
-            const before = [on.asked.length, rooted.length];
+    test('every call that asks a person and names a machine is proved below', async () => {
+        // Given - the contract of each call that asks, a rebuild being closed and an approval taken back whatever the machine
+        const { on } = await dev();
+        const free = new Set(['machines.rebuild', 'vault.revoke']);
+        const naming = on.calls
+            .map((one) => one.meta())
+            .filter(({ confirms, inputs, knows }) => {
+                const said = inputs.filter((one) => !one.switch);
+                return (
+                    confirms &&
+                    said.some(
+                        ({ help, name, on: selects }) =>
+                            selects || name === knows || /\bmachine\b/u.test(`${name} ${help}`),
+                    )
+                );
+            })
+            .map(({ name }) => name)
+            .filter((name) => !free.has(name));
 
-            // When - the word they typed comes back
-            const refused = await told(name, input, typed(asked.seen, word));
+        // Then - each has its input in the table
+        expect(naming.toSorted()).toStrictEqual(Object.keys(asking));
+    });
+
+    test.each(Object.entries(asking))(
+        'the answer to %s does nothing on a machine deleted and made again since',
+        async (name, one) => {
+            // Given - a person asked at a terminal, then the machine deleted and made again
+            const { exits, on, remade, rooted, told } = await readied(one);
+            const asked = await told(name, one.input, personAsked(context));
+            exits.push(...(await remade(one.machine, one.stopped)));
+            if (one.ready !== undefined) {
+                const [again] = await on.run(...one.ready);
+                exits.push(again);
+            }
+            const before = [on.asked.length, rooted.length];
+            const rows = await on.rows();
+
+            // When - the word they typed, or their yes, comes back
+            const refused = await told(name, one.input, typed(asked.seen, one.word ?? ''));
 
             // Then - it is asked again, saying why, and the new machine was handed nothing
-            expect([asked.seen === '', exits]).toStrictEqual([false, [0, 0, 0, 0]]);
-            expect(refused.code).toBe('confirmation.changed');
-            expect(refused.subject).toStartWith(
-                'dev is another machine now, made under that name since; ',
-            );
-            expect(refused.seen).not.toBe(asked.seen);
-            expect([sharing(on.asked.slice(before[0])), rooted.slice(before[1])]).toStrictEqual([
-                [],
-                [],
+            expect(new Set(exits)).toStrictEqual(new Set([0]));
+            expect(asked.seen).toMatch(/^kept:[0-9a-f]{16}\.[0-9a-f]{16}$/u);
+            expect([refused.code, refused.seen === asked.seen]).toStrictEqual([
+                'confirmation.changed',
+                false,
             ]);
+            expect(refused.subject).toStartWith(
+                `${one.machine ?? 'dev'} is another machine now, made under that name since; `,
+            );
+            const handed = [acting(on.asked.slice(before[0])), rooted.slice(before[1])];
+            expect([...handed, await on.rows()]).toStrictEqual([[], [], rows]);
         },
     );
 
