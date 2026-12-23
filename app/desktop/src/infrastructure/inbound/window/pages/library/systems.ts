@@ -3,7 +3,7 @@ import type { Image } from '../../../../../application/fleet/model.ts';
 const SYSTEMS: Readonly<Record<string, string>> = { darwin: 'macOS', linux: 'Linux' };
 
 // value: the image that something left was meant for, by the name of what was left.
-const meant = (name: string): string => name.replace(/^(?:build|next)-/u, '');
+export const meant = (name: string): string => name.replace(/^(?:build|next)-/u, '');
 
 // value: even a local image can lack a declared system. What an interrupted build or update left has its image's, or
 // value: none to say.

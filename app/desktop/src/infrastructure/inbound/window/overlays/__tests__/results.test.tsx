@@ -275,7 +275,7 @@ describe('results', () => {
             },
         );
         // Then - the reason is visible and no engine request was sent
-        const said = 'rebuild is not available yet: it needs identity-bound hypervisor ports';
+        const said = 'Not available yet.';
         expect(engine.asked.slice(before)).toStrictEqual([]);
         expect(returned).toStrictEqual([{ kind: 'refused', said }]);
         expect(displayed).toBe(said);

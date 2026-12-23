@@ -68,13 +68,13 @@ describe('wired', () => {
     });
 
     test.each(['images.delete', 'images.update'])(
-        'the native door lets %s answer a doubt with the name typed',
+        'the native door takes the image alone as the input of %s',
         (act) => {
             // Given - what the engine reads of that act
             const keys = HOLDS.get(act);
 
-            // Then - the image and the answer, and nothing else
-            expect(keys).toStrictEqual(['image', 'unproved']);
+            // Then - no answer to a doubt among them
+            expect(keys).toStrictEqual(['image']);
         },
     );
 
@@ -124,7 +124,7 @@ describe('wired', () => {
         expect(fleet.built('machines.rebuild')).toBe(false);
         await expect(refused).resolves.toStrictEqual({
             kind: 'refused',
-            said: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+            said: 'Not available yet.',
         });
     });
 
@@ -138,7 +138,7 @@ describe('wired', () => {
         expect(fleet.built(call.name, call)).toBe(false);
         expect(answer).toStrictEqual({
             kind: 'refused',
-            said: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+            said: 'Not available yet.',
         });
         expect(engine.asked.slice(before)).toStrictEqual([]);
     });
@@ -155,7 +155,7 @@ describe('wired', () => {
         // Then - nothing asked
         expect(ran).toStrictEqual({
             kind: 'refused',
-            said: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+            said: 'Not available yet.',
         });
         expect(engine.asked.slice(before)).toStrictEqual([]);
         expect(fleet.built('machines.rebuild')).toBe(false);

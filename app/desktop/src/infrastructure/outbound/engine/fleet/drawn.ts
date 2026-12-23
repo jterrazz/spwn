@@ -13,6 +13,16 @@ const unmeasured = {
     up: UNSERVED,
     user: UNSERVED,
 };
+
+// value: what a deletion reads of a machine: a disk left behind, and whether Spwn made it.
+function deletionOf(listed: Listed, shown: Shown | undefined): Pick<Machine, 'leftover' | 'proof'> {
+    const left = listed.ephemeral === true && listed.state === 'stopped';
+    return {
+        ...(left && shown?.leftover ? { leftover: shown.leftover } : {}),
+        ...(shown?.proof === undefined ? {} : { proof: shown.proof }),
+    };
+}
+
 function machineOf(listed: Listed, device: string, shown: Shown | undefined): Machine {
     const memory = shown?.memory;
     return {
@@ -24,9 +34,7 @@ function machineOf(listed: Listed, device: string, shown: Shown | undefined): Ma
         disk: listed.disk ?? UNSERVED,
         id: listed.id,
         ip: UNSERVED,
-        ...(listed.ephemeral === true && listed.state === 'stopped' && shown?.leftover
-            ? { leftover: shown.leftover }
-            : {}),
+        ...deletionOf(listed, shown),
         life: listed.ephemeral === true ? 'temporary' : 'kept',
         memory: memory === undefined ? UNSERVED : memory / 1024,
         name: listed.name,
