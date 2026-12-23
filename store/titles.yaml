@@ -16,6 +16,7 @@ plugins:
     bookkeeper-sample: Bookkeeper tools and sample
     bookkeeper-skills: Bookkeeper skills
     browser-libraries: Browser libraries for Ubuntu
+    browser-sandbox: Sandbox of the job's browser
     browser-shell: Chromium headless shell
     browser-use: Browser Use
     build-essential: C compiler and make
@@ -28,6 +29,7 @@ plugins:
     cocoapods: CocoaPods
     compressor: Compressor
     coreutils: GNU core utilities
+    curl: curl
     developer-sample: Developer tools and sample
     developer-skills: Developer skills
     dia: Dia
@@ -119,6 +121,7 @@ plugins:
     tesseract: Tesseract
     time-machine: Time Machine check
     tmux: tmux
+    unzip: unzip
     uv: uv
     video-sample: Video tools and sample
     watchman: Watchman

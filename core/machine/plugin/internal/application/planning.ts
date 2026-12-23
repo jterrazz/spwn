@@ -29,6 +29,7 @@ import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
 import { requirements } from './requiring.ts';
 import type { Policies } from './resolving.ts';
+import { rivals } from './rivals.ts';
 import { saidStays } from './saying.ts';
 import { sightedOf } from './sighted.ts';
 import { takings } from './taking.ts';
@@ -218,7 +219,7 @@ export async function installs(
         const after = { ...given, acts, chosen };
         const { agented, linking, stands } = await ensued(context, handed, reads.machine, after);
         acts.push(...linking.acts);
-        notices.push(...linking.notices);
+        notices.push(...linking.notices, ...(await rivals(context, handed, after)));
         const at = { handed, lists: archive, machine: reads.machine, update: false };
         const replaced = await saidBeside(context, at, acts);
         besides.push(...replaced);

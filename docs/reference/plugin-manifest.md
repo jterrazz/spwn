@@ -79,10 +79,10 @@ It is seen by one `command` on the PATH, one `path` on the machine or one `scrip
 
 The manager that installs the app on a system, among those its `install:` names.
 
-| Key     | Holds         | Presence | What it is                             |
-| ------- | ------------- | -------- | -------------------------------------- |
-| `linux` | one of `mise` | optional | The manager that installs it on Linux. |
-| `macos` | one of `brew` | optional | The manager that installs it on a Mac. |
+| Key     | Holds                   | Presence | What it is                             |
+| ------- | ----------------------- | -------- | -------------------------------------- |
+| `linux` | one of `mise`, `script` | optional | The manager that installs it on Linux. |
+| `macos` | one of `brew`           | optional | The manager that installs it on a Mac. |
 
 ### A way
 

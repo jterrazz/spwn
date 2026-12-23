@@ -22,7 +22,7 @@ describe('mac', () => {
     ])('a file of $names is previewed for a Mac', async ({ names }) => {
         // Given - the plugins as the store ships them
         const { on, shelf } = await pressing();
-        for (const name of ['homebrew', 'mise', 'node', 'node-libraries', 'fonts']) {
+        for (const name of ['homebrew', 'curl', 'mise', 'node', 'node-libraries', 'fonts']) {
             shelf.plugin.set(`@spwn/${name}`, readFileSync(join(store, `${name}.yaml`), 'utf8'));
         }
         const plugins = names.map((name) => `'@spwn/${name}'`).join(', ');
@@ -33,6 +33,6 @@ describe('mac', () => {
 
         // Then - Node comes last, and no library is installed for it
         expect(steps.at(-1)?.does).toMatch(/^install (?:the formula )?node\b/u);
-        expect(steps.filter(({ does }) => /libatomic|fonts/u.test(does))).toStrictEqual([]);
+        expect(steps.filter(({ does }) => /libatomic|fonts|curl/u.test(does))).toStrictEqual([]);
     });
 });

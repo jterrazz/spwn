@@ -3,7 +3,7 @@ umask 077
 # invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
 export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=job-workspace-2.1.352-1.4.0-124d1311
+root=job-workspace-2.1.352-1.4.0-11f5a20e
 names='claude rtk job-check job-sample'
 fetch() {
     curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1200 --max-filesize 1073741824 --retry 3 --retry-max-time 1200 "$1" -o "$3" ||
@@ -62,9 +62,17 @@ says() {
 works() {
     case "$1" in
         browser-ready)
+            # invariant: the page is opened as a person opens it, by the browser with its sandbox, which no word here turns
+            # off, then by agent-browser where the machine has it.
             page='data:text/html,<body><script>document.body.textContent=6*7</script>'
-            said=$(alone "$bin/chromium" --no-sandbox --disable-gpu --dump-dom "$page") || return 1
+            said=$(alone "$bin/chromium" --disable-gpu --dump-dom "$page") || return 1
             case "$said" in *'<body>42</body>'*) ;; *) return 1 ;; esac
+            test -x "$bin/agent-browser" || return 0
+            mkdir -p .local/bin && ln -s "$bin/chromium" .local/bin/chromium || return 1
+            alone "$bin/agent-browser" open "$page" > /dev/null && said=$(alone "$bin/agent-browser" get text body)
+            opened=$?
+            alone "$bin/agent-browser" close > /dev/null
+            test "$opened" = 0 && test "$said" = 42
             ;;
         compiler-ready)
             cat > answer.c <<'CODE'

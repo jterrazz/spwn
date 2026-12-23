@@ -100,6 +100,10 @@ the new manager. Remove the old copy yourself with its manager. A copy
 you installed again under the same name stays, and the answer names it.
 A move has no typed confirmation.
 
+A move of Node is refused with `plugins.node-too-old` when the copy it brings is
+[older](internal/application/oldest.ts) than an installed plugin needs. The
+answer names each plugin and its version, in the plan too, and nothing runs.
+
 ## What does a direct plugin plan cover?
 
 `spwn plugins plan @spwn/git --on dev --json` returns a digest of the machine
@@ -155,6 +159,10 @@ runs what the address serves then. A [direct update](internal/application/updati
 fetches and trusts the script again. Inline scripts and local installer files have no such update step.
 A manager you took off the machine by hand is left out of an update, which says
 so: an apply brings it back.
+
+When two plugins [give the same command](internal/application/rivals.ts), such
+as `rg`, the plan names both. A terminal runs the one it finds first. Nothing is
+refused.
 
 An update, asked for or run at night, says when Node is [older](internal/application/oldest.ts)
 than a plugin it moves needs. It still runs.

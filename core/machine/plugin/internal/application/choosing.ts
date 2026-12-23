@@ -9,7 +9,7 @@ import { way } from '../domain/method.ts';
 import { followedPolicies } from './followed.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recordNamed } from './naming.ts';
-import { oldEnough, saidOld } from './oldest.ts';
+import { needingNode, oldEnough, saidOld } from './oldest.ts';
 import { tellChosen } from './parting.ts';
 import type { Act } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
@@ -181,5 +181,8 @@ export async function movingOf(
             records,
         },
     );
-    return { app, old, records, runs, says, source, to };
+    const others = records.filter((one) => one.plugin !== plugin);
+    const gives = manifest.provides?.includes('node') === true;
+    const needs = gives ? await needingNode(context, handed, others) : [];
+    return { app, needs, old, records, runs, says, source, to };
 }

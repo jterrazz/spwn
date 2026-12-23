@@ -282,7 +282,7 @@
                     "properties": {
                         "linux": {
                             "description": "The manager that installs it on Linux.",
-                            "enum": ["mise"],
+                            "enum": ["mise", "script"],
                             "type": "string",
                             "x-spwn-role": "effect"
                         },

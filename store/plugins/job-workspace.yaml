@@ -2,6 +2,7 @@ kind: plugin
 summary: Claude Code and RTK with telemetry off, and checks for job tools.
 provides: [claude, rtk]
 requires:
+    - '@spwn/curl'
     - '@spwn/git'
     - '@spwn/jq'
 app:
@@ -9,7 +10,7 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-workspace-2.1.352-1.4.0-124d1311/.whole }
+              installed-if: { path: ~/.local/share/job-workspace-2.1.352-1.4.0-11f5a20e/.whole }
 checks:
     - name: claude-auth
       summary: 'Whether Claude Code is signed in.'

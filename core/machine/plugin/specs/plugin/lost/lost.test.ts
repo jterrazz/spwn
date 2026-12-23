@@ -32,7 +32,7 @@ const givenBack = (manager: string) =>
 // value: what a run that changes the machine starts with, of the managers and of root.
 const acts = /tool install|use --path| add -g|uninstall|remove|sudo/u;
 
-// value: an Ubuntu whose file names a manager and a tool of it, both installed by Spwn.
+// value: an Ubuntu that holds unzip, whose file names a manager and a tool of it, both installed by Spwn.
 async function installed(manager: string, line: string) {
     const manifest = `kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        ${line}\n`;
     const names = [`@spwn/${manager}`, tool];
@@ -42,6 +42,7 @@ async function installed(manager: string, line: string) {
         new Map(),
         following({ plugins: JSON.stringify(names) }),
     );
+    dev.held.add('path:/usr/bin/unzip');
     const [exit] = await dev.command(...installing(`@spwn/${manager}`));
     const [second] = await dev.command(...installing(tool));
     if (exit !== 0 || second !== 0) {

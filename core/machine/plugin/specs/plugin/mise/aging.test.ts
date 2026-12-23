@@ -14,8 +14,8 @@ const tool =
 
 // value: a Mac where the tool was installed beside a Node new enough, which its person then changed for the one given,
 // and whose copy is behind its manager.
-async function aged(node: string, plugins = '[]') {
-    const beside = new Map([[plugin, tool]]);
+async function aged(node: string, plugins = '[]', manifest = tool) {
+    const beside = new Map([[plugin, manifest]]);
     const dev = inWorld('bare macos', { beside, store: true }, undefined, following({ plugins }));
     for (const one of ['brew', 'node:v22.19.0']) {
         dev.held.add(one);
@@ -89,18 +89,26 @@ describe('aging', () => {
     });
 
     // invariant: what the update says never stops it, even where an install of what the tool requires would be refused.
-    test('an update on a machine with no Node left says so and goes on', async () => {
-        // Given - the same tool, its Node gone
-        const dev = await aged('git');
+    test.each([
+        ['requires it', tool, 'Run `spwn-next plugins install @spwn/node --on dev`'],
+        [
+            'requires none',
+            tool.replace("requires: ['@spwn/node']\n", ''),
+            'Open a terminal there and check that `node --version` answers',
+        ],
+    ])(
+        'an update on a machine with no Node left says so and goes on, for a tool that %s',
+        async (_, manifest, out) => {
+            // Given - the same tool, its Node gone
+            const dev = await aged('git', '[]', manifest);
 
-        // When - it is updated
-        const [exit, answer, refusal] = await dev.command(...updating(plugin));
+            // When - it is updated
+            const [exit, answer, refusal] = await dev.command(...updating(plugin));
 
-        // Then - it moved, and the answer says what to look at
-        expect([exit, refusal]).toStrictEqual([0, '']);
-        expect(strict(answer, changed).steps).toHaveLength(1);
-        expect(answer).toContain(
-            'no shell of dev finds one. Open a terminal there and check that `node --version` answers',
-        );
-    });
+            // Then - it moved, and the answer says what to look at
+            expect([exit, refusal]).toStrictEqual([0, '']);
+            expect(strict(answer, changed).steps).toHaveLength(1);
+            expect(answer).toContain(`no shell of dev finds one. ${out}`);
+        },
+    );
 });

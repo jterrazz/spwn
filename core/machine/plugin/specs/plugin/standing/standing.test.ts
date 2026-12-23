@@ -278,11 +278,14 @@ describe('standing', () => {
             const plugin = `@spwn/${manager}`;
             const { dev, read } = world({ plugins: JSON.stringify([plugin]) });
             await dev.command(...installing(plugin));
-            const [there] = await read();
+            const its = (one: { readonly plugin: string }) => one.plugin === plugin;
+            const before = await read();
+            const there = before.find(its);
 
             // When - a person takes it off, and the apps are read again
             dev.held.delete(manager);
-            const [away] = await read();
+            const after = await read();
+            const away = after.find(its);
 
             // Then - the record is told in both, and only the second says its manager is gone
             expect(there).toMatchObject({ kept: { manager: 'script' }, plugin });

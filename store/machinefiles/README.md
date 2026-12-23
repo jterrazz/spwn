@@ -75,6 +75,19 @@ spwn machinefile plan --on edit
 spwn checks run --on edit
 ```
 
+### Which step gives the browser its sandbox?
+
+Chromium keeps each page in a sandbox. Ubuntu 24.04 forbids that to programs it
+does not know. The jobs with a browser therefore show one administrator step,
+[browser-sandbox](../plugins/browser-sandbox/scripts/install.sh). It writes
+`/etc/apparmor.d/spwn-browser-shell`, which allows the sandbox to that browser
+alone. The limit stays on for every other program. The profile names a path in
+the person's home folder: a program running as that person can replace the browser
+there and receive the same right.
+
+The check `browser-ready` opens a page with Agent Browser, as you do. It says the
+browser is broken when the sandbox cannot start.
+
 ### Where do the tools go, and what if an install stops?
 
 Each installer owns one folder under `~/.local/share`, named after its

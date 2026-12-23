@@ -1,0 +1,13 @@
+kind: plugin
+summary: 'curl and the certificates it trusts, which installers download with. A bare Ubuntu does not ship them. A Mac has its own.'
+why: 'The installer downloads with it.'
+internal: true
+provides:
+    - curl
+app:
+    installed-if:
+        path:
+            - /System/Library/Fonts
+            - /usr/bin/curl
+    install:
+        apt: [curl, ca-certificates]

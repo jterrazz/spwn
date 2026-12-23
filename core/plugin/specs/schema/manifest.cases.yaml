@@ -1698,6 +1698,18 @@
       app:
           prefer: { linux: mise, macos: brew }
           install: { mise: tool, apt: tool, brew: tool }
+- does: 'a script preferred to a manager on Linux'
+  proves: ['app.prefer.linux word.script']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: { linux: script }
+          install:
+              bun: tool
+              script:
+                  - run: install-it
+                    installed-if: { path: ~/.it }
 - does: 'a need and a preference that name nothing'
   proves: ['needs.node absent', 'app.prefer.linux absent', 'app.prefer.macos absent']
   given: |
@@ -1769,7 +1781,7 @@
       app:
           prefer: { linux: snap }
           install: { mise: tool }
-  says: ['4:22: `app.prefer.linux` is `snap`, and it is one of `mise`']
+  says: ['4:22: `app.prefer.linux` is `snap`, and it is one of `mise`, `script`']
 - does: 'a manager no app prefers on a Mac'
   proves: ['app.prefer.macos no-word']
   given: |

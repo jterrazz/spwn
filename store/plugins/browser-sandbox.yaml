@@ -1,0 +1,10 @@
+kind: plugin
+summary: "The right to its own sandbox for the job's browser alone, which Ubuntu 24.04 forbids to every program it does not know: one AppArmor profile, written and loaded by an administrator."
+internal: true
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              sudo: true
+              installed-if: { path: /etc/apparmor.d/spwn-browser-shell }

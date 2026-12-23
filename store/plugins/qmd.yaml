@@ -1,5 +1,5 @@
 kind: plugin
-summary: "qmd, the search over Markdown notes by meaning: its makers' package @tobilu/qmd, by mise on Linux and by Bun on a Mac."
+summary: "qmd, the search over Markdown notes by meaning: its makers' package @tobilu/qmd, in the folder of the person on Linux and by Bun on a Mac."
 provides:
     - qmd
 requires:
@@ -7,7 +7,11 @@ requires:
     - '@spwn/node'
 needs: { node: '22.0.0' }
 app:
-    prefer: { linux: mise }
+    prefer: { linux: script }
     install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/qmd-2.9.0-2026-12-21/node_modules/.bin/qmd }
         mise: 'npm:@tobilu/qmd'
         bun: '@tobilu/qmd'

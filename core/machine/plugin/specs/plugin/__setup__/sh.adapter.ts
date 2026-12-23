@@ -20,10 +20,15 @@ const native = new Map([
 ]);
 
 // value: whether the user's PATH finds a command, a manager held by its name or the one its system has among them, but
-// for a Linux with no apt (`no-apt`).
+// for a Linux with no apt (`no-apt`), and `true`, which every shell has.
 function finds({ held, os }: State, name: string): boolean {
     const its = held.has('no-apt') ? undefined : native.get(os);
-    return held.has(`command:${name}`) || held.has(name) || its === name.replace('/usr/bin/', '');
+    return (
+        name === 'true' ||
+        held.has(`command:${name}`) ||
+        held.has(name) ||
+        its === name.replace('/usr/bin/', '')
+    );
 }
 
 // value: the status `command -v` ends with for a command that is not found, by the shell `/bin/sh` is: dash on Ubuntu,

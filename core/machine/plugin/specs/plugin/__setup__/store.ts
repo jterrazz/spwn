@@ -194,9 +194,10 @@ export async function convert(given: Conversion) {
     };
 }
 
-// value: an Ubuntu with a Node of the person, which agent-browser needs, so its plan brings Bun alone.
+// value: an Ubuntu with a Node of the person and unzip, which agent-browser and Bun need, so its plan brings Bun alone.
 export function ubuntu(): ReturnType<typeof inWorld> {
     const dev = inWorld('linux');
     dev.held.add('node:v22.19.0');
+    dev.held.add('path:/usr/bin/unzip');
     return dev;
 }

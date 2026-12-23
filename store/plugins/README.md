@@ -16,3 +16,21 @@ stays inline. That keeps a short condition beside its installer and keeps
 every installer available for separate review. These probes are
 [ignored by this build](../../core/machine/plugin/README.md#can-a-probe-skip-an-install).
 Prefer a path or command when one proves installation.
+
+## What may a script call?
+
+**Name every program a new Ubuntu 24.04 lacks in `requires`.** The image has
+neither `unzip` nor Node, for instance. A plugin that is there only for others,
+such as [unzip](unzip.yaml), has a `why` and `internal: true`.
+[A spec](../specs/plugins/bare/bare.test.ts) reads every script, sample and
+check, and names the program that nothing brings. An installer of another maker
+is read by a person first, then written there with what it calls.
+
+## Why does qmd have a script of its own?
+
+One package it needs, `stdout-update` 4.1.2, was published on 2026-12-22 without the
+proof of origin its versions had before. mise refuses it, and that check
+stays on. [The script](qmd/scripts/install.sh) asks mise for the packages as they stood the
+day before, so an update brings nothing newer. Bun makes no such check. When
+`stdout-update` or qmd publishes a version mise accepts, delete the script and its
+preference in [the plugin](qmd.yaml).

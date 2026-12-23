@@ -3,7 +3,9 @@ summary: Chromium headless shell for Ubuntu on Apple silicon.
 provides: [chromium]
 requires:
     - '@spwn/browser-libraries'
+    - '@spwn/browser-sandbox'
     - '@spwn/job-workspace'
+    - '@spwn/unzip'
 app:
     install:
         script:
@@ -17,4 +19,4 @@ checks:
       values:
           ok: 'browser-ready: works'
           broken: 'browser-ready: broken'
-      fix: 'In the machine run `mkdir -p ~/set-aside && mv ~/.local/share/browser-shell-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/browser-shell --on <machine> --confirm @spwn/browser-shell`, then apply the job again.'
+      fix: 'Apply the job again, which lets the browser make its own sandbox. If it stays broken, in the machine run `mkdir -p ~/set-aside && mv ~/.local/share/browser-shell-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/browser-shell --on <machine> --confirm @spwn/browser-shell`, then apply the job again.'
