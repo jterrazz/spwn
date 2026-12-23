@@ -178,7 +178,7 @@ runs the Rust on throwaway files and sockets. Run `make door` before the
 
 **A Mac can be missing.** GitHub cancels a job after about fifteen minutes when it finds no Mac for it. The jobs on a Mac
 wait for each other, one at a time across both workflows. A pull request from a fork asks for no Mac, and `main` proves it
-after the merge. The [daily run](../../specs/architecture/played/macs.test.ts) makes up for a Mac nobody found.
+after the merge. `make mac-test` takes half an hour there, so only `main` runs it. The [daily run](../../specs/architecture/played/macs.test.ts) makes up for a Mac nobody found.
 
 **Every test file is played by a job, and so is every target that runs tests.** One that no job runs turns the
 [architecture checks](../../specs/architecture/played/played.test.ts) red. Give it a job, or add it to

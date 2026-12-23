@@ -31,8 +31,8 @@ function lacks(text: string): readonly string[] {
         [
             "a fork's pull request asks for a Mac",
             macs.every((job) =>
-                job.includes(
-                    "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository",
+                /if: .*github\.event_name != 'pull_request'(?:\n| \|\| github\.event\.pull_request\.head\.repo\.full_name == github\.repository\W)/u.test(
+                    job,
                 ),
             ),
         ],

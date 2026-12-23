@@ -23,6 +23,7 @@ on:
 # invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one
 # invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
 # invariant: a door Linux fails to link reddens the bundles and `mac-door` alone: the other proofs of a Mac are played without it
+# invariant: the Bun suites take half an hour on a Mac, so a push to `main` and the day play them, never a pull request
 
 permissions:
     contents: read
@@ -75,8 +76,8 @@ jobs:
                   path: .artifacts/door/shipped
             - run: make -k mac-bundle mac-native mac-menubar
 
-    suites:
-        name: Suites
+    shipped:
+        name: Stories and shipped door
         needs: door
         runs-on: macos-26
         if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
@@ -95,10 +96,33 @@ jobs:
                   xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
                   sudo xcode-select -s "$xcode"
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/install.sh
+            - run: bash .github/release/packages.sh
+            - run: pnpm install --frozen-lockfile
             - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
               if: needs.door.result == 'success'
               with:
                   name: linux-door
                   path: .artifacts/door/shipped
-            - run: make -k mac-test mac-stories mac-door
+            - run: make -k mac-stories mac-door
+
+    suites:
+        name: Suites
+        runs-on: macos-26
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 60
+        concurrency:
+            group: mac
+            queue: max
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - name: Select Xcode
+              run: |
+                  set -euo pipefail
+                  xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+                  sudo xcode-select -s "$xcode"
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/install.sh
+            - run: make mac-test
