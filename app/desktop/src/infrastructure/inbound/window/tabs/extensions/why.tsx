@@ -98,12 +98,15 @@ export function WhyPopover({
 }
 
 // value: where a value comes from, in words, stronger when it was changed here; a press opens the Why popover.
+// value: Several in a list say whose value it is to a reader who hears them.
 export function OriginGlyph({
     glyph,
+    of,
     said,
     why,
 }: {
     readonly glyph: 'file' | 'pen' | 'stack';
+    readonly of?: string;
     readonly said: string;
     readonly why: Why;
 }): ReactElement {
@@ -118,6 +121,7 @@ export function OriginGlyph({
             <button
                 aria-expanded={at !== null}
                 aria-haspopup="dialog"
+                aria-label={of === undefined ? undefined : `${said}, ${of}`}
                 className={glyph === 'pen' ? 'origin here' : 'origin'}
                 onClick={(event) => {
                     setAt(placedUnder(event.currentTarget));

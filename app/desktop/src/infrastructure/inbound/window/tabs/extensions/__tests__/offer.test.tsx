@@ -103,6 +103,8 @@ describe('offer', () => {
             ['servers.enable', 'Mac Mini'],
         ]);
         expect(result.content.text).toContain('In a terminal');
+        expect(result.html.text).toContain('servers enable --on "This Mac" --confirm "This Mac"');
+        expect(result.html.text).not.toContain('servers disable');
     });
 
     test('a place the source carries no act for shows its line alone', async () => {

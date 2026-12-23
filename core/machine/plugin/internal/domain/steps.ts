@@ -171,11 +171,11 @@ export function removes(
     name: string,
     given: string,
     taken: readonly string[],
-    asRoot: boolean,
+    { along = [], asRoot }: { readonly along?: readonly string[]; readonly asRoot: boolean },
 ): readonly Step[] {
     const remove = providerOf(given)?.remove;
     if (taken.length === 0 || remove === undefined) {
         return [];
     }
-    return rooted(remove(taken, name), asRoot);
+    return rooted(remove(taken, name, along), asRoot);
 }

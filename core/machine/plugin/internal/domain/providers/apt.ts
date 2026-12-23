@@ -124,9 +124,9 @@ export const apt: Provider = {
     one: 'package',
     rank: 10,
     records: true,
-    remove: (pkgs, plugin) => [
+    remove: (pkgs, plugin, along = []) => [
         writes(
-            `remove ${pkgs.join(', ')} with apt for ${plugin}`,
+            `remove ${pkgs.join(', ')} with apt for ${plugin}${along.length === 0 ? '' : `, and with it ${along.join(', ')}, which its install brought`}`,
             ['apt-get', 'remove', '-y', '-qq', ...pkgs],
             ...written,
         ),

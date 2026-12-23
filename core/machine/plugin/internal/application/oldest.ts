@@ -2,6 +2,8 @@ import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held as failure } from '../../../../kernel/failure/failure.ts';
+import type { Install } from '../../contract/documents.ts';
 import { nodeTooOld } from '../../contract/modes.ts';
 import { older, pinnedOlder } from '../domain/aged.ts';
 import { way } from '../domain/method.ts';
@@ -20,6 +22,7 @@ type Given = {
     readonly acts: readonly Pick<Act, 'exact' | 'later' | 'plugin'>[];
     readonly chosen: readonly Chosen[];
     readonly policies?: Policies | undefined;
+    readonly records: readonly Pick<Install, 'plugin'>[];
     readonly wait: Waiting;
 };
 
@@ -85,13 +88,47 @@ async function packageOf(
     return ran?.exit === 0 ? owner?.groups?.name : undefined;
 }
 
-type Copy = { readonly at: string; readonly owner: string | undefined };
+type Copy = {
+    readonly at: string;
+    readonly formula: string | undefined;
+    readonly owner: string | undefined;
+};
 
-// value: what a person types to have a newer Node where Homebrew or, for Spwn, mise put this one, none for any other.
-function renewing(name: string, node: Chosen | undefined, at: string): string | undefined {
-    if (at.startsWith('/opt/homebrew/')) {
-        return 'brew upgrade node';
+// value: the formula of Homebrew that put a file there, as the path of its keg names it, the file followed when it is
+// one of Homebrew's own links; none for a file of nothing Homebrew names.
+async function formulaOf(
+    context: Context,
+    machine: Machine,
+    at: string,
+    wait: Waiting,
+): Promise<string | undefined> {
+    if (!at.startsWith('/opt/homebrew/')) {
+        return undefined;
     }
+    const keg = /(?:^|\/)(?:Cellar|opt)\/(?<name>node(?:@\d+)?)\//u;
+    const named = keg.exec(at)?.groups?.name;
+    if (named !== undefined) {
+        return named;
+    }
+    const words = ['/usr/bin/readlink', at];
+    const ran = await probed(context, machine, words, { wait }).catch(() => undefined);
+    return ran?.exit === 0 ? keg.exec(ran.output)?.groups?.name : undefined;
+}
+
+// value: what a person does about a Node of Homebrew: the formula upgraded, or, for one of a line that never reaches the
+// version needed, the newest one in its place.
+function brewing({ at, formula = '' }: Copy, oldest: string, there: string): string {
+    const line = formula.split('@')[1];
+    if (line === undefined || pinnedOlder(line, oldest) === false) {
+        return `Run \`brew upgrade ${formula}\`${there}`;
+    }
+    return at.startsWith('/opt/homebrew/bin/')
+        ? `Run \`brew unlink ${formula} && brew install node\`${there}`
+        : `Run \`brew install node\`${there}, and take ${at.replace(/\/node$/u, '')} out of your PATH`;
+}
+
+// value: what a person types to have a newer Node where Spwn's mise put this one, none for any other.
+function renewing(name: string, node: Chosen | undefined, at: string): string | undefined {
     const mise = node?.method !== undefined && way(node.method) === 'mise';
     return mise && /\/(?:shims|\.local\/bin)\/node$/u.test(at)
         ? `${program} plugins update ${node.name}${onMachine(name)}`
@@ -99,8 +136,7 @@ function renewing(name: string, node: Chosen | undefined, at: string): string | 
 }
 
 // value: what a person does to have a newer Node, by who put there the one that is found: one of nvm first, since it is
-// theirs whatever Spwn keeps, then one of apt, which goes before Spwn moves its own to mise: Ubuntu's takes two packages
-// with it, a removal Spwn refuses (Ubuntu 24.04, 2026-12-23).
+// theirs whatever Spwn keeps, then one of apt, which Spwn moves to mise when it is its own.
 function wayOut(name: string, node: Chosen | undefined, copy: Copy, { oldest }: Need): string {
     const there = name === thisMac ? '' : ` on ${name}`;
     if (copy.at.includes('/.nvm/')) {
@@ -108,13 +144,15 @@ function wayOut(name: string, node: Chosen | undefined, copy: Copy, { oldest }: 
     }
     if (copy.owner !== undefined) {
         const own = node?.method !== undefined && way(node.method) === 'apt';
-        const then = own ? `, then ${toMise(name, node)}` : '';
-        return `Run \`${removing.repair} ${copy.owner}\`${there}${then}`;
+        return own
+            ? `Run ${toMise(name, node)}`
+            : `Run \`${removing.repair} ${copy.owner}\`${there}`;
+    }
+    if (copy.formula !== undefined) {
+        return brewing(copy, oldest, there);
     }
     const words = renewing(name, node, copy.at);
-    return words === undefined
-        ? byHand
-        : `Run \`${words}\`${words.startsWith(program) ? '' : there}`;
+    return words === undefined ? byHand : `Run \`${words}\``;
 }
 
 function refused({ oldest, plugin }: Need, but: string, out: string): Error {
@@ -152,6 +190,14 @@ function brings(name: string, node: Chosen | undefined, given: Given, need: Need
     return true;
 }
 
+// value: what a person does when the shells find no Node: the plugin that gives it, or, when Spwn has installed that one
+// there, a look at what a terminal finds.
+function bringing(name: string, node: Chosen | undefined, { records }: Given): string {
+    return node === undefined || records.some((one) => one.plugin === node.name)
+        ? 'Open a terminal there and check that `node --version` answers'
+        : `Run \`${program} plugins install ${node.name}${onMachine(name)}\``;
+}
+
 function said(machine: Machine, { at, version }: Found): string {
     const where = `${machine.name()} has`;
     return version === ''
@@ -161,7 +207,8 @@ function said(machine: Machine, { at, version }: Found): string {
 
 // invariant: a plugin that says the oldest Node it runs on is never installed beside an older one: the plan refuses
 // before anything runs, by the oldest of those the shells of the machine find, since any of them may start the program.
-// A version Spwn cannot read, or no Node at all, refuses as an older one does.
+// A version Spwn cannot read, or no Node at all, refuses as an older one does. A shell that did not answer is a doubt,
+// which is said and refuses nothing: Spwn never says there is no Node where it could not look.
 export async function oldEnough(
     context: Context,
     machine: Machine,
@@ -177,18 +224,39 @@ export async function oldEnough(
     if (bad !== undefined) {
         const pinned = pins(given, node);
         const owner = await packageOf(context, machine, bad.at, given.wait);
+        const formula = await formulaOf(context, machine, bad.at, given.wait);
         const out = pinned
             ? inFile(node?.name ?? '')
-            : wayOut(machine.name(), node, { at: bad.at, owner }, need);
+            : wayOut(machine.name(), node, { at: bad.at, formula, owner }, need);
         throw refused(need, said(machine, bad), out);
+    }
+    if (!answered) {
+        const { oldest, plugin } = need;
+        return [
+            `${plugin}: ${found.length === 0 ? `the shells of ${machine.name()}` : "the account's own shell"} could not be read, so Spwn does not know which Node a terminal finds. Open one there and check that \`node --version\` answers ${oldest} or newer`,
+        ];
     }
     if (found.length === 0) {
         const none = `no shell of ${machine.name()} finds one`;
-        throw refused(need, none, 'Open a terminal there and check that `node --version` answers');
+        throw refused(need, none, bringing(machine.name(), node, given));
     }
-    return answered
-        ? []
-        : [
-              `${need.plugin}: the account's own shell did not answer, so Spwn did not read which Node a terminal finds; it needs ${need.oldest} or newer`,
-          ];
+    return [];
+}
+
+// invariant: an update refuses nothing for the Node of a machine, where the tool already is: what an install would be
+// refused for is said beside its steps, with the same way out.
+export async function saidOld(
+    context: Context,
+    machine: Machine,
+    given: Given,
+): Promise<readonly string[]> {
+    try {
+        return await oldEnough(context, machine, given);
+    } catch (error) {
+        const known = failure(error);
+        if (known?.mode !== nodeTooOld) {
+            throw error;
+        }
+        return [known.subject];
+    }
 }

@@ -32,7 +32,8 @@ async function planOn(os: System, line: string, file: readonly string[]) {
     const manifest = `kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        ${line}\n`;
     const dev = inWorld(os, { beside: new Map([[tool, manifest]]), store: true });
     const [exit, output, error] = await planOf(dev, ...file);
-    const steps = exit === 0 ? strict(output, planned).steps : [];
+    const all = exit === 0 ? strict(output, planned).steps : [];
+    const steps = all.filter((step) => !step.does.startsWith('link bun in '));
     const last = steps.at(-1);
     return {
         before: steps.slice(0, -1).map((step) => step.plugin),

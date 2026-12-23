@@ -2,6 +2,7 @@ import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { stepFailed, stillRequired, widens } from '../../contract/modes.ts';
+import { broughtWith, remembering } from '../domain/brought.ts';
 import { aptGet } from '../domain/pathed.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { needing, simulation, users, widened } from '../domain/simulation.ts';
@@ -23,19 +24,35 @@ async function asked(
     return ran.output;
 }
 
-// invariant: a removal never widens: what the manager's simulation would take besides the names refuses it first. A
+// value: whether apt says that every other package a removal would take came with the ones it names, and with nothing
+// else; an answer that cannot be read says no.
+export async function brought(
+    context: Context,
+    machine: Machine,
+    taken: readonly string[],
+    wider: readonly string[],
+): Promise<boolean> {
+    const words = ['/bin/sh', '-c', remembering, 'apt', ...taken, ...wider];
+    const ran = await machine.run(context, ...inC(words)).catch(() => undefined);
+    return ran?.exit === 0 && broughtWith(ran.output, taken, wider);
+}
+
+// invariant: a removal never widens: what the manager's simulation would take besides the names refuses it first, but
+// for the packages that came with them (`allows`), which are answered so the step names each. A
 // formula's removal asks Homebrew which formulae and casks the machine holds need it, and one that another needs is
 // refused by their names before any step, its record kept: Homebrew would refuse the uninstall itself.
 export async function simulated(
     context: Context,
     machine: Machine,
-    record: Install,
-    taken: readonly string[],
-): Promise<void> {
+    { record, taken }: { readonly record: Install; readonly taken: readonly string[] },
+    allows: (wider: readonly string[]) => Promise<boolean>,
+): Promise<readonly string[]> {
+    let along: readonly string[] = [];
     const simulating = simulation(record.way, taken);
     if (simulating.length > 0) {
         const wider = widened(await asked(context, machine, record, simulating), taken);
-        if (wider.length > 0) {
+        along = wider;
+        if (wider.length > 0 && !(await allows(wider))) {
             throw widens.of(`${record.plugin}: ${wider.join(', ')}`);
         }
     }
@@ -48,6 +65,7 @@ export async function simulated(
             );
         }
     }
+    return along;
 }
 
 // invariant: a manager that finds a command of the same name says so and installs nothing: its reason is passed on, and

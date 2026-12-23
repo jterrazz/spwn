@@ -59,15 +59,24 @@ export type Globals = {
     readonly theirs?: ((output: string) => readonly Pinned[]) | undefined;
 };
 
+// value: the words that look for the files a removal of some packages leaves, and the commands they name.
+type Leaving = {
+    readonly asks: (pkgs: readonly string[]) => readonly string[];
+    readonly names: (output: string) => readonly string[];
+};
+
 // value: how the commands of a manager whose own folder is on no PATH are found: by a link to each in `~/.local/bin`,
 // which its steps put and take back. Asked as the user, before a plan and changing nothing, of the packages Spwn holds
 // by it and of the commands the plugins it installs give: which packages have a command with no link (`missing`), and
 // which commands are there already as another file (`taken`); and the step that puts the links of one package (`put`).
+// `left` asks, before some packages go, which of their commands are there as a file Spwn did not place, or one changed
+// since, which a removal leaves.
 export type Links = {
     readonly asks: (held: readonly string[], coming: readonly string[]) => readonly string[];
     readonly missing: (output: string, pkg: string) => boolean;
     readonly taken: (output: string, command: string) => boolean;
     readonly put: (pkg: string, plugin: string) => Step;
+    readonly left?: Leaving | undefined;
 };
 
 // value: how a manager that links the commands of its packages in one folder is asked, as the user, before a package
@@ -176,7 +185,10 @@ export type Provider = {
     readonly install?: ((asked: Exact) => Step) | undefined;
     readonly later?: ((pkg: string, plugin: string, checked: string) => Step) | undefined;
     readonly update?: ((asked: Exact) => Step) | undefined;
-    readonly remove?: ((pkgs: readonly string[], plugin: string) => readonly Step[]) | undefined;
+    // value: the steps that take packages back, given the ones the manager takes with them (`along`), which they name.
+    readonly remove?:
+        | ((pkgs: readonly string[], plugin: string, along?: readonly string[]) => readonly Step[])
+        | undefined;
     // value: the step that takes a name out of Spwn's own file of the manager and leaves its copy on the machine.
     readonly release?: ((pkg: string, plugin: string) => Step) | undefined;
 };
