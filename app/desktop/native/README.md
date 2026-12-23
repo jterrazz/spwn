@@ -89,6 +89,8 @@ Enabling either automatic deletion rule requires a local yes with no target
 or typed word. Deletion of a machine and forgetting a device require a
 matching name. A removal preview may omit consent. Executing the removal
 requires a digest and the machine name.
+The Native job of the [Check workflow](../../../.github/workflows/check.yaml) runs
+the tests of these lists on every pull request. Run them with `make native-test`.
 
 A form accepted here still needs to pass the engine's checks. Each window
 request uses its own connection. A line over 4 MiB can lose the answer.

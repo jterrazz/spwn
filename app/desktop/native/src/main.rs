@@ -130,3 +130,7 @@ fn main() {
 #[cfg(test)]
 #[path = "footprint_test.rs"]
 mod footprint;
+
+#[cfg(test)]
+#[path = "scratch_test.rs"]
+mod scratch;

@@ -478,7 +478,7 @@ fn every_source_of_the_process_is_read() {
     let declared = include_str!("main.rs")
         .lines()
         .filter(|line| {
-            line.starts_with("mod ") && *line != "mod tests;" && *line != "mod footprint;"
+            line.starts_with("mod ") && !["mod tests;", "mod footprint;", "mod scratch;"].contains(line)
         })
         .count();
 

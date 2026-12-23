@@ -1,7 +1,6 @@
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
-use std::path::PathBuf;
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
@@ -12,13 +11,7 @@ use super::{
     ask, quitting, quitting_within, refusal, settled, unended, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, HOLDS, LIFE, OPERATIONS,
     OWN, QUIT_PATIENCE, REACHED, TERMS, TOLD, UNSAID, WINDOW_ACTS,
 };
-
-fn folder(name: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
-    folder
-}
+use crate::scratch::folder;
 
 // value: what one call told, in order.
 fn told(path: &std::path::Path, call: &str) -> (Vec<Heard>, String) {
@@ -623,7 +616,7 @@ fn the_name_shown_typed_exactly_stands_for_the_id() {
     assert!(settled(text(" "), Some(" "), Some("This Mac")).is_err());
     assert_eq!(settled(text("dev"), None, Some("dev")), Ok(text("dev")));
     assert_eq!(settled(None, None, Some("dev")), Ok(None));
-    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed };
+    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed, seen: None };
     let sent = settled(text("Mac Mini"), Some("Mac Mini"), Some("This Mac")).unwrap();
     assert_eq!(refusal("servers.enable", &json!({}), &word(sent)), None);
     assert!(refusal("servers.enable", &json!({}), &word(text("Mac Mini"))).is_some());

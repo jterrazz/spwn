@@ -10,13 +10,8 @@ use super::{
 };
 use crate::engine_child::UNDER_RESOURCES;
 use crate::next::REACHED;
-
-fn folder(name: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!("reach-{}-{}", name, std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
-    folder
-}
+use crate::scratch;
+use crate::scratch::folder;
 
 fn words(said: &[&str]) -> Vec<String> {
     said.iter().map(|word| (*word).to_owned()).collect()
@@ -151,10 +146,9 @@ fn a_terminal_on_this_mac_opens_terminal_on_the_home() {
 fn the_opener_runs_the_program_on_the_machine_of_its_name() {
     let under = folder("ran");
     let program = under.join("said.sh");
-    std::fs::write(&program, "#!/bin/sh\nprintf '%s|' \"$HOME\" \"$@\"\n").unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+    scratch::program(&program, "#!/bin/sh\nprintf '%s|' \"$HOME\" \"$@\"\n");
     let path = opener(&under, &program, "/home of me", "qa3-linux").unwrap();
-    let ran = std::process::Command::new(&path).output().unwrap();
+    let ran = scratch::output(&path);
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "/home of me|machines|ssh|qa3-linux|");
 }
 
@@ -164,8 +158,7 @@ fn the_opener_runs_the_program_on_the_machine_of_its_name() {
 fn a_command_runs_as_its_words_and_is_ended_past_its_time() {
     let under = folder("run");
     let program = under.join("program.sh");
-    std::fs::write(&program, "#!/bin/sh\nprintf '%s|' \"$@\"\necho said >&2\n[ \"$1\" = slow ] && sleep 5\nexit 3\n").unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+    scratch::program(&program, "#!/bin/sh\nprintf '%s|' \"$@\"\necho said >&2\n[ \"$1\" = slow ] && sleep 5\nexit 3\n");
     let ran = run(&program, &words(&["a b", "$HOME", ";ls"]), Duration::from_secs(5)).unwrap();
     assert_eq!(ran.exit, Some(3));
     assert_eq!(ran.output, "a b|$HOME|;ls|");
@@ -208,13 +201,12 @@ fn a_sign_in_is_two_names_and_never_a_command() {
 fn the_opener_of_a_sign_in_names_the_machine_in_full() {
     let under = folder("signed");
     let program = under.join("said.sh");
-    std::fs::write(&program, "#!/bin/sh\nprintf '%s|' \"$HOME\" \"$@\"\n").unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+    scratch::program(&program, "#!/bin/sh\nprintf '%s|' \"$HOME\" \"$@\"\n");
     let path = signer(&under, &program, "/home of me", "qa3-linux", "claude").unwrap();
     assert_eq!(path, under.join(OPENERS).join("qa3-linux.claude.command"));
     assert_eq!(std::fs::read_to_string(&path).unwrap(), SIGNER);
     assert!(!SIGNER.contains("claude") && !SIGNER.contains("qa3"));
-    let ran = std::process::Command::new(&path).output().unwrap();
+    let ran = scratch::output(&path);
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "/home of me|accounts|sign-in|claude|--on|qa3-linux|");
 }
 
