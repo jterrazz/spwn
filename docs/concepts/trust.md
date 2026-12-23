@@ -51,6 +51,8 @@ pair. It does not ask you again each time the key signs.
 - **Losing this Mac's device key can break every pairing.** To pair again, ask the other device for its
   public line: [the record](../../core/engine/device/README.md#when-is-a-device-trusted) keeps only a
   fingerprint.
+- **Restore the pairings whole.** If you bring them back from a backup, stop the engine, then restore
+  its book and its keychain record together. Treat both as sensitive.
 
 ## What does the build check?
 
@@ -66,12 +68,13 @@ and your Mac.
   and [command line](../../app/cli/spwn.entitlements) ask for just-in-time compilation and keep
   library validation on. [Release](../guides/release.md#signing-and-notarization) says how.
 - **The native addon is checked before it is written**, against a digest
-  [fixed at build time](../../core/engine/system/internal/infrastructure/local/placed.ts).
+  [fixed at build time](../../core/engine/system/internal/infrastructure/local/placed.ts). Keep Spwn's
+  state directory private: a program that can write there could still replace the file afterwards.
 - **A download is checked against a sum.** The list of sums comes from the same release and has no
   signature of its own, so trust it as much as the page you took it from. The update archive has its
   [own signature](../guides/release.md#the-tauri-updater-key).
 
-If you change a build, three more facts matter:
+If you change a build, four more facts matter:
 
 - When Bun changes, read its source for new switches and rerun the
   [startup tests](../../specs/port/hardened/) on the new build. The build can only refuse the names it
@@ -80,6 +83,9 @@ If you change a build, three more facts matter:
   keychain. With that keychain present, a missing signer can stop the build. Without it, a local
   build can be signed ad hoc, and then the hardened runtime and shared keychain access are not to be
   relied on. A Linux build gives no macOS identity.
+- A signed engine is named by its channel's identifier plus `.engine`. Reading a value kept by an
+  earlier build can depend on that name and on the signer. Keep signing keys on the build system: a
+  Mac that only runs Spwn needs none.
 - A valid signature does not prove that macOS turns away a debugger or an injected library. Check both on a
   throwaway macOS VM with System Integrity Protection on.
 

@@ -41,7 +41,7 @@ the separate [device-key transport](../link/README.md).
    and 63 per label. Use ASCII letters, digits and internal dashes.
 
     ```yaml
-    device-target: studio.local
+    device-target: mini.local
     ```
 
 3. Choose an unused label of up to 63 lowercase letters, digits and dashes,

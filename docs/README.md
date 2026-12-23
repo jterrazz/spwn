@@ -1,8 +1,8 @@
 # The manual
 
-Every page about Spwn, by what you came to do. New here? The [README](../README.md) says what
-Spwn is, then [Inspect a machine](start/inspect-a-machine.md) shows it to you without changing
-anything.
+Every page about Spwn, by what you came to do. New here? The README at the root of the
+repository says what Spwn is, then [Inspect a machine](start/inspect-a-machine.md) shows it to you
+without changing anything.
 
 ## Start
 

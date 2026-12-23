@@ -19,7 +19,7 @@ spwn images update ubuntu-24.04 --plan
 spwn images update ubuntu-24.04
 ```
 
-The first command names the source and the room it may take. The second downloads and prepares it.
+The first command names the source and what it will create. The second downloads and prepares it.
 
 ## Choose a job and make the computer
 
@@ -60,8 +60,15 @@ spwn checks run --on lab
 spwn machines exec lab -- uname -a
 ```
 
-The plan has no steps left. Some checks still wait for you: signing in to Claude and to GitHub
-is yours to do. For a terminal inside the machine, use `spwn machines ssh lab`.
+The plan has no steps left. Some checks still wait for you: sign in to Claude and to GitHub, and
+give your user access to Docker. Open a terminal in the machine with `spwn machines ssh lab`, then:
+
+```sh
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"
+```
+
+Restart the machine, and run the checks again.
 
 This job brings a small sample with made-up data. [Run it](../../store/machinefiles/README.md#try-the-sample)
 to see the tools work together before you sign in anywhere.

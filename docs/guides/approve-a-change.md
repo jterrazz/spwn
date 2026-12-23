@@ -84,10 +84,10 @@ Take away a shared choice and other machines may change with it, so Spwn can ask
 A machine can follow its file at night, without you. What the night may do depends on where the
 file lives.
 
-| The file is                     | At night Spwn                                                |
-| ------------------------------- | ------------------------------------------------------------ |
-| Yours, or a project's           | Updates plugins it already installed. New work waits for you |
-| Shared, from a source you added | Applies the whole file, including keys you skipped by hand   |
+| The file is                                     | At night Spwn                                                |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| Yours, a project's, or one that ships with Spwn | Updates plugins it already installed. New work waits for you |
+| Shared, from a source you added                 | Applies the whole file, including keys you skipped by hand   |
 
 Following a shared file is your yes to that. `spwn machinefile follow` with `--plan` says so first.
 At night Spwn never updates the source itself, removes things or takes admin rights.

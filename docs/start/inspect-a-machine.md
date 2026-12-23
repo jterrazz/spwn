@@ -17,7 +17,7 @@ spwn status
 ```
 
 `--version` works even with the app closed. If `spwn machines list` says Spwn is not open, the
-engine is still starting: ask `spwn status` again.
+app is closed, or its engine is still starting. Run `spwn open`, then ask `spwn status` again.
 
 ## Find a machine
 
