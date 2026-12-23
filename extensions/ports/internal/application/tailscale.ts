@@ -41,9 +41,11 @@ export function without(ran: Ran): boolean {
     );
 }
 
-export function firstLine(output: string, exit: number): string {
-    const [line = ''] = output.trim().split('\n');
-    return line === '' ? `exit ${String(exit)}` : line;
+// value: the first line a run says, on its errors when its output is empty, or its exit when it says nothing.
+export function firstLine(ran: Ran): string {
+    const words = ran.output.trim() === '' ? (ran.errors ?? '') : ran.output;
+    const [line = ''] = words.trim().split('\n');
+    return line === '' ? `exit ${String(ran.exit)}` : line;
 }
 
 export function still(name: string, share: Share, through: string | undefined): Error {
