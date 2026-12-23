@@ -10,7 +10,8 @@ import type { Message, Output } from '../gateway/output.ts';
 import type { Header, Opening, Question, Seat, Shells, Waiting } from '../gateway/terminal.ts';
 import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
-import { asksHelp, local, waited } from './local.ts';
+import { attending } from './attending.ts';
+import { asksHelp, flagged, local, waited } from './local.ts';
 import { answeredFor } from './questions.ts';
 import type { Again } from './questions.ts';
 import { reached } from './reach.ts';
@@ -72,15 +73,6 @@ export type Composed = {
 // value: the option every command takes that picks the output, and no call reads.
 const asData = '--json';
 
-// value: the words of a command before a lone `--`, where its flags are, and the rest from that `--` on, words the
-// command line never reads as a flag.
-export function flagged(
-    args: readonly string[],
-): readonly [flags: readonly string[], words: readonly string[]] {
-    const at = args.indexOf('--');
-    return at === -1 ? [args, []] : [args.slice(0, at), args.slice(at)];
-}
-
 // value: what refused a step, none when it ended well.
 async function attempted(step: () => Promise<void>): Promise<unknown> {
     let refused: unknown;
@@ -133,7 +125,10 @@ export class Run {
                 return step === local && context.signal.aborted ? interrupted : exit;
             }
         }
-        return await this.asked(context, out, this.judged(this.composed.placed?.(args) ?? args));
+        const sent = attending(this, out, this.judged(this.composed.placed?.(args) ?? args));
+        return sent === undefined
+            ? say(out, this.composed.needsTerminal, 'refused')
+            : await this.asked(context, out, sent);
     }
 
     drawing(drawn: Output): Run {

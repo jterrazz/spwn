@@ -23,17 +23,17 @@ type Machine = Pick<Handle, 'facts' | 'name' | 'run'>;
 // time ends, which stops the command it runs and kills what it started; a probe that outlasts its time refuses
 // `plugins.silent`, the guest answering no command, never `plugins.no-system`; any other refusal of the run is said as
 // it was, and the wait ends with the probe.
-async function probed(
+export async function probed(
     context: Context,
     machine: Machine,
     command: readonly string[],
-    wait: Waiting,
+    { time = probing, wait }: { readonly time?: number; readonly wait: Waiting },
 ): Promise<Ran> {
     const [asking, stop] = withCancel(context);
     let spent = false;
     const timing = (async (): Promise<void> => {
         try {
-            await wait?.(probing, asking.signal);
+            await wait?.(time, asking.signal);
         } catch {
             return;
         }
@@ -71,7 +71,7 @@ export async function osOf(
     if (named === 'linux' || named === 'macos') {
         return named;
     }
-    const ran = await probed(context, machine, ['uname', '-s'], wait);
+    const ran = await probed(context, machine, ['uname', '-s'], { wait });
     const kernel = ran.exit === 0 ? ran.output.trim() : '';
     if (kernel === 'Darwin') {
         return 'macos';
@@ -89,8 +89,11 @@ export async function systemOf(context: Context, machine: Machine, wait: Waiting
     if ((await osOf(context, machine, wait)) === 'linux') {
         return linux;
     }
-    const listed = await probed(context, machine, ['brew', 'list', '--cask'], wait);
-    if (listed.exit === 127 && saysAbsent(await probed(context, machine, lookup('brew'), wait))) {
+    const listed = await probed(context, machine, ['brew', 'list', '--cask'], { wait });
+    if (
+        listed.exit === 127 &&
+        saysAbsent(await probed(context, machine, lookup('brew'), { wait }))
+    ) {
         return { families: [], os: 'macos', ways: [] };
     }
     if (listed.exit !== 0) {

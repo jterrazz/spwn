@@ -45,7 +45,7 @@ plugin by name. Its contents belong in the plugin.
   The flag is no access restriction.
 - `permissions` names what the app needs allowed on a Mac before it works.
   Declare one only when the app is useless without it. The plan says it,
-  and an install [opens the place](../machine/plugin/README.md#who-allows-what-an-app-needs)
+  and the install [says where](../machine/plugin/README.md#who-allows-what-an-app-needs)
   in System Settings. Spwn gives no permission and cannot read whether one
   was given. Its own [Mac permissions](../engine/permissions/README.md) are separate.
 - `app.bundle` is the name a person finds the app by.

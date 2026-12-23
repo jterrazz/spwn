@@ -99,13 +99,14 @@ export async function typedOf(
         wanted,
     }).catch(() => []);
     const beside = await appsApart(context, { handed, machine }, records, wanted);
+    const besides = [...beside.missed, ...beside.apps.map((app) => app.plugin)];
     const seen = await sightedOf(
         context,
         machine,
-        chosen.filter(({ name }) => !beside.apps.some((app) => app.plugin === name)),
+        chosen.filter(({ name }) => !besides.includes(name)),
         { records },
     );
-    const there = [...seen, ...beside.apps];
+    const there = [...seen, ...besides.map((plugin) => ({ plugin }))];
     recorded(
         [...records, ...there],
         named.map((name) => {
@@ -118,6 +119,6 @@ export async function typedOf(
     return {
         named: named.filter((name) => !others.includes(name)),
         seen,
-        unread: beside.apps.map(saidApart),
+        unread: [...beside.apps.map(saidApart), ...beside.unread],
     };
 }

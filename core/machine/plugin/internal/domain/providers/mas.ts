@@ -28,15 +28,22 @@ function listed(output: string): readonly Dumped[] {
 }
 
 // value: an app of the App Store on the machine, by its id, the name the App Store gives it and its version.
-export function namedApps(
-    output: string,
-): readonly { readonly id: string; readonly name: string; readonly version: string }[] {
-    return lines(output).flatMap((line) => {
-        const read = /^(?<id>\d+)\s+(?<name>\S.*?)\s+\((?<version>[^()\s]+)\)$/u.exec(line)?.groups;
-        return read?.id === undefined
+type Named = { readonly id: string; readonly name: string; readonly version: string };
+
+// invariant: a line that reads as no app makes the whole list unread, but the one mas says of a Mac that holds none.
+export function namedApps(output: string): readonly Named[] | undefined {
+    const read = lines(output)
+        .filter((line) => !/no installed apps found/iu.test(line))
+        .map(
+            (line) =>
+                /^(?<id>\d+)\s+(?<name>\S.*?)\s+\((?<version>[^()\s]+)\)$/u.exec(line)?.groups,
+        );
+    const apps = read.flatMap((one) =>
+        one?.id === undefined || one.name === undefined || one.version === undefined
             ? []
-            : [{ id: read.id, name: read.name ?? '', version: read.version ?? '' }];
-    });
+            : [{ id: one.id, name: one.name, version: one.version }],
+    );
+    return apps.length === read.length ? apps : undefined;
 }
 
 // value: mas told words through a shell that hands its errors, all mas prints on failing, to the output a run keeps.

@@ -61,8 +61,10 @@ export class Plugins {
     async list(context: Context, machine: Machine, _input: ListInput): Promise<Carries> {
         const records = await recordsOf(context, this.#handed, machine);
         const at = { handed: this.#handed, machine };
-        const { seen, unread } = await sightedHere(context, at, records);
-        const others = await appsApart(context, at, records);
+        const [{ seen, unread }, others] = await Promise.all([
+            sightedHere(context, at, records),
+            appsApart(context, at, records),
+        ]);
         const left = seen.filter((one) => !others.apps.some((app) => app.plugin === one.plugin));
         const notices = [...(await saidLeft(context, machine, left)), ...unread, ...others.unread];
         return {
@@ -183,7 +185,10 @@ export class Plugins {
             besides: plan.besides,
             left: [...yes.left, ...(await saidLeft(context, machine, plan.seen ?? []))],
         });
-        return await afterwards(context, machine, changed, plan.allows ?? []);
+        return await afterwards(context, machine, changed, {
+            attended: input.attended === 'true',
+            needs: plan.allows ?? [],
+        });
     }
 
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {

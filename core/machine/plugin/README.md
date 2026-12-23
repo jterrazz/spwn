@@ -357,10 +357,14 @@ with its version, where it comes from, and how you update and remove it.
 Nobody is named as the one who installed it. `plugins update` and
 `plugins remove` of such an app run no step and say the same.
 
-- The App Store's apps are the ones `mas list` answers. Without mas, none is listed.
+- The App Store's apps are the ones `mas list` answers.
 - A package is named by `pkgutil --file-info`, asked of the path or command the
   plugin is seen by. The version is the one of that package: an app that updated
   itself since can be newer. When macOS names no package the origin is said not known.
+- A list that was not read is never taken for an empty one. With no mas, or when
+  either program fails, answers half or gives no answer in
+  [5 seconds](internal/application/apart.ts), one line names the list and why, and
+  `plugins list` ends as it does otherwise. Both are asked at once.
 - macOS has no removal of an installer package, and Spwn builds none.
 
 ## Who allows what an app needs?
@@ -371,15 +375,22 @@ So Spwn never says that a permission is given or missing, and never opens the
 database macOS keeps them in.
 
 1. The plan says what the app needs, in plain words.
-2. `plugins install`, on your word, opens the first place and says what to turn
-   on. A Machinefile's apply and the night open nothing: nobody may be there.
-3. `plugins allow <plugin>` opens the place again, or another with `--permission`.
+2. After the install, Spwn says what to turn on. When you answered its question at a
+   terminal of the Mac it runs on, it also opens the first place.
+3. `plugins allow <plugin>` says it again, or another with `--permission`, and
+   opens the place for a person at a terminal of that Mac.
+
+Nothing opens for a script or an agent (no terminal, `--json`, or a word given by
+`--confirm`), by a Machinefile's apply or by the night. The
+[command line](../../../app/cli/application/command/attending.ts) alone says that a person is there.
+Nothing opens in a guest nor on another Mac either: you get the words, and
+the command to type at that screen.
 
 The [lists](internal/domain/permitted.ts) are named as the macOS of that Mac names
 them: Accessibility is Device Control and Data Access from 27.0, and System & App
 Protection Override [from 27.3](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes).
 A Mac whose version was never read gets the page above the lists. macOS allows a
-command through the app that runs it, so for one the app to turn on is your terminal.
+command through the app that runs it, so for one the app to turn on is the terminal that runs it.
 
 ## What does a record prove?
 

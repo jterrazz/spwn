@@ -18,7 +18,7 @@ function page(): string {
         'A built-in procedure lives in an `effect.ts` file. The [store](../../store/zone.yaml) allows only [the plugin API](../../core/plugin/README.md) from other zones. Regenerate the [public declarations](../../core/plugin/api.txt) with `make generate` when the API changes. The surface check rejects a stale copy. For proof of a field, see [schema coverage](schema-coverage.md#plugin).\n\n';
     text += '## Which fields have runtime limits?\n\n';
     text +=
-        '- The tables quote the schema descriptions. The [installer](../../core/plugin/README.md#which-declarations-lead-to-work) does not relay host services. It says manifest `permissions` and opens the place where a person allows them: it gives none. No install, check or update reads `app.updates` yet. Cookie declarations name domains and optionally cookie names. Keep values and secrets out of the manifest.\n';
+        '- The tables quote the schema descriptions. The [installer](../../core/plugin/README.md#which-declarations-lead-to-work) does not relay host services. It says manifest `permissions` and where a person allows them: it gives none. No install, check or update reads `app.updates` yet. Cookie declarations name domains and optionally cookie names. Keep values and secrets out of the manifest.\n';
     text +=
         '- [Script probes](../../core/machine/plugin/README.md#can-a-probe-skip-an-install) are refused at app level and ignored on a script installer. A [direct plugin plan](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) shows the sum of the bytes a script URL served and covers them with its digest.\n';
     text +=

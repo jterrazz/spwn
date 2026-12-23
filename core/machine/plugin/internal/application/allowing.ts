@@ -1,10 +1,12 @@
+import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { noPermission, placeUnopened } from '../../contract/allow.ts';
+import type { Permission } from '../../../../plugin/manifest.ts';
+import { noPermission } from '../../contract/allow.ts';
 import type { Allowed, AllowInput } from '../../contract/allow.ts';
 import type { Changed } from '../../contract/documents.ts';
 import { foresaid, leftToDo, needingOf, opening, placeOf } from '../domain/permitted.ts';
-import type { Needing, Place } from '../domain/permitted.ts';
+import type { Needing, Seat } from '../domain/permitted.ts';
 import { missingPlugin, sourcedNames } from './naming.ts';
 import type { Act } from './planning.ts';
 import type { Chosen, Handed } from './reading.ts';
@@ -30,9 +32,24 @@ export function foretoldOf(needs: readonly Needing[]): readonly Said[] {
     return needs.map((one) => ({ plugin: one.plugin, says: foresaid(one) }));
 }
 
-// invariant: Spwn opens a page and nothing else: it neither gives a permission nor reads the database of macOS that
-// keeps them, and says that it cannot tell whether one was given.
-async function opens(context: Context, machine: Machine, { page }: Place): Promise<boolean> {
+function seatOf(machine: Machine): Seat {
+    const name = machine.name();
+    return { here: name === thisMac && !machine.guest(), name, version: machine.facts().version };
+}
+
+// invariant: Spwn opens a page and nothing else, on the Mac it runs on alone, and only for a person who is there: never
+// in a guest nor on another Mac, and never for a script or an agent. It neither gives a permission nor reads the
+// database of macOS that keeps them, and says that it cannot tell whether one was given.
+async function opens(
+    context: Context,
+    machine: Machine,
+    { attended, permission }: { readonly attended: boolean; readonly permission: Permission },
+): Promise<boolean> {
+    const { here, version } = seatOf(machine);
+    if (!here || !attended) {
+        return false;
+    }
+    const { page } = placeOf(permission, version);
     const ran = await machine.run(context, '/usr/bin/open', page).catch(() => undefined);
     return ran?.exit === 0;
 }
@@ -43,36 +60,31 @@ function sentence(says: string): string {
     return `${says.charAt(0).toUpperCase()}${says.slice(1)}`;
 }
 
-function others(one: Needing, machine: Machine, but: string): readonly string[] {
-    const { version } = machine.facts();
+function others(one: Needing, seat: Seat, but: string): readonly string[] {
     return one.needs
         .filter((each) => each !== but)
-        .map(
-            (each) =>
-                `Also ${leftToDo(one, each, placeOf(each, version))}. \`${opening(one.plugin, machine.name(), each)}\` opens it`,
-        );
+        .map((each) => `Also ${leftToDo(one, seat, each)}. ${opening(one.plugin, seat, each)}`);
 }
 
-// invariant: an install a person asked for opens the first place it leaves them, once, as its plan said. A place that
-// did not open is said, and is no failure: the app is installed.
+// invariant: an install a person answered for at this Mac opens the first place it leaves them, once. A place that is
+// not open is said with what opens it, and is no failure: the app is installed.
 export async function afterwards(
     context: Context,
     machine: Machine,
     changed: Changed,
-    needs: readonly Needing[],
+    { attended, needs }: { readonly attended: boolean; readonly needs: readonly Needing[] },
 ): Promise<Changed> {
+    const seat = seatOf(machine);
     const says: string[] = [];
     for (const [at, one] of needs.entries()) {
         const [first] = one.needs;
         if (first !== undefined) {
-            const place = placeOf(first, machine.facts().version);
-            const opened = at === 0 && (await opens(context, machine, place));
-            const how = opened
-                ? 'It is open on that Mac'
-                : `\`${opening(one.plugin, machine.name(), first)}\` opens it`;
+            const opened =
+                at === 0 && (await opens(context, machine, { attended, permission: first }));
+            const how = opened ? 'It is open on this Mac' : opening(one.plugin, seat, first);
             says.push(
-                `${one.plugin}: one thing is left to you: ${leftToDo(one, first, place)}. ${how}. ${unread}`,
-                ...others(one, machine, first),
+                `${one.plugin}: one thing is left to you: ${leftToDo(one, seat, first)}. ${how}. ${unread}`,
+                ...others(one, seat, first),
             );
         }
     }
@@ -111,18 +123,23 @@ export async function allowing(
     if (permission === undefined) {
         throw noPermission.of(`${one.plugin}: ${wanted}; it needs ${one.needs.join(', ')}`);
     }
-    const place = placeOf(permission, machine.facts().version);
-    const left = leftToDo(one, permission, place);
-    if (!(await opens(context, machine, place))) {
-        throw placeUnopened.of(left);
-    }
+    const seat = seatOf(machine);
+    const opened = await opens(context, machine, {
+        attended: input.attended === 'true',
+        permission,
+    });
+    const how = opened
+        ? 'It is open on this Mac'
+        : `Spwn opened nothing. ${opening(one.plugin, seat, permission)}`;
     return {
         machine: machine.name(),
+        opened,
         permission,
         plugin: one.plugin,
         says: [
-            `${sentence(left)}. It is open on that Mac. If the app is not in the list, open the app once, then look again`,
-            ...others(one, machine, permission),
+            `${sentence(leftToDo(one, seat, permission))}. ${how}`,
+            'If the app is not in the list, open the app once, then look again',
+            ...others(one, seat, permission),
             unread,
         ],
     };

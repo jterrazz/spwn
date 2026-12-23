@@ -24,7 +24,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [actionlint](../../store/plugins/actionlint.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [age](../../store/plugins/age.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
-| [agent-browser](../../store/plugins/agent-browser.yaml)                     | `app`, `kind`, `permissions`, `provides`, `requires`, `skills`, `summary`     |
+| [agent-browser](../../store/plugins/agent-browser.yaml)                     | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                    |
 | [agent-desktop](../../store/plugins/agent-desktop.yaml)                     | `app`, `kind`, `permissions`, `provides`, `summary`                           |
 | [analyst-skills](../../store/plugins/analyst-skills.yaml)                   | `kind`, `requires`, `skills`, `summary`                                       |
 | [ansible-lint](../../store/plugins/ansible-lint.yaml)                       | `app`, `kind`, `provides`, `summary`                                          |

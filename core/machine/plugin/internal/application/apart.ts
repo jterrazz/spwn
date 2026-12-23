@@ -1,84 +1,112 @@
-import type { Machine } from '../../../../extension/machine.ts';
+import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { shownAddress } from '../../../../kernel/secret/address.ts';
 import type { InstalledIf, Manifest } from '../../../../plugin/manifest.ts';
 import type { Apart } from '../../contract/apart.ts';
 import type { Install } from '../../contract/documents.ts';
+import { silent } from '../../contract/modes.ts';
+import { fileAnswer, fileInfo, plain } from '../domain/packaged.ts';
+import type { Package } from '../domain/packaged.ts';
 import { mas, namedApps } from '../domain/providers/mas.ts';
 import { inC } from '../domain/spoken.ts';
 import { lookup, saysAbsent } from './held.ts';
-import { listing } from './listed.ts';
 import { allOf } from './managed.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
+import { probed } from './system.ts';
+
+// value: how long mas and pkgutil are given to answer, in milliseconds, each asked beside the others.
+export const answering = 5000;
 
 type At = { readonly handed: Handed; readonly machine: Machine };
 
-// value: the apps found, and a sentence when a list could not be read.
-type Found = { readonly apps: readonly Apart[]; readonly unread: readonly string[] };
+// value: the apps found; a sentence for each list that was not read; and the plugins that list would have said.
+type Found = {
+    readonly apps: readonly Apart[];
+    readonly missed: readonly string[];
+    readonly unread: readonly string[];
+};
 
 type Candidate = readonly [plugin: string, manifest: Manifest];
 
-const none: Found = { apps: [], unread: [] };
+const none: Found = { apps: [], missed: [], unread: [] };
 
 function called(plugin: string, manifest: Manifest): string {
     return manifest.app?.bundle ?? manifest.title ?? plugin.split('/').at(-1) ?? plugin;
 }
 
-// invariant: the App Store is asked its list once, whatever the number of apps. A Mac with no mas lists none: Spwn
-// installs no app of the App Store without it.
-async function bought(
+// invariant: what was not read is never none: the list is named, with why, on one line.
+function unreadOf(what: string, why: string, missed: readonly string[]): Found {
+    const line = plain(why).split('\n')[0]?.trim().slice(0, 200) ?? '';
+    return { apps: [], missed, unread: [`Not read: ${what}: ${line}`] };
+}
+
+// value: what a program answered in its time, or why there is no answer.
+async function answerOf(
     context: Context,
-    machine: Machine,
-    candidates: readonly Candidate[],
-): Promise<Found> {
-    const asks = mas.dump?.asks ?? [];
+    { handed, machine }: At,
+    program: string,
+    words: readonly string[],
+): Promise<Ran | string> {
+    try {
+        const ran = await probed(context, machine, inC([...words]), {
+            time: answering,
+            wait: handed.wait,
+        });
+        const says = plain(ran.errors ?? '').trim();
+        return ran.exit === 0
+            ? ran
+            : `${program} ended with ${String(ran.exit)}${says === '' ? '' : `, saying ${says}`}`;
+    } catch (error) {
+        const read = errorOf(error);
+        return read.message.startsWith(silent.code)
+            ? `${program} gave no answer in ${String(answering / 1000)} seconds`
+            : `${program} could not run: ${read.message}`;
+    }
+}
+
+const theStore = 'the apps of the App Store';
+
+// invariant: the App Store is asked its list once, whatever the number of apps. A Mac with no mas is told apart from
+// one whose mas fails, and a list with a line that reads as no app is not a whole one.
+async function bought(context: Context, at: At, candidates: readonly Candidate[]): Promise<Found> {
     const wanted = candidates.filter(([, { app }]) => app?.install?.mas !== undefined);
     if (wanted.length === 0) {
         return none;
     }
-    try {
-        const held = new Map(
-            namedApps(await listing(context, machine, ...asks)).map((one) => [one.id, one]),
-        );
-        const apps = wanted.flatMap(([plugin, { app }]): readonly Apart[] => {
-            const one = held.get(app?.install?.mas ?? '');
-            return one === undefined
-                ? []
-                : [
-                      {
-                          from: 'the App Store',
-                          name: one.name,
-                          plugin,
-                          remove: 'move it from Applications to the Trash',
-                          update: 'open the App Store, then Updates',
-                          version: one.version,
-                      },
-                  ];
-        });
-        return { apps, unread: [] };
-    } catch (error) {
-        if (saysAbsent(await machine.run(context, ...lookup('mas')).catch(() => undefined))) {
-            return none;
-        }
-        return {
-            apps: [],
-            unread: [`The apps of the App Store could not be listed: ${errorOf(error).message}`],
-        };
+    const missed = wanted.map(([plugin]) => plugin);
+    const answer = await answerOf(context, at, 'mas', mas.dump?.asks ?? []);
+    if (typeof answer === 'string') {
+        const absent = await probed(context, at.machine, lookup('mas'), {
+            time: answering,
+            wait: at.handed.wait,
+        })
+            .then(saysAbsent)
+            .catch(() => false);
+        const why = absent ? 'mas, which lists them, is not installed' : answer;
+        return unreadOf(theStore, why, missed);
     }
+    const listed = namedApps(plain(answer.output));
+    if (listed === undefined) {
+        return unreadOf(theStore, 'mas answered a line that names no app', missed);
+    }
+    const apps = wanted.flatMap(([plugin, { app }]): readonly Apart[] => {
+        const one = listed.find(({ id }) => id === app?.install?.mas);
+        return one === undefined
+            ? []
+            : [
+                  {
+                      from: 'the App Store',
+                      name: one.name,
+                      plugin,
+                      remove: 'move it from Applications to the Trash',
+                      update: 'open the App Store, then Updates',
+                      version: one.version,
+                  },
+              ];
+    });
+    return { apps, missed: [], unread: [] };
 }
-
-// value: what macOS says of the package that put a file there: nothing when none did, and a failure when the file is
-// not there.
-const packageOf = [
-    'case "$1" in',
-    '    command) p=$(command -v "$2") || exit 1 ;;',
-    '    home) p="$HOME/$2" ;;',
-    '    *) p=$2 ;;',
-    'esac',
-    '[ -e "$p" ] || exit 1',
-    '/usr/sbin/pkgutil --file-info "$p" || :',
-].join('\n');
 
 function signed({ command, path }: InstalledIf): readonly [string, string] | undefined {
     if (path !== undefined) {
@@ -92,88 +120,98 @@ function otherWay({ app }: Manifest): boolean {
     return Object.keys(app?.install ?? {}).some((key) => key !== 'pkg' && key !== 'apt');
 }
 
-// value: the package macOS names for a file, by its id and its version.
-type Package = { readonly id: string | undefined; readonly version: string | undefined };
+const unnamed = 'not known';
 
-// value: the package of the file a plugin is seen by, none when the file is not there.
-async function packageAt(
-    context: Context,
-    machine: Machine,
-    sign: readonly [string, string],
-): Promise<Package | undefined> {
-    const ran = await machine
-        .run(context, ...inC(['/bin/sh', '-c', packageOf, 'sh', ...sign]))
-        .catch(() => undefined);
-    return ran?.exit === 0
-        ? {
-              id: /^pkgid: (?<id>\S+)$/mu.exec(ran.output)?.groups?.id,
-              version: /^pkg-version: (?<version>\S+)$/mu.exec(ran.output)?.groups?.version,
-          }
-        : undefined;
+function rowOf([plugin, manifest]: Candidate, url: string, held: Package): Apart {
+    return {
+        from: held === 'unnamed' ? unnamed : `the installer package ${held.id}`,
+        name: called(plugin, manifest),
+        plugin,
+        remove: 'follow what its maker says: macOS cannot remove an installer package',
+        update: `use its own update, or install the package of its maker again: ${shownAddress(url)}`,
+        ...(held === 'unnamed' ? {} : { version: held.version }),
+    };
 }
+
+// value: what macOS answered of one plugin's package: its row, why it was not read, or neither.
+type Read = { readonly one: Candidate; readonly row?: Apart; readonly why?: string };
 
 // invariant: an app is said to come from a package only when macOS names that package. One seen that macOS names none
 // for is listed when a package is its plugin's only way, its origin said unknown.
-async function packaged(
+async function packaged(context: Context, at: At, one: Candidate): Promise<Read> {
+    const [, { app }] = one;
+    const sign = signed(app?.['installed-if'] ?? {});
+    if (app?.install?.pkg === undefined || sign === undefined) {
+        return { one };
+    }
+    const asks = ['/bin/sh', '-c', fileInfo, 'sh', ...sign];
+    const answer = await answerOf(context, at, 'pkgutil', asks);
+    if (typeof answer === 'string') {
+        return { one, why: answer };
+    }
+    const held = fileAnswer(plain(answer.output));
+    if (held === undefined) {
+        return { one, why: 'pkgutil gave only a part of its answer' };
+    }
+    return held === 'absent' || (held === 'unnamed' && otherWay(one[1]))
+        ? { one }
+        : { one, row: rowOf(one, app.install.pkg.url, held) };
+}
+
+// value: the packages of the plugins, asked at once, those not read said on one line with the first reason.
+async function packages(
     context: Context,
-    machine: Machine,
-    [plugin, manifest]: Candidate,
-): Promise<readonly Apart[]> {
-    const pkg = manifest.app?.install?.pkg;
-    const sign = signed(manifest.app?.['installed-if'] ?? {});
-    if (pkg === undefined || sign === undefined) {
-        return [];
-    }
-    const held = await packageAt(context, machine, sign);
-    if (held === undefined || (held.id === undefined && otherWay(manifest))) {
-        return [];
-    }
-    const from =
-        held.id === undefined
-            ? 'not known: macOS names no installer package for it'
-            : `the installer package ${held.id}`;
-    return [
-        {
-            from,
-            name: called(plugin, manifest),
-            plugin,
-            remove: 'follow what its maker says: macOS cannot remove an installer package',
-            update: `use its own update, or install the package of its maker again: ${shownAddress(pkg.url)}`,
-            ...(held.version === undefined ? {} : { version: held.version }),
-        },
-    ];
+    at: At,
+    candidates: readonly Candidate[],
+): Promise<Found> {
+    const read = await Promise.all(candidates.map(async (one) => await packaged(context, at, one)));
+    const lost = read.filter(({ why }) => why !== undefined);
+    const names = lost.map(({ one }) => called(...one)).join(', ');
+    const { missed, unread } =
+        lost.length === 0
+            ? none
+            : unreadOf(
+                  `the installer packages of ${names}`,
+                  lost[0]?.why ?? '',
+                  lost.map(({ one }) => one[0]),
+              );
+    return { apps: read.flatMap(({ row }) => row ?? []), missed, unread };
 }
 
 // invariant: Spwn keeps no record of these apps, so it reads them from the Mac each time and never says who installed
 // them: every app a plugin of the Library installs by the App Store or an installer package, found on that Mac, and
-// held by no record. It reads as the user and changes nothing. A machine that is no Mac is asked nothing.
+// held by no record. It reads as the user, everything at once, and changes nothing. A machine that is no Mac is asked
+// nothing.
 export async function appsApart(
     context: Context,
-    { handed, machine }: At,
+    at: At,
     records: readonly Install[],
     only?: readonly string[],
 ): Promise<Found> {
-    if (machine.facts().system !== 'macos') {
+    if (at.machine.facts().system !== 'macos') {
         return none;
     }
-    const all = await allOf(context, handed.library).catch(() => undefined);
+    const all = await allOf(context, at.handed.library).catch(() => undefined);
     const candidates = [...(all?.read ?? [])].filter(
         ([plugin, { app }]) =>
             (app?.install?.mas !== undefined || app?.install?.pkg !== undefined) &&
             (only === undefined || only.includes(plugin)) &&
             !records.some((record) => record.plugin === plugin),
     );
-    const store = await bought(context, machine, candidates);
-    const apps = [...store.apps];
-    for (const one of candidates) {
-        if (!apps.some(({ plugin }) => plugin === one[0])) {
-            apps.push(...(await packaged(context, machine, one)));
-        }
-    }
-    return { apps, unread: store.unread };
+    const [store, others] = await Promise.all([
+        bought(context, at, candidates),
+        packages(context, at, candidates),
+    ]);
+    const inStore = new Set(store.apps.map(({ plugin }) => plugin));
+    return {
+        apps: [...store.apps, ...others.apps.filter(({ plugin }) => !inStore.has(plugin))],
+        missed: [...store.missed, ...others.missed],
+        unread: [...store.unread, ...others.unread],
+    };
 }
 
 export function saidApart({ from, name, plugin, remove, update, version }: Apart): string {
     const at = version === undefined ? '' : ` ${version}`;
-    return `${plugin}: ${name}${at} stays. It comes from ${from}, and Spwn can install it but neither update nor remove it. To update it, ${update}. To remove it, ${remove}`;
+    const origin = from === unnamed ? 'macOS names no package for it' : `It comes from ${from}`;
+    return `${plugin}: ${name}${at} stays. ${origin}, and Spwn can install it but neither update nor remove it. To update it, ${update}. To remove it, ${remove}`;
 }

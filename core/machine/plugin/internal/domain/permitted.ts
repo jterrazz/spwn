@@ -67,7 +67,7 @@ export function placeOf(permission: Permission, version: string): Place {
 // value: the app a person turns on in the list. macOS allows a command through the app that runs it.
 function turnedOn(plugin: string, manifest: Manifest): string {
     const [command = plugin] = manifest.provides ?? [];
-    return manifest.app?.bundle ?? `the app that runs ${command}, such as your terminal`;
+    return manifest.app?.bundle ?? `the app that runs ${command} (your terminal, for instance)`;
 }
 
 // value: a plugin whose app needs what only a person allows.
@@ -88,25 +88,29 @@ function joined(parts: readonly string[]): string {
         : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) ?? ''}`;
 }
 
-// invariant: a plan names no list and no version of macOS, so a machine previewed before it exists says the same words.
+// invariant: a plan names no list, no command and no version of macOS, so a machine previewed before it exists says the
+// same words.
 export function foresaid({ needs, plugin, turns }: Needing): string {
     const all = joined(needs.map((one) => lets[one]));
-    return `${plugin}: it works only once you allow ${turns} to ${all}. macOS lets no program do that for you: after the install, \`spwn plugins allow ${plugin}\` opens the place in System Settings`;
+    return `${plugin}: it works only once you allow ${turns} to ${all}. macOS lets no program do that for you: once it is installed, \`spwn plugins allow ${plugin}\` says where`;
 }
 
-// value: the command that opens the place of one permission of a plugin.
-export function opening(plugin: string, machine: string, permission: Permission): string {
-    const on = /\s/u.test(machine) ? `"${machine}"` : machine;
-    return `spwn plugins allow ${plugin} --on ${on} --permission ${permission}`;
+// value: a Mac as the words about it need it: its name, its version, and whether it is the one Spwn runs on.
+export type Seat = { readonly here: boolean; readonly name: string; readonly version: string };
+
+// value: what opens the place of one permission, typed by a person: Spwn's own command on this Mac, and on another
+// machine, whose screen Spwn never opens anything on, the command of macOS, typed there.
+export function opening(plugin: string, seat: Seat, permission: Permission): string {
+    return seat.here
+        ? `\`spwn plugins allow ${plugin} --on "${seat.name}" --permission ${permission}\` opens it`
+        : `\`open "${placeOf(permission, seat.version).page}"\` opens it, in a terminal there`;
 }
 
 // invariant: what is left to do is said as something to do, never as something missing: macOS tells no other program
 // whether an app is allowed.
-export function leftToDo(
-    { turns }: Pick<Needing, 'turns'>,
-    permission: Permission,
-    { name }: Place,
-): string {
+export function leftToDo({ turns }: Needing, seat: Seat, permission: Permission): string {
+    const { name } = placeOf(permission, seat.version);
     const list = name === undefined ? '' : `, ${name}`;
-    return `in System Settings, Privacy & Security${list}, turn on ${turns}, so it can ${lets[permission]}`;
+    const at = seat.here ? '' : `at the screen of ${seat.name}, `;
+    return `${at}in System Settings, Privacy & Security${list}, turn on ${turns}, so it can ${lets[permission]}`;
 }

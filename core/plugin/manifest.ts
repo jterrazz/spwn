@@ -120,7 +120,7 @@ const plugin: Type<Manifest> = object(
         ),
         permissions: optional(
             permissions,
-            'What its app needs allowed on a Mac before it works. The plan says it, and the install then opens the place in System Settings: macOS lets only a person allow it.',
+            'What its app needs allowed on a Mac before it works. The plan says it, and the install says where in System Settings: macOS lets only a person allow it.',
             effect,
         ),
         app: optional(
