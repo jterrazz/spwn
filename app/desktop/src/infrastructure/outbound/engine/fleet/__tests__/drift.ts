@@ -70,6 +70,7 @@ export function drifting(next: Transport, world: () => World): Transport {
                     steps: steps.filter(({ key }) => only === undefined || key === only),
                 },
             }),
+            'machines.show': () => ({ answer: { name: input.name, seen: 'ffffffffffffffff' } }),
             'machines.watch': () => ({ each: { machines } }),
         };
         const close = next(call, input, tell, word);
