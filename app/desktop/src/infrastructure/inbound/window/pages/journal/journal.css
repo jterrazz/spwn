@@ -51,10 +51,13 @@
     align-items: center;
     gap: 0 var(--sp2);
 }
-@media (min-width: 721px) {
-    .hl .what > .dot + span {
-        max-width: calc(100% - 20px);
-    }
+/* invariant: what needed a second try keeps its dot on its own first line. */
+.hl .what > .dot {
+    align-self: flex-start;
+    margin-top: calc((1lh - 8px) / 2);
+}
+.hl .what > .dot + .dots {
+    max-width: calc(100% - 8px - var(--sp2));
 }
 .hl .what .nbtn {
     display: inline-flex;

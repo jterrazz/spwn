@@ -25,7 +25,11 @@
     font: var(--f-title);
 }
 
-.dev .whole {
+/* invariant: a fact is never cut, and the line of them wraps on a medium page alone. */
+.dev .dots > span {
+    flex-wrap: nowrap;
+}
+.dev .dots > span > span {
     white-space: nowrap;
 }
 .device-space {
@@ -64,10 +68,8 @@
     .tbl.dev :is(td, th) {
         padding-inline: var(--sp2);
     }
-    .tbl.dev td:nth-child(3),
-    .tbl.dev td:nth-child(6) {
-        white-space: normal;
-        text-wrap: balance;
+    .tbl.dev .dots > span {
+        flex-wrap: wrap;
     }
     .tbl.dev .free {
         display: none;

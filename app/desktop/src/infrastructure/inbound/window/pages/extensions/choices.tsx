@@ -153,6 +153,14 @@ export function Choices({
         </Section>
     );
 }
+
+// value: the level a value comes from, as a person names it.
+const FROM: Readonly<Record<string, string>> = {
+    all: 'From All machines',
+    'device-with': 'From This Mac and its machines',
+    machine: 'Changed here',
+};
+
 function Reasons({ choice }: { readonly choice: Choice }): ReactElement {
     const change = useChange();
     return (
@@ -160,16 +168,16 @@ function Reasons({ choice }: { readonly choice: Choice }): ReactElement {
             <summary>Why these values?</summary>
             {choice.machines.map((row) => (
                 <div className="row" key={row.machine}>
-                    <span>
-                        {row.machine} ·{' '}
-                        {row.unknown
-                            ? 'Inspection failed'
-                            : `${row.resolved ?? 'Not set'} · ${row.from}`}
-                    </span>
+                    <div className="tx">
+                        <b>{row.machine}</b>
+                        <span>
+                            {row.unknown ? 'Could not be read' : (row.resolved ?? 'Not set')}
+                        </span>
+                    </div>
                     {row.unknown ? null : (
                         <OriginGlyph
-                            glyph="stack"
-                            said={`Why this value on ${row.machine}`}
+                            glyph={row.from === 'machine' ? 'pen' : 'stack'}
+                            said={FROM[row.from] ?? row.from}
                             why={{
                                 kind: 'levels',
                                 chain: [

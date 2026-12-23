@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 
 import type { Metric } from '../../../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
-import { gb } from '../../../../../../application/fleet/said.ts';
 import { fleetOf, NOW, once } from '../../../pages/machine/__tests__/fixture.tsx';
 import { seatOf, stateOf } from '../../../pages/machine/machine.ts';
 import { cpuOf } from '../vitals.ts';
@@ -47,8 +46,8 @@ describe('widgets', () => {
             'Accounts: Its own GitHub sign-in (Changed here)',
         ]);
         expect(widgets(id).map((one) => one.by ?? '')).toStrictEqual([
-            'Usage',
-            'Usage',
+            'Activity',
+            'Activity',
             'Storage',
             '',
         ]);
@@ -63,7 +62,6 @@ describe('widgets', () => {
             'CPU: 28 (14 cores)',
             'Memory: 50 (In use)',
             'Disk: 140',
-            'Capacity: 19',
             'Accounts: GitHub and npm, from the vault (From All machines)',
             'Awake: Until 18:00 (Then while machines run)',
         ]);
@@ -136,21 +134,17 @@ describe('widgets', () => {
         },
     );
 
-    test('draw of an unreachable device only what was known, and the room its machines were given', () => {
+    test('draw of an unreachable device only what was known', () => {
         // Given - the old Mac mini, unreachable
         const id = 'mac-mini-old';
 
         // Then - the old Mac mini
         expect(figures(id)).toStrictEqual([
-            'Capacity: 8',
             'Accounts: GitHub and npm, from the vault (From All machines)',
             'Awake: While machines run',
             'CPU: —',
             'Disk: —',
         ]);
-        expect(widgets(id).map(({ body }) => (body.kind === 'room' ? body.unit : ''))).toContain(
-            `GB given of ${gb(16)}`,
-        );
     });
 
     test.each([

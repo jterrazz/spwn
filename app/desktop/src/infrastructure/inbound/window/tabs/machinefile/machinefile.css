@@ -195,6 +195,15 @@
         grid-row: 2;
         justify-self: end;
     }
+    /* value: a failed check says its reading on its own line, so the value above it keeps the width. */
+    .srow:has(> .ck b) .sv {
+        grid-column: 1/-1;
+    }
+    .srow .ck:has(b) {
+        grid-column: 1/-1;
+        grid-row: 3;
+        justify-self: start;
+    }
     .srow .sverb {
         grid-column: 2;
         grid-row: 1;

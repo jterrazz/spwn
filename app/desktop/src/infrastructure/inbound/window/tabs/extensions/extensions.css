@@ -91,41 +91,31 @@
 .ecard b {
     font-weight: 600;
 }
-.og {
-    display: inline-grid;
-    place-items: center;
-    width: var(--pill);
-    height: var(--pill);
-    border-radius: var(--r-ctl);
-    color: var(--t4);
+/* value: where a value comes from: a word beside it, no wider than it says, that opens Why. */
+.origin {
     flex: none;
-    transition:
-        background-color 0.15s,
-        color 0.15s;
+    max-width: 100%;
+    color: var(--t3);
+    font: var(--f-label);
+    text-align: left;
+    border-radius: var(--r-ctl);
+    transition: color 0.15s;
 }
-.og svg {
-    width: 12px;
-    height: 12px;
-}
-.og:hover {
-    background: var(--s3);
-    color: var(--t1);
-}
-.og.here {
+.origin.here {
     color: var(--t2);
 }
-.hvb {
-    opacity: 0;
-    transition: opacity 0.15s;
+.origin:hover {
+    color: var(--t1);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
-.srow:hover .hvb,
-.srow:focus-within .hvb,
-.sdet .hvb {
-    opacity: 1;
-}
-@media (hover: none) {
-    .hvb {
-        opacity: 1;
+/* invariant: on a phone a value keeps its line, and where it comes from starts the next one, before its verb. */
+@media (max-width: 720px) {
+    .row:has(> .origin) > .tx {
+        flex-basis: 100%;
+    }
+    .row > .origin {
+        flex: 1 1 auto;
     }
 }
 .tscroll {
@@ -513,6 +503,22 @@
 .answer > .empty {
     padding: 32px;
 }
+/* invariant: the sizes of a list stand in one column, whether an act follows them or not. */
+.xtab > .sx > .blk:has(> .row > .mono.t2 + .btn) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: var(--sp3);
+}
+.xtab > .sx > .blk:has(> .row > .mono.t2 + .btn) > * {
+    grid-column: 1/-1;
+}
+.xtab > .sx > .blk:has(> .row > .mono.t2 + .btn) > .row:has(> .mono.t2) {
+    display: grid;
+    grid-template-columns: subgrid;
+}
+.xtab > .sx > .blk:has(> .row > .mono.t2 + .btn) > .row > .mono.t2 {
+    text-align: right;
+}
 @container pg (max-width:700px) {
     .in .egrid .ecard {
         padding: 6px 8px;
@@ -545,10 +551,13 @@
 .sign-state .tx > b + span {
     color: var(--t3);
 }
-/* value: under its sentence, past the key, the dot and their two gaps. */
+/* value: under its sentence, past the key, the dot and their two gaps; a quiet button gives its own padding back. */
 @media (max-width: 720px) {
     .sign-state .tx:has(> b) ~ .btn {
         margin-left: calc(36px + 8px + 2 * var(--sp3));
+    }
+    .sign-state .tx:has(> b) ~ .btn.ghost {
+        margin-left: calc(36px + 8px + 2 * var(--sp3) - var(--sp2));
     }
 }
 .sign-mark,

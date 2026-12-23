@@ -198,10 +198,14 @@ describe('seen', () => {
         };
         const { areas } = seenOf({ ...view, library: libraryOf({ sources }) ?? [], machinefile });
 
-        // Then - the title on its row, the short name twice for the one without, and each asked again by its id
+        // Then - the title on its row, the short name in the detail, and each asked again by its id
         expect(areas[0]?.open.map((one) => [one.name, one.detail.how])).toStrictEqual([
             ['Clock check', 'clock-synced'],
-            ['browser-ready', 'browser-ready'],
+            ['Browser check', 'browser-ready'],
+        ]);
+        expect(areas[0]?.open.map((one) => [one.verb?.kind, one.detail.verb])).toStrictEqual([
+            ['place', undefined],
+            ['place', undefined],
         ]);
         expect(areas[0]?.open[0]?.detail.again).toStrictEqual({
             inputs: { machine: 'mac-mini', only: 'clock-synced' },

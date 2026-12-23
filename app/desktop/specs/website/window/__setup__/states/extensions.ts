@@ -9,29 +9,20 @@ const PAGE_PARTS: readonly Part[] = [
     ['change', '.tree .trow .btn', '.tree .trow .btn'],
 ];
 
-// value: an extension's tab inside the machine's page: its sections, the usage chart and its spans, the origin glyph of
+// value: an extension's tab inside the machine's page: its sections, the usage chart and its spans, the origin of
 // value: its Setting.
 const TAB_PARTS: readonly Part[] = [
     ['section', '.in .sx', '.in .sx'],
     ['chart', '.chart .bars', '.chart .bars'],
     ['span', '.sx .seg button', '.sx .seg button'],
-    ['origin', '.sx .og', '.sx .og'],
+    ['origin', '.sx .origin', '.sx .origin'],
 ];
 
 // value: the tabs measured inside a machine's page, each on development-linux: the ones whose body a read of the fleet
 // value: serves.
-const TABS = ['usage', 'network', 'storage', 'accounts', 'passwords'] as const;
+const TABS = ['usage', 'network', 'storage', 'accounts'] as const;
 
-const IDS = [
-    'passwords',
-    'accounts',
-    'usage',
-    'storage',
-    'network',
-    'awake',
-    'virtual',
-    'servers',
-] as const;
+const IDS = ['accounts', 'usage', 'storage', 'network', 'awake', 'servers'] as const;
 
 export const STATES: readonly State[] = [
     {

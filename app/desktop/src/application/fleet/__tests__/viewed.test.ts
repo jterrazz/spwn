@@ -44,7 +44,7 @@ describe('viewed', () => {
         expect(asked.map((one) => checked(one, view).title)).toStrictEqual([
             'Check Clock check again?',
             'Check node again?',
-            'Check browser-ready again?',
+            'Check Browser check again?',
         ]);
         expect(JSON.stringify(command)).toContain('--only clock-synced');
     });

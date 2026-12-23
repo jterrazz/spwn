@@ -94,7 +94,7 @@ const DEVICE: readonly Row[] = [
         'Stays awake',
         'While machines run',
         'pmset -g assertions',
-        { tab: 'awake', where: 'its Keep awake tab' },
+        { tab: 'awake', where: 'its Awake tab' },
     ],
     ['System', 'diskfree', 'Free disk', 'At least 15%', 'df -h /', { verb: 'Free space' }],
 ];

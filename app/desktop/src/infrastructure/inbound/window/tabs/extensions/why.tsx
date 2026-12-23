@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
-import { Icon } from '../../parts/icons.tsx';
-
 // value: one level of the chain a value is resolved through, said by its name, with its value or none.
 export type Link = { readonly name: string; readonly value: string | undefined };
 
@@ -99,8 +97,7 @@ export function WhyPopover({
     );
 }
 
-// value: the origin of a value as a glyph: a file (its Machinefile), a stack (inherited from a level above), a pen
-// value: (changed here); its word is its name and its tooltip, and a press opens the Why popover.
+// value: where a value comes from, in words, stronger when it was changed here; a press opens the Why popover.
 export function OriginGlyph({
     glyph,
     said,
@@ -121,16 +118,14 @@ export function OriginGlyph({
             <button
                 aria-expanded={at !== null}
                 aria-haspopup="dialog"
-                aria-label={said}
-                className={glyph === 'pen' ? 'og here' : 'og'}
+                className={glyph === 'pen' ? 'origin here' : 'origin'}
                 onClick={(event) => {
                     setAt(placedUnder(event.currentTarget));
                 }}
                 ref={opener}
-                title={said}
                 type="button"
             >
-                <Icon name={glyph} />
+                {said}
             </button>
             {at === null ? null : <WhyPopover at={at} close={close} why={why} />}
         </>

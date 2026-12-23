@@ -100,7 +100,7 @@ const DEVICE: readonly Declared[] = [
         id: 'awake',
         name: 'Stays awake',
         want: 'While machines run',
-        where: 'its Keep awake tab',
+        where: 'its Awake tab',
     },
     { area: 'System', check: 'df -h /', id: 'diskfree', name: 'Free disk', want: 'At least 15%' },
 ];

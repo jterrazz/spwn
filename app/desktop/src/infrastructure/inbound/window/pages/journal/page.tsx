@@ -1,4 +1,4 @@
-import { Button, Chip, Dot, PageHead } from '@spwn/components/graphite';
+import { Button, Chip, PageHead } from '@spwn/components/graphite';
 import { program } from '@spwn/core/extension/display';
 import { Fragment } from 'react';
 import type { ReactElement } from 'react';
@@ -6,14 +6,14 @@ import type { ReactElement } from 'react';
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { ago, dur, stamp } from '../../../../../application/fleet/said.ts';
+import { ago } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
-import { Recorded } from '../../parts/recorded.tsx';
 import { Again } from '../../parts/unread.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
+import { Line } from './line.tsx';
 import {
     ENGINE_RESULTS,
     grouped,
@@ -64,63 +64,6 @@ function Filter({
                 <option key={value} value={value}>{`${label}: ${text}`}</option>
             ))}
         </select>
-    );
-}
-
-function Line({
-    entry,
-    known,
-    now,
-}: {
-    readonly entry: JournalEntry;
-    readonly known: ReadonlySet<string>;
-    readonly now: number;
-}): ReactElement {
-    const { open } = usePage();
-    if (entry.call !== undefined) {
-        return <Recorded entry={entry} now={now} />;
-    }
-    return (
-        <div className="hl">
-            <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>
-                {ago(now - entry.at, now)}
-            </time>
-            <span className="who">{entry.actor ?? entry.who}</span>
-            <span className="what">
-                {entry.result === 'retried' ? <Dot tone="warn" /> : null}
-                <span>
-                    {entry.actor === undefined ? '' : `${entry.who} · `}
-                    {entry.what}
-                    {typeof entry.rule === 'string' ? ` · ${entry.rule}` : ''}
-                </span>
-                {entry.output === undefined ? null : (
-                    <details>
-                        <summary>Manager output</summary>
-                        <pre>{entry.output}</pre>
-                    </details>
-                )}
-                {entry.where === '' ? null : known.has(entry.where) ? (
-                    <button
-                        className="nbtn"
-                        onClick={() => {
-                            open({ machine: entry.where, page: 'machine', tab: 'overview' });
-                        }}
-                        type="button"
-                    >
-                        <span className="nm">{`· ${entry.where}`}</span>
-                    </button>
-                ) : (
-                    <span className="t3">{`· ${entry.where}`}</span>
-                )}
-            </span>
-            <span className="du">
-                {entry.took === undefined
-                    ? entry.where === ''
-                        ? ''
-                        : dur(entry.duration)
-                    : dur(entry.took)}
-            </span>
-        </div>
     );
 }
 

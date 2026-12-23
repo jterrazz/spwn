@@ -7,6 +7,7 @@ import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { CommandLine } from '../../parts/line.tsx';
 import { DASH, Exposed } from './exposed.tsx';
+import { capital } from './here.tsx';
 import type { Here } from './here.tsx';
 
 function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElement {
@@ -39,7 +40,7 @@ function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElemen
                                         Other devices
                                     </span>
                                 ) : (
-                                    one.reach
+                                    capital(one.reach)
                                 )}
                             </td>
                         </tr>

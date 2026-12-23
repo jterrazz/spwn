@@ -44,16 +44,22 @@ export type Formed = {
 const nameOf = (row: Row, library: readonly LibraryEntry[]): string =>
     row.area === 'Programs' ? row.name : checkNamed(row.name, library);
 
+// invariant: where a failing check is met is said in its row, which never leaves, and not a second time under it.
+function verbUnder(row: Row, verb: ReturnType<typeof rowVerb>): ReturnType<typeof rowVerb> {
+    if (verb?.kind === 'place') {
+        return undefined;
+    }
+    const failed = row.state === 'fail' && row.area !== 'Programs';
+    return failed || row.extension !== undefined ? verb : undefined;
+}
+
 function settingOf(row: Row, formed: Formed): Setting {
     const { drift, entry, joinedIn, lines, place } = formed;
     const { library, machine, now } = joinedIn;
     const name = nameOf(row, library);
     const verb = rowVerb(row, place, joinedIn);
     const unread = row.state === 'unread';
-    const detailVerb =
-        row.extension !== undefined || (row.state === 'fail' && row.area !== 'Programs')
-            ? verb
-            : undefined;
+    const under = verbUnder(row, verb);
     return {
         check: saidOf(row, now),
         detail: {
@@ -63,7 +69,7 @@ function settingOf(row: Row, formed: Formed): Setting {
             expected: row.want,
             how: row.check,
             read: unread ? '—' : row.have,
-            ...(detailVerb === undefined ? {} : { verb: detailVerb }),
+            ...(under === undefined ? {} : { verb: under }),
             when: unread ? lastChecked(row.at, now) : stamp(row.at, now),
         },
         id: row.id,

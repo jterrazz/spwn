@@ -7,7 +7,6 @@ import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module as accounts } from '../../accounts/tab.tsx';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
-import { module as passwords } from '../../passwords/tab.tsx';
 import { module as servers } from '../../servers/tab.tsx';
 import { module as storage } from '../../storage/tab.tsx';
 import { module as usage } from '../../usage/tab.tsx';
@@ -132,10 +131,10 @@ describe('exposed', () => {
 
         // Then - the demo's rows and its sign-in line; the port and its audience alone
         expect(demo.content.text).toMatch(
-            /Sign-in\s*Key only · its key is pinned[\s\S]*22\s*sshd\s*Sign-in\s*its host only\s*5173\s*node\s*Dev server\s*the tailnet/u,
+            /Sign-in\s*Key only · its key is pinned[\s\S]*22\s*sshd\s*Sign-in\s*Its host only\s*5173\s*node\s*Dev server\s*The tailnet/u,
         );
         expect(demo.content.text).toMatch(/ssh development-linux\.spwn\s*Copy/u);
-        expect(real.html.text).toMatch(/<td class="mono n1">5173<\/td><td>the tailnet<\/td>/u);
+        expect(real.html.text).toMatch(/<td class="mono n1">5173<\/td><td>The tailnet<\/td>/u);
         expect(real.content.text).not.toContain('sshd');
     });
 
@@ -166,9 +165,9 @@ describe('exposed', () => {
         ]);
     });
 
-    test('the Passwords tab draws each secret by its name and what it is for, and never anything else of it', async () => {
+    test('the vault approvals of Accounts draw each secret by its name and what it is for, and never anything else of it', async () => {
         // Given - the fixture, then an engine whose secret carries, against the model, a value
-        const { Tab } = passwords;
+        const { Tab } = accounts;
         const leaking = [
             { kind: 'token', name: 'deploy-token', purpose: UNSERVED, value: 'hunter2' },
         ];
@@ -177,6 +176,7 @@ describe('exposed', () => {
         const demo = await component.render(
             drawn(<Tab machine="development-linux" />, fixture(), heard()),
             async (visitor) => {
+                await visitor.click(button('Vault approvals'));
                 await visitor.see(heading('Vault entries'));
             },
         );
@@ -187,6 +187,7 @@ describe('exposed', () => {
                 heard(),
             ),
             async (visitor) => {
+                await visitor.click(button('Vault approvals'));
                 await visitor.see(heading('Vault entries'));
             },
         );
@@ -231,7 +232,7 @@ describe('exposed', () => {
 
         // Then - the demo's figures; the engine's dashes and its check's word
         expect(demo.content.text).toMatch(
-            /Uptime\s*99\.98\s*% · 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*checked every 30 s/u,
+            /Uptime\s*99\.98\s*% · 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*checked every minute/u,
         );
         expect(real.content.text).toMatch(
             /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*its check answers/u,

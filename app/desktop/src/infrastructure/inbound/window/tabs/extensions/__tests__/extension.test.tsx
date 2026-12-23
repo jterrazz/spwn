@@ -1,42 +1,18 @@
 import { button, component, content, dialog, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
-import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
 import { module as servers } from '../../servers/tab.tsx';
 import { module as storage } from '../../storage/tab.tsx';
 import { module as usage } from '../../usage/tab.tsx';
-import { module as virtual } from '../../virtual/tab.tsx';
-import { fixture, once, silent, unread } from './demo.ts';
+import { fixture, silent, unread } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
 
 const MACHINE = { device: false, id: 'development-linux' } as const;
 const DEVICE = { device: true, id: 'mac-mini' } as const;
 const SAID = 'The engine does not answer.';
-
-// value: the engine-shaped fleet, whose Mac mini says its memory and what macOS keeps, and none of its machines' own.
-function memoryUnserved(): Fleet {
-    const devices = once(fixture().devices).map((one) =>
-        one.id === 'mac-mini'
-            ? {
-                  ...one,
-                  machines: (servedOf(one.machines) ?? []).map((machine) => ({
-                      ...machine,
-                      memory: UNSERVED,
-                  })),
-              }
-            : one,
-    );
-    return {
-        ...fixture('unserved'),
-        devices: (told) => {
-            told({ at: 0, kept: false, kind: 'read', value: devices });
-            return () => undefined;
-        },
-    };
-}
 
 async function storageHere() {
     const got = heard();
@@ -69,7 +45,7 @@ async function storageHere() {
 }
 
 describe('extension', () => {
-    test('one tab per extension, each by its id; Keep awake and Virtualization on devices alone', () => {
+    test('one tab per extension, each by its id; Awake on devices alone', () => {
         // Given - the tabs of the extensions
         // Then - their ids, and where each applies
         expect([usage.id, usage.kind, storage.id, network.id, servers.id]).toStrictEqual([
@@ -80,15 +56,14 @@ describe('extension', () => {
             'servers',
         ]);
         expect(
-            [awake, virtual, usage].map((one) => [one.applies(DEVICE), one.applies(MACHINE)]),
+            [awake, usage].map((one) => [one.applies(DEVICE), one.applies(MACHINE)]),
         ).toStrictEqual([
-            [true, false],
             [true, false],
             [true, true],
         ]);
     });
 
-    test('the Usage tab draws its CPU and memory over the span picked, 6 min, 1 h or 24 h', async () => {
+    test('the Activity tab draws its CPU and memory over the span picked, 6 min, 1 h or 24 h', async () => {
         // Given - development-linux, running
         const got = heard();
         const { Tab } = usage;
@@ -113,12 +88,12 @@ describe('extension', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('a setting says its value, where it comes from in a glyph that opens Why, and Every level', async () => {
+    test('a setting says its value, where it comes from in words that open Why, and Every level', async () => {
         // Given - Network on web-server, changed there
         const got = heard();
         const { Tab } = network;
 
-        // When - the origin glyph is pressed, then Escape
+        // When - the origin is pressed, then Escape
         const result = await component.render(
             drawn(<Tab machine="web-server" />, fixture(), got),
             async (visitor) => {
@@ -166,6 +141,8 @@ describe('extension', () => {
         const result = await component.render(
             drawn(<Tab machine="development-linux" />, fixture(), got),
             async (visitor) => {
+                document.querySelector<HTMLElement>('.in-terminal summary')?.click();
+                await visitor.see(content('In a terminal'));
                 await visitor.click(button('Set for this machine…'));
                 await visitor.see(dialog('Servers for development-linux only'));
             },
@@ -173,14 +150,14 @@ describe('extension', () => {
 
         // Then - where it is set, and the command
         expect(result.content.text).toContain(
-            'Servers is not set for development-linux. Where it is set: only on web-server, studio-infrastructure.',
+            'Not set here. Set on web-server, studio-infrastructure.',
         );
         expect(result.content.text).toContain(
             'spwn-next settings set servers … --on development-linux',
         );
     });
 
-    test('the Keep awake tab of the Mac mini says until when, and stops through Ask', async () => {
+    test('the Awake tab of the Mac mini says until when, and stops through Ask', async () => {
         // Given - the Mac mini kept awake until 18:00
         const got = heard();
         const { Tab } = awake;
@@ -295,24 +272,5 @@ describe('extension', () => {
         // Then - the bones alone
         expect(result.html.text).toContain('aria-busy="true"');
         expect(result.html.text).not.toContain('data-tone="bad"');
-    });
-
-    test('on the engine, a machine whose memory is not served is a dash in the legend and no share of the bar', async () => {
-        // Given - the Mac mini's memory served, its machines' own not
-        const got = heard();
-        const { Tab } = virtual;
-
-        // When - the Virtualization tab is drawn
-        const result = await component.render(
-            drawn(<Tab machine="mac-mini" />, memoryUnserved(), got),
-            async (visitor) => {
-                await visitor.see(heading('Memory'));
-            },
-        );
-
-        // Then - no machine counts 0 GB, each says a dash, the bar holds macOS alone
-        expect(result.html.text).not.toMatch(/\b0\sGB/u);
-        expect(result.content.text).toMatch(/development-linux\s+—/u);
-        expect(result.html.text).not.toContain('development-linux:');
     });
 });

@@ -1,46 +1,9 @@
 import type { Tone } from '@spwn/components/graphite';
 
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
-import { freeMemory } from '../../../../../application/fleet/rules.ts';
-import { gb } from '../../../../../application/fleet/said.ts';
 import { capital, idOf } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
 import type { Around, Body } from './body.ts';
-
-export function roomOf(around: Around): Body {
-    const { device } = around.seat;
-    const [total, kept] = [servedOf(device.memory), servedOf(device.kept)];
-    const free = freeMemory(device, around.operations);
-    const answers = device.reach === 'ok';
-    const segments = (servedOf(device.machines) ?? []).flatMap((machine) => {
-        const size = servedOf(machine.memory);
-        const holds =
-            machine.power === 'running' ||
-            around.operations.some((one) => one.target === machine.id && one.ended === undefined);
-        return holds && size !== undefined && total !== undefined
-            ? [
-                  {
-                      colour: servedOf(machine.colour) ?? '--rest',
-                      name: machine.id,
-                      size,
-                      width: (size / total) * 100,
-                  },
-              ]
-            : [];
-    });
-    if (total === undefined) {
-        return { kind: 'figure' };
-    }
-    const given = segments.reduce((sum, one) => sum + one.size, 0);
-    return {
-        figure: String(answers && free !== undefined ? free : given),
-        ...(kept === undefined ? {} : { kept: { size: kept, width: (kept / total) * 100 } }),
-        kind: 'room',
-        segments,
-        unit: `GB ${answers && free !== undefined ? 'free' : 'given'} of ${gb(total)}`,
-    };
-}
 
 const ORIGIN: Readonly<Record<Resolved['from'], (seat: Seat) => string>> = {
     all: () => 'From All machines',

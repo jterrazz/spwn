@@ -7,7 +7,7 @@ import { isUnknown } from './body.ts';
 import type { Around, Body } from './body.ts';
 import { spansOf } from './grid.ts';
 import type { Size, Spans } from './grid.ts';
-import { accountsOf, awakeOf, roomOf } from './levelled.ts';
+import { accountsOf, awakeOf } from './levelled.ts';
 import { cpuOf, diskOf, memoryOf } from './vitals.ts';
 
 export type { Around, Body } from './body.ts';
@@ -51,14 +51,6 @@ const KINDS: Readonly<Record<string, Kind>> = {
         title: 'Awake',
         vital: false,
     },
-    capacity: {
-        body: roomOf,
-        extension: 'virtual',
-        figure: false,
-        sizes: ['m', 'l'],
-        title: 'Capacity',
-        vital: true,
-    },
     cpu: {
         body: cpuOf,
         extension: 'usage',
@@ -87,7 +79,7 @@ const KINDS: Readonly<Record<string, Kind>> = {
 
 // value: the widgets of each kind of place, in their order on the grid.
 const ORDER = {
-    device: ['cpu', 'memory', 'disk', 'capacity', 'accounts', 'ports', 'awake'],
+    device: ['cpu', 'memory', 'disk', 'accounts', 'ports', 'awake'],
     machine: ['cpu', 'memory', 'disk', 'accounts', 'ports'],
 } as const;
 

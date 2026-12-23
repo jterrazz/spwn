@@ -13,6 +13,7 @@ import type {
 import { isUnserved, servedOf } from '../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../application/fleet/read.ts';
 import {
+    askedBy,
     askingTone,
     awayOf,
     engineName,
@@ -88,9 +89,7 @@ type Around = {
 function machineOf(machine: Machine, device: Device, around: Around): TreeMachine {
     const operation = around.running.find((one) => one.target === machine.id);
     const state = machineState(machine, device, operation);
-    const needed = (valueOf(around.heard.needs) ?? []).some(
-        (need) => need.band === 'now' && need.machine === machine.id,
-    );
+    const asks = askedBy(valueOf(around.heard.needs), machine.id, around.failing.has(machine.id));
     const spawning = spawningOf(operation, around.now);
     const spawned = spawnedOf(machine.id, valueOf(around.heard.operations) ?? [], around.now);
     return {
@@ -99,7 +98,7 @@ function machineOf(machine: Machine, device: Device, around: Around): TreeMachin
         name: machine.name,
         ...(spawned ? { spawned } : {}),
         ...(spawning === undefined ? {} : { spawning }),
-        tone: askingTone(state, needed || around.failing.has(machine.id)),
+        tone: askingTone(state, asks !== undefined),
         word: state.label,
     };
 }

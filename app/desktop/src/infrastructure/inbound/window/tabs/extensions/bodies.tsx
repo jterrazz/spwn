@@ -8,7 +8,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { hm } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { InTerminal } from '../../parts/line.tsx';
-import { Awake, Virtual } from './devices.tsx';
+import { Awake } from './devices.tsx';
 import { DASH, Exposed } from './exposed.tsx';
 import { notRead } from './here.tsx';
 import type { Here } from './here.tsx';
@@ -195,11 +195,9 @@ const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> =
     automations: Jobs,
     awake: Awake,
     network: Network,
-    passwords: Passwords,
     servers: Servers,
     storage: Storage,
     usage: Usage,
-    virtual: Virtual,
 };
 
 export function bodyOf(id: string) {

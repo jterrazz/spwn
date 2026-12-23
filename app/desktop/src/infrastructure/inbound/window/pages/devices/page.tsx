@@ -1,5 +1,5 @@
 import { Button, Dot, PageHead, Section } from '@spwn/components/graphite';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
@@ -9,6 +9,7 @@ import { awayOf, freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Pairing } from '../../overlays/pairing.tsx';
 import { useNow } from '../../parts/aged.ts';
+import { Dots } from '../../parts/dots.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { identified, useActivity } from '../../parts/readings.ts';
 import { Bones } from '../../parts/wait.tsx';
@@ -63,24 +64,23 @@ function Version({
         return NONE;
     }
     return (
-        <>
-            {version}
-            {current !== undefined && version !== current ? (
-                <span className="t3">{' · different version'}</span>
-            ) : null}
-        </>
+        <Dots
+            parts={[
+                ['version', version],
+                ...(current !== undefined && version !== current
+                    ? [['other', <span className="t3">different version</span>] as const]
+                    : []),
+            ]}
+        />
     );
 }
 
-// value: the hardware in its parts, each kept whole, so a wrapped line neither cuts one nor starts with a dot.
-function Hardware({ said }: { readonly said: string | undefined }): ReactNode {
-    const parts = said?.split(' · ');
-    return (
-        parts?.map((part, at) => (
-            <Fragment key={part}>
-                <span className="whole">{at < parts.length - 1 ? `${part} ·` : part}</span>{' '}
-            </Fragment>
-        )) ?? NONE
+// value: the hardware in its parts, each kept whole.
+function Hardware({ said }: { readonly said: string | undefined }): ReactElement {
+    return said === undefined ? (
+        NONE
+    ) : (
+        <Dots parts={said.split(' · ').map((part) => [part, part])} />
     );
 }
 

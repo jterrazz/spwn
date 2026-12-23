@@ -1,5 +1,4 @@
-import { Section, ShareBar } from '@spwn/components/graphite';
-import type { Slot } from '@spwn/components/graphite';
+import { Section } from '@spwn/components/graphite';
 import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
@@ -9,16 +8,14 @@ import type {
     Kept as KeptOf,
 } from '../../../../../application/fleet/exposed.ts';
 import { TERMS } from '../../../../../application/fleet/held.ts';
-import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
-import { freeMemory } from '../../../../../application/fleet/rules.ts';
-import { gb } from '../../../../../application/fleet/said.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { InTerminal } from '../../parts/line.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { useRead } from '../../shell/context.tsx';
 import { DASH } from './exposed.tsx';
-import { capital, powerOf, Unserved } from './here.tsx';
+import { capital } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
 
@@ -153,95 +150,4 @@ export function Awake({ here }: { readonly here: Here }): ReactElement {
         return <Unread read={read} said={read.said} />;
     }
     return <Kept awake={servedOf(read.value)} here={here} stamp={agedOf(read, now)} />;
-}
-
-const SLOTS: Readonly<Record<string, Slot>> = {
-    '--k1': 'k1',
-    '--k2': 'k2',
-    '--k3': 'k3',
-    '--k4': 'k4',
-    '--rest': 'rest',
-};
-
-const slotOf = (colour: string | undefined): Slot => SLOTS[colour ?? ''] ?? 'rest';
-
-type Holder = {
-    readonly colour: string | undefined;
-    readonly id: string;
-    readonly memory: number | undefined;
-};
-
-// invariant: the machines that hold memory on a device, those running and those an operation is starting; a memory
-// invariant: no read serves stays undefined, never a zero.
-function holdersOf(here: Here): readonly Holder[] {
-    const device = (here.held.devices ?? []).find((one) => one.id === here.spot.id);
-    const busy = (id: string): boolean =>
-        here.held.operations.some((run) => run.target === id && run.ended === undefined);
-    return (servedOf(device?.machines ?? UNSERVED) ?? [])
-        .filter((one) => one.power === 'running' || busy(one.id))
-        .map((one) => ({
-            colour: servedOf(one.colour),
-            id: one.id,
-            memory: servedOf(one.memory),
-        }));
-}
-
-function Legend({
-    holders,
-    kept,
-}: {
-    readonly holders: readonly Holder[];
-    readonly kept: number;
-}): ReactElement {
-    return (
-        <div className="legend">
-            {holders.map((one) => (
-                <span key={one.id}>
-                    <i style={{ background: `var(${one.colour ?? '--rest'})` }} />
-                    {one.id} <b>{one.memory === undefined ? '—' : gb(one.memory)}</b>
-                </span>
-            ))}
-            <span>
-                <i className="rs" style={{ backgroundColor: 'var(--s3)' }} />
-                macOS <b>{gb(kept)}</b>
-            </span>
-        </div>
-    );
-}
-
-export function Virtual({ here }: { readonly here: Here }): ReactElement {
-    const device = (here.held.devices ?? []).find((one) => one.id === here.spot.id);
-    const total = servedOf(device?.memory ?? UNSERVED);
-    const kept = servedOf(device?.kept ?? UNSERVED);
-    const free = device === undefined ? undefined : freeMemory(device, here.held.operations);
-    if (total === undefined || kept === undefined) {
-        return <Unserved sentence={`The memory of ${here.spot.name} is not read yet.`} />;
-    }
-    const answers = powerOf(here) === 'on' && free !== undefined;
-    const holders = holdersOf(here);
-    const parts = holders.flatMap((one) =>
-        one.memory === undefined
-            ? []
-            : [
-                  {
-                      name: `${one.id}: ${gb(one.memory)}`,
-                      share: one.memory / total,
-                      slot: slotOf(one.colour),
-                  },
-              ],
-    );
-    return (
-        <Section pad title="Memory">
-            <div className="fig">
-                {answers ? free : '—'}
-                <small>{answers ? `GB free of ${gb(total)}` : ''}</small>
-            </div>
-            <ShareBar
-                kept={{ name: `macOS: ${gb(kept)}`, share: kept / total }}
-                parts={parts}
-                size="big"
-            />
-            <Legend holders={holders} kept={kept} />
-        </Section>
-    );
 }

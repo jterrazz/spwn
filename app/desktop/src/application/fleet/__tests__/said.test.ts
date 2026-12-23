@@ -86,12 +86,13 @@ describe('said', () => {
         expect(stampOf({ kind: 'unread', said: 'no engine answers' }, NOW)).toBeUndefined();
     });
 
-    test('a need of a check is said by its title, and every other need in the words of the engine', () => {
-        // Given - a check the Library titles, one it does not, and a need that is no check
+    test('a need of a check says in a few words that it fails, and every other need in the words of the engine', () => {
+        // Given - a check the Library titles, one titled here, one nobody titles, and a need that is no check
         const library = libraryOf(TITLED) ?? [];
         const told = [
             'clock-synced is off, and its Machinefile expects on',
             'browser-ready is no, and its Machinefile expects yes',
+            'their-own is no, and its Machinefile expects yes',
             'clock-synced is a word of this sentence',
         ].map((text, at) => ({
             band: 'now' as const,
@@ -101,10 +102,11 @@ describe('said', () => {
             text,
         }));
 
-        // Then - its first word alone changes
+        // Then - the title and that it fails, with neither value
         expect(needsNamed(told, library).map((one) => one.text)).toStrictEqual([
-            'Clock check is off, and its Machinefile expects on',
-            'browser-ready is no, and its Machinefile expects yes',
+            'Clock check fails',
+            'Browser check fails',
+            'their-own check fails',
             'clock-synced is a word of this sentence',
         ]);
     });

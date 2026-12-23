@@ -3,6 +3,7 @@ import { useContext } from 'react';
 import type { ReactElement } from 'react';
 
 import type { LibraryEntry, Operation } from '../../../../../application/fleet/model.ts';
+import { askingTone } from '../../../../../application/fleet/rules.ts';
 import type { StateWord as Word } from '../../../../../application/fleet/rules.ts';
 import { stamp } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
@@ -163,8 +164,27 @@ function Next({
     );
 }
 
+function Said({
+    asks,
+    state,
+}: {
+    readonly asks: string | undefined;
+    readonly state: Word;
+}): ReactElement {
+    const tone = askingTone(state, asks !== undefined);
+    return (
+        <StateWord
+            normal={state.silent}
+            tone={tone}
+            why={tone === 'warn' ? asks : undefined}
+            word={state.label}
+        />
+    );
+}
+
 export function Head({
     acting,
+    asks,
     differ,
     library,
     operation,
@@ -172,6 +192,8 @@ export function Head({
     state,
 }: {
     readonly acting: Acting;
+    // value: why this place asks for someone, none when it does not.
+    readonly asks: string | undefined;
     readonly differ: Differ;
     readonly library: readonly LibraryEntry[];
     readonly operation: Operation | undefined;
@@ -191,7 +213,7 @@ export function Head({
                 <div style={{ minWidth: 0 }}>
                     <div className="nm">
                         <h1>{nameOf(seat)}</h1>
-                        <StateWord normal={state.silent} tone={state.tone} word={state.label} />
+                        <Said asks={asks} state={state} />
                     </div>
                     <div className="facts">
                         {facts.map((fact) => (
