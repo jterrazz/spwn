@@ -74,6 +74,8 @@ const FOLDER_RENAMED = [
     "the developer's third folder: the fixture says ~/agent/cache where the demo's data.js says ~/.cache/agent, since the fixture names no system folder (UI-2, 4229adab89); every other word is the demo's",
 ] as const;
 
+// invariant: on a phone the demo slides the images table sideways, its names out of sight beside its buttons. The page
+// invariant: folds each row instead, so that width is held to its own record.
 export const STATES: readonly State[] = [
     {
         budget: 250,
@@ -113,7 +115,18 @@ export const STATES: readonly State[] = [
         lot: 'library',
         parts: IMAGES,
         route: '#/library/images',
-        widths: [1440, 390],
+        widths: [1440],
+    },
+    {
+        budget: 250,
+        decided: [],
+        demo: '/library/images',
+        id: 'images-folded',
+        lot: 'library',
+        parts: IMAGES,
+        route: '#/library/images',
+        source: 'built',
+        widths: [390],
     },
     {
         budget: 250,

@@ -114,6 +114,9 @@ export async function demoed(page: Page, demo: string, state: State): Promise<vo
 export async function builtAt(page: Page, origin: string, state: State): Promise<void> {
     await page.goto(`${origin}/proof.html${state.route}`, { waitUntil: 'load' });
     await settled(page);
+    if (state.awaits !== undefined) {
+        await page.locator(state.awaits).first().waitFor({ state: 'attached' });
+    }
     await pressed(page, state);
 }
 
