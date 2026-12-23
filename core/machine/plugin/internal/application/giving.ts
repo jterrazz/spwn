@@ -12,6 +12,7 @@ import { filePaths, fileRemovals, fileSteps, marksOf, takingPaths } from './fili
 import type { Library } from './gateway/gateway.ts';
 import { heldOf } from './holders.ts';
 import type { Merges } from './joining.ts';
+import { outlived } from './older.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
 
@@ -85,9 +86,14 @@ export function acted(plugin: string, steps: readonly Given[]): Gave {
     };
 }
 
-// value: the sum of what a plugin does, or the one of its every byte while the home holds an item an engine marked so.
+// value: the sum of what a plugin does, or the one of its every byte while the home holds an item an engine marked so,
+// but an older copy of a skill whose new one stands, which stays marked so for ever.
 function sumFor({ runs, source }: Summed, home: Home): string {
-    return [...home.at.values()].some((seen) => seen.text.includes(source)) ? source : runs;
+    const silent = outlived(home.at);
+    const marked = [...home.at].some(
+        ([path, { text }]) => !silent.has(path) && text.includes(source),
+    );
+    return marked ? source : runs;
 }
 
 // invariant: the files of the plugins of a plan are placed by the same read of the home and before the agents' items,
