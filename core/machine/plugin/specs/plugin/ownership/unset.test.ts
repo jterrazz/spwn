@@ -39,7 +39,7 @@ describe('unset', () => {
         const refusing = rusted
             .put(plugin)
             .run()
-            .map((word) => word.replace(/rustup default "[^"]+"/gu, 'false'));
+            .map((word) => word.replaceAll(/rustup default "[^"]+"/gu, 'false'));
 
         // When - that step runs, then a whole one
         const put = one.run(refusing);
