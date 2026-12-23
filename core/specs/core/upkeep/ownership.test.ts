@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../kernel/confirmation/context.ts';
+import { held } from '../../../kernel/failure/failure.ts';
 import { fake } from '../../../machine/hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../machine/hypervisor/specs/__setup__/technology.adapter.ts';
 import { own, reclaimable, store } from '../../../machine/image/composition.ts';
@@ -74,6 +75,10 @@ async function setup(present = true) {
             return false;
         }
     };
+    const another = async () => {
+        const [one] = await host.benches.inspect(context, claims);
+        return one?.other;
+    };
     const state = async () => {
         const [record] = await host.book.get(context, id);
         const [entry] = await images.get(context, id);
@@ -89,6 +94,7 @@ async function setup(present = true) {
     return {
         list: async () => await host.machines(context),
         advance,
+        another,
         inspect,
         state,
         images,
@@ -263,6 +269,22 @@ async function competing() {
     expect(decisions).toStrictEqual([kept, kept]);
 }
 
+async function known() {
+    const proof = await setup();
+    const before = await proof.another();
+    await proof.opened.delete(context, id);
+    await proof.opened.fetch(context, id, pinned);
+    const after = await proof.another();
+    proof.restart();
+    const later = await proof.another();
+    const refused = await proof.manual().then(() => undefined, held);
+    expect([before, after, later]).toStrictEqual([false, true, true]);
+    expect([refused?.mode.code, await proof.state()]).toStrictEqual([
+        'machine.not-ours',
+        [[id], made, undefined, []],
+    ]);
+}
+
 afterEach(settled);
 describe('ownership', () => {
     afterEach(released);
@@ -271,6 +293,8 @@ describe('ownership', () => {
         'a guest missing only during ordinary listing confers no age on its replacement',
         replaced,
     );
+
+    test('a night that found another guest leaves a delete able to tell it is another', known);
 
     test('damaged or mismatched image records stop inspection and removal', damaged);
 

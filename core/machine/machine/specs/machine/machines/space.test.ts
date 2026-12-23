@@ -1,4 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
+import { strange, unproved } from '../../../contract/guests.ts';
 import { Machines } from '../../../internal/application/machines.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { Host } from '../__setup__/host.adapter.ts';
@@ -119,5 +121,68 @@ describe('space', () => {
         expect(failure).toContain(
             'removed first, third, /dev/test free bytes changed by 3072, not removed second',
         );
+    });
+
+    test('a clean-up tries every throwaway, leaves the doubts and tells the failures together', async () => {
+        // Given - five throwaways: one fails, one is doubtful and one is another's
+        const { host, run } = cleanup(4096, true, '/dev/test', 'doubted', 'foreign', 'last');
+        const remove = host.delete.bind(host);
+        const refusals = {
+            doubted: unproved.asking('doubted', 'doubt:1'),
+            foreign: strange.of(''),
+        };
+        host.delete = async (asked, name) => {
+            if (name === 'doubted' || name === 'foreign') {
+                throw refusals[name];
+            }
+            await remove(asked, name);
+        };
+
+        // When - they are cleaned up
+        const failure = await run().then(() => undefined, held);
+
+        // Then - each is told apart, by the mode of the one that failed, and asks no question
+        expect(failure?.subject).toBe(
+            "removed first, last, /dev/test free bytes changed by 3072, not removed second, left doubted, foreign, not proved to be Spwn's",
+        );
+        expect([failure?.mode.type, failure?.seen]).toStrictEqual(['failed', '']);
+    });
+
+    test('a clean-up that only leaves doubts is done, and answers them', async () => {
+        // Given - two throwaways, the second doubtful
+        const { host, run } = cleanup(4096, false);
+        const remove = host.delete.bind(host);
+        host.delete = async (asked, name) => {
+            if (name === 'second') {
+                throw unproved.asking(name, 'doubt:1');
+            }
+            await remove(asked, name);
+        };
+
+        // When - they are cleaned up
+        const done = await run();
+
+        // Then - the first went, and the second is said to be left
+        expect(done).toMatchObject({
+            deleted: ['first'],
+            left: [{ machine: 'second', why: unproved.when }],
+        });
+    });
+
+    test('a clean-up that removed nothing says no space', async () => {
+        // Given - two throwaways nothing proves
+        const { calls, host, run } = cleanup(4096, false);
+        host.delete = async (_asked, name) => {
+            await Promise.reject(unproved.asking(name, 'doubt:1'));
+        };
+
+        // When - they are cleaned up
+        const done = await run();
+
+        // Then - the store is not read again, and no change is told of what the clean-up did not do
+        expect([calls, Object.keys(done)]).toStrictEqual([
+            ['sample'],
+            ['deleted', 'running', 'left'],
+        ]);
     });
 });
