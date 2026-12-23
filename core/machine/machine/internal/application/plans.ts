@@ -12,6 +12,7 @@ import type {
 import { doubtful } from '../domain/doubt.ts';
 import { deletable, room } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
+import { leaving } from './leaving.ts';
 import type { Machines } from './machines.ts';
 import { hosting } from './shown.ts';
 
@@ -80,13 +81,17 @@ async function proved(machines: Machines, context: Context, machine: Machine): P
 }
 
 // invariant: before a person is asked the name, what the deletion would refuse is refused, a guest nothing proves by the
-// very question the deletion asks and its mark, so they are asked once and know what they answer.
+// very question the deletion asks and its mark, so they are asked once and know what they answer. One already gone has no
+// guest to doubt: its name alone is asked.
 export async function judged(
     machines: Machines,
     context: Context,
     input: NameInput,
 ): Promise<void> {
-    const machine = await machines.machine(context, input.name);
+    const { left, machine } = await leaving(machines, context, input.name);
+    if (left !== undefined) {
+        return;
+    }
     deletable(machine);
     const { host } = machines;
     if (machine.state === 'not-made' || host.proof === undefined) {
@@ -108,7 +113,15 @@ export async function deletion(
     context: Context,
     input: NameInput,
 ): Promise<Plan> {
-    const machine = await machines.machine(context, input.name);
+    const { left, machine } = await leaving(machines, context, input.name);
+    if (left !== undefined) {
+        const why =
+            left === 'gone'
+                ? 'whose machine is already gone'
+                : 'as no machine of that name is found any more';
+        const step = `Forget ${titled(machine)}, ${why}`;
+        return { steps: [step], writes: [recordOf(machine)] };
+    }
     deletable(machine);
     const proof = await proved(machines, context, machine);
     if (proof === 'other') {

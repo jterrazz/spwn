@@ -21,7 +21,7 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
-import { cleanup, create, remove, restart, stop } from '../../contract/machines.ts';
+import { cleanup, create, restart, stop } from '../../contract/machines.ts';
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
@@ -29,6 +29,7 @@ import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Running, Sized } from './gateway/host.ts';
 import { askedOf } from './known.ts';
+import { gone } from './leaving.ts';
 import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
 import { Names } from './names.ts';
@@ -249,10 +250,7 @@ export class Machines {
     }
 
     async delete(context: Context, input: NameInput): Promise<Deleted> {
-        const machine = await this.target(context, remove.name, input.name);
-        await hosting(machine.name, this.host.delete(context, machine.id));
-        await this.reaching.spell(context).catch(() => undefined);
-        return { id: machine.id, name: machine.name };
+        return await gone(this, context, input);
     }
 
     // invariant: each read completes before the next host tick. A failed read ends the watch at that tick.
