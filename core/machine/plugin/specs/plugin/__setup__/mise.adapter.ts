@@ -70,7 +70,7 @@ function listed(tools: Tools): string {
 const found = String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { command -v mise >/dev/null 2>&1 || { echo "the shell finds no mise on the machine" >&2; exit 127; }; w=$(mise -C / doctor --json 2>&1 >/dev/null | /usr/bin/sed -n '/\.toml/{s/^[^~/]*//;s/]$//;p;q;}'); [ -z "$w" ] || w=": $w"; echo "mise could not read its configuration$w" >&2; exit 1; }`;
 
 // value: the words of Spwn's step that asks mise to install a tool into its own file.
-const using = `${found}; exec mise -C / --yes use --path "$d/conf.d/spwn.toml" "$1"`;
+const using = `${found}; mise -C / --yes use --path "$d/conf.d/spwn.toml" "$1" || exit $?\n`;
 
 // value: the words of Spwn's read of what mise holds: its own file, a line, then every version mise lists.
 const reading = `${found}; /bin/cat "$d/conf.d/spwn.toml" 2>/dev/null; echo '%% mise ls --json'; exec mise -C / ls --json`;
@@ -81,12 +81,23 @@ const reading = `${found}; /bin/cat "$d/conf.d/spwn.toml" 2>/dev/null; echo '%% 
 export function miseAnswers(held: Set<string>, argv: readonly string[]): Ran | undefined {
     const [program, flag, body = ''] = argv;
     const words = program === '/bin/sh' && flag === '-c' ? body : '';
-    const used = words === using;
+    const used = words.startsWith(using);
     const moved = words.startsWith('t=$1; ');
     const read = words === reading;
-    if (program !== 'mise' && ![used, moved, read].includes(true)) {
+    const looked = words.startsWith('s=$(mise -C / doctor --json ');
+    if (program !== 'mise' && ![used, moved, read, looked].includes(true)) {
         return undefined;
     }
+    return looked ? linksOf(held, argv.slice(4)) : miseHeld(held, argv, { moved, read, used });
+}
+
+// value: what mise answers of its own words and of Spwn's steps, by what the machine holds of it.
+function miseHeld(
+    held: Set<string>,
+    argv: readonly string[],
+    { moved, read, used }: { moved: boolean; read: boolean; used: boolean },
+): Ran {
+    const [program] = argv;
     if (!held.has('mise')) {
         return program === 'mise'
             ? { exit: 127, output: 'mise: command not found\n' }
@@ -104,13 +115,26 @@ export function miseAnswers(held: Set<string>, argv: readonly string[]): Ran | u
     return moved ? pinnedAnew(held, argv) : asked(held, argv, used);
 }
 
+// value: what Spwn's look at the links of mise's commands prints: a name another file has (`taken:<name>`), and a tool of
+// Spwn's file whose commands have no link (`mise-unlinked:<tool>`).
+function linksOf(held: ReadonlySet<string>, words: readonly string[]): Ran {
+    const at = words.indexOf('--');
+    const taken = words.slice(0, at).filter((name) => held.has(`taken:${name}`));
+    const missing = words.slice(at + 1).filter((tool) => held.has(`mise-unlinked:${tool}`));
+    const lines = [
+        ...taken.map((one) => `taken ${one}\n`),
+        ...missing.map((one) => `missing ${one}\n`),
+    ];
+    return { exit: 0, output: lines.join('') };
+}
+
 // value: how the step that updates a tool finds the version it replaces in what mise prints, a field and its value a line.
 const tidying = String.raw`grep -qF "\"version\": \"$v\""`;
 
 // value: the other versions of a tool taken out with no version named, which mise removes with it.
 function prunedWhole(held: Set<string>, tool: string, body: string): void {
     const others = [...held].filter((one) => one.startsWith(`mise-other:${tool}@`));
-    for (const one of body.endsWith(' "$t@$v"') ? [] : others) {
+    for (const one of / unuse [^\n]*"\$t@\$v"/u.test(body) ? [] : others) {
         held.delete(one);
     }
 }
@@ -121,6 +145,10 @@ function prunedWhole(held: Set<string>, tool: string, body: string): void {
 function pinnedAnew(held: Set<string>, argv: readonly string[]): Ran {
     const [body = '', , tool = '', version] = argv.slice(2);
     const old = [...held].findLast((one) => one.startsWith(`mise:${tool}@`));
+    held.delete(`mise-unlinked:${tool}`);
+    if (!/ (?:use|unuse(?: --no-prune)?) --path /u.test(body)) {
+        return { exit: 0, output: '' };
+    }
     const removes = / unuse (?:--no-prune )?--path /u.test(body);
     if (old === undefined && removes) {
         return { exit: Number(!body.includes('|| { exit 0; }')), output: '' };
@@ -128,7 +156,15 @@ function pinnedAnew(held: Set<string>, argv: readonly string[]): Ran {
     if (removes) {
         prunedWhole(held, tool, body);
     }
-    const next = removes ? undefined : `mise:${tool}@${version ?? ''}`;
+    repinned(held, { body, next: removes ? undefined : `mise:${tool}@${version ?? ''}`, old });
+    return { exit: 0, output: '' };
+}
+
+// value: the version of a tool a step moves to takes the place of the old one.
+function repinned(
+    held: Set<string>,
+    { body, next, old }: { body: string; next: string | undefined; old: string | undefined },
+): void {
     if (old !== undefined && old !== next) {
         const spec = old.slice('mise:'.length);
         held.delete(old);
@@ -139,7 +175,6 @@ function pinnedAnew(held: Set<string>, argv: readonly string[]): Ran {
     if (next !== undefined) {
         held.add(next);
     }
-    return { exit: 0, output: '' };
 }
 
 // value: whether the version a step moves away from stays: another file asks for it, or the step never tidies it. A tool

@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -6,13 +6,24 @@ import type { InstalledIf } from '../../../../../plugin/manifest.ts';
 import { homeOf } from '../../../internal/application/agentry.ts';
 import { refreshing } from '../../../internal/application/archive.ts';
 import { fetched } from '../../../internal/application/fetching.ts';
-import { signProbe } from '../../../internal/application/held.ts';
+import { signProbes } from '../../../internal/application/held.ts';
 import { blocksServer, entersServer, placesSkill } from '../../../internal/domain/agented.ts';
 import { ownPath } from '../../../internal/domain/pathed.ts';
 import { apt } from '../../../internal/domain/providers/apt.ts';
 import { simulation } from '../../../internal/domain/simulation.ts';
 import { inC, saidInC } from '../../../internal/domain/spoken.ts';
-import { claude, codex, local, owner, roots, shell, skill, world } from '../__setup__/shell.ts';
+import { installs } from '../../../internal/domain/steps.ts';
+import {
+    claude,
+    codex,
+    local,
+    owner,
+    ran,
+    roots,
+    shell,
+    skill,
+    world,
+} from '../__setup__/shell.ts';
 import { inWorld } from '../__setup__/store.ts';
 
 const shadowed =
@@ -28,7 +39,8 @@ function shadowing() {
         writeFileSync(join(bin, name), `#!/bin/sh\necho ${name} >> "$HOME/theirs"\nexit 9\n`);
         chmodSync(join(bin, name), 0o755);
     }
-    return { ...at, machine: shell(at.home, `${bin}:/usr/bin:/bin`) };
+    const path = `${bin}:/usr/bin:/bin`;
+    return { ...at, machine: shell(at.home, path), path };
 }
 
 // invariant: a step or a read of Spwn's own never runs a program a person keeps first on their PATH.
@@ -41,21 +53,17 @@ describe('own', () => {
 
     test('the scripts Spwn writes run the programs of the system, never those a person put before them', async () => {
         // Given - a person's own git, jq, awk and more, first on the PATH
-        const { commit, home, machine, url } = shadowing();
+        const { commit, home, machine, path, url } = shadowing();
         const now = { command: 'npx' };
         const { from, skill: lore } = skill('lore', commit);
         const steps = [
             local(placesSkill(owner, claude, lore, from), url),
-            entersServer(owner, claude, 'lore', { before: null, now }).run(),
-            blocksServer('@fleet/lore', codex, 'lore', '# spwn plugin @fleet/lore').run(),
+            entersServer(owner, claude, 'lore', { before: null, now }),
+            blocksServer('@fleet/lore', codex, 'lore', '# spwn plugin @fleet/lore'),
         ];
 
         // When - a skill is placed, a server is written in JSON and in TOML, and the home is read
-        const exits: number[] = [];
-        for (const words of steps) {
-            const { exit } = await machine.run(background(), ...words);
-            exits.push(exit);
-        }
+        const exits = steps.map((step) => ran(home, step, path));
         const read = await homeOf(background(), machine, ['.claude.json']);
 
         // Then - each ended well, and nothing of the person's ran
@@ -68,10 +76,26 @@ describe('own', () => {
         expect(existsSync(join(home, 'theirs'))).toBe(false);
     });
 
+    test('the script of a plugin is read by the system, and finds the programs of the person', () => {
+        // Given - a person's own cat, first on the PATH, and a script that says which one it finds
+        const { home, path } = shadowing();
+        const run = 'command -v cat > "$HOME/found"';
+        const method = { manager: 'script', names: [], script: { run } } as const;
+        const none = { body: '', held: new Map(), source: 'sha256:0' };
+
+        // When - the step that runs it is run
+        const exits = installs('tool', {}, method, none).map((step) => ran(home, step, path));
+
+        // Then - it ran whole on the person's PATH, and nothing of theirs was run to read it
+        expect(exits).toStrictEqual([0]);
+        expect(readFileSync(join(home, 'found'), 'utf8')).toBe(`${join(home, 'bin', 'cat')}\n`);
+        expect(existsSync(join(home, 'theirs'))).toBe(false);
+    });
+
     // invariant: whether a command is there is a question about the person's PATH, and stays one.
     test.each<[InstalledIf, number]>([
-        [{ path: '/bin/sh' }, 0],
-        [{ path: '/no/such/path' }, 1],
+        [{ path: ['/bin/sh'] }, 0],
+        [{ path: ['/no/such/path'] }, 1],
         [{ command: 'theirs-alone' }, 0],
     ])(
         'the probe of %j runs no program of the person, and sees their commands',
@@ -82,10 +106,10 @@ describe('own', () => {
             chmodSync(join(home, 'bin', 'theirs-alone'), 0o755);
 
             // When - the probe runs
-            const ran = await machine.run(background(), ...(signProbe(sign) ?? []));
+            const probed = await machine.run(background(), ...(signProbes(sign)[0] ?? []));
 
             // Then - it answers, and nothing of the person's ran
-            expect(ran.exit).toBe(exit);
+            expect(probed.exit).toBe(exit);
             expect(existsSync(join(home, 'theirs'))).toBe(false);
         },
     );

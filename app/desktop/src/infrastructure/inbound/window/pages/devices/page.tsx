@@ -220,7 +220,7 @@ function useAdd(
 }
 
 function Page(): ReactElement {
-    const { fleet } = usePage();
+    const { begin, fleet } = usePage();
     const devices = useRead(fleet.devices);
     const operations = useRead(fleet.operations);
     const engine = useRead(fleet.engine);
@@ -262,6 +262,8 @@ function Page(): ReactElement {
             {devices.kind === 'waiting' ? <Bones /> : <ReadNote read={devices} />}
             {adding ? (
                 <Pairing
+                    aimed={fleet.aimed}
+                    begin={begin}
                     close={() => {
                         setAdding(false);
                     }}

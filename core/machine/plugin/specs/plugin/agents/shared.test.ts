@@ -141,7 +141,7 @@ describe('shared', () => {
             [
                 [
                     `@fleet/lore: place the skill lore for claude in ~/.claude/skills/lore, from someone/lore skills/lore at ${commit}`,
-                    `@fleet/lore: place the skill lore for codex in ~/.codex/skills/lore, from someone/lore skills/lore at ${commit}`,
+                    `@fleet/lore: place the skill lore for codex in ~/.agents/skills/lore, from someone/lore skills/lore at ${commit}`,
                     '@fleet/lore: write the MCP server lore into ~/.claude.json for claude, by its key alone',
                     "@fleet/lore: write the MCP server lore into ~/.codex/config.toml for codex, between Spwn's markers",
                 ],
@@ -182,7 +182,7 @@ describe('shared', () => {
         expect([
             plan?.removes.flatMap((one) => one.steps.map((step) => step.does())),
             machine.homeFiles.has('.claude/skills/lore/.spwn-skill'),
-            machine.homeFiles.has('.codex/skills/lore/.spwn-skill'),
+            machine.homeFiles.has('.agents/skills/lore/.spwn-skill'),
             machine.homeFiles.get('.claude.json'),
             machine.homeFiles.get('.codex/config.toml'),
         ]).toStrictEqual([[], true, true, claude, codex]);
@@ -213,7 +213,7 @@ describe('shared', () => {
             plan?.removes.map((one) => one.item),
             failed,
             machine.homeFiles.get('.claude/skills/lore/.spwn-skill'),
-            machine.homeFiles.get('.codex/skills/lore/.spwn-skill'),
+            machine.homeFiles.get('.agents/skills/lore/.spwn-skill'),
             jsonAt(machine, '.claude.json', 'mcpServers', 'lore'),
             jsonAt(machine, '.claude/spwn-mcp.json', 'lore', 'plugin'),
             machine.homeFiles.get('.codex/config.toml')?.includes('# spwn plugin @fleet/pack '),
@@ -263,7 +263,7 @@ describe('shared', () => {
         ]).toStrictEqual([
             [
                 `@fleet/lore: place the skill lore for claude in ~/.claude/skills/lore, from someone/lore skills/lore at ${commit}`,
-                `@fleet/lore: place the skill lore for codex in ~/.codex/skills/lore, from someone/lore skills/lore at ${commit}`,
+                `@fleet/lore: place the skill lore for codex in ~/.agents/skills/lore, from someone/lore skills/lore at ${commit}`,
                 '@fleet/lore: write the MCP server lore into ~/.claude.json for claude, by its key alone',
                 "@fleet/lore: write the MCP server lore into ~/.codex/config.toml for codex, between Spwn's markers",
             ],
@@ -314,7 +314,7 @@ describe('shared', () => {
             expect([
                 failed,
                 machine.homeFiles.get('.claude/skills/lore/.spwn-skill'),
-                machine.homeFiles.get('.codex/skills/lore/.spwn-skill'),
+                machine.homeFiles.get('.agents/skills/lore/.spwn-skill'),
                 jsonAt(machine, '.claude.json', 'mcpServers', 'lore'),
                 jsonAt(machine, '.claude/spwn-mcp.json', 'lore', 'plugin'),
                 machine.homeFiles.get('.codex/config.toml')?.includes('# spwn plugin @fleet/pack '),
@@ -369,7 +369,7 @@ describe('shared', () => {
             night,
             machine.ran.slice(start).filter(writing),
             machine.homeFiles.get('.claude/skills/lore/.spwn-skill'),
-            machine.homeFiles.get('.codex/skills/lore/.spwn-skill'),
+            machine.homeFiles.get('.agents/skills/lore/.spwn-skill'),
             jsonAt(machine, '.claude.json', 'mcpServers', 'lore'),
             jsonAt(machine, '.claude/spwn-mcp.json', 'lore', 'plugin'),
             machine.homeFiles.get('.codex/config.toml')?.includes('# spwn plugin @fleet/lore '),
@@ -377,7 +377,7 @@ describe('shared', () => {
         ]).toStrictEqual([
             [
                 `@fleet/lore: place the skill lore for claude in ~/.claude/skills/lore, from someone/lore skills/lore at ${commit}${over}`,
-                `@fleet/lore: place the skill lore for codex in ~/.codex/skills/lore, from someone/lore skills/lore at ${commit}${over}`,
+                `@fleet/lore: place the skill lore for codex in ~/.agents/skills/lore, from someone/lore skills/lore at ${commit}${over}`,
                 `@fleet/lore: write the MCP server lore into ~/.claude.json for claude, by its key alone${over}`,
                 `@fleet/lore: write the MCP server lore into ~/.codex/config.toml for codex, between Spwn's markers${over}`,
             ],

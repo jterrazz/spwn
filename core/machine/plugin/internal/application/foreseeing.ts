@@ -13,7 +13,7 @@ import type { Lists } from './archive.ts';
 import type { Library } from './gateway/gateway.ts';
 import { apiece, missing, several } from './grouped.ts';
 import type { Answer } from './grouped.ts';
-import { signProbe } from './held.ts';
+import { signProbes } from './held.ts';
 import type { Chosen } from './reading.ts';
 import type { Reads, Together, Words } from './reads.ts';
 
@@ -33,7 +33,7 @@ export const probing = [
     'done',
 ].join('\n');
 
-// value: a probe as `signProbe` words it, by its kind and what it looks for.
+// value: a probe as `signProbes` words it, by its kind and what it looks for.
 function kindOf(words: Words): readonly [kind: string, looked: string] {
     const looked = words.at(-1) ?? '';
     const line = words[2] ?? '';
@@ -101,10 +101,7 @@ export async function foreseeHeld(
         ...ways.map((one) => one.installedIf),
     ];
     reads.foresee(
-        signs
-            .filter((one): one is InstalledIf => one !== undefined)
-            .map(signProbe)
-            .filter((one) => one !== undefined),
+        signs.filter((one): one is InstalledIf => one !== undefined).flatMap(signProbes),
         probed,
     );
     return library;

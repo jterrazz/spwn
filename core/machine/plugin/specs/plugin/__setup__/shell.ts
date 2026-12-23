@@ -16,6 +16,7 @@ import { ownerLine, placesSkill } from '../../../internal/domain/agented.ts';
 import { agents } from '../../../internal/domain/agents.ts';
 import type { Agent } from '../../../internal/domain/agents.ts';
 import { ownPath } from '../../../internal/domain/pathed.ts';
+import { stdinOf, wordsOf } from './stdin.ts';
 
 const path = '/usr/bin:/bin';
 
@@ -36,11 +37,16 @@ function agentOf(command: string): Agent {
 export const claude = agentOf('claude');
 export const codex = agentOf('codex');
 
-// value: words run in this computer's own `/bin/sh` world from `/`, with the home given: the exit.
-export function ran(home: string, words: readonly string[]): number {
-    const done = Bun.spawnSync([...words], {
+// value: the skill `lore` where Claude Code reads it, as a step takes it back.
+export const loreOfClaude = { command: 'claude', name: 'lore', place: '.claude/skills/lore' };
+
+// value: words, or a step with what it is handed, run in this computer's own `/bin/sh` world from `/`, with the home and
+// the PATH given: the exit.
+export function ran(home: string, step: readonly string[] | Step, bin = path): number {
+    const done = Bun.spawnSync(wordsOf(step), {
+        ...stdinOf(step),
         cwd: '/',
-        env: { HOME: home, PATH: path },
+        env: { HOME: home, PATH: bin },
         stderr: 'pipe',
         stdout: 'pipe',
     });

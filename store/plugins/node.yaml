@@ -2,6 +2,8 @@ kind: plugin
 summary: 'Node.js, the JavaScript runtime: by mise, where a file pins its version, by apt on Debian, or by Homebrew on a Mac.'
 provides:
     - node
+requires:
+    - '@spwn/node-libraries'
 app:
     install:
         mise: node

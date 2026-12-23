@@ -173,23 +173,6 @@ describe('acted', () => {
         expect(valueOf(last(reads))).toMatchObject([{ id: 'npm', signedIn: true }]);
     });
 
-    test.each([
-        ['machines.delete', { name: 'm2' }, 'tmp-bench4'],
-        ['images.delete', { image: 'build-dev' }, 'macos'],
-    ])(
-        '%s with a doubt and the name %j typed as %s sends no answer to it',
-        async (name, inputs, typed) => {
-            // Given - an act on something else than the image the name is typed for
-            const { engine, fleet } = signed();
-            void fleet.run({ inputs, name, unproved: true }, { kind: 'typed', name: typed });
-
-            // Then - what is sent never says a doubt was answered
-            expect(JSON.stringify(engine.of(name).map((one) => one.input))).not.toContain(
-                'unproved',
-            );
-        },
-    );
-
     test('an act that changes no account asks for none again', async () => {
         // Given - the accounts of a machine, read
         const { engine, fleet } = signed();
@@ -243,5 +226,24 @@ describe('acted', () => {
         });
         expect(held?.hung()).toBe(true);
         expect(waits.at(-1)?.acting).toBeUndefined();
+    });
+
+    test('a check asked again is told by the name its owner reads, and asked by its id', async () => {
+        // Given - one check of a guest, under the title its row shows
+        const { engine, fleet } = signed();
+        const run = fleet.run(
+            {
+                inputs: { machine: 'm1', only: 'clock-synced' },
+                name: 'checks.run',
+                windowCheck: 'Clock check',
+            },
+            { kind: 'yes' },
+        );
+        const [ask] = engine.of('checks.run');
+        ask?.tell(line({ answer: { machine: 'm1', rows: [], verdict: { says: '1 differs' } } }));
+
+        // Then - no short name in what is said
+        expect(ask?.input).toStrictEqual({ machine: 'm1', only: 'clock-synced' });
+        await expect(run).resolves.toMatchObject({ said: 'm1 Clock check · 1 differs' });
     });
 });

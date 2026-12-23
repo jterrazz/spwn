@@ -1,5 +1,6 @@
-const SOURCES: [(&str, &str); 12] = [
+const SOURCES: [(&str, &str); 13] = [
     ("calls.rs", include_str!("calls.rs")),
+    ("chosen.rs", include_str!("chosen.rs")),
     ("main.rs", include_str!("main.rs")),
     ("login.rs", include_str!("login.rs")),
     ("engine_child.rs", include_str!("engine_child.rs")),
@@ -121,7 +122,11 @@ fn the_process_writes_the_opener_of_a_terminal_and_sets_the_memory_aside_and_no_
         .contains("if !crate::refusal::refusal(&engine, &state).is_some_and(|refused| refused.fresh) {"));
 }
 
-const PANEL: [(&str, &str); 13] = [
+const PANEL: [(&str, &str); 14] = [
+    (
+        "Chosen.swift",
+        include_str!("../macos/menubar/sources/panel/Chosen.swift"),
+    ),
     (
         "Flights.swift",
         include_str!("../macos/menubar/sources/panel/Flights.swift"),
@@ -192,7 +197,7 @@ const PANEL_DOES: [&str; 8] = [
 ];
 
 #[test]
-fn the_panel_starts_and_writes_nothing_and_opens_one_pane_of_system_settings() {
+fn the_panel_starts_nothing_writes_the_owners_choices_alone_and_opens_one_pane_of_system_settings() {
     // Given - every source of the menu bar's panel, linked into this process
     let on_disk = std::fs::read_dir(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -210,8 +215,17 @@ fn the_panel_starts_and_writes_nothing_and_opens_one_pane_of_system_settings() {
         .collect();
 
     // Then - the panel draws and asks the engine through this process alone, and opens one thing, once: the pane of
-    // System Settings where Local Network is granted; every source is read
-    assert_eq!(doing, [("Privacy.swift", vec!["NSWorkspace"])]);
+    // System Settings where Local Network is granted; every source is read. What the owner turns off in Settings is
+    // written in the app's own preferences, from the one door the window's `chosen_set` presses
+    assert_eq!(doing, [("Chosen.swift", vec!["UserDefaults"]), ("Privacy.swift", vec!["NSWorkspace"])]);
+    let chosen = include_str!("../macos/menubar/sources/panel/Chosen.swift");
+    let chosen_rs = include_str!("chosen.rs");
+    assert_eq!(said_times("kept.set(", chosen), 1);
+    assert_eq!(said_times(".choose(", chosen), 1);
+    assert!(body(chosen, "public func spwnChosenChoose(", "").contains("Chosen().choose(name, on)"));
+    assert_eq!(said_times("spwn_chosen_choose(", chosen_rs), 2);
+    assert_eq!(said_times(" choose(&name", chosen_rs), 1);
+    assert!(body(chosen_rs, "pub fn chosen_set(", "").contains("choose(&name, shown);"));
     assert_eq!(said_times("NSWorkspace.shared.open(", privacy), 1);
     assert_eq!(said_times("URL(string:", privacy), 1);
     assert!(privacy.contains(&format!("URL(string: \"{LOCAL_NETWORK_PANE}\")")));
@@ -268,7 +282,9 @@ fn local_network_is_asked_by_one_datagram_the_window_hands_nothing_of_and_its_pa
 
 // value: the commands the window may invoke of this process, each named in its entry; one added there turns this red
 // until it is named here.
-const COMMANDS: [&str; 16] = [
+const COMMANDS: [&str; 18] = [
+    "chosen::chosen_read",
+    "chosen::chosen_set",
     "login::login_show",
     "next::next_ask",
     "next::next_hang",
@@ -303,7 +319,7 @@ fn the_window_invokes_exactly_the_commands_the_entry_names() {
         .filter(|line| !line.is_empty())
         .collect();
 
-    // Then - they are these sixteen, the ask of Local Network among them, which carries no word of the owner since it
+    // Then - they are these eighteen, the ask of Local Network among them, which carries no word of the owner since it
     // changes nothing but the prompt macOS shows
     assert_eq!(named, COMMANDS);
 }
@@ -437,7 +453,7 @@ fn the_app_leaves_the_dock_with_its_window_and_returns_with_it() {
     // Then - the app stands out of the Dock when the window closes and at a login launch, and back in it whenever
     // the window is shown; the entry reads the launch at setup and hands the close and the Dock's click to them
     assert_eq!(standing, 5);
-    assert!(body(window, "pub fn closing(", "").contains("stand(window.app_handle(), docked(false));"));
+    assert!(body(window, "pub fn closing(", "").contains("stand(window.app_handle(), docked(!crate::chosen::on(crate::chosen::ICON)));"));
     assert!(body(window, "fn reveal(", "").contains("stand(window.app_handle(), docked(true));"));
     assert!(body(window, "pub fn launched_at_login(", "").contains("stand(app, dock);"));
     assert!(body(window, "pub fn launched_at_login(", "").contains("crate::login::at_login()"));
@@ -478,7 +494,7 @@ fn every_source_of_the_process_is_read() {
     let declared = include_str!("main.rs")
         .lines()
         .filter(|line| {
-            line.starts_with("mod ") && *line != "mod tests;" && *line != "mod footprint;"
+            line.starts_with("mod ") && !["mod tests;", "mod footprint;", "mod scratch;"].contains(line)
         })
         .count();
 

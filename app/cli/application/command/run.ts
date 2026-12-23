@@ -20,19 +20,18 @@ import { heldBack } from './unnamed.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
 
 // value: what the command line is composed of. `name` is the name the program answers to; `notOpen`, `opening` and
-// `notOpened` what it says when the engine is not there, when it asked the desktop app to start, and when the app could
-// not be; `awaiting` the text a command waits for after `--confirm`; `alone` what answers a command declared `closed` when the engine is not there, and `closed` those commands,
-// by their words; `named` the call the words reach by every call the program declares, and `path` the folders this
-// terminal searches for a program, which the doctor is sent to judge; `terminal` the name of the terminal it runs in,
-// empty outside one, read when a command needs it alone, `uses` where its choice is kept, `on` whether the words name a call that acts on a machine and
-// whether they give `--on`, `header` what is said first of a command `use` redirected, and `now` the clock a choice is
-// dated by; `shells` the scripts of `completion`, `seat` the person at this terminal, `editor` and `preferences` the
-// editor that opens and the owner's preferences file, empty with no home, `prepare` the making of its folder,
-// `needsTerminal` what is said when a command needs a person and none is here, `questions` the refusals a question
-// answers and `inputs` the inputs each call declares; `waiting` the refusal a person waits past, and its line; `ssh` the
-// system's own ssh, none to run none, and `reaches` the declarations of the calls answered by running it; `saved` the
-// text of the preferences file, none when it cannot be read, and `strayed` whether the folder the command is typed in
-// names a program under a key, which is never run.
+// `notOpened` what it says when the engine is not there, and when the desktop app was asked to start or could not be;
+// `awaiting` the text a command waits for after `--confirm`; `alone` what answers a command declared `closed` when the engine is not there, and `closed` those commands, by their
+// words; `named` the call the words reach by every call the program declares, and `path` the folders this terminal
+// searches for a program; `terminal` the name of the terminal it runs in, empty outside one, `uses` where its choice is
+// kept, `on` whether the words name a call that acts on a machine and whether they give `--on`, `header` what a command
+// `use` redirected says first, and `now` the clock a choice is dated by; `shells` the scripts of `completion`, `seat`
+// the person at this terminal, `editor` and `preferences` the editor and the owner's preferences file, empty with no
+// home, `prepare` the making of its folder, `needsTerminal` and `noRecovery` what a command that needs a person, with
+// none here, or that wakes or unlocks another Mac is told, `questions` the refusals a question answers and `inputs` the
+// inputs each call declares; `waiting` the refusal a person waits past, and its line; `ssh` the system's own ssh, and
+// `reaches` the declarations of the calls answered by running it; `saved` the text of the preferences file, and
+// `strayed` whether the folder the command is typed in names a program under a key.
 export type Composed = {
     readonly alone?: Engine;
     readonly awaiting?: (words: readonly string[]) => Promise<string>;
@@ -48,6 +47,7 @@ export type Composed = {
     readonly name?: string;
     readonly named?: (words: readonly string[]) => readonly [call: string, found: boolean];
     readonly needsTerminal?: Message | undefined;
+    readonly noRecovery?: Message | undefined;
     readonly notOpen?: Message | undefined;
     readonly notOpened?: Message | undefined;
     readonly now?: () => Date;

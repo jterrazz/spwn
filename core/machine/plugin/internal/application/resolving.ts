@@ -9,7 +9,7 @@ import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
 import type { Bringers, Facts, Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
-import { handHeld, installedOn, seenBy } from './held.ts';
+import { handHeld, installable, installedOn, seenBy } from './held.ts';
 import { listing } from './listed.ts';
 
 function failureOf(thrown: unknown): Error {
@@ -250,10 +250,10 @@ async function resolved(
     if (seen) {
         return { method: undefined, seen: true };
     }
+    await installable(context, given.machine, held === undefined ? manifest.why : undefined, ways);
     const facts = { failing: given.failing, held, named: [] as readonly string[], system };
-    const policy = policyOf(name, given.policies);
-    const item = { app, facts, name, ways };
-    const { forbidden, method, moves } = await sticky(context, item, { ...given, policy });
+    const ruled = { ...given, policy: policyOf(name, given.policies) };
+    const { forbidden, method, moves } = await sticky(context, { app, facts, name, ways }, ruled);
     return { forbidden, method, moves, seen: found.includes(method.manager) };
 }
 

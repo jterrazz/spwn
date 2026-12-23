@@ -9,6 +9,7 @@ import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
 import type { Acts, Link } from '../watched.ts';
 import { run } from './acted.ts';
+import { aimedAt } from './aimed.ts';
 import { answered, askedOnce, heardAt, takenAt, textOf } from './asked.ts';
 import { causeRead } from './cause.ts';
 import { choicesOf } from './choices.ts';
@@ -17,6 +18,7 @@ import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
 import { plansOf } from './foreseen.ts';
 import { gateOf } from './gate.ts';
+import { knownNow } from './identified.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { lingering } from './lingering.ts';
@@ -201,6 +203,7 @@ export function engineFleet(source: Link): Fleet {
     const { local } = targetsOf(known);
     const left = lingering(link);
     return {
+        aimed: async (name) => await aimedAt(link, name),
         waiting: waits.waiting,
         ...exposed(link, known, left.acts),
         ...reports(link),
@@ -225,6 +228,7 @@ export function engineFleet(source: Link): Fleet {
             what: 'the hypervisor',
         }),
         journal: journalOf(link),
+        known: async (call) => await knownNow(link, known, call),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),

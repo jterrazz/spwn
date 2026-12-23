@@ -2,6 +2,7 @@ import { Button, Dot } from '@spwn/components/graphite';
 import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { unreadAgain } from '../../../../application/fleet/read.ts';
 import type { PageContext } from '../shell/context.tsx';
 
 // value: why the last act was refused, and how to ask it again when the list it was judged on was old.
@@ -40,7 +41,7 @@ export function onceRead(
     return () => {
         begin(async () => {
             if ((await fleet.fresh?.()) === false) {
-                refuse('The machines could not be read again. Nothing was done.');
+                refuse(unreadAgain('machines', 'was done'));
             } else {
                 act();
             }

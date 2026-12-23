@@ -7,7 +7,7 @@ import { copies, copyRemoved, nextOf, nextRemoved } from './copy.ts';
 import { fixed, folded, foundAt, removed } from './found.ts';
 import type { Claims, Naming } from './found.ts';
 import { leftOf, taken } from './interrupted.ts';
-import type { Leaving } from './interrupted.ts';
+import type { Leaving, Left } from './interrupted.ts';
 import { withdraw } from './reclaim.ts';
 import { attempt } from './undo.ts';
 import { allowed, blocked, judged, known } from './verdict.ts';
@@ -32,17 +32,15 @@ async function benchJudged(context: Context, at: Naming, bench: string): Promise
 
 // invariant: a record alone never holds a name: once the hypervisor lists no guest under it, nothing is left to
 // protect. A list that cannot be read clears nothing. Any guest there is left whole, and the refusal says what frees the
-// name: the person's own tool for a guest that is not Spwn's, a delete for any other.
-export async function freed(context: Context, at: Naming, name: string): Promise<void> {
+// name: the person's own tool for a guest that is not Spwn's, a delete for any other. It answers whether such a record
+// is left to clear, and changes nothing.
+export async function freeable(context: Context, at: Naming, name: string): Promise<boolean> {
     const { guests, record, recorded } = await foundAt(context, at, name);
     if (guests.some((guest) => guest.running)) {
         throw running.of(name);
     }
     if (guests.length === 0) {
-        if (recorded) {
-            await at.book.delete(context, name);
-        }
-        return;
+        return recorded;
     }
     if ((await at.holds?.(context, name)) === 'machine') {
         throw nameHeld.of(`${name} is a machine`);
@@ -55,27 +53,45 @@ export async function freed(context: Context, at: Naming, name: string): Promise
     throw occupied.of(name, `\`${deleteOf(name)}\``);
 }
 
-// invariant: the guest an interrupted build left is taken away when its identity proves it, so an update asked before
-// the engine settled it goes on. One that cannot be proved is left as it is, and so is the image.
-export async function benchFree(context: Context, at: Naming, name: string): Promise<void> {
+export async function freed(context: Context, at: Naming, name: string): Promise<void> {
+    if (await freeable(context, at, name)) {
+        await at.book.delete(context, name);
+    }
+}
+
+// value: the guest an interrupted build of that image left, proved to be Spwn's; none when the name of its build guest
+// is free. One that cannot be proved is refused.
+export async function benchLeft(
+    context: Context,
+    at: Naming,
+    name: string,
+): Promise<Left | undefined> {
     const bench = buildGuestOf(name);
     const all = await at.opened.guests(context);
     if (!all.some((one) => folded(one.name) === bench)) {
-        return;
+        return undefined;
     }
     if ((await at.holds?.(context, bench)) !== 'build') {
         throw nameHeld.of(`${name} is built in ${bench}, a guest Spwn did not make`);
     }
-    const leaving = leavingOf(at);
-    const left = await leftOf(context, leaving);
+    const left = await leftOf(context, leavingOf(at));
     const one = left.find((cut) => cut.guest === bench);
     if (one?.ours !== true) {
         throw blocked(`${name} is built in ${bench}`, bench, await benchJudged(context, at, bench));
     }
-    await taken(context, leaving, one);
+    return one;
 }
 
-// value: a build guest written down as Spwn's; a name a machine shows already is refused as the image's own refusal.
+// invariant: the guest an interrupted build left is taken away when its identity proves it, so an update asked before
+// the engine settled it goes on. One that cannot be proved is left as it is, and so is the image.
+export async function benchFree(context: Context, at: Naming, name: string): Promise<void> {
+    const one = await benchLeft(context, at, name);
+    if (one !== undefined) {
+        await taken(context, leavingOf(at), one);
+    }
+}
+
+// value: a build guest written down as Spwn's, or judged as it would be; a name a machine shows already is refused as the image's own refusal.
 export async function marked(asked: Promise<void>, name: string): Promise<void> {
     try {
         await asked;

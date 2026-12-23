@@ -39,7 +39,7 @@ describe('agents', () => {
         // Then - the skill is placed in each agent's folder of skills
         expect(said).toStrictEqual([
             `@fleet/lore: place the skill lore for claude in ~/.claude/skills/lore, from someone/lore skills/lore at ${commit}`,
-            `@fleet/lore: place the skill lore for codex in ~/.codex/skills/lore, from someone/lore skills/lore at ${commit}`,
+            `@fleet/lore: place the skill lore for codex in ~/.agents/skills/lore, from someone/lore skills/lore at ${commit}`,
         ]);
     });
 
@@ -317,7 +317,7 @@ describe('agents', () => {
         const both = `${skilled(commit)}${mcp({ lore: npx('lore-mcp@1.2.3') })}`;
         const machine = dev(both);
         await carried(machine, { plugins: '["@fleet/claude","@fleet/lore"]' });
-        machine.homeFiles.set('.codex/skills/lore', null);
+        machine.homeFiles.set('.agents/skills/lore', null);
 
         // When - the file drops the plugin and the key takes it back
         const plan = await prepared(machine, { plugins: '["@fleet/claude","@fleet/codex"]' }, [
@@ -330,7 +330,7 @@ describe('agents', () => {
             plan?.removes.map((one) => one.steps.map((step) => step.does())),
             machine.homeFiles.has('.claude/skills/lore'),
             jsonAt(machine, '.claude.json', 'mcpServers'),
-            machine.homeFiles.has('.codex/skills/lore'),
+            machine.homeFiles.has('.agents/skills/lore'),
         ]).toStrictEqual([
             [
                 [

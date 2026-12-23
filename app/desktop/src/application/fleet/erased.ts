@@ -1,31 +1,70 @@
-import { rebuildUnavailable } from './commands.ts';
+import { unavailable } from './commands.ts';
+import type { Call } from './model.ts';
 import { servedOf } from './read.ts';
 import { elapsed, gb, plural } from './said.ts';
+import type { Shown } from './shown.ts';
 import type { Consequence, Said, View } from './viewed.ts';
-import { drawn, placed, plain, running } from './viewed.ts';
+import { drawn, machineName, placed, plain, running } from './viewed.ts';
 
 export function rebuilding(id: string): Said {
-    return plain(
-        id,
-        { title: 'Rebuild', verb: 'Rebuild', body: rebuildUnavailable },
-        { blocked: true },
-    );
+    return plain(id, { title: 'Rebuild', verb: 'Rebuild', body: unavailable }, { blocked: true });
 }
 
-function erasing(view: View, id: string): readonly Consequence[] {
+// value: what goes with a machine. A doubt says the disk itself, in its own sentence.
+function erasing(view: View, id: string, doubt = false): readonly Consequence[] {
     const { machine } = placed(view, id);
     const [disk, user] = [servedOf(machine?.disk), servedOf(machine?.user)];
     return [
         ...(user === undefined ? [] : [{ text: `Used by ${user}` }]),
-        {
-            text: disk === undefined ? 'Its disk is erased' : `Its ${gb(disk)} disk is erased`,
-            tone: 'bad',
-        },
+        ...(doubt
+            ? []
+            : [
+                  {
+                      text:
+                          disk === undefined
+                              ? 'Its disk is erased'
+                              : `Its ${gb(disk)} disk is erased`,
+                      tone: 'bad' as const,
+                  },
+              ]),
     ];
 }
 
-// value: a delete, which stops the operation running on the machine first when one runs.
-export function deleted(view: View, id: string): Said {
+// value: what is not certain of a machine or an image, with what its act would take.
+function uncertain(what: string, act: string, disk: number | undefined): string {
+    const erased = disk === undefined ? 'its disk' : `its ${gb(disk)} disk`;
+    return `Spwn cannot be sure it made ${what}: ${act} it erases ${erased} and everything on it, for good. `;
+}
+
+// value: why a machine is asked about again, and what is not certain of it with what would be lost.
+function whyAgain({ changed, disk, doubt, name, renamed }: Shown): string {
+    return [
+        ...(renamed ? [`This machine was renamed ${name}. `] : []),
+        ...(changed && !renamed ? ['This machine changed since you were asked. '] : []),
+        ...(doubt ? [uncertain('this machine', 'deleting', disk)] : []),
+    ].join('');
+}
+
+// value: a machine as its question names it, with what is not certain of it and what cannot be undone.
+function questioned(view: View, id: string, shown?: Shown) {
+    const { machine } = placed(view, id);
+    const name = shown?.name ?? machineName(view, id);
+    const disk = shown?.disk ?? servedOf(machine?.disk);
+    const doubt = shown === undefined ? machine?.proof === 'unproved' : shown.doubt === true;
+    const why = whyAgain({
+        ...shown,
+        name,
+        ...(disk === undefined ? {} : { disk }),
+        ...(doubt && { doubt }),
+    });
+    const end = why === '' ? 'This cannot be undone.' : 'Deleting it cannot be undone.';
+    return { doubt, end: doubt ? '' : end, name, why };
+}
+
+// value: a delete, which stops the operation running on the machine first when one runs. The name typed is the one the
+// value: machine is shown by.
+export function deleted(view: View, id: string, shown?: Shown): Said {
+    const { doubt, end, name, why } = questioned(view, id, shown);
     const operation = running(view, id);
     const word = operation?.label.split(' ')[0] ?? '';
     const lead = operation === undefined ? '' : `${word} is running; deleting stops it. `;
@@ -36,13 +75,13 @@ export function deleted(view: View, id: string): Said {
     const verb = operation === undefined ? 'Delete' : 'Stop and delete';
     return plain(
         id,
-        { body: `${body}This cannot be undone.`, title: `${verb} ${id}?`, verb },
+        { body: `${why}${body}${end}`.trim(), title: `${verb} ${name}?`, verb },
         {
-            consequences: erasing(view, id),
+            consequences: erasing(view, id, doubt),
             danger: true,
-            sentence: `${lead}This cannot be undone.`,
-            typed: id,
-            ...drawn(view, id, 'deleted'),
+            sentence: `${why}${lead}${end}`.trim(),
+            typed: name,
+            ...drawn(view, id, 'deleted', name),
         },
     );
 }
@@ -94,19 +133,12 @@ export function unlinked(view: View, name: string, id = name): Said {
     );
 }
 
-// value: what is said of a guest whose maker the engine cannot tell (`unproved`), and only of that one.
-const DOUBT = 'Spwn cannot tell whether it made this one: check that nothing of yours is in it.';
-
 // value: what a delete under that name takes, as the engine's contract says it (core/machine/image/contract/images.ts,
-// value: `remove`): what an interrupted build or update left, or the image, which Spwn may be unable to tell from
-// value: a guest made by hand.
-function losing(image: string, unproved: boolean): string {
-    if (/^(?:build|next)-/u.test(image)) {
-        const doubt = unproved ? 'Spwn cannot tell whether it made this one. ' : '';
-        return `What has the name ${image} goes, with its disk. ${doubt}Check that nothing of yours is in it. This cannot be undone.`;
-    }
-    const byHand = unproved ? ` ${DOUBT}` : '';
-    return `If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.${byHand}`;
+// value: `remove`): what an interrupted build or update left, or the image.
+function losing(image: string): string {
+    return /^(?:build|next)-/u.test(image)
+        ? `What has the name ${image} goes, with its disk. Check that nothing of yours is in it. This cannot be undone.`
+        : 'If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.';
 }
 
 // value: what an interrupted build or update left, as a person says it; its own name is what the delete asks typed.
@@ -116,15 +148,33 @@ export function leftName(image: string): string {
         : image.replace(/^next-/u, 'New copy of ');
 }
 
-export function imageDeleted(image: string, view: View, unproved = false): Said {
+// value: an image as its question names it: why it is asked about again, and what is not certain of it with what would be
+// value: lost, or nothing when Spwn made it.
+function doubted({ inputs, shown, unproved }: Call, view: View, verb: string) {
+    const image = String(inputs.image);
     const row = view.images?.find((one) => one.name === image);
-    const name =
-        row?.state === 'interrupted' && leftName(image) !== image
-            ? leftName(image).replace(/^./u, (first) => `the ${first.toLowerCase()}`)
-            : image;
+    const doubt = shown === undefined ? unproved === true : shown.doubt === true;
+    const disk = shown?.disk ?? servedOf(row?.size);
+    const again = shown?.changed ? 'This image changed since you were asked. ' : '';
+    const what = /^(?:build|next)-/u.test(image) ? 'what is there' : 'this image';
+    return { again, doubt, image, sentence: doubt ? uncertain(what, verb, disk) : '' };
+}
+
+// value: the same in the middle of a sentence.
+export function calledOf(image: string): string {
+    const left = leftName(image);
+    return left === image ? image : left.replace(/^./u, (first) => `the ${first.toLowerCase()}`);
+}
+
+export function imageDeleted(call: Call, view: View): Said {
+    const { again, doubt, image, sentence } = doubted(call, view, 'deleting');
+    const left = leftName(image);
+    const name = calledOf(image);
+    const kept = left === image ? 'Machines already made keep their own disks.' : '';
+    const body = doubt ? `${sentence}${kept}` : losing(image);
     return plain(
         image,
-        { body: losing(image, unproved), title: `Delete ${name}?`, verb: 'Delete' },
+        { body: `${again}${body}`.trim(), title: `Delete ${name}?`, verb: 'Delete' },
         { danger: true, typed: image },
     );
 }
@@ -135,23 +185,23 @@ const copied = (image: string, view: View): boolean =>
         (one) =>
             one.name === `next-${image}` &&
             one.state === 'interrupted' &&
-            one.repair?.includes(` images update ${image}`) === true,
+            one.way?.act === 'finish' &&
+            one.way.image === image,
     ) === true;
 
 // invariant: an update replaces the guest under that name, so one Spwn may not have made is named by its person first.
-export function imageUpdated(image: string, view: View, unproved = false): Said {
+export function imageUpdated(call: Call, view: View): Said {
+    const { again, doubt, image, sentence } = doubted(call, view, 'updating');
     const whole = copied(image, view);
     const words = whole
         ? { title: `Finish updating ${image}?`, verb: 'Finish' }
         : { title: `Update ${image}?`, verb: 'Update' };
+    if (doubt) {
+        const body = `${again}${sentence}No existing machine changes.`;
+        return plain(image, { ...words, body }, { danger: true, typed: image });
+    }
     const body = whole
         ? 'The new copy is already on this Mac; this puts it in place. New machines will start from it. No existing machine changes.'
         : 'New machines will start from its latest version. No existing machine changes.';
-    return unproved
-        ? plain(
-              image,
-              { ...words, body: `The image now on this Mac is replaced. ${DOUBT} ${body}` },
-              { danger: true, typed: image },
-          )
-        : plain(image, { ...words, body });
+    return plain(image, { ...words, body: `${again}${body}` });
 }

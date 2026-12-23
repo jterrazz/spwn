@@ -21,6 +21,7 @@ import type { Carried } from './running.ts';
 import { saidLeft, saidStays } from './saying.ts';
 import { put, settled } from './settling.ts';
 import { droppedOf } from './sighted.ts';
+import { unlooked } from './terminal.ts';
 import type { Beside } from './whole.ts';
 
 // value: what the Machinefile asks of a key of this brick: the document it wants, none when the file no longer holds
@@ -42,6 +43,8 @@ type Plan = {
     readonly installs: readonly Act[];
     readonly begun: readonly Install[];
     readonly taking: Planned;
+    // value: what the answer says too of a terminal that does not find what the plan installs.
+    readonly terminal: readonly string[];
 };
 
 // invariant: apply uses the same publication, verification and removal checks as direct calls.
@@ -75,7 +78,7 @@ async function carriedOut(
         const took = await carry(context, given, plan.taking.acts);
         ran.push(...done(took));
         await settled(context, given, took, plan.taking);
-        return [ran, undefined, left];
+        return [ran, undefined, [...left, ...plan.terminal]];
     } catch (error) {
         return [ran, errorOf(error), left];
     }
@@ -161,6 +164,27 @@ async function noticesOf(
     ];
 }
 
+// value: what the plugins a key asks for would do, nothing when it asks for none.
+async function plannedFor(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    keyed: Keyed & { readonly records: readonly Install[] },
+): Promise<Planned> {
+    const { beside, policies, records, wanted } = keyed;
+    return wanted !== undefined && wanted.length > 0
+        ? await installs(context, handed, machine, {
+              fetches: true,
+              marks: true,
+              named: [],
+              policies,
+              beside,
+              records,
+              wanted,
+          })
+        : { acts: [], needed: [], notices: [], records: [], seen: [] };
+}
+
 // invariant: both keys protect incoming requirements. The plugins key runs first, so a pack
 // cannot claim something that an earlier plugin on the same machine installs.
 export async function prepare(
@@ -169,21 +193,10 @@ export async function prepare(
     machine: Machine,
     keyed: Keyed,
 ): Promise<Answered> {
-    const { gone, policies, wanted } = keyed;
+    const { gone, policies } = keyed;
     const before = keyed.before ?? [];
     const records = await recordsOf(context, handed, machine);
-    const planned =
-        wanted !== undefined && wanted.length > 0
-            ? await installs(context, handed, machine, {
-                  fetches: true,
-                  marks: true,
-                  named: [],
-                  policies,
-                  beside: keyed.beside,
-                  records,
-                  wanted,
-              })
-            : { acts: [], needed: [], notices: [], records: [], seen: [] };
+    const planned = await plannedFor(context, handed, machine, { ...keyed, records });
     const beside = [...before, ...(keyed.after ?? [])];
     const other = beside.length
         ? await read(context, handed, machine, { policies, requiring: true, wanted: beside })
@@ -200,6 +213,11 @@ export async function prepare(
     const installing = ours(planned.acts, theirs, before.length ? neighbours : []);
     const of = { installing, left, planned, taking, theirs };
     const notices = await noticesOf(context, { handed, machine }, records, of);
+    const terminal = await unlooked(context, machine, {
+        names: [...planned.needed, ...beside, ...other.map((one) => one.name)],
+        planned: { ...planned, acts: installing },
+        wait: handed.wait,
+    });
     const mine = planned.needed.filter((name) => !theirs.includes(name));
     const asking = await confirming(context, machine, records, mine);
     const plan: Plan = {
@@ -207,6 +225,7 @@ export async function prepare(
         begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
         installs: installing,
         taking,
+        terminal,
     };
     const prepared: Prepared = {
         carry: async (carrying, root) => {
@@ -218,7 +237,7 @@ export async function prepare(
         },
         removes: removesOf(left, taking.acts),
         steps: [...asking.acts, ...plan.installs].map((act) => act.step),
-        notices,
+        notices: [...notices, ...terminal],
     };
     const mute = new Set((taking.mute ?? []).map((one) => one.plugin));
     return { dropped: dropped.filter((name) => !mute.has(name)), plan: prepared };

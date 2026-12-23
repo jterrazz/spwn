@@ -8,6 +8,7 @@ const ACTIONS: Readonly<Record<string, readonly [string, string, string, string?
     'machines.start': ['Started', 'start', 'a machine'],
     'machines.stop': ['Stopped', 'stop', 'a machine'],
     'machines.delete': ['Deleted', 'delete', 'a machine'],
+    'machines.cleanup': ['Cleaned up', 'finish cleaning up', 'the throwaway machines', ''],
     'machines.restart': ['Restarted', 'restart', 'a machine'],
     'machinefile.apply': ['Applied', 'apply', 'a Machinefile', 'on'],
     'plugins.install': ['Installed', 'install', 'a plugin', 'on'],
@@ -23,7 +24,7 @@ export function description(entry: JournalEntry): string {
         'on',
     ];
     const object =
-        entry.where === ''
+        entry.where === '' || preposition === ''
             ? subject
             : preposition === undefined
               ? entry.where

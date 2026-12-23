@@ -3,11 +3,8 @@ import { program } from '@spwn/core/extension/display';
 import type { Call } from './model.ts';
 
 // value: the command line a confirmation ends with, or why its button is drawn closed.
-export const rebuildUnavailable =
-    'rebuild is not available yet: it needs identity-bound hypervisor ports';
-export type Command =
-    | { readonly line: string }
-    | { readonly waits: 'not built yet' | typeof rebuildUnavailable };
+export const unavailable = 'Not available yet.';
+export type Command = { readonly line: string } | { readonly waits: typeof unavailable };
 
 // value: whether a source carries a call: by its name, and by the form its inputs give it, since a source may carry
 // value: an act for one machine and not for a level above it.
@@ -55,10 +52,6 @@ const one = (call: Call, key: string): string => many(call.inputs[key]).join(','
 function shell(value: string): string {
     return /^[\w@./:,+…-]+$/u.test(value) ? value : quoted(value);
 }
-
-// value: the name typed again for a guest whose maker the engine cannot tell.
-const doubted = (call: Call): string =>
-    call.unproved ? ` --unproved ${shell(one(call, 'image'))}` : '';
 
 // invariant: inside double quotes the shell still reads a quote, a dollar, a backtick and a backslash: each is escaped.
 function quoted(value: string): string {
@@ -135,13 +128,12 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
         `devices forget ${shell(one(call, 'device'))} --confirm ${shell(one(call, 'device'))}`,
     'devices.link': (call) => `devices link ${shell(one(call, 'name'))}`,
     'devices.reach': (call) => `devices reach ${shell(one(call, 'device'))}`,
-    'images.delete': (call) =>
-        `images delete ${shell(one(call, 'image'))} --confirm ${shell(one(call, 'image'))}${doubted(call)}`,
-    'images.update': (call) => `images update ${one(call, 'image')}${doubted(call)}`,
+    'images.delete': (call) => `images delete ${shell(one(call, 'image'))}`,
+    'images.update': (call) => `images update ${one(call, 'image')}`,
     'machinefile.apply': applying,
     'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
     'machines.create': creating,
-    'machines.delete': (call) => `machines delete ${one(call, 'name')}`,
+    'machines.delete': (call) => `machines delete ${shell(one(call, 'name'))}`,
     'machines.keep': (call) => `machines keep ${one(call, 'machine')}`,
     'machines.restart': (call) => `machines restart ${one(call, 'name')}`,
     'machines.start': (call) => `machines start ${one(call, 'name')}`,
@@ -181,11 +173,8 @@ export const needOf = (call: Call): string => one(call, 'need');
 // form its inputs give it, has no line, and its button is drawn closed. A call that meets a need read on this Mac is
 // the line that fixes that need.
 export function commandOf(call: Call, built: Built): Command {
-    if (call.name === 'machines.rebuild') {
-        return { waits: rebuildUnavailable };
-    }
-    if (!built(call.name, call)) {
-        return { waits: 'not built yet' };
+    if (call.name === 'machines.rebuild' || !built(call.name, call)) {
+        return { waits: unavailable };
     }
     if (needOf(call) !== '') {
         return { line: `${program} needs fix ${needOf(call)}` };

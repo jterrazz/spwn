@@ -123,4 +123,53 @@ describe('scripts', () => {
         expect([told, kept]).toStrictEqual([false, []]);
         expect(readFileSync(said, 'utf8')).toMatch(/^(?:(?!example\.com).)*\n-K\n-\n/su);
     }, 240_000);
+
+    // invariant: `tart exec` is a process of this Mac, and the guest's agent keeps the words it is asked: the text of a
+    // script, of a file and of a block, and the value of a setting, are in none of them.
+    test('no word the engine asks of a guest holds the text of a script, of a file, of a block nor the value of a setting', async () => {
+        // Given - an Ubuntu, and a plugin whose script, file and block each hold a text of their own
+        const { engine, place, runs } = await openedOver('linux');
+        await started(place);
+        const planted = ['script', 'file', 'block', 'value'].map((one) =>
+            ['orchid', one, 'velvet'].join('-'),
+        );
+        const [script = '', file = '', block = '', value = ''] = planted;
+        followed(place, {
+            'plugins/told/files/block': `alias told='${block}'\n`,
+            'plugins/told/files/file': `${file}\n`,
+            'plugins/told/plugin.yaml': `kind: plugin
+summary: 'A tool with a text of each kind.'
+app:
+    install:
+        script:
+            - run: echo ${script}
+              installed-if: { path: ~/.told }
+files:
+    - { from: files/file, to: ~/.config/told }
+    - { from: files/block, include-in: ~/.zshrc }
+`,
+        });
+
+        // When - the plugin is installed, then a setting is given its value
+        const installed = asked(
+            place,
+            'plugins',
+            'install',
+            '@fleet/told',
+            '--on',
+            'dev',
+            '--confirm',
+            '@fleet/told',
+        );
+        const identity = `${value} <ada@example.com>`;
+        const set = asked(place, 'settings', 'set', 'git-identity', identity, '--on', 'dev');
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - both ended well, and what this Mac ran holds none of the texts
+        const ran = readFileSync(runs, 'utf8');
+        expect([refusal(installed), refusal(set), ended]).toStrictEqual([done, done, 0]);
+        expect(ran).toContain('act=file-place');
+        expect(planted.filter((one) => ran.includes(one))).toStrictEqual([]);
+    }, 240_000);
 });

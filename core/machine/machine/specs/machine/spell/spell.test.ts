@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { login } from '../../../composition.ts';
+import { inGuest, login } from '../../../composition.ts';
 import { badCommand, badName } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
@@ -184,7 +184,7 @@ describe('spell', () => {
             }
         });
 
-        // Then - /usr/bin/ssh -F, -t or -T, then -- before the machine and its line of quoted words; flag and NUL refused
+        // Then - /usr/bin/ssh -F, -t or -T, then -- before the machine and its line, which ends with the quoted words; flag and NUL refused
         expect([login(reached, undefined), login(reached, words), refused]).toStrictEqual([
             ['/usr/bin/ssh', '-F', '/state/ssh/config', '-t', '--', 'build'],
             [
@@ -194,9 +194,25 @@ describe('spell', () => {
                 '-T',
                 '--',
                 'build',
-                String.raw`'sh' '-c' 'exit 7' 'a b' '$(id)' 'it'\''s' ''`,
+                expect.stringMatching(
+                    /^'\/bin\/sh' '-c' 'case .*' 'sh' '-c' 'exit 7' 'a b' '\$\(id\)' 'it'\\''s' ''$/u,
+                ),
             ],
             [badName.code, badCommand.code],
         ]);
+    });
+
+    test('a command a person answers is asked at a terminal, and run by the shell that says its exits apart from those of ssh', () => {
+        // Given - a machine reached, and a program that asks its person
+        const reached = { address: '192.168.64.9', config: '/state/ssh/config', machine: 'build' };
+        const words = ['gh', 'auth', 'login'];
+
+        // Then - a terminal is asked, and the line is the seated one, never the one of a command with no terminal
+        const line = login(reached, words, true);
+        const seated = inGuest(words, 'seated').map(
+            (word) => `'${word.replaceAll("'", String.raw`'\''`)}'`,
+        );
+        expect(line).toStrictEqual(login(reached, words).with(3, '-t').with(6, seated.join(' ')));
+        expect(line.at(-1)).not.toBe(login(reached, words).at(-1));
     });
 });

@@ -61,6 +61,11 @@ export function shownWords(words: readonly string[]): readonly string[] {
     return words.map((word) => (/^https?:\/\/\S+$/iu.test(word) ? shownAddress(word) : word));
 }
 
+// value: the words of a command that failed, each address inside them shown as an address alone is.
+export function failedWords(words: readonly string[]): string {
+    return kept(shownAddresses(words.join(' ')));
+}
+
 // value: the shortest piece of a hidden part looked for by itself: a shorter one may be any word of a sentence.
 const least = 8;
 

@@ -38,12 +38,14 @@ function held(own: Own): Gated {
                 await own.fetch(asked, image, beside);
             },
             copying: async (name, act) => await own.copying(name, act),
+            foretold: async (asked, wanted) => await own.foretold(asked, wanted),
             held: async (asked, name) => await own.held(asked, name),
             judged: async (asked, name) => await own.judged(asked, name),
             left: async (asked) => await own.left(asked),
             recorded: async (asked, name) => await own.recorded(asked, name),
             replaces: async (asked, name, disk) => await own.replaces(asked, name, disk),
             settle: async (asked, name) => await own.settle(asked, name),
+            standing: async (asked, name) => await own.standing(asked, name),
             swap: async (asked, name) => {
                 await own.swap(asked, name);
             },

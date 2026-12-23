@@ -36,6 +36,7 @@ app/cli/specs/stories/images/closed-image-management.spec.yaml
 app/cli/specs/stories/images/fetch-linux.spec.yaml
 app/cli/specs/stories/images/inventory-linux.spec.yaml
 app/cli/specs/stories/images/leftovers-linux.spec.yaml
+app/cli/specs/stories/images/plans-linux.spec.yaml
 app/cli/specs/stories/images/recipes-linux.spec.yaml
 app/cli/specs/stories/images/unknown-image-linux.spec.yaml
 app/cli/specs/stories/init/names-this-mac.spec.yaml
@@ -107,8 +108,8 @@ app/cli/specs/stories/machines/requests-linux.spec.yaml
 app/cli/specs/stories/machines/running-linux.spec.yaml
 app/cli/specs/stories/machines/ssh-needs-terminal.spec.yaml
 app/cli/specs/stories/machines/unanswered-linux.spec.yaml
-app/cli/specs/stories/machines/unlock-needs-terminal.spec.yaml
-app/cli/specs/stories/machines/wake-not-open.spec.yaml
+app/cli/specs/stories/machines/unlock-refused.spec.yaml
+app/cli/specs/stories/machines/wake-refused.spec.yaml
 app/cli/specs/stories/needs/cleared-linux.spec.yaml
 app/cli/specs/stories/needs/closed-permissions.spec.yaml
 app/cli/specs/stories/needs/manual-repair-linux.spec.yaml

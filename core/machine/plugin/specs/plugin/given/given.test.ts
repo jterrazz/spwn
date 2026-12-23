@@ -4,6 +4,7 @@ import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import { planChanged } from '../../../contract/modes.ts';
+import { worded } from '../../../internal/application/already.ts';
 import { digestOf, seenOf } from '../../../internal/application/seen.ts';
 import { addressed, addressIn } from '../../../internal/domain/bounded.ts';
 import { packaged } from '../../../internal/domain/providers/pkg.ts';
@@ -48,6 +49,25 @@ describe('given', () => {
         );
         expect(told[0]?.repair).toBe(planChanged.repair);
         expect(told[1]?.when).toBe(planChanged.when);
+    });
+
+    // invariant: saying why a step is there changes its words alone: the address its command is handed stays with it.
+    test('a package of a plugin that says why others need it is still handed its address', () => {
+        // Given - the step of a package, with its address on its input
+        const step = packaged('app', { url: whole });
+
+        // When - it is said with a reason
+        const [said] = worded('app', [{ fetched: false, plugin: 'app', step }], {
+            already: undefined,
+            fresh: undefined,
+            why: 'It needs the app.',
+        });
+
+        // Then - its input is the very same, it is still run by an administrator, and the reason ends its words
+        expect(said?.step.input()).toBe(step.input());
+        expect(step.input()).toBeDefined();
+        expect(said?.step.root()).toBe(step.root());
+        expect(said?.step.does()).toBe(`${step.does()}: It needs the app`);
     });
 
     test('no word of any command holds a hidden part of the address, of a script or of a package', async () => {

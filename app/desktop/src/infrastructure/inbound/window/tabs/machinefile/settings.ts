@@ -1,5 +1,5 @@
 import type { Drift, Extra, LibraryEntry } from '../../../../../application/fleet/model.ts';
-import { plural, stamp } from '../../../../../application/fleet/said.ts';
+import { checkNamed, plural, stamp } from '../../../../../application/fleet/said.ts';
 import { originOf, rowVerb } from './fixes.ts';
 import type { Placed, Row } from './fixes.ts';
 import { appliedOf } from './picked.ts';
@@ -41,9 +41,13 @@ export type Formed = {
     readonly place: Placed;
 };
 
+const nameOf = (row: Row, library: readonly LibraryEntry[]): string =>
+    row.area === 'Programs' ? row.name : checkNamed(row.name, library);
+
 function settingOf(row: Row, formed: Formed): Setting {
     const { drift, entry, joinedIn, lines, place } = formed;
-    const { machine, now } = joinedIn;
+    const { library, machine, now } = joinedIn;
+    const name = nameOf(row, library);
     const verb = rowVerb(row, place, joinedIn);
     const unread = row.state === 'unread';
     const detailVerb =
@@ -53,7 +57,7 @@ function settingOf(row: Row, formed: Formed): Setting {
     return {
         check: saidOf(row, now),
         detail: {
-            again: { inputs: { machine, only: row.id }, name: 'checks.run' },
+            again: { inputs: { machine, only: row.id }, name: 'checks.run', windowCheck: name },
             againOff: unread && !formed.canRetry,
             declared: declaredAt(entry, lines, row) ?? '—',
             expected: row.want,
@@ -64,7 +68,7 @@ function settingOf(row: Row, formed: Formed): Setting {
         },
         id: row.id,
         key: `${machine}:${row.extension?.id ?? row.id}`,
-        name: row.name,
+        name,
         origin: originOf(row, place),
         value: valueOf(row, drift),
         ...(verb === undefined ? {} : { verb }),

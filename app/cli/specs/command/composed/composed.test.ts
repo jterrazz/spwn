@@ -70,11 +70,11 @@ afterEach(() => {
 });
 
 describe('composed', () => {
-    // invariant: the shipped command line composes the reach of `machines ssh`, `exec` and `unlock` over the seat of
-    // this terminal, as the Go's `main.go` does: `ssh` and `unlock`, typed by a person, are refused with no person here,
+    // invariant: the shipped command line composes the reach of `machines ssh` and `exec` over the seat of
+    // this terminal, as the Go's `main.go` does: `ssh`, typed by a person, is refused with no person here,
     // exit 2, before the engine is asked; `exec` runs a command and needs none, so a script asks the engine, and Spwn
     // closed is exit 3. None exits 0 having run nothing.
-    test('the reach is composed: ssh and unlock need a person, exec asks the engine with none', async () => {
+    test('the reach is composed: ssh needs a person, exec asks the engine with none', async () => {
         // Given - a home with no engine
         const home = homeOf();
 
@@ -83,17 +83,15 @@ describe('composed', () => {
         for (const args of [
             ['machines', 'ssh', 'build'],
             ['machines', 'exec', 'build', '--', 'true'],
-            ['machines', 'unlock', 'mini'],
         ]) {
             const { err, exit } = await told(home, args);
             ended.push([exit, err.includes('needs a person'), err.includes('not open')]);
         }
 
-        // Then - ssh and unlock say they need a person; exec found Spwn closed
+        // Then - ssh says it needs a person; exec found Spwn closed
         expect(ended).toStrictEqual([
             [2, true, false],
             [3, false, true],
-            [2, true, false],
         ]);
     });
 

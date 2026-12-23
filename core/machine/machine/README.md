@@ -217,7 +217,12 @@ A failed update triggers a stop attempt.
 machine with a pinned host key. [Login](internal/domain/login.ts)
 uses `/usr/bin/ssh` with Spwn's configuration and `--` before the id.
 Exec needs a command. It rejects NUL and quotes each word separately
-in one shell line. The engine's [internal pipe](../../../app/engine/piped.ts)
+in one shell line. With or without a terminal, the program is found in
+the [folders Spwn installs into](internal/infrastructure/here/local.ts), then
+on the person's own PATH, then in the system's folders. A missing one ends
+127 with one sentence. Write no secret in that command: any program of this
+Mac and of the guest can read its words while it runs. Give it on the
+command's input instead. The engine's [internal pipe](../../../app/engine/piped.ts)
 carries traffic to port 22. SSH verifies the host. See the [device
 key and agent](../../engine/link/README.md#how-does-a-guest-login-differ).
 
@@ -297,19 +302,17 @@ remains unverified. Inspect it before changing anything. See [ADR-042](../../../
 
 ## Can I wake or unlock a paired Mac?
 
-Do not rely on these commands for remote recovery. Even for a recognized
-pairing, [the shipped adapter](internal/application/paired.ts) supplies no
-network or hardware address, no packet sender and no indication that the
-Mac has returned. Ordinary [`machines unlock` and `machines wake`](internal/application/macs.ts)
-requests fail with `machine.unaddressed`. A notification-only request such
-as `spwn machines wake mini --tell --no-packet` is refused before a
-watch starts. A successful [SSH build probe](../../engine/device/README.md#how-do-i-check-an-ssh-route)
-supplies none of these capabilities. `--no-packet` requires `--tell`.
+No. Wake it by hand, and type its password at the Mac itself. The command
+line lists neither `machines wake` nor `machines unlock`, and
+[refuses both](../../../app/cli/application/command/reach.ts) if typed, with
+Spwn open or closed.
 
-If a provider supplied an address, the [preboot login](../../../app/cli/application/command/reach.ts)
-would use a separate `ssh/<mac>.preboot` file under state and accept a
-new host key on first use. That first connection would have no earlier
-pin. This path is separate from the pinned guest login.
+The [calls](internal/application/macs.ts) stay declared for a provider that
+does not exist yet: [the shipped adapter](internal/application/paired.ts)
+supplies no network or hardware address, no packet sender and no sign that
+the Mac has returned, so the engine answers `machine.unaddressed`. A
+successful [SSH build probe](../../engine/device/README.md#how-do-i-check-an-ssh-route)
+supplies none of these.
 
 ## Where does cleanup decide?
 
