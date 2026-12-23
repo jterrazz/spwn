@@ -30,6 +30,7 @@ import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
 import { creationHeld, forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
+import { goneOf } from './gone.ts';
 import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
@@ -223,6 +224,8 @@ export class Host {
     readonly previewCreate = previewCreate.bind(undefined, this);
     readonly creation = creationHeld.bind(undefined, this);
     readonly proof = proofOf.bind(undefined, this);
+    readonly gone = goneOf.bind(undefined, this);
+    readonly delete = deleted.bind(undefined, this);
 
     async space(context: Context) {
         const opened = await this.open(context);
@@ -232,10 +235,6 @@ export class Host {
     async sized(context: Context, name: string): Promise<Sized> {
         const opened = await this.open(context);
         return await opened.sized(context, name);
-    }
-
-    async delete(context: Context, name: string): Promise<void> {
-        await deleted(context, this, name);
     }
 
     // invariant: a command run as a reading is given the reading's time and no more; a guest whose agent answers
