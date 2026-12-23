@@ -56,6 +56,12 @@ async function settled(visitor: Visitor): Promise<void> {
 // value: the ready page alone, without what the window says of its own reads.
 const page = (): string => document.querySelector('.setup-overview')?.textContent ?? '';
 
+// invariant: what its file says comes after the rest, in its own time: a page is kept whole only once that is read.
+async function whole(visitor: Visitor): Promise<string> {
+    await visitor.see(content('Fixes a small program.', { exact: false }));
+    return page();
+}
+
 afterEach(() => {
     ended.length = 0;
     faulty.clear();
@@ -104,7 +110,8 @@ describe('again', () => {
             refusing.add(LAB);
             globalThis.history.back();
             await visitor.see(content('Spwn could not check again.', { exact: false }));
-            end = page();
+            await visitor.see(content('Spwn could not read whether', { exact: false }));
+            end = await whole(visitor);
         });
 
         // Then - of the need and of the account
@@ -133,10 +140,10 @@ describe('again', () => {
             signedIn.add(LAB);
             globalThis.history.back();
             await visitor.see(content('Signed in'));
-            newer = page();
+            newer = await whole(visitor);
             ended.shift()?.();
             await settled(visitor);
-            end = page();
+            end = await whole(visitor);
         });
 
         // Then - the page is as the newer one left it
@@ -202,10 +209,10 @@ describe('again', () => {
             slow.clear();
             await visitor.click(button('Library'));
             await remade(visitor, engine);
-            fresh = page();
+            fresh = await whole(visitor);
             ended.shift()?.();
             await settled(visitor);
-            [end, heard] = [page(), here.heard.size];
+            [end, heard] = [await whole(visitor), here.heard.size];
         });
 
         // Then - its own page, which the look at the one before does not change

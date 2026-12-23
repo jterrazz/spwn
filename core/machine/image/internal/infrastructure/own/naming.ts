@@ -91,7 +91,7 @@ export async function benchFree(context: Context, at: Naming, name: string): Pro
     }
 }
 
-// value: a build guest written down as Spwn's; a name a machine shows already is refused as the image's own refusal.
+// value: a build guest written down as Spwn's, or judged as it would be; a name a machine shows already is refused as the image's own refusal.
 export async function marked(asked: Promise<void>, name: string): Promise<void> {
     try {
         await asked;

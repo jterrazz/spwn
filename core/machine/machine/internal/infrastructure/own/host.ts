@@ -24,7 +24,7 @@ import {
     prepared,
     sealedFor,
 } from './boot.ts';
-import { created, marked } from './create.ts';
+import { created } from './create.ts';
 import { deleted, proofOf, renamed } from './deleting.ts';
 import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
@@ -35,6 +35,7 @@ import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { behindStart, lockedHere, lockedStart, networkFor } from './locked.ts';
+import { marked } from './mark.ts';
 import { document, store, systemOf, verified } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';

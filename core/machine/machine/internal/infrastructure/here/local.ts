@@ -43,18 +43,30 @@ const unfound = 127;
 // value: the folders a program of a guest is found in, fixed and never read from the guest's environment, as This Mac's
 // are (plan amendment 159): the user's own and the ones Spwn's plugins install into first, then the package managers,
 // then the system's. `tart exec` hands a command the PATH of the guest's agent, which holds none of the user's own.
-const guestFolders =
-    '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
+const installed =
+    '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin';
+const systems = '/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
 
-// value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its
-// words run in its place, or 127 with nothing said when no folder holds it, as a login's shell ends it.
-const inFolders = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127;`;
-const guestShell = `${inFolders} exec "$0" "$@"`;
+// value: the words a guest's shell runs a command under once its PATH is said, and how an absent one ends.
+function found(path: string, unfoundEnds: string): string {
+    return `${path}; export PATH; command -v "$0" >/dev/null 2>&1 || ${unfoundEnds};`;
+}
+const guestShell = `${found(`PATH="${installed}:${systems}"`, `exit ${String(unfound)}`)} exec "$0" "$@"`;
+
+// invariant: a command a person runs in a machine themselves is theirs, so the PATH their login gave is kept whole,
+// where their terminal has it: after the folders Spwn and Homebrew install into, which a login shell puts in front of
+// what `~/.zshenv` set, and before the system's. The sshd of a Mac names no `/usr/local/bin`, which a terminal has first.
+const kept = `case ":$PATH:" in *:/usr/local/bin:*) ;; *) PATH="/usr/local/bin\${PATH:+:$PATH}" ;; esac; PATH="${installed}:$PATH:${systems}"`;
+
+// value: the words such a command runs under, which say that no folder holds it.
+const says = String.raw`printf '%s: command not found in this machine\n' "$0" >&2`;
+const askedFolders = found(kept, `{ ${says}; exit ${String(unfound)}; }`);
+const askedShell = `${askedFolders} exec "$0" "$@"`;
 
 // value: the words of a program a person answers at their terminal. The shell stays beside it, so 255, which ssh says
 // for itself when it reaches no machine or loses it, is never the program's: its own 255 is said 254, and one
 // interrupted at its terminal ends 130 as at any.
-const seatedShell = `${inFolders} trap : INT QUIT; "$0" "$@"; ended=$?; [ "$ended" -ne 255 ] || ended=254; exit "$ended"`;
+const seatedShell = `${askedFolders} trap : INT QUIT; "$0" "$@"; ended=$?; [ "$ended" -ne 255 ] || ended=254; exit "$ended"`;
 
 // value: what a guest's shell says, and the status it ends with, when no input reached a command that is handed one.
 const unfed = 'spwn: no input reached this command, so it did not run';
@@ -76,9 +88,14 @@ function opened(input: Value): Value {
     );
 }
 
-// invariant: a command of a guest is run one way: as it is, handed a private input, or answered by a person at their
-// terminal. One name says it, so none is both: a terminal and an input would share the one standard input.
-const shells = { fed: fedShell, plain: guestShell, seated: seatedShell } as const;
+// invariant: a command of a guest is run one way: as it is, asked by a person, handed a private input, or answered by a
+// person at their terminal. One name says it, so none is both: a terminal and an input would share the one standard input.
+const shells = {
+    asked: askedShell,
+    fed: fedShell,
+    plain: guestShell,
+    seated: seatedShell,
+} as const;
 
 // invariant: a command of a guest is its program and its words, handed whole as the arguments of the guest's `/bin/sh`
 // and never spliced into its words, so no word of it is read by the shell; `tart exec` ends an absent program 125 with

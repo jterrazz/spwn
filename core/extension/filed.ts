@@ -143,6 +143,17 @@ export function leavesUnread(context: Context): boolean {
     return value(context, leftUnread) === true;
 }
 
+// value: a context in which a file is planned only to say whether the machine differs from it, as a listing reads it.
+const onlyCompared = Symbol('a plan read only to compare');
+
+export function comparing(context: Context): Context {
+    return withValue(context, onlyCompared, true);
+}
+
+export function compares(context: Context): boolean {
+    return value(context, onlyCompared) === true;
+}
+
 // value: the name a key is marked under with what the rest of its file says of it, off its declared fields.
 const stopsKey = Symbol('why the rest of the file stops a key');
 

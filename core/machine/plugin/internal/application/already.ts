@@ -14,6 +14,11 @@ function setting(step: Step, { name, version, way }: Exact, plugin: string): Ste
     return step.saying(does);
 }
 
+// value: a step followed by why it is there, in the words of a plugin that says it.
+function because(step: Step, why: string): Step {
+    return step.saying(`${step.does()}: ${why.replace(/\.$/u, '')}`);
+}
+
 // value: what the inventory says of the package a step names: its words when it is already there (`already`), and
 // whether it is new (`fresh`).
 function standing(
@@ -31,14 +36,21 @@ function standing(
 export function worded(
     plugin: string,
     acts: readonly Act[],
-    of: Pick<Act, 'changed' | 'from'> & { readonly already: Has; readonly fresh: Has },
+    of: Pick<Act, 'changed' | 'from'> & {
+        readonly already: Has;
+        readonly fresh: Has;
+        readonly why?: string | undefined;
+    },
 ): readonly Act[] {
-    const { already, fresh, ...marked } = of;
-    return acts.map((act) => ({
-        ...act,
-        ...marked,
-        ...(act.exact ? standing(act.step, act.exact, { already, fresh, plugin }) : {}),
-    }));
+    const { already, fresh, why, ...marked } = of;
+    return acts.map((act) => {
+        const said = {
+            ...act,
+            ...marked,
+            ...(act.exact ? standing(act.step, act.exact, { already, fresh, plugin }) : {}),
+        };
+        return why === undefined ? said : { ...said, step: because(said.step, why) };
+    });
 }
 
 // value: a sentence for each version already there that the steps of a first install take into use.

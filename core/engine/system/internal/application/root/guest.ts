@@ -1,6 +1,6 @@
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { shownWords } from '../../../../../kernel/secret/address.ts';
+import { failedWords } from '../../../../../kernel/secret/address.ts';
 import { notMade, rootRefused, tooLong } from '../../../contract/errors.ts';
 import type { KernelClock } from '../../../contract/kernel.ts';
 import type { Command, Ran } from '../../../contract/local.ts';
@@ -38,7 +38,7 @@ async function bounded(
             return await ran;
         }
         end();
-        const words = shownWords([command.program, ...(command.args ?? [])]).join(' ');
+        const words = failedWords([command.program, ...(command.args ?? [])]);
         throw tooLong.of(`${step.name}: ${words}, past 30 minutes`);
     } finally {
         end();
@@ -46,14 +46,15 @@ async function bounded(
 }
 
 // invariant: sudo that refuses a step runs nothing of it, answers 1 and says why itself. The step is then refused in
-// words that name the rule to look at: one that allows `apt-get` alone does not cover the words Spwn runs it by.
+// words that name the rule to look at: one that allows `apt-get` alone does not cover the words Spwn runs it by. A
+// program sudo did not find is no refusal of its rule: the step failed, and sudo's words say what is missing.
 function refusedBySudo(name: string, command: Command, ran: Ran): void {
     const lines = ran.errors.trim().split('\n');
     const last = lines.at(-1) ?? '';
     const sudo =
         ran.exit === 1 && ran.output === '' && lines.every((one) => one.startsWith('sudo: '));
-    if (sudo && !/resolve host/iu.test(last)) {
-        const words = shownWords([command.program, ...(command.args ?? [])]).join(' ');
+    if (sudo && !/resolve host|command not found$/iu.test(last)) {
+        const words = failedWords([command.program, ...(command.args ?? [])]);
         throw rootRefused.of(
             `${name}: ${words}: ${last}. The sudo rule of this machine has to allow every command without a password (NOPASSWD: ALL). One for apt-get alone does not cover this step`,
         );
