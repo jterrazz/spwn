@@ -6,6 +6,7 @@ import type { Hypervisor } from '../../../../../../application/fleet/model.ts';
 import type {
     Choices,
     Chosen,
+    Granted,
     Granting,
     Shell,
 } from '../../../../../../application/gateway/shell.ts';
@@ -57,6 +58,9 @@ const unreadable = async (): Promise<undefined> => {
     await Promise.resolve();
     return undefined;
 };
+
+// value: what macOS says while Open at login is on.
+const GRANTED: Granted = { login: 'granted', notifications: 'granted', 'touch-id': 'unavailable' };
 
 // value: the shell whose login item macOS says in the word `login` answers at each read.
 const loginOf = (choices: Choices, login: () => Granting): Shell => ({
@@ -131,7 +135,7 @@ describe('switches', () => {
         ],
         [
             { name: 'Tart', trust: 'not-placed' },
-            'Tart Spwn places it when a machine needs it. Not placed yet',
+            'Tart Spwn places it when a machine needs it, once any running machine stops. Not placed yet',
         ],
         [{ name: 'Tart', trust: 'not-read' }, 'Tart Not read'],
     ])('the hypervisor is said with its version and its trust: %o', async (shown, said) => {
@@ -224,6 +228,50 @@ describe('switches', () => {
 
         // Then - the switch follows macOS with no press
         expect(before).toStrictEqual([[true, true, true, true]]);
+        expect(states(result.html.text)).toStrictEqual([false, true, true, true]);
+    });
+
+    test('a read answered after a press never overwrites what the press found', async () => {
+        // Given - a login item on, a read begun as the window comes back that answers only when told to, and choices kept by no one
+        const { choices } = storeOf({ 'act-ended': true, 'menu-bar': true, need: true }, true);
+        const late: ((granted: Granted) => void)[] = [];
+        const back: (() => void)[] = [];
+        let begun = false;
+        const shell: Shell = {
+            ...loginOf(choices, () => 'granted'),
+            focused: (heard) => {
+                back.push(heard);
+                return () => undefined;
+            },
+            login: async () => await Promise.resolve({ login: 'denied', state: 'switched' }),
+            permissions: async () =>
+                begun
+                    ? await new Promise<Granted>((resolve) => {
+                          late.push(resolve);
+                      })
+                    : await Promise.resolve(GRANTED),
+        };
+        const result = await component.render(
+            hosted(module, '#/settings', { shell }),
+            async (visitor) => {
+                await visitor.see(content('Starts without a window.'));
+                begun = true;
+                for (const heard of back) {
+                    heard();
+                }
+                // testId: a switch has the role `switch`, which the visitor does not name
+                await visitor.click(testId('switch-login'));
+                for (const answer of late) {
+                    answer(GRANTED);
+                }
+                // testId: a switch has the role `switch`, which the visitor does not name
+                await visitor.click(testId('switch-need'));
+                await visitor.see(content('This choice was not kept. Try again.'));
+            },
+        );
+
+        // Then - the read had begun, and the switch says what the press found
+        expect(late.length).toBeGreaterThan(0);
         expect(states(result.html.text)).toStrictEqual([false, true, true, true]);
     });
 });

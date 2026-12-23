@@ -8,7 +8,7 @@ export type Seen = { readonly does?: string; readonly tone: Tone; readonly word:
 // value: placed is no fault, since the engine places it by itself.
 export const TRUSTS: Readonly<Record<string, Seen>> = {
     'not-placed': {
-        does: 'Spwn places it when a machine needs it.',
+        does: 'Spwn places it when a machine needs it, once any running machine stops.',
         tone: 'off',
         word: 'Not placed yet',
     },
