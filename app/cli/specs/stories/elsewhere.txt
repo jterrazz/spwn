@@ -6,6 +6,7 @@ devices key | core/engine/device/specs/device/pairing/pairing.test.ts | the key 
 devices link | core/engine/device/specs/device/linking/linking.test.ts | a second Mac must answer: the route is kept once it does
 devices pair | core/engine/device/specs/device/pairing/pairing.test.ts | the owner accepts at this Mac: the device is then known by its fingerprint
 images build | core/specs/core/build/build.test.ts | a whole system is made in a guest: the image is recorded and its build guest goes
+images delete | core/machine/image/specs/image/build/recovery.test.ts | a guest nothing proves waits for a typed name: each leftover goes once it is given
 images update | core/specs/core/build/build.test.ts | a whole system is fetched or made: the image is then here and current
 machinefile apply | core/machine/machinefile/specs/machinefile/outcomes/outcomes.test.ts | the machine takes several steps: each of them runs, and is run once
 machinefile update | core/machine/machinefile/specs/machinefile/updating/updating.test.ts | a manager must hold a newer version: the steps shown are the steps run
