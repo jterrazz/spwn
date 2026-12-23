@@ -116,9 +116,9 @@ fn told(stat: &libc::stat) -> Stat {
 }
 
 // invariant: the peer is asked of a local socket that has one, and is the user the system holds for the process at
-// its other end. A descriptor that is no local socket answers no user; so does a socket the system names no peer
+// its other end, and that process, 0 once the system names none. A descriptor that is no local socket answers no user; so does a socket the system names no peer
 // of, one that listens among them, which Linux would answer by the user who listens.
-pub fn peercred(fd: c_int) -> Answer<u32> {
+pub fn peer(fd: c_int) -> Answer<(u32, c_int)> {
     let mut address: libc::sockaddr_storage = unsafe { mem::zeroed() };
     let whole = mem::size_of::<libc::sockaddr_storage>() as libc::socklen_t;
     let mut size = whole;
@@ -131,34 +131,30 @@ pub fn peercred(fd: c_int) -> Answer<u32> {
     credentials(fd)
 }
 
-#[cfg(target_os = "linux")]
-fn credentials(fd: c_int) -> Answer<u32> {
-    let mut held = libc::ucred { pid: 0, uid: u32::MAX, gid: u32::MAX };
-    let whole = mem::size_of::<libc::ucred>() as libc::socklen_t;
+// invariant: an option the system answers at another size than asked is no answer.
+fn option<T>(fd: c_int, level: c_int, name: c_int, held: &mut T) -> Answer<()> {
+    let whole = mem::size_of::<T>() as libc::socklen_t;
     let mut size = whole;
-    done(unsafe {
-        libc::getsockopt(fd, libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut held).cast::<c_void>(), &mut size)
-    })?;
-    if size != whole || held.uid == u32::MAX {
-        return Err(libc::ENOTCONN);
-    }
-    Ok(held.uid)
+    done(unsafe { libc::getsockopt(fd, level, name, (held as *mut T).cast::<c_void>(), &mut size) })?;
+    if size == whole { Ok(()) } else { Err(libc::ENOTCONN) }
+}
+
+#[cfg(target_os = "linux")]
+fn credentials(fd: c_int) -> Answer<(u32, c_int)> {
+    let mut held = libc::ucred { pid: 0, uid: u32::MAX, gid: u32::MAX };
+    option(fd, libc::SOL_SOCKET, libc::SO_PEERCRED, &mut held)?;
+    if held.uid == u32::MAX { Err(libc::ENOTCONN) } else { Ok((held.uid, held.pid)) }
 }
 
 #[cfg(target_os = "macos")]
-fn credentials(fd: c_int) -> Answer<u32> {
+fn credentials(fd: c_int) -> Answer<(u32, c_int)> {
     let mut held: libc::xucred = unsafe { mem::zeroed() };
-    held.cr_version = u32::MAX;
-    held.cr_uid = u32::MAX;
-    let whole = mem::size_of::<libc::xucred>() as libc::socklen_t;
-    let mut size = whole;
-    done(unsafe {
-        libc::getsockopt(fd, libc::SOL_LOCAL, libc::LOCAL_PEERCRED, (&raw mut held).cast::<c_void>(), &mut size)
-    })?;
-    if size != whole || held.cr_version != libc::XUCRED_VERSION || held.cr_uid == u32::MAX {
-        return Err(libc::ENOTCONN);
-    }
-    Ok(held.cr_uid)
+    (held.cr_version, held.cr_uid) = (u32::MAX, u32::MAX);
+    option(fd, libc::SOL_LOCAL, libc::LOCAL_PEERCRED, &mut held)?;
+    let mut pid: libc::pid_t = 0;
+    let _ = option(fd, libc::SOL_LOCAL, libc::LOCAL_PEERPID, &mut pid);
+    let known = held.cr_version == libc::XUCRED_VERSION && held.cr_uid != u32::MAX;
+    if known { Ok((held.cr_uid, pid)) } else { Err(libc::ENOTCONN) }
 }
 
 // invariant: a name is opened one step from the folder held open, and a file is made right under it alone, through

@@ -19,6 +19,7 @@ export type { Answer, Numbers };
 
 const verbs = [
     'peercred',
+    'peerpid',
     'openat',
     'fstatat',
     'mkdirat',
@@ -166,6 +167,7 @@ export type Door = {
     readonly mkdirat: (dir: number, name: string, mode: number) => Answer<undefined>;
     readonly openat: (dir: number, name: string, flags: number, mode: number) => Answer<number>;
     readonly peercred: (socket: number) => Answer<number>;
+    readonly peerpid: (socket: number) => Answer<number>;
     readonly readdir: (fd: number) => Answer<readonly string[]>;
     readonly readlinkat: (dir: number, name: string) => Answer<string>;
     readonly renameat: (dir: number, from: string, to: string, flags: number) => Answer<undefined>;
@@ -245,6 +247,7 @@ function faced(native: Native, constants: Numbers): Door {
         mkdirat: (dir, name, mode) => done(native.mkdirat(dir, name, mode)),
         openat: (dir, name, flags, mode) => counted(native.openat(dir, name, flags, mode)),
         peercred: (socket) => counted(native.peercred(socket)),
+        peerpid: (socket) => counted(native.peerpid(socket)),
         readdir: (fd) => {
             const told = native.readdir(fd);
             return Array.isArray(told) && told.every((name) => typeof name === 'string')

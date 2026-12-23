@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { actOf } from '../acts.ts';
 import { servedOf, UNSERVED } from '../read.ts';
+import { gb } from '../said.ts';
 import type { View } from '../viewed.ts';
 import { call, engine } from './engine.ts';
 
@@ -20,37 +21,56 @@ describe('erased', () => {
         );
     });
 
-    test.each(['images.delete', 'images.update'])(
-        '%s says a doubt of who made the guest only when the engine has it',
-        (name) => {
-            // Given - a name this build fetches, with no doubt and with one
-            const plainly = actOf(call(name, { image: 'macos' }), engine, every);
-            const doubted = actOf(
-                { ...call(name, { image: 'macos' }), unproved: true },
-                engine,
-                every,
-            );
+    test.each([
+        ['images.delete', 'deleting', 'Delete macos?'],
+        ['images.update', 'updating', 'Update macos?'],
+    ])(
+        '%s says a doubt and what it would erase only when the engine has it',
+        (name, act, title) => {
+            // Given - an image with no doubt, and with one whose disk was read
+            const asked = call(name, { image: 'macos' });
+            const plainly = actOf(asked, engine, every);
+            const shown = { disk: 50, doubt: true as const, name: 'macos' };
+            const doubted = actOf({ ...asked, shown }, engine, every);
 
-            // Then - the sentence, and the name typed under it
-            expect(plainly.body).not.toContain('cannot tell');
-            expect(doubted.body).toContain('Spwn cannot tell whether it made this one');
-            expect(doubted.typed).toBe('macos');
-            expect(JSON.stringify(doubted.command)).toContain(' --unproved macos"');
+            // Then - the sentence, the name typed under it, and no input of another contract
+            expect(plainly.body).not.toContain('cannot be sure');
+            expect(doubted.body).toContain(
+                `Spwn cannot be sure it made this image: ${act} it erases its ${gb(50)} disk and everything on it, for good.`,
+            );
+            expect(doubted).toMatchObject({ danger: true, title, typed: 'macos' });
+            expect(JSON.stringify(doubted.command)).not.toContain('--unproved');
         },
     );
 
+    test('an image that changed since its question says so first', () => {
+        // Given - the same name, on another guest
+        const shown = { changed: true as const, doubt: true as const, name: 'macos' };
+        const act = actOf({ ...call('images.delete', { image: 'macos' }), shown }, engine, every);
+
+        // Then - why it is asked again, then the doubt
+        expect(act.body).toMatch(
+            /^This image changed since you were asked\. Spwn cannot be sure it made this image/u,
+        );
+    });
+
     test.each([
-        ['Run `spwn images update macos`, which finishes it.', 'Finish updating macos?', true],
-        ['Run `spwn images delete next-macos --confirm next-macos`.', 'Update macos?', false],
-    ])('an update after a copy whose way out is "%s" asks "%s"', (repair, title, whole) => {
+        ['finish', 'Finish updating macos?', true],
+        ['delete', 'Update macos?', false],
+    ] as const)('an update after a copy whose way out is "%s" asks "%s"', (act, title, whole) => {
         // Given - what an interrupted update left beside the image
-        const left = { name: 'next-macos', repair, size: UNSERVED, system: '', usedBy: UNSERVED };
+        const way = { act, image: act === 'delete' ? 'next-macos' : 'macos' };
+        const left = { name: 'next-macos', size: UNSERVED, system: '', usedBy: UNSERVED, way };
         const images = [{ ...left, state: 'interrupted' as const }];
-        const act = actOf(call('images.update', { image: 'macos' }), { ...engine, images }, every);
+        const asked = actOf(
+            call('images.update', { image: 'macos' }),
+            { ...engine, images },
+            every,
+        );
 
         // Then - the copy is said to be there only when it is whole
-        expect(act.title).toBe(title);
-        expect(act.body.includes('already on this Mac; this puts it in place.')).toBe(whole);
+        expect(asked.title).toBe(title);
+        expect(asked.body.includes('already on this Mac; this puts it in place.')).toBe(whole);
     });
 
     test('an interrupted image is named as it is, with no article', () => {

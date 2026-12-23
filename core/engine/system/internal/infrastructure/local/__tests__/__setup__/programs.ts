@@ -89,6 +89,7 @@ export class Folders {
             'spawned.ts',
             'standard.ts',
             'written.ts',
+            '../../../contract/connection.ts',
             '../../../contract/enclave.ts',
             '../../../contract/kernel.ts',
             '__tests__/__fixtures__/program.ts',
