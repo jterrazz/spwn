@@ -7,7 +7,6 @@ import type { Visitor } from '../../overlays/__tests__/pressed.tsx';
 import { mac } from './mac.ts';
 
 const LAB = 'lab-2';
-const OVERVIEW = `#/machine/${LAB}/overview`;
 
 const accounts = (): string => document.querySelector('.signins')?.textContent ?? '';
 
@@ -188,9 +187,9 @@ describe('signing', () => {
             here.back();
             document.querySelector<HTMLButtonElement>('details.quiet button')?.click();
             await visitor.gone(content('Programs and details'));
-            globalThis.location.hash = '#/library/gallery';
+            await visitor.click(button('Library'));
             await visitor.see(content('Build software.'));
-            globalThis.location.hash = OVERVIEW;
+            globalThis.history.back();
             await visitor.see(button('Open terminal'));
             looks.push(looked());
             end = document.querySelector('main')?.textContent ?? '';
@@ -214,7 +213,7 @@ describe('signing', () => {
             await visitor.click(button('See the checks'));
             await visitor.gone(button('See the checks'));
             faulty.delete(LAB);
-            globalThis.location.hash = OVERVIEW;
+            globalThis.history.back();
             await visitor.see(content('Programs and details'));
             await visitor.gone(content('disk-used needs a look.'));
             end = document.querySelector('main')?.textContent ?? '';
