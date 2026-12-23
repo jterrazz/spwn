@@ -29,7 +29,7 @@ function holding(home: string, folder: string, name: string): void {
 
 // value: what a command typed by a person answers, once the shell of the login read the `~/.zshenv` of the home, as zsh
 // does before any command, on top of the PATH a login starts from.
-function typed(home: string, path: string, name: string, terminal: boolean): string {
+function asked(home: string, path: string, name: string, terminal: boolean): string {
     const reached = { address: '', config: '/state/ssh/config', machine: 'build' };
     const line = login(reached, [name], terminal).at(-1) ?? '';
     const words = ['/bin/sh', '-c', `. "$HOME/.zshenv"; ${line}`];
@@ -41,8 +41,7 @@ describe('asked', () => {
     // invariant: the PATH the person's own login gives is kept, in the place a terminal of theirs has it: after the
     // folders of the home and Homebrew's, before the system's.
     test('a command only the ~/.zshenv of a person reaches runs, with and without a terminal, and what Spwn installs still comes first', () => {
-        // Given - a home whose ~/.zshenv adds ~/.cargo/bin, which holds a program of its own, one named as a program of
-        // Bun and one named as the system's `ls`
+        // Given - a ~/.zshenv that adds ~/.cargo/bin, with a program of its own, one named as one of Bun and an `ls`
         const home = madeHome();
         writeFileSync(join(home, '.zshenv'), 'export PATH="$HOME/.cargo/bin:$PATH"\n');
         for (const name of ['mine', 'both', 'ls']) {
@@ -54,7 +53,7 @@ describe('asked', () => {
         // When - each is run without a terminal, then with one, on the PATH of a Linux login
         const [plain, seen] = [false, true].map((terminal) =>
             ['mine', 'both', 'ls', 'tool'].map(
-                (name) => typed(home, '/usr/local/bin:/usr/bin:/bin', name, terminal).split(' ')[0],
+                (name) => asked(home, '/usr/local/bin:/usr/bin:/bin', name, terminal).split(' ')[0],
             ),
         );
         rmSync(home, { force: true, recursive: true });
@@ -71,7 +70,7 @@ describe('asked', () => {
         holding(home, '.cargo/bin', 'mine');
 
         // When - a program there is run on the PATH the sshd of a Mac gives
-        const said = typed(home, '/usr/bin:/bin:/usr/sbin:/sbin', 'mine', false);
+        const said = asked(home, '/usr/bin:/bin:/usr/sbin:/sbin', 'mine', false);
         rmSync(home, { force: true, recursive: true });
 
         // Then - the login's PATH is whole, Spwn's folders and /usr/local/bin before it and the system's after
