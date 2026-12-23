@@ -28,7 +28,7 @@ export const bunned: Follow = {
             '.local/bin',
         ),
     gives: ({ manages, way }) => way === 'script' && manages.includes('bun'),
-    met: (plugin) => takenBy(plugin, 'bun'),
+    met: (plugin, state) => (state === 'other' ? takenBy(plugin, 'bun') : undefined),
     put: (plugin) =>
         writes(
             `link bun in ~/.local/bin for ${plugin}, where a shell finds it`,
@@ -38,5 +38,5 @@ export const bunned: Follow = {
             ),
             '.local/bin',
         ),
-    stays: (plugin) => leftThere(plugin, 'bun'),
+    stays: (plugin, state) => (state === 'other' ? leftThere(plugin, 'bun') : undefined),
 };

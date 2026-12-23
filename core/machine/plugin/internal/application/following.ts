@@ -43,21 +43,18 @@ function followOf(manifest: Chosen['manifest'], method: Chosen['method']): Follo
     return follows.find((each) => each.gives(asked));
 }
 
-// value: what a tool that is there already gets: its step only where the machine says it lacks it.
-function standing(one: Follow, plugin: string, state: State): Following {
-    const acts = state === 'lacks' ? [{ fetched: false, plugin, step: one.put(plugin) }] : [];
-    return { acts, notices: [] };
-}
+// value: a sentence about a tool, none when there is nothing to say.
+const told = (plugin: string, says: string | undefined): readonly Notice[] =>
+    says === undefined ? [] : [{ plugin, says }];
 
-// value: what a tool this plan installs gets: its step wherever nothing stands in its place, or what does.
-function arriving(one: Follow, plugin: string, state: State): Following {
-    if (state === 'other') {
-        return {
-            acts: [],
-            notices: one.met === undefined ? [] : [{ plugin, says: one.met(plugin) }],
-        };
-    }
-    return state === 'placed' ? { acts: [], notices: [] } : standing(one, plugin, 'lacks');
+// value: what a tool gets of what it needs: its step where the machine says it lacks it or holds a part of it, and what
+// is said of another's in its place. One this plan installs (`coming`) has its step wherever nothing stands there.
+function standing(one: Follow, plugin: string, state: State, coming: boolean): Following {
+    const lacks = state === 'lacks' || state === 'cut' || (coming && ['', 'soon'].includes(state));
+    return {
+        acts: lacks ? [{ fetched: false, plugin, step: one.put(plugin) }] : [],
+        notices: coming || state === 'mute' ? told(plugin, one.met(plugin, state)) : [],
+    };
 }
 
 // invariant: what a tool needs beside its package to answer by its name comes with its install, and once, by day, to a
@@ -80,7 +77,7 @@ export async function followed(
         const asked = one !== undefined && (coming || known);
         if (asked && (await linuxHere(context, machine, wait))) {
             const state = await stateFor(context, machine, one);
-            found.push(coming ? arriving(one, plugin, state) : standing(one, plugin, state));
+            found.push(standing(one, plugin, state, coming));
         }
     }
     return {
@@ -89,8 +86,8 @@ export async function followed(
     };
 }
 
-// invariant: a removal takes back what followed the install only while it is as Spwn placed it. Anything else stays and is
-// said, and nothing is said of what is not there.
+// invariant: a removal takes back what followed the install only while it is as Spwn placed it, whole or cut midway.
+// Anything else stays and is said, and nothing is said of what is not there.
 export async function unfollowed(
     context: Context,
     machine: Machine,
@@ -105,9 +102,9 @@ export async function unfollowed(
         return { acts: [], notices: [] };
     }
     const state = await stateFor(context, machine, one);
-    const says = one.stays(plugin);
+    const ours = state === 'placed' || state === 'cut';
     return {
-        acts: state === 'placed' ? [{ fetched: false, plugin, step: one.back(plugin) }] : [],
-        notices: state === 'other' ? [{ plugin, says }] : [],
+        acts: ours ? [{ fetched: false, plugin, step: one.back(plugin) }] : [],
+        notices: told(plugin, one.stays(plugin, state)),
     };
 }

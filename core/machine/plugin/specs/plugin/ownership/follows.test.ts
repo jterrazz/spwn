@@ -1,51 +1,11 @@
-import {
-    chmodSync,
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Step } from '../../../../../kernel/step/step.ts';
 import { bunned } from '../../../internal/domain/bunned.ts';
 import { rusted } from '../../../internal/domain/rusted.ts';
+import { chosen, forgotten, ground } from './__setup__/rustup.ts';
 
-const homes: string[] = [];
 const plugin = '@fleet/tool';
-const chosen = 'stable-aarch64-unknown-linux-gnu';
-
-// value: a rustup that keeps its toolchains and its default where the real one does (1.26.0 on Ubuntu 24.04).
-const rustup = String.raw`#!/bin/sh
-h="$HOME/.rustup"; f="$h/settings.toml"
-case "$1 $2" in
-"default stable") mkdir -p "$h/toolchains/${chosen}" "$h/downloads" "$h/tmp" "$h/update-hashes"
-    printf 'default_toolchain = "${chosen}"\nprofile = "default"\n\n[overrides]\n' >"$f" ;;
-"default none") printf 'profile = "default"\n\n[overrides]\n' >"$f" ;;
-"toolchain uninstall") rm -r "$h/toolchains/$3" ;;
-*) exit 9 ;;
-esac
-`;
-
-// value: a home with that rustup in its PATH, and what runs the words or a step of Spwn in it.
-function ground() {
-    const home = mkdtempSync(join(tmpdir(), 'spwn-follows-'));
-    homes.push(home);
-    mkdirSync(join(home, 'bin'));
-    writeFileSync(join(home, 'bin/rustup'), rustup);
-    chmodSync(join(home, 'bin/rustup'), 0o755);
-    const run = (words: readonly string[], more: Readonly<Record<string, string>> = {}) => {
-        const env = { HOME: home, PATH: `${join(home, 'bin')}:/usr/bin:/bin`, ...more };
-        const done = Bun.spawnSync([...words], { cwd: '/', env });
-        return done.exitCode === 0 ? done.stdout.toString().trim() : `exit ${done.exitCode}`;
-    };
-    const carry = (step: Step) => run(step.run());
-    return { carry, home, run };
-}
 
 // value: Rust's stable toolchain chosen by the person with their own hand.
 function theirs({ run }: ReturnType<typeof ground>) {
@@ -53,11 +13,7 @@ function theirs({ run }: ReturnType<typeof ground>) {
 }
 
 describe('follows', () => {
-    afterEach(() => {
-        for (const home of homes.splice(0)) {
-            rmSync(home, { force: true, recursive: true });
-        }
-    });
+    afterEach(forgotten);
 
     test('a rustup gets its stable toolchain where none is chosen, and a removal takes it all back', () => {
         // Given - a home where rustup was never used
@@ -105,6 +61,9 @@ describe('follows', () => {
             'another default since',
             (one: ReturnType<typeof ground>) => {
                 one.carry(rusted.put(plugin));
+                mkdirSync(join(one.home, '.rustup/toolchains/nightly/bin'), { recursive: true });
+                writeFileSync(join(one.home, '.rustup/toolchains/nightly/bin/cargo'), '');
+                chmodSync(join(one.home, '.rustup/toolchains/nightly/bin/cargo'), 0o755);
                 writeFileSync(
                     join(one.home, '.rustup/settings.toml'),
                     'default_toolchain = "nightly"\n',

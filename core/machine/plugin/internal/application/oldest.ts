@@ -2,6 +2,7 @@ import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { Install } from '../../contract/documents.ts';
 import { nodeTooOld } from '../../contract/modes.ts';
 import { older, pinnedOlder } from '../domain/aged.ts';
@@ -240,4 +241,22 @@ export async function oldEnough(
         throw refused(need, none, bringing(machine.name(), node, given));
     }
     return [];
+}
+
+// invariant: an update refuses nothing for the Node of a machine, where the tool already is: what an install would be
+// refused for is said beside its steps, with the same way out.
+export async function saidOld(
+    context: Context,
+    machine: Machine,
+    given: Given,
+): Promise<readonly string[]> {
+    try {
+        return await oldEnough(context, machine, given);
+    } catch (error) {
+        const known = failure(error);
+        if (known?.mode !== nodeTooOld) {
+            throw error;
+        }
+        return [known.subject];
+    }
 }

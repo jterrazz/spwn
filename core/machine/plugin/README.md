@@ -154,6 +154,9 @@ runs what the address serves then. A [direct update](internal/application/updati
 fetches and trusts the script again. Inline scripts and local installer files have no such update step.
 A manager you took off the machine by hand is left out of an update, which says
 so: an apply brings it back.
+
+An update you ask for says when Node is [older](internal/application/oldest.ts)
+than a plugin it moves needs. It still runs.
 An update has no step for a package already at the version its manager gives.
 With no name typed, it also leaves the plugins of a Bun, a uv, a mise or an App
 Store that does not answer, and says so in one sentence. An apt or a Homebrew
@@ -386,8 +389,11 @@ step. Listings do not count that step, and a night leaves it.
 
 On Linux `cargo` and `rustc` answer only once rustup has a toolchain.
 Where none is chosen, `@spwn/rustup` [fetches the stable one](internal/domain/rusted.ts)
-as a step of its plan. Any choice already made is left alone. A removal
-takes that toolchain back while it is still the only one and the default.
+as a step of its plan. Any choice already made is left alone. When it is
+one `cargo` cannot run, the plan says so. A fetch cut midway is begun again
+by the next install. A removal takes that toolchain back while it is still
+the only one and the default. If you removed `rustup` by hand, the removal
+goes on, leaves the toolchain and names it.
 
 When the account's shell is zsh and its terminal does not look in
 `~/.local/bin`, an install by mise or uv [says so](internal/application/terminal.ts)

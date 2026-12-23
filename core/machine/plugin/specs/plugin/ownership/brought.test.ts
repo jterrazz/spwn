@@ -7,6 +7,7 @@ import { installing, removal } from '../__setup__/bench.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
 
 const plugin = '@fleet/tool';
+const second = '@fleet/libtool';
 const tool =
     "kind: plugin\nsummary: 'A tool.'\nprovides: [tool]\napp:\n    install:\n        apt: [tool]\n        mise: tool\n";
 
@@ -14,10 +15,19 @@ const tool =
 const entry = (...names: readonly string[]) =>
     `Install: ${names.map((one) => (one.startsWith('+') ? `${one.slice(1)}:arm64 (1.0)` : `${one}:arm64 (1.0, automatic)`)).join(', ')}\n`;
 
+const beside = () =>
+    new Map([
+        [plugin, tool],
+        [
+            second,
+            "kind: plugin\nsummary: 'A library.'\nprovides: [libtool]\napp:\n    install:\n        apt: [libtool]\n",
+        ],
+    ]);
+
 // value: a Linux where Spwn installed the tool by apt, whose removal would also take two packages, and which answers
 // what is given when apt is asked how they came.
 async function widening(remembered: string) {
-    const dev = inWorld('linux', { beside: new Map([[plugin, tool]]), store: true });
+    const dev = inWorld('linux', { beside: beside(), store: true });
     dev.held.add('mise');
     await dev.command(...installing(plugin));
     const { run } = dev;
@@ -65,6 +75,23 @@ describe('brought', () => {
         expect(plan).toContain(step);
         expect(strict(answer, changed).steps.map((one) => one.does)).toStrictEqual([step]);
         expect(dev.held.has('apt:tool')).toBe(false);
+    });
+
+    // invariant: a package another plugin still needs is kept, though apt and its history say it came with this one.
+    test('a package another plugin needs keeps the refusal', async () => {
+        // Given - the same machine, where a second plugin was installed by one of those packages
+        const dev = await widening(came);
+        await dev.command(...installing(second));
+
+        // When - the first is removed
+        const [exit, , refusal] = await dev.command(...removal(plugin));
+
+        // Then - nothing is
+        expect([exit, refusal]).toStrictEqual([
+            2,
+            `plugins.removal-widens: ${plugin}: acorn, libtool`,
+        ]);
+        expect(dev.held.has('apt:tool')).toBe(true);
     });
 
     test('the same packages go when the tool is moved', async () => {

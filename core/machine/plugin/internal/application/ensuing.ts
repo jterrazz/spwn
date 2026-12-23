@@ -41,6 +41,7 @@ export async function ensued(context: Context, handed: Handed, machine: Machine,
     const said = doubts.map((says) => ({ plugin: '', says }));
     return {
         agented,
+        stands: follows.notices,
         linking: {
             acts: [...follows.acts, ...links],
             notices: [...said, ...follows.notices, ...notices],

@@ -7,23 +7,25 @@ export type Asked = {
     readonly way: string;
 };
 
-// value: how what follows an install stands: not there (`lacks`), not there and its tool neither (`soon`), as Spwn
-// placed it (`placed`), or another's (`other`); empty when the machine does not say.
-export type State = '' | 'lacks' | 'other' | 'placed' | 'soon';
+// value: how what follows an install stands: not there (`lacks`), not there and its tool neither (`soon`), begun by Spwn
+// and never ended (`cut`), as Spwn placed it (`placed`), so but with the program gone that takes it back (`lone`),
+// another's (`other`), or another's that cannot answer (`mute`); empty when the machine does not say.
+export type State = '' | 'cut' | 'lacks' | 'lone' | 'mute' | 'other' | 'placed' | 'soon';
 
 // value: what a tool of a Linux needs beside its package to answer by its name: whose install it follows, the words
 // that say how it stands, which change nothing, the step that puts it there, the one that takes back what that step
-// put and nothing else, and what is said of another's, met by an install (`met`) or left by a removal (`stays`).
+// put and nothing else, and what is said of one that is not as Spwn placed it, met by an install (`met`) or left by a
+// removal (`stays`), none where there is nothing to say.
 export type Follow = {
     readonly asks: readonly string[];
     readonly back: (plugin: string) => Step;
     readonly gives: (asked: Asked) => boolean;
-    readonly met?: ((plugin: string) => string) | undefined;
+    readonly met: (plugin: string, state: State) => string | undefined;
     readonly put: (plugin: string) => Step;
-    readonly stays: (plugin: string) => string;
+    readonly stays: (plugin: string, state: State) => string | undefined;
 };
 
-const states: readonly State[] = ['lacks', 'other', 'placed', 'soon'];
+const states: readonly State[] = ['cut', 'lacks', 'lone', 'mute', 'other', 'placed', 'soon'];
 
 export function stateOf(output: string): State {
     return states.find((one) => one === output.trim()) ?? '';
