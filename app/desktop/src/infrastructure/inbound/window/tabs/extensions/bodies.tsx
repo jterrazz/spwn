@@ -86,7 +86,7 @@ function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactEl
     return (
         <Section title="Vault entries">
             <div className="empty">
-                A machine you approve is handed the value in its memory each time Spwn starts it.
+                An approved machine is given these at each start, in memory only.
             </div>
             {secrets.length === 0 ? <div className="empty">No vault entries listed.</div> : null}
             {secrets.map((one) => (
@@ -97,7 +97,7 @@ function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactEl
                     <div className="tx">
                         <span className="val">{one.name}</span>
                     </div>
-                    <span className="t3">
+                    <span className="t3 copy">
                         {[servedOf(one.purpose) ?? one.kind, one.held]
                             .filter((said) => said !== undefined)
                             .join(' · ')}

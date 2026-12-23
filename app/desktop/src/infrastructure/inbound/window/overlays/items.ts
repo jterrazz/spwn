@@ -1,4 +1,4 @@
-import { rebuildUnavailable } from '../../../../application/fleet/commands.ts';
+import { unavailable } from '../../../../application/fleet/commands.ts';
 import type { Call, Device, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { machineState } from '../../../../application/fleet/rules.ts';
@@ -29,7 +29,24 @@ export const acting = (name: string, inputs: Call['inputs']): Doing => ({
     kind: 'act',
 });
 
-export const closedRebuild = { kind: 'unavailable', reason: rebuildUnavailable } as const;
+export const closedRebuild = { kind: 'unavailable', reason: unavailable } as const;
+
+// invariant: a machine its host cannot read, or that another made, is deleted by no word, so its question is never
+// invariant: opened and the button says why.
+export function deleting({ id, power, proof }: Machine): Doing {
+    if (power === 'unread') {
+        return {
+            kind: 'unavailable',
+            reason: 'Spwn cannot read this machine now, so it cannot delete it. Try again once its state is back.',
+        };
+    }
+    return proof === 'other'
+        ? {
+              kind: 'unavailable',
+              reason: 'Spwn did not make this machine, so it cannot delete it. Delete it with Tart.',
+          }
+        : acting('machines.delete', { name: id });
+}
 
 const history = (id: string): MenuItem => ({
     doing: { kind: 'go', route: `journal?machine=${encodeURIComponent(id)}` },
@@ -114,7 +131,7 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
         history(id),
         {
             danger: true,
-            doing: acting('machines.delete', { name: id }),
+            doing: deleting(machine),
             icon: 'trash',
             label: operation === undefined ? 'Delete…' : 'Stop and delete…',
             parted: true,

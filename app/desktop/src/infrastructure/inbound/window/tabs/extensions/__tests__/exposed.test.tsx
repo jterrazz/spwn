@@ -171,7 +171,7 @@ describe('exposed', () => {
         const { Tab } = passwords;
         const leaking = [
             {
-                held: 'in its memory now',
+                held: 'ready on the machine',
                 kind: 'token',
                 name: 'deploy-token',
                 purpose: UNSERVED,
@@ -201,10 +201,10 @@ describe('exposed', () => {
         expect(demo.content.text).toMatch(
             /GitHub token\s*for Accounts\s*npm token\s*for Accounts\s*Tailscale key\s*to join the tailnet/u,
         );
-        expect(real.content.text).toMatch(/deploy-token\s*token · in its memory now/u);
+        expect(real.content.text).toMatch(/deploy-token\s*token · ready on the machine/u);
         expect(real.html.text).not.toContain('hunter2');
         expect(real.content.text).toContain(
-            'A machine you approve is handed the value in its memory each time Spwn starts it.',
+            'An approved machine is given these at each start, in memory only.',
         );
     });
 

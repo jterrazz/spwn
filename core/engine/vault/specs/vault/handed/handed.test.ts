@@ -42,7 +42,7 @@ describe('handed', () => {
             use: `DEPLOY_TOKEN="$(cat ${file})" your-program`,
         });
         expect(listing.secrets.map((one) => [one.granted, one.file, one.copies])).toStrictEqual([
-            [['build'], file, [{ copy: 'in its memory now', machine: 'build' }]],
+            [['build'], file, [{ copy: 'ready on the machine', machine: 'build' }]],
         ]);
     });
 

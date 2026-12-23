@@ -100,7 +100,7 @@ describe('domain', () => {
         );
         const any = resolve(
             'tool',
-            { install: { script: [{ 'installed-if': { path: '~/x' }, run: 'x' }] } },
+            { install: { script: [{ 'installed-if': { path: ['~/x'] }, run: 'x' }] } },
             { named: [], system: ubuntu },
             unruled,
         ).method;

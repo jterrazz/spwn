@@ -2,6 +2,7 @@
   proves:
       - 'summary accepted'
       - 'title accepted'
+      - 'why accepted'
       - 'internal accepted'
       - 'provides accepted'
       - 'provides one'
@@ -53,6 +54,7 @@
   given: |
       kind: plugin
       title: 'The Editor'
+      why: 'A writer needs an editor.'
       summary: 'An editor.'
       internal: true
       provides: [editor]
@@ -92,6 +94,7 @@
       - 'skills absent'
       - 'checks absent'
       - 'title absent'
+      - 'why absent'
       - 'internal default'
       - 'requires absent'
       - 'permissions absent'
@@ -378,14 +381,49 @@
       app:
           installed-if: { command: tool, colour: blue }
   says: ['4:36: `app.installed-if.colour` is no key of a sign']
-- does: 'a presence at a list of paths'
+- does: 'a presence at a list of one path, for an app and for a script'
+  proves: ['app.installed-if.path one', 'app.install.script.installed-if.path one']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { path: [/usr/bin/tool] }
+          install:
+              script:
+                  - {run: make, installed-if: { path: [~/.tool] }}
+- does: 'a presence at one path written alone, for an app and for a script'
+  proves:
+      - 'app.installed-if.path one-as-text'
+      - 'app.install.script.installed-if.path one-as-text'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { path: /usr/bin/tool }
+          install:
+              script:
+                  - {run: make, installed-if: { path: ~/.tool }}
+- does: 'a presence at a map of paths'
   proves: ['app.installed-if.path wrong-type']
   given: |
       kind: plugin
       summary: 'A tool.'
       app:
-          installed-if: { path: [/usr/bin] }
-  says: ['4:27: `app.installed-if.path` is a list, where text is expected']
+          installed-if: { path: { at: /usr/bin } }
+  says: ['4:27: `app.installed-if.path` is a map of keys, where a list or one text is expected']
+- does: 'a presence at no path, for an app and for a script'
+  proves: ['app.installed-if.path too-few', 'app.install.script.installed-if.path too-few']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { path: [] }
+          install:
+              script:
+                  - {run: make, installed-if: { path: [] }}
+  says:
+      - '4:27: `app.installed-if.path` holds 0, and it holds at least 1'
+      - '7:49: `app.install.script[0].installed-if.path` holds 0, and it holds at least 1'
 - does: 'a presence by an empty command'
   proves: ['app.installed-if.command empty-text']
   given: |
@@ -723,7 +761,7 @@
                   - {run: make, installed-if: { script: '' }}
                   - {run: [make], installed-if: { path: /c }}
                   - {url: [x], installed-if: { path: /d }}
-                  - {run: make, installed-if: { path: [/e] }}
+                  - {run: make, installed-if: { path: { at: /e } }}
                   - {run: make, installed-if: { script: [x] }}
                   - {run: make, installed-if: { command: '' }}
                   - {run: make, installed-if: { command: [x] }}
@@ -735,7 +773,7 @@
           '9:51: `app.install.script[3].installed-if.script` is empty',
           '10:21: `app.install.script[4].run` is a list, where text is expected',
           '11:21: `app.install.script[5].url` is a list, where text is expected',
-          '12:49: `app.install.script[6].installed-if.path` is a list, where text is expected',
+          '12:49: `app.install.script[6].installed-if.path` is a map of keys, where a list or one text is expected',
           '13:51: `app.install.script[7].installed-if.script` is a list, where text is expected',
           '14:52: `app.install.script[8].installed-if.command` is empty',
           '15:52: `app.install.script[9].installed-if.command` is a list, where text is expected',
@@ -1038,6 +1076,23 @@
       kind: plugin
       provides: [tool]
   says: ['1:1: it has no summary']
+- does: 'a reason written as a list'
+  proves: ['why wrong-type']
+  given: |
+      kind: plugin
+      why: [a tool]
+      summary: 'A tool.'
+      provides: [tool]
+  says: ['2:6: `why` is a list, where text is expected']
+- does: 'an empty reason'
+  proves: ['why empty-text']
+  given: |
+      kind: plugin
+      why: ''
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['2:6: `why` is empty']
 - does: 'a title written as a list'
   proves: ['title wrong-type']
   given: |

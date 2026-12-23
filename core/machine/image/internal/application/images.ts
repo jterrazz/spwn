@@ -174,7 +174,8 @@ export class Images {
         return there || (await this.store.settle(context, name));
     }
 
-    // invariant: a build of an image held replaces it once the new one is whole.
+    // invariant: a build of an image held replaces it once the new one is whole. Of several named, each is judged as
+    // its plan judges it before the first is made, so one that would be refused refuses them all with nothing changed.
     async build(context: Context, input: Asked<'machinefile'>): Promise<Built> {
         const done: string[] = [];
         const { current, recipes } = await this.#files.ordered(
@@ -187,7 +188,11 @@ export class Images {
         );
         const names = recipes.map((one) => one.name);
         const every = { done: 'built', made: done, names } as const;
-        const bare = new Bare(context, input.machinefile.trim() === '' ? every : undefined);
+        const named = input.machinefile.trim() !== '';
+        if (named && recipes.length > 1) {
+            await this.#plans.judged(context, recipes);
+        }
+        const bare = new Bare(context, named ? undefined : every);
         for (const recipe of recipes) {
             await bare.tried(recipe.name, async () => {
                 await saying(recipe.name, this.#built(context, recipe, true));

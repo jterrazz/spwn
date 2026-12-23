@@ -34,7 +34,7 @@
     "argv": [
       "/bin/sh",
       "-c",
-      "/usr/bin/diff -r -- \"$f\" \"$t\" > /dev/null || exit 81",
+      "/usr/bin/diff -r -- \"$f\" \"$n\" > /dev/null || { /bin/rm -rf -- \"$n\"; exit 81; }",
       "spwn-door",
       ".npm",
       "new-cache"

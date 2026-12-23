@@ -14,7 +14,7 @@ describe('vault', () => {
                 added: '2026-12-01T08:00:00Z',
                 copies: [
                     {
-                        copy: 'in its memory now',
+                        copy: 'ready on the machine',
                         machine: 'development-linux',
                         value: 'hunter2-copy',
                     },
@@ -48,8 +48,8 @@ describe('vault', () => {
         ]);
         const token = { kind: 'token', name: 'deploy-token', purpose: UNSERVED };
         const key = { kind: 'key', name: 'tailscale-key', purpose: UNSERVED };
-        expect(valueOf(last(machine))).toStrictEqual([{ ...token, held: 'in its memory now' }]);
-        const both = 'development-linux: in its memory now, web: not read';
+        expect(valueOf(last(machine))).toStrictEqual([{ ...token, held: 'ready on the machine' }]);
+        const both = 'development-linux: ready on the machine, web: not read';
         expect(valueOf(last(device))).toStrictEqual([{ ...token, held: both }, key]);
         expect(JSON.stringify([machine, device])).not.toContain('hunter2');
     });

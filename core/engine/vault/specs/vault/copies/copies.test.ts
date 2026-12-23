@@ -62,12 +62,12 @@ describe('copies', () => {
 
         // Then - only a file read there is said to be there
         expect(said).toStrictEqual([
-            'in its memory now',
-            'gone, handed again at its next start',
+            'ready on the machine',
+            'lost, given again at the next start',
             'not read',
             'not read',
             'not read',
-            'none while it is stopped, handed at its next start',
+            'given at the next start',
         ]);
     });
 

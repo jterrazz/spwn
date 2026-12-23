@@ -109,7 +109,7 @@ describe('vaulted', () => {
         const step = 'lab: /usr/bin/install -d -m 0700 -o admin -g admin /run/spwn-next';
         const made = rooted.filter((line) => line.includes('/run/'));
         expect([before, placed, made]).toStrictEqual([[], [`lab token ${typed}`], [step]]);
-        const copies = '"copies":[{"machine":"lab","copy":"in its memory now"}]';
+        const copies = '"copies":[{"machine":"lab","copy":"ready on the machine"}]';
         expect(said[3]?.join(' ')).toContain(copies);
         const all = JSON.stringify([said, on.asked]) + written(on.home);
         expect(on.asked.some((line) => line.includes('token'))).toBe(true);

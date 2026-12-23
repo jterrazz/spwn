@@ -103,8 +103,8 @@ pub const HOLDS: [(&str, &[&str]); 28] = [
     ("devices.forget", &["device"]),
     ("devices.link", &["name"]),
     ("devices.reach", &["device"]),
-    ("images.delete", &["image", "unproved"]),
-    ("images.update", &["image", "unproved"]),
+    ("images.delete", &["image"]),
+    ("images.update", &["image"]),
     ("machinefile.apply", &["machine", "only", "remove", "seen"]),
     ("machinefile.follow", &["machinefile"]),
     ("machines.create", &["cpus", "disk", "from", "image", "memory", "name", "press", "preview"]),
@@ -125,6 +125,9 @@ pub const HOLDS: [(&str, &[&str]); 28] = [
     ("setup.init", &["name"]),
     ("upkeep.set", &["at"]),
 ];
+
+// value: the act the window reads the plan of before it asks its question, since this Mac alone knows the host it goes to.
+const FORETOLD: &str = "devices.link";
 
 // value: a plain yes for this Mac itself.
 fn local(word: &Word) -> bool {
@@ -155,27 +158,34 @@ fn unasked(call: &str, input: &Value, word: &Word) -> Option<String> {
             return Some(format!("{call} names two machines"));
         }
     }
-    if let Some(doubted) = input["unproved"].as_str() {
-        let image = input["image"].as_str().or(word.target.as_deref());
-        if image != Some(doubted) {
-            return Some(format!("{call} answers the doubt of another image"));
-        }
-    }
     None
 }
 
-// value: what a call that acts carries beside its input: the yes, what it is made on, and the name typed to give the
-// word, which the engine holds against it. A read carries none.
+// value: what a call that acts carries beside its input: the yes, what it is made on, the name typed to give the word,
+// which the engine holds against it, and the engine's mark of what the question showed. A read carries none.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Word {
     pub confirmed: bool,
     pub target: Option<String>,
     pub typed: Option<String>,
+    pub seen: Option<String>,
 }
 
 impl Word {
     fn carried(&self) -> bool {
-        self.confirmed || self.target.is_some() || self.typed.is_some()
+        self.confirmed || self.target.is_some() || self.typed.is_some() || self.seen.is_some()
+    }
+
+    // invariant: the engine's mark of what a question showed goes back only with a name typed for what it is of:
+    // invariant: the deletion of a machine or an image, or the update of an image nothing proves.
+    fn marked(&self, call: &str) -> bool {
+        self.seen.as_deref().is_none_or(|seen| {
+            let mark = seen.strip_prefix("doubt:").unwrap_or(seen);
+            matches!(call, "images.delete" | "images.update" | "machines.delete")
+                && self.typed.is_some()
+                && mark.len() == 16
+                && mark.bytes().all(|one| matches!(one, b'0'..=b'9' | b'a'..=b'f'))
+        })
     }
 
     fn names(&self, input: &Value, key: &str) -> bool {
@@ -271,7 +281,7 @@ fn created(input: &Value) -> bool {
 // invariant: carry no word. Window acts take only the form of approval their contract permits.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if call == "machines.rebuild" {
-        return Some("rebuild is not available yet: it needs identity-bound hypervisor ports".into());
+        return Some("Not available yet.".into());
     }
     if !ASKED.contains(&call)
         && !LIFE.contains(&call)
@@ -315,6 +325,9 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if let Some(refused) = unasked(call, input, word) {
         return Some(refused);
     }
+    if !word.marked(call) {
+        return Some(format!("{call} takes no such mark from this desktop"));
+    }
     if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {
         let local_yes = word.confirmed && word.typed.is_none() && word.target.is_none();
         return (!local_yes).then(|| format!("{call} requires the matching approval"));
@@ -334,10 +347,12 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         }
     }
     let valid = match call {
+        FORETOLD if !word.confirmed => !word.carried() && holds(input, &["name"], &[]),
         "devices.forget" => word.names(input, "device"),
         "awake.keep" => local(word) && input["for"].as_str().is_some_and(|term| TERMS.contains(&term)),
         "awake.off" => local(word),
         "images.delete" => word.names(input, "image"),
+        "images.update" if word.typed.is_some() => word.seen.is_some() && word.names(input, "image"),
         "machines.keep" => word.confirmed && word.typed.is_none() && word.target.as_deref().is_some_and(|target| {
             !target.trim().is_empty() && input.get("machine").is_none_or(|value| value.as_str() == Some(target))
         }),
@@ -361,6 +376,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
 
 // invariant: one connection asks one call: its line is written, then every line the engine answers is told as it
 // came, until the engine ends the call or the connection breaks. A line longer than `LONGEST` is the call lost.
+// invariant: `FORETOLD` with no yes is asked for its plan, never run.
 pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
     let mut stream = match UnixStream::connect(path) {
         Ok(stream) => stream,
@@ -380,6 +396,12 @@ pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(He
     }
     if let Some(typed) = &word.typed {
         asked["typed"] = json!(typed);
+    }
+    if call == FORETOLD && !word.confirmed {
+        asked["planned"] = json!(true);
+    }
+    if let Some(seen) = &word.seen {
+        asked["seen"] = json!(seen);
     }
     let mut written = asked.to_string();
     written.push('\n');
@@ -422,10 +444,11 @@ pub async fn next_ask(
     target: Option<String>,
     typed: Option<String>,
     shown: Option<String>,
+    seen: Option<String>,
     channel: Channel<Heard>,
 ) -> Result<u32, String> {
     let typed = settled(typed, shown.as_deref(), target.as_deref())?;
-    let word = Word { confirmed, target, typed };
+    let word = Word { confirmed, target, typed, seen };
     if let Some(refused) = refusal(&call, &input, &word) {
         return Err(refused);
     }

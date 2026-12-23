@@ -31,7 +31,7 @@ fn the_size_a_launch_asks_is_floored_where_the_window_is_sized() {
     // Then - the size the window is set to is floored, a width alone takes the tall default, and none sets nothing
     assert_eq!(
         size_asked(&words(&["--width", "800", "--height", "500"])),
-        Some((1080.0, 700.0))
+        Some((900.0, 700.0))
     );
     assert_eq!(size_asked(&words(&["--width", "1200"])), Some((1200.0, 1000.0)));
     assert_eq!(size_asked(&words(&["--height", "900"])), None);
@@ -43,7 +43,7 @@ fn a_size_a_launch_asks_is_never_under_the_floor_the_configuration_gives() {
     let config = include_str!("../tauri.conf.json");
 
     // Then - each side under the floor is raised to it, the others kept, and the floor is the configuration's
-    assert_eq!(floored(800.0, 500.0), (1080.0, 700.0));
+    assert_eq!(floored(800.0, 500.0), (900.0, 700.0));
     assert_eq!(floored(1400.0, 500.0), (1400.0, 700.0));
     assert_eq!(floored(1180.0, 900.0), (1180.0, 900.0));
     assert!(config.contains(&format!("\"minWidth\": {}", FLOOR.0)));
@@ -205,7 +205,7 @@ fn a_login_launch_claims_the_window_so_neither_the_page_nor_the_cap_shows_it() {
     let shown = Shown::default();
 
     // When - the launch is read, then the page and the cap each try to show the window
-    let dock = launched_as(true, &shown);
+    let dock = launched_as(true, true, &shown);
     let shows = Cell::new(0);
     let page = shown.claim();
     capped(|_| {}, || shown.claim(), || shows.set(shows.get() + 1));
@@ -222,11 +222,24 @@ fn a_launch_by_hand_leaves_the_window_to_the_page_and_the_app_in_the_dock() {
     let shown = Shown::default();
 
     // When - the launch is read
-    let dock = launched_as(false, &shown);
+    let dock = launched_as(false, true, &shown);
 
     // Then - the app is in the Dock and the page still shows its window
     assert_eq!(dock, Dock::Regular);
     assert!(shown.claim());
+}
+
+#[test]
+fn an_app_with_no_icon_in_the_menu_bar_stays_in_the_dock_at_login_with_its_window_hidden() {
+    // Given - a launch macOS made at login, the icon turned off
+    let shown = Shown::default();
+
+    // When - the launch is read
+    let dock = launched_as(true, false, &shown);
+
+    // Then - the Dock is the way to it, and nothing shows its window
+    assert_eq!(dock, Dock::Regular);
+    assert!(!shown.claim());
 }
 
 #[test]

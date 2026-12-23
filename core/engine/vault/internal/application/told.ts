@@ -18,9 +18,9 @@ export function reasonOf(error: unknown): string {
 }
 
 // value: what became of the copy of a secret in a machine it is approved for, as it was read there.
-export const kept = 'in its memory now';
-export const gone = 'gone, handed again at its next start';
-export const resting = 'none while it is stopped, handed at its next start';
+export const kept = 'ready on the machine';
+export const gone = 'lost, given again at the next start';
+export const resting = 'given at the next start';
 export const unknownYet = 'not read';
 
 // value: the steps of an addition, once its value is asked.

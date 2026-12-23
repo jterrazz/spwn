@@ -51,9 +51,8 @@ login ends, and Spwn opens and ends a login at every start. The one step run as 
 fixed and holds no name of a secret. Anything an earlier build left in `/dev/shm` is
 deleted with the next copy of that secret, handed or taken back.
 
-`spwn vault list` says one of four things of each copy: `in its memory now`,
-`gone, handed again at its next start`, `none while it is stopped, handed at its next
-start`, or `not read` when the machine did not answer or could not be proved. Spwn does not
+`spwn vault list` says one of four things of each copy: `ready on the machine`,
+`lost, given again at the next start`, `given at the next start` when it is stopped, or `not read` when the machine did not answer or could not be proved. Spwn does not
 hand a copy again by itself when it finds it gone. Run `spwn machines restart <machine>`.
 
 A value that could not be handed never stops a machine from starting. A locked

@@ -103,9 +103,9 @@ describe('applied', () => {
         expect(
             [unread, forged, picked].map((closed) => [closed.call.inputs.seen, closed.command]),
         ).toStrictEqual([
-            [undefined, { waits: 'not built yet' }],
-            [undefined, { waits: 'not built yet' }],
-            [undefined, { waits: 'not built yet' }],
+            [undefined, { waits: 'Not available yet.' }],
+            [undefined, { waits: 'Not available yet.' }],
+            [undefined, { waits: 'Not available yet.' }],
         ]);
     });
 
@@ -154,7 +154,7 @@ describe('applied', () => {
         expect(act.command).toStrictEqual({
             line: 'spwn-next machinefile apply webdev --on development-linux && spwn-next machinefile apply webdev --on studio-web',
         });
-        expect(closed.command).toStrictEqual({ waits: 'not built yet' });
+        expect(closed.command).toStrictEqual({ waits: 'Not available yet.' });
     });
 
     test('a setting removed at a machine names the machine, and at a device the device', removedAt);
