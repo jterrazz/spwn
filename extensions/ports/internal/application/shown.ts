@@ -45,6 +45,11 @@ export function asClosed(context: Context, machine: Machine, current: Share): vo
     );
 }
 
+// value: the mark of a port whose reach could not be read when it was asked about, which no port that is read has.
+export function unreadOf(machine: Machine, shared: number): string {
+    return marked(['unread', machine.name(), String(shared)]);
+}
+
 // invariant: the word typed opens what its question showed: another machine that would serve the port, or another reach
 // it has since, asks again before anything opens.
 export function asShown(context: Context, opened: Opened): void {

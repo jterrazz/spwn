@@ -25,3 +25,8 @@ export class Marks {
         return marked([job, String(now.before), now.at]);
     }
 }
+
+// value: the mark of a job that could not be read when it was asked about, which no job that is read has.
+export function unreadOf(machine: Machine, label: string): string {
+    return marked(['unread', machine.name(), label]);
+}

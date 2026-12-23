@@ -85,18 +85,30 @@ describe('shown', () => {
         expect(servedBy(mac)).toStrictEqual([]);
     });
 
-    test('a port whose shares cannot be read is asked about with no mark, and the question says so', async () => {
-        // Given - a machine whose memory of its ports does not answer
+    test('a port whose shares could not be read says so, and once they can be, the word typed for that asks again', async () => {
+        // Given - a port shared with the private network, on a machine whose memory of its ports does not answer
         const { machine } = signedIn();
+        await asked(machine, audience.private);
+        const { history } = machine;
         Object.assign(machine, {
             history: async () => await Promise.reject(new Error('no answer')),
         });
 
-        // When - a public share is asked with no word
+        // When - a public share is asked, then its word typed before and after the memory answers
         const line = await asked(machine, audience.public);
+        const [code, seen] = said(line);
+        const [blind] = said(await asked(machine, audience.public, { seen, typed }));
+        Object.assign(machine, { history });
+        const again = await asked(machine, audience.public, { seen, typed });
+        const served = await tailnet(machine);
 
-        // Then - it asks, carries no mark, and says what it could not read
-        expect(said(line)).toStrictEqual(['confirmation.word-needed', '']);
+        // Then - the question says what it could not read, and neither word opens the port
+        expect([code, blind]).toStrictEqual(['confirmation.word-needed', 'ports.unreadable']);
         expect(line).toContain('Spwn could not read who reaches this port now');
+        expect([said(again)[0], again.includes('it is shared as private now')]).toStrictEqual([
+            'confirmation.changed',
+            true,
+        ]);
+        expect(served.some((one) => one.includes('funnel'))).toBe(false);
     });
 });

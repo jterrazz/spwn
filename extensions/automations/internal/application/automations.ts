@@ -23,7 +23,7 @@ import {
     unfolded,
 } from '../domain/automations.ts';
 import type { Job } from '../domain/automations.ts';
-import { same } from './marks.ts';
+import { same, unreadOf } from './marks.ts';
 import type { Marks } from './marks.ts';
 
 const listed = ['launchctl', 'list'];
@@ -237,8 +237,9 @@ export async function removal(
     };
 }
 
-// value: the mark of the job a removal would take, which its question carries, or that it cannot be read. A job the
-// removal refuses is refused here, for a label typed would remove nothing.
+// value: the mark of the job a removal would take, which its question carries, or that it cannot be read: once it
+// can be, the label typed for that asks again. A job the removal refuses is refused here, for a label typed would
+// remove nothing.
 export function asking(marks: Marks) {
     return async (context: Context, machine: Machine, { label }: Labelled): Promise<Sight> => {
         try {
@@ -246,7 +247,10 @@ export function asking(marks: Marks) {
             return { seen: marks.of(machine, label, held) };
         } catch (error) {
             if (error instanceof Error && 'mode' in error && error.mode === unreadable) {
-                return 'Spwn could not read this job, so it cannot tell if it changes before you answer';
+                return {
+                    now: 'Spwn could not read this job, so it cannot tell if it changes before you answer',
+                    seen: unreadOf(machine, label),
+                };
             }
             throw error;
         }
