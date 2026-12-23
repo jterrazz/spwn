@@ -29,6 +29,8 @@ import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 import { trustedOn } from './internal/infrastructure/own/trusted.ts';
+import { enginesOf, upholdingOn } from './internal/infrastructure/own/upheld.ts';
+import type { Reads } from './internal/infrastructure/own/upheld.ts';
 import { looking } from './internal/infrastructure/own/watch.ts';
 
 async function none(): Promise<readonly never[]> {
@@ -82,11 +84,9 @@ export function login(
 }
 
 // value: a name judged a machine's, as every call of a machine judges it, This Mac refused.
-export { identified } from './internal/domain/name.ts';
-export { idOf } from './internal/domain/name.ts';
+export { identified, idOf } from './internal/domain/name.ts';
 
-// value: the name of a computer as a machine's is judged: the name tidied, or the one cause it is refused for; the first
-// value: run hands it.
+// value: the name the first run hands a computer, judged as a machine's: tidied, or the one cause it is refused for.
 export { computerNamed } from './internal/domain/name.ts';
 
 // invariant: the declarations of the calls a face answers by running the system's own ssh at its terminal, after the
@@ -156,7 +156,7 @@ export function over(host: Host, pages: readonly Page[], given: Given = {}): Fle
 }
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
-export type Owned = {
+export type Owned = Reads & {
     readonly monotonic?: () => number;
     readonly pressure?: (context: Context, disk: number) => Promise<string>;
     readonly clock: () => Date;
@@ -188,14 +188,11 @@ export type Owned = {
 export type OwnFleet = Fleet &
     ReturnType<typeof claimsOf> &
     ReturnType<typeof trustedOn> & {
-        readonly looking: typeof looking;
-        readonly wake: () => void;
+        // value: what the engine asks of the machines as a whole, handed on as it is.
+        readonly engines: ReturnType<typeof enginesOf>;
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
-        readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
-        readonly spell: (context: Context) => Promise<void>;
-        readonly unled: (context: Context) => Promise<void>;
         readonly unmark: (context: Context, name: string) => Promise<void>;
     };
 
@@ -214,26 +211,30 @@ function commanding(...given: Parameters<typeof over>): Fleet {
     return again(over(...given));
 }
 
+// value: the host of the engine's own machines, with the parts of it that are given.
+function hosted(given: Owned): OwnHost {
+    const { follow, forget, home, key, knows, locks, reach, warn } = given;
+    return Object.assign(new OwnHost(given), {
+        forget: forget === undefined ? undefined : { forget, warn },
+        follow,
+        home,
+        knows,
+        locks,
+        ssh: given.ssh,
+        unshared,
+        ...(key !== undefined &&
+            reach !== undefined && { keys: new Keyed({ own: key, reach }), reach }),
+    });
+}
+
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
 // the guest's sshd within its boot, and for a machine booted onto the network, for an address of its own newer than
 // the boot within `reached` milliseconds after it, 90 s when none is given (plan amendment 210); with ssh, `machines ssh` and `machines exec` reach a machine through Spwn's own ssh
 // files. A rename writes the machine's new name alone, under its id.
 export function own(given: Owned): OwnFleet {
-    const { key, reach, ssh: files } = given;
-    const host = new OwnHost(given);
-    Object.assign(host, {
-        forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
-        follow: given.follow,
-        home: given.home,
-        knows: given.knows,
-        locks: given.locks,
-        ssh: files,
-        unshared,
-    });
-    if (key !== undefined && reach !== undefined) {
-        Object.assign(host, { keys: new Keyed({ own: key, reach }), reach });
-    }
+    const { ssh: files } = given;
+    const host = hosted(given);
     const pinned = async (context: Context, name: string): Promise<string> =>
         await host.pinned(context, name);
     const reaching: Reaching | undefined = files && {
@@ -244,7 +245,16 @@ export function own(given: Owned): OwnFleet {
             await host.spell(context);
         },
     };
-    const fleet = commanding(host, given.pages ?? [], {
+    const upholding = upholdingOn(host, {
+        journal: given.journal,
+        mac: given.mac,
+        start: async (context, id) => {
+            await fleet.start(context, id);
+        },
+        warn: given.warn,
+    });
+    const fleet: Fleet = commanding(host, given.pages ?? [], {
+        said: upholding.said.bind(upholding),
         clock: given.clock,
         booted: {
             dial: async (context, name, print) => await host.dialBooted(context, name, print),
@@ -268,20 +278,11 @@ export function own(given: Owned): OwnFleet {
         ...claimsOf(host.book),
         mark: host.mark.bind(host),
         benches: host.benches,
-        looking,
-        wake: host.changes.wake,
-        pinnedKey: async (context, line) => await host.pinnedKey(context, line),
+        engines: enginesOf(host, upholding),
         ...trustedOn(host),
         seal: host.seal.bind(host),
-        spell: host.spell.bind(host),
-        unled: host.unled.bind(host),
         unmark: host.unmark.bind(host),
     };
-}
-
-// value: what the engine asks of the fleet for its own beats, as it asks it.
-export function hosted({ looking: look, proved, rooted, spell, unled, ...rest }: OwnFleet) {
-    return { looking: look, proved, rooted, spell, unled, wake: rest.wake };
 }
 
 // value: the calls that reach a paired Mac, on any fleet: a Mac is the link's, whatever runs the machines.

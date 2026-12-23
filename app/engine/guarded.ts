@@ -164,8 +164,8 @@ export class One {
     }
 
     // invariant: a call that may not wait takes every key it names at once, or nothing, and answers how to let go.
-    tried(keys: readonly Key[], name: string): (() => void) | undefined {
-        const holder = { name, since: 0 };
+    tried(keys: readonly Key[], name: string, since = 0): (() => void) | undefined {
+        const holder = { name, since };
         if (this.#closed !== undefined || !this.#locks.tried(keys, holder)) {
             return undefined;
         }
@@ -189,9 +189,16 @@ export function beat(one: One, machine: string): (() => void) | undefined {
     return one.tried(beaten(machine), 'engine.beat');
 }
 
-export function maintenance(context: Context, one: One): Context {
-    const keys = [turn, images].map((name) => ({ name, shared: false }));
-    return withMaintenance(context, () => one.tried(keys, 'engine.beat'));
+// value: the engine taken by a work of its own beat: the turn and the images, or the turn alone for a work it names.
+export function maintenance(context: Context, one: One, now: () => number = () => 0): Context {
+    return withMaintenance(context, (work) => {
+        const keys = work === undefined ? [turn, images] : [turn];
+        return one.tried(
+            keys.map((name) => ({ name, shared: false })),
+            work ?? 'engine.beat',
+            now(),
+        );
+    });
 }
 
 // invariant: an act declared to last is registered as an operation before it waits for its keys, and marked running

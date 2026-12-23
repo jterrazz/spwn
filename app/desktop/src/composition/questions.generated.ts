@@ -113,12 +113,12 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Turn off this rule?',
     },
     'servers.disable': {
-        detail: 'The machine keeps running and nothing is deleted; its check is no longer asked.',
-        loses: 'Its mark as a server; its check is kept for the next enable.',
+        detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it when it stops, whatever its Machinefile says.',
+        loses: 'Your yes to keep it running, and its mark as a server unless its Machinefile marks it; its check is kept for the next enable.',
         title: 'Disable this server?',
     },
     'servers.enable': {
-        detail: 'Spwn marks it, and asks its check each time its servers are listed. It neither starts it, brings it back nor protects it from a stop.',
+        detail: 'While Spwn is open, it starts this machine when Spwn opens and when it stops by itself, and asks its check every minute. To leave it stopped, press Stop in Spwn: a shutdown from inside the machine counts as stopping by itself.',
         loses: 'Nothing: `servers disable` takes the mark back. The mark does not keep the machine: a stopped throwaway can still be deleted, until `machines keep` keeps it.',
         title: 'Make this machine a server?',
     },

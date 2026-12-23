@@ -8,12 +8,18 @@ import { UNSERVED } from './read.ts';
 import { list, seatName, text } from './viewed.ts';
 import type { View } from './viewed.ts';
 
+// value: the input an act names its machine by.
+const SEAT: Readonly<Record<string, string>> = {
+    'servers.enable': 'machine',
+    'storage.free': 'device',
+};
+
 // invariant: an act that destroys, moves or frees shows its plan; one that is undone by its own button folds it, one
 // invariant: press away. Its call carries the mark of that plan.
 function foretold(asked: Act, view: View, { mark, steps: plan }: Marked): Act {
     const shown = { mark, name: asked.typed ?? '' };
     const act = { ...asked, call: { ...asked.call, shown } };
-    const id = text(act.call, act.call.name === 'storage.free' ? 'device' : 'on');
+    const id = text(act.call, SEAT[act.call.name] ?? 'on');
     const name = seatName(view, id);
     const steps = plan.map((step) =>
         step.replaceAll(/(?<![\w.-])(?:This Mac|[\w.-]*\w)/gu, (word) =>

@@ -8,6 +8,7 @@ import { keychainFile } from '../../../engine/vault/composition.ts';
 import { given, named } from '../../../kernel/confirmation/confirmation.ts';
 import { background, withCancel } from '../../../kernel/confirmation/context.ts';
 import { hold } from '../../../kernel/secret/value.ts';
+import { crashed, kept, running } from '../__setup__/kept.ts';
 import { debian } from '../__setup__/library.ts';
 import { ending, fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
@@ -18,23 +19,24 @@ const typed = 'made-up-composed-value-never-real';
 
 const end = '=spwn-end';
 
-type Composed = {
+type Owned = {
+    readonly asks: string[];
     readonly keys: Keychain;
-    readonly on: Fleet;
     readonly placed: string[];
     readonly rooted: string[];
-    readonly told: string[];
 };
 
-// value: the core as the shipped program composes it over `lab`, stopped, whose owner accepts and types one value; each
-// value a guest was handed on the input of a command, each step a guest ran as root, and each notice.
-async function composed(): Promise<Composed> {
+type Composed = Owned & { readonly on: Fleet; readonly told: string[] };
+
+// value: a Mac whose owner accepts and types one value, and its Linux guests: each time its owner is asked, each value a
+// guest was handed on the input of a command, and each step a guest ran as root.
+function owned() {
     const keys = new Keychain();
+    const asks: string[] = [];
     const placed: string[] = [];
-    const told: string[] = [];
     const rooted: string[] = [];
     const linux = debian(rooted);
-    const on = await fleet([{ name: 'lab', running: false }], {
+    const adds = {
         guests: {
             ...linux,
             answers: (name, command, input) => {
@@ -50,15 +52,49 @@ async function composed(): Promise<Composed> {
         world: {
             field: {
                 available: async () => await Promise.resolve(true),
-                typed: async () =>
-                    await Promise.resolve(hold('token', new TextEncoder().encode(typed))),
+                typed: async () => {
+                    asks.push('field');
+                    return await Promise.resolve(hold('token', new TextEncoder().encode(typed)));
+                },
             },
             keychain: keychainFile(keys, '/proof/login.keychain-db'),
-            presence: { ask: async () => await Promise.resolve('accepted') },
+            presence: {
+                ask: async () => {
+                    asks.push('presence');
+                    return await Promise.resolve('accepted' as const);
+                },
+            },
         },
-    });
+    } satisfies Parameters<typeof fleet>[1];
+    return { adds, asks, keys, placed, rooted };
+}
+
+// value: the core as the shipped program composes it over `lab`, stopped, and each notice.
+async function composed(): Promise<Composed> {
+    const { adds, ...mac } = owned();
+    const told: string[] = [];
+    const on = await fleet([{ name: 'lab', running: false }], adds);
     watch(on, told);
-    return { keys, on, placed, rooted, told };
+    return { ...mac, on, told };
+}
+
+// value: lab, kept running, approved for the secret and started by its owner, then stopped by itself; and what was
+// handed and asked until then.
+async function crashedLab() {
+    const { adds, ...mac } = owned();
+    const told: string[] = [];
+    const { on, tick } = await kept(100, adds);
+    watch(on, told);
+    const said = [
+        await on.run('vault', 'add', 'token'),
+        await on.run('vault', 'grant', 'token', '--to', 'lab'),
+        await on.run('servers', 'enable', '--on', 'lab', '--confirm', 'lab'),
+        await on.run('machines', 'start', 'lab'),
+    ];
+    expect(said.map(([exit]) => exit)).toStrictEqual([0, 0, 0, 0]);
+    crashed(on, 'lab');
+    expect([running(on), mac.placed]).toStrictEqual([['dev'], [`lab token ${typed}`]]);
+    return { ...mac, on, tick, told };
 }
 
 // value: every notice the engine says, until the proof ends.
@@ -135,6 +171,45 @@ describe('vaulted', () => {
         const words = 'lab started without a secret you approved';
         expect(both.filter((one) => one.includes(words))).toStrictEqual(both);
         expect(both.join(' ')).not.toContain('token');
+    });
+
+    test('testAnAutomaticStartHandsAsEveryStart: a server that comes back by itself is handed its secret again, with nobody asked', async () => {
+        // Given - lab, approved, started by its owner, then crashed
+        const { asks, on, placed, tick, told } = await crashedLab();
+        const before = asks.length;
+
+        // When - the engine starts it again
+        await tick();
+
+        // Then - it holds the value again, its owner was asked nothing, and nothing is told
+        expect([running(on), placed, asks.length]).toStrictEqual([
+            ['dev', 'lab'],
+            [`lab token ${typed}`, `lab token ${typed}`],
+            before,
+        ]);
+        expect(told.filter((one) => one.includes('without a secret'))).toStrictEqual([]);
+    });
+
+    test('testAnAutomaticStartWithALockedKeychain: a server comes back with no secret, nobody is asked, and one notice says it', async () => {
+        // Given - the same machine, and the keychain locked since
+        const { asks, keys, on, placed, tick, told } = await crashedLab();
+        const before = asks.length;
+        keys.locked = true;
+
+        // When - the engine starts it again, then looks twice more
+        await tick();
+        await tick();
+        await tick();
+
+        // Then - it runs, handed nothing more, its owner asked nothing, and told once, the secret never named
+        expect([running(on), placed.length, asks.length]).toStrictEqual([
+            ['dev', 'lab'],
+            1,
+            before,
+        ]);
+        const about = told.filter((one) => one.includes('lab started without a secret'));
+        expect(about).toHaveLength(1);
+        expect(about.join(' ')).not.toContain('token');
     });
 
     test('a start asked by a paired Mac hands nothing, runs nothing of it as root, and tells that Mac why', async () => {

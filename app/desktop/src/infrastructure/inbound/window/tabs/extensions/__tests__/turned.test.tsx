@@ -8,6 +8,7 @@ import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module as accounts } from '../../accounts/tab.tsx';
 import { module as automations } from '../../automations/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
+import { module as servers } from '../../servers/tab.tsx';
 import { module as storage } from '../../storage/tab.tsx';
 import { fixture } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
@@ -83,6 +84,46 @@ describe('turned', () => {
         expect(text).not.toContain('What it can free');
         expect(text).toContain('Turn on…');
         expect(text).toContain('Use the default…');
+    });
+
+    test('a machine that is no server is made one by the question of servers, with its plan and its name typed, never by a bare switch', async () => {
+        // Given - servers off by default, as it is on every machine
+        const got = heard();
+        const { Tab } = servers;
+        const fleet = fleetOf({
+            servers: () =>
+                answered({
+                    answersIn: UNSERVED,
+                    checked: 0,
+                    health: 'no check is set',
+                    keeps: UNSERVED,
+                    server: false,
+                    uptime: UNSERVED,
+                }),
+            standing: () => answered({ default: 'off', from: 'default', state: 'off' }),
+        });
+
+        // When - it is made a server
+        const result = await component.render(
+            drawn(<Tab machine={PLACE} />, fleet, got),
+            async (visitor) => {
+                await visitor.click(button('Make it a server…'));
+            },
+        );
+
+        // Then - one question, that carries the mark of the plan it shows
+        expect(result.content.text).not.toContain('Turn on…');
+        expect(got.asked.map((act) => [act.call, act.typed, act.consequences])).toStrictEqual([
+            [
+                {
+                    inputs: { machine: PLACE },
+                    name: 'servers.enable',
+                    shown: { mark: '0123456789abcdef', name: PLACE },
+                },
+                PLACE,
+                [{ text: 'One step' }],
+            ],
+        ]);
     });
 
     test('on this Mac the act stands on the row of .cache alone, and nothing is offered without that row', async () => {
