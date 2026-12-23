@@ -158,7 +158,9 @@ cancellation can keep working.
 Closing the child's stdin, `SIGTERM` or `SIGINT` starts shutdown. Watches
 end. The [service](serve.ts) allows five seconds by default for outstanding
 calls and logs a count if they overrun. Agent connections have a similar
-grace. Other shutdown steps have their own waits. A second [signal](signalled.ts)
+grace. Work cut by the stop starts no new program through the
+[runner](../../core/engine/system/internal/application/runner.ts).
+Other shutdown steps have their own waits. A second [signal](signalled.ts)
 or four grace periods after the first can force immediate exit.
 Do not assume every caller received a final answer.
 
