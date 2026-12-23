@@ -1,22 +1,13 @@
-import { typed } from '../../../../../../kernel/confirmation/confirmation.ts';
-import { background, withMaintenance } from '../../../../../../kernel/confirmation/context.ts';
-import type { Context } from '../../../../../../kernel/confirmation/context.ts';
-import { shownAs } from '../../../../../../kernel/confirmation/known.ts';
-import { held as failure } from '../../../../../../kernel/failure/failure.ts';
-import { inProcess } from '../../../../../../kernel/record/process.ts';
-import { fake } from '../../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { reclaimable } from '../../../../composition.ts';
-import {
-    base,
-    builder,
-    clock,
-    devFile,
-    from,
-    older,
-    pinned,
-    plant,
-} from '../../__setup__/images.ts';
+import { typed } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background, withMaintenance } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { shownAs } from '../../../../../kernel/confirmation/known.ts';
+import { held as failure } from '../../../../../kernel/failure/failure.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { reclaimable } from '../../../composition.ts';
+import { base, builder, clock, devFile, from, older, pinned, plant } from './images.ts';
 
 const context = background();
 const gigabyte = 1_000_000_000;

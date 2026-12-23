@@ -97,7 +97,7 @@ describe('input', () => {
 
         // Then - its refusal says the bound
         expect(String(told)).toContain(
-            'fetch: its input is past the 65536 bytes a command is handed',
+            'fetch: its input is past the 262144 bytes a command is handed',
         );
     });
 });
