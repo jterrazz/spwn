@@ -11,6 +11,14 @@ export const faulty = new Set<string>();
 export const slow = new Set<string>();
 export const ended: (() => void)[] = [];
 
+export function atEnd(call: string, machine: string, tell: () => void): void {
+    if (call === 'checks.run' && slow.has(machine)) {
+        ended.push(tell);
+    } else {
+        tell();
+    }
+}
+
 const full = {
     kind: 'check',
     item: 'disk-used',

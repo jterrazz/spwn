@@ -41,6 +41,9 @@ export type Formed = {
     readonly place: Placed;
 };
 
+const nameOf = (row: Row, library: readonly LibraryEntry[]): string =>
+    row.area === 'Programs' ? row.name : checkNamed(row.name, library);
+
 function settingOf(row: Row, formed: Formed): Setting {
     const { drift, entry, joinedIn, lines, place } = formed;
     const { library, machine, now } = joinedIn;
@@ -64,7 +67,7 @@ function settingOf(row: Row, formed: Formed): Setting {
         },
         id: row.id,
         key: `${machine}:${row.extension?.id ?? row.id}`,
-        name: row.area === 'Programs' ? row.name : checkNamed(row.name, library),
+        name: nameOf(row, library),
         origin: originOf(row, place),
         value: valueOf(row, drift),
         ...(verb === undefined ? {} : { verb }),

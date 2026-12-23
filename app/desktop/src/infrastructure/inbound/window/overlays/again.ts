@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Machine } from '../../../../application/fleet/model.ts';
 import { unreadAgain } from '../../../../application/fleet/setup.ts';
 import { lookedAgain } from '../../../../application/fleet/stage.ts';
@@ -43,6 +44,50 @@ function useReturns({ awaited = [], other }: Setup, run: () => void): void {
     );
 }
 
+type Looked = { readonly kind: 'late' | 'lost' } | { readonly kind: 'read'; readonly setup: Setup };
+
+// value: one look at a computer: what it makes of its page, that it was refused, or that something newer was asked since.
+async function look(fleet: Fleet, latest: { readonly current: Looking }): Promise<Looked> {
+    const { machine, turns } = latest.current;
+    const { id } = machine;
+    const turn = turns.next(id);
+    const old = await unreadAgain(fleet);
+    const ran = old
+        ? undefined
+        : await fleet.run(checking(id), { kind: 'yes' }, undefined, () => undefined);
+    if (!turns.last(id, turn)) {
+        return { kind: 'late' };
+    }
+    const setup = ran && lookedAgain(ran, id, latest.current.setup);
+    return setup === undefined ? { kind: 'lost' } : { kind: 'read', setup };
+}
+
+// value: what the owner does on a ready page, which no look begun before may undo.
+function writesOf(latest: { readonly current: Looking }) {
+    const write = (change: Pick<Setup, 'awaited' | 'left'>): number => {
+        const { machine, setup, step, turns } = latest.current;
+        const turn = turns.next(machine.id);
+        step({ ...setup, ...change });
+        return turn;
+    };
+    return {
+        // invariant: a sign-in that did not open is awaited no more, unless something was asked since.
+        awaits: (name: string): (() => void) => {
+            const { awaited = [] } = latest.current.setup;
+            const turn = write({ awaited: [...new Set([...awaited, name])] });
+            return () => {
+                const { machine, turns } = latest.current;
+                if (turns.last(machine.id, turn)) {
+                    write({ awaited: awaited.filter((one) => one !== name) });
+                }
+            };
+        },
+        leave: (): void => {
+            write({ left: true });
+        },
+    };
+}
+
 // invariant: a page looks once at a time. A look asked for meanwhile is taken once, after the one that runs, unless the
 // invariant: page is closed by then.
 export function useAgain(props: Looking): Again & { readonly leave: () => void } {
@@ -63,22 +108,14 @@ export function useAgain(props: Looking): Again & { readonly leave: () => void }
         };
     }, []);
     const read = async (): Promise<void> => {
-        const { machine, turns } = latest.current;
-        const { id } = machine;
-        const turn = turns.next(id);
-        const old = await unreadAgain(fleet);
-        const ran = old
-            ? undefined
-            : await fleet.run(checking(id), { kind: 'yes' }, undefined, () => undefined);
-        if (!turns.last(id, turn)) {
+        const looked = await look(fleet, latest);
+        if (looked.kind === 'late') {
             return;
         }
-        const { setup, step } = latest.current;
-        const next = ran && lookedAgain(ran, id, setup);
-        setLost(next === undefined);
-        setTried(next !== undefined);
-        if (next !== undefined) {
-            step(next);
+        setLost(looked.kind === 'lost');
+        setTried(looked.kind === 'read');
+        if (looked.kind === 'read') {
+            latest.current.step(looked.setup);
         }
     };
     const run = (): void => {
@@ -102,25 +139,5 @@ export function useAgain(props: Looking): Again & { readonly leave: () => void }
         });
     };
     useReturns(props.setup, run);
-    const write = (change: Pick<Setup, 'awaited' | 'left'>): number => {
-        const { machine, setup, step, turns } = latest.current;
-        const turn = turns.next(machine.id);
-        step({ ...setup, ...change });
-        return turn;
-    };
-    // invariant: a sign-in that did not open is awaited no more, unless something was asked since.
-    const awaits = (name: string): (() => void) => {
-        const { awaited = [] } = latest.current.setup;
-        const turn = write({ awaited: [...new Set([...awaited, name])] });
-        return () => {
-            const { machine, turns } = latest.current;
-            if (turns.last(machine.id, turn)) {
-                write({ awaited: awaited.filter((one) => one !== name) });
-            }
-        };
-    };
-    const leave = (): void => {
-        write({ left: true });
-    };
-    return { awaits, busy, leave, lost, run, tried };
+    return { ...writesOf(latest), busy, lost, run, tried };
 }

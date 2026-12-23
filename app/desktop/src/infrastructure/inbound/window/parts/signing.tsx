@@ -95,10 +95,7 @@ function useSigning({ again, awaited = false, machine, one, open, service }: Ask
 }
 
 // value: an account the computer waits for, whose sign-in the app opens in Terminal.
-export function Signing({
-    first,
-    ...asked
-}: Asked & { readonly first: boolean }): ReactElement {
+export function Signing({ first, ...asked }: Asked & { readonly first: boolean }): ReactElement {
     const { again, one } = asked;
     const { look, phase, press, why } = useSigning(asked);
     const { name } = one;

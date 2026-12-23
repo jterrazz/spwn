@@ -3,21 +3,26 @@ import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { libraryOf } from '../../../../../outbound/engine/fleet/documents.ts';
 
 // value: a Library that titles one check, and a computer an engine says it differs on, by its short name.
-export const titled = libraryOf({
-    sources: [
-        {
-            source: 'spwn',
-            kinds: [
-                {
-                    kind: 'plugin',
-                    files: [
-                        { name: '@spwn/clock-synced', summary: 'The clock.', title: 'Clock check' },
-                    ],
-                },
-            ],
-        },
-    ],
-}) ?? [];
+export const titled =
+    libraryOf({
+        sources: [
+            {
+                source: 'spwn',
+                kinds: [
+                    {
+                        kind: 'plugin',
+                        files: [
+                            {
+                                name: '@spwn/clock-synced',
+                                summary: 'The clock.',
+                                title: 'Clock check',
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    }) ?? [];
 
 export const clock: MachineChecks = {
     checks: [

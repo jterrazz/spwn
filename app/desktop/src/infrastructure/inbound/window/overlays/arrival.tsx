@@ -208,7 +208,10 @@ export function Arrival(props: Arrived): ReactElement {
                 title={machine.name}
             />
             {setup.other === undefined ? null : (
-                <Other machine={machine.id} says={`${again.lost ? 'Spwn could not check again. ' : ''}${needing(setup.other, library)}`} />
+                <Other
+                    machine={machine.id}
+                    says={`${again.lost ? 'Spwn could not check again. ' : ''}${needing(setup.other, library)}`}
+                />
             )}
             {trial.ran === undefined ? null : <Sampled ran={trial.ran} />}
             <div className="two-up">

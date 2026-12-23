@@ -184,7 +184,13 @@ describe('setup', () => {
             ready: true,
             waits,
         } as const;
-        const checks = { installed: ['jq'], machine: 'lab-2', ready: false, waits, wrong: ['ruff'] };
+        const checks = {
+            installed: ['jq'],
+            machine: 'lab-2',
+            ready: false,
+            waits,
+            wrong: ['ruff'],
+        };
         const after = lookedAgain({ kind: 'done', said: '2 differ', checks }, 'lab-2', before);
 
         // Then - the other one alone, and the sign-in is still awaited
