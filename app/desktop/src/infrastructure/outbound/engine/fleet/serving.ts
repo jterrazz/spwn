@@ -4,13 +4,17 @@ import type { Served } from '../../../../application/fleet/read.ts';
 import { hm } from '../../../../application/fleet/said.ts';
 import { boolOf, everyOf, listOf, textOf } from './asked.ts';
 
-// value: what a server's check answered, in a sentence, by the word servers.list says
+type Health = Pick<Serving, 'health' | 'tone'>;
+
+const UNSET: Health = { health: 'no check is set', tone: 'off' };
+
+// value: what a server's check answered, in a sentence and its tone, by the word servers.list says
 // value: (extensions/servers/contract/servers.ts).
-const HEALTH: Readonly<Record<string, string>> = {
-    answers: 'its check answers',
-    silent: 'its check is silent',
-    unreached: 'it does not answer',
-    unset: 'no check is set',
+const HEALTH: Readonly<Record<string, Health>> = {
+    answers: { health: 'its check answers', tone: 'ok' },
+    silent: { health: 'its check does not answer', tone: 'warn' },
+    unreached: { health: 'it does not answer', tone: 'warn' },
+    unset: UNSET,
 };
 
 type Keeps = {
@@ -57,25 +61,23 @@ function keepsOf(one: unknown): Served<Keeps> {
 }
 
 // invariant: servers.list answers the machine it is asked of when it is a server, and nothing else: an empty list is
-// invariant: a machine that is no server. Its uptime and how long it takes to answer are kept by no call, and its
-// invariant: check was asked when the call was.
+// invariant: a machine that is no server. Its check was asked when the call was.
 export function servingOf(answer: unknown, at: number): Serving | undefined {
     const rows = everyOf(listOf(answer, 'servers'), (one) => {
         const health = HEALTH[textOf(one, 'health') ?? ''];
         return health === undefined || boolOf(one, 'server') !== true
             ? undefined
-            : { health, keeps: keepsOf(one) };
+            : { ...health, keeps: keepsOf(one) };
     });
     if (rows === undefined) {
         return undefined;
     }
     const [row] = rows;
     return {
-        answersIn: UNSERVED,
+        keeps: UNSERVED,
+        ...UNSET,
+        ...row,
         checked: at,
-        health: row?.health ?? HEALTH.unset ?? '',
-        keeps: row?.keeps ?? UNSERVED,
         server: row !== undefined,
-        uptime: UNSERVED,
     };
 }

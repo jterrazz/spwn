@@ -22,11 +22,13 @@ function refusal(run: () => unknown): string {
 }
 
 describe('domain', () => {
-    test('testADiskIsReadFromWhatDfPrints: the third and fourth numbers of the last line, in megabytes', () => {
-        // Given - what df prints of a disk, and what a shell prints with no df
+    test('testADiskIsReadFromWhatDfPrints: the third and fourth numbers of the last line, in megabytes, and the first names its volume', () => {
+        // Given - what df prints of a disk and of a folder of another machine, and what a shell prints with no df
+        const shared = printed.replace('/dev/disk1', 'nas:/home');
 
-        // Then - the disk is read in megabytes, and an answer that says nothing is refused
-        expect(read(printed)).toStrictEqual({ free: 740, used: 9500 });
+        // Then - the disk is read in megabytes with the volume it is, where it is one, and an answer that says nothing is refused
+        expect(read(printed)).toStrictEqual({ free: 740, used: 9500, volume: '/dev/disk1' });
+        expect(read(shared)).toStrictEqual({ free: 740, used: 9500 });
         expect(refusal(() => read('df: not found\n'))).toBe('the disk did not say what it holds');
     });
 

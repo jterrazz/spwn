@@ -17,6 +17,8 @@ export type Storage = {
     readonly parts: readonly StoragePart[];
     readonly rest?: StoragePart;
     readonly total: number;
+    // value: the volume it is, by the name its source gives it.
+    readonly volume?: string;
 };
 
 // value: one port that listens on a place: its number, the program that holds it, who can reach it, and what it is.
@@ -47,7 +49,19 @@ export type Shared = {
     readonly reach: string;
     readonly through?: string;
 };
+// value: a port the owner said something outside Spwn opened: by what, its address when it was given, and whether
+// value: that is known to be the internet. Whether anything listens on it is said by nobody.
+export type Opened = {
+    readonly by: string;
+    readonly port: number;
+    readonly url?: string;
+    readonly wide: boolean;
+};
+// value: a port Spwn stopped sharing that its network still serves, until Spwn's next try takes it back.
+export type Owed = Omit<Shared, 'link'>;
 export type Network = {
+    readonly open?: readonly Opened[];
+    readonly owed?: readonly Owed[];
     readonly ports: readonly Port[];
     readonly shares?: readonly Shared[];
     readonly signIn: Served<string>;
@@ -85,11 +99,9 @@ export type Account = {
     readonly unknown?: true;
 };
 
-// value: whether a place is a server, what its check answered in a sentence, when it was asked, and the two figures
-// value: only some sources keep: its uptime in percent over 30 days and how long it takes to answer, in ms; and how it
-// value: is kept running, in a sentence, and whether that waits for its owner's yes.
+// value: whether a place is a server, what its check answered in a sentence and its tone, `off` with no check, when
+// value: it was asked, how it is kept running, in a sentence, and whether that waits for its owner's yes.
 export type Serving = {
-    readonly answersIn: Served<number>;
     readonly checked: number;
     readonly health: string;
     readonly keeps: Served<{
@@ -98,7 +110,7 @@ export type Serving = {
         readonly waits?: true;
     }>;
     readonly server: boolean;
-    readonly uptime: Served<number>;
+    readonly tone: 'off' | 'ok' | 'warn';
 };
 
 // value: whether a device is kept from sleeping: until an hour of its day, not at all, or awake as far as its source
@@ -139,10 +151,13 @@ export type Image = {
     readonly doubt?: string;
     readonly name: string;
     readonly repair?: string;
+    // value: the GB it takes on the disk, never 0 for one that was not measured.
     readonly size: Served<number>;
     readonly state: ImageState;
     readonly unproved?: true;
     readonly system: string;
     readonly usedBy: Served<readonly string[]>;
+    // value: the volume it is on, by the name its source gives it.
+    readonly volume?: string;
     readonly way?: ImageWay;
 };
