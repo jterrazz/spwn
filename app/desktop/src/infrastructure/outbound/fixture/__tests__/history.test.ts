@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../fleet.ts';
 import { FIXED_NOW } from '../state.ts';
-import { clock, value } from './bench.ts';
+import { clock, tight, value } from './bench.ts';
 import DEMO from './demo.json' with { type: 'json' };
 
 describe('history', () => {
@@ -31,7 +31,7 @@ describe('history', () => {
                 on: r.on ? 1 : 0,
                 s: r.sentence,
             })),
-        ).toStrictEqual(DEMO.rules);
+        ).toStrictEqual(tight(DEMO.rules));
         expect(
             journal?.map((j) => ({
                 d: j.duration,

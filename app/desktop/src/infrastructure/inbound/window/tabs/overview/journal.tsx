@@ -1,5 +1,5 @@
 import { Button, Dot, Section } from '@spwn/components/graphite';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
@@ -9,6 +9,9 @@ import { grouped } from '../../pages/journal/lines.ts';
 import { Recorded } from '../../parts/recorded.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { historyOf } from './history.ts';
+import type { Group } from './history.ts';
+
+type Journal = Served<readonly JournalEntry[]> | undefined;
 
 function Line({
     entry,
@@ -45,32 +48,70 @@ function Line({
     );
 }
 
-// invariant: a history not read yet, or that no engine serves, draws nothing, never an empty history.
+const servedLines = (journal: Journal): readonly JournalEntry[] =>
+    journal === undefined || isUnserved(journal) ? [] : journal;
+
+// value: the last lines of a place under their nights, or every last act of this Mac, or none while nothing is served.
+function groupsOf(
+    journal: Journal,
+    {
+        now,
+        place,
+        recent,
+    }: { readonly now: number; readonly place: string; readonly recent: boolean },
+): readonly Group[] | undefined {
+    if (journal === undefined || isUnserved(journal)) {
+        return undefined;
+    }
+    return recent
+        ? grouped(journal.toSorted((a, b) => b.at - a.at).slice(0, 3), now).map((group) => ({
+              entries: group.lines,
+              name: group.title,
+          }))
+        : historyOf(journal, place, now);
+}
+
+function Lines({
+    away,
+    groups,
+    now,
+}: {
+    readonly away: boolean;
+    readonly groups: readonly Group[];
+    readonly now: number;
+}): ReactNode {
+    if (groups.length === 0) {
+        return away ? null : <div className="empty">Nothing yet.</div>;
+    }
+    return groups.map((group) => [
+        <div className="day" key={group.name}>
+            {group.name}
+        </div>,
+        ...group.entries.map((entry) => (
+            <Line entry={entry} key={`${String(entry.at)}${entry.what}`} now={now} />
+        )),
+    ]);
+}
+
+// invariant: a history not read yet, or that no engine serves, draws nothing, never an empty history; the one of a Mac
+// invariant: that is away says so first, over the lines known from before.
 export function History({
+    away,
     local,
     journal,
     now,
     place,
 }: {
+    // value: the words for the Mac that is away and holds this history, none while it answers.
+    readonly away?: string | undefined;
     readonly local: boolean;
-    readonly journal: Served<readonly JournalEntry[]> | undefined;
+    readonly journal: Journal;
     readonly now: number;
     readonly place: string;
 }): null | ReactElement {
     const { open } = usePage();
-    const recent =
-        journal !== undefined &&
-        !isUnserved(journal) &&
-        local &&
-        journal.some((one) => one.call !== undefined);
-    const groups = recent
-        ? grouped(journal.toSorted((a, b) => b.at - a.at).slice(0, 3), now).map((group) => ({
-              entries: group.lines,
-              name: group.title,
-          }))
-        : journal === undefined || isUnserved(journal)
-          ? undefined
-          : historyOf(journal, place, now);
+    const recent = local && servedLines(journal).some((one) => one.call !== undefined);
+    const groups = groupsOf(journal, { now, place, recent });
     const action = (
         <Button
             press={() => {
@@ -81,23 +122,15 @@ export function History({
             All in Journal
         </Button>
     );
-    if (groups === undefined) {
+    if (groups === undefined && away === undefined) {
         return null;
     }
     return (
         <Section action={action} title={recent ? 'Recent actions' : 'Its history'}>
-            {groups.length === 0 ? (
-                <div className="empty">Nothing yet.</div>
-            ) : (
-                groups.map((group) => [
-                    <div className="day" key={group.name}>
-                        {group.name}
-                    </div>,
-                    ...group.entries.map((entry) => (
-                        <Line entry={entry} key={`${String(entry.at)}${entry.what}`} now={now} />
-                    )),
-                ])
+            {away === undefined ? null : (
+                <div className="empty">{`Not readable while ${away} is away.`}</div>
             )}
+            <Lines away={away !== undefined} groups={groups ?? []} now={now} />
         </Section>
     );
 }

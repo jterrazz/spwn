@@ -13,7 +13,7 @@ import {
 import { gb } from '../../../../../application/fleet/said.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
-import { iconNamed } from './acted.ts';
+import { iconNamed } from '../../parts/machine-icon.ts';
 import type { Kind } from './declared.ts';
 import type { Opened } from './opened.ts';
 import type { Follower } from './placed.ts';
