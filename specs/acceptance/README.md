@@ -36,7 +36,7 @@ entry. The inline cases below are separate. Remove a listed story from
 macOS VM. It requires noninteractive admin access for tracing and uses
 stand-ins for account tools. Keep real credentials out of the guest.
 Its default phases last 30 minutes idle and five minutes each for the
-two active phases. Use [the weight checks](../../docs/guides/test.md#which-measurements-count)
+two active phases. Use [the weight checks](../../docs/guides/test-on-a-real-system.md#which-measurements-count)
 for the separate size, startup and memory budgets.
 
 ## Which app owns the permissions?

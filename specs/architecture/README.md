@@ -75,7 +75,7 @@ and I-08. A repository check alone does not run the toolchain's checks.
   path. Their `input` is [bounded bytes](../../core/engine/system/specs/root/child/input.test.ts)
   for the step's standard input. Nothing is resolved from it. The native door has a 2,460-line Rust budget, excluding `target`,
   `tests` and `*_test.rs` in the rule's scan.
-- [I-38](__setup__/rules/private.ts) refuses the names of the owner's
+- [I-38](__setup__/rules/private.ts) refuses the names of the maintainer's
   own machines, roles and fleet, in paths and text. The file holds their
   digests. A refusal says the file and the line, never the name, and
   gives the invented ones to write. A name joined from two strings by a

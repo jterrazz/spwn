@@ -174,7 +174,7 @@ export function silent(tree: Played): ReadonlyMap<string, string> {
 // the target that runs it on a Mac, or through the door that ships.
 function unasked(tree: Played): readonly string[] {
     const asked = jobsIn(tree.files).flatMap((job) => job.targets);
-    return unmade(tree.files.read('Makefile') ?? '', asked).map((name) => `make ${name}`);
+    return unmade(tree.files, asked).map((name) => `make ${name}`);
 }
 
 type Listed = { readonly files: readonly string[]; readonly wrong: readonly string[] };

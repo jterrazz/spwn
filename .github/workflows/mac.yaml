@@ -22,6 +22,7 @@ on:
 # invariant: every job calls Makefile gestures alone, `-k` so that one red hides no other, and reads no secret; a pull request runs them only when it changes how an app is built, the door, the brick that opens it, or this file
 # invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one
 # invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
+# invariant: a door Linux fails to link reddens the bundles and `mac-door` alone: the other proofs of a Mac are played without it
 
 permissions:
     contents: read
@@ -50,7 +51,8 @@ jobs:
         name: Apps
         needs: door
         runs-on: macos-26
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        timeout-minutes: 30
         concurrency:
             group: mac
             queue: max
@@ -67,6 +69,7 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: bash .github/release/install.sh
             - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+              if: needs.door.result == 'success'
               with:
                   name: linux-door
                   path: .artifacts/door/shipped
@@ -76,7 +79,8 @@ jobs:
         name: Suites
         needs: door
         runs-on: macos-26
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        timeout-minutes: 30
         concurrency:
             group: mac
             queue: max
@@ -93,6 +97,7 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: bash .github/release/install.sh
             - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+              if: needs.door.result == 'success'
               with:
                   name: linux-door
                   path: .artifacts/door/shipped

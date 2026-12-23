@@ -87,6 +87,25 @@ describe('played', () => {
         ).toHaveLength(1);
     });
 
+    test('a target that runs tests by a script, or by a script of that script, is red when no job makes it', () => {
+        // Given - one that starts tests two scripts away, one by a program, one whose script only speaks of tests
+        const found = judged({
+            Makefile: [
+                'far:\n\tbash tools/far.sh',
+                'near:\n\tbun tools/near.ts',
+                'quiet:\n\tbun tools/quiet.ts',
+                '',
+            ].join('\n'),
+            'tools/far.sh': 'exec bash "$(dirname "$0")/run.sh"\n',
+            'tools/near.ts': "Bun.spawnSync(['bun', 'test', './core']);\n",
+            'tools/quiet.ts': '// value: what bun test leaves\n',
+            'tools/run.sh': 'bun test ./core\n',
+        });
+
+        // Then - the first two are named
+        expect(found.map((line) => line.split(':')[0])).toStrictEqual(['make far', 'make near']);
+    });
+
     test('a suite its job skips is red, until a job of its host runs it', () => {
         // Given - suites of a guest, of one system's guest, of the real kernel and of a Mac
         const suites = {

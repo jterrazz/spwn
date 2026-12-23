@@ -15,6 +15,10 @@ function lacks(text: string): readonly string[] {
     const asked: readonly (readonly [string, boolean])[] = [
         ['a push of Markdown alone starts it', started.includes("paths-ignore: ['**/*.md']")],
         ['a pull request of Markdown alone starts it', started.includes("- '!**/*.md'\n    push:")],
+        [
+            'a Mac that hangs holds the others',
+            macs.every((job) => /^ {8}timeout-minutes: \d+$/mu.test(job)),
+        ],
         ['no day plays it again', /^ {4}schedule:\n {8}- cron: /mu.test(started)],
         [
             'a job asks for a Mac beside another',
@@ -28,7 +32,7 @@ function lacks(text: string): readonly string[] {
             "a fork's pull request asks for a Mac",
             macs.every((job) =>
                 job.includes(
-                    "if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository\n",
+                    "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository",
                 ),
             ),
         ],
@@ -46,10 +50,10 @@ describe('macs', () => {
         const bare =
             'on:\n    pull_request:\n        branches: [main]\n\njobs:\n    a:\n        runs-on: macos-26\n';
 
-        // Then - none lacks a thing, the two that ask for a Mac are read, and the bare one lacks all five
+        // Then - none lacks a thing, the two that ask for a Mac are read, and the bare one lacks all six
         expect(found.filter(([, missing]) => missing.length > 0)).toStrictEqual([]);
         expect(found.map(([name]) => name)).toContain('mac.yaml');
         expect(found.map(([name]) => name)).toContain('real.yaml');
-        expect(lacks(bare)).toHaveLength(5);
+        expect(lacks(bare)).toHaveLength(6);
     });
 });

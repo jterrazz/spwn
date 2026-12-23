@@ -79,6 +79,7 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
+            - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make store-installs
@@ -87,6 +88,7 @@ jobs:
         name: Guest on macOS
         runs-on: macos-26
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        timeout-minutes: 30
         concurrency:
             group: mac
             queue: max
