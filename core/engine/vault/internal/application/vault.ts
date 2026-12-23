@@ -262,7 +262,9 @@ export class Vault {
     }
 
     // invariant: a delivery and a change of the vault never cross, and the machine is known by its creation before and
-    // after its secret is read, so a grant revoked or a machine replaced meanwhile delivers nothing.
+    // after its secret is read, so a grant revoked or a machine replaced meanwhile delivers nothing. No caller hands the value
+    // to a machine yet: the first does by the input of a command (`runGiven`, `Step.given`), never by a word of it nor its
+    // environment, which the machine lists and logs.
     async deliver(context: Context, machine: string, name: string): Promise<Value> {
         here(context, `${name} to ${machine}`);
         return await this.#alone(async () => {

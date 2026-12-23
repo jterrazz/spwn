@@ -12,7 +12,7 @@ import type { Naming } from './found.ts';
 import { remainsOf, strangersOf } from './halves.ts';
 import { buildsLeft } from './interrupted.ts';
 import type { Remains } from './interrupted.ts';
-import { benchFree, claimed, cleared, freed, marked } from './naming.ts';
+import { benchFree, claimed, cleared, freed, judgedFirst, marked } from './naming.ts';
 import { judge } from './reclaim.ts';
 import { dropped, heldOf, noneHeld, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
@@ -232,6 +232,15 @@ export class Images {
         } finally {
             await receipt?.release();
         }
+    }
+
+    async judged(context: Context, name: string): Promise<boolean> {
+        const claims = { book: this.#book, holds: this.#builds.holds };
+        if (!(await claimed(context, claims, name))) {
+            return false;
+        }
+        await judgedFirst(context, await this.#naming(context), name);
+        return true;
     }
 
     async delete(context: Context, name: string): Promise<boolean> {

@@ -12,3 +12,15 @@ export function shownOf(context: Context): string {
     const seen = value(context, seenKey);
     return typeof seen === 'string' ? seen : '';
 }
+
+const person = 'asking';
+
+// value: the mark a terminal sends with no name, before it asks a person one, so a doubt is said in that question.
+export function personAsked(context: Context): Context {
+    return shownAs(context, person);
+}
+
+// value: whether a call that waits for its name is asked by a terminal about to ask a person for it.
+export function asksPerson(context: Context): boolean {
+    return shownOf(context) === person;
+}

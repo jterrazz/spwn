@@ -1,6 +1,10 @@
+import { mostInput } from '../secret/value.ts';
+import type { Value } from '../secret/value.ts';
+
 type Said = {
     readonly does: string;
     readonly files: readonly string[] | undefined;
+    readonly input: undefined | Value;
     readonly root: boolean;
     readonly run: readonly string[];
     readonly unknown: string;
@@ -16,6 +20,7 @@ export class Step {
         this.#said = {
             does: said.does ?? '',
             files: said.files === undefined ? undefined : [...said.files],
+            input: said.input,
             root: said.root ?? false,
             run: [...(said.run ?? [])],
             unknown: said.unknown ?? '',
@@ -35,12 +40,27 @@ export class Step {
         return new Step({ ...this.#said, root: true });
     }
 
+    // value: the same step, its command handed that on its standard input: a secret it needs travels there, never in
+    // its words, which other programs of the machine read. A step's words never say it, and no document holds it.
+    given(input: Value): Step {
+        return new Step({ ...this.#said, input });
+    }
+
+    // value: the same step, said in other words.
+    saying(does: string): Step {
+        return new Step({ ...this.#said, does });
+    }
+
     does(): string {
         return this.#said.does;
     }
 
     run(): string[] {
         return [...this.#said.run];
+    }
+
+    input(): undefined | Value {
+        return this.#said.input;
     }
 
     root(): boolean {
@@ -60,6 +80,11 @@ export class Step {
     sound(): Error | undefined {
         if (this.#said.does === '' || this.#said.run.length === 0) {
             return new Error('it says or runs nothing');
+        }
+        if ((this.#said.input?.size() ?? 0) > mostInput) {
+            return new Error(
+                `its input is past the ${String(mostInput)} bytes a command is handed`,
+            );
         }
         if (this.#said.unknown === '' && this.#said.files === undefined) {
             return new Error('it was built by neither Writes nor WritesUnknown');

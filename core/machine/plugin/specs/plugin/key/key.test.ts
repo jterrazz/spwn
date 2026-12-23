@@ -304,9 +304,9 @@ describe('key', () => {
         ]).toStrictEqual([
             [
                 ['apt-get update -qq', true],
-                ['env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0', true],
-                ['env LANGUAGE=C apt-get install -y -qq --no-remove tool-data=1.0', true],
-                ['env LANGUAGE=C apt-get install -y -qq --no-remove git=1.0', true],
+                ['/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0', true],
+                ['/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool-data=1.0', true],
+                ['/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove git=1.0', true],
             ],
             [],
             [],

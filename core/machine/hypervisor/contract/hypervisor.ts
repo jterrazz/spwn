@@ -1,4 +1,5 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
+import type { Value } from '../../../kernel/secret/value.ts';
 
 // value: where a run of a guest is: behind the Mac, on a network of the Mac's own that reaches nothing else of the
 // house, or bridged onto the network the Mac is on, where every device of the house reaches it.
@@ -120,6 +121,13 @@ export type Start = {
 //
 // invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
 // again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
+// value: what a command of a guest is handed beside its words: what it reads on its standard input, and the milliseconds
+// it may take.
+export type Given = {
+    readonly input?: undefined | Value;
+    readonly within?: number | undefined;
+};
+
 export type Hypervisor = {
     // value: only native Tart guests use this Mac’s device identity. A Linux host runs no native Tart guests.
     readonly nativeGuests?: boolean;
@@ -138,7 +146,7 @@ export type Hypervisor = {
         context: Context,
         name: string,
         command: readonly string[],
-        within?: number,
+        given?: Given,
     ) => Promise<Ran>;
     readonly fetch: (
         context: Context,

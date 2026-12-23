@@ -1,4 +1,3 @@
-import { writes, writesUnknown } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 
 // invariant: a step of a plugin a Machinefile's key plans again since its file changed says so in its words, with the
@@ -10,9 +9,5 @@ export function marked(step: Step, changed: string | undefined): Step {
         return step;
     }
     const does = `${step.does()}; changed since its install, its sum now ${changed}`;
-    const [why, unknown] = step.unknown();
-    const copy = unknown
-        ? writesUnknown(does, step.run(), why)
-        : writes(does, step.run(), ...step.files());
-    return step.root() ? copy.asRoot() : copy;
+    return step.saying(does);
 }

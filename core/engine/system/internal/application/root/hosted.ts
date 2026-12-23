@@ -4,7 +4,7 @@ import type { Command, Ran } from '../../../contract/local.ts';
 import type { Admin, Authorized, Child } from '../../../contract/root.ts';
 import type { Held } from './held.ts';
 import { authorized, program } from './steps.ts';
-import { answer, asked, Lines } from './wire.ts';
+import { answer, asked, inputOf, Lines } from './wire.ts';
 import type { Answer, Request } from './wire.ts';
 
 function said(error: unknown): string {
@@ -23,7 +23,9 @@ async function caught(act: () => Promise<void>): Promise<unknown[]> {
 
 // value: a step as its failure names it: its program, or every word when `env` runs the program.
 function named(step: Command): string {
-    return step.program === 'env' ? [step.program, ...(step.args ?? [])].join(' ') : step.program;
+    return ['/usr/bin/env', 'env'].includes(step.program)
+        ? [step.program, ...(step.args ?? [])].join(' ')
+        : step.program;
 }
 
 // value: the authorization of one plan on a host, held by the plan's child and by the host's one hold on root.
@@ -79,7 +81,10 @@ export class HostRoot implements Authorized {
         }
         let told: Answer;
         try {
-            told = await this.ask({ run: [command.program, ...(command.args ?? [])] });
+            told = await this.ask({
+                ...inputOf(command),
+                run: [command.program, ...(command.args ?? [])],
+            });
         } catch (error) {
             throw failed.because(command.program, error);
         }

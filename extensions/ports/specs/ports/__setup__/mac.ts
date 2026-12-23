@@ -143,8 +143,7 @@ export function signedInMac(): Mac {
     const listening = new Set<number>();
     const guests = new Map(addresses);
     const ran: string[] = [];
-    let out = false;
-    let bare = false;
+    let [out, bare] = [false, false];
     const run: Handle['run'] = async (_context, ...command) => {
         ran.push(command.join(' '));
         if (command[0] === 'ifconfig') {
@@ -167,6 +166,7 @@ export function signedInMac(): Mac {
         entries: machine.entries,
         facts: machine.facts,
         guest: () => false,
+        mark: machine.mark,
         now: () => '1970-01-01T00:00:00.000Z',
         history: machine.history,
         home: machine.home,
@@ -177,6 +177,7 @@ export function signedInMac(): Mac {
         remove: machine.remove,
         root: machine.root,
         run,
+        runGiven: machine.runGiven,
         turn: machine.turn,
         fileNaming: machine.fileNaming,
         turnedHere: machine.turnedHere,

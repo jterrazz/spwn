@@ -109,7 +109,7 @@ export function debian(rooted: string[]): Guests {
             if (
                 command[0] === 'dpkg-query' &&
                 rooted.includes(
-                    `${name}: env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0`,
+                    `${name}: /usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0`,
                 )
             ) {
                 return said(line.includes('Version') ? '1.0\n' : 'tool\tinstall ok installed\n');

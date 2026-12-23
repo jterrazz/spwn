@@ -56,7 +56,8 @@ export function silenced(host: Host, clock: () => Date = (): Date => new Date())
 }
 
 function running(host: Host, silences: Silences, probing: Map<string, symbol>): Host['run'] {
-    return async (context, id, command, system) => {
+    return async (context, id, command, given = {}) => {
+        const { system } = given;
         const reading = readingWithin(context) !== undefined;
         const once = reading && system === macOS;
         if (reading) {
@@ -68,7 +69,7 @@ function running(host: Host, silences: Silences, probing: Map<string, symbol>): 
         }
         const current = () => !once || probing.get(id) === probe;
         try {
-            const ran = await host.run(context, id, command);
+            const ran = await host.run(context, id, command, given);
             if (current()) {
                 probing.delete(id);
                 silences.forget(id);

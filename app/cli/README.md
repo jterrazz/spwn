@@ -108,6 +108,12 @@ run the executable in several terminals at once.
   lines Spwn cannot read.
 - What the editor saved is kept. The command says so when the editor failed after
   it changed the file, or left it empty.
+- A command that waits for a name after `--confirm`, as `machines delete dev`,
+  says what goes and [asks for the name](application/command/questions.ts) once.
+  A doubt about the guest is said in that same question. Another name, or none,
+  changes nothing and ends 2. `reset`, `uninstall` and a public `ports share`
+  ask for their word the same way, and show it. In a pipe, with `--json` or with
+  `--plan`, nothing is asked.
 - `init` with no `--name` asks a person for it once. In a pipe, with `--json` or
   with `--plan`, it is refused and names the option. Three terminals do not tell
   a person from an agent in a pane: an agent gives `--name`, or `--json`, and
