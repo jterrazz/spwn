@@ -31,38 +31,58 @@ function Bar({
     );
 }
 
+// value: the current figure, or when the last one was read unless the card says it, or that there is none.
+function Figure({
+    cpu,
+    dated,
+    read,
+    series,
+}: {
+    readonly cpu: boolean;
+    readonly dated: string | undefined;
+    readonly read: string | undefined;
+    readonly series: Series;
+}): ReactElement {
+    const value = latest(series);
+    return value === undefined ? (
+        <span className="t3">
+            {read === undefined ? 'No reading' : read === dated ? '—' : read}
+        </span>
+    ) : (
+        <Reading suffix="%" value={Math.round(cpu ? value : (value / series.max) * 100)} />
+    );
+}
+
+// invariant: bars with no current figure are a past the card dates. With no date either, nothing is drawn.
 export function Spark({
     series,
     cpu,
+    dated,
     strain,
 }: {
     readonly series: Series;
     readonly cpu: boolean;
+    readonly dated?: string | undefined;
     readonly strain?: Strain | undefined;
 }): ReactElement {
     const { clock } = usePage();
     const value = latest(series);
+    const read = lastReadOf(series, clock());
+    const undated = value === undefined && read === undefined;
     const scaled = cpu && series.max > 100;
-    const word = value === undefined ? lastReadOf(series, clock()) : scaled ? strain : undefined;
+    const word = value !== undefined && scaled ? strain : undefined;
     return (
         <div className="reading">
             <span>
                 {cpu ? 'Load' : 'Memory'}
                 {word === undefined ? null : (
-                    <span className="strain" data-strain={word === strain ? strain : undefined}>
+                    <span className="strain" data-strain={strain}>
                         {` ${word}`}
                     </span>
                 )}
             </span>
             <b>
-                {value === undefined ? (
-                    <span className="t3">No reading</span>
-                ) : (
-                    <Reading
-                        suffix="%"
-                        value={Math.round(cpu ? value : (value / series.max) * 100)}
-                    />
-                )}
+                <Figure cpu={cpu} dated={dated} read={read} series={series} />
             </b>
             <div aria-hidden="true" className="spark">
                 {scaled && series.cores !== undefined ? (
@@ -70,7 +90,7 @@ export function Spark({
                         <span>100%</span>
                     </span>
                 ) : null}
-                {series.bars.map((_, at) => (
+                {(undated ? [] : series.bars).map((_, at) => (
                     <Bar
                         at={at}
                         capacity={scaled && series.cores !== undefined}

@@ -1,0 +1,15 @@
+description: a link names the host it would reach, and a script is told the command that accepts it
+
+fixture: [../__fixtures__/open/, ./__fixtures__/aimed/]
+
+runs:
+    - command: devices link mini
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: connect to the other Mac over SSH and remember mini here as the way to it; the other Mac is mini.tail.example. In a script: spwn devices link mini --yes
+            repair: read what it does, then run it again with --yes
+    - command: devices list --json
+      exit: 0
+      stdout: |
+          {"data":{"fingerprint":"","changed":false,"unchecked":false,"devices":[],"broken":[]},"citation":null,"machine":null}
