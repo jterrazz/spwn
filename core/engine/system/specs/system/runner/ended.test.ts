@@ -1,0 +1,68 @@
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { realKernel } from '../../../composition.ts';
+import { interrupted } from '../../../contract/errors.ts';
+import type { Kernel } from '../../../contract/kernel.ts';
+import { Runner } from '../../../internal/application/runner.ts';
+import type { Sessions } from '../../../internal/application/runner.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { code } from '../../__setup__/runner.adapter.ts';
+
+const program = '/bin/sh';
+
+// value: the real kernel, whose starts are counted and refused, so no process runs; `looked` is told as the program
+// is looked for, before it would start.
+function counting(looked: () => void): { readonly kernel: Kernel; readonly starts: () => number } {
+    const base = realKernel(ending);
+    let starts = 0;
+    return {
+        kernel: {
+            ...base,
+            boot: {
+                ...base.boot,
+                stat: async (path) => {
+                    looked();
+                    return await base.boot.stat(path);
+                },
+            },
+            spawn: async () => {
+                starts += 1;
+                return await Promise.resolve({ errno: 2 });
+            },
+        },
+        starts: () => starts,
+    };
+}
+
+// invariant: a context that ended starts no program: the engine that stops ends its beats, and each program a beat
+// still wanted would hold the stop for as long as it takes to start and to end.
+describe('ended', () => {
+    test.each<Sessions>(['own', 'shared'])(
+        'a program asked once its context ended is never started, and answers as interrupted, in a session %s',
+        async (sessions) => {
+            // Given - a context that ended
+            const [context, end] = withCancel(background());
+            end();
+            const { kernel, starts } = counting(() => undefined);
+
+            // When - a program is run in it
+            const told = await code(
+                async () => await new Runner(kernel, sessions).run(context, { program }),
+            );
+
+            // Then - it is interrupted, and nothing was started
+            expect([told, starts()]).toStrictEqual([interrupted.code, 0]);
+        },
+    );
+
+    test('a program whose context ends while it is looked for is never started', async () => {
+        // Given - a context that ends as the program is looked for
+        const [context, end] = withCancel(background());
+        const { kernel, starts } = counting(end);
+
+        // When - the program is run in it
+        const told = await code(async () => await new Runner(kernel).run(context, { program }));
+
+        // Then - it is interrupted, and nothing was started
+        expect([told, starts()]).toStrictEqual([interrupted.code, 0]);
+    });
+});
