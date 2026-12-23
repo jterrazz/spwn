@@ -28,6 +28,8 @@ export type Meta = {
     // call's document is said to. Undefined for a call that never names one.
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
+    // value: the call holds the word to the plan it runs itself (declaration.ts, `Plans`); absent for every other.
+    readonly judges?: true;
     // value: the input that holds an id whose thing a person knows by a name (declaration.ts, `Worded`).
     readonly knows?: string | undefined;
     // value: `operation` for an act that lasts (declaration.ts, `Lasting`); absent for every other call.
@@ -127,6 +129,7 @@ export type Shape = {
     readonly far?: boolean;
     readonly here: boolean;
     readonly inputs: Inputs;
+    readonly judges?: true;
     readonly knows?: string;
     readonly lasts?: 'operation' | undefined;
     readonly mark?: string;
@@ -242,10 +245,11 @@ export function markRefusal(d: Shape, plans: boolean): string {
     return paths && !d.here ? 'takes a path of the Mac that answers, and says no `here`' : '';
 }
 
-type Said = Pick<Meta, 'lasts' | 'secret' | 'undone' | 'yesFor'>;
+type Said = Pick<Meta, 'judges' | 'lasts' | 'secret' | 'undone' | 'yesFor'>;
 
-function said({ lasts, secret, undone, yesFor }: Shape): Said {
+function said({ judges, lasts, secret, undone, yesFor }: Shape): Said {
     return {
+        ...(judges === undefined ? {} : { judges }),
         ...(yesFor === undefined ? {} : { yesFor }),
         ...(lasts === undefined ? {} : { lasts }),
         ...(secret === undefined ? {} : { secret }),

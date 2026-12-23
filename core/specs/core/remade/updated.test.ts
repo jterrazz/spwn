@@ -69,6 +69,29 @@ describe('updated', () => {
         expect(ran()).toStrictEqual([]);
     });
 
+    test('a newer version out once the word is judged is not the one that runs', async () => {
+        // Given - the plan of an update to 1.1, and 1.2 out as soon as the versions were read once more
+        const { planned, ran, told, world } = await outdated();
+        let reads = 0;
+        let bound = Number.POSITIVE_INFINITY;
+        Object.defineProperty(world, 'version', {
+            get: () => {
+                reads += 1;
+                return reads > bound ? '1.2' : '1.1';
+            },
+        });
+        const plan = await planned();
+        bound = reads * 2;
+
+        // When - the word comes back with the mark of the plan
+        const done = await told('plugins.update', tool, typed(plan.seen ?? '', 'tool'));
+
+        // Then - it is planned once, so the version judged is the one refused as gone, and the new one never ran
+        expect(done.code).toBe('plugins.no-such-package');
+        expect(done.subject).toContain('at 1.2, not at the 1.1 the plan showed');
+        expect(ran()).toStrictEqual([lists]);
+    });
+
     test('a tool moved since from the version shown is asked again', async () => {
         // Given - the plan of 1.0 to 1.2, then a script moved the tool to 1.1 while 1.2 was away
         const { planned, ran, told, world } = await outdated();

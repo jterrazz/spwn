@@ -57,12 +57,15 @@ describe('resting', () => {
         expect(verbs(seen)).toStrictEqual([said, said, undefined]);
     });
 
-    test('a device is updated in a terminal', () => {
+    test('a device is updated as a guest is', () => {
         // Given - the same two on the Mac itself
         const seen = behind('mac-mini');
 
-        // Then - each says so
-        const said = { kind: 'elsewhere', said: 'Update it in a terminal' };
-        expect(verbs(seen)).toStrictEqual([said, said, undefined]);
+        // Then - each has its update, asked of that device
+        expect(verbs(seen)).toMatchObject([
+            { call: { inputs: { on: 'mac-mini' } }, kind: 'act', label: 'Update…' },
+            { call: { inputs: { on: 'mac-mini' } }, kind: 'act', label: 'Update…' },
+            { kind: 'act', label: 'Update all 2…' },
+        ]);
     });
 });

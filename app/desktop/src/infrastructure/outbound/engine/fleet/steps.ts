@@ -10,7 +10,7 @@ import { once } from '../deadline.ts';
 import type { Failure, Link, Told } from '../watched.ts';
 import { hostOf } from './aimed.ts';
 import { answered, everyOf, heardAt, listOf, textOf, unreadOf, whenAvailable } from './asked.ts';
-import { placedOf, shownAs } from './placed.ts';
+import { placedOf } from './placed.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { plannedInput } from './seated.ts';
@@ -41,8 +41,12 @@ function readOf(told: Told): readonly string[] {
 
 // value: what an update says of an engine too old to mark its plan: the line that does it, on that machine.
 function byHand(call: Call, known: Known): string {
-    const machine = shownAs(known, text(call, 'on')) ?? text(call, 'on');
-    const line = lineAt(`plugins update ${shell(text(call, 'plugin'))} --on {place}`, machine);
+    const seat = placedOf(known, text(call, 'on'));
+    const on = seat?.machine === undefined ? '' : ' --on {place}';
+    const line = lineAt(
+        `plugins update ${shell(text(call, 'plugin'))}${on}`,
+        seat?.names[1] ?? text(call, 'on'),
+    );
     return `The Spwn on this device cannot show this update first. Update it in a terminal: ${line}`;
 }
 

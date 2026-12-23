@@ -13,6 +13,12 @@ import { Overlaid } from '../../../overlays/overlaid.tsx';
 import { module as page } from '../../../pages/machine/page.tsx';
 import { module } from '../tab.tsx';
 
+// value: the name each machine of the fleet has on its page.
+const HEADINGS: Readonly<Record<string, string>> = {
+    m1: 'development-linux',
+    'This Mac': 'Mac mini',
+};
+
 type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
 type World = ReturnType<Parameters<typeof drifting>[1]>;
 type Said = Partial<Omit<World, 'machines'>> & {
@@ -57,9 +63,12 @@ export async function opened(
         undefined,
 ) {
     const { at = 'm1', built } = world;
-    globalThis.history.replaceState(null, '', `#/machine/${at}/machinefile`);
+    globalThis.history.replaceState(null, '', `#/machine/${encodeURIComponent(at)}/machinefile`);
     const engine = telling();
-    const { machines } = FLEET;
+    // value: the engine names the device it runs on by this id.
+    const machines = FLEET.machines.map((one) =>
+        one.id === 'this-mac' ? { ...one, id: 'This Mac' } : one,
+    );
     const transport = lined(
         drifting(engine.transport, () => ({ machines, rows: [], steps: [], ...world })),
     );
@@ -75,7 +84,7 @@ export async function opened(
             tabs={[module]}
         />,
         async (visitor) => {
-            await visitor.see(heading(at === 'm1' ? 'development-linux' : 'tmp-bench4'));
+            await visitor.see(heading(HEADINGS[at] ?? 'tmp-bench4'));
             await look(visitor, engine);
             text = document.body.textContent ?? '';
         },

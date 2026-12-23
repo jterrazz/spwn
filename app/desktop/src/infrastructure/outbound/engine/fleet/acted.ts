@@ -11,6 +11,7 @@ import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
 import { evidence } from './installed.ts';
 import { objection } from './leftovers.ts';
+import { movedOf, stoppedOf } from './moved.ts';
 import { nextOf, wayOutOf } from './offered.ts';
 import { placedOf, shownAs } from './placed.ts';
 import type { Known } from './placed.ts';
@@ -57,6 +58,11 @@ type Running = {
     readonly progress?: Progress | undefined;
 };
 
+function endedOf(known: Known, call: Call, asking: Asking, answer: unknown): Ran | undefined {
+    const { machine: on = '' } = asking.input;
+    return movedOf(call, shownAs(known, on) ?? on, answer) ?? answerOf(call, asking, answer);
+}
+
 // invariant: an act no contract of the engine carries, in the form the window gave it, or made on a machine this
 // device does not hold, is never asked; every other is asked once per target with the owner's word, and what it became is the engine's: done, said in the window's
 // words, or refused in the engine's sentence.
@@ -96,7 +102,7 @@ export async function run(
                 return refusedOf(call, asking, told, done.length);
             }
             proof = evidence(asking.call, told.answer, guests, progress);
-            const result = answerOf(call, asking, told.answer);
+            const result = endedOf(known, call, asking, told.answer);
             if (result !== undefined) {
                 return result.kind === 'done' ? { ...result, ...proof } : result;
             }
@@ -144,7 +150,9 @@ function reason(failure: Failure): string {
 function refusedOf(call: Call, asking: Asking, told: Unanswered, completed: number): Ran {
     const way =
         told.kind === 'failure'
-            ? (reaskedOf(call, told.failure) ?? wayOutOf(call, told.failure, asking))
+            ? (reaskedOf(call, told.failure) ??
+              stoppedOf(call, told.failure) ??
+              wayOutOf(call, told.failure, asking))
             : undefined;
     return way?.kind === 'refused' && completed > 0
         ? { ...way, completed }

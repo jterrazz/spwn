@@ -1,6 +1,7 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
+import { UPDATE } from '../../../../application/fleet/updated.ts';
 import { engineLine } from '../engine.ts';
 import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
@@ -31,10 +32,26 @@ import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { planOf } from './steps.ts';
 import { runningOf, timedBy } from './usual.ts';
 
+// value: the updates this window has under way, which answer for themselves.
+type Own = { updates: number };
+
 // value: the operations the engine feeds, from operations.list then operations.watch, each the last told of it.
-function operationsFollowed(link: Link): Follow<readonly Operation[]> {
+// invariant: an update seen running that this window did not ask, or lost with its page, is an act answered when it
+// invariant: ends: what it changed is read again.
+function operationsFollowed(link: Link, own: Own): Follow<readonly Operation[]> {
     return (heard) => {
         const all = new Map<string, Operation>();
+        const under = new Set<string>();
+        const followed = (one: Operation): void => {
+            if (one.asked?.name !== UPDATE) {
+                return;
+            }
+            if (one.ended === undefined) {
+                under.add(one.id);
+            } else if (under.delete(one.id) && own.updates === 0) {
+                link.acts?.answered(UPDATE);
+            }
+        };
         return fedOf(
             link,
             (fed) => {
@@ -48,7 +65,11 @@ function operationsFollowed(link: Link): Follow<readonly Operation[]> {
                 } else {
                     return;
                 }
-                heard({ at: heardAt(link), kept: false, kind: 'read', value: [...all.values()] });
+                const value = [...all.values()];
+                heard({ at: heardAt(link), kept: false, kind: 'read', value });
+                for (const one of value) {
+                    followed(one);
+                }
             },
             heard,
         );
@@ -68,10 +89,12 @@ function running(
         away,
         gate,
         known,
+        own,
     }: {
         readonly away: () => void;
         readonly gate: ReturnType<typeof gateOf>;
         readonly known: Known;
+        readonly own: Own;
     },
 ): Fleet['run'] {
     return async (call, answer, attempt, progress) => {
@@ -86,11 +109,17 @@ function running(
             };
         }
         const sent = gate.built(call.name, call);
-        const ran = await run(link, gate.acting(), call, { answer, attempt, away, progress });
-        if (sent) {
-            link.acts?.answered(call.name);
+        const mine = call.name === UPDATE ? 1 : 0;
+        own.updates += mine;
+        try {
+            const ran = await run(link, gate.acting(), call, { answer, attempt, away, progress });
+            if (sent) {
+                link.acts?.answered(call.name);
+            }
+            return ran;
+        } finally {
+            own.updates -= mine;
         }
-        return ran;
     };
 }
 
@@ -100,6 +129,7 @@ function running(
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(source: Link): Fleet {
     const waits = waitsOf();
+    const own: Own = { updates: 0 };
     const link = { ...source, waits };
     const known = { devices: undefined, peers: false, pending: false };
     const devices = observed(link, known);
@@ -138,8 +168,8 @@ export function engineFleet(source: Link): Fleet {
         machinefile: machinefilesOf(link, known, { devices, local }),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
         plan: planOf(link, gate.acting),
-        operations: shared(operationsFollowed(link), link.visibility),
-        run: running(link, { away: left.away, gate, known }),
+        operations: shared(operationsFollowed(link, own), link.visibility),
+        run: running(link, { away: left.away, gate, known, own }),
         source: 'engine',
         usual: timed.usual,
     };

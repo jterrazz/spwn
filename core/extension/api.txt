@@ -1304,6 +1304,7 @@ export type Confirms<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded 
 export type Declaration<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Plans<I, Out> | Reads<I, Out>;
 export type Plans<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
     readonly confirm?: Destroys<I>;
+    readonly judges?: true;
     readonly mark: 'plans';
 };
 export type Reads<I extends Inputs, Out> = NoWord & Stated<I, Out> & {
@@ -1408,6 +1409,7 @@ export type Meta = {
     readonly follows: boolean;
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
+    readonly judges?: true;
     readonly knows?: string | undefined;
     readonly lasts?: 'operation';
     readonly name: string;

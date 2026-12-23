@@ -12,6 +12,7 @@ type Row = {
     readonly signin?: string;
     readonly state: string;
     readonly want?: string;
+    readonly why?: string;
 };
 type Step = Readonly<Record<string, boolean | string>>;
 

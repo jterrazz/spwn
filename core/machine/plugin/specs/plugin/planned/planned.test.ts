@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installOf } from '../../../contract/plugins.ts';
+import { installOf, update } from '../../../contract/plugins.ts';
 import { digestOf, planning, seeing } from '../__setup__/asked.ts';
 import {
     archivedAt,
@@ -346,11 +346,11 @@ describe('planned', () => {
         expect([removed[0], removed[2], record]).toStrictEqual([0, '', undefined]);
     });
 
-    test('an install lasts: the engine runs it as an operation the tray and its machine draw (LA-L8 F3)', () => {
-        // Given - the declaration of the install
+    test('an install and an update last: the engine runs each as an operation the tray and its machine draw (LA-L8 F3)', () => {
+        // Given - the declarations of both
 
-        // Then - it lasts as an operation
-        expect(installOf.lasts).toBe('operation');
+        // Then - each lasts as an operation
+        expect([installOf.lasts, update.lasts]).toStrictEqual(['operation', 'operation']);
     });
 
     test('a bare name two sources hold is refused as no plugin of the Library, naming nothing for the owner to guess', async () => {

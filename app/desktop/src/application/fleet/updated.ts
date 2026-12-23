@@ -1,5 +1,7 @@
 import type { Act } from './acts.ts';
 import { appNamed } from './apps.ts';
+import { isLeft, plainName, saidLeft } from './leftalone.ts';
+import type { Titled } from './leftalone.ts';
 import type { Call } from './model.ts';
 import type { Consequence, Said, View } from './viewed.ts';
 import { plain, seatName, text } from './viewed.ts';
@@ -7,7 +9,7 @@ import { plain, seatName, text } from './viewed.ts';
 export const UPDATE = 'plugins.update';
 
 // value: the apps an update names, one name as the engine holds it for each.
-const appsOf = (call: Call): readonly string[] =>
+export const appsOf = (call: Call): readonly string[] =>
     text(call, 'plugin')
         .split(' ')
         .filter((one) => one !== '');
@@ -18,6 +20,13 @@ export function updatedApps(call: Call, view: Pick<View, 'library'>): string {
     const [one = ''] = apps;
     return apps.length > 1 ? `${String(apps.length)} apps` : appNamed(one, view.library);
 }
+
+// value: each app of an update by its title: the one its question gave it, or the one of the Library.
+export const titledIn = (call: Call, library: View['library'] = []): readonly Titled[] =>
+    appsOf(call).map((plugin) => ({
+        plugin,
+        title: call.shown?.titles?.[plugin] ?? appNamed(plugin, library),
+    }));
 
 export function updated(call: Call, view: View): Said {
     const machine = text(call, 'on');
@@ -36,7 +45,7 @@ export function updated(call: Call, view: View): Said {
 // value: that reads what a manager holds first, which changes no app.
 const MOVES =
     /^(?:\S+: )?update (?:the (?:formula|cask) )?(?<name>\S+)(?: \((?<version>[^)]+)\))?(?: with \S+)? for (?<plugin>[^\s,]+)(?<root>, as root)?$/iu;
-const READS = /^(?:\S+: )?refresh the lists of /iu;
+export const READS = /^(?:\S+: )?refresh the lists of /iu;
 
 type Step = { readonly raw: string; readonly said: string };
 type Move = {
@@ -53,11 +62,11 @@ function moveOf({ raw }: Step): Move | undefined {
         : { name, plugin, root: root !== undefined, version };
 }
 
-const short = (plugin: string): string => plugin.replace('@spwn/', '');
-
 // value: the version a row showed an app at, whichever of its two names the plan gives it.
 const shownAt = (call: Call, plugin: string): string | undefined =>
-    Object.entries(call.shown?.from ?? {}).find(([name]) => short(name) === short(plugin))?.[1];
+    Object.entries(call.shown?.from ?? {}).find(
+        ([name]) => plainName(name) === plainName(plugin),
+    )?.[1];
 
 // value: one app that moves, from the version its row showed to the one the plan brings.
 function lineOf(move: Move, alone: boolean, call: Call, view: View): Consequence {
@@ -70,25 +79,47 @@ function lineOf(move: Move, alone: boolean, call: Call, view: View): Consequence
             from === undefined || from === '' || from === to
                 ? `${about} to ${to}`
                 : `${about}: ${from} → ${to}`,
-        ...(move.root && { note: 'needs administrator rights', tone: 'warn' as const }),
+        ...(move.root && { note: 'needs administrator rights' }),
     };
 }
 
-// invariant: every app that moves has its line, and a sentence this window does not know is said whole: what else moves
-// invariant: with it is never dropped. How long it takes is not said, for nothing measures one update alone.
+// invariant: every app that moves has its line, in the order of the page, and a sentence this window does not know is
+// invariant: said whole after them: what else moves with it is never dropped. An app the engine leaves is not asked
+// invariant: about, and with none to move nothing is. How long it takes is not said: nothing measures one update alone.
 export function movedBy(asked: Act, steps: readonly Step[], view: View): Act {
-    if (steps.length === 0) {
+    if (steps.every(({ raw }) => READS.test(raw))) {
         throw new Error('There is nothing left to update here. Check now reads it again.');
     }
     const { usual: _, ...act } = asked;
-    const moves = steps.map(moveOf);
-    const consequences = steps.flatMap((step, at): readonly Consequence[] => {
-        const move = moves[at];
-        if (move === undefined) {
-            return READS.test(step.raw) ? [] : [{ text: step.said }];
-        }
-        const alone = moves.filter((one) => one?.plugin === move.plugin).length === 1;
-        return [lineOf(move, alone, asked.call, view)];
-    });
-    return { ...act, consequences, exact: steps.map(({ said }) => said) };
+    const { call } = asked;
+    const apps = appsOf(call).map(plainName);
+    const moves = steps.map(moveOf).filter((one) => one !== undefined);
+    const moving = new Set(moves.map(({ plugin }) => plainName(plugin)));
+    const others = steps.filter((one) => moveOf(one) === undefined && !READS.test(one.raw));
+    const beside = others.filter(({ raw }) => !isLeft(raw)).map(({ said }) => ({ text: said }));
+    if (moves.length === 0 && beside.length === 0) {
+        const left = saidLeft(
+            titledIn(call, view.library),
+            others.map(({ raw }) => raw),
+        );
+        throw new Error(`Nothing was updated. ${left}`);
+    }
+    const at = ({ plugin }: Move): number => apps.indexOf(plainName(plugin));
+    const lines = moves
+        .toSorted((one, other) => at(one) - at(other))
+        .map((move) => {
+            const alone = moves.filter(({ plugin }) => plugin === move.plugin).length === 1;
+            return lineOf(move, alone, call, view);
+        });
+    const plugin = appsOf(call)
+        .filter((one) => moves.length === 0 || moving.has(plainName(one)))
+        .join(' ');
+    const { body, title } = updated({ ...call, inputs: { ...call.inputs, plugin } }, view);
+    return {
+        ...act,
+        body,
+        consequences: [...lines, ...beside],
+        exact: steps.map(({ said }) => said),
+        title,
+    };
 }

@@ -35,6 +35,7 @@ import { repeated } from './repeating.ts';
 import { after, before, stayed } from './settling.ts';
 import { claimed, renewed } from './sharing.ts';
 import { inTheWay } from './simulated.ts';
+import { begins, stoppedAt } from './stopped.ts';
 import { osOf } from './system.ts';
 
 // value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, whether it is a
@@ -166,18 +167,6 @@ async function received(
     }
 }
 
-// invariant: a plan stops at the first step that fails, since a later one can need it and each was approved on what the
-// ones before it leave. The failure names the plugins after it that no step was run for.
-function stoppedAt(error: Error, acts: readonly Act[], at: number): Error {
-    const begun = new Set(acts.slice(0, at + 1).map((act) => act.plugin));
-    const later = new Set(acts.slice(at + 1).map((act) => act.plugin));
-    const untried = [...later].filter((plugin) => !begun.has(plugin));
-    const failure = held(error);
-    return failure === undefined || untried.length === 0
-        ? error
-        : failure.adding(`not tried: ${untried.join(', ')}`);
-}
-
 // invariant: save the receipt before the next step. A lost guard stops all further reads.
 export async function carry(
     context: Context,
@@ -215,6 +204,7 @@ export async function carry(
                 foretold,
                 update,
             });
+            begins(context, act, { steps, update });
             const done = await execute(context, given, act);
             steps.push(doneOf(act));
             outputs.push(done.output.trim());
@@ -227,7 +217,7 @@ export async function carry(
             await renewed(context, given, records, { beside, done, exact: act.exact, holder });
         }
     } catch (error) {
-        failed = stoppedAt(errorOf(error), acts, reached);
+        failed = stoppedAt(errorOf(error), acts, { at: reached, steps, update });
     }
     return {
         changed: { machine: machine.name(), steps },
@@ -269,7 +259,7 @@ export async function run(
     const listed = await carry(context, given, first);
     try {
         if (listed.failed !== undefined) {
-            throw stoppedAt(listed.failed, acts, 0);
+            throw stoppedAt(listed.failed, acts, { at: 0, steps: [], update: false });
         }
         if (first.length > 0) {
             await ready();

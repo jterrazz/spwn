@@ -68,7 +68,7 @@ export { type Guest, identified, idOf, login, reaches } from './machine/machine/
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
 export { imageFiles, libraryName } from './machine/machinefile/contract/machinefile.ts';
 export { unproved as cleanupLeft, strange as notOurs } from './engine/rules/contract/rules.ts';
-export { listDownloading } from './machine/plugin/contract/modes.ts';
+export { listDownloading, noSuchPackage, stepFailed } from './machine/plugin/contract/modes.ts';
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];

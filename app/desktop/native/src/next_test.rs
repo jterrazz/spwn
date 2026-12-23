@@ -247,6 +247,7 @@ fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
     assert_eq!(refusal("storage.move", &json!({ "machine": "dev" }), &named("npm")), None);
     assert!(refusal("storage.move", &json!({ "machine": "dev" }), &yes).is_some());
     assert_eq!(refusal("plugins.update", &json!({ "machine": "dev" }), &named("@spwn/node")), None);
+    assert_eq!(refusal("plugins.update", &json!({ "machine": "This Mac" }), &named("@spwn/node")), None);
     assert!(refusal("plugins.update", &json!({ "machine": "dev" }), &yes).is_some(), "a plain yes names no app");
     assert!(refusal("plugins.update", &json!({}), &named("@spwn/node")).is_some(), "on no machine");
     assert!(refusal("plugins.update", &json!({ "machine": "dev", "plugin": "@spwn/git" }), &named("@spwn/node")).is_some(), "another app beside the one named");
@@ -263,6 +264,7 @@ fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
         assert!(refusal("storage.free", &input, word).is_some(), "{input} {word:?}");
     }
     assert_eq!(unplanned("storage.free", &json!({ "machine": "This Mac", "folder": ".cache" }), &none), None);
+    assert_eq!(unplanned("plugins.update", &json!({ "machine": "This Mac", "plugin": "@spwn/node" }), &none), None);
     assert!(unplanned("storage.free", &json!({ "machine": "This Mac" }), &none).is_some());
 }
 

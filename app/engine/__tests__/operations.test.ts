@@ -266,18 +266,24 @@ describe('operations', () => {
         expect([during, journal]).toStrictEqual([[], ['machines.create']]);
     });
 
-    test('an install of plugins is an operation of the machine it is asked on, so the tray and that machine draw it (LA-L8 F3)', () => {
-        // Given - the keys the lock table names for an install on dev
-        const keys = holds(names)('plugins.install', { machine: 'dev', plugin: '@spwn/git' });
+    test.each([
+        ['plugins.install', 'Installing plugins on dev'],
+        ['plugins.update', 'Updating plugins on dev'],
+    ])(
+        '%s is an operation of the machine it is asked on, so the tray and that machine draw it (LA-L8 F3)',
+        (call, label) => {
+            // Given - the keys the lock table names for it on dev
+            const keys = holds(names)(call, { machine: 'dev', plugin: '@spwn/git' });
 
-        // Then - its operation's target is the machine dev, named in words, and it keeps the turn
-        const target = targetOf('plugins.install', keys);
-        expect([
-            target,
-            labelOf('plugins.install', target),
-            keys.some((key) => key.name === 'turn'),
-        ]).toStrictEqual([{ kind: 'machine', name: 'dev' }, 'Installing plugins on dev', true]);
-    });
+            // Then - its operation's target is the machine dev, named in words, and it keeps the turn
+            const target = targetOf(call, keys);
+            expect([
+                target,
+                labelOf(call, target),
+                keys.some((key) => key.name === 'turn'),
+            ]).toStrictEqual([{ kind: 'machine', name: 'dev' }, label, true]);
+        },
+    );
 
     test('a fetch of an image is journaled once it ended, as a make is (LA-L8 F10)', async () => {
         // Given - a fetch of ubuntu, which asks no word

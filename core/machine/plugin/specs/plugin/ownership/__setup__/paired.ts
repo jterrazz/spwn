@@ -83,12 +83,17 @@ function answering(by: By, held: Kept, behind: Set<string>) {
 }
 
 // value: a machine whose manager moves two packages together, the first of which needs the second at its own version,
-// as apt 2.8 and Homebrew 7.0.22 did on a bench: each says so in a dry run, and says each package it brought.
-export function paired(by: By, asked: ReadonlyMap<string, readonly string[]>) {
+// as apt 2.8 and Homebrew 7.0.22 did on a bench: each says so in a dry run, and says each package it brought. The file it
+// follows names every plugin, or those given.
+export function paired(
+    by: By,
+    asked: ReadonlyMap<string, readonly string[]>,
+    named: readonly string[] = [...asked.keys()],
+) {
     const beside = new Map(
         [...asked].map(([plugin, packages]) => [plugin, manifestOf(by, packages)]),
     );
-    const followed = following({ plugins: JSON.stringify([...asked.keys()]) });
+    const followed = following({ plugins: JSON.stringify(named) });
     const system = by === 'apt' ? 'linux' : 'bare macos';
     const dev = inWorld(system, { beside, store: false }, new Map(), followed);
     const [from, to] = versions[by];

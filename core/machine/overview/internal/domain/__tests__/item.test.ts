@@ -76,6 +76,16 @@ describe('item', () => {
             { ...held, fix: 'spwn-next machinefile update', latest: '14.1.1', state: 'outdated' },
         ],
         [
+            'behind the newest its manager names, its copy no longer the one Spwn installed',
+            { kept, latest: '14.1.1', left: 'the installed copy changed', named: true },
+            {
+                ...held,
+                latest: '14.1.1',
+                state: 'outdated',
+                why: 'an update leaves it: the installed copy changed',
+            },
+        ],
+        [
             'at the newest its manager names',
             { kept, latest: '14.1.0', named: true },
             { ...held, latest: '14.1.0', state: 'present' },

@@ -234,12 +234,7 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
     const { announce, ask, begin, fleet, open } = usePage();
     const { drawn, openers } = useOpeners();
     const { file, machinefile, resting, seen: read, view, ...pressing } = useDrawn(machine);
-    const { refused, seen, update } = useUpdates(
-        machine,
-        read,
-        file.kind === 'read' ? file.value.checks : undefined,
-        view,
-    );
+    const { refused, seen, update } = useUpdates(machine, read, file, view);
     const unfolded = useUnfolded();
     const [advice, explain] = useState('');
     const { expired, review } = useReview(machine, explain, none, view);

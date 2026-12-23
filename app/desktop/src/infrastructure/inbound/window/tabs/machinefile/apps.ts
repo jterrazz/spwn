@@ -62,12 +62,12 @@ export function factsOfApp(
 // invariant: is repaired with the whole Machinefile, and has none. An old one is never repaired, for applying does not
 // invariant: update: its own update moves it, held to the plan the owner read by the mark the engine gives.
 export function repairOf(
-    { app, have, state }: AppRow,
+    { app, have, state, why }: AppRow,
     alone: Plan['alone'],
-    { library, machine }: { readonly library: readonly LibraryEntry[]; readonly machine?: string },
+    { library, machine }: { readonly library: readonly LibraryEntry[]; readonly machine: string },
 ): undefined | Verb {
     if (app.state === 'outdated') {
-        return updateOf({ app, have }, machine, library);
+        return updateOf({ app, have, ...(why === undefined ? {} : { why }) }, machine, library);
     }
     if (state !== 'fail' || alone?.plugin !== app.plugin) {
         return undefined;

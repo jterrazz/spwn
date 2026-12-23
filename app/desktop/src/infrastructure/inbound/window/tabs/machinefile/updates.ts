@@ -3,7 +3,13 @@ import { useState } from 'react';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import { appNamed } from '../../../../../application/fleet/apps.ts';
 import type { App } from '../../../../../application/fleet/apps.ts';
-import type { Call, LibraryEntry } from '../../../../../application/fleet/model.ts';
+import { leftOnRow } from '../../../../../application/fleet/leftalone.ts';
+import type {
+    Call,
+    LibraryEntry,
+    MachineMachinefile,
+} from '../../../../../application/fleet/model.ts';
+import type { Read } from '../../../../../application/fleet/read.ts';
 import { UPDATE } from '../../../../../application/fleet/updated.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { text } from '../../../../../application/fleet/viewed.ts';
@@ -11,8 +17,10 @@ import { useRefused } from '../../parts/refused.tsx';
 import type { Refused } from '../../parts/refused.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Area, Seen, Setting, Verb } from './seen.ts';
+import { flying, named, NONE } from './underway.ts';
+import type { Flight } from './underway.ts';
 
-export type Old = { readonly app: App; readonly have: string };
+export type Old = { readonly app: App; readonly have: string; readonly why?: string };
 
 // value: the managers whose apps the engine moves one at a time (core/machine/plugin, each one's `update`), and who
 // value: moves those of the others.
@@ -37,27 +45,26 @@ const updating = (machine: string, old: readonly Old[], name: string): Call => (
 });
 
 // invariant: an old app is updated from its row only where the engine moves that app by itself; who does it is said of
-// invariant: any other. `machine` is the guest it stands on, and nothing for a device, whose engine takes no update here.
-export function updateOf(
-    old: Old,
-    machine: string | undefined,
-    library: readonly LibraryEntry[],
-): Verb {
+// invariant: any other, and why of one the engine leaves.
+export function updateOf(old: Old, machine: string, library: readonly LibraryEntry[]): Verb {
     const { manager = '', plugin } = old.app;
-    if (machine === undefined || !MOVED.has(manager)) {
+    if (!MOVED.has(manager)) {
         return { kind: 'elsewhere', said: OTHERS[manager] ?? TERMINAL };
+    }
+    const left = leftOnRow(old.why);
+    if (left !== undefined) {
+        return { kind: 'elsewhere', said: left };
     }
     const call = updating(machine, [old], appNamed(plugin, library));
     return { call, hover: false, kind: 'act', label: 'Update…' };
 }
 
 // value: every old app of a machine the window can update, in one question, from two on.
-export function updateAll(
-    olds: readonly Old[],
-    machine: string | undefined,
-): { readonly update?: Verb } {
-    const mine = olds.filter(({ app }) => MOVED.has(app.manager ?? ''));
-    if (machine === undefined || mine.length < 2) {
+export function updateAll(olds: readonly Old[], machine: string): { readonly update?: Verb } {
+    const mine = olds.filter(
+        ({ app, why }) => MOVED.has(app.manager ?? '') && leftOnRow(why) === undefined,
+    );
+    if (mine.length < 2) {
         return {};
     }
     const count = String(mine.length);
@@ -92,20 +99,22 @@ const elsewhere = (said: string) => (): Verb => ({ kind: 'elsewhere', said });
 export const restingUpdates = (seen: Seen): Seen =>
     turned(seen, elsewhere('Start it to update it'));
 
-type Flight = {
-    readonly from: unknown;
-    readonly plugins: ReadonlySet<string>;
-    readonly said: 'Preparing…' | 'Updated' | 'Updating…';
-};
+type Asked = Flight & { readonly from: unknown };
 
-const pluginsOf = (call: Call): ReadonlySet<string> => new Set(text(call, 'plugin').split(' '));
+const pluginsOf = (call: Call): ReadonlySet<string> => named(text(call, 'plugin').split(' '));
 
-function during(seen: Seen, { plugins, said }: Flight): Seen {
-    const reason = said === 'Updated' ? 'Reading it again' : 'Another update is under way';
+function during(seen: Seen, { at, moved, said }: Flight): Seen {
+    const reason = said === 'Updated' ? 'Reading it again' : 'An update is under way';
     return turned(seen, (call, label) => {
-        const all = [...pluginsOf(call)];
-        return all.length === 1 && all.every((one) => plugins.has(one))
-            ? { busy: said !== 'Updated', kind: 'doing', said }
+        const [one = '', ...others] = pluginsOf(call);
+        if (others.length > 0) {
+            return { kind: 'unavailable', label, reason };
+        }
+        if (moved.has(one)) {
+            return { busy: false, kind: 'doing', said: 'Updated' };
+        }
+        return at.has(one)
+            ? { busy: true, kind: 'doing', said }
             : { kind: 'unavailable', label, reason };
     });
 }
@@ -117,15 +126,25 @@ export type Updates = {
 };
 
 // invariant: one update at a time is asked from a tab: its apps say it on their rows until their Machinefile was read
-// invariant: again (`listed` is that read), and why it did not go is said beside them, once.
-export function useUpdates(machine: string, seen: Seen, listed: unknown, view: View): Updates {
+// invariant: again, and why it did not go is said beside them, once.
+export function useUpdates(
+    machine: string,
+    seen: Seen,
+    file: Read<MachineMachinefile>,
+    view: View,
+): Updates {
     const { announce, ask, begin, fleet } = usePage();
     const { refuse, refused } = useRefused(machine);
-    const [flight, setFlight] = useState<Flight>();
+    const [flight, setFlight] = useState<Asked>();
+    const listed = file.kind === 'read' ? file.value.checks : undefined;
     const update = (call: Call): void => {
-        const plugins = pluginsOf(call);
-        const say = (said: Flight['said']): void => {
-            setFlight({ from: listed, plugins, said });
+        const at = pluginsOf(call);
+        const say = (said: Flight['said'], moved = NONE): void => {
+            setFlight({ at: said === 'Updated' ? NONE : at, from: listed, moved, said });
+        };
+        const stop = (said?: string, unanswered?: true): void => {
+            setFlight(undefined);
+            refuse(said, undefined, unanswered);
         };
         refuse();
         say('Preparing…');
@@ -134,37 +153,31 @@ export function useUpdates(machine: string, seen: Seen, listed: unknown, view: V
                 const act = actOf(call, view, fleet.built);
                 const answer = await ask(act);
                 if (answer === undefined) {
-                    setFlight(undefined);
+                    stop();
                     return;
                 }
                 say('Updating…');
                 const ran = await fleet.run(act.call, answer);
                 if (ran.kind === 'refused') {
-                    setFlight(undefined);
-                    refuse(
-                        ran.offer === undefined ? ran.said : undefined,
-                        undefined,
-                        ran.unanswered,
-                    );
+                    stop(ran.offer === undefined ? ran.said : undefined, ran.unanswered);
                     return;
                 }
-                say('Updated');
+                say('Updated', named(ran.moved ?? []));
                 announce(ran.said);
             } catch (error) {
-                setFlight(undefined);
-                refuse(error instanceof Error ? error.message : String(error));
+                stop(error instanceof Error ? error.message : String(error));
             }
         });
     };
     const read = flight?.said === 'Updated' && flight.from !== listed;
+    const told = flying(machine, view, file);
+    const mine = flight === undefined || read ? undefined : flight;
+    const both = mine?.said === 'Updating…' && told?.said === 'Updating…';
+    const now = both ? { ...mine, moved: told.moved } : (mine ?? told);
     const carried = turned(seen, (call, label) =>
         fleet.built(call.name, call)
             ? { call, hover: false, kind: 'act', label }
             : { kind: 'elsewhere', said: TERMINAL },
     );
-    return {
-        refused,
-        seen: flight === undefined || read ? carried : during(carried, flight),
-        update,
-    };
+    return { refused, seen: now === undefined ? carried : during(carried, now), update };
 }

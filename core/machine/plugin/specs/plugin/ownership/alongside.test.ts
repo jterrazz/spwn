@@ -128,8 +128,9 @@ describe('alongside', () => {
     test.each(['apt', 'brew'] as const)(
         '%s: the plan of an update of one app names the other of Spwn it moves, the night says nothing',
         async (by) => {
-            // Given - two plugins Spwn installed, one of which needs the other at its own version, both behind
-            const { dev, released } = paired(by, plugins(by, false, true));
+            // Given - two plugins Spwn installed, one of which needs the other at its own version, both behind, and a
+            // Given - file that names the one alone
+            const { dev, released } = paired(by, plugins(by, false, true), [one]);
             await dev.command(...installing(one, two));
             await released();
 
@@ -145,6 +146,7 @@ describe('alongside', () => {
             const says = `${manager} also moves ${names[by][1]} ${moves}, installed by Spwn: what this update brings needs it`;
             expect(alone).toContain(says);
             expect(both).not.toContain('also moves');
+            expect(night?.steps).toHaveLength(by === 'apt' ? 2 : 1);
             expect(night?.notices).toBeUndefined();
         },
     );

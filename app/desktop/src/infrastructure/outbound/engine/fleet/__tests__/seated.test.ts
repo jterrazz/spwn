@@ -29,7 +29,7 @@ const ACTS: readonly (readonly [Call, Answer, object, object, string])[] = [
         yes,
         { machine: 'm1' },
         { target: '@spwn/git @spwn/node', typed: '@spwn/git @spwn/node' },
-        'Updated 2 apps on development-linux',
+        'The update of development-linux ended. Check now shows what moved',
     ],
     [
         { inputs: { label: 'com.example.sync', on: 'm1' }, name: 'automations.remove' },

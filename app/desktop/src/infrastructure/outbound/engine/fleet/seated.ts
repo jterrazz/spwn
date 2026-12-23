@@ -1,5 +1,4 @@
 import type { Call } from '../../../../application/fleet/model.ts';
-import { updatedApps } from '../../../../application/fleet/updated.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 import { given } from './asking.ts';
 import type { Asking } from './asking.ts';
@@ -53,10 +52,8 @@ const SEATED: Readonly<Record<string, Seated>> = {
         (call, place) => `Your choice of ${named(text(call, 'extension'))} for ${place} is removed`,
     ),
     'plugins.update': {
-        done: (call, place) => {
-            const { name = '' } = call.shown ?? {};
-            return `Updated ${name === '' ? updatedApps(call, { library: [] }) : name} on ${place}`;
-        },
+        // value: what moved is told from the engine's answer (`moved.ts`), and from none when it names no step.
+        done: (_, place) => `The update of ${place} ended. Check now shows what moved`,
         input: (call) => ({ plugin: text(call, 'plugin') }),
         must: ['plugin'],
         names: 'plugin',
