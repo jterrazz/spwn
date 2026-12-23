@@ -169,7 +169,7 @@ describe('names', () => {
         expect(counted).toContain('the machine is no text');
     });
 
-    test('the machine of an input is read in any case and taken out of what the call reads, and a name typed is read for This Mac alone', async () => {
+    test('the machine of an input is read in any case and taken out of what the call reads, and another name typed for a machine is refused', async () => {
         // Given - a shelf, and the ways its call is asked on a machine of the fleet
         const call = callOf(gave, shelf(true), []);
         const yes = given(background());
@@ -179,8 +179,13 @@ describe('names', () => {
         const typedFor = await said(call.invoke(confirmed('studio'), '{"machine":"dev"}'));
         const wrongName = await said(call.invoke(confirmed('other'), '{"machine":"dev"}'));
 
-        // Then - each is answered: the call reads no machine key, and the typed name is not held to This Mac's
-        expect([capitals, typedFor, wrongName]).toStrictEqual(['answered', 'answered', 'answered']);
+        // Then - the call reads no machine key, and neither This Mac's name nor another one is the word for dev
+        const acts = 'where the command acts on dev';
+        expect([capitals, typedFor, wrongName]).toStrictEqual([
+            'answered',
+            `confirmation.mismatch: studio, ${acts}`,
+            `confirmation.mismatch: other, ${acts}`,
+        ]);
     });
 
     test('a call is far when its declaration says so or its command does', () => {

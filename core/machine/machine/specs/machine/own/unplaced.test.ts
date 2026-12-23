@@ -1,11 +1,12 @@
 import { ask, Router } from '../../../../../kernel/call/call.ts';
+import { given, typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
 import { tartMissing, tartUntrusted } from '../../../../hypervisor/contract/modes.ts';
 import { own } from '../../../composition.ts';
-import { list } from '../../../contract/machines.ts';
+import { list, read, remove } from '../../../contract/machines.ts';
 import { hostFailed } from '../../../contract/modes.ts';
 import { code, keep, made } from '../__setup__/owned.ts';
 
@@ -21,7 +22,13 @@ function fleet(shelf: Process, refused: Error) {
     });
     const router = new Router();
     router.list(...owned.calls);
-    return { list: async () => await ask(context, router, list, {}), names: owned.names };
+    return {
+        list: async () => await ask(context, router, list, {}),
+        names: owned.names,
+        remove: async (name: string) =>
+            await ask(typed(given(context), name), router, remove, { name: 'dev' }),
+        show: async () => await ask(context, router, read, { name: 'dev' }),
+    };
 }
 
 describe('unplaced', () => {
@@ -65,5 +72,25 @@ describe('unplaced', () => {
 
         // Then - the list is refused
         expect(said).toBe(hostFailed.code);
+    });
+
+    test('a machine listed unread is deleted by no word, though a window has no mark to send', async () => {
+        // Given - an engine whose tart is gone, and dev listed unread, shown as Dev
+        const shelf = inProcess();
+        keep(shelf, 'dev', 'linux', 'Dev');
+        const gone = fleet(shelf, tartMissing.of('/data/tart'));
+        const listed = JSON.stringify(await gone.list());
+
+        // When - its mark is asked, then it is deleted with no mark, by its name, its id and another word
+        const said = [];
+        for (const asked of [gone.show(), ...['Dev', 'dev', 'lab'].map(gone.remove)]) {
+            said.push(await code(asked));
+        }
+        const kept = await gone.list();
+
+        // Then - no mark was served, each act is refused on the host, and dev is still kept
+        expect([listed.includes('"unread"'), listed.includes('seen')]).toStrictEqual([true, false]);
+        expect(said).toStrictEqual(said.map(() => hostFailed.code));
+        expect(kept).toMatchObject({ machines: [{ id: 'dev' }] });
     });
 });

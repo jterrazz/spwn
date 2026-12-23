@@ -25,10 +25,10 @@ import {
     sealedFor,
 } from './boot.ts';
 import { created, marked } from './create.ts';
-import { deleted, renamed } from './deleting.ts';
+import { deleted, proofOf, renamed } from './deleting.ts';
 import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
-import { forgettable, retain } from './forget.ts';
+import { creationHeld, forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
@@ -221,6 +221,8 @@ export class Host {
 
     readonly previewStart = previewStart.bind(undefined, this);
     readonly previewCreate = previewCreate.bind(undefined, this);
+    readonly creation = creationHeld.bind(undefined, this);
+    readonly proof = proofOf.bind(undefined, this);
 
     async space(context: Context) {
         const opened = await this.open(context);
@@ -277,8 +279,7 @@ export class Host {
     }
 
     async made(context: Context, name: string): Promise<boolean> {
-        const [, found] = await this.book.get(context, name);
-        return found;
+        return (await this.creation(context, name)) !== '';
     }
 
     async spell(context: Context): Promise<void> {
