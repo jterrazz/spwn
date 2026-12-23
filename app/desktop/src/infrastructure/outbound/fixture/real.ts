@@ -3,6 +3,7 @@ import { sealed } from '../engine/deadline.ts';
 import { engineFleet } from '../engine/fleet/fleet.ts';
 import refusals from '../engine/fleet/refusals.generated.json' with { type: 'json' };
 import type { Timer, Transport } from '../engine/watched.ts';
+import { CAUSED } from './caused.ts';
 import { FILES } from './files.ts';
 import { RULES } from './history.ts';
 import { JOBS } from './jobs.ts';
@@ -279,7 +280,7 @@ export function realFleet(
     }: { readonly legacy?: boolean; readonly wrap?: (transport: Transport) => Transport } = {},
 ): Fleet {
     const now = () => timer.now?.().getTime() ?? FIXED_NOW;
-    const docs = answers(now(), legacy);
+    const docs = { ...answers(now(), legacy), ...(legacy ? {} : CAUSED) };
     const transport: Transport = (call, input, heard) => {
         const answer = call === 'activity.show' ? activity(now(), input.span, legacy) : docs[call];
         if (answer !== undefined) {

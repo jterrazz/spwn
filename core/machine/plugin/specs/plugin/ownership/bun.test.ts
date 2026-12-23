@@ -213,12 +213,13 @@ describe('bun', () => {
         // When - the package is updated, planned at night, then removed
         const [updated, said] = await dev.command(...updating(plugin));
         const plan = await nightly(dev);
-        const [removed] = await dev.command(...removal(plugin));
+        const [removed, , error] = await dev.command(...removal(plugin));
 
-        // Then - each leaves it, and Bun ran nothing
+        // Then - the update and the night leave it, the removal is refused, and Bun ran nothing
         expect([updated, noticesOf(said)]).toStrictEqual([0, [apart]]);
-        expect([plan?.steps, plan?.notices, removed]).toStrictEqual([[], [apart], 0]);
-        expect(acts(dev)).toStrictEqual([]);
+        expect([plan?.steps, plan?.notices]).toStrictEqual([[], [apart]]);
+        expect([removed === 0, acts(dev)]).toStrictEqual([false, []]);
+        expect(error).toContain('the lock file of its global packages is missing');
     });
 
     // invariant: a registry that does not answer is never said to lack the package.

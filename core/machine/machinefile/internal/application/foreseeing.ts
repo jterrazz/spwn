@@ -194,14 +194,14 @@ export class Foreseeing {
             return { ...told(changes), machine: machine.name(), preview, absent: [], plan };
         }
         const { absent, strange } = uncovered(seen.steps, stepsOf(keys, witness, mark), unchosen);
-        const usual = pressed.length === 0 ? witness.usual(strange.length === 0) : none;
-        const changes = [
+        const differing = (same: boolean): readonly Change[] => [
             ...pressed,
             ...elsewhere(seen, file, facts),
             ...moved(seen.sources, witness.sources()),
             ...strange,
-            ...unsaid(seen, plan.notices ?? [], usual),
+            ...unsaid(seen, plan.notices ?? [], pressed.length === 0 ? witness.usual(same) : none),
         ];
+        const changes = differing(true).length === 0 ? [] : differing(false);
         return { ...told(changes), machine: machine.name(), preview, absent, plan };
     }
 

@@ -222,7 +222,7 @@ describe('page', () => {
         });
 
         // Then - every meter is unknown, no spark is drawn, no fraction is counted
-        expect(result.html.text).toContain('title="Memory: unknown"');
+        expect(result.html.text).toContain('title="Load, memory and disk: unknown"');
         expect(result.html.text).not.toContain('class="spark sm"');
         expect(result.html.text).not.toContain('class="hfrac"');
         expect(result.html.text).not.toContain('class="bm"');
