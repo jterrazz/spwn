@@ -1,10 +1,18 @@
 import { settled } from '@spwn/test/double';
-import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    renameSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import {
     beside,
+    bothKept,
     cleared,
     ended,
     homed,
@@ -13,8 +21,10 @@ import {
     many,
     moving,
     planted,
+    refusal,
     swapped,
     textOf,
+    written,
 } from './__setup__/guest.ts';
 
 describe('hostile', () => {
@@ -88,66 +98,65 @@ describe('hostile', () => {
         ]).toStrictEqual([true, 'x', false, false, 'truth', []]);
     });
 
-    test('a move whose source changes while it is copied is refused, the source kept and nothing landed', async () => {
-        // Given - a folder a writer keeps adding to
+    test('a move whose source changes once its copy is made is refused, the source kept and nothing landed', async () => {
+        // Given - a program that writes in the folder after its copy is made
         const home = madeHome();
-        laid(home, { '.npm/a': 'x', '.npm/grow': '' });
-        const { home: door } = homed(home);
-
-        // When - it is moved while the writer writes
-        const said = await beside(
-            'while :; do echo x >> "$1"; done',
-            [join(home, '.npm', 'grow')],
-            async () => await ended(door.move(background(), '.npm', 'moved')),
-        );
-
-        // Then - refused as changed, the source kept, nothing at the place nor left beside it
-        expect([
-            said,
-            textOf(home, '.npm/a'),
-            existsSync(join(home, 'moved')),
-            moving(home, '.'),
-        ]).toStrictEqual(['system.changed', 'x', false, []]);
-    });
-
-    test('an erase takes the folder it judged and no other: one put at its name meanwhile is refused and kept', async () => {
-        // Given - a folder, and another put at its name once the erase judged it
-        const home = madeHome();
-        laid(home, { '.npm/a': 'x' });
-
-        // When - it is erased
-        const said = await ended(swapped(home).erase(background(), '.npm'));
-
-        // Then - refused as changed, both folders whole, and nothing left aside
-        expect([said, textOf(home, '.npm/b'), textOf(home, '.npm.first/a')]).toStrictEqual([
-            'system.changed',
-            'other\n',
-            'x',
-        ]);
-        expect(readdirSync(home).filter((name) => name.includes('.erased.'))).toStrictEqual([]);
-    });
-
-    test('a move whose source changes after its copy landed keeps the source', async () => {
-        // Given - a folder long to compare, and a writer that adds to the source once the copy lands
-        const home = madeHome();
-        many(home, '.npm', 1500);
-        laid(home, { '.npm/zz': 'x' });
-        const { home: door } = homed(home);
+        laid(home, { 'old/a': 'x' });
 
         // When - it is moved
-        const said = await beside(
-            'until [ -e "$1" ]; do :; done; echo y >> "$2"',
-            [join(home, 'moved', 'zz'), join(home, '.npm', 'zz')],
-            async () => await ended(door.move(background(), '.npm', 'moved')),
-        );
+        const said = await ended(written(home, 'copied').move(background(), 'old', 'new'));
 
-        // Then - refused as changed, and the source kept whole
-        expect([said, textOf(home, '.npm/zz'), textOf(home, '.npm/f00000')]).toStrictEqual([
-            'system.changed',
-            'xy\n',
-            '0',
-        ]);
+        // Then - refused as changed, with the write kept and no copy anywhere
+        expect([
+            said,
+            textOf(home, 'old/late'),
+            existsSync(join(home, 'new')),
+            moving(home, '.'),
+        ]).toStrictEqual(['system.changed', 'late\n', false, []]);
     });
+
+    test('a move whose place is taken as its copy lands is refused, and leaves nothing in the folder that took it', async () => {
+        // Given - a program that makes a folder at the place after the last look before the copy lands
+        const home = madeHome();
+        laid(home, { 'old/a': 'x' });
+
+        // When - it is moved
+        const said = await ended(written(home, 'taken').move(background(), 'old', 'new'));
+
+        // Then - refused as taken, the source whole, and the folder of the other program as it made it
+        expect([said, textOf(home, 'old/a')]).toStrictEqual(['system.taken', 'x']);
+        expect([readdirSync(join(home, 'new')), moving(home, '.')]).toStrictEqual([['w'], []]);
+    });
+
+    test.each(['free', 'landing', 'landed'] as const)(
+        'a move whose source changes as its copy is %s says where both are, and goes once the copy is aside',
+        async (when) => {
+            // Given - a program that writes in the folder after the last look before the copy lands
+            const home = madeHome();
+            laid(home, { 'old/a': 'x' });
+            const { home: door } = homed(home);
+
+            // When - it is moved, then again as it is, then once the copy is aside
+            const said = await refusal(written(home, when).move(background(), 'old', 'new'));
+            const kept = [textOf(home, 'old/late'), textOf(home, 'new/a')];
+            const again = await ended(door.move(background(), 'old', 'new'));
+            renameSync(join(home, 'new'), join(home, 'aside'));
+            await door.move(background(), 'old', 'new');
+
+            // Then - neither folder was touched, and the source went whole, its late write with it
+            expect([said, kept, again]).toStrictEqual([
+                bothKept('old', 'new'),
+                ['late\n', 'x'],
+                'system.taken',
+            ]);
+            expect([
+                textOf(home, 'new/late'),
+                textOf(home, 'aside/a'),
+                existsSync(join(home, 'old')),
+                moving(home, '.'),
+            ]).toStrictEqual(['late\n', 'x', false, []]);
+        },
+    );
 
     test('a move to a place that comes to hold something while the source is copied is refused, the copy taken back and both kept', async () => {
         // Given - a folder long to copy, and a writer that makes the place once the copy starts
@@ -252,5 +261,22 @@ describe('hostile', () => {
             false,
             false,
         ]);
+    });
+
+    test('an erase takes the folder it judged and no other: one put at its name meanwhile is refused and kept', async () => {
+        // Given - a folder, and another put at its name once the erase judged it
+        const home = madeHome();
+        laid(home, { '.npm/a': 'x' });
+
+        // When - it is erased
+        const said = await ended(swapped(home).erase(background(), '.npm'));
+
+        // Then - refused as changed, both folders whole, and nothing left aside
+        expect([said, textOf(home, '.npm/b'), textOf(home, '.npm.first/a')]).toStrictEqual([
+            'system.changed',
+            'other\n',
+            'x',
+        ]);
+        expect(readdirSync(home).filter((name) => name.includes('.erased.'))).toStrictEqual([]);
     });
 });
