@@ -154,10 +154,13 @@ export type Covered = {
     readonly differences: readonly Change[];
     readonly plan: Preview;
 };
+// value: the host a device's name leads to, read before its link is asked, or why it was not read.
+export type Aimed = { readonly host: string } | { readonly said: string };
 export type Progress = (operation: Operation, index: number) => void;
 // value: a machine as the engine knows it now, with the mark that goes back with the word when it has one.
 export type Known = { readonly mark?: string; readonly name?: string; readonly proof?: Proof };
 export type Fleet = {
+    readonly aimed: (name: string) => Promise<Aimed>;
     // value: what an act is about, a machine of this device or an image, read again for its question; none when nothing
     // value: answered.
     readonly known?: (call: Call) => Promise<Known | undefined>;

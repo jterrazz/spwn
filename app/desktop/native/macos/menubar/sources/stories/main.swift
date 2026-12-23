@@ -454,5 +454,27 @@ for (name, passed) in ticks {
     }
 }
 
+// invariant: each choice is on until it is turned off, comes back on, and moves no other one, in a domain of the test's own.
+let domain = "spwn.menubar-stories.\(ProcessInfo.processInfo.processIdentifier)"
+if let kept = UserDefaults(suiteName: domain) {
+    let chosen = Chosen(kept: kept)
+    let names = [Chosen.icon, "act-ended", "need"]
+    let first = names.map(chosen.on)
+    chosen.choose("need", false)
+    let off = names.map(chosen.on)
+    chosen.choose("need", true)
+    let back = names.map(chosen.on)
+    kept.removePersistentDomain(forName: domain)
+    if first == [true, true, true] && off == [true, true, false] && back == first {
+        print("ok chosen")
+    } else {
+        print("FAIL chosen: \(first) then \(off) then \(back)")
+        failed += 1
+    }
+} else {
+    print("FAIL chosen: no domain of preferences to try it in")
+    failed += 1
+}
+
 print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(launches.count) launches, \(statuses.count) statuses, \(quits) quits asked, \(systemQuits) system quits, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)

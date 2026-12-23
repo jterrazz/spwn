@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -215,6 +215,32 @@ describe('asked', () => {
 
         // Then - it ends in failure, and the folder that stood is gone
         expect([await run.exited, stood, existsSync(homes)]).toStrictEqual([1, true, false]);
+    });
+
+    test('a run stopped the moment its homes stand leaves none, however early the stop comes', async () => {
+        // Given - a folder that holds the homes of twenty runs, each of a program that waits
+        const at = mkdtempSync(join(tmpdir(), 'stopped-'));
+        const ended: (readonly [number, readonly string[]])[] = [];
+
+        // When - each is stopped as soon as its homes are seen, before its program said anything
+        for (let runs = 0; runs < 20; runs += 1) {
+            const run = Bun.spawn(
+                [process.execPath, join(import.meta.dir, '__setup__/supervised.ts'), 'sleep', '30'],
+                { env: { ...process.env, TMPDIR: at } },
+            );
+            while (
+                run.exitCode === null &&
+                !readdirSync(at).some((one) => one.startsWith('attest-'))
+            ) {
+                await Bun.sleep(0);
+            }
+            run.kill('SIGTERM');
+            ended.push([await run.exited, readdirSync(at)]);
+        }
+        rmSync(at, { force: true, recursive: true });
+
+        // Then - each ended in failure by itself, and nothing is left of any
+        expect(ended).toStrictEqual(Array.from({ length: 20 }, () => [1, []]));
     });
 
     test('everything missing is named at once', () => {

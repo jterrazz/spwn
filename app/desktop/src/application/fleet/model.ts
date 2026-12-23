@@ -80,6 +80,7 @@ export type Call = {
     readonly reviewedDisk?: Disk;
     readonly windowCheck?: string;
     readonly windowDevice?: string;
+    readonly windowHost?: string;
     readonly windowService?: string;
     readonly unproved?: true;
     readonly ruleNeedsYes?: true;

@@ -104,7 +104,8 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [mas](../../store/plugins/mas.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                   |
 | [mise](../../store/plugins/mise.yaml)                                       | `app`, `kind`, `manager`, `provides`, `summary`                               |
 | [never-sleeps](../../store/plugins/never-sleeps.yaml)                       | `kind`, `settings`, `summary`                                                 |
-| [node](../../store/plugins/node.yaml)                                       | `app`, `kind`, `provides`, `summary`                                          |
+| [node-libraries](../../store/plugins/node-libraries.yaml)                   | `app`, `internal`, `kind`, `summary`, `why`                                   |
+| [node](../../store/plugins/node.yaml)                                       | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [notebook-sample](../../store/plugins/notebook-sample.yaml)                 | `app`, `checks`, `files`, `kind`, `provides`, `requires`, `skills`, `summary` |
 | [notion](../../store/plugins/notion.yaml)                                   | `app`, `kind`, `summary`                                                      |
 | [office-python](../../store/plugins/office-python.yaml)                     | `app`, `kind`, `summary`                                                      |
@@ -147,5 +148,5 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [yt-dlp](../../store/plugins/yt-dlp.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
 | [zed](../../store/plugins/zed.yaml)                                         | `app`, `files`, `kind`, `requires`, `summary`                                 |
 | [zoxide](../../store/plugins/zoxide.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
-| [zsh](../../store/plugins/zsh.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
+| [zsh](../../store/plugins/zsh.yaml)                                         | `app`, `files`, `kind`, `provides`, `summary`                                 |
 | [zstd](../../store/plugins/zstd.yaml)                                       | `app`, `kind`, `provides`, `summary`                                          |

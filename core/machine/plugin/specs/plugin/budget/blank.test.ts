@@ -18,8 +18,8 @@ const linux = {
 const UNTIMED = undefined;
 
 const signs: readonly InstalledIf[] = [
-    { path: '~/here' },
-    { path: '/System/Library/Fonts' },
+    { path: ['~/here'] },
+    { path: ['/System/Library/Fonts'] },
     { command: 'git' },
 ];
 

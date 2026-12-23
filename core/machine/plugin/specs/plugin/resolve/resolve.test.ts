@@ -15,7 +15,7 @@ const ripgrep: App = {
         apt: ['ripgrep'],
         brew: 'ripgrep',
         script: [
-            { 'installed-if': { path: '~/.local/bin/rg' }, family: 'linux', run: 'install-rg' },
+            { 'installed-if': { path: ['~/.local/bin/rg'] }, family: 'linux', run: 'install-rg' },
         ],
         uv: 'ripgrep',
     },
@@ -48,7 +48,7 @@ describe('resolve', () => {
         ],
         [
             'a script is always on the machine, so it wins over a manager the plan would bring',
-            { install: { bun: 'x', script: [{ 'installed-if': { path: '~/x' }, run: 'x' }] } },
+            { install: { bun: 'x', script: [{ 'installed-if': { path: ['~/x'] }, run: 'x' }] } },
             on(ubuntu),
             'script',
         ],
