@@ -52,8 +52,9 @@ fixed and holds no name of a secret. Anything an earlier build left in `/dev/shm
 deleted with the next copy of that secret, handed or taken back.
 
 `spwn vault list` says one of four things of each copy: `ready on the machine`,
-`lost, given again at the next start`, `given at the next start` when it is stopped, or `not read` when the machine did not answer or could not be proved. Spwn does not
-hand a copy again by itself when it finds it gone. Run `spwn machines restart <machine>`.
+`lost, given again at the next start`, `given at the next start` for a stopped
+machine, or `not read` when it did not answer or could not be proved. Spwn does not
+hand a lost copy again by itself. Run `spwn machines restart <machine>`.
 
 A value that could not be handed never stops a machine from starting. A locked
 keychain is one reason: macOS is asked with its prompts off, so nobody has to be
