@@ -12,6 +12,7 @@ import { attempt, refused } from './undo.ts';
 export type Naming = {
     readonly book: Book<ImageRecord>;
     readonly holds: Handed['holds'];
+    readonly markable?: Handed['markable'];
     readonly opened: Hypervisor;
     readonly underway?: Handed['underway'];
     readonly unfinished?: Handed['unfinished'];
