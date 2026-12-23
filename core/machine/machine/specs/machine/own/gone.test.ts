@@ -1,6 +1,7 @@
 import { planning } from '../../../../../kernel/call/call.ts';
 import { given, typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { personAsked } from '../../../../../kernel/confirmation/known.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
@@ -92,6 +93,22 @@ describe('gone', () => {
             },
             [true, ['base', 'theirs']],
         ]);
+    });
+
+    test.each([
+        ['gone', [], 'confirmation.name-needed'],
+        ['named otherwise', [{ identity: spwns, name: 'theirs' }], 'machine.renamed-outside'],
+    ])('a terminal about to ask a name hears of a guest %s', async (_what, there, code) => {
+        // Given - its record alone, or with its guest renamed with Tart
+        const { ask, kept } = ground(there);
+        const before = await kept();
+
+        // When - its delete is asked with no name, as a terminal asks it before its question
+        const said = await ask(remove.name, { name: 'Build Box' }, personAsked(context));
+
+        // Then - it waits for the name when that can forget it, and nothing changed
+        expect(said).toMatchObject({ code });
+        await expect(kept()).resolves.toStrictEqual(before);
     });
 
     test.each(['the list', 'the folders'])(

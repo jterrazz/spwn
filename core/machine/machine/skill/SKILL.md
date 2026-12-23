@@ -156,7 +156,7 @@ When it fails:
 
 ## machines rebuild
 
-Rebuild is unavailable even with --confirm. It needs identity-bound hypervisor ports.
+Not available yet, even with --confirm: make a new machine from the same Machinefile instead.
 
 ```sh
 spwn-next machines rebuild dev
@@ -169,7 +169,7 @@ Usage: `spwn-next machines rebuild <machine> [--confirm <machine>] [--json]`
 
 When it fails:
 
-- `machine.rebuild-unavailable` (refused, exit 2): rebuild is not available yet: it needs identity-bound hypervisor ports. Repair: leave the existing machine in place.
+- `machine.rebuild-unavailable` (refused, exit 2): Rebuild is not available yet. Repair: leave this machine as it is, and make a new one from the same Machinefile with `spwn machines create <name> --from <machinefile>`.
 
 ## machines delete
 

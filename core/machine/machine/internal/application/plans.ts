@@ -1,7 +1,7 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Standing } from '../../contract/documents.ts';
-import { strange } from '../../contract/guests.ts';
+import { strange, unproved } from '../../contract/guests.ts';
 import type {
     CleanupInput,
     CreateInput,
@@ -9,6 +9,7 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
+import { doubtful } from '../domain/doubt.ts';
 import { deletable, room } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
 import { leaving } from './leaving.ts';
@@ -77,6 +78,32 @@ async function proved(machines: Machines, context: Context, machine: Machine): P
     }
     const { proof } = await hosting(machine.name, host.proof(context, machine));
     return proof;
+}
+
+// invariant: before a person is asked the name, what the deletion would refuse is refused, a guest nothing proves by the
+// very question the deletion asks and its mark, so they are asked once and know what they answer. One already gone has no
+// guest to doubt: its name alone is asked.
+export async function judged(
+    machines: Machines,
+    context: Context,
+    input: NameInput,
+): Promise<void> {
+    const { gone, machine } = await leaving(machines, context, input.name);
+    if (gone) {
+        return;
+    }
+    deletable(machine);
+    const { host } = machines;
+    if (machine.state === 'not-made' || host.proof === undefined) {
+        return;
+    }
+    const { doubt, proof } = await hosting(machine.name, host.proof(context, machine));
+    if (proof === 'other') {
+        throw strange.of(machine.name);
+    }
+    if (doubt !== undefined) {
+        throw unproved.asking(doubtful(machine.name, machine.disk ?? 0), doubt);
+    }
 }
 
 // invariant: a deletion foretold is refused where the deletion is: a machine that is not there, one that runs, or one
