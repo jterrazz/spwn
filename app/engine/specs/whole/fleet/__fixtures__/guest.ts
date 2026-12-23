@@ -473,7 +473,7 @@ function script(state: State, argv: readonly string[]): Ran | undefined {
         return { exit: 0, output: served(addressRead()) };
     }
     if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
-        const body = args[1]?.startsWith('set -- "$(cat)"') === true ? textRead() : (args[1] ?? '');
+        const body = args[1]?.startsWith('set -- "$(/bin/cat)"') === true ? textRead() : (args[1] ?? '');
         if (program === 'sh' && state.system === 'linux' && bashOnly(body)) {
             return { exit: 2, output: 'sh: 2: Syntax error: "(" unexpected (expecting "then")\n' };
         }

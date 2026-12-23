@@ -24,9 +24,10 @@ export function whole(lines: readonly string[], text: string): Value {
 export const heard = `heard() { heard=$(cat); case $heard in *${end}) heard=\${heard%?${end}} ;; *) echo 'spwn: what this step is handed did not come whole, so nothing is changed' >&2; exit 1 ;; esac; }`;
 
 // invariant: a script is read whole from the input, then run by the very shell its plugin names, as `-c` runs its words:
-// the same `$0`, no argument, and the end of an input where it reads its own. It is written in no file.
+// the same `$0`, no argument, and the end of an input where it reads its own. It is written in no file. The script keeps
+// the person's PATH, so the `cat` that reads it is named whole: the system's, never one they put before it.
 const running = [
-    'set -- "$(cat)"',
+    'set -- "$(/bin/cat)"',
     `case $1 in *${end}) ;; *) echo 'spwn: the script did not come whole, so it did not run' >&2; exit 125 ;; esac`,
     `eval "set --; \${1%?${end}}"`,
 ].join('\n');

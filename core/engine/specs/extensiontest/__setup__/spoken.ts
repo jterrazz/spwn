@@ -53,7 +53,7 @@ export function writtenDown(words: readonly string[], input: undefined | Value):
     }
     const text = new TextDecoder().decode(input.reveal());
     const at = words.indexOf('-c') + 1;
-    if (at > 0 && words[at]?.startsWith('set -- "$(cat)"') === true) {
+    if (at > 0 && words[at]?.startsWith('set -- "$(/bin/cat)"') === true) {
         return [...words.slice(0, at), text.replace(/(?:^|\n)spwn-end$/u, '')];
     }
     return [...words, '<', text.trim().includes('\n') ? text : text.trim()];

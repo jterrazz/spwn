@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -12,7 +12,18 @@ import { ownPath } from '../../../internal/domain/pathed.ts';
 import { apt } from '../../../internal/domain/providers/apt.ts';
 import { simulation } from '../../../internal/domain/simulation.ts';
 import { inC, saidInC } from '../../../internal/domain/spoken.ts';
-import { claude, codex, local, owner, ran, roots, shell, skill, world } from '../__setup__/shell.ts';
+import { installs } from '../../../internal/domain/steps.ts';
+import {
+    claude,
+    codex,
+    local,
+    owner,
+    ran,
+    roots,
+    shell,
+    skill,
+    world,
+} from '../__setup__/shell.ts';
 import { inWorld } from '../__setup__/store.ts';
 
 const shadowed =
@@ -65,6 +76,22 @@ describe('own', () => {
         expect(existsSync(join(home, 'theirs'))).toBe(false);
     });
 
+    test('the script of a plugin is read by the system, and finds the programs of the person', () => {
+        // Given - a person's own cat, first on the PATH, and a script that says which one it finds
+        const { home, path } = shadowing();
+        const run = 'command -v cat > "$HOME/found"';
+        const method = { manager: 'script', names: [], script: { run } } as const;
+        const none = { body: '', held: new Map(), source: 'sha256:0' };
+
+        // When - the step that runs it is run
+        const exits = installs('tool', {}, method, none).map((step) => ran(home, step, path));
+
+        // Then - it ran whole on the person's PATH, and nothing of theirs was run to read it
+        expect(exits).toStrictEqual([0]);
+        expect(readFileSync(join(home, 'found'), 'utf8')).toBe(`${join(home, 'bin', 'cat')}\n`);
+        expect(existsSync(join(home, 'theirs'))).toBe(false);
+    });
+
     // invariant: whether a command is there is a question about the person's PATH, and stays one.
     test.each<[InstalledIf, number]>([
         [{ path: '/bin/sh' }, 0],
@@ -79,10 +106,10 @@ describe('own', () => {
             chmodSync(join(home, 'bin', 'theirs-alone'), 0o755);
 
             // When - the probe runs
-            const ran = await machine.run(background(), ...(signProbe(sign) ?? []));
+            const probed = await machine.run(background(), ...(signProbe(sign) ?? []));
 
             // Then - it answers, and nothing of the person's ran
-            expect(ran.exit).toBe(exit);
+            expect(probed.exit).toBe(exit);
             expect(existsSync(join(home, 'theirs'))).toBe(false);
         },
     );
