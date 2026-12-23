@@ -1,59 +1,129 @@
 # Spwn
 
-Spwn lets you manage machines from a Mac and see what a Machinefile would change before you apply it.
+Spwn turns a short file into a computer that is ready to work, on a Mac you own.
+You read every step before it runs.
 
-| To                        | Start with                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| Try Spwn                  | [Install](#install) and [inspect a machine](docs/start/inspect-a-machine.md)  |
-| Approve work on a machine | [Approve a change](docs/guides/approve-a-change.md)                           |
-| Find a command            | [Command reference](docs/reference/commands.md)                               |
-| Work on Spwn              | [The manual](docs/README.md) and [the map of the code](docs/reference/map.md) |
+## Why it exists
+
+You want to give an AI agent a computer of its own. So you make a virtual machine,
+then install Git, a compiler, Docker and a browser. You sign in, fix a path, and it works.
+
+A month later you need a second one, and nobody remembers what the first one has. You could
+keep a setup script, but a script runs whole. It cannot say what is already there, or what
+it is about to change.
+
+With Spwn you write down what the computer should have. Spwn compares that file with the
+real machine and shows you only the steps that are missing.
+
+## How it works
+
+The file is called a **Machinefile**. This one is cut from
+[the developer job](store/machinefiles/developer.yaml) that ships with Spwn:
+
+```yaml
+image: '@spwn/ubuntu-24.04'
+size: { cpus: 4, memory: 8G, disk: 64G }
+plugins:
+    - '@spwn/gh'
+    - '@spwn/docker'
+checks:
+    docker-daemon: answers
+```
+
+```text
+Machinefile        the machine
+what it should     what it has
+have               today
+     │                  │
+     └────────┬─────────┘
+              ▼
+   spwn machinefile plan
+   the missing steps, and
+   a digest that names them
+              │
+              ▼  you read, you agree
+   spwn machinefile apply
+   runs that plan, or nothing
+```
+
+- **A machine is this Mac, or a virtual machine on it.** Both can follow a file.
+- **A plan changes nothing on the machine.** If the steps are no longer the ones you read,
+  the digest does not match and `apply` stops before the first one.
+- **The app and the terminal are two doors to one engine.** The app starts it, so the
+  terminal needs the app open.
+
+[The words of Spwn](docs/concepts/words.md) explains image, plugin, pack and extension on
+this same example.
+
+## What works today
+
+| Part                                 | State                                                              |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| Machines: create, plan, apply, check | Works, from the app and the terminal                               |
+| The Mac it runs on                   | Apple silicon, macOS 26 or later. There is no Linux or Windows app |
+| Rebuilding a machine in place        | Closed. Make a new one from the same file instead                  |
+| Managing another Mac from this one   | Not open. Spwn can only check that both builds are compatible      |
+| Agents, Specs, Design and Workflows  | [Drafts](product.yaml), with no command in the program             |
+
+The newest release is 0.1.0. This manual describes `main`, which has moved on since: making a
+machine straight from a Machinefile, for one, is newer than 0.1.0. When a page and your
+copy disagree, trust `--help`.
 
 ## Install
 
-On an Apple silicon Mac running macOS 26 or later, run the [installer](scripts/install/install.sh)
-from the root of this checkout as yourself. Choose one line per channel.
+On an Apple silicon Mac with macOS 26 or later, as yourself and without `sudo`:
+
+```sh
+git clone https://github.com/jterrazz/spwn.git
+cd spwn
+sh scripts/install/install.sh
+```
+
+You get the app, and one command linked into your home. Spwn Next is a second app that keeps its own
+data, so you can try a change beside the one you rely on.
 
 | Channel   | Run                                  | Application                    | Command                  |
 | --------- | ------------------------------------ | ------------------------------ | ------------------------ |
 | Spwn      | `sh scripts/install/install.sh`      | `~/Applications/Spwn.app`      | `~/.local/bin/spwn`      |
 | Spwn Next | `sh scripts/install/install.sh next` | `~/Applications/Spwn Next.app` | `~/.local/bin/spwn-next` |
 
-Both archives and their checksums come from
-[the latest release](https://github.com/jterrazz/spwn/releases/latest).
-The installer checks the download and runs the staged command with `--version`.
-It stops if the app or its command is already there.
-See [the installer](scripts/install/README.md) if either path is occupied.
+The [installer](scripts/install/README.md) takes
+[the latest release](https://github.com/jterrazz/spwn/releases/latest), checks its sum, and
+stops if the app or the command is already there. If it says `~/.local/bin` is not on your
+`PATH`, add it. Spwn does not update itself: for a newer release, move the
+old app and command aside and install again.
 
-## See what would change
-
-Start in a directory you trust. Its [configuration](docs/reference/configuration.md)
-can choose which program `spwn open` runs. With `~/.local/bin` on your path,
-open the app and wait for it to start.
-For Spwn Next use `spwn-next` throughout.
+Then, from your home folder:
 
 ```sh
+cd ~
 spwn open
 spwn machines list
 ```
 
-If a machine named `dev` follows a Machinefile, read its plan.
+Your Mac comes first in the list. [Inspect a machine](docs/start/inspect-a-machine.md) goes on from here,
+and changes nothing.
 
-```sh
-spwn machinefile plan --on dev
-```
+## Before you trust it with real work
 
-This command does not apply the steps. [Review the plan](docs/guides/approve-a-change.md)
-before a manual apply. [Check the schedule](docs/guides/approve-a-change.md#check-the-schedule)
-too. A scheduled run can apply the current file without asking again.
+- **Leave automatic deletion off** if anything else creates machines on this Mac. Spwn could
+  take a new disk for an old one. Both rules start off:
+  [check them](docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).
+- **Trust every program that runs as you.** They share your account with Spwn, and can change
+  what it keeps. Read [what Spwn trusts](docs/concepts/trust.md) before you save a value in it.
 
-## Known security limits
+## Find your way
 
-**Leave automatic deletion off** if anything else creates machines on this Mac.
-A reused disk identity can put a replacement disk at risk.
-[Check the two switches](docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own)
-before turning either on.
+| You want to                           | Read                                                                             |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| Look around without changing anything | [Inspect a machine](docs/start/inspect-a-machine.md)                             |
+| Make a computer for a job             | [Your first machine](docs/start/first-machine.md)                                |
+| Know what the words mean              | [The words of Spwn](docs/concepts/words.md)                                      |
+| Read a plan and say yes               | [Approve a change](docs/guides/approve-a-change.md)                              |
+| Look up a command                     | [Commands](docs/reference/commands.md)                                           |
+| Understand the code, then change it   | [Architecture](docs/concepts/architecture.md), [Develop](docs/guides/develop.md) |
+| See every page                        | [The map](docs/README.md)                                                        |
 
-**Trust the whole Mac account.** Another program running as you can change local
-grants, replace saved values or disrupt pairings. Read [what Spwn trusts](docs/concepts/trust.md)
-before saving a value, pairing a device or changing builds.
+## License
+
+[MIT](LICENSE)

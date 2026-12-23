@@ -1,55 +1,69 @@
 # Inspect a machine
 
-Use the command line to find a machine and read the work its Machinefile calls for.
+Find a machine and read what its file would change. It takes a few minutes, and nothing on
+the machine moves.
 
-1. [Check which app you installed](#which-app-am-i-using).
-2. [Find a machine](#which-machines-can-i-see).
-3. [Read its plan](#what-would-its-file-change).
+[Install Spwn](../../README.md#install) first. With Spwn Next, type `spwn-next` instead of
+`spwn` everywhere.
 
-## Which app am I using?
+## Open the app
 
-Start with [Install](../../README.md#install). The examples use Spwn.
-Substitute `spwn-next` at every step for Spwn Next.
+The app starts the engine that answers your commands, so open it first.
 
 ```sh
 spwn --version
-spwn machines show --help
-```
-
-Both work with the app closed. The help names the argument that selects a machine.
-
-## Which machines can I see?
-
-Open the app and wait for it to start.
-
-```sh
 spwn open
 spwn status
+```
+
+`--version` works even with the app closed. If `spwn machines list` says Spwn is not open, the
+engine is still starting: ask `spwn status` again.
+
+## Find a machine
+
+```sh
 spwn machines list
 ```
 
-Use a name from the list in place of `dev` below. If the list is empty, stop here.
-You can still read `spwn machines create --help` without creating anything.
+Your Mac comes first, then the virtual machines Spwn made. The rest of this page uses one
+named `dev`: put a name from your list in its place. With only your Mac in the list, put
+`"This Mac"`, with its quotes.
 
 ```sh
 spwn machines show dev
 spwn machinefile list --on dev
 ```
 
-The first command describes the machine. The second tells you about its Machinefile.
-Naming the target with `--on` makes the choice explicit for that command.
+The first command describes the machine. The second says which Machinefile it follows, if any.
+`--on` names the machine for one command. Without it, Spwn uses the machine this terminal chose
+with `spwn use`, or your Mac.
 
-## What would its file change?
+## Read what its file would change
 
-For a machine that follows a file, ask for a plan. If it follows none, give the path to a
-Machinefile you trust as the final argument.
+If `dev` follows a file, ask for its plan:
 
 ```sh
 spwn machinefile plan --on dev --json
 ```
 
-Read `data.steps` and the `data.digest` that identifies this plan. Planning can
-contact the network to [check packages](../../core/machine/plugin/README.md#how-does-an-install-become-a-plan).
-It runs no install step and leaves any [scheduled run](../guides/approve-a-change.md#check-the-schedule)
-in place. If the file or machine changes, ask for the plan again.
-Continue with [Approve a change](../guides/approve-a-change.md) when you are ready.
+If it follows none, give a file you trust, such as a job that ships with Spwn. These are made
+for Ubuntu, so read one on an Ubuntu machine:
+
+```sh
+spwn machinefile plan --on dev @spwn/developer --json
+```
+
+Look at two things in the answer:
+
+- `data.steps` is the work, in order. An empty list means there is nothing to do.
+- `data.digest` is a short code for this exact plan. You give it back when you approve.
+
+A plan installs nothing. It can use the network to
+[look packages up](../../core/machine/plugin/README.md#how-does-an-install-become-a-plan).
+It also leaves any [nightly run](../guides/approve-a-change.md#check-the-schedule) as it was.
+
+## Next
+
+- [Your first machine](first-machine.md) makes a computer you can apply a plan to without fear.
+- [Approve a change](../guides/approve-a-change.md) shows how to say yes to the plan you just read.
+- [The words of Spwn](../concepts/words.md) explains Machinefile, plugin and image on one example.

@@ -1,55 +1,53 @@
 # The manual
 
-Start with the task you want to finish or the part of Spwn you want to understand.
-
-| I want to                  | Read in order                                                                                   |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| Use Spwn on a Mac          | [Inspect a machine](start/inspect-a-machine.md), [approve a change](guides/approve-a-change.md) |
-| Change Spwn                | [Architecture](concepts/architecture.md), [develop](guides/develop.md), [test](guides/test.md)  |
-| Prepare a build for others | [Trust boundaries](concepts/trust.md), [release](guides/release.md)                             |
+Every page about Spwn, by what you came to do. New here? The [README](../README.md) says what
+Spwn is, then [Inspect a machine](start/inspect-a-machine.md) shows it to you without changing
+anything.
 
 ## Start
 
-[Inspect a machine](start/inspect-a-machine.md) takes you from the installed app to a plan you can read.
+- [Inspect a machine](start/inspect-a-machine.md): find a machine and read what its file would change.
+- [Your first machine](start/first-machine.md): make a computer for a job, check it, then delete it.
 
-## Guides
+## Do something
 
-| How do I                                                  | Guide                                          |
-| --------------------------------------------------------- | ---------------------------------------------- |
-| Approve a plan, keep a bench or check what can be deleted | [Approve a change](guides/approve-a-change.md) |
-| Find the owner of a change and regenerate its pages       | [Develop](guides/develop.md)                   |
-| Choose a proof and a safe place to run it                 | [Test](guides/test.md)                         |
-| Rehearse a build, sign it and check the download          | [Release](guides/release.md)                   |
+- [Approve a change](guides/approve-a-change.md): read a plan, say yes to it, and know what can run without you.
+- [Develop](guides/develop.md): find who owns a change, build, and regenerate the pages.
+- [Test](guides/test.md): choose the smallest proof of a change, and run it on Linux.
+- [Test on a real system](guides/test-on-a-real-system.md): the few proofs that need a throwaway guest or a Mac.
+- [Release](guides/release.md): rehearse a build, sign it, publish it and check the download.
 
-The [SSH probe](concepts/architecture.md#how-does-a-call-reach-a-machine) checks
-build compatibility. It does not forward Spwn requests to manage the other Mac.
+## Understand
 
-## Concepts
+- [The words of Spwn](concepts/words.md): machine, Machinefile, image, plugin, pack and extension, on one example.
+- [Architecture](concepts/architecture.md): one command followed from the terminal to the machine.
+- [What Spwn trusts](concepts/trust.md): the Mac account, the build, and what a pairing gives.
 
-| Question                                          | Page                                                      |
-| ------------------------------------------------- | --------------------------------------------------------- |
-| Where does a call go and what can each unit know? | [Architecture](concepts/architecture.md)                  |
-| What does the engine trust on this Mac?           | [Trust boundaries](concepts/trust.md)                     |
-| How would an agent keep what it learns?           | [The Mind](concepts/mind.md), a design in draft           |
-| How would an agent find what a machine offers?    | [One MCP server per machine](concepts/mcp.md), a proposal |
+Two designs that are not built:
+
+- [The Mind](concepts/mind.md): how an agent could keep what it learns.
+- [One MCP server per machine](concepts/mcp.md): how an agent could ask a machine what it offers.
 
 ## Reference
 
-`make generate` builds these pages from the tree.
+`make generate` writes these pages from the code, so nobody edits them by hand.
 
-| Look up                                                           | Page                                            |
-| ----------------------------------------------------------------- | ----------------------------------------------- |
-| A command, its inputs and its eligibility under the link protocol | [Commands](reference/commands.md)               |
-| A configuration key and its default                               | [Configuration](reference/configuration.md)     |
-| A unit and the code it owns                                       | [Map](reference/map.md)                         |
-| The names an extension can use                                    | [Extension API](reference/extension-api.md)     |
-| The fields of a plugin file                                       | [Plugin manifest](reference/plugin-manifest.md) |
-| The extensions and plugins that use each part of the APIs         | [API coverage](reference/api-coverage.md)       |
-| Which document fields have examples in the specs                  | [Schema coverage](reference/schema-coverage.md) |
-| The channel families the protocol compares                        | [Link channels](reference/channels.md)          |
+What you type and what you write:
+
+- [Commands](reference/commands.md): every command, its options, and what each refusal means.
+- [Configuration](reference/configuration.md): every key and its default.
+- [Plugin manifest](reference/plugin-manifest.md): every field of a plugin's file.
+
+What the code is made of:
+
+- [Map](reference/map.md): every unit of the repository and what it owns.
+- [Extension API](reference/extension-api.md): every name an extension can use.
+- [API coverage](reference/api-coverage.md): which extensions and plugins use each part of the APIs.
+- [Schema coverage](reference/schema-coverage.md): which document fields a test proves.
+- [Link channels](reference/channels.md): what two engines compare before they talk.
 
 ## Decisions
 
-Use the [decision index](reference/decisions.md) to check a record's status and open its text.
-Each [record](decisions/) owns its rationale. Use the [template](decisions/_template.md)
-for a new proposal. Only the owner accepts a decision.
+- [Decision index](reference/decisions.md): every record with its status, generated too.
+- [Decision records](decisions/): why it is built this way. Only the maintainer accepts one.
+  Start a new one from [the template](decisions/_template.md).
