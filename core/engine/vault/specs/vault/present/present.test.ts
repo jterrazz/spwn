@@ -4,7 +4,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { compose, keychainFile } from '../../../composition.ts';
 import { Field } from '../__setup__/field.ts';
-import { Guests } from '../__setup__/guests.ts';
+import { Guests } from '../__setup__/guests.adapter.ts';
 import { Keys, noAccessForItem } from '../__setup__/keychain-door.adapter.ts';
 import { ask, clock, code, typed } from '../__setup__/mac.ts';
 import { Presence } from '../__setup__/presence.ts';

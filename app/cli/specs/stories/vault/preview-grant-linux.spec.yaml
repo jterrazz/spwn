@@ -1,4 +1,4 @@
-description: a machine Spwn cannot prove is refused a secret in the preview, with the book unchanged, so a revoke finds no approval
+description: a machine Spwn cannot prove is refused a secret, and the book keeps no approval of it
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/book/]
 

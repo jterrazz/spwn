@@ -12,7 +12,7 @@ import { unknownMachine } from '../../../contract/modes.ts';
 import type { Listing } from '../../../contract/vault.ts';
 import { assertListing } from './answers.ts';
 import { Field, signIns } from './field.ts';
-import { Guests } from './guests.ts';
+import { Guests } from './guests.adapter.ts';
 import { Keychain } from './keychain.adapter.ts';
 import { Presence } from './presence.ts';
 
