@@ -9,7 +9,7 @@ The owner accepted this decision without comment on 2026-12-19.
 
 Ship `machines.keep`. It only clears the throwaway mark on the existing machine record. Repeating it leaves the machine unchanged. The window asks for a yes on a known local guest.
 
-Close `machines.rebuild` until HV-IDENTITY and a new rebuild review establish the guarantees below. The command remains recognizable so a saved command can explain the closure. The only handler returns `machine.rebuild-unavailable` (exit 2) with the sentence “rebuild is not available yet: it needs identity-bound hypervisor ports”. It has no host, record reader, Machinefile reader, operation or replacement callback. The former exact typed confirmation grants nothing. A paired Mac cannot route this command.
+Close `machines.rebuild` until HV-IDENTITY and a new rebuild review establish the guarantees below. The command remains recognizable so a saved command can explain the closure. The only handler returns `machine.rebuild-unavailable` (exit 2) with the sentence “Rebuild is not available yet.” and names what works instead: a new machine from the same Machinefile. It has no host, record reader, Machinefile reader, operation or replacement callback. The former exact typed confirmation grants nothing. A paired Mac cannot route this command.
 
 The window disables Rebuild, including in the menu, Find and Machinefile fixes. Neither the engine adapter nor the demo can run it. The native process refuses it before opening a connection. A pending replacement left by an earlier build still cannot start, dial or publish a pin. Inspect such disks and preserve their records.
 
