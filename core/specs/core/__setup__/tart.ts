@@ -6,7 +6,6 @@ import { spoken } from '../../../engine/specs/extensiontest/__setup__/spoken.ts'
 import type { KernelClock } from '../../../engine/system/contract/kernel.ts';
 import type { Command, Ran, Runner } from '../../../engine/system/contract/local.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
-import type { Value } from '../../../kernel/secret/value.ts';
 
 // value: the PATH and the variable every run of the engine's own `tart` is handed, and no other.
 const environment = ['PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'TART_HOME='];
@@ -15,7 +14,7 @@ const environment = ['PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'TART_HOME='];
 const unleased = 'no IP address found';
 
 // value: the guests of a proof, which the double of `tart` cannot stand: what a running guest answers a command run
-// in it over the hypervisor's channel, none where the double's own words stand; and whether a run of a guest that is
+// in it over the hypervisor's channel, with the input it was handed, none where the double's own words stand; and whether a run of a guest that is
 // there boots it, held as the double holds a running guest until the proof ends, its address then the one given; and
 // the machine of the double that stands for every image a registry holds, which a fetch by digest clones, each clone
 // then holding in the engine's folder of guests the configuration of a Linux guest, where the engine reads its system;
@@ -26,11 +25,9 @@ const unleased = 'no IP address found';
 // the lease the hypervisor lists and the address the wire answers through the ARP resolver, which may differ.
 export type Guests = {
     readonly address?: string;
-    readonly answers?: (name: string, command: readonly string[]) => Ran | undefined;
+    readonly answers?: (name: string, command: readonly string[], input: string) => Ran | undefined;
     readonly bases?: Readonly<Record<string, { readonly machine: string; readonly os: string }>>;
     readonly boots?: boolean;
-    // value: what a running guest does with a command handed an input, before it answers as `answers` says.
-    readonly given?: (name: string, command: readonly string[], input: Value) => void;
     readonly holds?: (name: string, command: readonly string[]) => boolean;
     readonly leases?: Readonly<Record<string, string>>;
     readonly registry?: string;
@@ -48,11 +45,13 @@ export type Seen = {
     readonly unanswered: string[];
 };
 
-// value: the double, the guests a proof lays over it, the engine's folder of guests, and what the proof sees.
+// value: the double, the guests a proof lays over it, the engine's folder of guests, the input of the run, and what the
+// proof sees.
 type Stood = {
     readonly double: Machine;
     readonly folder: string;
     readonly guests: Guests;
+    readonly input: string;
     readonly seen: Seen;
 };
 
@@ -95,7 +94,7 @@ function executed(stood: Stood, name: string, command: readonly string[]): Ran {
     if (listed(double, name) !== true) {
         return asks(double, ['exec', name, command[0] ?? '']);
     }
-    const ran = guests.answers(name, spoken(command).argv) ?? missing;
+    const ran = guests.answers(name, spoken(command).argv, stood.input) ?? missing;
     if (ran.exit === 0 && command.slice(-3).join(' ') === poweroff) {
         asks(double, ['stop', '--timeout', '0', name]);
     }
@@ -248,12 +247,6 @@ function resized(stood: Stood, name: string, args: readonly string[]): Ran {
         : asks(stood.double, args);
 }
 
-function hand(guests: Guests, args: readonly string[], input: undefined | Value): void {
-    if (input !== undefined && args.slice(0, 2).join(' ') === 'exec -i') {
-        guests.given?.(args[2] ?? '', args.slice(3), input);
-    }
-}
-
 // invariant: a run of `tart` is answered by the double only when it is the engine's own `tart`, handed the engine's
 // folder of guests and nothing else; any other run is a finding the proof fails on.
 export function tartOf(
@@ -263,7 +256,7 @@ export function tartOf(
     guests: Guests = {},
 ): Runner {
     const want = [environment[0], `${environment[1]}${place.guests}`];
-    const stood: Stood = { double, folder: place.guests, guests, seen };
+    const stood = { double, folder: place.guests, guests, seen };
     const own = (command: Command): boolean =>
         command.program === place.binary &&
         command.env?.length === want.length &&
@@ -286,8 +279,8 @@ export function tartOf(
                 return { errors: '', exit: 127, output: '' };
             }
             try {
-                hand(guests, args, command.input);
-                return await answered(stood, context, args);
+                const input = new TextDecoder().decode(command.input?.reveal());
+                return await answered({ ...stood, input }, context, args);
             } catch (error) {
                 const why = error instanceof Error ? error.message : String(error);
                 seen.unanswered.push(why);

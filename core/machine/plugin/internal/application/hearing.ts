@@ -1,6 +1,7 @@
 import type { Ran } from '../../../../extension/machine.ts';
 import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { spokenBy } from '../domain/handed.ts';
 import { lastSaid } from '../domain/said.ts';
 import type { Act } from './planning.ts';
 
@@ -11,7 +12,7 @@ export function heard(context: Context, act: Act, ran: Ran): Ran {
     const said =
         ran.exit === 0 || !act.step.unknown()[1]
             ? ''
-            : lastSaid(ran.errors ?? '', act.step.run().join('\n'));
+            : lastSaid(ran.errors ?? '', spokenBy(act.step).join('\n'));
     if (said === '') {
         return ran;
     }

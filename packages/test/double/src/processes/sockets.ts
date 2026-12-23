@@ -9,8 +9,11 @@ import type { Processes } from './table.ts';
 // nothing, its end once the dialler hangs up, and the dialler's user as its peer.
 export interface Connection {
     readonly close: () => void;
+    readonly cut: () => void;
     readonly raw: object;
     readonly read: () => Promise<Uint8Array | undefined>;
+    readonly settled: () => Promise<void>;
+    readonly waiting: () => number;
     readonly write: (bytes: Uint8Array) => void;
 }
 
@@ -62,6 +65,7 @@ function connected(uid: number): { readonly connection: Connection; readonly han
     return {
         connection: {
             close: hangup,
+            cut: hangup,
             raw: { peer: uid },
             read: async () => {
                 if (ended) {
@@ -71,6 +75,10 @@ function connected(uid: number): { readonly connection: Connection; readonly han
                 waiting = resolve;
                 return await promise;
             },
+            settled: async () => {
+                await Promise.resolve();
+            },
+            waiting: () => 0,
             write: (bytes: Uint8Array): void => {
                 if (ended) {
                     refused('a write to a connection its dialler hung up');

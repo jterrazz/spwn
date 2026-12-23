@@ -3,15 +3,11 @@ import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import { dataOf, digestOf, doesOf, openedOver, outcome, said, started } from './__setup__/fleet.ts';
+import { runsForReal } from './__setup__/homed.ts';
 
 afterAll(async () => {
     await unmade();
 });
-
-// value: the line a guest's `sh` opens with, so the installer of Oh My Zsh alone runs for real, in the home given.
-function installerIn(home: string): string {
-    return `case "$2" in *'/.oh-my-zsh"'*) HOME='${home}' PATH='${home}/bin:/usr/bin:/bin' exec /bin/sh "$@" ;; esac\n`;
-}
 
 // value: what each action of the journal keeps of what a manager or a script wrote, in their order.
 function outputsOf(stdout: string): readonly unknown[] {
@@ -37,8 +33,7 @@ describe('refused', () => {
             '#!/bin/sh\nmkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh"\n',
             { mode: 0o755 },
         );
-        const shell = join(place.machines, 'programs/sh');
-        writeFileSync(shell, `${installerIn(home)}${readFileSync(shell, 'utf8')}`);
+        runsForReal(place, '/.oh-my-zsh"', { home, path: `${home}/bin:/usr/bin:/bin` });
         const name = '@spwn/ohmyzsh';
         const install = ['plugins', 'install', name, '--on', 'dev', '--confirm', name];
         const plan = ['plugins', 'plan', name, '--on', 'dev', '--json'];

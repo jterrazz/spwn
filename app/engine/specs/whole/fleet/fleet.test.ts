@@ -24,9 +24,9 @@ afterAll(async () => {
     await unmade();
 });
 
-// value: the run of the identity's effect that writes the address of @fleet/base's `git-identity`, its value left out,
+// value: the run of the identity's effect that writes the file of @fleet/base's `git-identity`, from its input,
 // in the home of the guest's user, where a setting's steps run (plan amendment 203 (b)).
-const identityWritten = 'home: git config --file .config/git/spwn-identity user.email ';
+const identityWritten = 'home: /bin/sh -c set -eu\numask 077\nt=$(mktemp "$1.XXXXXX")\n';
 
 // value: the steps of the bench that fetch the script their maker serves, as the install runs: mise's, which the store
 // declares, and Claude Code's, herdr-core's and rtk's, which the fleet declares, each by the address it names. Bun's and

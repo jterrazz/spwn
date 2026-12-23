@@ -141,5 +141,6 @@ export function doorOf(
         openat: async (dir: number, name: string, flags: number, mode: number) =>
             await answered('openat', () => openat(way, dir, name, { flags, mode })),
         peercred: async (_connection: object) => await Promise.resolve(unheld('peercred')),
+        peerpid: async (_connection: object) => await Promise.resolve(unheld('peerpid')),
     };
 }

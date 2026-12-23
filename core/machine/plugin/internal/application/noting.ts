@@ -3,6 +3,7 @@ import type { Asked } from '../../../../engine/host/told.ts';
 import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { shownAddress } from '../../../../kernel/secret/address.ts';
+import { spokenBy } from '../domain/handed.ts';
 import { way } from '../domain/method.ts';
 import { managerOf } from './exact.ts';
 import type { Act, Notice } from './planning.ts';
@@ -32,7 +33,7 @@ export function noted(context: Context, chosen: readonly Chosen[], acts: readonl
     }
     for (const { manifest, method, name, source } of chosen) {
         const own = acts.filter((act) => act.plugin === name);
-        const words = own.flatMap((act) => act.step.run());
+        const words = own.flatMap((act) => spokenBy(act.step));
         witness.source({ digest: source, kind: 'plugin', name });
         witness.plugin({
             admin: own.some((act) => act.step.root()),

@@ -15,10 +15,8 @@ export const unplanned: Readonly<Record<string, string>> = {
     'engine.open': 'it opens the app, which the person sees, and changes no machine',
     'engine.use':
         'it names the machine of later commands for one terminal; the next command says the machine it acts on, and `use -` goes back',
-    'images.build': 'owed: the image it makes, the base it starts from and the files it reads',
     'images.delete':
         'its sentence says all it takes: the image, or what an interrupted build or update left under that name; the machines made from it keep their disks',
-    'images.update': 'owed: the images it fetches or builds, and those already at their digest',
     'library.copy':
         'it writes one new file of the person, whose path it answers, and refuses a name already taken',
     'library.new':
