@@ -166,7 +166,10 @@ async function machinesOf(context: Context, given: Asked): Promise<Doctor> {
     if (late !== undefined) {
         return { findings: [], note: late };
     }
-    return { findings: [...findings, ...(listed ? await unsettled(context, given.left) : [])] };
+    // invariant: what an update left is read from the guests, so it is asked only of a program that stands: one that is
+    // missing is said once.
+    const stands = listed && findings.length === 0;
+    return { findings: [...findings, ...(stands ? await unsettled(context, given.left) : [])] };
 }
 
 // invariant: the doctor writes nothing, and starts no program but the one that runs the machines, asked to list them
