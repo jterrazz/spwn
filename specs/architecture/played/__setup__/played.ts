@@ -2,6 +2,7 @@ import { posix } from 'node:path';
 
 import { specificationsOf, tierOf } from '../../../../packages/test/tiers.ts';
 import type { Files } from '../../../__setup__/files.ts';
+import { lackingIn, leaves } from './hosts.ts';
 import { jobsIn } from './workflows.ts';
 import type { Job } from './workflows.ts';
 
@@ -97,9 +98,21 @@ function scriptsOf(tree: Played, line: string): readonly { member: string; scrip
         }));
 }
 
+// value: whether a line runs a file of Rust: each of its crate, or the one module it names.
+function cargoPlays(line: string, file: string): boolean {
+    const [, crate, words = ''] =
+        /cd (?<crate>[^\s;&]+) &&[^;&]*cargo test(?<words>[^;&|]*)/u.exec(line) ?? [];
+    const [module] = /\b\w+_test\b/u.exec(words) ?? [];
+    return (
+        crate !== undefined &&
+        rust.test(file) &&
+        below(file, crate) &&
+        (module === undefined || file.endsWith(`/${module}.rs`))
+    );
+}
+
 // value: what one command of a job, or one line of a recipe, runs.
 function plays(tree: Played, line: string): readonly Plays[] {
-    const [, crate] = /cd (?<crate>[^\s;&]+) &&[^;&]*cargo test/u.exec(line) ?? [];
     const [, panel] = /cd (?<panel>[^\s;&]+) && swift run/u.exec(line) ?? [];
     const [, script] = /bash (?<script>\S+\.test\.sh)/u.exec(line) ?? [];
     return [
@@ -110,7 +123,7 @@ function plays(tree: Played, line: string): readonly Plays[] {
                 .filter((part) => part.includes('vitest '))
                 .map((part) => vitestPlays(member, part)),
         ),
-        (file) => crate !== undefined && rust.test(file) && below(file, crate),
+        (file) => !line.includes('--ignored') && cargoPlays(line, file),
         (file) => panel !== undefined && file.endsWith(swift) && below(file, panel),
         (file) => file === script,
         (file) =>
@@ -124,59 +137,33 @@ function plays(tree: Played, line: string): readonly Plays[] {
     ];
 }
 
-// value: a host some suites of a file run on alone, by the form each is chosen by, and what a job that is not one
-// does of them: a marked guest of either system, of a Mac or of Linux, and a Mac, for a suite or a test of Rust.
-type Host = { readonly form: RegExp; readonly lacks: string; readonly on: (job: Job) => boolean };
-
-const guests = 'its suites of a marked guest';
-const hosts: readonly Host[] = [
-    {
-        form: /^onGuest\(|^ *[a-z.]+\(realKernels\(\)\)/mu,
-        lacks: guests,
-        on: (job) => job.marked,
-    },
-    {
-        form: /^const \w+ = .*(?:'darwin'|\bmac) \? onGuest :/mu,
-        lacks: `${guests} of macOS`,
-        on: (job) => job.marked && job.mac,
-    },
-    {
-        form: /^const \w+ = .*(?:'linux' \? onGuest :|(?:'darwin'|\bmac) \? describe\.skip : onGuest)/mu,
-        lacks: `${guests} of Linux`,
-        on: (job) => job.marked && !job.mac,
-    },
-    {
-        form: /^const \w+ = .*=== 'darwin' \? describe : describe\.skip/mu,
-        lacks: 'its tests of a Mac',
-        on: (job) => job.mac,
-    },
-];
-const macRust: Host = {
-    form: /^#\[cfg_attr\(not\(target_os = "macos"\), ignore|^#\[cfg\(target_os = "macos"\)\]\nmod /mu,
-    lacks: 'its tests of a Mac',
-    on: (job) => job.mac,
-};
-
 // value: the files that hold a test no job runs, by what they lack: a job, or the host a job of theirs is not.
 export function silent(tree: Played): ReadonlyMap<string, string> {
-    const run = jobsIn(tree.files).map((job: Job) => ({
-        job,
-        plays: [
+    const run = jobsIn(tree.files).map((job: Job) => {
+        const lines = [
             ...job.runs,
             ...job.targets.flatMap((name) => tree.recipe(name).split('\n')),
-        ].flatMap((line) => plays(tree, line)),
-    }));
+        ];
+        return {
+            ignored: lines.filter((line) => line.includes('--ignored')),
+            job,
+            plays: lines.flatMap((line) => plays(tree, line)),
+        };
+    });
     const found = new Map<string, string>();
     for (const file of tree.tracked.filter(holdsTests)) {
-        const by = run.filter((one) => one.plays.some((played) => played(file)));
-        const text = tree.files.read(file) ?? '';
-        const lacking = (rust.test(file) ? [macRust] : hosts).find(
-            (host) => host.form.test(text) && !by.some((one) => host.on(one.job)),
-        );
+        const by = run
+            .map((one) => ({
+                ignored: one.ignored.some((line) => cargoPlays(line, file)),
+                job: one.job,
+                whole: one.plays.some((played) => played(file)),
+            }))
+            .filter((one) => one.whole || one.ignored);
+        const lacks = lackingIn(file, tree.files.read(file) ?? '', by);
         if (by.length === 0) {
             found.set(file, 'no job of .github/workflows runs it');
-        } else if (lacking !== undefined) {
-            found.set(file, `${lacking.lacks} are skipped by the job that runs it`);
+        } else if (lacks !== undefined) {
+            found.set(file, `${lacks} are skipped by the job that runs it`);
         }
     }
     return found;
@@ -213,6 +200,12 @@ export function unplayed(tree: Played): readonly string[] {
             .map(
                 ([file, lacks]) =>
                     `${file}: ${lacks}: give it one, or name it in ${unplayedFile} under who runs it and why no job does`,
+            ),
+        ...tree.tracked
+            .filter((file) => holdsTests(file) && leaves(tree.files.read(file) ?? ''))
+            .map(
+                (file) =>
+                    `${file}: a test returns where no marker is, so it passes there without running: say it is not run, by onGuest or by #[ignore = "…"]`,
             ),
         ...files
             .filter((file, index) => !found.has(file) || files.indexOf(file) !== index)

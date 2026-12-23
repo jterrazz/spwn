@@ -213,7 +213,7 @@ const lines = [
     'machines.create | machine.no-image | onHost | machines create box --image ghost | 2 |  | machine.no-image: ghost',
     'machines.create | machine.no-machine | onLost | machines create box --image base | 2 |  | machine.no-machine: box',
     `machines.create | machine.bad-name | onHost | machines create ${long} --image base | 2 |  | machine.bad-name: ${long}`,
-    'machines.create | machine.this-mac | onHost | machines create thismac --image base --cpus 9999 | 2 |  | machine.this-mac: thismac',
+    'machines.create | machine.this-mac | onHost | machines create thismac --image base --cpus zero | 2 |  | machine.this-mac: thismac',
     'machines.create | machine.host-failed | offHost | machines create box --image base | 1 |  | machine.host-failed: box: the host is unplugged',
     'machines.create | machine.bad-machinefile | onUnread | machines create box --image base --from keep.yaml | 2 |  | machine.bad-machinefile: keep.yaml: a key nothing owns: tags',
     'machines.create | machine.preview-unread | onUnshown | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.preview-unread: box',

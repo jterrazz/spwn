@@ -5,7 +5,7 @@ import type { Folder } from './data.ts';
 import type { SystemDefinition } from './define.ts';
 import { systemOf } from './systems.ts';
 
-export { guest, guestMarker, onRunner, pinned, unclosed } from './bin.ts';
+export { guest, guestMarker, pinned, unclosed } from './bin.ts';
 export type { Bin, Settled } from './bin.ts';
 
 // value: what a bin of emulated programs is opened with: the package's data its answers are held to, the module of

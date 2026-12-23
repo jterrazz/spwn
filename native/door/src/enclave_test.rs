@@ -9,8 +9,15 @@ unsafe extern "C" fn told(context: *mut c_void, answer: c_int) {
     let _ = tells.send(answer);
 }
 
+// invariant: a test that may show the sheet fails where no marker is, and never passes there unrun.
+#[cfg(target_os = "macos")]
+pub(crate) fn on_a_marked_guest() {
+    let marked = std::path::Path::new("/var/tmp/spwn-proof-guest").exists();
+    assert!(marked, "refused: the sheet is asked for a proof on a marked guest alone");
+}
+
 // value: what the sheet answers a reason, waited for no longer than a sheet nobody can see takes to say so.
-fn asked(reason: &str) -> Option<c_int> {
+pub(crate) fn asked(reason: &str) -> Option<c_int> {
     let (tells, told_of) = channel::<c_int>();
     unsafe { enclave::ask(reason, told, Box::into_raw(Box::new(tells)).cast()) };
     told_of.recv_timeout(Duration::from_secs(20)).ok()
@@ -42,7 +49,6 @@ fn every_act_answers_unimplemented_where_no_enclave_is_and_nobody_is_at_a_sheet(
 
 #[cfg(target_os = "macos")]
 mod mac {
-    use super::asked;
     use crate::enclave;
 
     // value: the framework's own refusal of a key it will not hand out, errSecUnimplemented negated.
@@ -140,10 +146,9 @@ mod mac {
     // asked is told before the call returns. The policy is Touch ID alone, which a guest has none of; it runs on a
     // marked guest alone, since a Mac with a finger to read would show its sheet.
     #[test]
+    #[ignore = "runs on a marked guest alone, by make guest-sheet"]
     fn nobody_who_cannot_be_asked_is_told_at_once() {
-        if !std::path::Path::new("/var/tmp/spwn-proof-guest").exists() {
-            return;
-        }
+        crate::enclave_test::on_a_marked_guest();
         let (tells, told_of) = std::sync::mpsc::channel::<core::ffi::c_int>();
         unsafe extern "C" fn told(context: *mut core::ffi::c_void, answer: core::ffi::c_int) {
             let tells = Box::from_raw(context.cast::<std::sync::mpsc::Sender<core::ffi::c_int>>());
@@ -151,15 +156,5 @@ mod mac {
         }
         unsafe { enclave::ask_under(BIOMETRY, "let phone in", told, Box::into_raw(Box::new(tells)).cast()) };
         assert_eq!(told_of.try_recv().ok(), Some(enclave::ABSENT));
-    }
-
-    // invariant: the sheet is asked only on a guest marked for proofs, over ssh, where nobody can be shown one: on a
-    // Mac with a screen it would stand before its owner.
-    #[test]
-    fn a_sheet_nobody_can_see_answers_that_nobody_is_there() {
-        if !std::path::Path::new("/var/tmp/spwn-proof-guest").exists() {
-            return;
-        }
-        assert_eq!(asked("let phone in"), Some(enclave::ABSENT));
     }
 }

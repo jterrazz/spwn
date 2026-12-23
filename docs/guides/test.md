@@ -267,13 +267,16 @@ contents, currently accepting the label `tmp-bench3`,
 `tmp-desktop1-build` or `tour-mac` in its prescribed format. Since 2026-12-23 it also accepts
 `github-actions throwaway runner`, so that these suites run on every change. Those words count only
 on a runner that GitHub hosts, and only [Real](../../.github/workflows/real.yaml) writes them. On a
-person's machine or a self-hosted runner they mark nothing. A hostname alone cannot
+person's machine or a self-hosted runner they mark nothing. The guard keeps an accident out, not an
+intent: a person who writes the marker and sets `GITHUB_ACTIONS` and `RUNNER_ENVIRONMENT` by hand
+has marked that machine. `make real` reads the words alone, on Linux. A hostname alone cannot
 authorize a run. Leave the marker in place and stop on refusal.
 
 - `make guest-adapters` uses the real fingerprint tool. Only the macOS
   guest exercises the [keychain service](../../specs/adapters/README.md).
 - `make guest-engine` runs the engine's proofs on a guest's files, some laid by `sudo`,
   and on macOS checks what the engine leaves on the Mac.
+- `make guest-sheet` checks on a marked macOS guest that nobody is waited for where no finger can be read.
 - `make guest-unseen` asks for Touch ID on a Mac where no session is open
   on the screen. GitHub's Macs have one open, so only `tour-mac` runs it.
 - `make port-ssh` uses a real SSH server and client and checks the guest

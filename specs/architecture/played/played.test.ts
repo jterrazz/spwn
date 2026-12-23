@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 
 import { filesOnDisk } from '../../__setup__/files.ts';
 import { judged, lacking, none, workflow } from './__setup__/planted.ts';
-import { unplayed } from './__setup__/played.ts';
+import { unplayed, unplayedFile } from './__setup__/played.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 
@@ -93,6 +93,65 @@ describe('played', () => {
         ]);
         expect(lost(on('macos-26', mark))).toStrictEqual(['core/l/l.test.ts:']);
         expect(lost(on('macos-26', 'true'))).toHaveLength(4);
+    });
+
+    test('a test of Rust its job ignores is red, until a marked job runs the ignored ones of its module', () => {
+        // Given - a crate a job runs, with a test ignored but on a marked guest, and jobs that run ignored tests
+        const crate = {
+            '.github/workflows/mac.yaml': workflow(
+                '    native:\n        runs-on: macos-26\n        steps:\n            - run: cd native/c && cargo test\n',
+            ),
+            'native/c/c_test.rs':
+                '#[test]\n#[ignore = "runs on a marked guest alone"]\nfn c() {}\n',
+        };
+        const marked = (module: string): readonly string[] =>
+            judged({
+                ...crate,
+                ...on(
+                    'macos-26',
+                    `echo "a mark" | sudo tee /var/tmp/spwn-proof-guest\n                  cd native/c && cargo test ${module} -- --ignored`,
+                ),
+            });
+        const skipped = lacking(
+            'native/c/c_test.rs',
+            'its suites of a marked guest are skipped by the job that runs it',
+        );
+
+        // Then - it is named until its own module is run on a marked runner
+        expect([judged(crate), marked('d_test'), marked('c_test')]).toStrictEqual([
+            [skipped],
+            [skipped],
+            [],
+        ]);
+    });
+
+    test('a test that returns where no marker is is red, listed or not, and one that throws there is not', () => {
+        // Given - a test of Rust and three of TypeScript that leave by themselves, and one that refuses
+        const found = judged({
+            'core/a/early.test.ts':
+                "test('a', () => {\n    if (!guest(guestMarker)) {\n        return;\n    }\n});\n",
+            'core/a/named.test.ts': "test('a', () => {\n    if (!marked) return;\n});\n",
+            'core/a/noted.test.ts':
+                "test('a', () => {\n    if (!existsSync('/var/tmp/spwn-proof-guest')) {\n        // no guest\n        return;\n    }\n});\n",
+            'core/a/refused.test.ts':
+                "test('a', () => {\n    if (!guest(guestMarker)) {\n        throw new Error('refused');\n    }\n});\n",
+            'native/c/c_test.rs':
+                '#[test]\nfn c() {\n    if !Path::new("/var/tmp/spwn-proof-guest").exists() {\n        return;\n    }\n}\n',
+            [unplayedFile]: 'nobody: no job runs the crate\n    native/c/c_test.rs\n',
+        });
+
+        // Then - each that leaves is named, the one of the list too
+        expect(found.map((line) => line.split(': ').slice(0, 2).join(': '))).toStrictEqual(
+            [
+                'core/a/early.test.ts',
+                'core/a/named.test.ts',
+                'core/a/noted.test.ts',
+                'native/c/c_test.rs',
+            ].map(
+                (file) =>
+                    `${file}: a test returns where no marker is, so it passes there without running`,
+            ),
+        );
     });
 
     test('a workflow a tag or a hand starts runs nothing for a pull request', () => {

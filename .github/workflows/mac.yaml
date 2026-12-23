@@ -5,7 +5,9 @@ on:
         branches: [main]
         paths:
             - .github/workflows/mac.yaml
+            - app/desktop/native/**
             - app/desktop/specs/bench/**
+            - native/door/**
             - specs/shipped/plist/**
             - specs/shipped/sign/**
     push:

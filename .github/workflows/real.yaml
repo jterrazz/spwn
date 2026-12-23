@@ -6,8 +6,11 @@ on:
         paths:
             - .github/workflows/real.yaml
             - app/engine/specs/whole/footprint/**
+            - core/engine/engine/specs/contract/**
             - core/engine/engine/specs/engine/guest/**
             - core/engine/system/**
+            - core/machine/*/specs/cell/**
+            - core/machine/*/specs/contract/**
             - native/door/**
             - packages/test/cell/**
             - packages/test/double/src/bin.ts
@@ -85,4 +88,4 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: bash .github/release/install.sh
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
-            - run: make -k kernel-cases guest-engine guest-adapters port-ssh
+            - run: make -k kernel-cases guest-engine guest-adapters guest-sheet port-ssh

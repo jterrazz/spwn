@@ -31,20 +31,13 @@ export function guestNamed(words: string): string | undefined {
 // value: what the marker of a throwaway runner of GitHub says, in the words `packages/test/cell/src/linux/marker.regex`
 // takes it by. The owner agreed to that one name on 2026-12-23, so that the suites of a guest run on every change and
 // not only on the day of a tour. They count on a runner GitHub hosts alone, which is gone after its job: on a person's
-// machine, or on a runner somebody hosts, the same words mark nothing.
+// machine, or on a runner somebody hosts, the same words mark nothing. It keeps an accident out and not an intent: who
+// writes the marker and sets both variables by hand on a machine of his has marked it.
 const runner =
     /^github-actions throwaway runner, marked for TIER-R by amendment 61, \d{4}-\d{2}-\d{2}\n?$/u;
 
 function hosted(env: Readonly<Record<string, string | undefined>>): boolean {
     return env.GITHUB_ACTIONS === 'true' && env.RUNNER_ENVIRONMENT === 'github-hosted';
-}
-
-// value: whether a marker is the one of a runner GitHub hosts, read on such a runner.
-export function onRunner(
-    marker: string,
-    env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
-    return existsSync(marker) && runner.test(readFileSync(marker, 'utf8')) && hosted(env);
 }
 
 export function guest(
@@ -54,7 +47,8 @@ export function guest(
     if (!existsSync(marker)) {
         return false;
     }
-    return guestNamed(readFileSync(marker, 'utf8')) !== undefined || onRunner(marker, env);
+    const words = readFileSync(marker, 'utf8');
+    return guestNamed(words) !== undefined || (runner.test(words) && hosted(env));
 }
 
 // value: the programs the Go oracle runs by a path of its own, which never meet a bin's PATH, read from its code:

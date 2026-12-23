@@ -1,2 +1,3 @@
 the marked Mac of a tour, by `make guest-unseen`: a Mac runner of GitHub has a session open on a screen, where the sheet waits for a person
     core/engine/system/specs/system/unseen/unseen.test.ts
+    native/door/src/unseen_test.rs
