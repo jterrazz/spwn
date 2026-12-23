@@ -14,6 +14,7 @@ needs:
     - core/kernel/configuration
     - core/kernel/failure
     - core/kernel/schema
+    - core/kernel/secret
     - core/engine/system
 publishes:
     calls:

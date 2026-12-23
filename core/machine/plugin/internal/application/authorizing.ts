@@ -9,7 +9,8 @@ import type { Handed } from './reading.ts';
 
 export function command(step: Step): Command {
     const [program = '', ...args] = step.run();
-    return { args, program };
+    const input = step.input();
+    return { args, ...(input === undefined ? {} : { input }), program };
 }
 
 // value: the one right to run every admin step of a plan, none when it has none.

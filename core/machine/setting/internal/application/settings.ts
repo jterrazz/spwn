@@ -1,4 +1,5 @@
 import { unmade } from '../../../../engine/host/told.ts';
+import { ranStep } from '../../../../extension/given.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -36,7 +37,7 @@ async function run(
             ran =
                 step.root() && root !== undefined
                     ? await root(context, step)
-                    : await machine.run(context, ...atHome(step.run()));
+                    : await ranStep(context, machine, step, atHome(step.run()));
         } catch (error) {
             throw notApplied.because(name, error);
         }

@@ -95,13 +95,12 @@ export { atTheTerminal, home } from './internal/infrastructure/process/environme
 export { terminalPath } from './internal/infrastructure/process/environment.ts';
 export { fileConfiguration } from './internal/infrastructure/process/configuration.ts';
 
-// value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
-// programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the hidden field one is typed in,
-// the sheet that asks its owner, and the doors of the devices; none of them for a program composed for its declarations
-// alone, whose devices hold no key and let no device in.
-// The sections of the file of the configuration, as the composition root read them, and the sections the faces of the
-// program declare, resolved beside the engine's; none of them is read from the environment. The home of the account,
-// by its path and the door opened on it when it is first asked, which the owner's preferences file is read through.
+// value: what the composition root hands the engine: the process it serves as, the one clock, the randomness the key of
+// every mark is drawn from, the door to the programs of this Mac, and on a Mac the keychain the vault keeps its values
+// in, the hidden field one is typed in, the sheet that asks its owner, and the doors of the devices; none of them for a
+// program composed for its declarations alone, which lets no device in. The sections of the configuration's file and
+// the ones the program's faces declare, resolved beside the engine's, none read from the environment. The home of the
+// account holds the owner's preferences file, its door opened when first asked.
 export type World = {
     readonly logSources?: readonly string[];
     readonly clock?: { readonly now: () => Date };
@@ -124,6 +123,7 @@ export type World = {
     readonly log?: Log;
     readonly process?: Process;
     readonly programs?: Runner;
+    readonly random?: (count: number) => Uint8Array;
     // value: the jobs that run while their switch is off too, each `<extension>.<job>`, which the program alone lists.
     readonly releasing?: readonly string[];
     readonly started: Omit<Status, 'open'>;
@@ -187,7 +187,7 @@ export function over(
         forgetting: forgettingOf(keychain, () => secrets),
         needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
-        reach: reachOf(world.home, clock, { deliver, follow: following(world.home) }, late),
+        reach: reachOf(world, clock, { deliver, follow: following(world.home) }, late),
         unnamed: async (context, creation) => await secrets.unnamed(context, creation),
     });
     let families: readonly string[] = [];

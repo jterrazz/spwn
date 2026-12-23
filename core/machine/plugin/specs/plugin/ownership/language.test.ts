@@ -66,7 +66,7 @@ describe('language', () => {
         // Then - the messages are asked in English, and no part of the locale is set or taken away
         const install = plan?.steps.find((one) => one.does().includes('install tool'));
         expect(install?.run().slice(0, 5)).toStrictEqual([
-            'env',
+            '/usr/bin/env',
             'LANGUAGE=C',
             'apt-get',
             'install',

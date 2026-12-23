@@ -1,13 +1,21 @@
 import { marshal } from '../../../../../kernel/call/json.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
+import type { Command } from '../../../contract/local.ts';
 import type { Admin, Reader, Writer } from '../../../contract/root.ts';
 
-// value: one step of a plan as the engine writes it to the child: its words, and the program and the words it runs.
-type Step = { readonly does: string; readonly run: readonly string[] };
+// value: one step of a plan as the engine writes it to the child: its words, the program and the words it runs, and the
+// input it is handed, in base64.
+type Step = {
+    readonly does: string;
+    readonly input?: string | undefined;
+    readonly run: readonly string[];
+};
 
 // value: one line the engine writes to the child of a plan: first the plan's admin steps and the program that asks,
 // then one admin step to run.
 export type Request = {
     readonly askpass?: string;
+    readonly input?: string | undefined;
     readonly run?: readonly string[];
     readonly steps?: readonly Step[];
 };
@@ -22,21 +30,36 @@ export type Answer = {
     readonly unsupervised?: boolean;
 };
 
+// invariant: the input of a command is bytes and nothing else: no program, path nor option is read from it, whatever it
+// says. It crosses to the child on this pipe alone, which no other process reads, and goes from there to the standard
+// input of the step alone: never to its words, its environment, the question, an answer or a failure.
+export function inputOf({ input }: Command): Pick<Step, 'input'> {
+    return input === undefined || input.empty()
+        ? {}
+        : { input: Buffer.from(input.reveal() ?? []).toString('base64') };
+}
+
+// value: a command as the child runs it, from the words and the input it read.
+export function commandOf({ input, run }: Pick<Step, 'input' | 'run'>): Command {
+    const [program = '', ...args] = run;
+    return {
+        ...(run.length === 0 ? {} : { args }),
+        ...(input === undefined ? {} : { input: hold('', Buffer.from(input, 'base64')) }),
+        program,
+    };
+}
+
 // value: the admin steps of a plan as the engine writes them to the child, and back as the child reads them.
 export function toWire(steps: readonly Admin[]): readonly Step[] {
     return steps.map((admin) => ({
         does: admin.does,
+        ...inputOf(admin.command),
         run: [admin.command.program, ...(admin.command.args ?? [])],
     }));
 }
 
 export function fromWire(read: readonly Step[]): readonly Admin[] {
-    return read.map((one) => {
-        const [program, ...args] = one.run;
-        return program === undefined
-            ? { command: { program: '' }, does: one.does }
-            : { command: { args, program }, does: one.does };
-    });
+    return read.map((one) => ({ command: commandOf(one), does: one.does }));
 }
 
 const encoder = new TextEncoder();
@@ -53,6 +76,7 @@ export async function asked(to: Writer, line: Request): Promise<void> {
         ...(line.askpass === undefined || line.askpass === '' ? {} : { askpass: line.askpass }),
         ...(line.steps === undefined || line.steps.length === 0 ? {} : { steps: line.steps }),
         ...(line.run === undefined || line.run.length === 0 ? {} : { run: line.run }),
+        ...(line.input === undefined ? {} : { input: line.input }),
     });
 }
 
@@ -65,6 +89,15 @@ export async function answered(to: Writer, line: Answer): Promise<void> {
         ...(line.exit === undefined || line.exit === 0 ? {} : { exit: line.exit }),
         ...(line.unsupervised === true ? { unsupervised: true } : {}),
     });
+}
+
+// invariant: a line that is no value is refused in words that quote none of it, since it may hold an input.
+function parsed(line: string): unknown {
+    try {
+        return JSON.parse(line) as unknown;
+    } catch {
+        throw new SyntaxError('a line of the plan is no value');
+    }
 }
 
 // value: the lines a reader is read by, one value at a time: what follows the last new line is a line at the end.
@@ -87,12 +120,12 @@ export class Lines {
                 const line = this.#kept.slice(0, at);
                 this.#kept = this.#kept.slice(at + 1);
                 if (line.trim() !== '') {
-                    return JSON.parse(line) as unknown;
+                    return parsed(line);
                 }
             } else if (this.#ended) {
                 const last = this.#kept;
                 this.#kept = '';
-                return last.trim() === '' ? undefined : (JSON.parse(last) as unknown);
+                return last.trim() === '' ? undefined : parsed(last);
             } else {
                 const bytes = await this.#from.read();
                 if (bytes === undefined) {
@@ -141,6 +174,19 @@ function text(value: unknown, field: string): string | undefined {
     return value;
 }
 
+// invariant: an input is read whole or refuses its line, in words that quote none of it: base64 as `inputOf` writes it.
+// Its bound is the plan's (`sound`), which the child judges before it asks, and a step's input is its plan's.
+function fed(value: unknown): string | undefined {
+    const read = text(value, 'input');
+    if (read === undefined) {
+        return undefined;
+    }
+    if (Buffer.from(read, 'base64').toString('base64') !== read) {
+        throw new TypeError('input is no bytes a step is handed');
+    }
+    return read;
+}
+
 // invariant: a line is read as Go's decoder reads it into its value: a field it does not know is passed over, a field
 // absent or null is empty, and a field of another kind refuses the line.
 export function request(value: unknown): Request {
@@ -151,12 +197,18 @@ export function request(value: unknown): Request {
     }
     const askpass = text(read.askpass, 'askpass');
     const run = words(read.run, 'run');
+    const input = fed(read.input);
     return {
         ...(askpass === undefined ? {} : { askpass }),
+        ...(input === undefined ? {} : { input }),
         ...(run === undefined ? {} : { run }),
         steps: (Array.isArray(steps) ? (steps as readonly unknown[]) : []).map((one) => {
             const step = record(one);
-            return { does: text(step.does, 'does') ?? '', run: words(step.run, 'run') ?? [] };
+            return {
+                does: text(step.does, 'does') ?? '',
+                input: fed(step.input),
+                run: words(step.run, 'run') ?? [],
+            };
         }),
     };
 }

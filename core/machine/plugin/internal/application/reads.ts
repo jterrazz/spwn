@@ -33,6 +33,8 @@ export class Reads {
     // value: apt's lists, one archive for every key of the plan.
     lists: Archive | undefined;
     readonly machine: Machine;
+    // value: how many names each manager that failed a read of several is asked together, by its key.
+    readonly together = new Map<string, number>();
     readonly #asked: Machine;
     readonly #answers = new Map<string, Promise<Ran>>();
     readonly #foreseen = new Set<Foreseen>();

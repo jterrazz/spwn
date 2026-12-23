@@ -15,6 +15,7 @@ import { held as failureOf } from '../../kernel/failure/failure.ts';
 import { badSwitches, noMachine, unreachable } from './modes.ts';
 import { asksMachine, namedHere, thisMacNamed } from './named.ts';
 import type { Here } from './named.ts';
+import { nowhere } from './nowhere.ts';
 import { scoped } from './scoped.ts';
 
 // value: how the core opens the machine a call names, before the extension hears of it.
@@ -23,34 +24,6 @@ export type Open = (context: Context, machine: string) => Promise<Opened>;
 
 // value: the host adds this selector and strips it before the extension checks local paths.
 export const machine = 'machine';
-
-function absent(): never {
-    throw new Error('the call is read for its declaration alone: no machine is open');
-}
-
-// invariant: reading declarations opens no machine. Any attempt to use this handle fails.
-export const nowhere: Machine = {
-    address: absent,
-    configuration: absent,
-    engine: absent,
-    facts: absent,
-    entries: absent,
-    guest: absent,
-    history: absent,
-    home: absent,
-    installed: absent,
-    name: absent,
-    now: absent,
-    read: absent,
-    remember: absent,
-    remove: absent,
-    root: absent,
-    run: absent,
-    turn: absent,
-    fileNaming: absent,
-    turnedHere: absent,
-    turnedOn: absent,
-};
 
 // value: every command of an extension: the one each written call carries, then the ones of the calls it owes.
 export function commandsOf(e: Extension): readonly Command[] {
