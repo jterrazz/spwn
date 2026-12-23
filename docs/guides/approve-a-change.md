@@ -23,6 +23,10 @@ Read `--help` on the full command name and check the target. A command may need 
 **When asked for `--yes`, only a bare flag counts.** `--yes=true`, `--yes=false` and `--yes=` all cause a
 refusal, even alongside a bare `--yes`. Put options before `--`. Words after it are arguments.
 
+**At a terminal, a missing name or word is asked for once.** The command says what
+goes, then waits for you to type it. Anything else changes nothing. A script gets
+exit 2 and gives `--confirm`.
+
 ### Install a plugin
 
 For a direct `plugins install`, type the plugin name again with `--confirm`.
@@ -143,9 +147,10 @@ does not keep a machine. After deletion,
 [check for remaining grants](../../core/engine/vault/README.md#before-reusing-a-machine-id)
 before reusing its id.
 
-**Rebuild is closed.** `spwn machines rebuild dev` returns `machine.rebuild-unavailable`
-with exit 2, even with `--confirm dev`. A paired Mac cannot run it.
-Leave the existing machine and disk in place.
+**Rebuild is not available yet.** `spwn machines rebuild dev` returns
+`machine.rebuild-unavailable` with exit 2, even with `--confirm dev`. A paired
+Mac cannot run it. Leave the machine and its disk in place, and make a new one
+from the same Machinefile with `spwn machines create <name> --from <machinefile>`.
 [ADR-042](../decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 explains the missing guarantees.
 

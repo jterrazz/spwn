@@ -1,6 +1,7 @@
 import { bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { asksPerson } from '../../../../kernel/confirmation/known.ts';
 import { cleanup, create, edit, remove, restart, start, stop } from '../../contract/machines.ts';
 import { thisMacName } from '../../contract/modes.ts';
 import { folded } from '../domain/name.ts';
@@ -12,6 +13,7 @@ import {
     creation,
     deletion,
     editing as edition,
+    judged,
     restarting,
     starting,
     stopping,
@@ -96,6 +98,12 @@ function ending(
             remove,
             async (context, input) => await machines.delete(context, input),
             async (context, input) => await deletion(machines, context, input),
+            async (context, input) => {
+                if (asksPerson(context)) {
+                    await judged(machines, context, input);
+                }
+                return '';
+            },
         ),
         restart: bindPlan(
             restart,

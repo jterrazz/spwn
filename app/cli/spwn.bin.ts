@@ -30,6 +30,7 @@ import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { engineAt } from './infrastructure/outbound/engine/composed.ts';
 import { dialBound } from './infrastructure/outbound/engine/engine.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
+import { awaiting } from './infrastructure/outbound/terminal/awaiting.ts';
 import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { Header, hour, screened } from './infrastructure/outbound/terminal/header.ts';
@@ -230,6 +231,7 @@ async function runOf(): Promise<Run> {
                 await answering.ask(context, words, each);
             },
         },
+        awaiting: async (asked) => await awaiting(program, asked),
         closed: closedCommands,
         data,
         drawn: drawnWith(said, answers, reader),
