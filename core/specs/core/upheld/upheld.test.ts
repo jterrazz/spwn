@@ -1,9 +1,22 @@
+import { servers } from '@spwn/extensions/servers';
 import { settled } from '@spwn/test/double';
 
 import { crashed, kept, running } from '../__setup__/kept.ts';
 import { released } from '../__setup__/machines.ts';
 
 afterEach(settled);
+
+// value: a Library whose one file is what `line` says when it is read, as a commit made elsewhere changes it.
+const followed = (line: () => string) => () => ({
+    library: async () =>
+        await Promise.resolve([
+            new TextEncoder().encode(`kind: machinefile\n${line()}`),
+            true,
+            'a'.repeat(40),
+        ] as const),
+});
+
+const soon = 'It is stopped. Spwn starts it within a minute.';
 
 describe('upheld', () => {
     afterEach(released);
@@ -63,6 +76,65 @@ describe('upheld', () => {
 
         // Then - it is left stopped
         expect(running(on)).toStrictEqual(['dev']);
+    });
+
+    test('testALineThatArrivesInAFollowedFileStartsNothing: it keeps the machine only once its owner approves it here', async () => {
+        // Given - lab, started by its owner and crashed, following a file that says nothing of servers
+        let line = '';
+        const { on, tick } = await kept(100, {
+            besides: followed(() => line),
+            extensions: [servers()],
+        });
+        await on.run('machinefile', 'follow', '--on', 'lab', '@studio/lab');
+        await on.run('machines', 'start', 'lab');
+        crashed(on, 'lab');
+
+        // When - a commit made elsewhere says it is a server, an hour of looks passes, then its owner enables it here
+        line = 'extensions:\n  servers: on\n';
+        for (let past = 0; past < 60; past += 10) {
+            await tick(10);
+        }
+        const [, marked] = await on.run('servers', 'list', '--on', 'lab');
+        const alone = running(on);
+        const [approved] = await on.run('servers', 'enable', '--on', 'lab', '--confirm', 'lab');
+        await tick();
+
+        // Then - the file marked it and started nothing, and it runs at the look after the enable
+        expect([marked.includes('"kept":"unapproved"'), alone]).toStrictEqual([true, ['dev']]);
+        expect([approved, running(on)]).toStrictEqual([0, ['dev', 'lab']]);
+    });
+
+    test('testAnEnableSaysWhatTheNextLookDoes: started then crashed it says it starts and it does; stopped by its owner it says it does not', async () => {
+        // Given - lab, started by its owner, and no server
+        const { on, tick } = await kept(100, { extensions: [servers()] });
+        const enable = ['servers', 'enable', '--on', 'lab'];
+        await on.run('machines', 'start', 'lab');
+        crashed(on, 'lab');
+
+        // When - an enable is foretold and made, and the engine looks
+        const [, plan] = await on.run(...enable, '--plan');
+        const [, answer] = await on.run(...enable, '--confirm', 'lab');
+        await tick();
+        const started = running(on);
+
+        // When - it is made a server no longer, stopped by its owner, then enabled again
+        await on.run('servers', 'disable', '--on', 'lab', '--yes');
+        await on.run('machines', 'stop', 'lab', '--yes');
+        const [, left] = await on.run(...enable, '--plan');
+        await on.run(...enable, '--confirm', 'lab');
+        await tick();
+
+        // Then - each plan says what the look then did
+        expect([plan.includes(soon), answer.includes(soon), started]).toStrictEqual([
+            true,
+            true,
+            ['dev', 'lab'],
+        ]);
+        expect([
+            left.includes('Start nothing now'),
+            left.includes(soon),
+            running(on),
+        ]).toStrictEqual([true, false, ['dev']]);
     });
 
     test('testAMachineNoSwitchKeepsIsLeft: a machine started and crashed, kept by nothing, stays stopped and is asked nothing', async () => {

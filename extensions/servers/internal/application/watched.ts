@@ -30,7 +30,7 @@ export async function watch(context: Context, machine: Machine, at: Date): Promi
 }
 
 // invariant: one silent check is no need: the last three of the check it has now must all be silent, each asked soon
-// after the one before, so the silences of before a stop count for nothing after it.
+// after the one before. A server that is stopped is asked nothing, so its silences of before the stop are no need.
 export async function unanswered(
     context: Context,
     machine: Machine,
@@ -44,6 +44,10 @@ export async function unanswered(
         last.length < silences ||
         last.some((one) => one.check !== check || one.health !== silent)
     ) {
+        return [];
+    }
+    const { runs } = await machine.upheld(context);
+    if (!runs) {
         return [];
     }
     return [

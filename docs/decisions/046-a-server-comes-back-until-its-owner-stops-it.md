@@ -20,8 +20,10 @@ means when Spwn opens, which its login item decides.
 - The machine's record keeps the last word of its owner, written before the
   act: `running` by a start or a restart, `stopped` by a stop. Only `running`
   is ever started. A record with no word is started by nobody.
-- Only the machine's own switch or its file asks for it. A choice made for
-  every machine starts none.
+- Only the machine's own switch, turned on here by its owner, asks for it. A choice
+  made for every machine starts none. Neither does `servers: on` in a followed file,
+  which a commit or another device can write: it marks the machine, and
+  `servers enable`, confirmed here, approves it. `servers: off` there still wins.
 - A machine that does not stay up is tried at once, then after 1, 5, 15 and 30 minutes, then every
   hour. Its owner is told once and the need stands. Ten minutes up clear it.
 - A low battery or too little memory is waited out without spending a try.

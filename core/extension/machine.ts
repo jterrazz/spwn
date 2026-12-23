@@ -93,8 +93,9 @@ export type Traits = {
 
 // value: how the engine keeps a machine running, as it last saw it: whether it runs; the last thing its owner asked of
 // it, that it run or be stopped, empty where neither was asked since Spwn keeps that word; whether this extension is
-// on for it by its own switch or its file, which alone has it kept; and while it is down, when it is tried next, in ISO
-// 8601, UTC, and why it is not up, each empty when there is none.
+// on for it with its owner's word given here, its own switch turned on, which alone has it kept, never the line of a
+// file by itself; and while it is down, when it is tried next, in ISO 8601, UTC, and why it is not up, each empty when
+// there is none.
 export type Upheld = {
     readonly asked: boolean;
     readonly next: string;

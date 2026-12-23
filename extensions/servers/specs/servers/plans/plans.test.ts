@@ -86,10 +86,35 @@ describe('plans', () => {
         expect([before, after]).toStrictEqual([false, true]);
     });
 
-    test('a machine that is stopped is foretold left stopped, and kept from its next start', async () => {
-        // Given - a machine that is stopped
+    test('a machine that stopped by itself since its owner started it is foretold started, and the answer says so too', async () => {
+        // Given - a machine whose owner last asked it to run, and that is stopped
         const machine = newMachine('web', servers());
-        machine.turning.stopped();
+        machine.turning.stopped({ word: 'running' });
+        const soon = 'It is stopped. Spwn starts it within a minute.';
+
+        // When - an enable is foretold, then made
+        const plan = await planned(machine);
+        const [, answered] = await machine.command(
+            'servers',
+            'enable',
+            '--on',
+            'web',
+            '--confirm',
+            'web',
+        );
+
+        // Then - both say it starts, in the same sentence
+        expect(plan).toMatchObject({
+            steps: ['Mark web as a server', expect.any(String), soon],
+            writes: ['the switch of servers on web: on'],
+        });
+        expect(JSON.parse(answered)).toMatchObject({ kept: 'kept', runs: false, why: soon });
+    });
+
+    test('a machine its owner stopped is foretold left stopped, and kept from its next start', async () => {
+        // Given - a machine its owner stopped
+        const machine = newMachine('web', servers());
+        machine.turning.stopped({ word: 'stopped' });
 
         // When - an enable is foretold
         const plan = await planned(machine);
@@ -115,7 +140,7 @@ describe('plans', () => {
         const off = await planned(held);
         const named = await planned(newMachine('web', servers()).follows('mac.yaml', true));
 
-        // Then - the first two are refused, and the last writes no switch
+        // Then - the first two are refused, and the last writes the word of its owner beside the file
         expect([bad, off]).toStrictEqual([
             'servers.bad-check: web',
             'servers.declared: mac.yaml: servers: off',
@@ -126,7 +151,7 @@ describe('plans', () => {
                 'Ask it no check: whether it answers is all Spwn says of it',
                 keeping,
             ],
-            writes: [word],
+            writes: ['the switch of servers on web: on', word],
         });
     });
 });

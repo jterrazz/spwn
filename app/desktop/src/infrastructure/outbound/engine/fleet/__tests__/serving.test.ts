@@ -31,6 +31,19 @@ describe('serving', () => {
             'This Mac is on its battery. Spwn looks again every minute.',
         ],
         [
+            {
+                kept: 'kept',
+                next: '',
+                runs: false,
+                why: 'It is stopped. Spwn starts it within a minute.',
+            },
+            'It is stopped. Spwn starts it within a minute.',
+        ],
+        [
+            { kept: 'unapproved', next: '', runs: true, why: '' },
+            'Not kept running: its Machinefile asks for it, and you have not approved it here. Run `spwn servers enable` to approve it.',
+        ],
+        [
             { kept: 'stopped', next: '', runs: false, why: '' },
             'You stopped it, so Spwn leaves it stopped until you start it.',
         ],

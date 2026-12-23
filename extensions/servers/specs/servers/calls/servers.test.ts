@@ -248,6 +248,40 @@ describe('servers', () => {
         expect(found).toStrictEqual([0, 0, 1, 0, 0]);
     });
 
+    test('testSilencesOfBeforeAStopAreNoNeed: three silent checks are no need while the server is stopped', async () => {
+        // Given - a server whose check was silent three times
+        const machine = web();
+        await enabled(machine, 'db.invalid:5432');
+        const [job] = servers().jobs ?? [];
+        const [check] = servers().checks ?? [];
+        for (const minute of [1, 2, 3]) {
+            await job?.run(background(), machine, new Date(minute * 60_000));
+        }
+        const runs = await check?.read(background(), machine);
+
+        // When - it stops
+        machine.turning.stopped();
+        const stopped = await check?.read(background(), machine);
+
+        // Then - it is a need while it runs alone
+        expect([runs?.length, stopped]).toStrictEqual([1, []]);
+    });
+
+    test('testAFileAloneKeepsNothingRunning: a server by its file is not kept until its owner enables it here', async () => {
+        // Given - a machine whose file says it is a server
+        const machine = web().follows('Machinefile', true);
+
+        // When - it is listed, enabled here, then listed again
+        const before = await listed(machine);
+        await enabled(machine, '');
+        const after = await listed(machine);
+
+        // Then - it is a server both times, and kept only once approved
+        expect([before, after].map((one) => /"kept":"(?<kept>\w+)"/u.exec(one)?.[1])).toStrictEqual(
+            ['unapproved', 'kept'],
+        );
+    });
+
     test('testADisableStopsServingAndKeepsTheCheck: a disable asks yes, then makes an ordinary machine that keeps its check', async () => {
         // Given - a server whose check answers
         const machine = web();

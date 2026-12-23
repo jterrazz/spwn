@@ -43,7 +43,10 @@ export function sizedAll(on: Fleet, guests: readonly { readonly name: string }[]
     }
 }
 
-type Adds = Pick<NonNullable<Parameters<typeof fleet>[1]>, 'guests' | 'world'>;
+type Adds = Pick<
+    NonNullable<Parameters<typeof fleet>[1]>,
+    'besides' | 'extensions' | 'guests' | 'world'
+>;
 
 type Kept = { readonly on: Fleet; readonly tick: (minutes?: number) => Promise<void> };
 
@@ -53,6 +56,7 @@ export async function kept(percent = 100, more: Adds = {}): Promise<Kept> {
     let at = Date.parse('2026-12-22T12:00:00Z');
     const on = await fleet(devAndLab, {
         extensions: [keeper],
+        ...more,
         guests: {
             ...debian([]),
             ...more.guests,

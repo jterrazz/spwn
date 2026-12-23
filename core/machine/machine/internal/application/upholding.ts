@@ -110,8 +110,8 @@ export class Upholding {
         return kept;
     }
 
-    // value: one machine started under the engine's turn, or left; false when the turn was not free, so the next tick
-    // asks for it again.
+    // value: one machine started under the engine's turn, or left; false when the turn was not free, so the next look, a
+    // minute later, asks for it again.
     async #turned(
         context: Context,
         one: Asked,
@@ -119,7 +119,6 @@ export class Upholding {
     ): Promise<boolean> {
         const release = exclusiveTurn(context, `the start of ${one.name}, kept running,`);
         if (release === undefined) {
-            this.#next = Number.NEGATIVE_INFINITY;
             return false;
         }
         try {
@@ -211,11 +210,17 @@ export class Upholding {
             return { next: '', runs, why: '', word };
         }
         return {
-            next: tried.waits === undefined && Number.isFinite(tried.due) ? at(tried.due) : '',
+            next: tried.waits === undefined ? this.#nextOf(tried) : '',
             runs,
             why: tried.waits ?? reasonOf(tried),
             word,
         };
+    }
+
+    // invariant: a try is made at a look, so one that is due is said at the next look, never at a time already past.
+    #nextOf({ due }: Tried): string {
+        const next = Math.max(due, this.#next);
+        return Number.isFinite(due) && next > this.#now() ? at(next) : '';
     }
 
     // value: what a machine that should run and does not needs of its owner; none for any other, and none while the
@@ -240,7 +245,7 @@ export class Upholding {
         return spent(tried)
             ? [
                   {
-                      repair: `next try at ${clockOf(new Date(tried.due))}; to repair it now, read \`spwn machines logs ${one.name}\`, then run \`spwn machines start ${one.name}\``,
+                      repair: `next try at ${clockOf(new Date(Math.max(tried.due, this.#next)))}; to repair it now, read \`spwn machines logs ${one.name}\`, then run \`spwn machines start ${one.name}\``,
                       says: `it is kept running and does not stay up: ${unsteady(tried)}`,
                   },
               ]

@@ -20,7 +20,7 @@ import type { Files } from '../../../system/contract/files.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
 import { guestDoor, guestHome } from './door.ts';
 import type { Histories, Place } from './gateway/histories.ts';
-import { keptBy, unkept } from './keeping.ts';
+import { approved, keptBy, unkept } from './keeping.ts';
 import type { Upholding } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
@@ -181,12 +181,16 @@ export function handle(given: Handed): Machine {
 
 async function upheldOf(context: Context, given: Handed, keep: boolean): Promise<Upheld> {
     const { fleet, machine, of, switches } = given;
-    return machine === thisMac
-        ? { ...unkept, asked: false }
-        : {
-              ...(await fleet.upheld(context, machine, keep)),
-              asked: await keptBy(switches, of.name)(context, machine),
-          };
+    if (machine === thisMac) {
+        return { ...unkept, asked: false };
+    }
+    if (keep) {
+        await approved(switches, of.name, { context, machine });
+    }
+    return {
+        ...(await fleet.upheld(context, machine, keep)),
+        asked: await keptBy(switches, of.name)(context, machine),
+    };
 }
 
 // value: the machines when no space gave them: none is there, and nothing runs.

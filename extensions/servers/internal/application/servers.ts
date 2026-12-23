@@ -12,6 +12,7 @@ import {
     off,
     silent,
     stopped,
+    unapproved,
     unasked,
     unreached,
     unset,
@@ -41,13 +42,25 @@ export async function checked(context: Context, machine: Machine): Promise<strin
     return held.at(-1)?.check ?? '';
 }
 
+// value: what is said of a server that is stopped and that the engine starts at its next look.
+const soon = 'It is stopped. Spwn starts it within a minute.';
+
+// value: why a server its owner asked to run is not up, or that it is started soon where nothing was tried yet.
+function whyDown({ next, runs, why }: Upheld): string {
+    return !runs && why === '' && next === '' ? soon : why;
+}
+
 // value: whether a machine is kept running, and why not when it is not.
-function keptAs(machine: Machine, { asked: own, word }: Upheld): string {
+async function keptAs(
+    context: Context,
+    machine: Machine,
+    { asked: own, word }: Upheld,
+): Promise<string> {
     if (machine.name() === thisMac) {
         return never;
     }
     if (!own) {
-        return everywhere;
+        return (await machine.fileNaming(context)) === '' ? everywhere : unapproved;
     }
     return { '': unasked, running: keptUp, stopped }[word];
 }
@@ -81,6 +94,7 @@ async function read(context: Context, machine: Machine, keep = false): Promise<S
         }
     }
     const health = up ? await asked(context, machine, check) : unreached;
+    const how = await keptAs(context, machine, held);
     return {
         machine: machine.name(),
         server: true,
@@ -88,9 +102,9 @@ async function read(context: Context, machine: Machine, keep = false): Promise<S
         up,
         health,
         runs: held.runs,
-        kept: keptAs(machine, held),
-        next: held.next,
-        why: held.why,
+        kept: how,
+        next: how === keptUp ? held.next : '',
+        why: how === keptUp ? whyDown(held) : '',
     };
 }
 
@@ -106,8 +120,9 @@ export async function list(context: Context, machine: Machine): Promise<{ server
 // invariant: a check that is none is refused before anything changes, said by the machine it was given for, never by
 // its own words, which may hold a secret. A machine whose file names the extension is
 // refused when the file says off, and changes nothing; when the file says on, it is a server already, and only its
-// check is kept. The check is kept once the switch is on, never before. A machine that runs is asked to stay up, as a
-// start of it asks; one that is stopped is left stopped, and is kept from its next start.
+// check is kept, and its owner's word to keep it running here. The check is kept once the switch is on, never before. A
+// machine that runs is asked to stay up, as a start of it asks. One that stopped by itself since its owner started it is
+// started at the engine's next look; one its owner stopped, or never started, is left so and kept from its next start.
 export async function enable(
     context: Context,
     machine: Machine,
@@ -152,15 +167,26 @@ function marking(mark: {
         : `Mark ${name} as a server by its own switch: it is one today by a choice made for every machine`;
 }
 
-// value: what an enable does of the running of a machine: one that runs is kept so, one that is stopped is left so.
-function keeping(name: string, { runs }: Upheld): string {
-    return runs
-        ? `Keep ${name} running from now on: start it when Spwn opens and when it stops by itself, until it is stopped from Spwn`
-        : `Start nothing now: ${name} is stopped, and is kept running from its next start`;
+// value: what an enable does of the running of a machine: one that runs is kept so, one its owner last asked to run is
+// started, and one it stopped or never started is left so.
+function keeping(name: string, held: Upheld): string {
+    if (held.runs) {
+        return `Keep ${name} running from now on: start it when Spwn opens and when it stops by itself, until it is stopped from Spwn`;
+    }
+    if (held.word === 'running') {
+        const why = whyDown(held);
+        return why === soon ? soon : `It is stopped, and Spwn goes on trying to start it: ${why}`;
+    }
+    return `Start nothing now: ${name} is stopped, and is kept running from its next start`;
 }
 
 function wording(name: string, { runs, word }: Upheld): readonly string[] {
     return runs && word !== 'running' ? [`the last word on ${name}: run`] : [];
+}
+
+// value: the switch an enable writes: none where it is written, nor on This Mac, never kept, once marked.
+function switching(name: string, { asked: held }: Upheld, marked: boolean): readonly string[] {
+    return held || (marked && name === thisMac) ? [] : [`the switch of servers on ${name}: on`];
 }
 
 // invariant: an enable foretold is refused where the enable is: by a check that is none, and by a file that says off.
@@ -190,7 +216,7 @@ export async function enabling(
             keeping(name, held),
         ],
         writes: [
-            ...(on && own ? [] : [`the switch of servers on ${name}: on`]),
+            ...switching(name, held, on && own),
             ...wording(name, held),
             ...(input.check === '' ? [] : [`servers.${checks}/${name}`]),
         ],

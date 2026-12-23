@@ -27,11 +27,13 @@ export const unreached = 'unreached';
 
 // value: how a server is kept running: it is started again whenever it stops by itself; it is not, since its owner
 // stopped it; since its owner did not ask it to run yet; since it is a server only by a choice made for every machine;
-// since it is this Mac; or since it is a server no longer.
+// since the file it follows alone says so, which its owner has not approved here; since it is this Mac; or since it is
+// a server no longer.
 export const keptUp = 'kept';
 export const stopped = 'stopped';
 export const unasked = 'unasked';
 export const everywhere = 'everywhere';
+export const unapproved = 'unapproved';
 export const never = 'never';
 export const off = 'off';
 

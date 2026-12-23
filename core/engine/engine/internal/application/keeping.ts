@@ -14,13 +14,29 @@ type First = ReturnType<typeof settling>;
 // value: a machine nothing keeps running, as This Mac is and as every machine of a space that keeps none.
 export const unkept: Omit<Upheld, 'asked'> = { next: '', runs: true, why: '', word: '' };
 
-// invariant: a machine is kept by a switch of its own or by the file it follows, never by a choice made for every
-// machine: only what its owner said of that one machine starts it with nobody watching.
+// invariant: a machine is kept by its own switch, turned on here by its owner, never by a choice made for every machine
+// nor by a line of the file it follows alone: that file changes by a commit or from another device, and nothing its
+// owner has not approved here starts a machine with nobody watching. A file that says off still wins.
 export function keptBy(switches: Switches, name: string): Asks {
     return async (context, machine) =>
         (await switches.turnedOn(context, machine, name)) &&
-        ((await switches.turnedHere(context, machine, name)) ||
-            (await switches.fileNaming(context, machine, name)) !== '');
+        (await switches.chosen.at(context, 'switch', machine, name).catch(() => false)) === true;
+}
+
+// invariant: an extension that asks a machine to be kept, after its question, has its owner's word for it: the switch of
+// that machine is written on beside the line of a file that says on, which writes none by itself.
+export async function approved(
+    switches: Switches,
+    name: string,
+    at: { readonly context: Context; readonly machine: string },
+): Promise<void> {
+    const { context, machine } = at;
+    if (
+        (await switches.turnedOn(context, machine, name)) &&
+        !(await keptBy(switches, name)(context, machine))
+    ) {
+        await switches.chosen.keep(context, 'switch', { machine, name }, true);
+    }
 }
 
 // value: the machines kept running, as the beats and the needs reach them: a look at them, and what one that is stopped

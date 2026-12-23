@@ -20,6 +20,7 @@ import {
     never,
     silent,
     stopped,
+    unapproved,
     unasked,
     unreached,
 } from '../../contract/servers.ts';
@@ -35,6 +36,7 @@ const words: ReadonlyMap<string, string> = new Map([
     [everywhere, 'no: turn it on for this machine alone'],
     [never, 'no: this Mac is not started by Spwn'],
     [stopped, 'no: you stopped it'],
+    [unapproved, 'no: its Machinefile asks for it, approve it with `servers enable`'],
     [unasked, 'from its next start'],
 ]);
 

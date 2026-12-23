@@ -37,12 +37,14 @@ export class Turning {
         return await this.naming();
     }
 
-    // invariant: a machine is kept by its own switch or its file alone, and asked to be only while it runs.
+    // invariant: a machine is kept by its own switch alone, which a keep turns on beside a file that says on, and is said
+    // wanted running only while it runs.
     async upheld(opt: boolean | undefined, keep = false): Promise<Upheld> {
         if (keep && this.up.runs) {
             this.up = { ...this.up, word: 'running' };
         }
-        const asked = (this.file !== undefined || this.own !== undefined) && (await this.on(opt));
-        return { ...this.up, asked };
+        const on = await this.on(opt);
+        this.own = keep && on ? true : this.own;
+        return { ...this.up, asked: on && this.own === true };
     }
 }

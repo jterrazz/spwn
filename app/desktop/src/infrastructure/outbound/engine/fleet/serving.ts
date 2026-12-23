@@ -23,10 +23,15 @@ const KEEPS: Readonly<Record<string, Keeps>> = {
     },
     never: { says: 'Not kept running: Spwn never starts this Mac.', tone: 'off' },
     stopped: { says: 'You stopped it, so Spwn leaves it stopped until you start it.', tone: 'off' },
+    unapproved: {
+        says: 'Not kept running: its Machinefile asks for it, and you have not approved it here. Run `spwn servers enable` to approve it.',
+        tone: 'off',
+    },
     unasked: { says: 'Kept running from the next time you start it.', tone: 'off' },
 };
 
-// invariant: a server that should run and does not says why, and when it is tried next.
+// invariant: a server that should run and does not says why, and when it is tried next; a reason that is a whole
+// invariant: sentence already says when.
 function keepsOf(one: unknown): Served<Keeps> {
     const [kept, runs] = [textOf(one, 'kept'), boolOf(one, 'runs')];
     if (kept === 'stopped' && runs === true) {
@@ -42,6 +47,9 @@ function keepsOf(one: unknown): Served<Keeps> {
         return { says: 'Spwn starts it again when it stops by itself.', tone: 'ok' };
     }
     const [why, next] = [textOf(one, 'why') ?? '', Date.parse(textOf(one, 'next') ?? '')];
+    if (why.endsWith('.')) {
+        return { says: why, tone: 'warn' };
+    }
     const said = why === '' ? 'It is stopped' : `${why.charAt(0).toUpperCase()}${why.slice(1)}`;
     const then = Number.isNaN(next) ? 'Spwn looks again every minute' : `Next try at ${hm(next)}`;
     return { says: `${said}. ${then}.`, tone: 'warn' };

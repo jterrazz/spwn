@@ -43,7 +43,7 @@ from inside the machine from a crash, so it starts that machine again.
 
 A server that does not stay up is tried at once, then after 1, 5, 15 and 30 minutes.
 Its owner is then told once, and it is tried every hour. A choice made for every
-machine marks servers but starts none: enable each one, or name it in its file.
+machine marks servers but starts none: enable each one.
 Spwn starts nothing while it is closed. To have servers back after the Mac
 restarts, set Spwn to open at login.
 
@@ -56,6 +56,10 @@ Without a declaration or a saved choice, the switch is off. There is no
 server flag on `machines create`. Enable asks for `--confirm dev` for a machine
 named `dev`. Disable asks for bare `--yes`. Neither changes the Machinefile,
 needs admin rights or runs a command to change the machine.
+
+A file can change by a commit or from another device, so `servers: on` there marks
+the machine and asks its check, but starts nothing. `servers list` says it is not
+approved until `spwn servers enable` is confirmed for that machine on this Mac.
 
 ## What does a check tell me?
 
