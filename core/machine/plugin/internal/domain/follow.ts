@@ -10,8 +10,18 @@ export type Asked = {
 // value: how what follows an install stands: not there (`lacks`), not there and its tool neither (`soon`), begun by Spwn
 // and never ended (`cut`), as Spwn placed it (`placed`), so but with the program gone that takes it back (`lone`),
 // another's (`other`), another's that cannot answer (`mute`), or placed whole by Spwn and set aside by the person since
-// (`unset`); empty when the machine does not say.
-export type State = '' | 'cut' | 'lacks' | 'lone' | 'mute' | 'other' | 'placed' | 'soon' | 'unset';
+// (`unset`), or so with nothing that says who left it without a default (`untold`); empty when the machine does not say.
+export type State =
+    | ''
+    | 'cut'
+    | 'lacks'
+    | 'lone'
+    | 'mute'
+    | 'other'
+    | 'placed'
+    | 'soon'
+    | 'unset'
+    | 'untold';
 
 // value: what a tool of a Linux needs beside its package to answer by its name: whose install it follows, the words
 // that say how it stands, which change nothing, the step that puts it there, the one that takes back what that step
@@ -35,6 +45,7 @@ const states: readonly State[] = [
     'placed',
     'soon',
     'unset',
+    'untold',
 ];
 
 export function stateOf(output: string): State {

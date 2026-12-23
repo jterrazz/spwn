@@ -9,7 +9,8 @@ const rustup = 'rustup';
 // toolchains: what a fetch cut midway leaves is there, so no toolchain is ever judged by how whole it looks. A default,
 // a toolchain, one a folder or the environment asks for: any of them is a choice, and Spwn then changes nothing. So is no
 // default over the toolchain Spwn placed, `rustup default none`: a step killed before it chose leaves its folder in
-// `.spwn`, and with none there the person chose it.
+// `.spwn`, and one that chose writes so in the file it left. With neither, an older Spwn placed it, and nothing tells a
+// default taken away from one rustup refused: that is said as it is, and left to the person.
 const standing = [
     `h=\${RUSTUP_HOME:-$HOME/.rustup}`,
     'look() { n=0; t=; s=other',
@@ -19,7 +20,7 @@ const standing = [
     'if [ -n "$RUSTUP_TOOLCHAIN$o" ]; then :',
     'elif [ -z "$d" ] && [ "$n" = 0 ]; then s=lacks; [ ! -d "$h/.spwn" ] || s=cut',
     `elif [ "$n" = 1 ] && [ ! -L "$t" ] && [ -f "$t/.spwn" ] && [ "\${d:-\\"\${t##*/}\\"}" = "\\"\${t##*/}\\"" ]; then`,
-    's=placed; [ -n "$d" ] || { s=unset; [ ! -d "$h/.spwn" ] || s=cut; }',
+    's=placed; [ -n "$d" ] || { s=untold; ! /usr/bin/grep -qx chosen "$t/.spwn" || s=unset; [ ! -d "$h/.spwn" ] || s=cut; }',
     `else s=mute; d=\${d#?}; d=\${d%?}`,
     'for f in "$h/toolchains/$d"*; do [ -z "$d" ] || { [ ! -L "$f" ] && [ ! -x "$f/bin/cargo" ]; } || s=other; done; fi; }',
     'look',
@@ -59,7 +60,7 @@ const swept = [
 // folder stays whatever ends the step, since it alone tells a default never chosen from one taken away.
 export const rusted: Follow = {
     asks: script(
-        `case $s$n in lacks*) ${found} || s=soon ;; placed*|unset*|cut1) ${found} || s=lone ;; esac`,
+        `case $s$n in lacks*) ${found} || s=soon ;; placed*|unset*|untold*|cut1) ${found} || s=lone ;; esac`,
         'echo "$s"',
     ),
     back: (plugin) =>
@@ -67,7 +68,7 @@ export const rusted: Follow = {
             `remove the Rust toolchain Spwn fetched into ~/.rustup for ${plugin}`,
             script(
                 'case $s$n in',
-                `placed*|unset*|cut1) ${found} || exit 0`,
+                `placed*|unset*|untold*|cut1) ${found} || exit 0`,
                 'read -r w <"$t/.spwn"',
                 `${rustup} toolchain uninstall "\${t##*/}" && ${rustup} default none || exit $? ;;`,
                 `cut0) ${word} ;;`,
@@ -86,6 +87,9 @@ export const rusted: Follow = {
         if (state === 'unset') {
             return `${plugin}: rustup has no default toolchain, as you chose, so cargo does not answer everywhere and Spwn changes nothing. Run \`rustup default stable\` to choose one again`;
         }
+        if (state === 'untold') {
+            return `${plugin}: rustup has no default toolchain, so cargo does not answer everywhere. Spwn cannot tell whether you chose that or rustup refused one, so it changes nothing. Run \`rustup default stable\` to choose one`;
+        }
         return state === 'mute'
             ? `${plugin}: ~/.rustup holds a toolchain Spwn did not fetch and no default that works, so cargo does not answer everywhere and Spwn changes nothing. Run \`rustup toolchain list\`, then \`rustup default <one of them>\`, or \`rustup toolchain uninstall\` one that is broken`
             : undefined;
@@ -97,7 +101,7 @@ export const rusted: Follow = {
                 '[ "$s" != cut ] || s=lacks',
                 '[ "$s" = lacks ] || exit 0',
                 swept,
-                `if [ "$n" = 1 ]; then ${rustup} default "\${t##*/}" || exit $?; swept; exit 0; fi`,
+                `if [ "$n" = 1 ]; then ${rustup} default "\${t##*/}" || exit $?; echo chosen >>"$t/.spwn"; swept; exit 0; fi`,
                 word,
                 `for o in "$h"/.spwn/* "$h"/toolchains/.spwn.*; do kill -0 "\${o##*.}" 2>/dev/null || /bin/rm -rf "$o"; done`,
                 'own=$h/.spwn/$w.$$ by=$h/toolchains/.spwn.$$',
@@ -113,7 +117,7 @@ export const rusted: Follow = {
                 'trap - EXIT',
                 `/bin/mv "$by/\${new##*/}" "$h/toolchains/" || { e=$?; clear; exit $e; }`,
                 `${rustup} default "\${new##*/}" || exit $?`,
-                'clear; :',
+                `echo chosen >>"$h/toolchains/\${new##*/}/.spwn"; clear; :`,
             ),
             '.rustup',
         ),

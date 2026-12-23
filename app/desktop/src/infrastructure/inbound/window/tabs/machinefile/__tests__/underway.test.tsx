@@ -31,6 +31,7 @@ async function fed(engine: Engine, ...listed: readonly object[]): Promise<void> 
     engine.of('operations.list')[0]?.tell(line({ answer: { operations: listed } }));
     await engine.came('operations.watch', 0);
 }
+const timesSaid = (word: string) => (document.body.textContent?.split(word).length ?? 0) - 1;
 const states = (label: string) => buttons(label).map(({ disabled }) => disabled);
 
 describe('underway', () => {
@@ -89,6 +90,34 @@ describe('underway', () => {
             expect(document.body.textContent?.split('Updating…')).toHaveLength(2);
         });
     });
+
+    test.each([
+        ['at the second', [], [1, 1, 1]],
+        ['between two steps', [{ name: 'refresh the lists of apt', state: 'running' }], [1, 2, 0]],
+    ])(
+        'an update of every app, %s, is on the rows it is at, and what it moved stays updated',
+        async (_where, before, rowed) => {
+            // Given - three old apps, and one update of them all that has moved the first
+            const steps = [
+                ['@spwn/git', 'done'],
+                ['@spwn/node', 'running'],
+            ] as const;
+            const one = running('m1', steps, undefined, '@spwn/git,@spwn/node,@spwn/python');
+            const [first, ...rest] = one.steps;
+            const now = before.length > 0 ? [first, ...before] : [first, ...rest];
+            await opened({ ...FED, rows: [GIT, NODE, PYTHON] }, async (visitor, engine) => {
+                await fed(engine, { ...one, steps: now });
+                await visitor.see(content('Updated'));
+
+                // Then - the rows updated, under way and waiting
+                expect([
+                    timesSaid('Updated'),
+                    timesSaid('Updating…'),
+                    states('Update…').length,
+                ]).toStrictEqual(rowed);
+            });
+        },
+    );
 
     test('an update the engine no longer lists has the Machinefile read again before a button comes back', async () => {
         // Given - two old apps, and an update of the first this page did not ask

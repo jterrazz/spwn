@@ -68,6 +68,8 @@ cannot tell its answer from yours when it uses your shell.
 `--yes`. When the file still says `on`, the answer says so, and the machine stays marked.
 The yes also ends when Spwn sees `servers` off on the machine, at its look each minute,
 and when the machine is deleted. Turning it on again needs a new yes.
+A Machinefile turned `off` then `on` between two looks, or while Spwn is closed, is never seen off,
+so the yes stays. To end it at once, run `spwn servers disable`.
 
 ## What does a check tell me?
 

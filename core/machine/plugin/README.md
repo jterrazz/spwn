@@ -410,8 +410,8 @@ Where none is chosen, `@spwn/rustup` [fetches the stable one](internal/domain/ru
 as a step of its plan, into a folder of its own. It joins your toolchains
 only once its `cargo` and `rustc` have answered. Any choice already made is
 left alone, `rustup default none` included. When it is one `cargo` cannot run,
-the plan says so. A removal
-takes back only the toolchain Spwn placed, while it is the only one and the
+the plan says so. It also says when it cannot tell your choice from a default
+rustup refused. A removal takes back only the toolchain Spwn placed, while it is the only one and the
 default. Any other stays and is named, as when you removed `rustup` by hand.
 
 When the account's shell is zsh and its terminal does not look in

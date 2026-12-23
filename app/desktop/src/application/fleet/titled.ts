@@ -52,8 +52,9 @@ export function settingNamed(name: string, among: readonly string[]): string {
     return shared ? `${title} (${name})` : title;
 }
 
+// value: a name that says its value is private; a pin or a pass that is a version or a way through is neither.
 const SECRET_NAME =
-    /token|secret|passw|passphrase|passcode|credential|(?:api|private|access)-key|(?:^|[-_.])(?:pass|pin|psk|pwd)(?:$|[-_.])/iu;
+    /token|secret|passw|passphrase|passcode|credential|(?:api|private|access)-key|(?:^|[-_.])(?:pass|pin|psk|pwd)(?:$|[-_.](?!(?:versions?|through)$))/iu;
 const PATH = /^(?:~|\.{1,2})\/|^\/[a-z][\w.-]*\/[\w.]/iu;
 
 // value: a secret as its issuer writes it, its case included: a key block, a known prefix, a web address that carries
@@ -67,16 +68,19 @@ const SHAPED =
     /^(?=[\w+=.-]{24,}$)(?:.*?(?=[a-z]*\d)(?=\d*[a-z])[a-z\d+]{16}|.*?[a-z]{24})|^(?=.*\d)[\w+/-]{22,}={1,2}$/iu;
 
 // value: a key whose alphabet holds a slash, told from folders by its capitals inside words; and a password that mixes
-// value: all four kinds of signs.
+// value: all four kinds of signs, which an address of mail is not.
 const MIXED = /^(?=.*\d)(?=.*[a-z][A-Z].*[a-z][A-Z])[\w+/=-]{24,}$/u;
-const PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!#$%^&*?])[^\s/:]{8,64}$/u;
+const PASSWORD =
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!#$%^&*?@])(?!.+@[\w-]+(?:\.[\w-]+)+$)[^\s/:]{8,64}$/u;
 
-// value: the name Git gives a commit, which is public.
+// value: the name Git gives a commit is public, and is written as a key may be: the setting's own name tells them apart.
 const COMMIT = /^[\da-f]{40}$/u;
+const COMMIT_NAME = /(?:^|[-_.])(?:commit|revision|sha|digest|checksum)(?:$|[-_.])/iu;
 
-const isShaped = (value: string): boolean =>
-    !COMMIT.test(value) && [SHAPED, MIXED, PASSWORD].some((shape) => shape.test(value));
+const isShaped = (name: string, value: string): boolean =>
+    !(COMMIT_NAME.test(name) && COMMIT.test(value)) &&
+    [SHAPED, MIXED, PASSWORD].some((shape) => shape.test(value));
 
 // invariant: no setting declares itself private, so this is a guess, and it errs to hide. A path never is a secret.
 export const looksSecret = (name: string, value: string): boolean =>
-    !PATH.test(value) && (SECRET_NAME.test(name) || ISSUED.test(value) || isShaped(value));
+    !PATH.test(value) && (SECRET_NAME.test(name) || ISSUED.test(value) || isShaped(name, value));

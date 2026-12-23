@@ -1,11 +1,16 @@
 import { settled } from '@spwn/test/double';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { strict } from '../../../../../extension/strict.ts';
+import { planned } from '../../../contract/documents.ts';
 import { rusted } from '../../../internal/domain/rusted.ts';
-import { forgotten, ground } from './__setup__/rustup.ts';
+import { installing, removal } from '../__setup__/bench.ts';
+import { inWorld, planOf } from '../__setup__/store.ts';
+import { chosen, forgotten, ground } from './__setup__/rustup.ts';
 
 const plugin = '@fleet/tool';
+const rust = '@spwn/rustup';
 
 describe('unset', () => {
     afterEach(settled);
@@ -31,6 +36,43 @@ describe('unset', () => {
         expect([state, put, after, back]).toStrictEqual(['unset', '', ['unset', true], '']);
         expect(rusted.met(plugin, 'unset')).toContain('no default toolchain, as you chose');
         expect(existsSync(join(one.home, '.rustup'))).toBe(false);
+    });
+
+    // invariant: a Spwn before this one left no word of the default it made, nor of one rustup refused: neither is told a
+    // choice, and nothing is changed.
+    test('no default over a toolchain nothing says Spwn chose is left to the person', () => {
+        // Given - a toolchain placed by an older Spwn, with no default
+        const one = ground();
+        one.carry(rusted.put(plugin));
+        one.run(['rustup', 'default', 'none']);
+        writeFileSync(join(one.home, '.rustup/toolchains', chosen, '.spwn'), 'made\n');
+
+        // When - Spwn looks, its step runs all the same, and the tool is later removed
+        const state = one.run(rusted.asks);
+        const put = one.carry(rusted.put(plugin));
+        const after = one.run(rusted.asks);
+        const back = one.carry(rusted.back(plugin));
+
+        // Then - nothing chose for the person, and nothing of Spwn is left
+        expect([state, put, after, back]).toStrictEqual(['untold', '', 'untold', '']);
+        expect(existsSync(join(one.home, '.rustup'))).toBe(false);
+    });
+
+    test('the plan of a tool with no default says that Spwn cannot tell why, and its removal takes the toolchain back', async () => {
+        // Given - a Linux whose toolchain, placed by an older Spwn, has no default
+        const dev = inWorld('linux');
+        await dev.command(...installing(rust));
+        dev.held.delete('rust:spwn');
+        dev.held.add('rust:untold');
+
+        // When - it is planned, then removed
+        const [, plan] = await planOf(dev, rust);
+        await dev.command(...removal(rust));
+
+        // Then - its plan has no step, and nothing of Spwn is left
+        expect(strict(plan, planned).steps).toStrictEqual([]);
+        expect(plan).toContain('Spwn cannot tell whether you chose that');
+        expect(dev.held.has('rust:untold')).toBe(false);
     });
 
     test('a toolchain whose default rustup refused is cut, and the next step chooses it', () => {
