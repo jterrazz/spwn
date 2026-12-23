@@ -1,4 +1,4 @@
-import { failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
+import { changed, failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
 
 // value: one sign-in a machine is offered, who is signed in to it, when it is unread, why, and `terminal` when a
 // person can sign it in now at a terminal of the machine: its entry says so, and it is signed out or expired; the field
@@ -121,7 +121,7 @@ export const signOut = {
     confirm: (input: { readonly service: string }) => ({
         consequence: `the sign-in to ${input.service} on the machine, until it is signed in again`,
     }),
-    errors: [noProvider, notSignedIn, machineOff, machineFailed],
+    errors: [noProvider, notSignedIn, machineOff, machineFailed, changed],
     example: 'accounts sign-out gh --on dev --yes',
     inputs: serviceInput,
     mark: 'plans',

@@ -6,12 +6,15 @@ import { reviewed } from '../reviewed.ts';
 import { call, engine } from './engine.ts';
 
 const base = fixtureFleet({ timer: { after: () => () => undefined }, variant: 'unserved' });
+const MARK = '0123456789abcdef';
 const planning = (plan: NonNullable<Fleet['plan']>): Fleet => ({ ...base, plan });
 
 describe('reviewed', () => {
     test('a free shows its plan, and an act its own button undoes keeps it folded', async () => {
         // Given - an engine that says what each act would do
-        const fleet = planning(async () => await Promise.resolve(['Empty the caches']));
+        const fleet = planning(
+            async () => await Promise.resolve({ mark: MARK, steps: ['Empty the caches'] }),
+        );
 
         // When - a free, a sign-out and a move are reviewed
         const acts = await Promise.all(
@@ -30,6 +33,7 @@ describe('reviewed', () => {
             [[], ['Empty the caches'], undefined],
             [['Empty the caches'], undefined, 'npm'],
         ]);
+        expect(acts.map((act) => act?.call.shown?.mark)).toStrictEqual([MARK, MARK, MARK]);
     });
 
     test('a step names its machine as its person calls it, and leaves every longer name alone', async () => {
@@ -37,7 +41,11 @@ describe('reviewed', () => {
         const [device] = engine.devices;
         const id = device?.id ?? '';
         const fleet = planning(
-            async () => await Promise.resolve([`Empty ${id}: 2 GB, and keep ${id}-old`]),
+            async () =>
+                await Promise.resolve({
+                    mark: MARK,
+                    steps: [`Empty ${id}: 2 GB, and keep ${id}-old`],
+                }),
         );
         const named = {
             ...engine,

@@ -55,6 +55,26 @@ describe('shown', () => {
         expect([again, existsSync(fileOf(ground))]).toStrictEqual(['', false]);
     });
 
+    test('a job replaced since the plan of its removal is refused by the mark of that plan, and nothing stops', async () => {
+        // Given - the plan of a removal, then a file that runs another program under the label
+        const ground = mac();
+        const here = ground.on();
+        const [, seen] = said(await removed(here, { planned: true }));
+        lay(fileOf(ground), plist('/usr/local/bin/another'));
+
+        // When - the label is typed for the job planned, then for the one a new plan reads
+        const [code] = said(await removed(here, { seen, typed: label }));
+        const kept = readFileSync(fileOf(ground), 'utf8').includes('/usr/local/bin/another');
+        const stopped = runs(here).some((one) => one.includes('bootout'));
+        const [, now] = said(await removed(here, { planned: true }));
+        const [again] = said(await removed(here, { seen: now, typed: label }));
+
+        // Then - the first touches nothing, the second removes
+        expect(seen).toMatch(/^[0-9a-f]{16}$/u);
+        expect([code, kept, stopped]).toStrictEqual(['confirmation.changed', true, false]);
+        expect([again, existsSync(fileOf(ground))]).toStrictEqual(['', false]);
+    });
+
     test('the same job is removed by the label typed once, though it ran since the question', async () => {
         // Given - the question of a removal, then a run of the job
         const [ground, extension] = [mac(), automations()];

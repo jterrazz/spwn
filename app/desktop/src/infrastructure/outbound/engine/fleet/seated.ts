@@ -123,6 +123,7 @@ export function seatedOf(call: Call, known: Known): readonly Asking[] | undefine
             target: one.aside === true ? '' : machine,
             whole,
             word: 'yes',
+            checked: 'folder' in input,
         },
     ];
 }

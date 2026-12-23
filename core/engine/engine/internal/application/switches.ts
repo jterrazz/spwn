@@ -3,6 +3,8 @@ import { Key } from '../../../../extension/key.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { marked, unchanged } from '../../../../kernel/confirmation/known.ts';
+import { shownOf } from '../../../../kernel/confirmation/shown.ts';
 import { from as failure } from '../../../../kernel/failure/mode.ts';
 import { damaged } from '../../../../kernel/record/record.ts';
 import type { Book } from '../../../../kernel/record/record.ts';
@@ -133,6 +135,7 @@ export class Switches {
     turn(on: boolean): (context: Context, input: Aimed) => Promise<One> {
         return async (context, input) => {
             const machine = await this.#aimed(context, input);
+            await this.#asShown(context, machine, input.extension);
             const [file, written] = await this.#write(context, machine, input.extension, on);
             if (!written) {
                 throw declaredMode.of(`${file}: ${input.extension}: ${word(on)}`);
@@ -163,6 +166,7 @@ export class Switches {
             }
             const writes = [`the switch of ${input.extension} on ${machine}: ${word(on)}`];
             return {
+                seen: await this.#markOf(context, machine, input.extension),
                 steps: turningOf(await this.#turning(context, machine, input.extension, on)),
                 writes,
             };
@@ -190,6 +194,7 @@ export class Switches {
         const { extension } = input;
         const machine = await this.#aimed(context, input);
         await this.#line(context, machine, extension);
+        await this.#asShown(context, machine, extension);
         await this.chosen.keep(context, 'switch', { machine, name: extension });
         const { from, on } = await this.decided(context, machine, extension);
         return { extension, machine, on, from };
@@ -201,16 +206,33 @@ export class Switches {
         const machine = await this.#aimed(context, input);
         const [, line] = await this.#line(context, machine, extension);
         const turning = await this.#turning(context, machine, extension, false);
-        const beneath = await this.chosen.decided(context, machine, extension, {
-            level: 'switch',
-            on: undefined,
-        });
+        const beneath = await this.chosen.beneath(context, machine, extension);
         const next: Decided = line === undefined ? beneath : { from: 'file', on: line };
         const own = await this.turnedHere(context, machine, extension);
         return {
+            seen: await this.#markOf(context, machine, extension),
             steps: removalOf(line === undefined ? turning : { ...turning, now: line }, next, own),
             writes: own ? [`the choice of ${extension} made for ${machine}: removed`] : [],
         };
+    }
+
+    // value: the mark of an extension on a machine as it stands: the machine by its creation, the file's line, its own
+    // choice, and what it is with that choice and without it.
+    async #markOf(context: Context, machine: string, name: string): Promise<string> {
+        const made = (await this.#given.creation?.(context, machine)) ?? machine;
+        const [, line] = await this.#line(context, machine, name);
+        const beneath = await this.chosen.beneath(context, machine, name);
+        const own = await this.turnedHere(context, machine, name);
+        const now = await this.#standing(context, machine, name);
+        return marked([made, name, beneath.from, ...[beneath.on, line, own, now].map(String)]);
+    }
+
+    // invariant: a yes given to a plan turns the extension the plan was read of: one turned, or decided otherwise, since
+    // is asked again and nothing is written. An ask that shows no mark reads nothing more.
+    async #asShown(context: Context, machine: string, name: string): Promise<void> {
+        if (shownOf(context) !== '') {
+            unchanged(context, `${name} on ${machine}`, await this.#markOf(context, machine, name));
+        }
     }
 
     // value: whether a choice was made for that one machine; one that cannot be read was.

@@ -74,6 +74,11 @@ export class Chosen {
         return { from: 'default', on: !this.#given.opted.includes(name) };
     }
 
+    // value: what they say of it with no choice made for that one machine.
+    async beneath(context: Context, machine: string, name: string): Promise<Decided> {
+        return await this.decided(context, machine, name, { level: 'switch', on: undefined });
+    }
+
     // value: every choice that bears on a machine, each by its level, over the default.
     async every(context: Context, machine: string, name: string): Promise<Choices> {
         const said: Partial<Record<Level, string>> = {};

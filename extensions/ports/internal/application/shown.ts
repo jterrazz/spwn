@@ -27,6 +27,24 @@ export function markOf({ current, machine, server, shared }: Opened): string {
     return marked([machine.name(), String(shared), server.name(), current?.to ?? '']);
 }
 
+// value: the mark of a share a stop would take back: who it reaches, by which link, and the entry that serves it.
+export function closedMark(machine: Machine, { entry, link, port, to }: Share): string {
+    const served =
+        entry === undefined
+            ? []
+            : [entry.funnel, entry.plain === true, entry.port, entry.served, entry.target];
+    return marked([machine.name(), String(port), to, link, ...served.map(String)]);
+}
+
+// invariant: the yes stops the share its question showed: one opened to others since, or by another link, is asked again.
+export function asClosed(context: Context, machine: Machine, current: Share): void {
+    unchanged(
+        context,
+        `port ${String(current.port)} of ${machine.name()}, shared as ${current.to} now`,
+        closedMark(machine, current),
+    );
+}
+
 // invariant: the word typed opens what its question showed: another machine that would serve the port, or another reach
 // it has since, asks again before anything opens.
 export function asShown(context: Context, opened: Opened): void {

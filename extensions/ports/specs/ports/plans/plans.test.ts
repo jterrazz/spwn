@@ -342,12 +342,11 @@ describe('plans', () => {
         const stands = await tailnet(box.machine);
 
         // Then - each writes the table alone, and the other program is served as it was
-        expect(unshared).toStrictEqual({
-            steps: [
-                'Forget https://box.tail0.ts.net:3000/, whose place another program now holds on box',
-            ],
-            writes: ['ports.ports/box'],
-        });
+        expect(unshared.seen).toMatch(/^[0-9a-f]{16}$/u);
+        expect(unshared.steps).toStrictEqual([
+            'Forget https://box.tail0.ts.net:3000/, whose place another program now holds on box',
+        ]);
+        expect(unshared.writes).toStrictEqual(['ports.ports/box']);
         expect(local.writes).toStrictEqual(['ports.ports/box']);
         expect(stands).toStrictEqual(['3000 http://127.0.0.1:7000']);
     });

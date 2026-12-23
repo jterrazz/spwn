@@ -9,15 +9,36 @@ describe('steps', () => {
         const { engine, fleet } = told();
         const plan = fleet.plan?.({ inputs: { on: 'm1', plugin: 'npm' }, name: 'storage.move' });
         await Promise.resolve();
-        engine
-            .of('storage.move')[0]
-            ?.tell(line({ answer: { steps: ['Copy .npm', 'then delete .npm'], writes: [] } }));
+        engine.of('storage.move')[0]?.tell(
+            line({
+                answer: { seen: 'a1', steps: ['Copy .npm', 'then delete .npm'], writes: [] },
+            }),
+        );
 
         // Then - planned alone, and each step a sentence
         expect(engine.of('storage.move').map((one) => [one.input, one.word])).toStrictEqual([
             [{ machine: 'm1', plugin: 'npm' }, { planned: true }],
         ]);
-        await expect(plan).resolves.toStrictEqual(['Copy .npm', 'Then delete .npm']);
+        await expect(plan).resolves.toStrictEqual({
+            mark: 'a1',
+            steps: ['Copy .npm', 'Then delete .npm'],
+        });
+    });
+
+    test('a plan that comes with no mark is not read whole, so nothing can be asked of it', async () => {
+        // Given - the plan of a sign-out whose account could not be read
+        const { engine, fleet } = told();
+        const plan = fleet.plan?.({
+            inputs: { account: 'gh', on: 'm1' },
+            name: 'accounts.sign-out',
+        });
+        await Promise.resolve();
+        engine
+            .of('accounts.sign-out')[0]
+            ?.tell(line({ answer: { steps: ['Sign m1 out'], writes: [] } }));
+
+        // Then - it says so
+        await expect(plan).rejects.toThrow('could not be read whole');
     });
 
     test('a plan refused says its cause then its repair', async () => {

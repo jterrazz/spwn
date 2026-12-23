@@ -3,7 +3,7 @@ import type { Ask } from './acts.ts';
 import type { Answer, Fleet, Known, Ran } from './gateway.ts';
 import type { Call } from './model.ts';
 import { unreadAgain } from './read.ts';
-import { replanning } from './replanned.ts';
+import { isPlanned, replanning } from './replanned.ts';
 import type { Shown } from './shown.ts';
 import { machineName, placed, text } from './viewed.ts';
 import type { View } from './viewed.ts';
@@ -53,7 +53,7 @@ function shownNow(call: Call, again: Again, now: Known, before: string): Shown {
 // invariant: a machine or an image is deleted, or an image replaced, as its question showed it: the name typed leaves
 // invariant: once, with the mark read when the question opened. When it changed since, or a doubt was not said yet, the
 // invariant: question is asked again for what is there now, its name typed again; nothing is ever sent again on an answer
-// invariant: given to another question. An act that removes what only its plan names is held by that plan.
+// invariant: given to another question. An act that showed its plan is held by that plan.
 export function knowing({
     ask,
     source,
@@ -62,7 +62,7 @@ export function knowing({
 }: Asking): Pick<Fleet, 'run'> & { readonly ask: Ask } {
     const { known } = source;
     const reads = new WeakMap<Call, { doubted: boolean; now: Promise<Known | undefined> }>();
-    const plans = replanning({ ask, source, view });
+    const planned = replanning({ ask, source, view });
     async function asked(call: Call, again: Again, now: Known | undefined): Promise<Ran> {
         if (now === undefined) {
             tell(unread(call));
@@ -83,9 +83,6 @@ export function knowing({
     }
     return {
         ask: async (act) => {
-            if (plans.holds(act.call)) {
-                return await plans.ask(act);
-            }
             if (known !== undefined && ABOUT_ONE.has(act.call.name)) {
                 const doubted = doubtedIn(act.call, view());
                 reads.set(act.call, { doubted, now: known(act.call) });
@@ -93,10 +90,10 @@ export function knowing({
             return await ask(act);
         },
         run: async (call, answer, ...given) => {
-            if (plans.holds(call)) {
-                return await plans.run(call, answer, ...given);
-            }
             const read = reads.get(call);
+            if (isPlanned(source, call)) {
+                return await planned(call, answer, ...given);
+            }
             if (read === undefined) {
                 return await source.run(call, answer, ...given);
             }

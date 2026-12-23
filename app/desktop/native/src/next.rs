@@ -214,15 +214,18 @@ impl Word {
         self.confirmed || self.target.is_some() || self.typed.is_some() || self.seen.is_some()
     }
 
-    // invariant: the engine's mark of what a question showed goes back only with a name typed for what it is of:
-    // invariant: the deletion of a machine or an image, or the update of an image nothing proves.
+    // invariant: the engine's mark of what a question showed goes back only with the word given for what it is of: the
+    // invariant: name typed for a machine or an image deleted, or for an image nothing proves; and the word of an act
+    // invariant: whose question showed a plan, which never leaves without it.
     fn marked(&self, call: &str) -> bool {
+        let is_mark = |mark: &str| mark.len() == 16 && mark.bytes().all(|one| matches!(one, b'0'..=b'9' | b'a'..=b'f'));
+        if PLANNED.iter().any(|(name, _)| *name == call) {
+            return self.seen.as_deref().is_some_and(is_mark);
+        }
         self.seen.as_deref().is_none_or(|seen| {
-            let mark = seen.strip_prefix("doubt:").unwrap_or(seen);
             matches!(call, "images.delete" | "images.update" | "machines.delete")
                 && self.typed.is_some()
-                && mark.len() == 16
-                && mark.bytes().all(|one| matches!(one, b'0'..=b'9' | b'a'..=b'f'))
+                && is_mark(seen.strip_prefix("doubt:").unwrap_or(seen))
         })
     }
 
@@ -319,7 +322,14 @@ fn created(input: &Value) -> bool {
     }
 }
 
-// invariant: This Mac empties the one folder its owner typed; any other machine empties what its tools build again.
+// invariant: This Mac empties the one folder its owner typed, letter for letter, and any other machine, on a yes alone,
+// what its tools build again.
+fn frees(input: &Value, word: &Word) -> bool {
+    let untyped = Word { typed: None, ..word.clone() };
+    untyped.placed() && freed(input, word.target.as_deref()) && word.typed.as_deref() == input.get("folder").and_then(Value::as_str)
+}
+
+// value: the form of a free: the one folder of This Mac, or none of another machine.
 fn freed(input: &Value, machine: Option<&str>) -> bool {
     match input.get("folder") {
         Some(folder) => machine == Some("This Mac") && folder == CACHE,
@@ -392,7 +402,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         return Some(refused);
     }
     if !word.marked(call) {
-        return Some(format!("{call} takes no such mark from this desktop"));
+        return Some(format!("{call} goes only with the mark its question showed"));
     }
     if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {
         let local_yes = word.confirmed && word.typed.is_none() && word.target.is_none();
@@ -431,7 +441,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
             holds(input, &["machine"], &[])
                 && NAMED.iter().any(|(name, key)| *name == call && word.names(input, key))
         }
-        "storage.free" => word.placed() && freed(input, word.target.as_deref()),
+        "storage.free" => frees(input, word),
         "servers.enable" => word.names(input, "machine"),
         "machinefile.apply" if input.get("remove").is_some() => {
             if input["remove"] != "true" {
@@ -459,7 +469,8 @@ pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(He
     if word.confirmed {
         asked["confirmed"] = json!(true);
     }
-    if let Some(typed) = &word.typed {
+    // invariant: the engine frees on a yes, so the folder typed is held here and goes no further.
+    if let Some(typed) = word.typed.as_ref().filter(|_| call != "storage.free") {
         asked["typed"] = json!(typed);
     }
     if let Some(seen) = &word.seen {

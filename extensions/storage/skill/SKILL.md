@@ -47,6 +47,7 @@ When it fails:
 - `storage.unreadable` (failed, exit 1): the disk of the machine, or the folder of its images, could not be read. Repair: check that the machine is running, then run it again.
 - `storage.not-freed` (failed, exit 1): a cache folder was not cleared whole, so no space is said freed. Repair: check each folder it names on the machine, then run it again.
 - `storage.home-cache` (refused, exit 2): --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone. Repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names.
+- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -98,5 +99,6 @@ When it fails:
 - `storage.unsaid` (failed, exit 1): the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved. Repair: set the place in the tool's settings as a path below the home, then run it again.
 - `storage.held` (refused, exit 2): something is already where the tool keeps its folder now, which a move never replaces, so nothing moved. Repair: move or erase what is there yourself, then run it again.
 - `storage.not-moved` (failed, exit 1): the folder could not be moved whole, and what did not land is still where it was. Repair: check the free space and what holds the folder, then run it again.
+- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

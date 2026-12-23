@@ -5,6 +5,7 @@ import type { Call } from '../../../../../application/fleet/model.ts';
 import { line } from './bench.ts';
 import { told } from './told.ts';
 
+const MARK = '0123456789abcdef';
 const yes: Answer = { kind: 'yes' };
 const typed = (name: string): Answer => ({ kind: 'typed', name });
 
@@ -48,7 +49,7 @@ const ACTS: readonly (readonly [Call, Answer, object, object, string])[] = [
         { inputs: { device: 'this-mac', folder: '.cache' }, name: 'storage.free' },
         typed('.cache'),
         { folder: '.cache' },
-        { confirmed: true, target: 'This Mac' },
+        { confirmed: true, target: 'This Mac', typed: '.cache' },
         'Freed space on Mac mini',
     ],
     [
@@ -69,16 +70,41 @@ describe('seated', () => {
             const { engine, fleet } = told();
 
             // When - the act is run and the engine answers
-            const run = fleet.run(call, answer);
+            const run = fleet.run({ ...call, shown: { mark: MARK, name: '' } }, answer);
             await Promise.resolve();
             engine.of(call.name)[0]?.tell(line({ answer: {} }));
 
             // Then - its input, its word, and what became of it by the name of the place
             expect(fleet.built(call.name, call)).toBe(true);
             expect(engine.of(call.name).map((one) => [one.input, one.word])).toStrictEqual([
-                [input, word],
+                [input, { ...word, seen: MARK }],
             ]);
             await expect(run).resolves.toStrictEqual({ kind: 'done', said });
+        },
+    );
+
+    test.each(ACTS)(
+        '%o that changed since its plan is asked again, in one sentence',
+        async (...row) => {
+            // Given - an engine whose thing is no longer the one the plan was read of
+            const [call, answer] = row;
+            const { engine, fleet } = told();
+
+            // When - the act is run with the mark of that plan
+            const run = fleet.run({ ...call, shown: { mark: MARK, name: '' } }, answer);
+            await Promise.resolve();
+            engine.of(call.name)[0]?.tell(
+                line({
+                    failure: { code: 'confirmation.changed', seen: 'b2', when: 'changed' },
+                }),
+            );
+
+            // Then - nothing was done, and it is to be asked again
+            await expect(run).resolves.toStrictEqual({
+                again: { changed: true },
+                kind: 'refused',
+                said: 'It changed since it was shown. Nothing was done.',
+            });
         },
     );
 

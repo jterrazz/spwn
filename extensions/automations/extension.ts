@@ -79,7 +79,8 @@ export function automations(): Extension {
             defineCall({
                 command: removing,
                 declaration: remove,
-                plan: removal,
+                plan: async (context, machine, input) =>
+                    await removal(marks, context, machine, input),
                 run: async (context, machine, input) =>
                     await removeJob(marks, context, machine, input),
                 sees: asking(marks),

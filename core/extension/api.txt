@@ -1274,7 +1274,7 @@ export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
 
 file core/kernel/call/awaited.ts
-export type Sight = string | (Partial<Marked> & Pick<Marked, 'seen'>);
+export type Sight = (Partial<Marked> & Pick<Marked, 'seen'>) | string;
 
 file core/kernel/call/declaration.ts
 export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {

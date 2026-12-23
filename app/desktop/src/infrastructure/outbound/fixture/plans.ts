@@ -54,5 +54,5 @@ export function plannedOf(
         };
     }
     const steps = word?.planned === true ? PLANS[call] : undefined;
-    return steps && { steps, writes: [] };
+    return steps && { seen: '0123456789abcdef', steps, writes: [] };
 }

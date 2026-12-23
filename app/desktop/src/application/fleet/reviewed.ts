@@ -1,7 +1,7 @@
 import { actOf } from './acts.ts';
 import type { Act } from './acts.ts';
 import { needOf, PLANNED } from './commands.ts';
-import type { Fleet } from './gateway.ts';
+import type { Fleet, Marked } from './gateway.ts';
 import type { Call, MachineMachinefile, Plan } from './model.ts';
 import type { Attempt } from './read.ts';
 import { UNSERVED } from './read.ts';
@@ -9,8 +9,10 @@ import { list, seatName, text } from './viewed.ts';
 import type { View } from './viewed.ts';
 
 // invariant: an act that destroys, moves or frees shows its plan; one that is undone by its own button folds it, one
-// invariant: press away.
-function foretold(act: Act, view: View, plan: readonly string[]): Act {
+// invariant: press away. Its call carries the mark of that plan.
+function foretold(asked: Act, view: View, { mark, steps: plan }: Marked): Act {
+    const shown = { mark, name: asked.typed ?? '' };
+    const act = { ...asked, call: { ...asked.call, shown } };
     const id = text(act.call, act.call.name === 'storage.free' ? 'device' : 'on');
     const name = seatName(view, id);
     const steps = plan.map((step) =>
@@ -20,8 +22,8 @@ function foretold(act: Act, view: View, plan: readonly string[]): Act {
     );
     const plain = act.typed === undefined && act.call.name !== 'storage.free';
     return plain
-        ? { ...act, exact: steps, plan }
-        : { ...act, consequences: steps.map((step) => ({ text: step })), plan };
+        ? { ...act, exact: steps }
+        : { ...act, consequences: steps.map((step) => ({ text: step })) };
 }
 
 export async function reviewed(

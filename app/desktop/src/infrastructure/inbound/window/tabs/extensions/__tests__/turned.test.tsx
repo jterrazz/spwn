@@ -25,7 +25,7 @@ function fleetOf(over: Partial<Fleet>): Fleet {
     return {
         ...fixture('unserved'),
         built: () => true,
-        plan: async () => await Promise.resolve(['One step']),
+        plan: async () => await Promise.resolve({ mark: '0123456789abcdef', steps: ['One step'] }),
         run: async () => await Promise.resolve({ kind: 'done', said: 'Done' }),
         ...over,
     };
@@ -64,7 +64,11 @@ describe('turned', () => {
         expect(text).toContain('What it can free');
         expect(asked.map((act) => [act.call, act.title, act.exact])).toStrictEqual([
             [
-                { inputs: { extension: 'storage', on: PLACE }, name: 'extensions.off' },
+                {
+                    inputs: { extension: 'storage', on: PLACE },
+                    name: 'extensions.off',
+                    shown: { mark: '0123456789abcdef', name: '' },
+                },
                 `Turn Storage off for ${PLACE}?`,
                 ['One step'],
             ],

@@ -7,14 +7,12 @@ import {
     machineFailed,
     needsTerminal,
     noProvider,
-    notSignedIn,
 } from '../../contract/signins.ts';
 import {
     expired as expiredState,
     isOut,
     read as readState,
     signedIn,
-    signedOut,
     unread,
     unreadWhy,
     unsaid,
@@ -28,7 +26,7 @@ async function providersOf(context: Context, machine: Machine) {
 
 type Provider = Awaited<ReturnType<typeof providersOf>>[number];
 
-type Reading = {
+export type Reading = {
     readonly provider: Provider;
     readonly state: State;
     readonly who: string;
@@ -106,11 +104,11 @@ async function named(context: Context, machine: Machine, name: string): Promise<
     return found;
 }
 
-async function offered(context: Context, machine: Machine, name: string): Promise<Reading> {
+export async function offered(context: Context, machine: Machine, name: string): Promise<Reading> {
     return await readOne(context, machine, await named(context, machine, name));
 }
 
-async function run(
+export async function run(
     context: Context,
     machine: Machine,
     command: readonly string[],
@@ -206,43 +204,6 @@ export async function signIn(
     }
     const printed = await run(context, machine, wanted['sign-in']);
     return { machine: machine.name(), provider: wanted.name, code: printed };
-}
-
-// value: the sign-in a sign-out takes away, read and refused alike by the sign-out and by its plan.
-async function leaving(context: Context, machine: Machine, name: string): Promise<Reading> {
-    const found = await offered(context, machine, name);
-    if (found.state === signedOut) {
-        throw notSignedIn.of(found.provider.name);
-    }
-    return found;
-}
-
-// invariant: a sign-out foretold says whose sign-in goes when the provider's tool said it, and never claims to know
-// what that tool deletes: it alone chooses where its credentials are.
-export async function signingOut(
-    context: Context,
-    machine: Machine,
-    input: { readonly service: string },
-): Promise<{ steps: readonly string[]; writes: readonly string[] }> {
-    const { provider: one, who } = await leaving(context, machine, input.service);
-    const whose = who === '' ? '' : ` as ${who}`;
-    return {
-        steps: [
-            `Sign ${machine.name()} out of ${one.label}${whose}, by \`${one['sign-out'].join(' ')}\``,
-            `Which files or keychain items go is not known: ${one['sign-out'][0] ?? one.name} keeps its credentials where it chooses`,
-        ],
-        writes: [],
-    };
-}
-
-export async function signOut(
-    context: Context,
-    machine: Machine,
-    input: { readonly service: string },
-): Promise<{ machine: string; provider: string }> {
-    const found = await leaving(context, machine, input.service);
-    await run(context, machine, found.provider['sign-out']);
-    return { machine: machine.name(), provider: found.provider.name };
 }
 
 // value: the key `signins` of a Machinefile: the providers a machine should be signed in to. The plan is one step per

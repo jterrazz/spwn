@@ -42,6 +42,25 @@ async function identityOf(context: Context, home: Home, folder: string): Promise
     }
 }
 
+// value: the mark of the folders a free would empty, by what each is and never by what it holds; none for a home that
+// cannot tell them, as one where a link stands at a folder.
+export async function markOf(
+    context: Context,
+    machine: Machine,
+    folders: readonly string[],
+): Promise<string> {
+    try {
+        const home = await homeOf(context, machine);
+        const all: string[] = [];
+        for (const folder of folders) {
+            all.push(folder, await identityOf(context, home, folder));
+        }
+        return marked([machine.name(), ...all]);
+    } catch {
+        return '';
+    }
+}
+
 // value: a folder an erase takes, and what tells it from another put at its name.
 type Found = { readonly folder: string; readonly identity: string };
 
@@ -163,24 +182,34 @@ export async function movable(
     context: Context,
     machine: Machine,
     input: PluginInput,
-): Promise<{ readonly from: string; readonly home: Home; readonly to: string }> {
+): Promise<{
+    readonly from: string;
+    readonly home: Home;
+    readonly seen: string;
+    readonly to: string;
+}> {
     const left = leaves.find((one) => one.plugin === input.plugin);
     if (left === undefined) {
         throw notLeft.of(input.plugin);
     }
     const home = await homeOf(context, machine);
-    if (!(await holds(context, home, left.folder))) {
+    const identity = await identityOf(context, home, left.folder);
+    if (identity === '') {
         throw notLeft.of(left.folder);
     }
     const to = await placeOf(context, home, left);
     if (await holds(context, home, to)) {
         throw held.of(to);
     }
-    return { from: left.folder, home, to };
+    const seen = marked([machine.name(), input.plugin, left.folder, identity, to]);
+    return { from: left.folder, home, seen, to };
 }
 
+// invariant: the name typed moves the folder its question showed to the place it showed: settings that name another place
+// since, or another folder, ask again before the first file is copied.
 export async function move(context: Context, machine: Machine, input: PluginInput): Promise<Moved> {
-    const { from, home, to } = await movable(context, machine, input);
+    const { from, home, seen, to } = await movable(context, machine, input);
+    unchanged(context, `${from} of the home of ${machine.name()}, to ${to} now`, seen);
     try {
         const parent = parentOf(to);
         if (parent !== '.') {

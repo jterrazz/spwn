@@ -1,24 +1,35 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Act } from '../acts.ts';
-import type { Fleet } from '../gateway.ts';
+import type { Fleet, Ran } from '../gateway.ts';
 import { knowing } from '../known.ts';
 import type { Call } from '../model.ts';
 import { reviewed } from '../reviewed.ts';
 import { call, engine } from './engine.ts';
 
 const ON = 'development-linux';
-const REMOVING: readonly Call[] = [
+const PLANNED: readonly Call[] = [
     call('accounts.sign-out', { account: 'github', on: ON }),
     call('automations.remove', { label: 'com.example.sync', on: ON }),
+    call('extensions.off', { extension: 'storage', on: ON }),
+    call('extensions.on', { extension: 'storage', on: ON }),
+    call('extensions.unset', { extension: 'storage', on: ON }),
     call('ports.unshare', { on: ON, port: '3000' }),
     call('storage.free', { device: ON }),
     call('storage.move', { on: ON, plugin: 'npm' }),
 ];
-const every = (): boolean => true;
+const CHANGED = 'It changed since it was shown. Nothing was done.';
+const changed: Ran = { again: { changed: true }, kind: 'refused', said: CHANGED };
+const done: Ran = { kind: 'done', said: 'Done' };
 
-// value: an act reviewed, asked and sent, over plans that come in turn: steps, or why they do not come.
-async function removing(about: Call, plans: readonly (Error | readonly string[])[]) {
+// value: an act reviewed, asked and sent, over plans that come in turn, each by its mark or as why it does not come,
+// value: and over what each sending becomes.
+async function acting(
+    about: Call,
+    plans: readonly (Error | string)[],
+    became: readonly Ran[],
+    yeses = 2,
+) {
     const [asked, sent]: [Act[], Call[]] = [[], []];
     let read = 0;
     const plan: NonNullable<Fleet['plan']> = async () => {
@@ -26,22 +37,24 @@ async function removing(about: Call, plans: readonly (Error | readonly string[])
         if (next instanceof Error) {
             throw next;
         }
-        return await Promise.resolve(next);
+        return await Promise.resolve({ mark: next, steps: [`Take ${next}`] });
     };
     const source = {
-        built: every,
+        built: () => true,
         plan,
         run: async (one: Call) => {
             sent.push(one);
-            return await Promise.resolve({ kind: 'done', said: 'Done' } as const);
+            return await Promise.resolve(became[sent.length - 1] ?? done);
         },
     };
     const { ask, run } = knowing({
         ask: async (act) => {
             asked.push(act);
-            return await Promise.resolve(
-                act.typed === undefined ? { kind: 'yes' } : { kind: 'typed', name: act.typed },
-            );
+            const yes =
+                act.typed === undefined
+                    ? ({ kind: 'yes' } as const)
+                    : ({ kind: 'typed', name: act.typed } as const);
+            return await Promise.resolve(asked.length > yeses ? undefined : yes);
         },
         source,
         tell: () => undefined,
@@ -51,59 +64,68 @@ async function removing(about: Call, plans: readonly (Error | readonly string[])
     if (act === undefined) {
         throw new Error('no question');
     }
-    const answer = (await ask(act)) ?? { kind: 'yes' };
-    return { asked, end: await run(act.call, answer), run, sent };
+    const end = await run(act.call, (await ask(act)) ?? { kind: 'yes' });
+    return { asked, end, marks: sent.map((one) => one.shown?.mark), run, sent };
 }
 
 describe('replanned', () => {
-    test.each(REMOVING)('$name leaves once its plan says the same again', async (about) => {
-        // Given - the same plan, but for the size of its folder
-        const { asked, end, sent } = await removing(about, [
-            ['Empty /home/a: 12 MB'],
-            ['Empty /home/a: 13 MB'],
-        ]);
+    test.each(PLANNED)('$name leaves once, with the mark of the plan it showed', async (about) => {
+        // Given - a plan, and an engine that does it
+        const { asked, end, marks } = await acting(about, ['a'], [done]);
 
         // Then - one question, one act
-        expect([asked.length, sent.length, end.kind]).toStrictEqual([1, 1, 'done']);
+        expect([asked.length, marks, end]).toStrictEqual([1, ['a'], done]);
     });
 
-    test.each(REMOVING)('$name sends nothing when its plan fails or comes late', async (about) => {
-        // Given - a plan read for the question, and none after the yes
-        const { end, sent } = await removing(about, [['One step'], new Error('no engine answers')]);
+    test.each(PLANNED)('$name that changed is asked again with its new plan', async (about) => {
+        // Given - an engine that refuses the first mark, and another plan since
+        const { asked, end, marks } = await acting(about, ['a', 'b'], [changed, done]);
 
-        // Then - it says why, and that nothing left
-        expect(sent).toStrictEqual([]);
-        expect(end).toStrictEqual({
-            kind: 'refused',
-            said: 'No engine answers. Nothing was sent.',
-        });
+        // Then - the second question says so, shows the new plan openly, asks the same name, and sends its own mark
+        expect([asked[1]?.body, asked[1]?.consequences]).toStrictEqual([
+            CHANGED,
+            [{ text: 'Take b' }],
+        ]);
+        expect(asked[1]?.typed).toBe(asked[0]?.typed);
+        expect([marks, end]).toStrictEqual([['a', 'b'], done]);
     });
 
-    test.each(REMOVING)(
-        '$name is asked again when its plan names something else',
+    test.each(PLANNED)(
+        '$name that changed ends there when it is not said yes again',
         async (about) => {
-            // Given - another thing in its place after the yes, then the same twice
-            const { asked, end, sent } = await removing(about, [
-                ['Take a'],
-                ['Take b'],
-                ['Take b'],
-            ]);
+            // Given - a second question left
+            const { end, marks } = await acting(about, ['a', 'b'], [changed], 1);
 
-            // Then - the second question shows it openly, asks the same name, and it alone sends
-            expect(asked.map((act) => act.typed)).toStrictEqual([asked[0]?.typed, asked[0]?.typed]);
-            expect(asked[1]?.consequences).toStrictEqual([{ text: 'Take b' }]);
-            expect(asked[1]?.body).toContain('changed since you were asked');
-            expect([sent.length, end.kind]).toStrictEqual([1, 'done']);
+            // Then - one sending, which did nothing
+            expect([marks, end]).toStrictEqual([['a'], { kind: 'refused', said: CHANGED }]);
         },
     );
 
-    test.each(REMOVING)('$name is never sent without its question', async (about) => {
-        // Given - the guard, and a call it was not asked
-        const { run, sent } = await removing(about, [['One step'], ['One step']]);
-        const before = sent.length;
+    test('a new plan that cannot be read asks nothing and says why', async () => {
+        // Given - each act that changed, and no plan since
+        const ends = await Promise.all(
+            PLANNED.map(async (about) => {
+                const { asked, end } = await acting(
+                    about,
+                    ['a', new Error('It did not answer.')],
+                    [changed],
+                );
+                return [asked.length, end];
+            }),
+        );
 
-        // Then - a yes from elsewhere sends nothing
-        const end = await run({ ...about }, { kind: 'yes' });
-        expect([sent.length - before, end.kind]).toStrictEqual([0, 'refused']);
+        // Then - one question each, and the reason
+        expect(ends).toStrictEqual(
+            PLANNED.map(() => [1, { kind: 'refused', said: `${CHANGED} It did not answer.` }]),
+        );
+    });
+
+    test.each(PLANNED)('$name is never sent without a plan shown', async (about) => {
+        // Given - the guard, and the act with no mark
+        const { run, sent } = await acting(about, ['a'], [done]);
+        const end = await run(about, { kind: 'yes' });
+
+        // Then - nothing more left
+        expect([sent.length, end.kind]).toStrictEqual([1, 'refused']);
     });
 });

@@ -1,10 +1,10 @@
 import type { Left } from '../../../../application/fleet/exposed.ts';
-import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import type { Fleet, Marked } from '../../../../application/fleet/gateway.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import type { Failure, Link, Told } from '../watched.ts';
-import { answered, everyOf, heardAt, listOf, unreadOf, whenAvailable } from './asked.ts';
+import { answered, everyOf, heardAt, listOf, textOf, unreadOf, whenAvailable } from './asked.ts';
 import { placedOf } from './placed.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
@@ -34,6 +34,16 @@ function readOf(told: Told): readonly string[] {
     return steps;
 }
 
+// invariant: a plan with no mark of what it was read from could not hold the act to it, so nothing is asked of it.
+function foreseenIn(told: Told): Marked {
+    const steps = readOf(told);
+    const mark = told.kind === 'answer' ? textOf(told.answer, 'seen') : undefined;
+    if (mark === undefined || mark === '') {
+        throw new Error('What this would do could not be read whole. Nothing was done.');
+    }
+    return { mark, steps };
+}
+
 // invariant: a plan is asked as one, so the engine answers what the act would do and does none of it.
 export function planOf(link: Link, acting: () => Known): NonNullable<Fleet['plan']> {
     return async (call, attempt) => {
@@ -41,7 +51,7 @@ export function planOf(link: Link, acting: () => Known): NonNullable<Fleet['plan
         if (input === undefined) {
             throw new Error('Refresh the machines before acting on one.');
         }
-        return readOf(
+        return foreseenIn(
             await once(link, { call: call.name, input, word: { planned: true } }, attempt),
         );
     };

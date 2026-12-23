@@ -27,12 +27,7 @@ import {
 
 // value: an act as its confirmation says it (ADR-023), with the call that runs once it is confirmed (the call the page
 // value: formed, and for an apply the digest of each plan drawn) and the command line that call is.
-export type Act = Said & {
-    readonly call: Call;
-    readonly command: Command;
-    // value: its plan in the engine's own words, as its question was made from.
-    readonly plan?: readonly string[];
-};
+export type Act = Said & { readonly call: Call; readonly command: Command };
 
 // value: the port every act goes through: it shows the confirmation and answers what the owner said, or none when he
 // value: cancelled. The shell provides one that announces; the overlays provide the sheet.
