@@ -1,36 +1,15 @@
-import type {
-    Call,
-    Device,
-    LibraryEntry,
-    Machine,
-    MachineChecks,
-    Metric,
-    Need,
-    Operation,
-    Series,
-} from '../../../../../application/fleet/model.ts';
+import type { Call, Device, Machine, Operation } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
-import { deviceState, freeMemory, machineState } from '../../../../../application/fleet/rules.ts';
+import { askingTone, deviceState, machineState } from '../../../../../application/fleet/rules.ts';
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
-import { latest, overloadNeeded } from '../../parts/activity.ts';
 import type { IconName } from '../../parts/icons.tsx';
+import { machineIcon } from '../../parts/machine-icon.ts';
 import type { Step } from '../../parts/operation.tsx';
-import { cpuOf, diskOf, gauge, MEMORY_HIGH } from './load.ts';
 import type { Load } from './load.ts';
-
-// value: what the Machines page is drawn from: the fleet's reads as they were last answered; `health` is undefined
-// value: while it is not read, and `usage` answers a series only when the source serves it.
-export type Seen = {
-    readonly devices: readonly Device[];
-    readonly health: Served<readonly MachineChecks[]> | undefined;
-    readonly library: readonly LibraryEntry[];
-    readonly needs?: readonly Need[];
-    readonly now: number;
-    readonly operations: readonly Operation[];
-    readonly usage: (id: string, metric: Metric) => Series | undefined;
-};
+import { deviceLoad, guestLoad, UNKNOWN } from './loads.ts';
+import type { Seen } from './seen.ts';
 
 export type Checked =
     | {
@@ -76,6 +55,8 @@ export type Row = {
     readonly spawned: boolean;
     readonly state: StateWord;
     readonly verb?: Verb;
+    // value: why its dot is amber while it runs, said by the dot itself.
+    readonly why?: string;
 };
 
 // value: how long after a spawn completed its machine's dot still ripples, as the demo's justSpawned.
@@ -178,26 +159,27 @@ function verbOf(machine: Machine, state: StateWord, busy: boolean): undefined | 
     };
 }
 
-const KINDS: Readonly<Record<string, readonly [IconName, string]>> = {
-    linux: ['vmlin', 'Linux virtual machine'],
-    macos: ['vmmac', 'macOS virtual machine'],
+const KINDS: Readonly<Record<string, string>> = {
+    linux: 'Linux virtual machine',
+    macos: 'macOS virtual machine',
 };
-
-const loadOf = (seen: Seen, id: string) =>
-    cpuOf(seen.usage(id, 'cpu'), overloadNeeded(seen.needs ?? [], id));
 
 const needOf = (seen: Seen, id: string) => {
     const need = seen.needs?.find((one) => one.machine === id)?.text;
     return need === undefined ? {} : { need };
 };
 
+// value: a row's state, its dot amber when a need of now or a failing check asks for it, and which one it is.
+function askedState(seen: Seen, id: string, state: StateWord): Pick<Row, 'state' | 'why'> {
+    const need = seen.needs?.find((one) => one.band === 'now' && one.machine === id)?.text;
+    const why = need ?? (failingOf(seen, id).size > 0 ? 'a check fails' : undefined);
+    const tone = askingTone(state, why !== undefined);
+    return { state: { ...state, tone }, ...(why === undefined || tone !== 'warn' ? {} : { why }) };
+}
+
+// invariant: a figure kept from before a Mac went away is never drawn in its row, nor in the rows of its machines.
 function deviceRow(seen: Seen, device: Device): Row {
     const state = deviceState(device);
-    const on = state.key === 'running';
-    const free = freeMemory(device, seen.operations);
-    const live = seen.usage(device.id, 'memory');
-    const memory = servedOf(device.memory) ?? live?.max;
-    const disk = live?.disk;
     return {
         checks: checkedOf(seen, device.id),
         device: device.id,
@@ -206,33 +188,12 @@ function deviceRow(seen: Seen, device: Device): Row {
         id: device.id,
         kind: 'host',
         kindName: 'Device',
-        load: {
-            cpu: on ? loadOf(seen, device.id) : undefined,
-            disk: diskOf(disk?.total ?? device.disk, disk?.free ?? device.diskFree),
-            memory: on
-                ? gauge(
-                      free === undefined || memory === undefined ? latest(live) : memory - free,
-                      memory,
-                      MEMORY_HIGH,
-                  )
-                : undefined,
-        },
+        load: state.key === 'away' ? UNKNOWN : deviceLoad(seen, device, state.key === 'running'),
         machinefile: machinefileName(seen, device.machinefile),
         name: device.name,
         ...needOf(seen, device.id),
         spawned: false,
-        state,
-    };
-}
-
-function guestLoad(seen: Seen, machine: Machine, live: boolean): Row['load'] {
-    const disk = seen.usage(machine.id, 'cpu')?.disk;
-    return {
-        cpu: live ? loadOf(seen, machine.id) : undefined,
-        disk: diskOf(disk?.total ?? machine.disk, disk?.free ?? machine.diskFree),
-        memory: live
-            ? gauge(latest(seen.usage(machine.id, 'memory')), servedOf(machine.memory), MEMORY_HIGH)
-            : undefined,
+        ...askedState(seen, device.id, state),
     };
 }
 
@@ -243,8 +204,6 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
     const state = machineState(machine, device, operation);
     const on = state.key === 'running' || state.key === 'busy';
     const live = on && machine.power === 'running';
-    const [kind, kindName] = KINDS[servedOf(machine.system) ?? ''] ?? ['cube', 'Virtual machine'];
-
     const spawn = spawnOf(operation, seen.now);
     const verb = verbOf(machine, state, operation !== undefined);
     return {
@@ -253,15 +212,15 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
         failing: failingOf(seen, machine.id),
         head: false,
         id: machine.id,
-        kind,
-        kindName,
-        load: guestLoad(seen, machine, live),
+        kind: machineIcon(machine, seen.library),
+        kindName: KINDS[servedOf(machine.system) ?? ''] ?? 'Virtual machine',
+        load: state.key === 'away' ? UNKNOWN : guestLoad(seen, machine, live),
         machinefile: machinefileName(seen, machine.machinefile),
         name: machine.name,
         ...needOf(seen, machine.id),
         ...(spawn === undefined ? {} : { spawn }),
         spawned: spawnedOf(seen, machine.id),
-        state,
+        ...askedState(seen, machine.id, state),
         ...(verb === undefined ? {} : { verb }),
     };
 }

@@ -217,7 +217,11 @@ describe('extension', () => {
         const result = await component.render(
             drawn(<Tab machine="development-linux" />, fixture('unserved'), got),
             async (visitor) => {
-                await visitor.see(content('Activity is unavailable on development-linux.'));
+                await visitor.see(
+                    content(
+                        'This Spwn is older and does not give this. Install the latest Spwn to see it.',
+                    ),
+                );
             },
         );
 

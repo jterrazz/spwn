@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { verbOf } from '../../../../../application/fleet/commands.ts';
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, Need, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { needsOf } from '../../../../../application/fleet/rules.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { NeedRow, ResolvedNeed } from '../../parts/need.tsx';
+import { heldOf, NeedRow, ResolvedNeed } from '../../parts/need.tsx';
 import type { Verb } from '../../parts/need.tsx';
+import { usePage } from '../../shell/context.tsx';
 
 // value: how long a need met stays drawn, its dot a check, before its row folds away (UI-SPEC §6).
 export const GONE_MS = 900;
@@ -23,7 +25,7 @@ export type Around = {
 
 const nameOf = (around: Around, id: string): string => around.names[id] ?? id;
 
-function verbOfNeed(need: Need, around: Around): Verb {
+function verbOfNeed(need: Need, around: Around, fleet: Fleet): Verb {
     const { resolution } = need;
     if (resolution.kind === 'place') {
         return { place: resolution.where };
@@ -41,6 +43,7 @@ function verbOfNeed(need: Need, around: Around): Verb {
         around.operations.some((one) => one.target === need.machine && one.ended === undefined);
     return {
         disabled: busy,
+        held: heldOf(fleet, resolution.call),
         label: servedOf(resolution.verb) ?? verbOf(resolution.call) ?? resolution.call.name,
         press: () => {
             around.act(resolution.call);
@@ -77,6 +80,7 @@ export function NeedLine({
     readonly around: Around;
     readonly need: Need;
 }): ReactElement {
+    const { fleet } = usePage();
     const { alternative } = need;
     return (
         <NeedRow
@@ -93,7 +97,7 @@ export function NeedLine({
             now={need.band === 'now'}
             sentence={need.sentence}
             subject={<Subject around={around} need={need} />}
-            verb={verbOfNeed(need, around)}
+            verb={verbOfNeed(need, around, fleet)}
             why={`Why: ${need.text}`}
         />
     );

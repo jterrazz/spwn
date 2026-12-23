@@ -1,5 +1,5 @@
 import { Dot, Section, ShareBar } from '@spwn/components/graphite';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Device, Operation, Series } from '../../../../../application/fleet/model.ts';
@@ -84,7 +84,14 @@ function RoomHead({
             <b title={room.measured ? `${room.name} · ${room.vitals}` : room.name}>{room.name}</b>
             <Dot tone={room.stale || device.reach !== 'ok' ? 'off' : 'ok'} />
             <span className="sp" />
-            <span className={quiet ? 't3' : 'mono'}>{said ?? dated ?? '—'}</span>
+            <span
+                className={quiet ? 't3' : 'mono'}
+                title={
+                    said === undefined && dated === undefined ? 'Free memory: unknown' : undefined
+                }
+            >
+                {said ?? dated ?? '—'}
+            </span>
         </div>
     );
 }
@@ -94,14 +101,14 @@ function RoomCard({
     device,
     open,
     room,
-    unread,
+    lacking,
 }: {
     readonly open: (route: Route) => void;
     readonly room: Room;
     readonly device: Device;
-    readonly unread: (id: string, is: boolean) => void;
+    readonly lacking: (id: string, is: boolean) => void;
 }): ReactElement {
-    const { cpu, memory, free, strain } = useActivity(room.id);
+    const { cpu, memory, free, older, strain } = useActivity(room.id);
     const said = memoryFree(room, free);
     const { clock } = usePage();
     const dated =
@@ -110,11 +117,11 @@ function RoomCard({
             : undefined;
     const lacks = said === undefined && dated === undefined;
     useEffect(() => {
-        unread(room.id, lacks);
+        lacking(room.id, lacks && older);
         return () => {
-            unread(room.id, false);
+            lacking(room.id, false);
         };
-    }, [lacks, room.id, unread]);
+    }, [lacking, lacks, older, room.id]);
     const go = (): void => {
         open({ machine: room.id, page: 'machine', tab: 'overview' });
     };
@@ -138,27 +145,17 @@ function RoomCard({
     );
 }
 
-// value: the devices whose free memory no read gave, as their cards say it, for the page to say why once.
-function useUnread() {
-    const [ids, setIds] = useState<readonly string[]>([]);
-    const unread = useCallback((id: string, is: boolean) => {
-        setIds((was) =>
-            was.includes(id) === is ? was : is ? [...was, id] : was.filter((one) => one !== id),
-        );
-    }, []);
-    return { some: ids.length > 0, unread };
-}
-
 export function Rooms({
     devices,
     open,
     operations,
+    lacking,
 }: {
     readonly devices: readonly Device[];
     readonly open: (route: Route) => void;
     readonly operations: readonly Operation[];
+    readonly lacking: (id: string, is: boolean) => void;
 }): ReactElement {
-    const { some, unread } = useUnread();
     return (
         <Section
             action={
@@ -181,13 +178,12 @@ export function Rooms({
                     <RoomCard
                         device={device}
                         key={device.id}
+                        lacking={lacking}
                         open={open}
                         room={roomOf(device, operations)}
-                        unread={unread}
                     />
                 ))}
             </div>
-            {some ? <p className="t3 small">— No reading of free memory.</p> : null}
         </Section>
     );
 }

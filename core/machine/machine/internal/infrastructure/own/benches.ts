@@ -36,6 +36,34 @@ async function proofOf(opened: Hypervisor, context: Context, row: Entry): Promis
         : 'same';
 }
 
+// value: what stands under the id of a row now, and whether its guest is gone for good.
+type Found = {
+    readonly gone: boolean;
+    readonly guest: Guest | undefined;
+    readonly proof: Proof;
+};
+
+// invariant: with nobody to ask, a guest is gone only when its identity was kept and no folder holds its mark; what
+// cannot be read is not gone.
+async function goneFrom(opened: Hypervisor, context: Context, row: Entry): Promise<boolean> {
+    if (!row.ephemeral || row.guest === '' || opened.bearer === undefined) {
+        return false;
+    }
+    const now = await opened.bearer(context, row.id, row.guest).catch(() => undefined);
+    return now === '';
+}
+
+// value: whether a record is still the one of that creation, its permission to delete withdrawn.
+function retired(kept: Record, one: Identity): boolean {
+    return (
+        kept.id === one.id &&
+        kept.made === one.made &&
+        kept.completed === undefined &&
+        kept.guest === undefined &&
+        kept.ephemeral === true
+    );
+}
+
 function byId(guests: readonly Guest[]) {
     const unique = new Map<string, Guest | undefined>();
     let ambiguous = false;
@@ -147,12 +175,13 @@ export class Benches {
     }
 
     // value: a row as the night judges it, beside the guest its id has now: whether it may go, and why it stays.
-    #judged(row: Entry, proof: Proof, guest: Guest | undefined) {
+    #judged(row: Entry, { gone, guest, proof }: Found) {
         const exact = proof === 'same';
         const stopped = exact && guest?.running === false;
         return {
             ...row,
-            manual: row.ephemeral && !exact,
+            gone,
+            manual: row.ephemeral && !exact && !gone,
             other: row.ephemeral && proof === 'other',
             stopped,
             eligible: exact && this.#old(row) && stopped,
@@ -174,7 +203,9 @@ export class Benches {
             if (proof !== 'same' && row.ephemeral) {
                 await this.#retire(context, row, false);
             }
-            checked.push(this.#judged(row, proof, guest));
+            const gone =
+                guest === undefined && !ambiguous && (await goneFrom(opened, context, row));
+            checked.push(this.#judged(row, { gone, guest, proof }));
         }
         if (ambiguous) {
             throw new Error('The local guest inventory is ambiguous.');
@@ -187,25 +218,34 @@ export class Benches {
         return checked;
     }
 
+    // invariant: a record another make wrote since is left whole.
+    async #forgotten(context: Context, one: Identity, expected: Identity): Promise<void> {
+        context.signal.throwIfAborted();
+        const { book, forget } = this.#host;
+        const [kept] = await book.get(context, one.id);
+        if (kept?.made !== expected.made || kept.guest !== one.guest) {
+            throw new Error('The bench changed before it was forgotten.');
+        }
+        await book.delete(context, one.id);
+        await forgetOf(context, kept, forget);
+    }
+
     // invariant: the caller holds the turn and images exclusively. No name lookup may redirect a deletion.
     async remove(context: Context, expected: Identity, claims: Claims): Promise<void> {
         const host = this.#host;
         const { opened, checked } = await this.#observed(context, claims);
         const one = checked.find((row) => row.id === expected.id);
+        if (one?.gone === true) {
+            await this.#forgotten(context, one, expected);
+            return;
+        }
         if (one?.eligible !== true || !same(one, expected) || context.signal.aborted) {
             throw new Error('The bench is no longer safe to delete.');
         }
         await this.#retire(context, one);
         await opened.delete(context, one.id, one.guest);
         const [kept] = await host.book.get(context, one.id);
-        if (
-            !kept ||
-            kept.id !== one.id ||
-            kept.made !== one.made ||
-            kept.completed !== undefined ||
-            kept.guest !== undefined ||
-            kept.ephemeral !== true
-        ) {
+        if (!kept || !retired(kept, one)) {
             throw new Error('The bench record changed during deletion.');
         }
         await host.book.delete(context, one.id);

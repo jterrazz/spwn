@@ -6,14 +6,14 @@ runs:
     - command: machines rebuild dev
       exit: 2
       stderr: |
-          rebuild is not available yet: it needs identity-bound hypervisor ports
-            repair: leave the existing machine in place
+          Rebuild is not available yet
+            repair: leave this machine as it is, and make a new one from the same Machinefile with `spwn-next machines create <name> --from <machinefile>`
     - command: machines rebuild dev --confirm dev
       exit: 2
       stderr: |
-          rebuild is not available yet: it needs identity-bound hypervisor ports
-            repair: leave the existing machine in place
+          Rebuild is not available yet
+            repair: leave this machine as it is, and make a new one from the same Machinefile with `spwn-next machines create <name> --from <machinefile>`
     - command: machines rebuild dev --confirm dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.rebuild-unavailable","type":"refused","subject":"","when":"rebuild is not available yet: it needs identity-bound hypervisor ports","repair":"leave the existing machine in place"}}
+          {"error":{"code":"machine.rebuild-unavailable","type":"refused","subject":"","when":"Rebuild is not available yet","repair":"leave this machine as it is, and make a new one from the same Machinefile with `spwn machines create <name> --from <machinefile>`"}}
