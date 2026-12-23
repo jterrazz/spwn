@@ -1,12 +1,4 @@
-import type {
-    Call,
-    Device,
-    LibraryEntry,
-    Machine,
-    MachineChecks,
-    Need,
-    Operation,
-} from '../../../../../application/fleet/model.ts';
+import type { Call, Device, Machine, Operation } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { askingTone, deviceState, machineState } from '../../../../../application/fleet/rules.ts';

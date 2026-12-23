@@ -55,6 +55,11 @@ const said = (load: Load | undefined): readonly (string | undefined)[] => [
 const shown = (query: Readonly<Record<string, string>>): readonly (readonly string[])[] =>
     cardsOf(DRAWN, query).map((card) => card.rows.map((row) => row.id));
 
+const tones = (from: Seen) =>
+    rowsOf(from)
+        .filter((row) => ['development-linux', 'development-macos'].includes(row.id))
+        .map((row) => [row.id, row.state.tone, row.why]);
+
 describe('rows', () => {
     test('a missing sample keeps its space without repeating an amber bar', () => {
         // Given - the reader carries the last number through separate unread minutes
@@ -142,10 +147,6 @@ describe('rows', () => {
     test('a machine that runs and asks for someone is amber and says why, though its checks are unread', () => {
         // Given - the fleet as the engine answers it, no check served, then the same fleet asking for nothing
         const seen = seenOf('unserved');
-        const tones = (from: Seen) =>
-            rowsOf(from)
-                .filter((row) => ['development-linux', 'development-macos'].includes(row.id))
-                .map((row) => [row.id, row.state.tone, row.why]);
 
         // Then - the need alone turns the dot, as in the sidebar
         expect(tones(seen)).toStrictEqual([

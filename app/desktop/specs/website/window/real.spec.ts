@@ -288,7 +288,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.clock.fastForward(32_000);
 
         // Then - no stale values remain, and polling resumes
-        await shown(page, 'main .load[title="Load, memory and disk: unknown"]', 1);
+        await shown(page, 'main .load[title="Load, memory and disk: unknown"]');
         await expect(page.getByRole('button', { name: 'Try again' }).count()).resolves.toBe(1);
         await expect(visible(page.locator('main'))).resolves.toContain('Last read at');
         await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/113\s*%/u);

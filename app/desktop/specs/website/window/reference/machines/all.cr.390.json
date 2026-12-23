@@ -412,10 +412,6 @@
         "meter12.y": 0,
         "meter12.w": 0,
         "meter12.h": 0,
-        "meter13.x": 0,
-        "meter13.y": 0,
-        "meter13.w": 0,
-        "meter13.h": 0,
         "phone01.x": 162,
         "phone01.y": 386,
         "phone01.w": 60,
@@ -529,5 +525,5 @@
         "height": 844,
         "width": 390
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Machines Find or do… ⌘K Machines 9 machines Spawn a computer State State: Running State: Stopped State: Not answering State: Away Checks Checks: Failing Checks: Can't check Checks: All pass Device Device: Mac mini Device: MacBook Pro Device: Mac mini (old) Select Machine State Checks Load Memory Disk Mac mini Online 8/9 28% Load 28% Mem 70% Disk 86% development-linux Running 15/16 21% Stop Load 21% Mem 45% Disk 59% development-macos Running 8/10 8% Stop Load 8% Mem 55% Disk 59% tmp-bench4 Stopped 7/7 — — Start Load — Mem — Disk 60% tmp-desktop1-build Not answering Can't check — — Restart Load — Mem — Disk 59% Select Machine State Checks Load MacBook Pro Online 8/9 14% Load 14% Mem 42% Disk 68% web-server Running 5/5 5% Stop Load 5% Mem 50% Disk 60% Select Machine State Checks Load Mac mini (old) Away since Dec 10 Can't check — Load — Mem — Disk — studio-infrastructure Away Can't check — — Load — Mem — Disk 58%"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Machines Find or do… ⌘K Machines 9 machines Spawn a computer State State: Running State: Stopped State: Not answering State: Away Checks Checks: Failing Checks: Can't check Checks: All pass Device Device: Mac mini Device: MacBook Pro Device: Mac mini (old) Select Machine State Checks Load Memory Disk Mac mini Online 8/9 28% Load 28% Mem 70% Disk 86% development-linux Running 15/16 21% Stop Load 21% Mem 45% Disk 59% development-macos Running 8/10 8% Stop Load 8% Mem 55% Disk 59% tmp-bench4 Stopped 7/7 — — Start Load — Mem — Disk 60% tmp-desktop1-build Not answering Can't check — — Restart Load — Mem — Disk 59% Select Machine State Checks Load MacBook Pro Online 8/9 14% Load 14% Mem 42% Disk 68% web-server Running 5/5 5% Stop Load 5% Mem 50% Disk 60% Select Machine State Checks Load Mac mini (old) Away since Dec 10 Can't check — Load — Mem — Disk — studio-infrastructure Away Can't check — Load — Mem — Disk —"
 }
