@@ -1,114 +1,105 @@
-# Trust boundaries
+# What Spwn trusts
 
-When you run Spwn, you trust the Mac account running the engine and the build you installed.
+Spwn trusts two things: your Mac account, and the copy of Spwn you installed. Knowing where that
+trust stops tells you what is safe to keep in it.
 
-| Question                            | Boundary                                                        |
-| ----------------------------------- | --------------------------------------------------------------- |
-| Which app owns the data?            | [The build channel](#what-do-the-two-apps-share)                |
-| Who can use a saved value?          | [The vault and the local account](#what-protects-a-saved-value) |
-| What does a pairing establish?      | [The device and the person](#what-does-a-pairing-establish)     |
-| What does a signed build establish? | [The shipped programs](#what-does-the-build-check)              |
+## Your account is the boundary
 
-## What do the two apps share?
+Say you save a deploy token in Spwn, then run a script from the internet as yourself. macOS sees one
+person: you. The script runs with the same rights as Spwn.
 
-The [channel](../../core/kernel/program/channels.ts) fixes the app name,
-identifier and command at build time. Spwn and Spwn Next have separate state and
-keychain service names. They still run as the same user on the same Mac.
-Separate names give no protection from other programs running as that user.
+**So treat everything Spwn keeps as open to any program running as you.** That covers saved values,
+the record of who may use them and the list of paired Macs. No separate helper guards them yet.
+Before you save a value, read
+[what the vault does not protect against](../../core/engine/vault/README.md#what-does-the-vault-not-protect-against).
+
+Spwn and Spwn Next do not change this. [Each](../../core/kernel/program/channels.ts) has its own name,
+identifier, command, state and keychain service, so one cannot upset the other by accident. They still
+run as the same person.
 
 ## What protects a saved value?
 
-The [vault](../../core/engine/vault/internal/application/vault.ts) keeps a value in the
-Mac keychain. You type it in a hidden field on this Mac. Its book records the entry and
-grants. Granting access asks for the owner's presence on this Mac and names one creation
-of a machine, never a later one under the same id. The [hand-over](../../core/engine/vault/internal/application/handing.ts)
-checks the machine, its proof and the saved grant, then puts the value in the machine's
-memory. It does so once you approve and after each start Spwn makes. Every program of
-that machine's user can read it there.
+You type the value in a hidden field on this Mac, and it goes into the keychain. It is never printed, not
+even by `spwn vault list`.
 
-`HOME` selects the [state directory and login keychain path](../../app/engine/shipped.ts).
-**Treat every saved value as readable by any program running as you.** No signed helper
-guards the items yet. Such a program can also change records, including grants in `memory.db`.
-The hand-over trusts those records and cannot tell who wrote them.
-Read [the vault's limits](../../core/engine/vault/README.md) before adding a
-value.
+A machine gets it only after you approve that machine:
 
-The [keychain adapter](../../native/door/src/keychain.rs) targets a file and service
-and suppresses interaction during the operation. A build may fail to read an item kept by
-a differently signed build. A restriction on reading an item gives no guarantee against
-its replacement or deletion. A program running as you may change or remove an
-item without a prompt. The engine can then read the replacement as yours.
+1. `spwn vault grant` asks for you, at this Mac. A paired Mac cannot answer in your place.
+2. The approval names one creation of the machine. Delete `build`, make a new `build`, and the new one
+   gets nothing.
+3. Spwn [checks the machine and the approval](../../core/engine/vault/internal/application/handing.ts), then
+   puts the value in the machine's memory. It does so again after each start Spwn makes.
+
+Inside the machine, every program of that machine's user can read it. Grant a value only to a machine
+whose programs you would trust with it.
+
+A new build signed by someone else may fail to read what an earlier one kept. You would then store the
+value again.
 
 ## What does a pairing establish?
 
-The [device adapter](../../core/engine/engine/internal/infrastructure/devices/devices.ts)
-keeps the wrapped device key in `device.key` and checks its owner and `0600` mode.
-Another program running as you can still read the file. The wrapping can be
-used for signatures on this Mac. Losing it can break all existing pairings.
-The [native operations](../../native/door/src/enclave.rs) separate the owner's presence
-check from signing. The engine checks presence during pairing. The Secure Enclave
-does not require that approval for each signature. Protect the file and the pairing records together.
+It records that another device holds a key you accepted, and which
+[families of calls](../reference/channels.md) it may use. Spwn checks that you are at the Mac when you
+pair. It does not ask you again each time the key signs.
 
-A [pairing](../../core/engine/device/README.md#when-is-a-device-trusted) records
-the peer's public-key fingerprint and approved channels. To get the
-public key again, ask the peer for the public line. Restoring the book
-cannot recover it. The book and its keychain record can be restored
-together while the engine is stopped. Treat both as sensitive. Compatible
-[channels](../reference/channels.md) alone grant no access.
-
-The shipped app does not open or dial the device-key transport. Its
-[SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route)
-uses the account's existing SSH access to check a build. It admits no key.
-Removing that address leaves the SSH access in place.
+- **A family in common grants nothing by itself.** It means two builds could talk.
+- **The app you install does not open that link yet.** Its
+  [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route) uses the SSH access your
+  account already has, to compare two builds. It trusts no key.
+- **Removing the address leaves that SSH access in place.** Spwn did not give it, so it does not take it
+  back.
+- **Losing this Mac's device key can break every pairing.** To pair again, ask the other device for its
+  public line: [the record](../../core/engine/device/README.md#when-is-a-device-trusted) keeps only a
+  fingerprint.
+- **Restore the pairings whole.** If you bring them back from a backup, stop the engine, then restore
+  its book and its keychain record together. Treat both as sensitive.
 
 ## What does the build check?
 
-- [The shipped build checks](../../specs/shipped/) inspect the bundled programs and the
-  pinned runtime. The [build](../../specs/shipped/__setup__/struck.ts) refuses a runtime
-  missing one of `BUN_BE_BUN`, `BUN_OPTIONS` and `BUN_INSPECT`.
-  It disables those names and checks the executable again before signing.
-  It can miss a newly added name. The [compile flags](../../Makefile)
-  disable autoloading `bunfig.toml`, `.env`, `tsconfig.json` and `package.json`.
-  Bundle all dependencies. Leaving a module external could let the working
-  directory or `NODE_PATH` influence what runs.
-  Review the switch list in Bun’s source and rerun the
-  [startup tests](../../specs/port/hardened/) on the new build whenever Bun changes.
-- The [engine](../../app/engine/engine.entitlements) and [command line](../../app/cli/spwn.entitlements)
-  request JIT execution. The release build keeps library validation enabled.
-  Signing checks alone cannot prove that a Mac rejects debugger attachment
-  or library injection. Verify both with System Integrity Protection enabled
-  in a disposable macOS VM.
-- On macOS, the [signing rules](../../Makefile) use
-  `SPWN_SIGNING_IDENTITY` or look for the build keychain's signer.
-  With the build keychain present, an unavailable signer can stop the
-  build. Without it, a local build can fall back to ad hoc signing.
-  A Linux cross-build alone gives no macOS signing identity.
-  Do not rely on hardened runtime protection or shared keychain access
-  across ad hoc builds.
-- A signed engine uses the channel's identifier plus `.engine`.
-  Access to an earlier item's value can depend on both identifier and
-  signer. Keep signing keys on the build system. A user Mac should
-  not need the signing key or a manual change to trust settings.
-  Losing the key can mean storing each value again. Protection from
-  direct reads still leaves [replacement and deletion](#what-protects-a-saved-value)
-  possible.
-- Before writing the native addon, [the system](../../core/engine/system/internal/infrastructure/local/placed.ts)
-  checks its bytes against the digest fixed at build time.
-  The [loader](../../core/engine/system/internal/infrastructure/local/door.ts) compares the file's
-  device and inode with its open handle just before loading it by path. Keep the state directory
-  private. The check precedes the load by path and cannot prevent a later
-  replacement by a process with write access.
-- [Release signing](../guides/release.md#signing-and-notarization) covers the
-  macOS apps and their bundled code, including the exported CLI. The updater
-  archive has a separate [signature](../guides/release.md#the-tauri-updater-key).
-  The workflow checksums the Linux binary and the other downloads. It does
-  **not** sign `checksums.txt`. A matching checksum relies on trusting the
-  source of that list.
+You also trust the people who made your copy. These checks narrow what can go wrong between their code
+and your Mac.
 
-The process also depends on its home, starting directory and network environment.
-A proxy can redirect requests. Treat `SSL_CERT_FILE` and `NODE_TLS_REJECT_UNAUTHORIZED`
-as trusted inputs too. TLS settings can change which responses are trusted. A [downloaded plugin script](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
-can change without its URL changing.
-Use a trusted account and project directory. Check [configuration](../reference/configuration.md) before launching from a project.
-For the separate risk of a reused disk identity, see
-[automatic deletion](../guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).
+- **The runtime listens to its own code only.** Spwn runs on Bun, which reads switches from its
+  environment. The [build](../../specs/shipped/__setup__/struck.ts) disables `BUN_BE_BUN`,
+  `BUN_OPTIONS` and `BUN_INSPECT`, and fails if one is missing. The [compile flags](../../Makefile) also
+  stop it loading `bunfig.toml`, `.env`, `tsconfig.json` and `package.json` from a folder. Every
+  dependency is bundled, so a folder cannot supply another one.
+- **The Mac apps are signed and notarized for a release.** The [engine](../../app/engine/engine.entitlements)
+  and [command line](../../app/cli/spwn.entitlements) ask for just-in-time compilation and keep
+  library validation on. [Release](../guides/release.md#signing-and-notarization) says how.
+- **The native addon is checked before it is written**, against a digest
+  [fixed at build time](../../core/engine/system/internal/infrastructure/local/placed.ts). Keep Spwn's
+  state directory private: a program that can write there could still replace the file afterwards.
+- **A download is checked against a sum.** The list of sums comes from the same release and has no
+  signature of its own, so trust it as much as the page you took it from. The update archive has its
+  [own signature](../guides/release.md#the-tauri-updater-key).
+
+If you change a build, four more facts matter:
+
+- When Bun changes, read its source for new switches and rerun the
+  [startup tests](../../specs/port/hardened/) on the new build. The build can only refuse the names it
+  knows.
+- The [signing rules](../../Makefile) use `SPWN_SIGNING_IDENTITY`, or the signer of the build
+  keychain. With that keychain present, a missing signer can stop the build. Without it, a local
+  build can be signed ad hoc, and then the hardened runtime and shared keychain access are not to be
+  relied on. A Linux build gives no macOS identity.
+- A signed engine is named by its channel's identifier plus `.engine`. Reading a value kept by an
+  earlier build can depend on that name and on the signer. Keep signing keys on the build system: a
+  Mac that only runs Spwn needs none.
+- A valid signature does not prove that macOS turns away a debugger or an injected library. Check both on a
+  throwaway macOS VM with System Integrity Protection on.
+
+## What reaches Spwn from around it
+
+- **The network.** A proxy can redirect requests. `SSL_CERT_FILE` and `NODE_TLS_REJECT_UNAUTHORIZED`
+  change which answers are believed, so set them only if you mean it.
+- **The scripts you approve.** A publisher can
+  [change a script](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) without
+  changing its address.
+- **The folder an engine starts in.** It reads [`configuration.yaml`](../reference/configuration.md) there.
+  The app starts its engine at the root of the disk, so a project cannot supply one by accident.
+
+## Next
+
+- [Approve a change](../guides/approve-a-change.md) shows how to say yes to a plan, and what can delete a disk.
+- [Keep a secret](../../core/engine/vault/README.md#how-do-i-keep-a-secret) gives the commands, from adding a value to revoking it.

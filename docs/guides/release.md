@@ -1,17 +1,18 @@
 # Release
 
-Use the [Publish workflow](../../.github/workflows/publish.yaml) to rehearse a build and publish an approved version of Spwn for arm64.
+Rehearse a build, publish a version people can install, then check that the download is the one you made.
+Everything is built for arm64, by the [Publish workflow](../../.github/workflows/publish.yaml).
 
-| Event                                    | Signing and notarization | Result                            |
-| ---------------------------------------- | ------------------------ | --------------------------------- |
-| Manual run on a branch other than `main` | Ad hoc signatures        | Workflow artifacts                |
-| Manual run on `main` or a `v*` tag       | Required                 | Signed rehearsal artifacts        |
-| Push of a `v*` tag                       | Required                 | GitHub release after verification |
+A tag is what publishes. Anything you start by hand is a rehearsal:
 
-Manual runs have read-only access to repository contents. They can still
-sign on the two permitted kinds of ref. Only the publish job has write
-access to contents. The [Check workflow](../../.github/workflows/check.yaml)
-does not use release signing.
+| You do this                            | Signed and notarized | You get                         |
+| -------------------------------------- | -------------------- | ------------------------------- |
+| Start it on a branch other than `main` | No, ad hoc           | Workflow artifacts              |
+| Start it on `main` or on a `v*` tag    | Yes                  | Signed artifacts, to try        |
+| Push a `v*` tag                        | Yes                  | A GitHub release, once verified |
+
+Only the publish job can write to the repository's contents. The
+[Check workflow](../../.github/workflows/check.yaml) never touches the signing keys.
 
 ## How do I prepare the commit?
 
@@ -46,30 +47,38 @@ Empty the list when you record a release.
 
 ## How do I rehearse a release?
 
-1. Check the [proofs](test.md) for the approved commit. Start **Publish** manually.
-   Use `main` to exercise signing, notarization and the update signature.
-   From the CLI, run `gh workflow run publish.yaml --ref main` only when
-   authorized to start a signed rehearsal.
-2. Check the Linux job. It verifies the release memory ledger and builds the guest
-   programs and the native door. The desktop job takes the shipped door from that build.
-3. Check both desktop builds and the exported CLI in [the desktop step](../../.github/release/desktop.sh).
-   [Archiving](../../.github/release/archive.sh) packs each channel after the signing
-   steps required for this run.
-4. Download the `release` artifact. In its extracted directory, check the list with
-   `sha256sum -c checksums.txt` on Linux or `shasum -a 256 -c checksums.txt` on macOS.
+A rehearsal never publishes, so do one before every tag.
 
-The checksum list covers the downloads, including the Linux binary. It has
-no signature of its own. Obtain it from the trusted release. Verify the macOS
-code signatures and the updater signature separately on a signed run.
+1. **Check the [proofs](test.md)** of the commit, then start **Publish**. On `main` it also signs, notarizes and
+   signs the update, so start that one only if the maintainer agreed:
 
-A dry run never publishes. A failed signing check on a protected ref stops the run.
-Resolve it before trying to publish.
+    ```sh
+    gh workflow run publish.yaml --ref main
+    ```
 
-The [setup script](../../.github/release/setup.sh) checks pinned downloads
-for Rust, Node, pnpm and both Bun targets. Before signing preflight,
-a separate read-only job [builds the verifier](../../.github/release/verifier.sh)
-from a checked crate with locked dependencies. The Mac job checks
-that binary against the digest from the verifier job before using it.
+2. **Look at the Linux job.** It checks that the memory's shape has a step from the last release, then builds the
+   guest programs and the native door. The desktop job takes that door.
+3. **Look at both apps and the exported command line**, in
+   [the desktop step](../../.github/release/desktop.sh). [Archiving](../../.github/release/archive.sh) comes after the
+   signing this run needs.
+4. **Download the `release` artifact** and check it, in its extracted folder:
+
+    ```sh
+    shasum -a 256 -c checksums.txt
+    ```
+
+    On Linux, use `sha256sum -c checksums.txt`.
+
+The list covers every download, the Linux binary included. It has no signature of its own, so take it from the
+release itself. On a signed run, check the macOS signatures and the update signature apart.
+
+A signing check that fails on `main` or a `v*` tag stops the run. Solve it before you try to publish.
+
+### If a build tool is missing
+
+The [setup script](../../.github/release/setup.sh) checks pinned downloads for Rust, Node, pnpm and both Bun
+targets. A separate read-only job [builds the verifier](../../.github/release/verifier.sh) of update signatures from
+a checked crate. The Mac job compares that program with its digest before using it.
 
 If the verifier or desktop job cannot load `libLLVM.dylib`, check
 [the Rust setup](../../.github/release/setup.sh) on macOS. Both jobs use it.
@@ -87,38 +96,32 @@ It links the library from `rust/lib` into `rust/lib/rustlib/aarch64-apple-darwin
 | `checksums.txt`                                            | The installer and the release verification job        |
 | `Spwn.app.tar.gz`, `Spwn.app.tar.gz.sig` and `latest.json` | The update verifier on signed runs                    |
 
-The [installer archives](../../.github/release/pack.sh) hold `Contents/`.
-The update archive holds `Spwn.app/`. The installer uses the tarball for its own
-channel from `releases/latest/download`. It never consumes the update manifest.
-It checks SHA-256 before extraction and links the command under the channel's
-name. Forced termination or power loss can leave a lock behind.
-[Check the process and lock](../../scripts/install/README.md#how-do-i-recover-an-interrupted-install)
-before retrying. Wait if in doubt. Only remove an empty directory you own
-after confirming the installer has stopped.
+The [installer archives](../../.github/release/pack.sh) hold `Contents/`. The update archive holds `Spwn.app/`. The
+installer takes its own channel's archive from `releases/latest/download`, checks its SHA-256 before it unpacks, and
+links the command under the channel's name. It never reads the update manifest.
+
+A power cut in the middle can leave a lock behind.
+[Recover an interrupted install](../../scripts/install/README.md#how-do-i-recover-an-interrupted-install) says when it is
+safe to remove.
 
 ## Signing and notarization
 
-The [signing action](../../.github/actions/signing-secrets/action.yaml) uses the job's
-GitHub OIDC identity to read named values from Infisical.
-The owner provisions the signing inputs in project `studio-ci`,
-environment `prod`, folder `/spwn`. Keep them out of GitHub secrets,
-the checkout and logs. The action requests each named value separately
-and lets a failed read continue. Treat the job environment as sensitive,
-even with masking.
+macOS opens an app without a warning when a known developer signed it and Apple checked it. Both happen in the
+workflow, with keys that are never in this repository.
+
+The [signing action](../../.github/actions/signing-secrets/action.yaml) proves which job it is with GitHub's OIDC
+identity, and reads each value it needs by name from the maintainer's secret store. Keep those values out of GitHub
+secrets, the checkout and the logs. A failed read does not stop the action, and masking does not make the job's
+environment safe to print.
 
 ### Which runs can sign?
 
-Check that the machine identity trusts this repository's subject for
-`main` and `v*` tags with audience `https://github.com/jterrazz`.
-Verify the actual subject format against the trust policy, including
-immutable owner and repository IDs when required. The checkout alone
-cannot show that the live policies match.
+Only `main` and `v*` tags. The store must trust this repository for those two, with the audience
+`https://github.com/jterrazz`. Compare the exact subject with the live policy, including the immutable owner and
+repository IDs when it asks for them: the checkout cannot show you that policy.
 
-The workflow skips these reads on other branches. On a signing ref,
-preflight checks seven required inputs before the product jobs can run.
-It reports missing names together and fails instead of publishing an
-unsigned release. Passing preflight does not prove that the values work.
-Each signing step still needs the relevant inputs.
+On those refs, a preflight looks for seven required inputs before any build starts. It names all the missing ones at
+once and fails, so an unsigned release cannot go out. It does not prove that the values work.
 
 ### What does the Mac job check?
 
@@ -136,29 +139,21 @@ and `APPLE_SIGNING_IDENTITY` before building either channel.
 The [release test](../../.github/release/verify.test.sh) runs on Linux with a stand-in
 for Bun to check which inputs reach the build.
 
-The job imports the certificate into a temporary keychain with a random,
-masked password. It schedules deletion of that keychain and its files
-even on failure. Confirm cleanup succeeded.
+- **The certificate lives for one job**, in a temporary keychain with a random, masked password. The job deletes it even
+  after a failure. Check that it did.
+- **The whole bundle is verified**, deep and strict. The checker refuses a link, unexpected code inside, or any count of
+  Mach-O files other than four. Each program needs the right team, the hardened runtime and a secure timestamp. The engine
+  and the command line keep their own entitlements.
+- **Each app goes to Apple** through `notarytool`, then the answer is stapled to it and checked before packing. The
+  exported command line is verified by itself, and is not sent to Apple by itself.
 
-The signed bundles must pass deep, strict verification. The checker
-refuses links, unexpected nested code and any executable count other
-than four Mach-O files. Each expected executable must have the right
-team, hardened runtime and secure timestamp. The engine and CLI keep
-their own entitlements. The exported CLI is verified independently.
-
-The job submits each signed app through `notarytool`, then staples and
-validates it before packaging. The workflow does not submit the
-standalone CLI separately for notarization.
-After a certificate change, check both apps and the exported CLI on a signed rehearsal.
+After you change the certificate, check both apps and the exported command line on a signed rehearsal.
 
 ## The Tauri updater key
 
-The update archive has its own Ed25519 signature. The owner provisions
-`TAURI_SIGNING_PRIVATE_KEY` in the same folder as the Apple inputs.
-Supply `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` for an encrypted key. The
-passphrase is optional in preflight. If the key requires one, the
-noninteractive signing step can still fail without it.
-The matching public half belongs in `plugins.updater.pubkey` in the
+The update archive has a signature of its own, Ed25519, made with `TAURI_SIGNING_PRIVATE_KEY`. If the key is encrypted,
+supply `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` too. Preflight does not ask for it, so a missing one shows up later, when
+signing fails. The matching public half belongs in `plugins.updater.pubkey` in the
 [verifier configuration](../../.github/release/updater.json).
 
 The [update script](../../.github/release/window-update.sh) signs the archive with its
@@ -166,18 +161,16 @@ bundle version and verifies that binding before writing the manifest.
 Check `latest.json` for the version, the `darwin-aarch64-window` entry and the URL
 of the signed archive under the same tag. These are release artifacts. The window has no update action.
 
-When rotating the pair, coordinate the verifier change with the private values in
-Infisical. Run a signed rehearsal and verify the archive with the new public half.
-A mismatch stops the workflow. When replacing the key, notify users and
-publish the new public key through a channel where they can verify it
-independently. If the previous key was compromised, tell them which key
-to stop trusting.
+To change the key, change the private value and the public half together, then verify the archive on a signed rehearsal. A
+mismatch stops the workflow. Tell the people who use Spwn, and publish the new public key somewhere they can check it
+independently. If the old key was compromised, say which one to stop trusting.
 
 ## How do I publish the approved commit?
 
-Use a version tag such as `v1.2.3` or `v1.2.3-rc.1` on that commit.
-The tag push starts publication. The app version drops the leading `v`.
-A hyphen in the tag marks a prerelease.
+Put a tag such as `v1.2.3` or `v1.2.3-rc.1` on that commit and push it. The push publishes. The app's version drops the
+leading `v`, and a hyphen in the tag marks a prerelease.
+
+### Check what people will download
 
 The final job checks the sums again and creates the release against the existing tag.
 Inspect the published assets with `gh release view v1.2.3 --json assets`, substituting
@@ -195,5 +188,10 @@ Check [`data.commit` and `data.day`](../../app/cli/infrastructure/outbound/termi
 against the tagged commit's abbreviated ID and date. The date comes
 from [the commit](../../Makefile), so a later rebuild can show the same day.
 
-If a published release is faulty, publish the correction under a fresh version
-tag. Keep the original tag attached to the commit it identified.
+If a release is faulty, publish the correction under a new version. Never move a tag: people may already hold what it
+pointed to.
+
+## Next
+
+- [Test](test.md) has the proofs to run before the next one.
+- [What Spwn trusts](../concepts/trust.md#what-does-the-build-check) says what a signature gives the person who installs.

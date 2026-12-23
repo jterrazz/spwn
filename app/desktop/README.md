@@ -99,7 +99,7 @@ adapters. Neither the application nor the outbound adapters import the views.
 the core and runtime environment reads in its process adapter.
 
 Use [window stories](specs/website/window/) for presentation and
-[the VM checks](../../docs/guides/test.md#what-needs-a-macos-vm) for the native host.
+[the VM checks](../../docs/guides/test-on-a-real-system.md#what-needs-a-macos-vm) for the native host.
 
 ## What does Spawn it approve?
 

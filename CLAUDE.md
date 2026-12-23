@@ -8,7 +8,7 @@ Start at [the manual](docs/README.md) and read the README of the unit you will c
 | Is this a feature or something a machine can have? | [Extension API](docs/reference/extension-api.md) and [plugin manifest](docs/reference/plugin-manifest.md) |
 | How do I change it?                                | [Develop](docs/guides/develop.md) and the [Makefile](Makefile)                                            |
 | What proves the change?                            | [Test](docs/guides/test.md) and [the repository rules](specs/architecture/README.md)                      |
-| What did the owner decide?                         | [Decision index](docs/reference/decisions.md)                                                             |
+| What did the maintainer decide?                    | [Decision index](docs/reference/decisions.md)                                                             |
 
 ## Before editing
 

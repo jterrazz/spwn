@@ -122,6 +122,6 @@ Other starts, writes or signals can be refused. A case marked
 `real-only: TIER-R` needs the real kernel.
 
 A bin on PATH cannot intercept an absolute program path. Use it with
-a built engine only on a [marked guest](../../../docs/guides/test.md#what-can-reach-a-real-system).
+a built engine only on a [marked guest](../../../docs/guides/test-on-a-real-system.md#what-can-reach-a-real-system).
 The `scripted` exception is for tests that pass the bin solely to
 their own scripts.
