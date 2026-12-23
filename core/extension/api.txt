@@ -115,6 +115,7 @@ face core/extension/index.ts
     Trend  core/kernel/page/cards.ts
     Twig  core/kernel/page/tree.ts
     Unit  core/kernel/page/words.ts
+    Upheld  core/extension/machine.ts
     Value  core/extension/command.ts
     Values  core/kernel/configuration/configuration.ts
     Waits  core/kernel/page/tree.ts
@@ -181,6 +182,7 @@ face core/extension/index.ts
     instant  core/kernel/page/cells.ts
     isWithheld  core/kernel/confirmation/confirmation.ts
     item  core/kernel/page/facts.ts
+    keepRunning  core/extension/extension.ts
     keyIcon  core/extension/page.ts
     layersIcon  core/extension/page.ts
     lineAdded  core/extension/page.ts
@@ -792,6 +794,8 @@ export declare const homeFiles: Grant;
     = "home-files"
 export declare const hostFiles: Grant;
     = "host-files"
+export declare const keepRunning: Grant;
+    = "keep-running"
 export declare const machineSpace: Space;
     = "machine"
 export declare const runAsRoot: Grant;
@@ -822,7 +826,7 @@ export type Extension = {
     readonly configuration?: Section;
     readonly outline?: Outline;
 };
-export type Grant = 'home-files' | 'host-files' | 'run-as-root' | 'run-on-machine';
+export type Grant = 'home-files' | 'host-files' | 'keep-running' | 'run-as-root' | 'run-on-machine';
 export type Outline = {
     readonly kinds?: readonly string[];
     readonly calls?: readonly string[];
@@ -958,6 +962,7 @@ export type Machine = {
     readonly turn: (context: Context, on: boolean) => Promise<string>;
     readonly fileNaming: (context: Context) => Promise<string>;
     readonly turnedHere: (context: Context) => Promise<boolean>;
+    readonly upheld: (context: Context, keep?: boolean) => Promise<Upheld>;
     readonly engine: () => number;
     readonly now: () => string;
     readonly guest: () => boolean;
@@ -985,6 +990,13 @@ export type Traits = {
     readonly like: readonly string[];
     readonly version: string;
     readonly arch: string;
+};
+export type Upheld = {
+    readonly asked: boolean;
+    readonly next: string;
+    readonly runs: boolean;
+    readonly why: string;
+    readonly word: '' | 'running' | 'stopped';
 };
 
 file core/extension/mark.generated.ts

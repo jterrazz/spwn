@@ -223,28 +223,29 @@ describe('servers', () => {
         ]).toStrictEqual([true, true]);
     });
 
-    test('testThreeSilentChecksAreANeed: two say nothing, the third is said, an answer clears it, and nothing is restarted', async () => {
+    test('testThreeSilentChecksAreANeed: two say nothing, the third is said, a gap starts the count again, an answer clears it', async () => {
         // Given - a server whose check is silent, watched by the clock of its engine
         const machine = web();
         await enabled(machine, 'db.invalid:5432');
         const [job] = servers().jobs ?? [];
         const [check] = servers().checks ?? [];
         const found: number[] = [];
-        const watch = async (): Promise<void> => {
-            await job?.run(background(), machine, new Date(machine.now()));
+        const watch = async (minute: number): Promise<void> => {
+            await job?.run(background(), machine, new Date(minute * 60_000));
             const needs = await check?.read(background(), machine);
             found.push(needs?.length ?? -1);
         };
 
-        // When - it is asked three times, then given a check that answers and asked again
-        await watch();
-        await watch();
-        await watch();
+        // When - it is asked three times, once more an hour later, then given a check that answers
+        await watch(1);
+        await watch(2);
+        await watch(3);
+        await watch(63);
         await enabled(machine, health);
-        await watch();
+        await watch(64);
 
         // Then - only the third in a row is said
-        expect(found).toStrictEqual([0, 0, 1, 0]);
+        expect(found).toStrictEqual([0, 0, 1, 0, 0]);
     });
 
     test('testADisableStopsServingAndKeepsTheCheck: a disable asks yes, then makes an ordinary machine that keeps its check', async () => {

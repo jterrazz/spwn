@@ -2,7 +2,7 @@ import { button, content } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Ran } from '../../../../../application/gateway/shell.ts';
-import { signedIn } from './oneclick.ts';
+import { signedIn } from './accounts.ts';
 import { spawn } from './pressed.tsx';
 
 // value: a Mac whose app runs one command in a computer and opens its terminal.

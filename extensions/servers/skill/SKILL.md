@@ -11,7 +11,7 @@ Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and
 
 ## servers list
 
-List the machines marked as servers: whether each answers, and whether its health check does.
+List the machines marked as servers: whether each answers, whether its health check does, and whether it is kept running.
 
 ```sh
 spwn-next servers list --on mini-web
@@ -28,7 +28,7 @@ When it fails:
 
 ## servers enable
 
-Mark a machine as a server, with the check asked each time its servers are listed. Spwn does not bring it back when it stops.
+Mark a machine as a server: Spwn starts it when Spwn opens and when it stops by itself, until you stop it, and asks its check every minute.
 
 ```sh
 spwn-next servers enable --on mini-web --check https://web.example/health --confirm mini-web

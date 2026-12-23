@@ -71,7 +71,7 @@ export type Parts = {
     // value: the remedy of a refusal of the machines, as the fleet knows it (`Fleet.remedy`).
     readonly remedy: (error: unknown) => Button | undefined;
     // value: one machine the space gives found, and stopped, its disk kept.
-    readonly reached: Pick<Machines, 'broken' | 'left' | 'locate' | 'stop'>;
+    readonly reached: Pick<Machines, 'broken' | 'left' | 'locate' | 'preparing' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
     // value: what an engine that died left, settled by the beat (`Fleet.settle`).
@@ -79,8 +79,7 @@ export type Parts = {
     readonly parts: readonly Extension[];
     readonly pinned: Pinned;
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
-    // value: the size a machine the space gives holds now, and whether it is stopped now; none and false where the
-    // space says nothing of it.
+    // value: the size a machine of the space holds now, and whether it is stopped; none and false where it says none.
     readonly sized: (context: Context, machine: string) => Promise<Sized>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
     // value: the title a face shows a machine by, none for a machine shown by its name (`readsOf`).
@@ -287,6 +286,7 @@ function targets(
 function lifecycle(fleet: () => Settled['fleet']): Parts['reached'] {
     return {
         broken: async (context, refused) => await fleet().broken?.(context, refused),
+        preparing: async (context) => await fleet().preparing?.(context),
         left: async (context) => (await fleet().left?.(context)) ?? [],
         locate: reachedOf(fleet).locate,
         stop: async (context, machine) => {

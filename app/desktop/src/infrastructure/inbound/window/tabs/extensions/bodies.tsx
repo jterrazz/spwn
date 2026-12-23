@@ -1,8 +1,8 @@
-import { Dot, Section } from '@spwn/components/graphite';
+import { Section } from '@spwn/components/graphite';
 import { useMemo, useState } from 'react';
 import type { ComponentType, CSSProperties, ReactElement } from 'react';
 
-import type { Account, Secret } from '../../../../../application/fleet/exposed.ts';
+import type { Secret } from '../../../../../application/fleet/exposed.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { Awake, Virtual } from './devices.tsx';
@@ -12,56 +12,15 @@ import type { Here } from './here.tsx';
 import { Jobs } from './jobs.tsx';
 import { Network } from './network.tsx';
 import { Servers } from './serving.tsx';
+import { SignedIn } from './signed.tsx';
 import { Storage } from './storage.tsx';
 import { Usage } from './usage.tsx';
-
-function SignedIn({
-    accounts,
-    here,
-}: {
-    readonly accounts: readonly Account[];
-    readonly here: Here;
-}): ReactElement {
-    return (
-        <Section title="Sign-ins">
-            {accounts.length === 0 ? (
-                <div className="empty">No account is offered here.</div>
-            ) : null}
-            {accounts.map((one) => (
-                <div className="row sign-state" key={one.id}>
-                    <span className="sign-mark">
-                        <Icon name="key" />
-                    </span>
-                    <Dot tone={one.signedIn ? 'ok' : 'warn'} />
-                    <div className="tx">
-                        <span className="val">{one.name}</span>
-                    </div>
-                    <span className="t3">{one.said}</span>
-                    {one.signedIn ? null : (
-                        <button
-                            className="btn sm"
-                            onClick={() => {
-                                here.held.run({
-                                    inputs: { account: one.id, on: here.spot.id },
-                                    name: 'accounts.sign-in',
-                                    windowService: one.name,
-                                });
-                            }}
-                            type="button"
-                        >
-                            Sign in…
-                        </button>
-                    )}
-                </div>
-            ))}
-        </Section>
-    );
-}
 
 // invariant: a place whose setting says it signs in to nothing draws no account, and asks for none.
 function Accounts({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.accounts(here.spot.id), [fleet, here.spot.id]);
+    const [asked, setAsked] = useState(0);
     const none = /^None: (?<why>.+)$/u.exec(here.resolved?.value ?? '')?.groups?.why;
     if (none !== undefined) {
         return (
@@ -72,8 +31,24 @@ function Accounts({ here }: { readonly here: Here }): ReactElement {
     }
     return (
         <>
-            <Exposed follow={follow} unserved={notRead(here, 'the accounts signed in on it')}>
-                {(accounts) => <SignedIn accounts={accounts} here={here} />}
+            <Exposed
+                asked={asked}
+                follow={follow}
+                unserved={notRead(here, 'the accounts signed in on it')}
+            >
+                {(accounts, busy) => (
+                    <SignedIn
+                        accounts={accounts}
+                        again={{
+                            busy,
+                            lost: false,
+                            run: () => {
+                                setAsked((times) => times + 1);
+                            },
+                        }}
+                        here={here}
+                    />
+                )}
             </Exposed>
             <Vault here={here} key={here.spot.id} />
         </>

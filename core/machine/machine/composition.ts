@@ -77,7 +77,7 @@ export function login(
     words: readonly string[] | undefined,
     seated = false,
 ): readonly string[] {
-    const run = seated && words !== undefined && words.length > 0 ? inGuest(words) : words;
+    const run = seated && words !== undefined && words.length > 0 ? inGuest(words, true) : words;
     return worded(reached, run, seated);
 }
 
