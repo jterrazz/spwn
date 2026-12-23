@@ -7,28 +7,82 @@ const pause = 20;
 // value: the standard input of this process.
 const input = 0;
 
+// value: how long nothing may come before what was typed ahead is over, and the longest it is waited for, in
+// milliseconds: a paste longer than the queue of the terminal comes in as that queue is emptied.
+const quiet = 100;
+const longest = 3000;
+
+// value: what is asked of the kernel: its clock, its word for a refusal's number, and what is typed.
+type Typed = {
+    readonly clock: Pick<Kernel['clock'], 'now' | 'timer'>;
+    readonly named: Kernel['named'];
+    readonly self: Pick<Kernel['self'], 'typed'>;
+};
+
+// value: one read of the input, begun and not yet awaited, and what it gave, once it did.
+type Begun = { readonly bytes: Promise<Uint8Array>; read?: Uint8Array };
+
+function begun(kernel: Typed): Begun {
+    const read = async (): Promise<Uint8Array> => {
+        const bytes = await nextOf(kernel);
+        one.read = bytes;
+        return bytes;
+    };
+    const one: Begun = { bytes: read() };
+    return one;
+}
+
+// invariant: what was typed ahead is let go until nothing came for a short while, then once more, so a line not ended
+// goes too. The read that found nothing is handed on, for the first key of the answer to be its first. An input that
+// goes on past the longest wait is no person's, and is asked nothing; one that ended is waited for no more.
+async function emptied(kernel: Typed, flush: () => Promise<void>): Promise<Begun> {
+    const until = kernel.clock.now() + longest;
+    await flush();
+    let next = begun(kernel);
+    for (;;) {
+        await Promise.race([next.bytes, kernel.clock.timer(kernel.clock.now() + quiet)]);
+        await flush();
+        if (next.read === undefined || next.read.length === 0) {
+            return next;
+        }
+        if (kernel.clock.now() >= until) {
+            throw new Error('what was typed ahead does not end');
+        }
+        next = begun(kernel);
+    }
+}
+
 // value: the line typed at the terminal of this process, read through the kernel, and the door that lets go what was
 // typed before it. The door is taken first, so nothing waits between a question and its answer.
 export async function typing(
-    kernel: Pick<Kernel, 'clock' | 'named' | 'self'>,
+    kernel: Typed,
     door: () => Promise<Pick<Door, 'tcflush'>>,
 ): Promise<Keys> {
     const { tcflush } = await door();
+    const flush = async (): Promise<void> => {
+        const told = await tcflush(input);
+        if ('errno' in told) {
+            throw new Error(
+                `the system does not let go what was typed: ${kernel.named(told.errno)}`,
+            );
+        }
+    };
+    let ahead: Begun | undefined;
     return {
         dropped: async () => {
-            const told = await tcflush(input);
-            if ('errno' in told) {
-                throw new Error(
-                    `the system does not let go what was typed: ${kernel.named(told.errno)}`,
-                );
-            }
+            ahead = await emptied(kernel, flush);
         },
-        line: async () => await lineOf(async () => await nextOf(kernel)),
+        line: async () =>
+            await lineOf(async () => {
+                const next = ahead ?? begun(kernel);
+                ahead = undefined;
+                return await next.bytes;
+            }),
     };
 }
 
 // value: the next bytes typed. An input another program left to answer at once is asked again until it has some.
-async function nextOf(kernel: Pick<Kernel, 'clock' | 'named' | 'self'>): Promise<Uint8Array> {
+async function nextOf(kernel: Typed): Promise<Uint8Array> {
     const waits = (told: Answer<Uint8Array>): boolean =>
         'errno' in told && ['EAGAIN', 'EWOULDBLOCK'].includes(kernel.named(told.errno));
     let told = await kernel.self.typed();

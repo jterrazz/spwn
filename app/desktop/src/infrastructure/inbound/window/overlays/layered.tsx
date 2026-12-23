@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { commandOf } from '../../../../application/fleet/commands.ts';
 import type { Fleet, Job } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
+import { stoodOf } from '../../../../application/fleet/stood.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import type { Changing } from './change.tsx';
@@ -85,10 +87,16 @@ function Changed({
         inputs: { machine: changing.machine, machinefile: changing.picked ?? '<machinefile>' },
         name: 'machinefile.follow',
     };
+    // invariant: the machine is the one this sheet opened on, whichever file is picked since.
+    const [standing] = useState(async () => await stoodOf(fleet, call, view));
     const change = (): void => {
         close();
         begin(async () => {
-            const ran = await fleet.run(call, { kind: 'yes' });
+            const stood = await standing;
+            const ran =
+                'said' in stood
+                    ? stood
+                    : await fleet.run({ ...call, marks: stood.marks }, { kind: 'yes' });
             announce(ran.said);
         });
     };

@@ -25,6 +25,31 @@ describe('steps', () => {
         });
     });
 
+    test('a link and an unlink are planned by the device they name, a link with the host it goes to', async () => {
+        // Given - the plans of both
+        const { engine, fleet } = told();
+        const link = fleet.plan?.({ inputs: { name: 'mini' }, name: 'devices.link' });
+        const forget = fleet.plan?.({ inputs: { device: 'mini' }, name: 'devices.forget' });
+        await Promise.resolve();
+        const connect = 'connect to mini.example over SSH and ask the Spwn there which build it is';
+        engine.of('devices.link')[0]?.tell(line({ answer: { seen: 'a1', steps: [connect] } }));
+        engine
+            .of('devices.forget')[0]
+            ?.tell(line({ answer: { seen: 'b2', steps: ['forget the way'] } }));
+
+        // Then - each input whole, no word, and each mark with its steps
+        expect(
+            ['devices.link', 'devices.forget'].map((name) =>
+                engine.of(name).map((one) => [one.input, one.word]),
+            ),
+        ).toStrictEqual([
+            [[{ name: 'mini' }, { planned: true }]],
+            [[{ device: 'mini' }, { planned: true }]],
+        ]);
+        await expect(link).resolves.toMatchObject({ host: 'mini.example', mark: 'a1' });
+        await expect(forget).resolves.toStrictEqual({ mark: 'b2', steps: ['Forget the way'] });
+    });
+
     test('a plan that comes with no mark is not read whole, so nothing can be asked of it', async () => {
         // Given - the plan of a sign-out whose account could not be read
         const { engine, fleet } = told();

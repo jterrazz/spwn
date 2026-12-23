@@ -11,6 +11,8 @@ const ON = 'development-linux';
 const PLANNED: readonly Call[] = [
     call('accounts.sign-out', { account: 'github', on: ON }),
     call('automations.remove', { label: 'com.example.sync', on: ON }),
+    call('devices.forget', { device: 'mac-mini-old' }),
+    call('devices.link', { name: 'mini' }),
     call('extensions.off', { extension: 'storage', on: ON }),
     call('extensions.on', { extension: 'storage', on: ON }),
     call('extensions.unset', { extension: 'storage', on: ON }),

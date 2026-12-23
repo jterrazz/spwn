@@ -1,6 +1,6 @@
 import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
 import { undoneIn } from '../../../kernel/call/undone.ts';
-import { changed } from '../../../kernel/confirmation/known.ts';
+import { changed, untold } from '../../../kernel/confirmation/known.ts';
 import {
     cleaned,
     copied,
@@ -187,7 +187,7 @@ export const cleanup: Plans<typeof cleanupInput, Cleaned> = {
     confirm: () => ({
         consequence: 'every throwaway machine that is stopped, its disk and everything on it',
     }),
-    errors: [badName, noMachine, kept, hostFailed],
+    errors: [badName, noMachine, kept, hostFailed, untold],
     example: 'machines cleanup --yes',
     inputs: cleanupInput,
     mark: 'plans',

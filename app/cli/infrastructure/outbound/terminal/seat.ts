@@ -82,8 +82,9 @@ export class Terminal implements Seat {
 
     // invariant: a question is what it is about, then the help of the input, then its name, on the stream of refusals; its
     // answer is the line typed and ended, its spaces cut. What was typed before the question was on the screen answers
-    // nothing: it is let go once the question is written, before the name that invites to type, so every key struck after
-    // that name is read. A terminal that lets nothing go is asked nothing. Interrupted, it waits for no line and answers
+    // nothing: it is let go once the question is written, until nothing more comes, before the name that invites to type,
+    // so every key struck after that name is read. A terminal that lets nothing go, or whose input does not end, is
+    // asked nothing. Interrupted, it waits for no line and answers
     // none.
     async ask(context: Context, input: Pick<Input, 'help' | 'name'>, about = ''): Promise<string> {
         const { signal } = context;
