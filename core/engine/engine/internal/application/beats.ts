@@ -1,6 +1,7 @@
 import { asReading, readingTime, withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { everywhere, machines } from '../../../../kernel/page/navigation.ts';
+import { firstOf } from './keeping.ts';
 import type { Job } from './life.ts';
 import type { Parts } from './parts.ts';
 import { settling } from './settling.ts';
@@ -287,7 +288,7 @@ export class Beats {
 // ones the space gives, each beaten on the jobs of every part, on the lane a long action holds.
 export function beatsOf(held: Parts, lane: Lane = unheld): Beats {
     return new Beats({
-        first: settling(held.settle),
+        first: firstOf(settling(held.settle), held.keeping),
         jobs: held.jobs,
         lane,
         names: async (context) => [...new Set([...held.here, ...(await held.machines(context))])],

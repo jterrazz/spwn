@@ -120,7 +120,7 @@ export function targetsOf(known: Known) {
         if (call.name === 'awake.keep' || call.name === 'awake.off') {
             return host;
         }
-        if (call.name === 'machinefile.apply' || call.name === 'servers.enable') {
+        if (call.name === 'machinefile.apply') {
             return local;
         }
         return ['machinefile.follow', 'machines.keep', 'rules.choose'].includes(call.name)

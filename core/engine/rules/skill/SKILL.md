@@ -23,7 +23,7 @@ Usage: `spwn-next rules list [--machine <machine>] [--json]`
 
 When it fails:
 
-- `rules.unknown` (refused, exit 2): the rule id is unknown. Repair: choose an id from rules list.
+- `rules.no-machine` (refused, exit 2): this host has no machine of that name with rules of its own. Repair: run `machines list`, then name one that is not This Mac.
 
 ## rules enable
 

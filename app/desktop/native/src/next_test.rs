@@ -214,6 +214,7 @@ fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
         ("extensions.on", json!({ "machine": "dev", "extension": "storage" })),
         ("extensions.unset", json!({ "machine": "dev", "extension": "storage" })),
         ("ports.unshare", json!({ "machine": "dev", "port": "3000" })),
+        ("servers.enable", json!({ "machine": "dev" })),
         ("storage.free", json!({ "machine": "dev" })),
         ("storage.move", json!({ "machine": "dev", "plugin": "npm" })),
     ];
@@ -291,6 +292,7 @@ fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
         ("extensions.on", json!({ "machine": "dev", "extension": "storage" }), bare.clone()),
         ("extensions.unset", json!({ "machine": "dev", "extension": "storage" }), bare),
         ("ports.unshare", json!({ "port": "3000" }), on.clone()),
+        ("servers.enable", json!({}), named("dev")),
         ("storage.free", json!({}), on),
         ("storage.move", json!({ "machine": "dev" }), named("npm")),
     ];
@@ -742,7 +744,7 @@ fn each_act_takes_the_arguments_of_its_question_alone() {
     let guest = Word { target: Some(String::from("dev")), ..yes.clone() };
     assert!(refusal("awake.keep", &json!({ "for": "4h" }), &guest).is_some());
     assert!(refusal("awake.off", &json!({}), &guest).is_some());
-    assert_eq!(refusal("servers.enable", &json!({ "machine": "This Mac" }), &typed), None);
+    assert_eq!(refusal("servers.enable", &json!({ "machine": "This Mac" }), &Word { seen: mark(), ..typed.clone() }), None);
     assert!(refusal("settings.set", &json!({ "name": "a", "value": "b", "machine": "dev" }), &yes).is_some());
     assert!(refusal("machinefile.apply", &json!({ "seen": "6f5f", "machine": "dev" }), &yes).is_some());
 }
@@ -760,7 +762,7 @@ fn the_name_shown_typed_exactly_stands_for_the_id() {
     assert!(settled(text(" "), Some(" "), Some("This Mac")).is_err());
     assert_eq!(settled(text("dev"), None, Some("dev")), Ok(text("dev")));
     assert_eq!(settled(None, None, Some("dev")), Ok(None));
-    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed, seen: None };
+    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed, seen: mark() };
     let sent = settled(text("Mac Mini"), Some("Mac Mini"), Some("This Mac")).unwrap();
     assert_eq!(refusal("servers.enable", &json!({}), &word(sent)), None);
     assert!(refusal("servers.enable", &json!({}), &word(text("Mac Mini"))).is_some());
@@ -795,7 +797,7 @@ fn window_acts_enforce_their_word() {
         assert_eq!(refusal(act, &json!("dev"), &yes), Some(format!("the input of {act} is not an object")));
     }
     assert!(refusal("devices.forget", &json!({"device":"other"}), &typed).is_some());
-    assert!(refusal("servers.enable", &json!({"machine":"other"}), &typed).is_some());
+    assert!(refusal("servers.enable", &json!({"machine":"other"}), &Word { seen: mark(), ..typed }).is_some());
 }
 
 // invariant: a link asked with no yes leaves as its plan, and with the yes as the act; no other call is ever planned here.
@@ -1035,14 +1037,14 @@ fn the_spawn_preview_limits_tool_names_to_built_in_jobs() {
     assert!(ask("web", "size", "guest").is_some());
 }
 
-// invariant: the mark of what a question showed leaves only for the deletion of a machine, beside the name typed for it.
+// invariant: the mark of what a question showed leaves only for the acts it is of, beside the name typed for them.
 #[test]
 fn a_mark_goes_back_with_the_name_typed_for_a_deletion_alone() {
     let named = Word { target: Some("m2".into()), typed: Some("m2".into()), ..Word::default() };
     let marked = |seen: &str, word: &Word| Word { seen: Some(seen.into()), ..word.clone() };
     for seen in ["0123456789abcdef", "doubt:0123456789abcdef"] {
         assert_eq!(refusal("machines.delete", &json!({}), &marked(seen, &named)), None, "{seen}");
-        assert!(refusal("servers.enable", &json!({}), &marked(seen, &named)).is_some());
+        assert_eq!(refusal("servers.enable", &json!({}), &marked(seen, &named)).is_none(), !seen.starts_with("doubt:"));
         assert!(refusal("machines.show", &json!({}), &marked(seen, &Word::default())).is_some());
         assert!(refusal("machines.delete", &json!({}), &marked(seen, &Word { typed: None, ..named.clone() })).is_some());
     }

@@ -22,7 +22,7 @@ describe('placed', () => {
             { inputs: { machine: 'm1' }, name: 'servers.enable' },
             {},
             { target: 'm1', typed: 'm1' },
-            'm1 is a server',
+            'development-linux is a server',
         ],
     ] as const)(
         '%o is asked with its word, and says what changed',

@@ -136,14 +136,6 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                   },
               ]
             : undefined,
-    // value: extensions/servers/contract/servers.ts, `enable` (confirm, by the name of the machine): on a machine.
-    'servers.enable': (call, mine) =>
-        given(call, ['machine']) && mine(text(call, 'machine'))
-            ? on('servers.enable', text(call, 'machine'), 'typed').map((one) => ({
-                  ...one,
-                  whole: `${one.said} is a server`,
-              }))
-            : undefined,
     'settings.set': setting,
     'settings.unset': setting,
     'settings.refresh': (call, mine) =>

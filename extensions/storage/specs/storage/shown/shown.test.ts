@@ -4,10 +4,11 @@ import { settled } from '@spwn/test/double';
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { untold } from '../../../contract/storage.ts';
+import { machineOff, untold } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
 import { erase } from '../../../internal/application/acts.ts';
 import {
+    asleep,
     cleared,
     homedWith,
     laid,
@@ -172,6 +173,35 @@ describe('shown', () => {
         // Then - each says why, and none is a question
         expect(first).toStrictEqual(['storage.no-home', '']);
         expect(command[2]).toStartWith('storage.no-home: dev');
+    });
+
+    test('a stopped machine is said to be stopped, with how to start it, and never spoken of links', async () => {
+        // Given - a machine that is stopped
+        const opened = await homedWith(storage(), laid(npmHome), asleep);
+        const here = opened.hosted();
+
+        // When - an erase is asked with no word and with its name, and a move with its name
+        const [first] = said(await erased(here, {}));
+        const named = await here.command(
+            'storage',
+            'erase',
+            '--on',
+            mac,
+            'npm',
+            '--confirm',
+            'npm',
+        );
+        const moved = await here.command('storage', 'move', '--on', mac, 'npm', '--confirm', 'npm');
+
+        // Then - each says so of the machine, and the words give the command that starts it
+        const off = `storage.machine-off: ${mac}`;
+        expect(first).toBe('storage.machine-off');
+        expect([named, moved]).toStrictEqual([
+            [2, '', off],
+            [2, '', off],
+        ]);
+        expect(machineOff.when).toStartWith('the machine is stopped');
+        expect(machineOff.repair).toContain('`machines start <machine>`');
     });
 
     test('a folder its disk does not tell from another is never erased, however it is asked', async () => {

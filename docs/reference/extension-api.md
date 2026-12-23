@@ -155,6 +155,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Trend`               | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
 | `Twig`                | [core/kernel/page/tree.ts](../../core/kernel/page/tree.ts)                                     |
 | `Unit`                | [core/kernel/page/words.ts](../../core/kernel/page/words.ts)                                   |
+| `Upheld`              | [core/extension/machine.ts](../../core/extension/machine.ts)                                   |
 | `Value`               | [core/extension/command.ts](../../core/extension/command.ts)                                   |
 | `Values`              | [core/kernel/configuration/configuration.ts](../../core/kernel/configuration/configuration.ts) |
 | `Waits`               | [core/kernel/page/tree.ts](../../core/kernel/page/tree.ts)                                     |
@@ -222,6 +223,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `instant`             | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
 | `isWithheld`          | [core/kernel/confirmation/confirmation.ts](../../core/kernel/confirmation/confirmation.ts)     |
 | `item`                | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
+| `keepRunning`         | [core/extension/extension.ts](../../core/extension/extension.ts)                               |
 | `keyIcon`             | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `layersIcon`          | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `lineAdded`           | [core/extension/page.ts](../../core/extension/page.ts)                                         |

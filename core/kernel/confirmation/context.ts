@@ -187,7 +187,9 @@ export function recordedOutput(context: Context): string {
 
 const maintenance = Symbol('maintenance');
 
-type Acquire = () => (() => void) | undefined;
+// value: what takes the engine for a work of its own: its turn and the store of its images, or its turn alone for the
+// work named; none when either is held.
+type Acquire = (work?: string) => (() => void) | undefined;
 
 export function withMaintenance(context: Context, acquire: Acquire): Context {
     return withValue(context, maintenance, acquire);
@@ -200,6 +202,12 @@ function supplied(held: unknown): held is Acquire {
 export function exclusiveMaintenance(context: Context): (() => void) | undefined {
     const held = value(context, maintenance);
     return supplied(held) ? held() : undefined;
+}
+
+// value: the engine's turn alone, as a person's act takes it, held under the name a call that waits for it is told.
+export function exclusiveTurn(context: Context, work: string): (() => void) | undefined {
+    const held = value(context, maintenance);
+    return supplied(held) ? held(work) : undefined;
 }
 
 const explicit = Symbol('explicit machine');

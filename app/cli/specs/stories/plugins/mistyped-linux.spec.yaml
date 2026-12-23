@@ -1,0 +1,24 @@
+description: a plugin named with a slip is refused with the names it may be, and the right one is shown
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/plans/]
+
+runs:
+    - command: plugins show helo --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          a plugin to install, or one it requires, is held by no source of the Library: helo. Did you mean @spwn/helm, held, hello?
+            repair: try @spwn/helm, held, hello, or name a plugin `spwn-next library list` shows, or add the source that holds it
+    - command: plugins show hello --on dev
+      exit: 0
+      stdout: |
+          added
+          none
+          installed	no
+          names
+          none
+          plugin	hello
+          requires
+          none
+          summary	Say hello
+          way	script
