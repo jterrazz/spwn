@@ -9,7 +9,7 @@ describe('terminal', () => {
     test.each([
         ['macbook-pro', ''],
         ['mac-mini', 'This Mac'],
-        ['development-linux', 'development-linux'],
+        ['domekitchen-linux', 'domekitchen-linux'],
     ])('the header checks %s before reaching the shell', async (id, target) => {
         // Given - a known place and a stand-in for the native shell
         const opened: string[] = [];

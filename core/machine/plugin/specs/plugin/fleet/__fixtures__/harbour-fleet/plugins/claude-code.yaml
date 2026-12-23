@@ -1,0 +1,11 @@
+kind: plugin
+summary: "Claude Code, installed by its maker's script in ~/.local/bin; it then brings itself up to date."
+provides:
+    - claude
+app:
+    updates: self
+    install:
+        script:
+            - url: https://claude.ai/install.sh
+              shell: bash
+              installed-if: { path: ~/.local/bin/claude }

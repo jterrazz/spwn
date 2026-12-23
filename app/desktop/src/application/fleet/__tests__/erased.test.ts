@@ -140,7 +140,7 @@ describe('erased', () => {
                 })),
             })),
         };
-        const stopping = call('machines.stop', { names: ['development-linux'] });
+        const stopping = call('machines.stop', { names: ['domekitchen-linux'] });
 
         // Then - what the stop does, and nothing more
         const act = actOf(stopping, view, every);

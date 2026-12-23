@@ -57,7 +57,7 @@ const shown = (query: Readonly<Record<string, string>>): readonly (readonly stri
 
 const tones = (from: Seen) =>
     rowsOf(from)
-        .filter((row) => ['development-linux', 'development-macos'].includes(row.id))
+        .filter((row) => ['domekitchen-linux', 'domekitchen-macos'].includes(row.id))
         .map((row) => [row.id, row.state.tone, row.why]);
 
 describe('rows', () => {
@@ -93,31 +93,31 @@ describe('rows', () => {
         // Then - nine rows in the demo's order
         expect(rows).toStrictEqual([
             ['mac-mini', true, 'host', 'running', undefined],
-            ['development-linux', false, 'code', 'running', 'Stop'],
-            ['development-macos', false, 'term', 'running', 'Stop'],
-            ['tmp-bench4', false, 'wrench', 'stopped', 'Start'],
-            ['tmp-desktop1-build', false, 'wrench', 'silent', 'Restart'],
+            ['domekitchen-linux', false, 'code', 'running', 'Stop'],
+            ['domekitchen-macos', false, 'term', 'running', 'Stop'],
+            ['tmp-bench9', false, 'wrench', 'stopped', 'Start'],
+            ['tmp-desktop7-build', false, 'wrench', 'silent', 'Restart'],
             ['macbook-pro', true, 'host', 'running', undefined],
             ['web-server', false, 'server', 'running', 'Stop'],
             ['mac-mini-old', true, 'host', 'away', undefined],
-            ['studio-infrastructure', false, 'server', 'away', undefined],
+            ['strand-superstructure', false, 'server', 'away', undefined],
         ]);
     });
 
     test("a row's verb is a call the fleet names", () => {
-        // Given - development-linux, running
-        const verb = DRAWN.find((row) => row.id === 'development-linux')?.verb;
+        // Given - domekitchen-linux, running
+        const verb = DRAWN.find((row) => row.id === 'domekitchen-linux')?.verb;
 
         // Then - its Stop names it alone
         expect(verb?.call).toStrictEqual({
-            inputs: { names: ['development-linux'] },
+            inputs: { names: ['domekitchen-linux'] },
             name: 'machines.stop',
         });
     });
 
     test('a load is drawn from what is measured alone', () => {
         // Given - a device, a stopped machine and an unreachable device
-        const loads = ['mac-mini', 'tmp-bench4', 'mac-mini-old'].map((id) => said(loadOf(id)));
+        const loads = ['mac-mini', 'tmp-bench9', 'mac-mini-old'].map((id) => said(loadOf(id)));
 
         // Then - the Mac mini has what it reads in use; a stopped machine has its disk alone; an unreachable device nothing
         expect(loads).toStrictEqual([
@@ -134,7 +134,7 @@ describe('rows', () => {
         const rows = rowsOf({ ...seenOf('drawn'), usage: () => kept });
 
         // Then - nothing is drawn for either, while a machine stopped on a Mac that answers keeps its disk
-        const loads = ['mac-mini-old', 'studio-infrastructure', 'tmp-bench4'].map((id) =>
+        const loads = ['mac-mini-old', 'strand-superstructure', 'tmp-bench9'].map((id) =>
             said(rows.find((row) => row.id === id)?.load),
         );
         expect(loads).toStrictEqual([
@@ -150,11 +150,11 @@ describe('rows', () => {
 
         // Then - the need alone turns the dot, as in the sidebar
         expect(tones(seen)).toStrictEqual([
-            ['development-linux', 'warn', 'signed out of GitHub'],
-            ['development-macos', 'ok', undefined],
+            ['domekitchen-linux', 'warn', 'signed out of GitHub'],
+            ['domekitchen-macos', 'ok', undefined],
         ]);
         expect(tones({ ...seen, needs: [] }).map(([, tone]) => tone)).toStrictEqual(['ok', 'ok']);
-        expect(DRAWN.find((row) => row.id === 'development-macos')?.why).toBe('a check fails');
+        expect(DRAWN.find((row) => row.id === 'domekitchen-macos')?.why).toBe('a check fails');
     });
 
     test('a meter turns amber past its threshold, as the demo draws it', () => {
@@ -176,10 +176,10 @@ describe('rows', () => {
         // Then - the remote devices carry no machines, no load is measured, no check is counted
         expect(rows.map((row) => row.id)).toStrictEqual([
             'mac-mini',
-            'development-linux',
-            'development-macos',
-            'tmp-bench4',
-            'tmp-desktop1-build',
+            'domekitchen-linux',
+            'domekitchen-macos',
+            'tmp-bench9',
+            'tmp-desktop7-build',
             'macbook-pro',
             'mac-mini-old',
         ]);
@@ -215,10 +215,10 @@ describe('rows', () => {
         // Then - each keeps its rows under their device
         expect(found).toStrictEqual([
             [['macbook-pro', 'web-server']],
-            [['mac-mini', 'tmp-bench4', 'tmp-desktop1-build']],
-            [['mac-mini', 'tmp-bench4']],
-            [['mac-mini-old', 'studio-infrastructure']],
-            [['mac-mini', 'development-macos']],
+            [['mac-mini', 'tmp-bench9', 'tmp-desktop7-build']],
+            [['mac-mini', 'tmp-bench9']],
+            [['mac-mini-old', 'strand-superstructure']],
+            [['mac-mini', 'domekitchen-macos']],
             [],
         ]);
     });
@@ -228,12 +228,12 @@ describe('rows', () => {
         const failing = DRAWN.filter((row) => matches({ checks: 'fail' }, row));
         const unread = DRAWN.filter((row) => matches({ checks: 'unread' }, row));
 
-        // Then - some fail and every one kept fails; studio-infrastructure is unread and every one kept is
+        // Then - some fail and every one kept fails; strand-superstructure is unread and every one kept is
         expect(failing.length).toBeGreaterThan(0);
         expect(
             failing.filter((row) => row.checks.kind !== 'count' || !row.checks.failing),
         ).toStrictEqual([]);
-        expect(unread.map((row) => row.id)).toContain('studio-infrastructure');
+        expect(unread.map((row) => row.id)).toContain('strand-superstructure');
         expect(unread.filter((row) => row.checks.kind !== 'unread')).toStrictEqual([]);
     });
 

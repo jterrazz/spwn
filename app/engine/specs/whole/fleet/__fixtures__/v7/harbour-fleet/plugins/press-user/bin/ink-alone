@@ -1,0 +1,6 @@
+#!/bin/bash
+# usage: ink-alone <wait-seconds> <command...>  says it wants the press, takes the lock alone, runs, and says it is done.
+said=${INK_WANT:-/var/lock/ink.wanted}; lock=${INK_LOCK:-/var/lock/ink}; wait=$1; shift
+echo "$USER pid=$$ start=$(date +%FT%T)" > "$said" && chmod 666 "$said" 2>/dev/null
+trap 'rm -f "$said"' EXIT; trap 'exit 143' INT TERM HUP
+flock -w "$wait" -x "$lock" "$@"

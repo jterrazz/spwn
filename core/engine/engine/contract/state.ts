@@ -56,7 +56,7 @@ export type Standings = Carried<typeof states>;
 export const state: Reads<typeof stateInput, Standings> = {
     answers: states,
     errors: [noExtension, unnamed, noMachine, unreachable],
-    example: 'extensions state --machine linux-dev',
+    example: 'extensions state --machine workshop',
     inputs: stateInput,
     mark: 'reads',
     name: 'extensions.state',

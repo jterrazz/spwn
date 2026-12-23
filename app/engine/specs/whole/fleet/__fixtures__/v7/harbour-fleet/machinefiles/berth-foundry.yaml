@@ -1,0 +1,17 @@
+kind: machinefile
+summary: 'Stays: the macOS guest with Xcode, where the pocket map is built for Apple.'
+tags: [dev]
+extends: common-guest
+image: '@spwn/macos-xcode'
+# The size a new machine starts with; a creation may say otherwise.
+size: { cpus: 12, memory: 24G, disk: 160G }
+plugins:
+    - deck-line
+    # beside the Xcode of the image
+    - '@spwn/cocoapods'
+    - '@spwn/xcodegen'
+    - '@spwn/watchman'
+folders:
+    - ~/Charts
+accounts:
+    github: 'vault:harbour-github'

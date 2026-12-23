@@ -29,7 +29,7 @@ function Filtering({ route }: { readonly route: Route }): ReactElement {
             </button>
             <button
                 onClick={() => {
-                    announce('Stopped development-linux in 2 s');
+                    announce('Stopped domekitchen-linux in 2 s');
                 }}
                 type="button"
             >
@@ -102,7 +102,7 @@ describe('shell', () => {
             await visitor.click(button('Machines'));
             await visitor.click(button('Running only'));
             await visitor.click(button('Stop'));
-            await visitor.see(content('Stopped development-linux in 2 s'));
+            await visitor.see(content('Stopped domekitchen-linux in 2 s'));
         });
 
         // Then - the filter is in the address, and Back holds only the Command post
@@ -115,7 +115,7 @@ describe('shell', () => {
         at('#/overview');
         const result = await component.render(shell(), async (visitor) => {
             await visitor.click(button('Hide the machines of Mac mini'));
-            await visitor.gone(button('tmp-bench4'));
+            await visitor.gone(button('tmp-bench9'));
         });
 
         // Then - its machines are gone and its head counts them
@@ -181,16 +181,16 @@ describe('shell', () => {
     });
 
     test('shows a running operation as a chip on other pages, never on its own machine', async () => {
-        // Given - a stop running on development-linux, seen from the Command post, then from its machine
+        // Given - a stop running on domekitchen-linux, seen from the Command post, then from its machine
         const running: ShellView = {
             ...SHOWN,
-            running: [{ label: 'Stopping development-linux…', target: 'development-linux' }],
+            running: [{ label: 'Stopping domekitchen-linux…', target: 'domekitchen-linux' }],
         };
         at('#/overview');
         const elsewhere = await component.render(shell(undefined, running), async (visitor) => {
-            await visitor.see(button('Stopping development-linux…'));
+            await visitor.see(button('Stopping domekitchen-linux…'));
         });
-        at('#/machine/development-linux/overview');
+        at('#/machine/domekitchen-linux/overview');
         const there = await component.render(shell(undefined, running), async (visitor) => {
             await visitor.see(heading('machine'));
         });
@@ -201,19 +201,19 @@ describe('shell', () => {
     });
 
     test('draws a spawn in flight as its line of steps under its name', async () => {
-        // Given - development-linux spawning, at its second step
+        // Given - domekitchen-linux spawning, at its second step
         const spawning: ShellView = {
             ...SHOWN,
             devices: SHOWN.devices.map((device) => ({
                 ...device,
                 machines: device.machines.map((each) =>
-                    each.id === 'development-linux'
+                    each.id === 'domekitchen-linux'
                         ? {
                               ...each,
                               spawning: {
                                   at: 1,
                                   done: 'Spawned',
-                                  label: 'Spawning development-linux…',
+                                  label: 'Spawning domekitchen-linux…',
                                   running: 0.5,
                                   steps: [
                                       { name: 'The system image', usually: 900 },
@@ -235,7 +235,7 @@ describe('shell', () => {
 
         // Then - one thin line of four steps sits in its row
         expect(result.html.text).toContain(
-            '<span class="nbl"><div aria-label="Spawning development-linux…"',
+            '<span class="nbl"><div aria-label="Spawning domekitchen-linux…"',
         );
         expect(result.html.text).toContain('class="segs thin"');
     });

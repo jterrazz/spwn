@@ -20,14 +20,14 @@ describe('layout', () => {
             <PageHead
                 actions={<Button press={still}>Stop</Button>}
                 tile={<svg />}
-                title="development-linux"
+                title="domekitchen-linux"
             />,
         );
 
         // Then - the head is the demo's structure, the tile first when there is one
         expect([list, machine]).toStrictEqual([
             '<header class="ph"><div style="flex: 1 1 0%; min-width: 0px;"><h1>Machines</h1><p>12 machines</p></div></header>',
-            '<header class="ph"><span class="htile"><svg></svg></span><div style="flex: 1 1 0%; min-width: 0px;"><h1>development-linux</h1></div><div class="acts"><button class="btn" type="button">Stop</button></div></header>',
+            '<header class="ph"><span class="htile"><svg></svg></span><div style="flex: 1 1 0%; min-width: 0px;"><h1>domekitchen-linux</h1></div><div class="acts"><button class="btn" type="button">Stop</button></div></header>',
         ]);
     });
 
@@ -39,14 +39,14 @@ describe('layout', () => {
                     <RowText title="Upkeep" />
                 </Row>
                 <Row open={still} two>
-                    <RowText detail="Mac mini" title="development-linux" />
+                    <RowText detail="Mac mini" title="domekitchen-linux" />
                 </Row>
             </Section>,
         );
 
         // Then - the title is an h2 outside the card, the opening row is a button
         expect(html).toBe(
-            '<section class="sx"><div class="sxh"><div class="tt"><h2>Rules</h2><p>What the fleet does by itself</p></div></div><div class="blk"><div class="row"><span class="tx"><b>Upkeep</b></span></div><button class="row go two" type="button"><span class="tx"><b>development-linux</b><span>Mac mini</span></span></button></div></section>',
+            '<section class="sx"><div class="sxh"><div class="tt"><h2>Rules</h2><p>What the fleet does by itself</p></div></div><div class="blk"><div class="row"><span class="tx"><b>Upkeep</b></span></div><button class="row go two" type="button"><span class="tx"><b>domekitchen-linux</b><span>Mac mini</span></span></button></div></section>',
         );
     });
 

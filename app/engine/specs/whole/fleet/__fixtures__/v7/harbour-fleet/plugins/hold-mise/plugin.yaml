@@ -1,0 +1,15 @@
+kind: plugin
+summary: 'The pinned languages, through mise, on Linux and on macOS: Go, Node, Bun and Rust with a second target, and pnpm through the corepack of that Node.'
+requires:
+    - '@spwn/mise'
+    - '@spwn/rustup'
+provides:
+    - pnpm
+path:
+    - ~/.local/bin
+app:
+    install:
+        script:
+            installed-if: { script: installed.sh }
+files:
+    - { from: files/config.toml, to: ~/.config/mise/config.toml }

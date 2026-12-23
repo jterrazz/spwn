@@ -19,13 +19,11 @@ export const released = ['released', 'Spwn'].join(' ');
 export const words = new RegExp(`(?<![A-Za-z])${stood}|${released}`, 'iu');
 
 // value: the files that hold recorded bytes, which the rule never reads (plan amendment 119 (d)): the recording the
-// value: desktop replays, the differential's record of the oracle, and the commit object of studio-fleet the fleet
-// value: target is held to, whose message git hashes as written. A prose file that quotes one of their answers whole
+// value: desktop replays, and the differential's record of the oracle. A prose file that quotes one of their answers whole
 // value: is judged on its own words, the recorded answer left out of it.
 export const recorded: readonly string[] = [
     'app/desktop/specs/pages/engine.json',
     'specs/port/differential/__fixtures__/oracle.json',
-    'app/engine/specs/whole/fleet/__fixtures__/v7/studio-fleet.commit',
 ];
 
 // value: the folders the rule never reads, each at its own place from the root: the drafts, and the two builds the

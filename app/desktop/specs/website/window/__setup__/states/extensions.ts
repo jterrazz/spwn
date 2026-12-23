@@ -16,7 +16,7 @@ const TAB_PARTS: readonly Part[] = [
     ['origin', '.sx .origin', '.sx .origin'],
 ];
 
-// value: the tabs measured inside a machine's page, each on development-linux: the ones whose body a read of the fleet
+// value: the tabs measured inside a machine's page, each on domekitchen-linux: the ones whose body a read of the fleet
 // value: serves.
 const TABS = ['usage', 'network', 'storage', 'accounts'] as const;
 
@@ -46,11 +46,11 @@ export const STATES: readonly State[] = [
     ...TABS.map((id): State => ({
         source: 'built',
         decided: [],
-        demo: `/machine/development-linux/${id}`,
+        demo: `/machine/domekitchen-linux/${id}`,
         id: `tab-${id}`,
         lot: 'extensions',
         parts: TAB_PARTS,
-        route: `#/machine/development-linux/${id}`,
+        route: `#/machine/domekitchen-linux/${id}`,
         widths: [1440, 390],
     })),
 ];

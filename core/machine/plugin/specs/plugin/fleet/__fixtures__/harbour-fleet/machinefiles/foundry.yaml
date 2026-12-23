@@ -1,0 +1,7 @@
+kind: machinefile
+summary: 'The macOS foundry, made from the Xcode image: the shell, the pinned languages and the helpers.'
+extends: '@fleet/base'
+packs:
+    - '@fleet/macos-shell'
+    - '@fleet/macos-toolchain'
+    - '@fleet/agent-ready'

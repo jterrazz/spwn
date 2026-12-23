@@ -21,7 +21,7 @@ const OPEN = [
 // value: acts that name a guest, by its id or its name.
 const GUESTS = [
     { name: 'machines.start', inputs: { name: 'm2' } },
-    { name: 'machines.stop', inputs: { names: ['development-linux'] } },
+    { name: 'machines.stop', inputs: { names: ['domekitchen-linux'] } },
     { name: 'machines.keep', inputs: { machine: 'm2' } },
     { name: 'checks.run', inputs: { machine: 'm1' } },
     { name: 'accounts.sign-in', inputs: { account: 'gh', on: 'm1' } },

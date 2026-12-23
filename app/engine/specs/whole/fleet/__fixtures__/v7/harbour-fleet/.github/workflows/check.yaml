@@ -1,0 +1,25 @@
+name: check
+on:
+    push:
+        branches: [main]
+    pull_request:
+permissions:
+    contents: read
+jobs:
+    validate:
+        runs-on: macos-15
+        steps:
+            - uses: actions/checkout@v5
+            - name: Install spwn
+              run: curl --fail --silent --show-error --location --proto =https https://example.com/spwn/install.sh | sh
+            - name: Validate every file of the fleet
+              run: spwn library validate .
+    secrets:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v5
+              with:
+                  fetch-depth: 0
+            - uses: gitleaks/gitleaks-action@v2
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

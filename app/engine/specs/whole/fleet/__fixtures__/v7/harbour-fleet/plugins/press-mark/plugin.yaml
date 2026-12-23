@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'What marks a machine as a press to throw away, run elevated by the engine: on Linux the kernel overcommits and a swapfile is on; on both systems one line in /var/tmp/harbour-press.'
+app:
+    install:
+        script:
+            sudo: true
+            installed-if: { path: /var/tmp/harbour-press }

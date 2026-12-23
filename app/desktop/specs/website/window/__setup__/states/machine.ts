@@ -27,11 +27,11 @@ export const STATES: readonly State[] = [
     {
         source: 'built',
         decided: [],
-        demo: '/machine/development-linux/overview',
+        demo: '/machine/domekitchen-linux/overview',
         id: 'linux',
         lot: 'machine',
         parts: PARTS,
-        route: '#/machine/development-linux/overview',
+        route: '#/machine/domekitchen-linux/overview',
         widths: [1440, 390],
     },
     {

@@ -19,7 +19,7 @@ export const OWN: readonly RawFile[] = [
         ],
         acc: [['github', 'GitHub']],
         dirs: ['~/work'],
-        file: 'development-macos.yaml',
+        file: 'domekitchen-macos.yaml',
     },
     {
         id: 'bench',

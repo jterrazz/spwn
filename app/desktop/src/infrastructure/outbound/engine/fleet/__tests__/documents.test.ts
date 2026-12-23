@@ -10,10 +10,10 @@ const NEEDS = {
         {
             check: 'agent',
             cleared: false,
-            fix: { arguments: { name: 'tmp-desktop1-build' }, call: 'machines.restart' },
+            fix: { arguments: { name: 'tmp-desktop7-build' }, call: 'machines.restart' },
             from: 'mini',
             id: 'n1',
-            machine: 'tmp-desktop1-build',
+            machine: 'tmp-desktop7-build',
             repair: 'restart it',
             says: 'stopped answering',
             tone: 'bad',
@@ -59,10 +59,10 @@ describe('documents', () => {
         expect(valueOf(last(reads))).toStrictEqual([
             {
                 id: 'n1',
-                machine: 'tmp-desktop1-build',
+                machine: 'tmp-desktop7-build',
                 resolution: {
                     call: {
-                        inputs: { name: 'tmp-desktop1-build', need: 'n1' },
+                        inputs: { name: 'tmp-desktop7-build', need: 'n1' },
                         name: 'machines.restart',
                     },
                     kind: 'act',

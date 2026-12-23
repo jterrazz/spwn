@@ -84,8 +84,8 @@ export function valueOf<T>(read: Read<T> | undefined): T {
 export const FLEET = {
     machines: [
         { id: 'this-mac', kind: 'this-mac', name: 'this-mac', state: 'running', title: 'Mac mini' },
-        { disk: 120, id: 'm1', name: 'development-linux', state: 'running' },
-        { ephemeral: true, id: 'm2', name: 'tmp-bench4', state: 'stopped' },
+        { disk: 120, id: 'm1', name: 'domekitchen-linux', state: 'running' },
+        { ephemeral: true, id: 'm2', name: 'tmp-bench9', state: 'stopped' },
     ],
 };
 

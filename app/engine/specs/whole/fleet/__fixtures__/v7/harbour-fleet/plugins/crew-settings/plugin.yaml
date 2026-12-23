@@ -1,0 +1,18 @@
+kind: plugin
+summary: 'What every helper is given: the hook that sends its shell commands through rtk, merged into ~/.claude/settings.json, and two skills, each pinned to one commit.'
+requires:
+    - crew-claude
+    - crew-rtk
+files:
+    - { from: files/settings.json, merge-into: ~/.claude/settings.json }
+skills:
+    - name: legend-layout
+      summary: 'Lay out the legend of a map so it reads at arm length.'
+      repo: harbour--example/skills
+      path: skills/legend-layout
+      ref: 1111111111111111111111111111111111111111
+    - name: tide-tables
+      summary: 'Set a table of tides that prints on one page.'
+      repo: harbour--example/more-skills
+      path: skills/tide-tables
+      ref: 2222222222222222222222222222222222222222

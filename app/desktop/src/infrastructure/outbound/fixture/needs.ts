@@ -5,15 +5,15 @@ import type { Instants, Mutable } from './state.ts';
 type Asked = (state: Mutable, at: Instants) => Need | undefined;
 
 const silent: Asked = (state, at) => {
-    const machine = state.machines['tmp-desktop1-build'];
+    const machine = state.machines['tmp-desktop7-build'];
     if (machine?.agent !== 'silent' || machine.vm !== 'running') {
         return;
     }
     return {
         id: 'silent',
-        machine: 'tmp-desktop1-build',
+        machine: 'tmp-desktop7-build',
         resolution: {
-            call: { inputs: { name: 'tmp-desktop1-build' }, name: 'machines.restart' },
+            call: { inputs: { name: 'tmp-desktop7-build' }, name: 'machines.restart' },
             kind: 'act',
             verb: 'Restart…',
         },
@@ -23,15 +23,15 @@ const silent: Asked = (state, at) => {
 };
 
 const github: Asked = (state) => {
-    if (state.signed || state.machines['development-linux'] === undefined) {
+    if (state.signed || state.machines['domekitchen-linux'] === undefined) {
         return;
     }
     return {
         id: 'github',
-        machine: 'development-linux',
+        machine: 'domekitchen-linux',
         resolution: {
             call: {
-                inputs: { account: 'github', on: 'development-linux' },
+                inputs: { account: 'github', on: 'domekitchen-linux' },
                 name: 'accounts.sign-in',
             },
             kind: 'act',

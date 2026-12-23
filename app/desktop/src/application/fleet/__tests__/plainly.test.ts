@@ -90,23 +90,23 @@ describe('plainly', () => {
             })),
         }));
         const act = actOf(
-            call('machinefile.apply', { machines: ['development-linux'] }),
+            call('machinefile.apply', { machines: ['domekitchen-linux'] }),
             {
                 ...engine,
                 devices,
                 machinefiles: {
-                    'development-linux': { ...unservedFile('development-linux'), plan },
+                    'domekitchen-linux': { ...unservedFile('domekitchen-linux'), plan },
                 },
             },
             () => true,
         );
 
         // Then - the name for the owner, the id for the call
-        expect(act.title).toBe('Apply its Machinefile to The development-linux?');
+        expect(act.title).toBe('Apply its Machinefile to The domekitchen-linux?');
         expect(act.body).toBe(
-            'Spwn runs these steps, and nothing else. Marked steps need administrator rights inside The development-linux, never on this Mac.',
+            'Spwn runs these steps, and nothing else. Marked steps need administrator rights inside The domekitchen-linux, never on this Mac.',
         );
         expect([act.exact, act.file]).toStrictEqual([plan.steps, '@spwn/developer']);
-        expect(act.call.inputs.machines).toStrictEqual(['development-linux']);
+        expect(act.call.inputs.machines).toStrictEqual(['domekitchen-linux']);
     });
 });

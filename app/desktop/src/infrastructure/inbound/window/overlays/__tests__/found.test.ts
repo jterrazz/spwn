@@ -14,11 +14,11 @@ const labels = (id: string): readonly string[] => menuOf(view, id).map((one) => 
 
 // value: the confirmations of the v9 proof, each by its call.
 const CONFIRMED: readonly Call[] = [
-    { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
-    { inputs: { name: 'tmp-bench4' }, name: 'machines.start' },
-    { inputs: { name: 'tmp-desktop1-build' }, name: 'machines.restart' },
-    { inputs: { machine: 'development-macos' }, name: 'machines.rebuild' },
-    { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
+    { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
+    { inputs: { name: 'tmp-bench9' }, name: 'machines.start' },
+    { inputs: { name: 'tmp-desktop7-build' }, name: 'machines.restart' },
+    { inputs: { machine: 'domekitchen-macos' }, name: 'machines.rebuild' },
+    { inputs: { name: 'tmp-bench9' }, name: 'machines.delete' },
     { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
     { inputs: { device: 'mac-mini-old' }, name: 'devices.reach' },
 ];
@@ -59,13 +59,13 @@ describe('found', () => {
         const devices = view.devices.map((device) => ({
             ...device,
             machines: (servedOf(device.machines) ?? []).map((one) =>
-                one.id === 'tmp-bench4' ? { ...one, ...is } : one,
+                one.id === 'tmp-bench9' ? { ...one, ...is } : one,
             ),
         }));
         const unread = { ...view, devices };
         const doings = [
-            ...menuOf(unread, 'tmp-bench4').filter(({ label }) => label === 'Delete…'),
-            ...foundIn(unread, [], 'delete tmp-bench4'),
+            ...menuOf(unread, 'tmp-bench9').filter(({ label }) => label === 'Delete…'),
+            ...foundIn(unread, [], 'delete tmp-bench9'),
         ].map(({ doing }) => doing.kind);
 
         // Then - each says why instead
@@ -77,7 +77,7 @@ describe('found', () => {
     test('a running machine offers Restart, Stop, Rebuild, its history and Delete', () => {
         // Given - the fleet of the demo
         // Then - it holds
-        expect(labels('development-linux')).toStrictEqual([
+        expect(labels('domekitchen-linux')).toStrictEqual([
             'Restart…',
             'Stop…',
             'Rebuild from its Machinefile…',
@@ -89,11 +89,11 @@ describe('found', () => {
     test('a stopped machine offers no Stop nor Restart', () => {
         // Given - the fleet of the demo
         // Then - it holds
-        expect(menuOf(view, 'tmp-bench4', 'engine')[0]?.doing).toStrictEqual({
+        expect(menuOf(view, 'tmp-bench9', 'engine')[0]?.doing).toStrictEqual({
             kind: 'act',
-            call: { name: 'machines.keep', inputs: { machine: 'tmp-bench4' } },
+            call: { name: 'machines.keep', inputs: { machine: 'tmp-bench9' } },
         });
-        expect(labels('tmp-bench4')).toStrictEqual([
+        expect(labels('tmp-bench9')).toStrictEqual([
             'Keep it…',
             'Rebuild from its Machinefile…',
             'Its history',
@@ -102,9 +102,9 @@ describe('found', () => {
     });
 
     test('a machine that does not answer offers no Stop nor Restart, as the demo menu', () => {
-        // Given - the fleet of the demo, whose tmp-desktop1-build runs and does not answer
+        // Given - the fleet of the demo, whose tmp-desktop7-build runs and does not answer
         // Then - it holds
-        expect(labels('tmp-desktop1-build')).toStrictEqual([
+        expect(labels('tmp-desktop7-build')).toStrictEqual([
             'Keep it…',
             'Rebuild from its Machinefile…',
             'Its history',
@@ -120,7 +120,7 @@ describe('found', () => {
             'Its history',
             'Unlink this device…',
         ]);
-        expect(labels('studio-infrastructure')).toStrictEqual(['Its history']);
+        expect(labels('strand-superstructure')).toStrictEqual(['Its history']);
     });
 
     test('the Mac the app runs on offers no Unlink, in its menu or in Find', () => {
@@ -137,13 +137,13 @@ describe('found', () => {
     });
 
     test('during an operation Rebuild is closed and Delete becomes Stop and delete', async () => {
-        // Given - a stop running on development-linux
+        // Given - a stop running on domekitchen-linux
         const busy = fleetOf();
         const running = busy.run(
-            { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+            { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
             { kind: 'yes' },
         );
-        const items = menuOf(aroundIn(busy).view, 'development-linux');
+        const items = menuOf(aroundIn(busy).view, 'domekitchen-linux');
         await running;
 
         // Then - the menu holds the row's rules
@@ -162,9 +162,9 @@ describe('found', () => {
 
     test('rebuild offers an explanation and no act in the menu and palette', () => {
         // Given - the machine is idle on either source
-        const menu = menuOf(view, 'development-linux', 'engine');
-        const fixture = menuOf(view, 'development-linux');
-        const options = foundIn(view, [], 'rebuild development-linux', 'development-linux');
+        const menu = menuOf(view, 'domekitchen-linux', 'engine');
+        const fixture = menuOf(view, 'domekitchen-linux');
+        const options = foundIn(view, [], 'rebuild domekitchen-linux', 'domekitchen-linux');
         const closed = {
             kind: 'unavailable',
             reason: 'Not available yet.',
@@ -192,19 +192,19 @@ describe('found', () => {
 
     test('on a machine, an empty query lists its acts', () => {
         // Given - the fleet of the demo
-        const found = foundIn(view, [], '', 'development-linux');
+        const found = foundIn(view, [], '', 'domekitchen-linux');
         // Then - it holds
         expect(
-            found.filter((one) => one.group === 'development-linux').map((one) => one.label),
-        ).toContain('Stop development-linux…');
+            found.filter((one) => one.group === 'domekitchen-linux').map((one) => one.label),
+        ).toContain('Stop domekitchen-linux…');
     });
 
     test('a query keeps the rows that hold every word typed', () => {
         // Given - the fleet of the demo
         // Then - it holds
-        expect(foundIn(view, needs, 'stop dev').map((one) => one.label)).toStrictEqual([
-            'Stop development-linux…',
-            'Stop development-macos…',
+        expect(foundIn(view, needs, 'stop dome').map((one) => one.label)).toStrictEqual([
+            'Stop domekitchen-linux…',
+            'Stop domekitchen-macos…',
         ]);
     });
 
@@ -222,11 +222,11 @@ describe('found', () => {
     test('⌘Enter on a machine runs the verb its state calls for', () => {
         // Given - the fleet of the demo
         // Then - it holds
-        expect(verbOn(view, 'tmp-bench4')).toStrictEqual({
-            call: { inputs: { name: 'tmp-bench4' }, name: 'machines.start' },
+        expect(verbOn(view, 'tmp-bench9')).toStrictEqual({
+            call: { inputs: { name: 'tmp-bench9' }, name: 'machines.start' },
             kind: 'act',
         });
-        expect(verbOn(view, 'tmp-desktop1-build')).toMatchObject({
+        expect(verbOn(view, 'tmp-desktop7-build')).toMatchObject({
             call: { name: 'machines.restart' },
         });
     });

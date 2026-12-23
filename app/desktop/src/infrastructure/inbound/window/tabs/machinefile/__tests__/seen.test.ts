@@ -12,7 +12,7 @@ const names = (settings: readonly Setting[]): readonly string[] => settings.map(
 describe('seen', () => {
     test('a failed check suggesting Rebuild offers only the reason it is disabled', () => {
         // Given - a local guest and an encryption check that asks for a rebuild
-        const view = joinedOf('development-linux');
+        const view = joinedOf('domekitchen-linux');
         const verb = rowVerb(
             {
                 area: 'Security',
@@ -108,8 +108,8 @@ describe('seen', () => {
     });
 
     test('programs that differ show their versions and an Apply or Keep choice, hand-installed ones apart', () => {
-        // Given - development-macos, where Node is behind and xcodes is missing, with Node kept
-        const seen = seenOf({ ...joinedOf('development-macos'), chosen: { Node: false } });
+        // Given - domekitchen-macos, where Node is behind and xcodes is missing, with Node kept
+        const seen = seenOf({ ...joinedOf('domekitchen-macos'), chosen: { Node: false } });
         const programs = seen.areas.find((one) => one.title === 'Programs');
 
         // Then - each differing program is a diff with its choice, counted, and ripgrep is apart

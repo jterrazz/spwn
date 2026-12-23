@@ -41,7 +41,7 @@ describe('updates', () => {
                 );
 
                 // Then - the question says from which version to which, what else moves, and no time
-                await visitor.see(content('Update Node.js on development-linux?'));
+                await visitor.see(content('Update Node.js on domekitchen-linux?'));
                 await visitor.see(content('Node.js: 22.1 → 24.0'));
                 expect(words()).toContain('Brew also moves icu 74 to 76, installed by Spwn');
                 expect(words()).not.toContain('Usually takes');
@@ -101,7 +101,7 @@ describe('updates', () => {
             );
 
             // Then - each has its line, and what only reads is left to the details
-            await visitor.see(content('Update 2 apps on development-linux?'));
+            await visitor.see(content('Update 2 apps on domekitchen-linux?'));
             await visitor.see(content('Node.js: 22.1 → 24.0'));
             await visitor.see(content('git: 2.43 → 2.51', { exact: false }));
             await visitor.see(content('needs administrator rights', { exact: false }));
@@ -154,7 +154,7 @@ describe('updates', () => {
             );
 
             // Then - the question keeps the order of the page
-            await visitor.see(content('Update 3 apps on development-linux?'));
+            await visitor.see(content('Update 3 apps on domekitchen-linux?'));
             const lines = words();
             const places = ['git: 2.43', 'Node.js: 22.1', 'python: 3.12'].map((one) =>
                 lines.indexOf(one),
@@ -199,8 +199,8 @@ describe('updates', () => {
         });
 
         // Then - in place, with no question
-        expect(text).toContain('plugins update @spwn/node --on development-linux');
-        expect(text).not.toContain('Update node on development-linux?');
+        expect(text).toContain('plugins update @spwn/node --on domekitchen-linux');
+        expect(text).not.toContain('Update node on domekitchen-linux?');
         expect(asks(engine)).toHaveLength(1);
     });
 
@@ -213,7 +213,7 @@ describe('updates', () => {
         });
 
         // Then - it says so in place, with no question
-        expect(text).not.toContain('Update node on development-linux?');
+        expect(text).not.toContain('Update node on domekitchen-linux?');
         expect(asks(engine)).toHaveLength(1);
     });
 
@@ -282,11 +282,11 @@ describe('updates', () => {
                 await answer(engine, 0, planned([CHANGED, MOVES]));
 
                 // Then - it is the question of the one that moves
-                await visitor.see(content('Update Node.js on development-linux?'));
+                await visitor.see(content('Update Node.js on domekitchen-linux?'));
                 await press(visitor, 'Update');
                 await answer(engine, 1, moved(['@spwn/node'], [CHANGED]));
                 await visitor.see(
-                    content('Updated Node.js on development-linux. jq was left: changed by hand.', {
+                    content('Updated Node.js on domekitchen-linux. jq was left: changed by hand.', {
                         exact: false,
                     }),
                 );

@@ -1,0 +1,15 @@
+kind: machinefile
+summary: 'A visit: a tool nobody trusts yet is tried on Linux with git and the languages, and no name, key, account or vault value.'
+tags: [dev, sandbox]
+extends: common-ubuntu
+# The size a new machine starts with; a creation may say otherwise.
+size: { cpus: 2, memory: 4G, disk: 40G }
+plugins:
+    - '@spwn/git'
+    - hold-mise
+    - '@spwn/uv'
+folders:
+    - { path: ~/draft, mode: '0700' }
+settings:
+    admin: locked
+update-at: never

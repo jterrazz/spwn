@@ -1,6 +1,0 @@
-kind: plugin
-summary: "His ssh stanza for every host: the machine's own key, kept in the Keychain on a Mac, included from ~/.ssh/config by one managed block."
-requires:
-    - '@spwn/ssh-key'
-files:
-    - { from: files/every-host.sshconfig, include-in: ~/.ssh/config }

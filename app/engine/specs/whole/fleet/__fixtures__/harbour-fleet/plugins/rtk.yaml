@@ -1,0 +1,10 @@
+kind: plugin
+summary: "rtk, which shortens what a command answers, installed by its maker's script."
+provides:
+    - rtk
+app:
+    install:
+        script:
+            - url: https://raw.githubusercontent.com/rtk-ai/rtk/develop/install.sh
+              shell: sh
+              installed-if: { path: ~/.local/bin/rtk }

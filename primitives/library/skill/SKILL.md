@@ -155,7 +155,7 @@ The files you edit in a clone are never read and never counted: its line says `d
 Follow a shared repository under a name; its files are then @<name>/... The address is checked first.
 
 ```sh
-spwn-next sources add studio git@github.com:jterrazz/studio-fleet.git
+spwn-next sources add studio git@github.com:harbour--example/harbour-fleet.git
 ```
 
 Usage: `spwn-next sources add <name> [<url>] [--folder <folder>] [--clone <clone>] [--json]`

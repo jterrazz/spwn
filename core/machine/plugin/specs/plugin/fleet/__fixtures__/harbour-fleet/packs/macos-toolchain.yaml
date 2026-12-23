@@ -1,0 +1,5 @@
+kind: pack
+summary: 'The pinned languages of a macOS machine, and pnpm.'
+plugins:
+    - '@fleet/mise-toolchain'
+    - '@fleet/pnpm-corepack'

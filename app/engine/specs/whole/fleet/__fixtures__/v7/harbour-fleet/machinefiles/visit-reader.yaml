@@ -1,0 +1,11 @@
+kind: machinefile
+summary: 'A visit: a helper clicks through a map that was printed, with the browsers and the desktop tools, Claude from the vault and no GitHub.'
+tags: [dev, agent, qa]
+extends: [common-guest, common-ubuntu]
+# The size a new machine starts with; a creation may say otherwise.
+size: { cpus: 4, memory: 6G, disk: 40G }
+folders:
+    - { path: ~/draft, mode: '0700' }
+accounts:
+    claude: 'vault:harbour-claude'
+update-at: never

@@ -95,7 +95,7 @@ describe('planned', () => {
     );
 
     test('an apply pressed between the list and the plan is closed, and never asked once the plan lands', async () => {
-        // Given - the Machinefile of development-linux being read: its list answered, its plan not yet
+        // Given - the Machinefile of domekitchen-linux being read: its list answered, its plan not yet
         const { engine, fleet } = told();
         const reads = heard(fleet.machinefile(DEV));
         engine.of('machinefile.list')[0]?.tell(LISTED);
@@ -118,7 +118,7 @@ describe('planned', () => {
     });
 
     test('an apply said from a view that holds no plan is never asked, though the tab read one before', async () => {
-        // Given - the Machinefile of development-linux read with its plan, and the tab left
+        // Given - the Machinefile of domekitchen-linux read with its plan, and the tab left
         const { engine, fleet } = told();
         const leave = fleet.machinefile(DEV)(() => undefined);
         engine.of('machinefile.list')[0]?.tell(LISTED);
@@ -136,7 +136,7 @@ describe('planned', () => {
     });
 
     test('an apply runs the plan its confirmation drew, handed by the digest of that plan', async () => {
-        // Given - the Machinefile of development-linux read: the list, then the plan, both with no word
+        // Given - the Machinefile of domekitchen-linux read: the list, then the plan, both with no word
         const { engine, fleet } = told();
         const reads = heard(fleet.machinefile(DEV));
         engine.of('machinefile.list')[0]?.tell(LISTED);
@@ -158,7 +158,7 @@ describe('planned', () => {
         });
         await expect(ran).resolves.toStrictEqual({
             kind: 'done',
-            said: 'Applied its Machinefile to development-linux',
+            said: 'Applied its Machinefile to domekitchen-linux',
         });
         expect(
             ['machinefile.list', 'machinefile.plan', 'machinefile.apply'].flatMap((name) =>
@@ -172,7 +172,7 @@ describe('planned', () => {
     });
 
     test('a plan the engine refuses, or one this desktop cannot read, leaves the file drawn and no apply to run', async () => {
-        // Given - an engine whose plan fails for development-linux and has no digest for tmp-bench4
+        // Given - an engine whose plan fails for domekitchen-linux and has no digest for tmp-bench9
         const { engine, fleet } = told();
         const machines = FLEET.machines.map((one) => ({ ...one, state: 'running' }));
         engine.of('machines.watch')[0]?.tell(line({ each: { machines } }));

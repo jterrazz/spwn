@@ -11,7 +11,7 @@ const entry = (at: number, more: Partial<JournalEntry> = {}): JournalEntry => ({
     duration: 1000,
     night: false,
     what: 'Did it',
-    where: 'tmp-bench4',
+    where: 'tmp-bench9',
     who: 'You',
     ...more,
 });

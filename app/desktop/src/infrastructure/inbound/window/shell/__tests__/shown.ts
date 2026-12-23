@@ -11,29 +11,29 @@ export const SHOWN: ShellView = {
             machines: [
                 {
                     icon: 'code',
-                    id: 'development-linux',
-                    name: 'development-linux',
+                    id: 'domekitchen-linux',
+                    name: 'domekitchen-linux',
                     tone: 'warn',
                     word: 'Running',
                 },
                 {
                     icon: 'term',
-                    id: 'development-macos',
-                    name: 'development-macos',
+                    id: 'domekitchen-macos',
+                    name: 'domekitchen-macos',
                     tone: 'ok',
                     word: 'Running',
                 },
                 {
                     icon: 'wrench',
-                    id: 'tmp-bench4',
-                    name: 'tmp-bench4',
+                    id: 'tmp-bench9',
+                    name: 'tmp-bench9',
                     tone: 'off',
                     word: 'Stopped',
                 },
                 {
                     icon: 'wrench',
-                    id: 'tmp-desktop1-build',
-                    name: 'tmp-desktop1-build',
+                    id: 'tmp-desktop7-build',
+                    name: 'tmp-desktop7-build',
                     tone: 'warn',
                     word: 'Not answering',
                 },
@@ -62,8 +62,8 @@ export const SHOWN: ShellView = {
             machines: [
                 {
                     icon: 'server',
-                    id: 'studio-infrastructure',
-                    name: 'studio-infrastructure',
+                    id: 'strand-superstructure',
+                    name: 'strand-superstructure',
                     tone: 'off',
                     word: 'Away since Dec 10',
                 },

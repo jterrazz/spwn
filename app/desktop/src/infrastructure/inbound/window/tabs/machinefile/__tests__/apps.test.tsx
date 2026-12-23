@@ -30,7 +30,7 @@ const SIGNED_OUT = check('github-auth', 'needs a look', {
     want: 'signed in',
 });
 const OLD = app('node', 'outdated', {
-    fix: 'spwn machinefile update --on development-linux',
+    fix: 'spwn machinefile update --on domekitchen-linux',
     have: '22.1',
     latest: '24.0',
 });
@@ -151,7 +151,7 @@ describe('apps', () => {
 
         // Then - the command names the machine, so that it never runs on this Mac by mistake
         expect(text).toMatch(
-            /Updates every app[^]*spwn machinefile update --on development-linux/u,
+            /Updates every app[^]*spwn machinefile update --on domekitchen-linux/u,
         );
     });
 
@@ -236,7 +236,7 @@ describe('apps', () => {
         const { engine, text } = await opened({ at: 'm2' });
 
         // Then - nothing is asked of it
-        expect(text).toContain('tmp-bench4 is not running.');
+        expect(text).toContain('tmp-bench9 is not running.');
         expect(engine.of('machinefile.list')).toHaveLength(0);
         expect(engine.of('machinefile.plan')).toHaveLength(0);
     });

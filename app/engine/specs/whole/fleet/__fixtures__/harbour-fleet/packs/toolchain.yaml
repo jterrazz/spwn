@@ -1,0 +1,9 @@
+kind: pack
+summary: 'What the maps are built with: the compilers, the pinned languages, pnpm, Rust and uv.'
+plugins:
+    - '@spwn/build-essential'
+    - '@fleet/mise-toolchain'
+    - '@fleet/pnpm-corepack'
+    - '@spwn/rustup'
+    - '@spwn/uv'
+    - '@spwn/hyperfine'

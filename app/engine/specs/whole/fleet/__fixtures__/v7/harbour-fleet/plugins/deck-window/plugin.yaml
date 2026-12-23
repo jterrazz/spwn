@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'The Ghostty of the harbour: two themes, day and night, a little glass, and the window it opens.'
+requires:
+    - '@spwn/ghostty'
+files:
+    - { from: files/config, to: ~/.config/ghostty/config }
+    - { from: files/themes/harbour-night, to: ~/.config/ghostty/themes/harbour-night }
+    - { from: files/themes/harbour-day, to: ~/.config/ghostty/themes/harbour-day }

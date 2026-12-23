@@ -11,7 +11,7 @@ describe('baseline', () => {
         expect(owed(verdict, debts)).toStrictEqual([]);
     });
 
-    test('a crossing with no line, or beyond its count, is refused', () => {
+    test('a crossing with no line, or beyond its count, is refused in the words of its rule', () => {
         // Given - a third crossing of the file, and one of a file the baseline does not name
         const verdict = {
             'I-04': ['a.ts: one', 'a.ts: two', 'a.ts: three'],
@@ -20,8 +20,8 @@ describe('baseline', () => {
 
         // Then - both are refused
         expect(owed(verdict, debts)).toStrictEqual([
-            'I-04 a.ts: 3 crossings, and the baseline owes 2',
-            'I-10 b.ts: 1 crossings, and the baseline owes 0',
+            'I-04 a.ts: 3 crossings, and the baseline owes 2: one; two; three',
+            'I-10 b.ts: 1 crossings, and the baseline owes 0: one',
         ]);
     });
 

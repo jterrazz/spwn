@@ -1,0 +1,51 @@
+kind: plugin
+summary: 'The login PATH of a macOS machine''s user, run elevated by the engine: four folders of tools first on it, through one marked block in /etc/zlogin and at the end of that user''s ~/.zprofile, so the image''s own lines run before it.'
+app:
+    install:
+        script:
+            - os: macos
+              sudo: true
+              run: |
+                  set -eu
+                  who=${SUDO_USER:?macos-shell-path: the user the engine runs it for is not named}
+                  case "$who" in root|-*|*[!a-z0-9_-]*) echo "macos-shell-path: $who is no user it sets a PATH for" >&2; exit 1 ;; esac
+                  home=$(dscl . -read "/Users/$who" NFSHomeDirectory 2>/dev/null | sed -n 's/^NFSHomeDirectory: //p')
+                  case "$home" in /*) ;; *) echo "macos-shell-path: $who has no home" >&2; exit 1 ;; esac
+                  case "$home" in *[!A-Za-z0-9/._-]*) echo "macos-shell-path: the home of $who is no plain path" >&2; exit 1 ;; esac
+                  file="$home/.zprofile"
+                  if [ -L "$file" ]; then echo "macos-shell-path: $file is a link, not a file it writes in" >&2; exit 1; fi
+                  if [ -e "$file" ] && [ "$(stat -f %Su "$file")" != "$who" ]; then echo "macos-shell-path: $file is not owned by $who" >&2; exit 1; fi
+                  block=$(mktemp /tmp/harbour-shell-path.XXXXXX)
+                  cat > "$block" <<PATHS
+                  # >>> harbour paths >>>
+                  if [ "\$(id -un)" = '$who' ]; then
+                    harbour_rest=\$PATH
+                    for harbour_path in '$home/.local/bin' '$home/.local/share/mise/shims' '$home/.bun/bin' '$home/.cargo/bin'; do
+                      harbour_rest=\$(printf '%s\n' ":\$harbour_rest:" | sed "s#:\$harbour_path:#:#g; s#^:*##; s#:*\\\$##")
+                    done
+                    PATH="$home/.local/bin:$home/.local/share/mise/shims:$home/.bun/bin:$home/.cargo/bin\${harbour_rest:+:\$harbour_rest}"
+                    unset harbour_rest harbour_path
+                    export PATH
+                  fi
+                  # <<< harbour paths <<<
+                  PATHS
+                  write() {
+                    new=$(mktemp "$1.harbour.XXXXXX")
+                    if [ -e "$1" ]; then
+                      awk '/^# >>> harbour paths >>>$/ { skip = 1 } !skip { print } /^# <<< harbour paths <<<$/ { skip = 0 }' "$1"
+                    fi > "$new"
+                    [ "$4" = keep ] || cat "$block" >> "$new"
+                    chown "$2" "$new"
+                    chmod "$3" "$new"
+                    mv -f "$new" "$1"
+                  }
+                  if [ -e "$file" ]; then owner=$(stat -f %u:%g "$file"); mode=$(stat -f %Lp "$file"); else owner=$who:$(id -g "$who"); mode=644; fi
+                  write "$file" "$owner" "$mode" add
+                  if [ -e /etc/zlogin ]; then mode=$(stat -f %Lp /etc/zlogin); else mode=444; fi
+                  write /etc/zlogin root:wheel "$mode" add
+                  for one in /etc/zprofile /etc/profile; do
+                    if grep -qx '# >>> harbour paths >>>' "$one" 2>/dev/null; then write "$one" root:wheel "$(stat -f %Lp "$one")" keep; fi
+                  done
+                  rm -f "$block"
+                  echo "macos-shell-path: /etc/zlogin and $file for $who"
+              installed-if: { script: grep -q harbour_path /etc/zlogin }

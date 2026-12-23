@@ -19,7 +19,7 @@ describe('acts', () => {
 
         // When - a stop is run, confirmed, and its first step passes
         void fleet.run(
-            { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+            { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
             { kind: 'yes' },
         );
         const [running] = operations.value();
@@ -27,7 +27,7 @@ describe('acts', () => {
         const [second] = operations.value();
 
         // Then - the demo's steps and label, and the step that moved
-        expect(running?.label).toBe('Stopping development-linux…');
+        expect(running?.label).toBe('Stopping domekitchen-linux…');
         expect(running?.steps.map(({ name, usual }) => [name, usual])).toStrictEqual([
             ['Asking it to shut down', 1500],
             ['Turning it off', 900],
@@ -43,7 +43,7 @@ describe('acts', () => {
 
         // When - a stop is run, confirmed, to its end
         const ran = fleet.run(
-            { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+            { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
             { kind: 'yes' },
         );
         time.pass(2400);
@@ -51,11 +51,11 @@ describe('acts', () => {
         // Then - the end said in its words, and the machine stopped
         await expect(ran).resolves.toStrictEqual({
             kind: 'done',
-            said: 'Stopped development-linux in 2.4\u202Fs',
+            said: 'Stopped domekitchen-linux in 2.4\u202Fs',
         });
-        expect(operations.value()[0]?.said).toBe('Stopped development-linux in 2.4\u202Fs');
+        expect(operations.value()[0]?.said).toBe('Stopped domekitchen-linux in 2.4\u202Fs');
         expect(
-            machinesOf(value(fleet.devices)).find(({ id }) => id === 'development-linux')?.power,
+            machinesOf(value(fleet.devices)).find(({ id }) => id === 'domekitchen-linux')?.power,
         ).toBe('stopped');
     });
 
@@ -66,7 +66,7 @@ describe('acts', () => {
 
         // When - the sign-in runs to its end
         const ran = fleet.run(
-            { inputs: { account: 'github', on: 'development-linux' }, name: 'accounts.sign-in' },
+            { inputs: { account: 'github', on: 'domekitchen-linux' }, name: 'accounts.sign-in' },
             { kind: 'yes' },
         );
         time.pass(2500);
@@ -81,7 +81,7 @@ describe('acts', () => {
         const time = clock();
         const fleet = fixtureFleet({ timer: time });
         const stands = () =>
-            ['development-linux', 'web-server'].map((place) => {
+            ['domekitchen-linux', 'web-server'].map((place) => {
                 const standing =
                     fleet.standing === undefined ? UNSERVED : value(fleet.standing('usage', place));
                 return isUnserved(standing) ? undefined : standing.state;
@@ -91,7 +91,7 @@ describe('acts', () => {
         // When - it is turned off at the first, then left to its default
         const turned = async (name: 'extensions.off' | 'extensions.unset') => {
             const ran = fleet.run(
-                { inputs: { extension: 'usage', on: 'development-linux' }, name },
+                { inputs: { extension: 'usage', on: 'domekitchen-linux' }, name },
                 { kind: 'yes' },
             );
             time.pass(60_000);
@@ -111,7 +111,7 @@ describe('acts', () => {
 
         // When - an act no table names is run
         const ran = await fleet.run(
-            { inputs: { name: 'development-linux' }, name: 'machines.clone' },
+            { inputs: { name: 'domekitchen-linux' }, name: 'machines.clone' },
             { kind: 'yes' },
         );
 
@@ -149,7 +149,7 @@ describe('acts', () => {
 
         // When - the delete of a bench is said, asked, then run to its end
         const act = actOf(
-            { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
+            { inputs: { name: 'tmp-bench9' }, name: 'machines.delete' },
             view,
             fleet.built,
         );
@@ -158,12 +158,12 @@ describe('acts', () => {
         time.pass(2000);
 
         // Then - the name was typed, the bench is deleted, and the live line says it
-        expect(answer).toStrictEqual({ kind: 'typed', name: 'tmp-bench4' });
+        expect(answer).toStrictEqual({ kind: 'typed', name: 'tmp-bench9' });
         await expect(ran).resolves.toStrictEqual({
             kind: 'done',
-            said: 'Deleted tmp-bench4 in 2\u202Fs',
+            said: 'Deleted tmp-bench9 in 2\u202Fs',
         });
-        expect(machinesOf(value(fleet.devices)).map(({ id }) => id)).not.toContain('tmp-bench4');
+        expect(machinesOf(value(fleet.devices)).map(({ id }) => id)).not.toContain('tmp-bench9');
     });
 
     test("the demo's sizes and usual lengths reach a confirmation from the fixture alone", () => {
@@ -197,7 +197,7 @@ describe('acts', () => {
         ]);
         expect(act.consequences.map(({ text }) => text)).toStrictEqual([
             'macos-sequoia-base, a system image · 38\u202FGB',
-            'The disk left by tmp-bench3 · 3\u202FGB',
+            'The disk left by tmp-bench8 · 3\u202FGB',
         ]);
     });
 });

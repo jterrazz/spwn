@@ -7,7 +7,7 @@ import type { Call } from '../model.ts';
 import { reviewed } from '../reviewed.ts';
 import { call, engine } from './engine.ts';
 
-const ON = 'development-linux';
+const ON = 'domekitchen-linux';
 const PLANNED: readonly Call[] = [
     call('accounts.sign-out', { account: 'github', on: ON }),
     call('automations.remove', { label: 'com.example.sync', on: ON }),

@@ -202,7 +202,7 @@ describe('page', () => {
         const text = flat(result.content.text);
         expect(text).toContain('Last action 6 min ago');
         expect(text).toMatch(/Today[\s\S]*Yesterday[\s\S]*Restarted/u);
-        expect(text).toContain('6 min ago You Opened a terminal · development-linux 0.9 s');
+        expect(text).toContain('6 min ago You Opened a terminal · domekitchen-linux 0.9 s');
         expect(result.html.text).toContain('title="09:54"');
         expect(result.errors.text).toBe('');
     });

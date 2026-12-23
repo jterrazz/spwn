@@ -1,0 +1,35 @@
+kind: plugin
+summary: 'pnpm through the corepack of the pinned Node, so a repository gets the pnpm it pins.'
+provides:
+    - pnpm
+requires:
+    - '@fleet/mise-toolchain'
+app:
+    install:
+        script:
+            - family: linux
+              run: |
+                  set -eu
+                  bin="$HOME/.local/bin"
+                  eval "$("$HOME/.local/bin/mise" activate bash --shims)"
+                  mkdir -p "$bin"
+                  corepack enable --install-directory "$bin"
+                  for one in pnpm pnpx; do
+                    rm -f "$bin/$one"
+                    printf '#!/bin/sh\nexec corepack %s "$@"\n' "$one" > "$bin/$one"
+                    chmod 755 "$bin/$one"
+                  done
+              installed-if: { path: ~/.local/bin/pnpm }
+            - os: macos
+              run: |
+                  set -eu
+                  bin="$HOME/.local/bin"
+                  eval "$("$HOME/.local/bin/mise" activate bash --shims)"
+                  mkdir -p "$bin"
+                  corepack enable --install-directory "$bin"
+                  for one in pnpm pnpx; do
+                    rm -f "$bin/$one"
+                    printf '#!/bin/sh\nexec corepack %s "$@"\n' "$one" > "$bin/$one"
+                    chmod 755 "$bin/$one"
+                  done
+              installed-if: { path: ~/.local/bin/pnpm }

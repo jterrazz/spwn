@@ -59,10 +59,10 @@ describe('page', () => {
     });
 
     test('draws its header, its tabs, the needs here, its widgets and its history', async () => {
-        // Given - development-linux, no other lot's tab registered: a served extension with a page has the generic tab
-        at('#/machine/development-linux/overview');
+        // Given - domekitchen-linux, no other lot's tab registered: a served extension with a page has the generic tab
+        at('#/machine/domekitchen-linux/overview');
         const result = await component.render(machine(), async (visitor) => {
-            await visitor.see(heading('development-linux'));
+            await visitor.see(heading('domekitchen-linux'));
             await visitor.see(content('Signed out of GitHub'));
         });
 
@@ -136,16 +136,16 @@ describe('page', () => {
     });
 
     test('opens a tab pressed, with the count of its failing checks', async () => {
-        // Given - development-linux with the stand-in tabs
-        at('#/machine/development-linux/overview');
+        // Given - domekitchen-linux with the stand-in tabs
+        at('#/machine/domekitchen-linux/overview');
         const result = await component.render(machine(STAND_INS), async (visitor) => {
-            await visitor.see(heading('development-linux'));
+            await visitor.see(heading('domekitchen-linux'));
             document.querySelector<HTMLElement>('[data-tab="storage"]')?.click();
-            await visitor.see(content('the tab of development-linux'));
+            await visitor.see(content('the tab of domekitchen-linux'));
         });
 
         // Then - the address is the tab's, the Machinefile counts one problem
-        expect(globalThis.location.hash).toBe('#/machine/development-linux/storage');
+        expect(globalThis.location.hash).toBe('#/machine/domekitchen-linux/storage');
         expect(result.html.text).toContain('aria-label="1 problem"');
     });
 
@@ -194,15 +194,15 @@ describe('page', () => {
     });
 
     test('asks every act and opens its menu through the openers, which say they are not built yet', async () => {
-        // Given - development-linux
-        at('#/machine/development-linux/overview');
+        // Given - domekitchen-linux
+        at('#/machine/domekitchen-linux/overview');
         const result = await component.render(machine(), async (visitor) => {
             // When - the owner presses Sign in, then the menu
             await visitor.click(button('Sign in…'));
             await visitor.see(
-                content('Sign development-linux in to GitHub? The confirmation is unavailable.'),
+                content('Sign domekitchen-linux in to GitHub? The confirmation is unavailable.'),
             );
-            await visitor.click(button('More actions for development-linux'));
+            await visitor.click(button('More actions for domekitchen-linux'));
             await visitor.see(content('The menu is unavailable.'));
         });
 
@@ -212,12 +212,12 @@ describe('page', () => {
 
     test('closes a verb the stopped machine cannot take, and says a deleted machine is gone', async () => {
         // Given - the stopped bench, then a machine that does not exist
-        at('#/machine/tmp-bench4/overview');
+        at('#/machine/tmp-bench9/overview');
         await component.render(machine(), async (visitor) => {
             await visitor.see(disabled(button('Open terminal')));
             await visitor.see(button('Start'));
         });
-        at('#/machine/tmp-bench3/overview');
+        at('#/machine/tmp-bench8/overview');
         const gone = await component.render(machine(), async (visitor) => {
             await visitor.see(heading('This machine is gone'));
         });
@@ -228,8 +228,8 @@ describe('page', () => {
     });
 
     test("the header's Apply says the programs it changes, read from the machine's Machinefile", async () => {
-        // Given - development-macos, whose Node is behind and whose xcodes is missing, and an Ask that keeps the act
-        at('#/machine/development-macos/overview');
+        // Given - domekitchen-macos, whose Node is behind and whose xcodes is missing, and an Ask that keeps the act
+        at('#/machine/domekitchen-macos/overview');
         const asked = Promise.withResolvers<Act>();
         const none: Answer | undefined = undefined;
         const ask: Ask = async (act) => {

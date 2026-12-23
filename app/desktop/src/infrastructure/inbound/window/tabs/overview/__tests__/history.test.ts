@@ -11,7 +11,7 @@ const entry = (at: number, what: string, night = false): JournalEntry => ({
     duration: 1000,
     night,
     what,
-    where: 'development-linux',
+    where: 'domekitchen-linux',
     who: 'You',
 });
 
@@ -28,7 +28,7 @@ describe('history', () => {
 
         // Then - the groups in order, the oldest line left out
         expect(
-            historyOf(journal, 'development-linux', NOW).map((group) => [
+            historyOf(journal, 'domekitchen-linux', NOW).map((group) => [
                 group.name,
                 group.entries.map((one) => one.what),
             ]),

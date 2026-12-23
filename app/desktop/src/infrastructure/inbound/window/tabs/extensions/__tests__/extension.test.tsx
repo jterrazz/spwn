@@ -10,7 +10,7 @@ import { module as usage } from '../../usage/tab.tsx';
 import { fixture, silent, unread } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
 
-const MACHINE = { device: false, id: 'development-linux' } as const;
+const MACHINE = { device: false, id: 'domekitchen-linux' } as const;
 const DEVICE = { device: true, id: 'mac-mini' } as const;
 const SAID = 'The engine does not answer.';
 
@@ -20,7 +20,7 @@ async function storageHere() {
 
     const result = await component.render(
         drawn(
-            <Tab machine="development-linux" />,
+            <Tab machine="domekitchen-linux" />,
             {
                 ...fixture(),
                 storage: () => (heardRow) => {
@@ -32,7 +32,7 @@ async function storageHere() {
         ),
         async (visitor) => {
             await visitor.see(
-                content('Spwn could not read what its disk holds on development-linux.'),
+                content('Spwn could not read what its disk holds on domekitchen-linux.'),
             );
         },
     );
@@ -62,13 +62,13 @@ describe('extension', () => {
     });
 
     test('the Activity tab draws its CPU and memory over the span picked, 6 min, 1 h or 24 h', async () => {
-        // Given - development-linux, running
+        // Given - domekitchen-linux, running
         const got = heard();
         const { Tab } = usage;
 
         // When - the tab is drawn, then 24 h is picked
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture(), got),
+            drawn(<Tab machine="domekitchen-linux" />, fixture(), got),
             async (visitor) => {
                 await visitor.see(heading('CPU'));
                 await visitor.click(button('24 h'));
@@ -118,7 +118,7 @@ describe('extension', () => {
 
         // When - the tab is drawn
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture('unserved'), got),
+            drawn(<Tab machine="domekitchen-linux" />, fixture('unserved'), got),
             async (visitor) => {
                 await visitor.see(
                     content(
@@ -142,7 +142,7 @@ describe('extension', () => {
         // When - the tab is drawn
         const result = await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 { ...fixture(), devices: unread(SAID) },
                 got,
             ),
@@ -166,7 +166,7 @@ describe('extension', () => {
         // When - the tab is drawn
         const result = await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 { ...fixture(), extensions: unread(SAID) },
                 got,
             ),
@@ -187,7 +187,7 @@ describe('extension', () => {
 
         // When - the tab is drawn
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, { ...fixture(), devices: silent() }, got),
+            drawn(<Tab machine="domekitchen-linux" />, { ...fixture(), devices: silent() }, got),
             async () => {
                 await Promise.resolve();
             },

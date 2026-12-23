@@ -1,0 +1,53 @@
+kind: plugin
+summary: 'The user part of the press, after its root part: two launchers, an hourly sweep with its crontab line, and ~/proofs in /plates.'
+requires:
+    - '@fleet/ink-press-root'
+    - '@fleet/dev-apt'
+    - '@fleet/pnpm-corepack'
+app:
+    install:
+        script:
+            - family: linux
+              run: |
+                  set -eu
+                  mkdir -p "$HOME/.local/bin"
+                  cat > "$HOME/.local/bin/ink-alone" <<'RUN'
+                  #!/bin/bash
+                  # usage: ink-alone <wait-seconds> <command...>  says it wants the press, takes the lock alone, runs, and says it is done.
+                  said=${INK_WANT:-/var/lock/ink.wanted}; lock=${INK_LOCK:-/var/lock/ink}; wait=$1; shift
+                  echo "$USER pid=$$ start=$(date +%FT%T)" > "$said" && chmod 666 "$said" 2>/dev/null
+                  trap 'rm -f "$said"' EXIT; trap 'exit 143' INT TERM HUP
+                  flock -w "$wait" -x "$lock" "$@"
+                  RUN
+                  cat > "$HOME/.local/bin/ink-wait" <<'RUN'
+                  #!/bin/bash
+                  # Called before a shared run: waits while somebody wants the press alone.
+                  said=${INK_WANT:-/var/lock/ink.wanted}; old=${INK_OLD:-7200}; most=${INK_MOST:-3600}; step=${INK_STEP:-20}; spent=0
+                  while [ -e "$said" ]; do
+                    age=$(( $(date +%s) - $(stat -c %Y "$said" 2>/dev/null || date +%s) ))
+                    [ "$age" -ge "$old" ] && { echo "ink-wait: an old word ($age s), passed over"; break; }
+                    [ "$spent" -ge "$most" ] && { echo "ink-wait: gave up after $spent s"; break; }
+                    [ "$spent" = 0 ] && echo "ink-wait: the press is wanted ($(cat "$said" 2>/dev/null)), waiting $(date +%T)"
+                    sleep "$step"; spent=$((spent+step))
+                  done
+                  exit 0
+                  RUN
+                  cat > "$HOME/.local/bin/ink-sweep" <<'RUN'
+                  #!/bin/bash
+                  # Hourly: old proofs, old temporary folders, and a cache of plates kept below 4 GB.
+                  find ~/.cache/plates -type f -mmin +900 -delete 2>/dev/null
+                  find /tmp -maxdepth 1 -name 'ink-*' -user "$(id -un)" -mmin +1440 -exec rm -rf {} + 2>/dev/null
+                  [ -d /tmp/ink-compile ] && find /tmp/ink-compile -type f -mmin +300 -delete 2>/dev/null
+                  [ -d /plates ] && find /plates -mindepth 2 -maxdepth 2 -user "$(id -un)" -mmin +900 -exec rm -rf {} + 2>/dev/null
+                  most=$((4*1024*1024*1024)); keep=$((3*1024*1024*1024))
+                  size=$(du -sb ~/.cache/plates 2>/dev/null | cut -f1)
+                  if [ "${size:-0}" -gt $most ]; then
+                    find ~/.cache/plates -type f -mmin +60 -printf '%T@ %s %p\n' | sort -n | awk -v over=$((size - keep)) '{ if (freed < over) { print $3; freed += $2 } }' | xargs -r rm -f
+                  fi
+                  exit 0
+                  RUN
+                  chmod 0755 "$HOME/.local/bin/ink-alone" "$HOME/.local/bin/ink-wait" "$HOME/.local/bin/ink-sweep"
+                  { { crontab -l 2>/dev/null || true; } | { grep -vF '/.local/bin/ink-sweep' || true; }; echo '42 * * * * $HOME/.local/bin/ink-sweep'; } | crontab -
+                  [ -e "$HOME/proofs" ] || ln -s /plates/proofs "$HOME/proofs"
+                  echo INKED
+              installed-if: { path: ~/.local/bin/ink-sweep }

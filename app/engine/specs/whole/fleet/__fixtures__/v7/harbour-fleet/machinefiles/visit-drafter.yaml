@@ -1,0 +1,14 @@
+kind: machinefile
+summary: 'A visit: a helper takes one change overnight on a clean Linux machine, with GitHub and Claude from the vault and one private folder.'
+tags: [dev, agent]
+extends: [common-guest, common-ubuntu]
+# The size a new machine starts with; a creation may say otherwise.
+size: { cpus: 4, memory: 8G, disk: 50G }
+plugins:
+    - '@spwn/developer-skills'
+folders:
+    - { path: ~/draft, mode: '0700' }
+accounts:
+    github: 'vault:harbour-github'
+    claude: 'vault:harbour-claude'
+update-at: never

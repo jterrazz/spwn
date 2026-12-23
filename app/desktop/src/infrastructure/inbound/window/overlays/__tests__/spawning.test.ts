@@ -84,7 +84,7 @@ describe('spawning', () => {
     });
 
     test('a name is proposed past every machine that has it', () => {
-        // Given - development-linux exists, so does no development-1
+        // Given - domekitchen-linux exists, so does no development-1
         const entry = entryOf('webdev');
 
         // Then - the proposal is the first number free
@@ -101,12 +101,12 @@ describe('spawning', () => {
     test('a name that exists is refused and the next free one is proposed', () => {
         // Given - the fleet of the demo
         // When - the owner types a name a machine already has
-        const weighs = weighed(view, entryOf('webdev'), { ...BASE, name: 'development-linux' });
+        const weighs = weighed(view, entryOf('webdev'), { ...BASE, name: 'domekitchen-linux' });
 
         // Then - the spawn is closed, and the alternative is free
         expect(weighs.bad).toBe(true);
-        expect(weighs.taken).toBe('development-linux');
-        expect(weighs.alternative).toBe('development-linux-2');
+        expect(weighs.taken).toBe('domekitchen-linux');
+        expect(weighs.alternative).toBe('domekitchen-linux-2');
     });
 
     test('three machines are named in a row from the one typed', () => {

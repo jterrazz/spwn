@@ -1,0 +1,49 @@
+kind: machinefile
+summary: 'Stays: the Mac on the desk: the terminal, the editor with Node and Bun for it, the helpers, and the apps of every day.'
+extends: common-mac
+packs:
+    - crew-tools
+plugins:
+    # the terminal
+    - deck-window
+    - '@spwn/font-jetbrains-mono'
+    - '@spwn/rex'
+    - '@spwn/herdr-app'
+    # the editor, and Node and Bun for it alone
+    - '@spwn/zed'
+    - { name: '@spwn/node', via: mise }
+    - { name: '@spwn/bun', via: mise }
+    # every day
+    - '@spwn/dia'
+    - '@spwn/claude-desktop'
+    - '@spwn/discord'
+    - '@spwn/notion'
+    - '@spwn/raindrop'
+    - '@spwn/pipifier'
+    - '@spwn/jump-desktop'
+    - '@spwn/bitwarden'
+    - '@spwn/passepartout'
+    # from the App Store
+    - '@spwn/final-cut-pro'
+    - '@spwn/logic-pro'
+    - '@spwn/compressor'
+folders:
+    - ~/Charts
+settings:
+    dock:
+        # Left to right: an app by its name, a gap as { spacer: full } or { spacer: small }.
+        apps:
+            - Zed
+            - Notion
+            - Ghostty
+            - Dia
+            - Claude
+            - Raindrop
+            - { spacer: full }
+            - Logic Pro
+            - Compressor
+            - { spacer: full }
+            - System Settings
+accounts:
+    claude: sign-in
+    app-store: sign-in

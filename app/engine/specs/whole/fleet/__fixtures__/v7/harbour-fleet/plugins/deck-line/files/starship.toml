@@ -1,0 +1,30 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+add_newline = true
+format = """
+[~](blue) $directory$git_branch$git_status$nodejs$golang$rust
+$character"""
+
+[character]
+success_symbol = "[>](bold green)"
+error_symbol = "[>](bold red)"
+
+[directory]
+truncation_length = 2
+truncate_to_repo = true
+style = "bold cyan"
+
+[git_branch]
+symbol = "± "
+format = "[$symbol$branch]($style) "
+
+[git_status]
+ahead = "↑${count}"
+behind = "↓${count}"
+diverged = "↑${ahead_count}↓${behind_count}"
+
+[nodejs]
+format = "[node $version](green) "
+[golang]
+format = "[go $version](cyan) "
+[rust]
+format = "[rust $version](red) "

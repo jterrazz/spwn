@@ -50,8 +50,8 @@ const capacity = (variant: 'drawn' | 'unserved') =>
 
 describe('widgets', () => {
     test('show what its extensions expose', () => {
-        // Given - development-linux, running
-        const id = 'development-linux';
+        // Given - domekitchen-linux, running
+        const id = 'domekitchen-linux';
 
         // Then - a running machine
         expect(figures(id)).toStrictEqual([
@@ -171,7 +171,7 @@ describe('widgets', () => {
         ]);
         expect(
             drawn?.body.kind === 'room' ? drawn.body.segments.map((one) => one.name) : [],
-        ).toContain('development-linux');
+        ).toContain('domekitchen-linux');
         expect(capacity('unserved')).toBeUndefined();
     });
 
@@ -207,7 +207,7 @@ describe('widgets', () => {
 
     test('a machine on a Mac that is away keeps its memory and its disk, and is not said stopped', () => {
         // Given - the machine of the old Mac mini
-        const said = figures('studio-infrastructure');
+        const said = figures('strand-superstructure');
 
         // Then - both are drawn as known, the day said once above them
         expect(said.join('\n')).toMatch(/^Memory: 8$/mu);
@@ -216,7 +216,7 @@ describe('widgets', () => {
 
     test('show none when the source serves no reading, never the fixture', () => {
         // Given - the engine-shaped fixture
-        const id = 'development-linux';
+        const id = 'domekitchen-linux';
 
         // Then - the engine-shaped fixture
         expect(widgets(id, 'unserved')).toStrictEqual([]);

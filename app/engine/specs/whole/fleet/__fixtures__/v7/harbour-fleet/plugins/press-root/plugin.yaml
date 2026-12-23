@@ -1,0 +1,10 @@
+kind: plugin
+summary: "The root part of the press, run elevated by the engine: reserved ports, inotify room, a lock, ink-run, a swapfile and /plates in RAM, sized from the guest's memory unless /etc/harbour/sizes says otherwise."
+requires:
+    - guest-libs
+    - hold-mise
+app:
+    install:
+        script:
+            sudo: true
+            installed-if: { path: /usr/local/bin/ink-run }

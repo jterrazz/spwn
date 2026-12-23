@@ -14,17 +14,17 @@ const NATIVE = readFileSync(
 
 // value: the forms the words of every act do not show, each input the window may add given.
 const MORE: readonly Call[] = [
-    { inputs: { for: 'development-linux', name: 'timezone', value: 'off' }, name: 'settings.set' },
+    { inputs: { for: 'domekitchen-linux', name: 'timezone', value: 'off' }, name: 'settings.set' },
     {
-        inputs: { for: 'development-linux', name: 'timezone', seen: '6f5f' },
+        inputs: { for: 'domekitchen-linux', name: 'timezone', seen: '6f5f' },
         name: 'settings.unset',
     },
     {
-        inputs: { machines: ['development-linux'], only: 'htop', seen: ['6f5f'] },
+        inputs: { machines: ['domekitchen-linux'], only: 'htop', seen: ['6f5f'] },
         name: 'machinefile.apply',
     },
     {
-        inputs: { machines: ['development-linux'], remove: 'true', seen: ['6f5f'] },
+        inputs: { machines: ['domekitchen-linux'], remove: 'true', seen: ['6f5f'] },
         name: 'machinefile.apply',
     },
 ];

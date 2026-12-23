@@ -58,13 +58,13 @@ function device(id: string, name: string, machines: readonly Machine[]): Device 
     };
 }
 
-const dev = machine('development-linux');
-const silent = machine('tmp-desktop1-build', { agent: 'silent', memory: 8 });
+const dev = machine('domekitchen-linux');
+const silent = machine('tmp-desktop7-build', { agent: 'silent', memory: 8 });
 const view: View = {
     devices: [
         device('mac-mini', 'Mac mini', [dev, silent]),
         device('mac-mini-old', 'Mac mini (old)', [
-            machine('studio-infrastructure', { device: 'mac-mini-old' }),
+            machine('strand-superstructure', { device: 'mac-mini-old' }),
         ]),
     ],
     library: [],
@@ -78,7 +78,7 @@ const DEMO = [
     /38/u,
     /Bun/u,
     /1\.3/u,
-    /tmp-bench3/u,
+    /tmp-bench8/u,
     /macos-sequoia-base/u,
     /7 days/u,
     /\b(?:1000|1500|2000|2400|2500|3000|4000|4400|4500|5100|5800)\b/u,
@@ -86,8 +86,8 @@ const DEMO = [
 
 // value: the drift of both followers: Deno to install on one, the programs named to update on the other.
 const drifting = (programs: readonly string[]): Readonly<Record<string, MachineMachinefile>> => ({
-    'development-linux': {
-        ...unservedFile('development-linux'),
+    'domekitchen-linux': {
+        ...unservedFile('domekitchen-linux'),
         drift: [{ have: '', kind: 'Install', name: 'Deno', want: '2' }],
     },
     'studio-web': {
@@ -99,26 +99,26 @@ const drifting = (programs: readonly string[]): Readonly<Record<string, MachineM
 describe('acts', () => {
     test('a stop names its verb and target, says the memory that comes back, and draws the machine going off', () => {
         // Given - the fleet this proof reads
-        // When - the stop of development-linux is formed
+        // When - the stop of domekitchen-linux is formed
         const act = actOf(
-            { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+            { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
             { ...view, usual: () => 2400 },
             every,
         );
 
         // Then - the demo's words and diagram, the usual length its source says, the command formed by commandOf
         expect([act.title, act.body, act.sentence, act.verb]).toStrictEqual([
-            'Stop development-linux?',
+            'Stop domekitchen-linux?',
             `It shuts down cleanly. Its disk stays; Mac mini gets 16${NB}GB back while it is stopped.`,
             'Its disk stays.',
             'Stop',
         ]);
         expect([act.danger, act.typed, act.usual]).toStrictEqual([false, undefined, 2400]);
-        expect(act.command).toStrictEqual({ line: 'spwn-next machines stop development-linux' });
+        expect(act.command).toStrictEqual({ line: 'spwn-next machines stop domekitchen-linux' });
         expect(act.diagram).toMatchObject({
             after: 'off',
             device: 'mac-mini',
-            machine: 'development-linux',
+            machine: 'domekitchen-linux',
         });
     });
 
@@ -126,7 +126,7 @@ describe('acts', () => {
         // Given - the fleet this proof reads
         // When - the delete is formed
         const act = actOf(
-            { inputs: { name: 'development-linux' }, name: 'machines.delete' },
+            { inputs: { name: 'domekitchen-linux' }, name: 'machines.delete' },
             view,
             every,
         );
@@ -134,9 +134,9 @@ describe('acts', () => {
         // Then - typed name, danger, consequences
         expect([act.danger, act.typed, act.verb, act.title]).toStrictEqual([
             true,
-            'development-linux',
+            'domekitchen-linux',
             'Delete',
-            'Delete development-linux?',
+            'Delete domekitchen-linux?',
         ]);
         expect(act.consequences.map(({ text, tone }) => [text, tone])).toStrictEqual([
             [`Its 120${NB}GB disk is erased`, 'bad'],
@@ -147,7 +147,7 @@ describe('acts', () => {
         // Given - the fleet this proof reads
         // When - the restart of the silent machine is formed
         const act = actOf(
-            { inputs: { name: 'tmp-desktop1-build' }, name: 'machines.restart' },
+            { inputs: { name: 'tmp-desktop7-build' }, name: 'machines.restart' },
             view,
             every,
         );
@@ -168,8 +168,8 @@ describe('acts', () => {
         // Then - blocked, typed, its line with the way out
         expect([act.blocked, act.typed, act.danger]).toStrictEqual([true, 'mac-mini-old', true]);
         expect(act.consequences[0]).toMatchObject({
-            route: 'machine/studio-infrastructure/overview',
-            text: 'studio-infrastructure runs here',
+            route: 'machine/strand-superstructure/overview',
+            text: 'strand-superstructure runs here',
             tone: 'warn',
             verb: 'Move or delete it',
         });
@@ -203,7 +203,7 @@ describe('acts', () => {
         // Given - the fleet this proof reads
         // When - a rebuild is formed on the engine's calls
         const act = actOf(
-            { inputs: { machine: 'development-linux' }, name: 'machines.rebuild' },
+            { inputs: { machine: 'domekitchen-linux' }, name: 'machines.rebuild' },
             view,
             (name) => ENGINE_ACTS.has(name),
         );
@@ -239,15 +239,15 @@ describe('acts', () => {
     ])('a sign-in to %s names %s and what really happens to it', (account, service) => {
         // Given - a service of the store
         const act = actOf(
-            { inputs: { account, on: 'development-linux' }, name: 'accounts.sign-in' },
+            { inputs: { account, on: 'domekitchen-linux' }, name: 'accounts.sign-in' },
             view,
             every,
         );
 
         // Then - its own name, and no browser, vault or service it does not use
-        expect(act.title).toBe(`Sign development-linux in to ${service}?`);
+        expect(act.title).toBe(`Sign domekitchen-linux in to ${service}?`);
         expect(act.body).toBe(
-            `${service}'s own sign-in starts on development-linux, for that machine only. Spwn shows what it prints.`,
+            `${service}'s own sign-in starts on domekitchen-linux, for that machine only. Spwn shows what it prints.`,
         );
     });
 
@@ -255,7 +255,7 @@ describe('acts', () => {
         // Given - a service of the store this window knows nothing of
         const act = actOf(
             {
-                inputs: { account: 'glab', on: 'development-linux' },
+                inputs: { account: 'glab', on: 'domekitchen-linux' },
                 name: 'accounts.sign-in',
                 windowService: 'GitLab',
             },
@@ -264,10 +264,10 @@ describe('acts', () => {
         );
 
         // Then - its label, while the command keeps the id
-        expect(act.title).toBe('Sign development-linux in to GitLab?');
+        expect(act.title).toBe('Sign domekitchen-linux in to GitLab?');
         expect(act.body).toContain("GitLab's own sign-in starts");
         expect(act.command).toStrictEqual({
-            line: 'spwn-next accounts sign-in glab --on development-linux',
+            line: 'spwn-next accounts sign-in glab --on domekitchen-linux',
         });
     });
 
@@ -375,14 +375,14 @@ describe('acts', () => {
 
         // Then - one sentence, a line each, and a sentence that names no program
         expect(alike?.body).toBe(
-            'Deno 2 is installed on development-linux, studio-web. Nothing else changes.',
+            'Deno 2 is installed on domekitchen-linux, studio-web. Nothing else changes.',
         );
         expect(apart?.consequences.map(({ text }) => text)).toStrictEqual([
-            'development-linux: 1 change',
+            'domekitchen-linux: 1 change',
             'studio-web: 1 change',
         ]);
         expect(unread?.body).toBe(
-            'Each is brought back to this Machinefile: development-linux, studio-web. What was installed by hand stays.',
+            'Each is brought back to this Machinefile: domekitchen-linux, studio-web. What was installed by hand stays.',
         );
         expect(alike?.title).toBe('Apply webdev to 2 machines?');
     });

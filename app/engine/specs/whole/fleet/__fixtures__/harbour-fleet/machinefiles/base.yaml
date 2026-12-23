@@ -1,0 +1,4 @@
+kind: machinefile
+summary: 'What every machine of the harbour is given: the name its commits are written by.'
+settings:
+    git-identity: 'Robin Harbour <robin@harbour.example>'

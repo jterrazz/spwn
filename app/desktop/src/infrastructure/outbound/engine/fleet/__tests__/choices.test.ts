@@ -11,7 +11,7 @@ const observed = '2026-12-01T09:00:00Z';
 const digest = '0123456789abcdef';
 
 function checks() {
-    const displayed = 'development-linux';
+    const displayed = 'domekitchen-linux';
     const { fleet, engine } = told();
     const reads = heard(fleet.health);
     engine
@@ -99,7 +99,7 @@ function rules() {
 }
 
 async function levels() {
-    const displayed = 'development-linux';
+    const displayed = 'domekitchen-linux';
     const { fleet, engine } = told();
     if (fleet.choices === undefined) {
         throw new Error('Missing levels');
