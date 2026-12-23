@@ -70,7 +70,6 @@ function machineOf(state: Mutable, variant: Variant, [id, raw]: readonly [string
         purpose: f(raw.purpose),
         system: f(raw.sys),
         up: f(known(raw.up, 'not running')),
-        user: UNSERVED,
     };
 }
 
@@ -102,7 +101,6 @@ export function devicesOf(state: Mutable, variant: Variant, at: Instants): reado
             reach: variant === 'unserved' && !local ? UNSERVED : known(raw.reach),
             system: f(raw.sys),
             up: f(known(raw.up, 'unreachable')),
-            user: UNSERVED,
             version: f(known(raw.ver)),
         };
     });
@@ -161,7 +159,6 @@ export function extensionsOf(variant: Variant): readonly Extension[] {
         deviceOnly: shaped(variant, one.hostOnly === 1),
         icon: one.ic,
         id: one.id,
-        levels: UNSERVED,
         name: one.name,
         summary: one.says,
         tab: one.tab !== undefined,
@@ -175,11 +172,9 @@ export function libraryOf(variant: Variant): readonly LibraryEntry[] {
         disk: f(one.disk),
         file: f(one.file),
         folders: f(one.dirs),
-        guardrails: UNSERVED,
         icon: f(one.ic),
         id: one.id,
         kind: 'machinefile',
-        licence: UNSERVED,
         life: f(one.life ?? 'kept'),
         memory: f(one.mem),
         name: one.n,

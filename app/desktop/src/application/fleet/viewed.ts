@@ -63,6 +63,8 @@ export type Said = {
     readonly diagram?: Diagram;
     readonly exact?: readonly string[];
     readonly file?: string;
+    // value: a value this act sets that nobody should read over a shoulder.
+    readonly secret?: string;
     readonly sentence: string;
     readonly target: string;
     readonly title: string;

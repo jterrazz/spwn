@@ -1,10 +1,9 @@
-import { button, component, content, dialog, field, focused, heading } from '@jterrazz/test';
+import { button, component, content, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Extension } from '../../../../../../application/fleet/model.ts';
 import { fixture, silent, unread } from '../../../tabs/extensions/__tests__/demo.ts';
 import { drawn, heard } from '../../../tabs/extensions/__tests__/drawn.tsx';
-import { levelled } from '../../../tabs/extensions/__tests__/levelled.ts';
 import { ExtensionTab } from '../../../tabs/extensions/extension.tsx';
 import { module } from '../page.tsx';
 
@@ -16,7 +15,7 @@ async function listedCards() {
     const route = { id: 'network', page: 'extension' } as const;
 
     const result = await component.render(
-        drawn(<Page route={route} />, levelled(), got, route),
+        drawn(<Page route={route} />, fixture(), got, route),
         async (visitor) => {
             await visitor.see(heading('Extensions'));
         },
@@ -27,22 +26,17 @@ async function listedCards() {
     expect(result.html.text).toMatch(
         /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Ports<\/b>/u,
     );
-    expect(result.content.text).toMatch(
-        /All machines\s+Tailnet only, no public port[\s\S]*Port 8080 shared on the tailnet/u,
-    );
-    expect([
-        result.content.text.includes('On every device; Mac mini and MacBook Pro have their own'),
-        result.errors.text,
-    ]).toStrictEqual([true, '']);
+    expect(result.html.text).toContain('aria-label="Open Ports on Mac mini"');
+    expect(result.errors.text).toBe('');
 }
 
 async function openCard() {
     const got = heard();
 
     await component.render(
-        drawn(<Page route={{ page: 'extensions' }} />, levelled(), got),
+        drawn(<Page route={{ page: 'extensions' }} />, fixture(), got),
         async (visitor) => {
-            await visitor.click(button('Servers Only on web-server and studio-infrastructure'));
+            await visitor.click(button('Servers', { exact: false }));
         },
     );
 
@@ -60,7 +54,7 @@ describe('page', () => {
     });
 
     test(
-        'draws one card per extension with its sentence, and the open one levels below',
+        'draws one card per extension with its sentence, and what each machine answers for the open one',
         listedCards,
     );
 
@@ -124,62 +118,7 @@ describe('page', () => {
 
     test('a card opens its extension in place of the open one', openCard);
 
-    test('the Change… button opens the sheet: the inherited value as placeholder, who it reaches, the command, then Ask', async () => {
-        // Given - Ports open
-        const got = heard();
-        const route = { id: 'network', page: 'extension' } as const;
-
-        // When - the Mac mini's level is changed and set
-        const result = await component.render(
-            drawn(<Page route={route} />, levelled(), got, route),
-            async (visitor) => {
-                await visitor.click(button('Change Mac mini and its machines…'));
-                await visitor.see(dialog('Ports for Mac mini and its machines'));
-                await visitor.see(focused(field('Ports')));
-                await visitor.fill(field('Ports'), 'Tailnet and LAN');
-                await visitor.see(
-                    content(
-                        'spwn-next settings set network "Tailnet and LAN" --on mac-mini --with-machines',
-                    ),
-                );
-                await visitor.click(button('Set on Mac mini and its 4 machines'));
-                await visitor.gone(dialog('Ports for Mac mini and its machines'));
-            },
-        );
-
-        // Then - the placeholder and the reach were drawn, and one act was asked with its line
-        expect(result.html.text).not.toContain('class="over"');
-        expect(got.asked.map((one) => one.command)).toStrictEqual([
-            {
-                line: 'spwn-next settings set network "Tailnet and LAN" --on mac-mini --with-machines',
-            },
-        ]);
-        expect(got.failed).toStrictEqual([]);
-    });
-
-    test('the sheet says the level above as its placeholder and who keeps their own; Escape closes it', async () => {
-        // Given - Ports open
-        const got = heard();
-        const route = { id: 'network', page: 'extension' } as const;
-
-        // When - the sheet of the Mac mini is opened, read, then closed by Escape
-        const result = await component.render(
-            drawn(<Page route={route} />, levelled(), got, route),
-            async (visitor) => {
-                await visitor.click(button('Change MacBook Pro and its machines…'));
-                await visitor.see(content('Applies to: 1 machine; web-server keeps its own'));
-                await visitor.press('Escape');
-                await visitor.gone(dialog('Ports for MacBook Pro and its machines'));
-                await visitor.see(focused(button('Change MacBook Pro and its machines…')));
-            },
-        );
-
-        // Then - nothing was asked
-        expect(result.errors.text).toBe('');
-        expect(got.asked).toStrictEqual([]);
-    });
-
-    test('on the engine, the levels are not served: each card keeps its sentence and the button opens its tab', async () => {
+    test('each card keeps its sentence and the button opens its tab', async () => {
         // Given - the fleet as the engine serves it
         const got = heard();
         const route = { id: 'network', page: 'extension' } as const;
@@ -192,8 +131,7 @@ describe('page', () => {
             },
         );
 
-        // Then - no level is drawn from the fixture, and no command no call forms
-        expect(result.content.text).not.toContain('Port 8080 shared on the tailnet');
+        // Then - the button, and no command no call forms
         expect(result.html.text).toContain('aria-label="Open Ports on Mac mini"');
         expect(result.content.text).not.toContain('Open Ports on');
         expect(result.content.text).not.toContain('spwn settings');
@@ -282,7 +220,7 @@ describe('page', () => {
         ['servers', 'not a server'],
         ['storage', '392'],
     ])('%s shows its own result', async (id, text) => {
-        // Given - an installed extension without levels
+        // Given - an installed extension
         const route = placeOf(id);
         const result = await component.render(
             drawn(

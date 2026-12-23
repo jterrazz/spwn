@@ -2,15 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Check, Device, Machine, MachineChecks, Need, Operation } from '../model.ts';
 import { UNSERVED } from '../read.ts';
-import {
-    checkRows,
-    deviceState,
-    engineName,
-    ghostPose,
-    healthOf,
-    machineState,
-    needsOf,
-} from '../rules.ts';
+import { checkRows, deviceState, engineName, ghostPose, healthOf, machineState } from '../rules.ts';
 import { pinnedToUtc } from './zone.ts';
 
 // value: the proof harness's clock, 2026-12-13 10:00 UTC, and the instants the proofs speak of around it; the hours
@@ -38,7 +30,6 @@ function machine(over: Partial<Machine>): Machine {
         purpose: UNSERVED,
         system: 'linux',
         up: UNSERVED,
-        user: UNSERVED,
         ...over,
     };
 }
@@ -63,7 +54,6 @@ function device(over: Partial<Device>): Device {
         reach: 'ok',
         system: 'macos',
         up: UNSERVED,
-        user: UNSERVED,
         version: UNSERVED,
         ...over,
     };
@@ -83,9 +73,8 @@ function check(id: string, state: Check['state'], area = 'Security'): Check {
     };
 }
 
-function need(id: string, band: Need['band']): Need {
+function need(id: string): Need {
     return {
-        band,
         id,
         resolution: { kind: 'place', where: 'System Settings' },
         sentence: 's',
@@ -250,32 +239,18 @@ describe('rules', () => {
         },
     );
 
-    test('the now band first, then soon and can wait, folded into "and N later"', () => {
-        // Given - needs in any order
-        const listed = [need('a', 'wait'), need('b', 'now'), need('c', 'will'), need('d', 'now')];
-
-        // When - they are ordered
-        const ordered = needsOf(listed);
-
-        // Then - the now band in its order, then the later ones counted
-        expect(ordered.now.map(({ id }) => id)).toStrictEqual(['b', 'd']);
-        expect(ordered.soon.map(({ id }) => id)).toStrictEqual(['c']);
-        expect(ordered.wait.map(({ id }) => id)).toStrictEqual(['a']);
-        expect(ordered.later).toBe(2);
-    });
-
-    test('fill while an operation other than a spawn runs, look for a now need, breath for later ones, else sleep', () => {
+    test('fill while an operation other than a spawn runs, look while something needs the owner, else sleep', () => {
         // Given - the values this proof names
         // Then - each pose by its rule, a spawn and an ended operation filling nothing
         expect([
             ghostPose([operation({})], []),
-            ghostPose([operation({ spawn: true })], [need('a', 'now')]),
-            ghostPose([operation({ ended: NOW })], [need('a', 'will')]),
+            ghostPose([operation({ spawn: true })], [need('a')]),
+            ghostPose([operation({ ended: NOW })], [need('a')]),
             ghostPose([], []),
-        ]).toStrictEqual(['fill', 'look', 'breath', 'sleep']);
+        ]).toStrictEqual(['fill', 'look', 'look', 'sleep']);
     });
 
-    test("the ghost is named by the engine's state, its version and the needs of the now band", () => {
+    test("the ghost is named by the engine's state, its version and what needs the owner", () => {
         // Given - the values this proof names
         // Then - the engine line's tooltip
         expect(engineName({ state: 'running', version: '1.0.0-beta.5' }, 3)).toBe(

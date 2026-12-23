@@ -25,13 +25,6 @@ async function settled(): Promise<void> {
 function restart(pressed: string[]): ReactElement {
     return (
         <NeedRow
-            alternative={{
-                label: 'Open terminal',
-                press: () => {
-                    pressed.push('terminal');
-                },
-            }}
-            now
             sentence="Its agent has not answered for 92 minutes; a restart brings it back."
             subject="development-linux: not answering"
             verb={{
@@ -46,14 +39,13 @@ function restart(pressed: string[]): ReactElement {
 }
 
 describe('need', () => {
-    test('a need is one line: an amber dot, the subject, one alternative and exactly one verb', async () => {
-        // Given - a need of the now band
+    test('a need is one line: an amber dot, the subject and exactly one verb', async () => {
+        // Given - a need
         const result = await component.render(restart([]));
 
         // Then - the sentence is the row's description, told after its one line
         await expect(result.tree).toMatch(`- text: "development-linux: not answering"
 - 'button "Why: not answering"'
-- button "Open terminal"
 - button "Restart…"
 - tooltip "Its agent has not answered for 92 minutes; a restart brings it back."`);
         expect(result.html.text).toContain(
@@ -109,7 +101,6 @@ describe('need', () => {
         // Given - a busy restart, and a need fixed in the machine's Machinefile tab
         const busy = await component.render(
             <NeedRow
-                now={false}
                 sentence="A check fails."
                 subject="disk"
                 verb={{ disabled: true, label: 'Free space…', press: () => undefined }}
@@ -118,7 +109,6 @@ describe('need', () => {
         );
         const elsewhere = await component.render(
             <NeedRow
-                now={false}
                 sentence="A check fails."
                 subject="disk"
                 verb={{ place: 'In its Machinefile' }}
@@ -131,7 +121,6 @@ describe('need', () => {
             '<button class="btn sm" disabled="" type="button">Free space…</button>',
         );
         expect(elsewhere.html.text).toContain('<span class="t3 small">In its Machinefile</span>');
-        expect(busy.html.text).toContain('<i aria-hidden="true" class="dot" data-tone=""></i>');
     });
 
     test('a resolved need is a check that folds away, hidden from a screen reader', async () => {

@@ -30,7 +30,6 @@ function machine(id: string, over: Partial<Machine> = {}): Machine {
         purpose: UNSERVED,
         system: 'linux',
         up: UNSERVED,
-        user: 'you and 3 agents',
         ...over,
     };
 }
@@ -55,7 +54,6 @@ function device(id: string, name: string, machines: readonly Machine[]): Device 
         reach: 'ok',
         system: 'macos',
         up: UNSERVED,
-        user: 'you',
         version: UNSERVED,
     };
 }
@@ -141,7 +139,6 @@ describe('acts', () => {
             'Delete development-linux?',
         ]);
         expect(act.consequences.map(({ text, tone }) => [text, tone])).toStrictEqual([
-            ['Used by you and 3 agents', undefined],
             [`Its 120${NB}GB disk is erased`, 'bad'],
         ]);
     });

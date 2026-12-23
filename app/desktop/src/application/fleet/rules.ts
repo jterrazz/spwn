@@ -18,17 +18,17 @@ export type StateWord = {
     readonly tone: Tone;
 };
 
-// invariant: what runs and waits for someone, by a need of now or a check that fails, is amber wherever its dot is.
+// invariant: what runs and waits for someone, by a need or a check that fails, is amber wherever its dot is.
 export const askingTone = (state: StateWord, asks: boolean): Tone =>
     asks && state.tone === 'ok' ? 'warn' : state.tone;
 
-// value: why a place asks for someone: its first need of now, or a check that fails.
+// value: why a place asks for someone: its first need, or a check that fails.
 export function askedBy(
     needs: readonly Need[] | undefined,
     id: string,
     failing: boolean,
 ): string | undefined {
-    const need = needs?.find((one) => one.band === 'now' && one.machine === id)?.text;
+    const need = needs?.find((one) => one.machine === id)?.text;
     return need ?? (failing ? 'a check fails' : undefined);
 }
 
@@ -213,34 +213,15 @@ export function healthOf(fleet: readonly MachineChecks[]): Health {
     };
 }
 
-// value: the needs as the Command post shows them: the now band in its order, then soon and can wait, which fold
-// value: into "and N later".
-export type Ordered = {
-    readonly later: number;
-    readonly now: readonly Need[];
-    readonly soon: readonly Need[];
-    readonly wait: readonly Need[];
-};
+export type Pose = 'fill' | 'look' | 'sleep';
 
-export function needsOf(needs: readonly Need[]): Ordered {
-    const now = needs.filter((one) => one.band === 'now');
-    const soon = needs.filter((one) => one.band === 'will');
-    const wait = needs.filter((one) => one.band === 'wait');
-    return { later: soon.length + wait.length, now, soon, wait };
-}
-
-export type Pose = 'breath' | 'fill' | 'look' | 'sleep';
-
-// invariant: the ghost fills while an operation other than a spawn runs (a spawn shows on its row), looks when the now
-// band is not empty, breathes when only later needs exist, and sleeps when nothing waits.
+// invariant: the ghost fills while an operation other than a spawn runs (a spawn shows on its row), looks when
+// something needs the owner, and sleeps when nothing does.
 export function ghostPose(operations: readonly Operation[], needs: readonly Need[]): Pose {
     if (operations.some((one) => one.ended === undefined && !one.spawn)) {
         return 'fill';
     }
-    if (needs.some((one) => one.band === 'now')) {
-        return 'look';
-    }
-    return needs.length > 0 ? 'breath' : 'sleep';
+    return needs.length > 0 ? 'look' : 'sleep';
 }
 
 const ENGINE_WORDS: Readonly<Record<EngineLine['state'], string>> = {
@@ -254,7 +235,7 @@ const ENGINE_WORDS: Readonly<Record<EngineLine['state'], string>> = {
     unread: 'Engine unread',
 };
 
-// value: the ghost's name and tooltip: the engine's state, its version when it says one, and the needs of the now band.
+// value: the ghost's name and tooltip: the engine's state, its version when it says one, and what needs the owner.
 export function engineName(line: EngineLine, now: number): string {
     const version =
         line.state === 'running' && line.version !== undefined ? ` · ${line.version}` : '';

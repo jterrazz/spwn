@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { isOlder, isUnserved, servedOf } from '../../../../application/fleet/read.ts';
 import type { Read } from '../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../fleet.ts';
-import { clock, itemAt, machinesOf, value } from './bench.ts';
+import { clock, itemAt, value } from './bench.ts';
 
 // value: each machine the fleet serves, with its life.
 const lives = (fleet: ReturnType<typeof fixtureFleet>): readonly (readonly [string, unknown])[] =>
@@ -16,19 +16,8 @@ describe('world', () => {
         // Given - the fixture as the pages of the demo read it
         const fleet = fixtureFleet({ timer: clock() });
 
-        // When - its extensions, its machines and its Library are read
-        const extensions = value(fleet.extensions);
-        const devices = value(fleet.devices);
-        const machines = machinesOf(devices);
-        const library = value(fleet.library);
-
-        // Then - no level, no user, no room kept for macOS, no guardrail and no licence
-        expect(extensions.every((one) => isUnserved(one.levels))).toBe(true);
-        expect([...devices, ...machines].every((one) => isUnserved(one.user))).toBe(true);
-        expect(devices.every((one) => isUnserved(one.kept))).toBe(true);
-        expect(library.every((one) => isUnserved(one.guardrails) && isUnserved(one.licence))).toBe(
-            true,
-        );
+        // Then - no room kept for macOS
+        expect(value(fleet.devices).every((one) => isUnserved(one.kept))).toBe(true);
     });
 
     test('the engine-shaped variant keeps what machines.watch and machines.show serve', () => {
@@ -99,7 +88,6 @@ describe('world', () => {
         const reads = [
             value(fleet.journal),
             value(fleet.machinefile('development-linux')).checks,
-            ...value(fleet.extensions).map((one) => one.levels),
             ...value(fleet.library).flatMap((one) => [one.tags, one.proof]),
         ];
 

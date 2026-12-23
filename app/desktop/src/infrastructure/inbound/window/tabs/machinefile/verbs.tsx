@@ -138,19 +138,6 @@ export function VerbOf({
                 </Act>
             );
         }
-        case 'edit': {
-            return (
-                <button
-                    className="btn sm ghost hvb"
-                    onClick={(event) => {
-                        pressed.edit(verb, event.currentTarget);
-                    }}
-                    type="button"
-                >
-                    {verb.label}
-                </button>
-            );
-        }
         case 'repair': {
             return <Repair pressed={pressed} verb={verb} />;
         }

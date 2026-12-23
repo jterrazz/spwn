@@ -16,19 +16,10 @@ import { SignedIn } from './signed.tsx';
 import { Storage } from './storage.tsx';
 import { Usage } from './usage.tsx';
 
-// invariant: a place whose setting says it signs in to nothing draws no account, and asks for none.
 function Accounts({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.accounts(here.spot.id), [fleet, here.spot.id]);
     const [asked, setAsked] = useState(0);
-    const none = /^None: (?<why>.+)$/u.exec(here.resolved?.value ?? '')?.groups?.why;
-    if (none !== undefined) {
-        return (
-            <Section title="Sign-ins">
-                <div className="empty">{`No account: ${none}.`}</div>
-            </Section>
-        );
-    }
     return (
         <>
             <Exposed

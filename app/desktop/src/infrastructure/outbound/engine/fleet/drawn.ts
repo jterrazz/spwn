@@ -17,7 +17,6 @@ const unmeasured = {
     purpose: UNSERVED,
     system: UNSERVED,
     up: UNSERVED,
-    user: UNSERVED,
 };
 
 // value: what a deletion reads of a machine: a disk left behind, and whether Spwn made it.

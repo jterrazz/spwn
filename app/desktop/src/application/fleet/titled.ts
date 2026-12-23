@@ -53,9 +53,18 @@ export function settingNamed(name: string, among: readonly string[]): string {
 }
 
 const SECRET_NAME = /token|secret|passw|passphrase|credential|(?:api|private|access)-key/iu;
-const SECRET_VALUE =
-    /PRIVATE KEY|^(?:sk|pk|gh[a-z]|github_pat|glpat|npm|xox[a-z]|AKIA)[-_A-Z0-9]|^(?=.*\d)(?=.*[a-z])[\w+/=.-]{24,}$/iu;
+const PATH = /^(?:~|\.{1,2})\/|^\/[a-z][\w.-]*\/[\w.]/iu;
 
-// value: a value nobody should read over a shoulder, by its setting's name or by its own shape.
+// value: a secret as its issuer writes it, its case included: a key block, a known prefix, a web address that carries
+// value: a password.
+const ISSUED =
+    /PRIVATE KEY|^sk-[\w-]{16}|^[prs]k_(?:live|test)_|^gh[oprsu]_|^github_pat_|^glpat-|^npm_|^xox[a-z]-|^tskey-|^A[KS]IA[\dA-Z]{12}|^eyJ[\w-]+\.|:\/\/[^\s/:@]*:[^\s/@]+@/u;
+
+// value: a secret by its shape: one long run of letters and digits mixed, which no words joined by dashes make, or a
+// value: padded base64 string.
+const SHAPED =
+    /^(?=[\w+=.-]{24,}$).*?(?=[a-z]*\d)(?=\d*[a-z])[a-z\d+]{16}|^(?=.*\d)[\w+/-]{22,}={1,2}$/iu;
+
+// value: a value nobody should read over a shoulder, by its setting's name or by its own shape; a path never is one.
 export const looksSecret = (name: string, value: string): boolean =>
-    SECRET_NAME.test(name) || SECRET_VALUE.test(value);
+    !PATH.test(value) && (SECRET_NAME.test(name) || ISSUED.test(value) || SHAPED.test(value));

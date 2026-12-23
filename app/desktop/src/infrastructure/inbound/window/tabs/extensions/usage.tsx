@@ -22,7 +22,7 @@ import { usePage, useRead } from '../../shell/context.tsx';
 import { whoseOf, Why } from './because.tsx';
 import { powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
-import type { Spot } from './levels.ts';
+import type { Spot } from './spots.ts';
 
 const SPANS: readonly (readonly [Span, string])[] = [
     ['6m', '6 min'],

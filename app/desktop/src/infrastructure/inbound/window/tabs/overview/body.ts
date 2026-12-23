@@ -50,7 +50,7 @@ export type Body =
 export const isUnknown = (body: Body): boolean =>
     body.kind === 'figure' && (body.figure ?? body.line ?? body.spark ?? body.bar) === undefined;
 
-// value: what the widgets of a place are drawn from: the place and its state, the extensions with their levels, the
+// value: what the widgets of a place are drawn from: the place and its state, the extensions, the
 // value: needs, the operations, its usage series as served, the date of each answer no longer fresh, and the clock.
 export type Around = {
     readonly accounts?: readonly Account[] | undefined;

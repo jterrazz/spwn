@@ -10,7 +10,6 @@ const silent: Asked = (state, at) => {
         return;
     }
     return {
-        band: 'now',
         id: 'silent',
         machine: 'tmp-desktop1-build',
         resolution: {
@@ -28,7 +27,6 @@ const github: Asked = (state) => {
         return;
     }
     return {
-        band: 'now',
         id: 'github',
         machine: 'development-linux',
         resolution: {
@@ -49,7 +47,6 @@ const disk: Asked = (state) => {
         return;
     }
     return {
-        band: 'now',
         id: 'disk',
         machine: 'mac-mini',
         resolution: {

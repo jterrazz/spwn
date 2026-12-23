@@ -20,9 +20,9 @@ import {
     ghostPose,
     machineState,
 } from '../../../../application/fleet/rules.ts';
-import type { Pose } from '../../../../application/fleet/rules.ts';
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { headingOf } from '../pages/library/title.ts';
+import type { Pose } from '../parts/ghost.tsx';
 import { machineIcon } from '../parts/machine-icon.ts';
 import { useRead } from './context.tsx';
 import { tabOf } from './modules.ts';
@@ -183,7 +183,7 @@ export function shellOf(heard: Heard, now: number): ShellView {
             (valueOf(heard.library) ?? []).map((one) => ({ id: one.id, name: headingOf(one) })),
         ),
         // value: needs not yet read are unmeasured: the badge says a dash and the ghost's name claims no count.
-        now: heard.needs.kind === 'read' ? needs.filter((one) => one.band === 'now').length : null,
+        now: heard.needs.kind === 'read' ? needs.length : null,
         running: running.map((one) => ({ label: one.label, target: one.target })),
     };
 }

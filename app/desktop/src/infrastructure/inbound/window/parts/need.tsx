@@ -17,8 +17,6 @@ export type Verb =
       }
     | { readonly place: string };
 
-export type Alternative = { readonly label: string; readonly press: () => void };
-
 function VerbOf({ verb }: { readonly verb: Verb }): ReactElement {
     if ('place' in verb) {
         return <span className="t3 small">{verb.place}</span>;
@@ -52,15 +50,11 @@ function onRow(toggle: () => void): (event: MouseEvent<HTMLDivElement>) => void 
 }
 
 export function NeedRow({
-    alternative,
-    now,
     sentence,
     subject,
     verb,
     why,
 }: {
-    readonly alternative?: Alternative | undefined;
-    readonly now: boolean;
     readonly sentence: string;
     readonly subject: ReactNode;
     readonly verb: Verb;
@@ -78,7 +72,7 @@ export function NeedRow({
             className={`row need${held === undefined ? '' : ' two'}${pinned ? ' pinned' : ''}`}
             onClick={onRow(toggle)}
         >
-            <Dot tone={now ? 'warn' : undefined} />
+            <Dot tone="warn" />
             <div className="tx">
                 <b>{subject}</b>
                 {held === undefined ? null : <span>{held}</span>}
@@ -94,11 +88,6 @@ export function NeedRow({
                 >
                     <Icon name={pinned ? 'down' : 'chev'} />
                 </button>
-                {alternative === undefined ? null : (
-                    <Button press={alternative.press} small weight="quiet">
-                        {alternative.label}
-                    </Button>
-                )}
                 <VerbOf verb={verb} />
             </div>
             <span className="tip" id={said} role="tooltip">

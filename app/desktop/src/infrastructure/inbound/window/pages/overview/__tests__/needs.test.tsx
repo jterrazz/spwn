@@ -1,12 +1,12 @@
-import { button, component, content, heading } from '@jterrazz/test';
+import { component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Need } from '../../../../../../application/fleet/model.ts';
+import { needsOf } from '../../../../../outbound/engine/fleet/documents.ts';
 import { flat, postGiven } from './drawn.tsx';
 import { titled, told } from './titled.ts';
 
 const off: Need = {
-    band: 'now',
     id: 'clock',
     machine: 'mac-mini',
     resolution: { kind: 'place', where: 'System Settings' },
@@ -28,29 +28,35 @@ describe('needs', () => {
         expect(result.html.text).not.toContain('clock-synced');
     });
 
-    test('unfolds what can wait into Soon and Can wait, a place where the owner fixes it standing for a verb', async () => {
-        // Given - one need of now, one of soon and one that can wait, the later two unfolded
-        const update: Need = {
-            band: 'will',
-            id: 'os',
-            machine: 'macbook-pro',
-            resolution: {
-                kind: 'place',
-                where: 'In System Settings › General › Software Update',
-            },
-            sentence: 'Spwn does not install macOS updates.',
-            text: 'macOS 26.2 waits to be installed',
+    test('every need of the engine is drawn in its order, a place where the owner fixes it standing for a verb', async () => {
+        // Given - one need that stops the work and one that does not, as the engine orders them
+        const answer = {
+            needs: [
+                {
+                    id: 'silent',
+                    machine: 'mac-mini',
+                    repair: 'Check that it is on.',
+                    says: 'is not answering',
+                    tone: 'bad',
+                },
+                {
+                    id: 'os',
+                    machine: 'macbook-pro',
+                    repair: 'In System Settings › General › Software Update',
+                    says: 'macOS 26.2 waits to be installed',
+                    tone: 'warn',
+                },
+            ],
         };
-        const old: Need = { ...update, band: 'wait', id: 'old', text: 'its backup is a week old' };
-        const page = postGiven({ needs: told([off, old, update]) });
+        const page = postGiven({ needs: told(needsOf(answer) ?? []) });
         const result = await component.render(page, async (visitor) => {
-            await visitor.click(button('2 later'));
-            await visitor.see(content('Hide what can wait'));
+            await visitor.see(heading('Command post'));
         });
 
-        // Then - each band holds its need, the system update a place and no verb
+        // Then - both, counted, with nothing folded
         expect(flat(result.content.text)).toMatch(
-            /Soon[\s\S]*MacBook Pro: macOS 26\.2 waits[\s\S]*In System Settings › General › Software Update[\s\S]*Can wait[\s\S]*MacBook Pro: its backup is a week old/u,
+            /Needs you · 2[\s\S]*Mac mini: is not answering[\s\S]*MacBook Pro: macOS 26\.2 waits[\s\S]*In System Settings › General › Software Update/u,
         );
+        expect(result.content.text).not.toContain('later');
     });
 });

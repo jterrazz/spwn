@@ -251,6 +251,24 @@ describe('commands', () => {
         });
     });
 
+    test('a value that looks like a secret keeps its exact line, and a veiled one to draw', () => {
+        // Given - a set of a token
+        const asked = call('settings.set', {
+            for: 'all',
+            name: 'n',
+            value: `ghp_${'a1b2'.repeat(9)}`,
+        });
+
+        // When - the window forms the line
+        const printed = commandOf(asked, every);
+
+        // Then - the line to copy is exact, the one to draw says no part of the value
+        expect(printed).toStrictEqual({
+            line: `spwn-next settings set n "ghp_${'a1b2'.repeat(9)}" --all`,
+            veiled: 'spwn-next settings set n "••••••" --all',
+        });
+    });
+
     test('a value with a space or a quote is quoted, so the line pastes into a shell as it is', () => {
         // Given - the calls this proof names
         // Then - the value quoted, its quote escaped

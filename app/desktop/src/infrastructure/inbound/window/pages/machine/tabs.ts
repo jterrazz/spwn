@@ -5,7 +5,7 @@ import { extensionIcon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { TabModule } from '../../shell/modules.ts';
-import { idOf, resolvedOn } from './machine.ts';
+import { idOf } from './machine.ts';
 import type { Seat } from './machine.ts';
 
 export type TabItem = {
@@ -14,7 +14,6 @@ export type TabItem = {
     readonly icon?: IconName;
     readonly id: string;
     readonly label: string;
-    readonly unset: boolean;
 };
 
 // value: the names of Spwn's own tabs, in their order after Overview.
@@ -29,8 +28,7 @@ const rankOf = (order: readonly string[], id: string): number => {
 };
 
 // invariant: the tabs come from the registry and the fleet: Overview, then Spwn's own tabs that apply, then one per
-// invariant: extension the fleet serves that applies, those set here first and those unset last, each group in the
-// invariant: fleet's order of its extensions. A tab no served extension backs is never listed, so none is drawn blank;
+// invariant: extension the fleet serves that applies, in the fleet's order of its extensions. A tab no served extension backs is never listed, so none is drawn blank;
 // invariant: a served extension with a page and no tab of its own is listed where it applies, its tab drawn by the
 // invariant: generic one.
 export function tabItemsOf(
@@ -50,7 +48,7 @@ export function tabItemsOf(
         .map((one): TabItem => {
             const label = CORE.find(([id]) => id === one.id)?.[1] ?? capital(one.id);
             const count = one.id === 'machinefile' && failing > 0 ? { count: failing } : {};
-            return { ...count, extension: false, id: one.id, label, unset: false };
+            return { ...count, extension: false, id: one.id, label };
         });
     const order = extensions.map((one) => tabOf(one.id));
     const served = new Map(extensions.map((one) => [tabOf(one.id), one]));
@@ -75,19 +73,8 @@ export function tabItemsOf(
                 ...(icon === undefined ? {} : { icon }),
                 id: one.id,
                 label: extension?.name ?? capital(one.id),
-                unset:
-                    extension !== undefined &&
-                    servedOf(extension.levels) !== undefined &&
-                    resolvedOn(extension, seat) === undefined,
             };
         })
-        .toSorted(
-            (a, b) =>
-                Number(a.unset) - Number(b.unset) || rankOf(order, a.id) - rankOf(order, b.id),
-        );
-    return [
-        { extension: false, id: 'overview', label: 'Overview', unset: false },
-        ...core,
-        ...added,
-    ];
+        .toSorted((a, b) => rankOf(order, a.id) - rankOf(order, b.id));
+    return [{ extension: false, id: 'overview', label: 'Overview' }, ...core, ...added];
 }

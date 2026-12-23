@@ -1,212 +1,17 @@
 import { Section } from '@spwn/components/graphite';
 import type { ReactElement, ReactNode } from 'react';
 
-import { commandOf } from '../../../../../application/fleet/commands.ts';
-import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
-import { capital } from '../../../../../application/fleet/said.ts';
-import { EmptyState } from '../../parts/empty.tsx';
-import { InTerminal } from '../../parts/line.tsx';
 import { Refusal, useRefused } from '../../parts/refused.tsx';
 import { Unread } from '../../parts/unread.tsx';
-import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { Tabbed, TabModule } from '../../shell/modules.ts';
 import { bodyOf } from './bodies.tsx';
-import { useEditing } from './edit.tsx';
 import { Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
-import { originOf, ownLevel, resolvedAt, spotOf, unsetCall } from './levels.ts';
-import type { Spot } from './levels.ts';
 import { useHeld, useSheet } from './source.tsx';
-import type { Held } from './source.tsx';
+import { spotOf } from './spots.ts';
 import { Turned } from './turned.tsx';
-import { OriginGlyph } from './why.tsx';
-import type { Why } from './why.tsx';
-
-export function whyOf(resolved: Resolved, held: Held, spot: Spot): Why {
-    const devices = held.devices ?? [];
-    return {
-        chain: resolved.chain.map((link) => ({
-            name:
-                link.level === 'all'
-                    ? 'All machines'
-                    : link.level.startsWith('device:')
-                      ? (spotOf(devices, link.level.slice('device:'.length))?.name ?? link.level)
-                      : spot.name,
-            value: link.value,
-        })),
-        kind: 'levels',
-        winner: resolved.winner,
-    };
-}
-
-// value: the verb beside a value: back to the level above when it is changed here, otherwise a change for this place.
-function Verb({
-    edit,
-    extension,
-    held,
-    resolved,
-    spot,
-}: {
-    readonly edit: (opener: HTMLElement) => void;
-    readonly extension: Extension;
-    readonly held: Held;
-    readonly resolved: Resolved;
-    readonly spot: Spot;
-}): ReactElement {
-    if (resolved.from !== 'here') {
-        return (
-            <button
-                className="btn sm ghost"
-                onClick={(event) => {
-                    edit(event.currentTarget);
-                }}
-                type="button"
-            >
-                Change for this machine…
-            </button>
-        );
-    }
-    const above = resolved.chain
-        .slice(0, resolved.winner)
-        .findLastIndex((link) => link.value !== undefined && link.value !== '');
-    const device = spotOf(held.devices ?? [], spot.device)?.name ?? spot.device;
-    const label =
-        above === -1
-            ? 'Remove this value…'
-            : `Use ${above === 0 ? "All machines'" : `${device}'s`} value`;
-    return (
-        <button
-            className="btn sm ghost"
-            onClick={() => {
-                held.run(unsetCall(extension.id, resolved.level));
-            }}
-            type="button"
-        >
-            {label}
-        </button>
-    );
-}
-
-function Setting({
-    edit,
-    extension,
-    held,
-    resolved,
-    spot,
-}: {
-    readonly edit: (opener: HTMLElement) => void;
-    readonly extension: Extension;
-    readonly held: Held;
-    readonly resolved: Resolved | undefined;
-    readonly spot: Spot;
-}): ReactElement {
-    const { open } = usePage();
-    const said = resolved === undefined ? '' : capital(originOf(resolved, held.devices ?? []));
-    return (
-        <Section
-            action={
-                <button
-                    className="btn sm ghost"
-                    onClick={() => {
-                        open({ id: extension.id, page: 'extension' });
-                    }}
-                    type="button"
-                >
-                    Every level
-                </button>
-            }
-            description={`Set by the ${extension.name} extension; the nearest level wins.`}
-            title="Setting"
-        >
-            <div className="row">
-                <div className="tx">
-                    <span className="val">{resolved?.value ?? '—'}</span>
-                </div>
-                {resolved === undefined ? null : (
-                    <>
-                        <OriginGlyph
-                            glyph={resolved.from === 'here' ? 'pen' : 'stack'}
-                            said={said}
-                            why={whyOf(resolved, held, spot)}
-                        />
-                        <Verb
-                            edit={edit}
-                            extension={extension}
-                            held={held}
-                            resolved={resolved}
-                            spot={spot}
-                        />
-                    </>
-                )}
-            </div>
-        </Section>
-    );
-}
-
-// value: the line that sets an extension for one place, its value left to type, as commandOf forms it; none while the
-// value: source does not carry the call.
-function setLine(
-    extension: Extension,
-    spot: Spot,
-    built: (call: string) => boolean,
-): string | undefined {
-    const command = commandOf(
-        {
-            inputs: { bare: 'yes', for: spot.id, name: extension.id, value: '…' },
-            name: 'settings.set',
-        },
-        built,
-    );
-    return 'line' in command ? command.line : undefined;
-}
-
-function NotSet({
-    edit,
-    extension,
-    held,
-    spot,
-}: {
-    readonly edit: (opener: HTMLElement) => void;
-    readonly extension: Extension;
-    readonly held: Held;
-    readonly spot: Spot;
-}): ReactElement {
-    const { announce: say } = usePage();
-    const line = setLine(extension, spot, held.fleet.built);
-    const where =
-        extension.summary === 'Not set'
-            ? ''
-            : ` ${extension.summary.replace(/^Only on/u, 'Set on')}.`;
-    return (
-        <Section title={extension.name}>
-            <EmptyState
-                docs={() => {
-                    say('The docs open in your browser');
-                }}
-                sentence={`Not set here.${where}`}
-                verb={
-                    <button
-                        className="btn sm"
-                        onClick={(event) => {
-                            edit(event.currentTarget);
-                        }}
-                        type="button"
-                    >
-                        Set for this machine…
-                    </button>
-                }
-            />
-            {line === undefined ? null : (
-                <div className="row">
-                    <InTerminal line={line} />
-                </div>
-            )}
-        </Section>
-    );
-}
 
 function Bones(): ReactElement {
     return <div aria-busy="true" aria-label="Reading" className="bones" role="status" />;
@@ -236,7 +41,6 @@ export function ExtensionTab({
     useSheet();
     const { refuse, refused } = useRefused(`${id} ${machine}`);
     const held = useHeld(refuse);
-    const editing = useEditing(held);
     const extension = held.extensions?.find((one) => tabOf(one.id) === id);
     const spot = held.devices === undefined ? undefined : spotOf(held.devices, machine);
     let drawn: ReactNode =
@@ -248,37 +52,18 @@ export function ExtensionTab({
     if (held.standing.kind === 'unread') {
         drawn = <Unread read={held.standing} said={held.standing.said} />;
     } else if (extension !== undefined && spot !== undefined) {
-        const resolved = resolvedAt(extension, spot);
-        const deviceOnly = servedOf(extension.deviceOnly) ?? false;
-        const edit = (opener: HTMLElement): void => {
-            editing.open({ extension, level: ownLevel(spot, deviceOnly) }, opener);
-        };
         const Body = bodyOf(id);
-        const here: Here = { extension, held, resolved, spot };
-        const unset = servedOf(extension.levels) !== undefined && resolved === undefined;
-        const body = unset ? (
-            <NotSet edit={edit} extension={extension} held={held} spot={spot} />
-        ) : (
-            <>
+        const here: Here = { extension, held, spot };
+        drawn = (
+            <Turned here={here}>
                 {Body === undefined ? <Undrawn here={here} /> : <Body here={here} />}
-                {resolved === undefined ? null : (
-                    <Setting
-                        edit={edit}
-                        extension={extension}
-                        held={held}
-                        resolved={resolved}
-                        spot={spot}
-                    />
-                )}
-            </>
+            </Turned>
         );
-        drawn = <Turned here={here}>{body}</Turned>;
     }
     return (
         <div className="xtab">
             <Refusal refused={refused} />
             {drawn}
-            {editing.sheet}
         </div>
     );
 }

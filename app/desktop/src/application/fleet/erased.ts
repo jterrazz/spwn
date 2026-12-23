@@ -1,7 +1,7 @@
 import { unavailable } from './commands.ts';
 import type { Call } from './model.ts';
 import { servedOf } from './read.ts';
-import { elapsed, gb, plural } from './said.ts';
+import { elapsed, gb } from './said.ts';
 import type { Shown } from './shown.ts';
 import type { Consequence, Said, View } from './viewed.ts';
 import { drawn, machineName, placed, plain, running } from './viewed.ts';
@@ -13,21 +13,16 @@ export function rebuilding(id: string): Said {
 // value: what goes with a machine. A doubt says the disk itself, in its own sentence.
 function erasing(view: View, id: string, doubt = false): readonly Consequence[] {
     const { machine } = placed(view, id);
-    const [disk, user] = [servedOf(machine?.disk), servedOf(machine?.user)];
-    return [
-        ...(user === undefined ? [] : [{ text: `Used by ${user}` }]),
-        ...(doubt
-            ? []
-            : [
-                  {
-                      text:
-                          disk === undefined
-                              ? 'Its disk is erased'
-                              : `Its ${gb(disk)} disk is erased`,
-                      tone: 'bad' as const,
-                  },
-              ]),
-    ];
+    const disk = servedOf(machine?.disk);
+    return doubt
+        ? []
+        : [
+              {
+                  text:
+                      disk === undefined ? 'Its disk is erased' : `Its ${gb(disk)} disk is erased`,
+                  tone: 'bad' as const,
+              },
+          ];
 }
 
 // value: what is not certain of a machine or an image, with what its act would take.
@@ -86,29 +81,15 @@ export function deleted(view: View, id: string, shown?: Shown): Said {
     );
 }
 
-// value: what forgetting a device costs: each machine that runs there with the way to clear it, each extension set
-// value: there that one of them inherits. Nothing is said of what costs nothing.
+// value: what forgetting a device costs: each machine that runs there with the way to clear it.
 function leaving(view: View, id: string): readonly Consequence[] {
     const machines = servedOf(placed(view, id).device?.machines) ?? [];
-    const set = (view.extensions ?? []).flatMap((one) => {
-        const levels = servedOf(one.levels);
-        const heirs = machines.filter(({ id: machine }) => levels?.machines[machine] === undefined);
-        return levels?.devices[id] === undefined || heirs.length === 0
-            ? []
-            : [{ heirs: heirs.length, name: one.name }];
-    });
-    return [
-        ...machines.map((one) => ({
-            route: `machine/${one.id}/overview`,
-            text: `${one.id} runs here`,
-            tone: 'warn' as const,
-            verb: 'Move or delete it',
-        })),
-        ...set.map(({ heirs, name }) => ({
-            text: `${name} is set here; ${plural(heirs, 'machine')} inherit${heirs === 1 ? 's' : ''} it`,
-            tone: 'warn' as const,
-        })),
-    ];
+    return machines.map((one) => ({
+        route: `machine/${one.id}/overview`,
+        text: `${one.id} runs here`,
+        tone: 'warn' as const,
+        verb: 'Move or delete it',
+    }));
 }
 
 // value: an unlink, blocked while machines run on the device.

@@ -1,18 +1,16 @@
 import { PageHead, Section } from '@spwn/components/graphite';
-import type { CSSProperties, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { extensionIcon, Icon } from '../../parts/icons.tsx';
-import type { IconName } from '../../parts/icons.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
-import { useEditing } from '../../tabs/extensions/edit.tsx';
-import { spotsOf, treeOf } from '../../tabs/extensions/levels.ts';
-import type { Spot, TreeRow } from '../../tabs/extensions/levels.ts';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
+import { spotsOf } from '../../tabs/extensions/spots.ts';
+import type { Spot } from '../../tabs/extensions/spots.ts';
 import { Answers } from './answers.tsx';
 import { Choices } from './choices.tsx';
 import { useMachineIcons } from './icons.ts';
@@ -22,46 +20,6 @@ function openOf(extensions: readonly Extension[], route: Route): Extension | und
     const named =
         route.page === 'extension' ? extensions.find((one) => one.id === route.id) : undefined;
     return named ?? extensions[1] ?? extensions[0];
-}
-
-function Level({
-    edit,
-    icon,
-    row,
-}: {
-    readonly icon: IconName;
-    readonly edit: (level: string, opener: HTMLElement) => void;
-    readonly row: TreeRow;
-}): ReactElement {
-    const depth: CSSProperties = Object.fromEntries([['--d', row.depth]]);
-    const label = row.depth < 2 ? 'Change…' : 'Change for this machine…';
-    const named =
-        row.depth < 2
-            ? `Change ${row.name}${row.depth === 1 ? ' and its machines' : ''}…`
-            : undefined;
-    return (
-        <div className={row.set ? 'trow set' : 'trow'} style={depth}>
-            <span className="tn2">
-                <Icon name={icon} />
-                {row.name}
-            </span>
-            <span className="tv">{row.value}</span>
-            {row.applies ? (
-                <button
-                    aria-label={named}
-                    className="btn sm"
-                    onClick={(event) => {
-                        edit(row.level, event.currentTarget);
-                    }}
-                    type="button"
-                >
-                    {label}
-                </button>
-            ) : (
-                <span />
-            )}
-        </div>
-    );
 }
 
 function Cards({
@@ -151,17 +109,14 @@ function countOf(extensions: readonly Extension[] | undefined): string {
     return extensions === undefined ? '—' : String(extensions.length);
 }
 
-// value: the extension open over a fleet: its cards, then what each machine answers and the levels that decide it.
+// value: the extension open over a fleet: its cards, then what each machine answers.
 function Fleetwide({
-    editing,
     held,
     open,
 }: {
-    readonly editing: ReturnType<typeof useEditing>;
     readonly held: ReturnType<typeof useHeld>;
     readonly open: Extension | undefined;
 }): ReactElement {
-    const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
     const icons = useMachineIcons(held.devices ?? []);
     return (
         <>
@@ -169,20 +124,6 @@ function Fleetwide({
             {open === undefined ? null : (
                 <Section bare description={open.summary} id="ext-detail" title={open.name}>
                     <Answers extension={open} held={held} icons={icons} key={open.id} />
-                    {rows.length === 0 ? null : (
-                        <div className="tree">
-                            {rows.map((row) => (
-                                <Level
-                                    edit={(level, opener) => {
-                                        editing.open({ extension: open, level }, opener);
-                                    }}
-                                    icon={icons.get(row.level) ?? row.icon}
-                                    key={row.level}
-                                    row={row}
-                                />
-                            ))}
-                        </div>
-                    )}
                 </Section>
             )}
         </>
@@ -190,11 +131,9 @@ function Fleetwide({
 }
 
 function Listed({
-    editing,
     held,
     route,
 }: {
-    readonly editing: ReturnType<typeof useEditing>;
     readonly held: ReturnType<typeof useHeld>;
     readonly route: Route;
 }): ReactElement {
@@ -202,7 +141,7 @@ function Listed({
     const spots = spotsOf(held.devices ?? []);
     const only = spots.length === 1 ? spots[0] : undefined;
     return only === undefined ? (
-        <Fleetwide editing={editing} held={held} open={openOf(extensions, route)} />
+        <Fleetwide held={held} open={openOf(extensions, route)} />
     ) : (
         <Catalogue
             chosen={route.page === 'extension' ? route.id : undefined}
@@ -216,7 +155,6 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
     useSheet();
     const held = useHeld();
     const { fleet } = usePage();
-    const editing = useEditing(held);
     return (
         <>
             <PageHead sub={`${countOf(held.extensions)} installed`} title="Extensions" />
@@ -224,11 +162,8 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
             {held.standing.kind === 'unread' ? (
                 <Unread read={held.standing} said={held.standing.said} />
             ) : null}
-            {held.standing.kind === 'read' ? (
-                <Listed editing={editing} held={held} route={route} />
-            ) : null}
+            {held.standing.kind === 'read' ? <Listed held={held} route={route} /> : null}
             {fleet.choices === undefined ? null : <Choices follow={fleet.choices} />}
-            {editing.sheet}
         </>
     );
 }

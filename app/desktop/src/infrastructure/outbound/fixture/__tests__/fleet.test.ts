@@ -134,20 +134,17 @@ describe('fleet', () => {
         // Then - each as the demo's needs() says it, and none of those no engine raises
         expect(
             needs.map((one) => ({
-                band: one.band,
                 id: one.id,
                 sub: one.sentence,
                 text: one.text,
                 verb: one.resolution.kind === 'place' ? undefined : servedOf(one.resolution.verb),
                 where: one.machine ?? null,
                 ...(one.resolution.kind === 'place' ? { loc: one.resolution.where } : {}),
-                ...(one.alternative === undefined ? {} : { alt: one.alternative.label }),
             })),
         ).toStrictEqual(
             DEMO.needs.slice(0, 3).map((one) => {
                 const raw = fieldsOf(one);
                 return {
-                    band: raw.band,
                     id: raw.id,
                     // value: a need of the engine has one act and one short sentence: what fills the disk is on Storage.
                     sub: raw.id === 'disk' ? '41 GB can be freed.' : raw.sub,

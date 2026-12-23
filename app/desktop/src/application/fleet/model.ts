@@ -43,7 +43,6 @@ export type Machine = {
     readonly purpose: Served<string>;
     readonly system: Served<System>;
     readonly up: Served<string>;
-    readonly user: Served<string>;
 };
 
 // value: one computer of the owner's that runs Spwn, with its machines; a paired device's machines are unserved while
@@ -68,12 +67,8 @@ export type Device = {
     readonly reach: Served<Reach>;
     readonly system: Served<System>;
     readonly up: Served<string>;
-    readonly user: Served<string>;
     readonly version: Served<string>;
 };
-
-// value: when a need is to be met: now, soon, or it can wait.
-export type Band = 'now' | 'wait' | 'will';
 
 // value: a call as the engine names it, with its inputs by name.
 export type Call = {
@@ -98,11 +93,9 @@ export type Resolution =
     | { readonly kind: 'go'; readonly route: string; readonly verb: string }
     | { readonly kind: 'place'; readonly where: string };
 
-// value: one thing that needs the owner: its band, the machine it is about (none for the fleet), its verdict and its
-// value: sentence, how it is met, and at most one alternative link; `unread` when its check could not be read at all.
+// value: one thing that needs the owner: the machine it is about (none for the fleet), its verdict and its
+// value: sentence, how it is met; `unread` when its check could not be read at all.
 export type Need = {
-    readonly alternative?: { readonly label: string; readonly route: string };
-    readonly band: Band;
     readonly id: string;
     readonly machine?: string;
     readonly overloaded?: true;
@@ -203,11 +196,9 @@ export type LibraryEntry = {
     readonly disk: Served<number>;
     readonly file: Served<string>;
     readonly folders: Served<readonly string[]>;
-    readonly guardrails: Served<readonly string[]>;
     readonly icon: Served<string>;
     readonly id: string;
     readonly kind: string;
-    readonly licence: Served<string | undefined>;
     readonly life: Served<Life>;
     readonly memory: Served<number>;
     readonly name: string;
@@ -223,18 +214,10 @@ export type LibraryEntry = {
     >;
 };
 
-// value: the values of one extension at each level: all machines, a device and its machines, one machine.
-export type Levels = {
-    readonly all?: string;
-    readonly devices: Readonly<Record<string, string>>;
-    readonly machines: Readonly<Record<string, string>>;
-};
-
 export type Extension = {
     readonly deviceOnly: Served<boolean>;
     readonly icon: string;
     readonly id: string;
-    readonly levels: Served<Levels>;
     readonly name: string;
     readonly summary: string;
     readonly tab: boolean;

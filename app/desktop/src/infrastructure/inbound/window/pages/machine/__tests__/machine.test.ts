@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { NB } from '../../../../../../application/fleet/said.ts';
-import { levelled } from '../../../tabs/extensions/__tests__/levelled.ts';
 import { differOf } from '../../../tabs/machinefile/picked.ts';
 import { factsOf, failingOf, primaryOf, seatOf, stateOf } from '../machine.ts';
 import type { Seat } from '../machine.ts';
@@ -12,7 +11,7 @@ import { fleetOf, once, STAND_INS } from './fixture.tsx';
 const FLEET = fleetOf();
 const DEVICES = once(FLEET.devices);
 const LIBRARY = once(FLEET.library);
-const EXTENSIONS = once(levelled().extensions);
+const EXTENSIONS = once(FLEET.extensions);
 const HEALTH = once(FLEET.health);
 
 function seat(id: string): Seat {
@@ -103,20 +102,6 @@ describe('machine', () => {
         expect(said('tmp-bench4')).toStrictEqual(['Build bench', 'Linux', 'Mac mini']);
     });
 
-    test('says who uses a machine once an engine serves it', () => {
-        // Given - a build bench, and the one it was made for
-        const place = seat('tmp-bench4');
-        if (place.kind !== 'machine') {
-            throw new Error('the fixture holds a machine');
-        }
-        const used = { ...place, machine: { ...place.machine, user: 'the release gate' } };
-
-        // Then - its last fact
-        expect(factsOf(used, stateOf(used, undefined), LIBRARY).at(-1)).toMatchObject({
-            text: 'used by the release gate',
-        });
-    });
-
     test('says since when a place is away and what to check, on the device and on its machine', () => {
         // Given - the old Mac mini, which does not answer, and its machine
         const away = ['mac-mini-old', 'studio-infrastructure'];
@@ -190,12 +175,11 @@ describe('machine', () => {
         expect(primary('development-macos')).not.toHaveProperty('none');
     });
 
-    test('lists its tabs from the registry: Overview, its own, a divider, then the extensions set here and the unset last', () => {
+    test('lists its tabs from the registry: Overview, its own, a divider, then the extensions', () => {
         // Given - the tabs of a machine and of a device
         const tabs = (id: string) =>
             tabItemsOf(STAND_INS, seat(id), EXTENSIONS, failingOf(HEALTH, id)).map(
-                (item) =>
-                    `${item.id}${item.count === undefined ? '' : `(${String(item.count)})`}${item.unset ? '-' : ''}`,
+                (item) => `${item.id}${item.count === undefined ? '' : `(${String(item.count)})`}`,
             );
 
         // Then - the demo's order, the failing check counted on the Machinefile tab
@@ -206,7 +190,7 @@ describe('machine', () => {
             'usage',
             'storage',
             'network',
-            'servers-',
+            'servers',
         ]);
         expect(tabs('mac-mini')).toStrictEqual([
             'overview',
@@ -217,7 +201,7 @@ describe('machine', () => {
             'storage',
             'network',
             'awake',
-            'servers-',
+            'servers',
         ]);
         expect(tabs('studio-infrastructure').slice(-1)).toStrictEqual(['servers']);
         expect(
@@ -240,7 +224,6 @@ describe('machine', () => {
             deviceOnly: UNSERVED,
             icon: 'cube',
             id,
-            levels: UNSERVED,
             name: `${id.charAt(0).toUpperCase()}${id.slice(1)}`,
             summary: `What ${id} shows.`,
             tab: true,

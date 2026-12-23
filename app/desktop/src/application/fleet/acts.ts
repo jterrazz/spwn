@@ -10,6 +10,7 @@ import { servedOf, UNSERVED } from './read.ts';
 import { gb, serviceName } from './said.ts';
 import { levelTarget, levelTitle } from './scope.ts';
 import { settingTitle } from './titled.ts';
+import { secretOf } from './veiled.ts';
 import type { Said, View } from './viewed.ts';
 import {
     cancelling,
@@ -87,6 +88,7 @@ function set(call: Call, view: View): Said {
         body: `${text(call, 'value')}.`,
         title: `Set ${settingName(view, text(call, 'name'))} for ${levelName(view, level, call)}${text(call, 'with') === 'machines' ? ' and its machines' : ''}?`,
         verb: 'Set',
+        ...secretOf(text(call, 'name'), text(call, 'value')),
     });
 }
 

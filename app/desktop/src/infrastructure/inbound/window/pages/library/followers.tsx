@@ -61,7 +61,7 @@ function toneOf(one: Follower, every: Opened): Tone {
         every.checks
             .find((checks) => checks.machine === id)
             ?.checks.some((check) => check.state === 'fail') ?? false;
-    const needed = every.needs.some((need) => need.band === 'now' && need.machine === id);
+    const needed = every.needs.some((need) => need.machine === id);
     return state.tone === 'ok' && (failing || needed) ? 'warn' : state.tone;
 }
 

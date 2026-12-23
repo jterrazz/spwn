@@ -54,16 +54,12 @@ function Marks({
     readonly followers: number;
     readonly told: boolean;
 }): ReactElement {
-    const licence = servedOf(entry.licence);
     return (
         <div className="ah">
             <Tile entry={entry} />
             <span className="sp" />
             {servedOf(entry.proof) === 'preview' && !told ? (
-                <span
-                    className="chip pv"
-                    title={`Not proven by a real spawn yet${licence === undefined ? '' : `: needs ${licence.toLowerCase()}`}`}
-                >
+                <span className="chip pv" title="Not proven by a real spawn yet">
                     Preview
                 </span>
             ) : null}

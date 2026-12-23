@@ -2,14 +2,10 @@ import { describe, expect, test } from 'vitest';
 
 import type { Pending } from '../../../../../../application/fleet/read.ts';
 import { libraryOf } from '../../../../../outbound/engine/fleet/documents.ts';
-import { levelled } from '../../extensions/__tests__/levelled.ts';
-import { placedOf, rowVerb } from '../fixes.ts';
+import { rowVerb } from '../fixes.ts';
 import { seenOf } from '../seen.ts';
-import type { Joined, Setting } from '../seen.ts';
-import { fixture, joinedOf as joined } from './joined.ts';
-
-// value: a place joined with the levels of its extensions, as an engine that serves them would answer.
-const joinedOf = (machine: string, fleet = levelled()): Joined => joined(machine, fleet);
+import type { Setting } from '../seen.ts';
+import { fixture, joinedOf } from './joined.ts';
 
 const names = (settings: readonly Setting[]): readonly string[] => settings.map((one) => one.name);
 
@@ -17,10 +13,6 @@ describe('seen', () => {
     test('a failed check suggesting Rebuild offers only the reason it is disabled', () => {
         // Given - a local guest and an encryption check that asks for a rebuild
         const view = joinedOf('development-linux');
-        const place = placedOf(view.devices, view.machine);
-        if (!place) {
-            throw new Error('missing local guest');
-        }
         const verb = rowVerb(
             {
                 area: 'Security',
@@ -31,10 +23,8 @@ describe('seen', () => {
                 id: 'encryption',
                 name: 'Disk encryption',
                 state: 'fail',
-                value: 'Off',
                 want: 'On',
             },
-            place,
             view,
         );
         // Then - there is no act for the button to dispatch
@@ -78,11 +68,11 @@ describe('seen', () => {
         expect(failed).toMatchObject({ line: { pass: 8 }, reread: 'It did not answer.' });
     });
 
-    test('passing settings of the Machinefile fold into their area, failing and extension settings stay open', () => {
+    test('passing settings of the Machinefile fold into their area, failing ones stay open', () => {
         // Given - the Mac mini's areas
         const [security, system] = seenOf(joinedOf('mac-mini')).areas;
 
-        // Then - Security folds whole, System keeps Stays awake (set here by Keep awake) and the failing Free disk open
+        // Then - Security folds whole, System keeps the failing Free disk open
         expect(security?.title).toBe('Security');
         expect(names(security?.open ?? [])).toStrictEqual([]);
         expect(names(security?.folded ?? [])).toStrictEqual([
@@ -91,39 +81,17 @@ describe('seen', () => {
             'Remote login',
             'Gatekeeper',
         ]);
-        expect(names(system?.open ?? [])).toStrictEqual(['Stays awake', 'Free disk']);
-        expect(names(system?.folded ?? [])).toStrictEqual(['macOS updates']);
-    });
-
-    test('a setting an extension sets shows its value, a pen when changed here, and falls back on a hover verb', () => {
-        // Given - Stays awake on the Mac mini, set at its own level by Keep awake
-        const awake = seenOf(joinedOf('mac-mini')).areas[1]?.open[0];
-
-        // Then - the extension's value, its origin, and the verb that falls back to All machines
-        expect(awake?.value).toStrictEqual({
-            kind: 'plain',
-            text: 'Until 18:00, then while machines run',
-        });
-        expect(awake?.origin).toStrictEqual({
-            extension: 'awake',
-            glyph: 'pen',
-            label: 'Changed here',
-        });
-        expect(awake?.verb).toStrictEqual({
-            call: { inputs: { for: 'mac-mini', name: 'awake' }, name: 'settings.unset' },
-            hover: true,
-            kind: 'act',
-            label: "Use All machines' value",
-        });
+        expect(names(system?.open ?? [])).toStrictEqual(['Free disk']);
+        expect(names(system?.folded ?? [])).toStrictEqual(['macOS updates', 'Stays awake']);
     });
 
     test('a failing setting says what it read and how it is met, with the need that frees the space', () => {
         // Given - Free disk on the Mac mini
-        const free = seenOf(joinedOf('mac-mini')).areas[1]?.open[1];
+        const free = seenOf(joinedOf('mac-mini')).areas[1]?.open[0];
 
         // Then - "Failed · 14% free", Free space… with the need's own call, and where it is declared
         expect(free?.check).toStrictEqual({ kind: 'fail', read: '14% free' });
-        expect(free?.origin.glyph).toBe('file');
+        expect(free?.origin).toStrictEqual({ glyph: 'file', label: 'From its Machinefile' });
         expect(free?.verb).toMatchObject({
             call: {
                 inputs: { device: 'mac-mini', image: 'macos-sequoia-base', leftovers: 'yes' },

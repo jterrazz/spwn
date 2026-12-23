@@ -135,7 +135,6 @@ describe('said', () => {
             'their-own is no, and its Machinefile expects yes',
             'clock-synced is a word of this sentence',
         ].map((text, at) => ({
-            band: 'now' as const,
             id: String(at),
             resolution: { kind: 'place' as const, where: '' },
             sentence: '',

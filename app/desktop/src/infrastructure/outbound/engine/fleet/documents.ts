@@ -1,6 +1,5 @@
 import { verbOf } from '../../../../application/fleet/commands.ts';
 import type {
-    Band,
     Call,
     Extension,
     LibraryEntry,
@@ -15,9 +14,8 @@ import type { Operation as Told } from '../../../../application/operations/state
 import { everyOf, isObject, textOf } from './asked.ts';
 
 // invariant: a need's tone is `bad` for what stops a part of the work now and `warn` for the rest, and never another
-// word (core/engine/findings/contract/findings.ts, `Need`): bad is the now band, warn is soon. No engine tone says
-// "can wait", so the engine never fills that band.
-const BANDS: Readonly<Record<string, Band>> = { bad: 'now', warn: 'will' };
+// word (core/engine/findings/contract/findings.ts, `Need`); both need the owner.
+const TONES = new Set(['bad', 'warn']);
 
 function argumentsOf(value: unknown): Readonly<Record<string, string>> | undefined {
     if (!isObject(value)) {
@@ -73,10 +71,9 @@ function needOf(value: unknown): 'cleared' | Need | undefined {
     const [id, machine, says, repair, tone] = ['id', 'machine', 'says', 'repair', 'tone'].map(
         (key) => textOf(value, key),
     );
-    const band = BANDS[tone ?? ''];
     const known =
         id !== undefined && machine !== undefined && says !== undefined && repair !== undefined;
-    if (!isObject(value) || !known || band === undefined) {
+    if (!isObject(value) || !known || !TONES.has(tone ?? '')) {
         return undefined;
     }
     if (value.cleared === true) {
@@ -87,7 +84,6 @@ function needOf(value: unknown): 'cleared' | Need | undefined {
         return undefined;
     }
     return {
-        band,
         id,
         ...(machine === '' ? {} : { machine }),
         ...foundOverloaded(value),
@@ -169,10 +165,8 @@ function entryOf(
         disk: UNSERVED,
         file: id,
         folders: UNSERVED,
-        guardrails: UNSERVED,
         id,
         kind,
-        licence: UNSERVED,
         life: UNSERVED,
         memory: UNSERVED,
         name: id,
@@ -229,7 +223,6 @@ export function extensionsOf(answer: unknown): readonly Extension[] | undefined 
             deviceOnly: UNSERVED,
             icon: textOf(page, 'icon') ?? 'cube',
             id,
-            levels: UNSERVED,
             name: textOf(page, 'title') ?? `${id.charAt(0).toUpperCase()}${id.slice(1)}`,
             summary,
             tab: pages.length > 0,

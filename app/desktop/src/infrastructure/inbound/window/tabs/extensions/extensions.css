@@ -1,67 +1,3 @@
-.tree {
-    display: flex;
-    flex-direction: column;
-}
-.trow {
-    display: grid;
-    grid-template-columns: calc(208px - var(--d) * var(--sp5)) minmax(0, 1fr) 176px;
-    gap: var(--sp3);
-    align-items: center;
-    min-height: var(--row);
-    padding: 0 var(--sp4);
-    padding-left: calc(var(--sp4) + var(--d) * var(--sp5));
-    box-shadow: inset 0 1px var(--hair);
-}
-.trow:first-child {
-    box-shadow: none;
-}
-.trow .btn {
-    justify-self: end;
-}
-.trow .tn2 {
-    display: flex;
-    align-items: center;
-    gap: var(--sp2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--t2);
-}
-.trow .tn2 svg {
-    width: 16px;
-    height: 16px;
-    color: var(--t3);
-    flex: none;
-}
-.trow.set .tn2 {
-    color: var(--t1);
-    font-weight: 500;
-}
-.trow .tv {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--t3);
-}
-.trow.set .tv {
-    color: var(--t1);
-}
-@media (max-width: 720px) {
-    .trow {
-        grid-template-columns: minmax(0, 1fr) auto;
-        padding-top: var(--sp2);
-        padding-bottom: var(--sp2);
-    }
-    .trow .tv {
-        grid-column: 1;
-        white-space: normal;
-    }
-    .trow .btn {
-        grid-column: 2;
-        grid-row: 1/3;
-    }
-}
 .egrid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -509,7 +445,7 @@
         padding-left: calc(16px + var(--sp3));
     }
 }
-.xtab > .sx:not(:has(.chart, .wgrid, .tree)),
+.xtab > .sx:not(:has(.chart, .wgrid)),
 .xtab > .empty,
 .xtab > .vault-access {
     width: 100%;
