@@ -8,8 +8,9 @@ import { placesSkill } from '../../../internal/domain/agented.ts';
 import { commit, dev, loreNotices, loreSteps, skilled } from '../__setup__/agented.ts';
 import { claude, finding, local, owner, roots, skill, world } from '../__setup__/shell.ts';
 
-// value: what a Mac holds: Apple's developer tools, whose Git `/usr/bin/git` then is, and Homebrew's Git.
-type Holds = { readonly brewed: boolean; readonly tools: boolean };
+// value: what a Mac holds: Apple's developer tools, whose Git `/usr/bin/git` then is, there, never installed, or removed
+// by hand, which the Mac still names; and Homebrew's Git.
+type Holds = { readonly brewed: boolean; readonly tools: 'gone' | 'none' | 'there' };
 
 // value: a program of a folder, whose body is the shell's.
 function program(folder: string, name: string, body: string): void {
@@ -28,8 +29,11 @@ function mac(holds: Holds) {
     const at = world();
     const [bin, brew] = [join(at.root, 'bin'), join(at.root, 'brew')];
     program(bin, 'uname', 'echo Darwin');
-    program(bin, 'xcode-select', `${notes('xcode-select $*')}; exit ${holds.tools ? '0' : '2'}`);
-    program(bin, 'git', holds.tools ? `${notes('system')}; ${real}` : `${notes('window')}; exit 1`);
+    const named = holds.tools === 'gone' ? join(at.root, 'gone') : at.root;
+    const where = holds.tools === 'none' ? 'exit 2' : `echo '${named}'`;
+    program(bin, 'xcode-select', `${notes('xcode-select $*')}; ${where}`);
+    const there = holds.tools === 'there';
+    program(bin, 'git', there ? `${notes('system')}; ${real}` : `${notes('window')}; exit 1`);
     if (holds.brewed) {
         program(brew, 'git', `${notes('homebrew')}; ${real}`);
     }
@@ -57,8 +61,9 @@ function mac(holds: Holds) {
 }
 
 describe('git', () => {
-    afterEach(() => {
-        settled();
+    afterEach(settled);
+
+    afterAll(() => {
         for (const root of roots.splice(0)) {
             rmSync(root, { force: true, recursive: true });
         }
@@ -69,15 +74,20 @@ describe('git', () => {
     test.each<[string, Holds, { exit: number; found: boolean[]; ran: string[] }]>([
         [
             "Apple's tools",
-            { brewed: true, tools: true },
+            { brewed: true, tools: 'there' },
             { exit: 0, found: [true, false], ran: ['system'] },
         ],
         [
             "Homebrew's Git alone",
-            { brewed: true, tools: false },
+            { brewed: true, tools: 'none' },
             { exit: 0, found: [true, false], ran: ['homebrew'] },
         ],
-        ['neither', { brewed: false, tools: false }, { exit: 1, found: [false, true], ran: [] }],
+        [
+            "Homebrew's Git and tools removed by hand",
+            { brewed: true, tools: 'gone' },
+            { exit: 0, found: [true, false], ran: ['homebrew'] },
+        ],
+        ['neither', { brewed: false, tools: 'none' }, { exit: 1, found: [false, true], ran: [] }],
     ])('on a Mac with %s, a skill is read and placed so', async (_what, holds, wanted) => {
         // Given - the Mac, and a skill of a repository
         const at = mac(holds);

@@ -118,42 +118,60 @@ function echo(put: Put): Extension {
     };
 }
 
-// value: the page of the part read on `dev`, a machine whose owner wrote `words`, with the part drawing them where
-// `put` says.
-function core(put: Put, words: string): ReturnType<typeof over> {
+// value: an engine of one machine per name of `owners`, whose owner wrote the text beside it, with the part drawing
+// that text where `put` says.
+function core(put: Put, owners: ReadonlyMap<string, string>): ReturnType<typeof over> {
     return over(
         { started: { pid: 0, since: '', socket: '' } },
         {
             fleet: () => ({
                 locate: async (_context, name) => {
-                    if (name !== 'dev') {
+                    if (!owners.has(name)) {
                         throw noMachine.of(name);
                     }
                     return await Promise.resolve(name);
                 },
-                names: async () => await Promise.resolve(['dev']),
-                run: async () => await Promise.resolve({ exit: 0, output: words }),
+                names: async () => await Promise.resolve([...owners.keys()]),
+                run: async (_context, machine) =>
+                    await Promise.resolve({ exit: 0, output: owners.get(machine) ?? '' }),
             }),
         },
         echo(put),
     );
 }
 
-async function read(put: Put, words: string): Promise<readonly [number, string, string]> {
-    const { calls } = await awake(core(put, words));
+type Told = readonly [exit: number, answered: string, refused: string];
+
+// invariant: one engine reads the pages of every text: each engine opened writes a memory through to the disk, which a
+// busy disk makes a tenth of a second, one after the other.
+async function each(put: Put, texts: readonly string[]): Promise<readonly Told[]> {
+    const owners = new Map(texts.map((words, index) => [`dev-${String(index)}`, words]));
+    const { calls } = await awake(core(put, owners));
     const program = new Program({ calls, name: 'spwn' });
-    const [exit, answered, refused] = await program.told(background(), [
-        'pages',
-        'read',
-        'machine/dev/echo',
-    ]);
-    return [exit, answered.trim(), refused];
+    return await Promise.all(
+        [...owners.keys()].map(async (name): Promise<Told> => {
+            const page = `machine/${name}/echo`;
+            const [exit, answered, refused] = await program.told(background(), [
+                'pages',
+                'read',
+                page,
+            ]);
+            return [exit, answered.trim(), refused];
+        }),
+    );
+}
+
+async function read(put: Put, words: string): Promise<Told> {
+    const [told] = await each(put, [words]);
+    return told ?? [-1, '', 'nothing was read'];
 }
 
 describe('pages', () => {
     test('a text the owner wrote reaches the page as a text, escaped on the wire, never as markup', async () => {
         // Given - a machine whose owner wrote markup
-        const { calls } = await awake(core('text', '<script>alert(1)</script>&'));
+        const { calls } = await awake(
+            core('text', new Map([['dev', '<script>alert(1)</script>&']])),
+        );
         const handler = calls.find((one) => one.meta().name === 'pages.read');
 
         // When - its page is read as the wire answers it
@@ -166,7 +184,7 @@ describe('pages', () => {
     });
 
     test('a place of the tree a page opens is accepted, and a free text in its place never is', async () => {
-        // Given - the places a hostile text could name: a script, a file, a path of this Mac, a way out of the tree
+        // Given - the places a hostile text could name: a script, a file, a path of this Mac, a way out of the tree; and sound ones
         const hostile = [
             ['javascript', 'alert(1)'].join(':'),
             'file:///etc/passwd',
@@ -184,31 +202,27 @@ describe('pages', () => {
             'machine/dev:x',
             'machine/javascript:alert(1)',
         ];
+        const sound = ['machine/dev', 'machine/This Mac', 'os/look/tokens'];
+        const texts = [...hostile, ...sound];
 
         // When - each is drawn as the page an entry opens, as the page a button opens, and as the page a row of a tree opens
-        const told = await Promise.all(
-            hostile.flatMap((words) =>
-                (['opens', 'page', 'twig'] as const).map(async (put) => {
-                    const [exit, , refused] = await read(put, words);
-                    return {
-                        put,
-                        refused: refused.includes('which is no place of the tree'),
-                        words,
-                        exit,
-                    };
-                }),
-            ),
-        );
+        const puts = ['opens', 'page', 'twig'] as const;
+        const told = await Promise.all(puts.map(async (put) => await each(put, texts)));
 
         // Then - every one is refused before it reaches a face, and a sound place is drawn
-        const sound = await Promise.all([
-            read('opens', 'machine/dev'),
-            read('page', 'os/look/tokens'),
-            read('opens', 'machine/This Mac'),
-            read('twig', 'machine/dev'),
-        ]);
-        expect(told.filter((one) => one.exit === 0 || !one.refused)).toStrictEqual([]);
-        expect(sound.map(([exit]) => exit)).toStrictEqual([0, 0, 0, 0]);
+        const judged = told.map((answers) =>
+            answers.map(([exit, , refused], index) => ({
+                drawn: exit === 0,
+                refused: refused.includes('which is no place of the tree'),
+                words: texts[index],
+            })),
+        );
+        const expected = texts.map((words) => ({
+            drawn: sound.includes(words),
+            refused: hostile.includes(words),
+            words,
+        }));
+        expect(judged).toStrictEqual(puts.map(() => expected));
     });
 
     test('a refusal names the call or the place a machine wrote quoted, so no line of it is read as another', async () => {
@@ -220,8 +234,8 @@ describe('pages', () => {
 
         // Then - each refusal holds the text quoted on one line, never its line break
         expect(told.map((one) => one[2])).toStrictEqual([
-            String.raw`navigation.unsound: machine/dev/echo: the page echo offers the call "x\nrepair: run spwn vault remove", which is none of the acts it declares`,
-            String.raw`navigation.unsound: machine/dev/echo: the page echo opens "x\nrepair: run spwn vault remove", which is no place of the tree`,
+            String.raw`navigation.unsound: machine/dev-0/echo: the page echo offers the call "x\nrepair: run spwn vault remove", which is none of the acts it declares`,
+            String.raw`navigation.unsound: machine/dev-0/echo: the page echo opens "x\nrepair: run spwn vault remove", which is no place of the tree`,
         ]);
     });
 

@@ -4,6 +4,7 @@ import { bind } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { marshal } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import { asksPerson } from '../../kernel/confirmation/known.ts';
 import { open as opened } from '../../kernel/record/record.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
@@ -12,15 +13,13 @@ import { noRecipe } from './contract/modes.ts';
 import type { Library, Recipes as Read, Store } from './internal/application/gateway/store.ts';
 import { Images } from './internal/application/images.ts';
 import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
-import { finished, remainsOf } from './internal/infrastructure/own/halves.ts';
+import { finished, remainsOf, strangersOf } from './internal/infrastructure/own/halves.ts';
+import type { Remains } from './internal/infrastructure/own/interrupted.ts';
 import { buildsLeft, settled } from './internal/infrastructure/own/interrupted.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
 import type { Builds } from './internal/infrastructure/own/store.ts';
-
-// value: the refusals a face with a person answers by asking for the name of the image.
-export { asking } from './contract/images.ts';
 
 export type { Builds } from './internal/infrastructure/own/store.ts';
 
@@ -56,7 +55,16 @@ export function over(
         bind(show, async (context, input) => await known.show(context, input)),
         bind(update, async (context, input) => await known.update(context, input)),
         bind(build, async (context, input) => await known.build(context, input)),
-        bind(remove, async (context, input) => await known.delete(context, input)),
+        bind(
+            remove,
+            async (context, input) => await known.delete(context, input),
+            async (context, input) => {
+                if (asksPerson(context)) {
+                    await known.judged(context, input);
+                }
+                return '';
+            },
+        ),
     ];
 }
 
@@ -158,6 +166,11 @@ export function knows(shelf: Shelf): (context: Context, name: string) => Promise
     return async (context, name) => await images.knows(context, name);
 }
 
+// value: what needs its owner, among what was left.
+function urgent(all: readonly Remains[]) {
+    return all.filter((one) => one.urgent).map(({ repair, says }) => ({ repair, says }));
+}
+
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
 export function reclaimable(given: Parameters<typeof own>[0]) {
     const book = opened(kept, document, given.shelf);
@@ -167,8 +180,13 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
             ...(await buildsLeft(context, leaving)),
             ...(await remainsOf(context, leaving)),
         ];
-        return all.filter(({ urgent }) => urgent).map(({ repair, says }) => ({ repair, says }));
+        return urgent(all);
     };
+    // value: what the doctor is told besides: it asked the hypervisor for its guests already.
+    const all = async (context: Context) => [
+        ...(await left(context)),
+        ...urgent(await strangersOf(context, leaving)),
+    ];
     const settle = async (context: Context, tell: (said: string) => void) => {
         const halves = await finished(context, leaving, tell);
         return (await settled(context, leaving, tell)) && halves;
@@ -189,7 +207,7 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
             await candidates(context, book, await given.open(context), pinned),
         left,
         // value: what the engine asks of the images as it opens, and as its doctor is asked.
-        opening: { left, settle },
+        opening: { left: all, settle },
         settle,
         free: async (context: Context, image: Parameters<typeof reclaim>[3]) => {
             await reclaim(context, book, await given.open(context), image);
