@@ -1,5 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
+import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
@@ -11,7 +13,8 @@ import { saidBeside } from './asides.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { lost } from './held.ts';
-import { journaled } from './noting.ts';
+import { confirming } from './judged.ts';
+import { journaled, silences } from './noting.ts';
 import type { Act, Notice } from './planning.ts';
 import { errorOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -124,32 +127,90 @@ type Updates = {
     readonly left: readonly LeftCopy[];
 };
 
-// value: the steps of each record, the plugins not heard, and the copies left. With `apart`, a plugin whose index is not
-// heard is left, and said, and the others go on; its copies are looked at only then: a night with nothing newer says
-// nothing.
+// value: a plugin an update leaves since its manager's index gave no answer for it, and why, without its name.
+type Unheard = { readonly record: Install; readonly why: string };
+
+// value: why a plugin is left, its packages' names out of it, by which those left for one reason are told.
+function reasonIn({ record, why }: Unheard): string {
+    let reason = why;
+    for (const name of record.names) {
+        reason = reason.replaceAll(name, '*');
+    }
+    return `${record.way} ${reason}`;
+}
+
+// invariant: a manager that does not answer is said once, whatever the number of its plugins: those left for one reason,
+// but for the name each asked, are one sentence.
+function silent(all: readonly Unheard[]): readonly Notice[] {
+    const groups = new Map<string, Unheard[]>();
+    for (const one of all) {
+        const key = reasonIn(one);
+        groups.set(key, [...(groups.get(key) ?? []), one]);
+    }
+    return [...groups.values()].map((group) => {
+        const plugins = group.map((one) => one.record.plugin).join(', ');
+        const why = group[0]?.why ?? '';
+        const others = group.filter((one) => one.why !== why).flatMap((one) => one.record.names);
+        const alike =
+            others.length === 0 ? '' : `; the same for ${[...new Set(others)].join(', ')}`;
+        const left = group.length === 1 ? 'left as it is' : 'left as they are';
+        return { plugin: '', says: `${plugins}: ${why}${alike}; ${left}` };
+    });
+}
+
+// value: why an update that names no plugin leaves one, none for a failure that stops it: a plugin whose file changed
+// since its install, or one whose manager's index was not heard.
+function passed(machine: Machine, record: Install, error: unknown): Notice | undefined | Unheard {
+    const { plugin } = record;
+    if (failure(error)?.mode === sourceChanged) {
+        const again = confirming(plugin, machine.name()).replace(/^; /u, '');
+        return {
+            plugin,
+            says: `${plugin}: its file changed since its install, so this update leaves it. Read what it runs now with \`${program} plugins show ${plugin} --on ${machine.name()}\`, then ${again}`,
+        };
+    }
+    if (!distant(record)) {
+        return undefined;
+    }
+    const why = failure(error)?.subject ?? errorOf(error).message;
+    return { record, why: why.replace(`${plugin}: `, '') };
+}
+
+// value: who asks for an update: a person who names its plugins, one who names none (`all`), or the file a machine
+// follows (`file`).
+export type Asker = 'all' | 'file' | 'named';
+
+// value: the steps of each record, what is said of the plugins left, and the copies left. An update that names its
+// plugins stops at the first that cannot move; any other leaves that one, says why, and the others go on. The file's
+// looks at the copies of a plugin only then: a night with nothing newer says nothing.
 async function each(
     context: Context,
-    at: At & { readonly apart?: boolean },
+    at: At & { readonly asker: Asker },
     records: readonly Install[],
 ): Promise<readonly [readonly Act[], readonly Notice[], readonly LeftCopy[]]> {
-    const mine = at.apart === true ? { left: [], records } : await owned(context, at, records);
+    const mine = at.asker === 'file' ? { left: [], records } : await owned(context, at, records);
     const all: Act[] = [];
     const copies = [...mine.left];
-    const unheard: Notice[] = [];
+    const edited: Notice[] = [];
+    const unheard: Unheard[] = [];
     for (const record of mine.records) {
         try {
             all.push(...(await updated(context, at, record)));
         } catch (error) {
-            if (at.apart !== true || !distant(record)) {
+            const why = at.asker === 'named' ? undefined : passed(at.machine, record, error);
+            if (why === undefined) {
                 throw error;
             }
-            const theirs = await owned(context, at, [record]);
-            const says = `${errorOf(error).message}; left as it is`;
-            copies.push(...theirs.left);
-            unheard.push(...theirs.records.map(({ plugin }) => ({ plugin, says })));
+            if ('says' in why) {
+                edited.push(why);
+            } else {
+                const theirs = await owned(context, at, [record]);
+                copies.push(...theirs.left);
+                unheard.push(...theirs.records.map(() => why));
+            }
         }
     }
-    return [all, unheard, copies];
+    return [all, [...edited, ...silent(unheard)], copies];
 }
 
 // invariant: the steps of an update of each record given, in their order, every apt name read from one archive of the
@@ -158,7 +219,7 @@ async function each(
 // archive for what else they replace. A copy that is no longer Spwn's is known before its manager is asked.
 export async function updatedAll(
     context: Context,
-    at: Pick<At, 'handed' | 'machine'> & { readonly apart?: boolean },
+    at: Pick<At, 'handed' | 'machine'> & { readonly asker: Asker },
     records: readonly Install[],
     sifted: (acts: readonly Act[]) => Promise<Omit<Updates, 'besides'>>,
 ): Promise<Updates> {
@@ -166,12 +227,13 @@ export async function updatedAll(
         context,
         at.machine,
         async (lists) => {
-            const [all, unheard, copies] = await each(context, { ...at, lists }, records);
+            const [all, said, copies] = await each(context, { ...at, lists }, records);
             const { acts, left } = await sifted(all);
             const beside = await saidBeside(context, { ...at, lists, update: true }, acts);
+            const sources = silences(context, await lists.stale());
             return {
                 acts,
-                besides: [...unheard.map((one) => journaled(context, one)), ...beside],
+                besides: [...said.map((one) => journaled(context, one)), ...beside, ...sources],
                 left: [...copies, ...left],
             };
         },

@@ -91,8 +91,12 @@ describe('foretold', () => {
         expect([plan[0], plan[2], done[0]]).toStrictEqual([0, '', 0]);
         expect(before.filter(changes)).toStrictEqual([]);
         expect(record).toBeUndefined();
-        expect(strict(plan[1], foretold).steps).toStrictEqual(said(done[1]));
-        expect(said(done[1]).length).toBeGreaterThan(2);
+        const { steps, writes } = strict(plan[1], foretold);
+        expect(steps).toStrictEqual(said(done[1]));
+        expect([steps.length > 2, writes.includes('~/.cache/spwn-next/apt')]).toStrictEqual([
+            true,
+            true,
+        ]);
     });
 
     test.each([

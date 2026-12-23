@@ -154,6 +154,10 @@ runs what the address serves then. A [direct update](internal/application/updati
 fetches and trusts the script again. Inline scripts and local installer files have no such update step.
 A manager you took off the machine by hand is left out of an update, which says
 so: an apply brings it back.
+An update has no step for a package already at the version its manager gives.
+With no name typed, it also leaves the plugins of a Bun, a uv, a mise or an App
+Store that does not answer, and says so in one sentence. An apt or a Homebrew
+that does not answer, or the address of a script, still stops it.
 
 A confirmed install can [download](internal/application/fetching.ts) the
 body while recomputing the plan, before checking `--seen` or asking for
@@ -287,10 +291,15 @@ fail authorization because its approved words lacked that version.
     others that do is passed over, and a plan says the age of its list once
     it is over a day.
 
-    A server apt could not connect to at all is not asked again for an hour,
-    so a dead one slows one plan and not each. Each plan of that hour names it
+    A server apt waited for in vain is not asked again for an hour, so a dead
+    one slows one plan and not each. One that refuses at once, or whose name
+    is not found, is asked each time: apt then tries it again for some
+    seconds. Each plan of that hour names it
     and says when it is asked again. So does the plan of a move.
-    `spwn plugins update` and its plan ask it at once.
+    `spwn plugins update` and its plan ask it at once: one silent in the last
+    ten minutes has [5 seconds](internal/application/silence.ts) for its first
+    byte, then the usual limits, and is said silent if none came.
+    A server that connects and never sends a byte is silent too.
     One that sent anything, even an error or too slowly, is asked each time.
     apt ignores a Release older than the one it holds: it
     keeps the newer list and says nothing, so the plan reads the newer.
@@ -520,8 +529,9 @@ The `packs` key waits for `plugins`. Together they plan a union.
 A [build](../image/composition.ts) uses `vm.image.bake` through the plugins
 key. Merely listing a pack for apply does not bake its plugins.
 
-- A changed source can block a direct update or an install that didn't
-  explicitly name the plugin. Review it and name it again for a direct
+- A changed source blocks a direct update that names the plugin, and an install
+  that reaches it without its name. An update of everything leaves it, says so
+  and moves the others. Review it and name it again for a direct
   install. A changed method can require resolving the old installation
   first. A [prepared key](internal/application/key.ts) can mark changed
   steps with the new sum. Approving the current plan with `--seen` and

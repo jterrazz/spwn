@@ -10,6 +10,7 @@ import type {
     ShowInput,
     UpdateInput,
 } from '../../contract/inputs.ts';
+import { stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import { movingOf, updatingOf, words } from './choosing.ts';
 import { confirmed, confirming, withAgreed } from './confirming.ts';
@@ -213,6 +214,9 @@ export class Plugins {
         const at = { handed: this.#handed, machine };
         const { named, seen } = await typedOf(context, at, records, words(input.plugin));
         const plan = await removals(context, this.#handed, machine, { names: named, records });
+        if (plan.mute !== undefined && plan.mute.length > 0) {
+            throw stepFailed.of(plan.mute.map((one) => one.says).join('; '));
+        }
         // value: what it says beside its steps, the tools it leaves read as they then stand.
         const told = async () => [
             ...plan.notices,

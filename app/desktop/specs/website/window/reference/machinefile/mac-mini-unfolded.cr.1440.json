@@ -144,7 +144,7 @@
         "origin05.y": 636,
         "origin05.w": 20,
         "origin05.h": 20,
-        "origin06.x": 608.19,
+        "origin06.x": 605.19,
         "origin06.y": 680,
         "origin06.w": 20,
         "origin06.h": 20,
@@ -241,8 +241,8 @@
         "height": 876,
         "width": 1416
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini › Machinefile Find or do… ⌘K Mac mini Online Spwn device M4 Pro · 14 cores · 64 GB up 12 d Spawn here Open terminal ⋯ Overview Machinefile 1 Machines Passwords Accounts Usage Storage Network Keep awake Virtualization Servers 8/9 checked 2 min ago Check now Security 4 pass FileVault On Passed Firewall On, stealth mode Passed Remote login Key only Passed Gatekeeper On Passed System Stays awake Until 18:00, then while machines run Passed Use All machines' value Free disk At least 15 % Failed · 14 % free Free space… Expected At least 15 % Read 14 % free How df -h / When 09:58 Declared at device-macos.yaml:16 Check again Free space… 1 pass Programs 2 pass Show the technical detail",
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › Machinefile Find or do… ⌘K Mac mini Online Spwn device M4 Pro · 14 cores · 64 GB up 12 d Spawn here Open terminal ⋯ Overview Machinefile 1 Machines Passwords Accounts Usage Storage Network Keep awake Virtualization Servers 8/9 checked 2 min ago Check now Security 4 pass FileVault On Passed Firewall On, stealth mode Passed Remote login Key only Passed Gatekeeper On Passed System Stays awake Until 18:00, then while machines run Passed Use All machines' value Free disk At least 15% Failed · 14% free Free space… Expected At least 15% Read 14% free How df -h / When 09:58 Declared at device-macos.yaml:16 Check again Free space… 1 pass Programs 2 pass Show the technical detail",
     "words": {
-        "body": "8/9 checked 2 min ago Check now Security 4 pass FileVault On Passed Firewall On, stealth mode Passed Remote login Key only Passed Gatekeeper On Passed System Stays awake Until 18:00, then while machines run Passed Use All machines' value Free disk At least 15 % Failed · 14 % free Free space… Expected At least 15 % Read 14 % free How df -h / When 09:58 Declared at device-macos.yaml:16 Check again Free space… 1 pass Programs 2 pass Show the technical detail"
+        "body": "8/9 checked 2 min ago Check now Security 4 pass FileVault On Passed Firewall On, stealth mode Passed Remote login Key only Passed Gatekeeper On Passed System Stays awake Until 18:00, then while machines run Passed Use All machines' value Free disk At least 15% Failed · 14% free Free space… Expected At least 15% Read 14% free How df -h / When 09:58 Declared at device-macos.yaml:16 Check again Free space… 1 pass Programs 2 pass Show the technical detail"
     }
 }
