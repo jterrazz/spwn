@@ -5,7 +5,7 @@ import type { Operation } from '../model.ts';
 import { UNSERVED } from '../read.ts';
 import { finishSetup, imaged } from '../setup.ts';
 import type { Engine } from '../setup.ts';
-import { checkedSetup } from '../stage.ts';
+import { checkedSetup, lookedAgain } from '../stage.ts';
 import type { Setup } from '../stage.ts';
 import { engine } from './engine.ts';
 
@@ -149,5 +149,29 @@ describe('setup', () => {
             waits: [{ name: 'Claude', unknown: true }],
         });
         expect(checkedSetup(ran, 'lab-2').ready).toBeUndefined();
+    });
+
+    test('a ready computer looked at again stays ready, and an account the look lost is not known', () => {
+        // Given - another check that differs, on a look that says nothing of Claude
+        const before = checkedSetup(
+            {
+                kind: 'done',
+                said: '1 differs',
+                checks: { installed: ['ruff'], machine: 'lab-2', ready: true, waits },
+            },
+            'lab-2',
+        );
+        const wrong = ['disk-used'];
+        const checks = { installed: ['ruff'], machine: 'lab-2', ready: false, wrong };
+        const ran = { kind: 'done', said: '1 differs', checks } as const;
+
+        // Then - ready, with the other need beside, and nothing changes on a look at another computer
+        expect(lookedAgain(ran, 'lab-2', before)).toMatchObject({
+            other: wrong,
+            ready: true,
+            signed: [],
+            waits: [{ name: 'Claude', unknown: true }],
+        });
+        expect(lookedAgain(ran, 'lab-3', before)).toBeUndefined();
     });
 });

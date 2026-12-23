@@ -1,6 +1,6 @@
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { iconNamed } from './acted.ts';
+import { iconNamed } from '../../parts/machine-icon.ts';
 
 export const shortName = (entry: LibraryEntry): string => entry.name.replace(/^@spwn\//u, '');
 

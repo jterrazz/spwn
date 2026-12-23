@@ -207,7 +207,11 @@ async function offline() {
         { kind: 'yes' },
     );
     engine.of('devices.reach')[0]?.tell(line({ answer: { answers: false, says: 'Offline' } }));
-    await expect(reached).resolves.toStrictEqual({ kind: 'refused', said: 'Offline' });
+    await expect(reached).resolves.toStrictEqual({
+        kind: 'refused',
+        said: 'Offline',
+        unanswered: true,
+    });
 }
 
 function upkeep() {

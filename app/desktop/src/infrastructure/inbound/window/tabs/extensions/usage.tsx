@@ -19,8 +19,10 @@ import { useNow } from '../../parts/aged.ts';
 import { Reading } from '../../parts/number.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
+import { whoseOf, Why } from './because.tsx';
 import { powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
+import type { Spot } from './levels.ts';
 
 const SPANS: readonly (readonly [Span, string])[] = [
     ['6m', '6 min'],
@@ -116,7 +118,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     if (power !== 'on') {
         return (
             <Unserved
-                sentence={`It is ${power === 'stopped' ? 'stopped' : 'unreachable'}: nothing to measure.`}
+                sentence={`It is ${power === 'stopped' ? 'stopped' : 'away'}: nothing to measure.`}
             />
         );
     }
@@ -141,10 +143,12 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         <Charts
             cpu={cpu}
             load={load}
+            machine={here.within === true ? undefined : here.spot}
             memory={memory}
             setSpan={setSpan}
             span={span}
             strain={strain}
+            whose={whoseOf(here.spot)}
         />
     );
 }
@@ -152,10 +156,14 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
 // value: the answer the page opens on: how hard the machine works now and since when, or when it was last read.
 function Current({
     cpu,
+    machine,
     strain,
+    whose,
 }: {
     readonly cpu: Series;
+    readonly machine: Spot | undefined;
     readonly strain: Strain | undefined;
+    readonly whose: string;
 }): ReactElement {
     const { clock } = usePage();
     const value = latest(cpu);
@@ -180,6 +188,14 @@ function Current({
                 )}
             </span>
             {under === undefined ? null : <div className="t2">{under}</div>}
+            {strain === 'Overloaded' && machine !== undefined ? (
+                <Why
+                    key={machine.id}
+                    machine={machine.id}
+                    sampled={cpu.sample?.at ?? 0}
+                    whose={whose}
+                />
+            ) : null}
         </div>
     );
 }
@@ -187,28 +203,32 @@ function Current({
 function Charts({
     cpu,
     load,
+    machine,
     memory,
     span,
     setSpan,
     strain,
+    whose,
 }: {
     readonly strain: Strain | undefined;
+    readonly machine: Spot | undefined;
     readonly cpu: Series;
     readonly memory: Series | undefined;
     readonly span: Span;
     readonly setSpan: (span: Span) => void;
     readonly load: boolean;
+    readonly whose: string;
 }): ReactElement {
     const lasted =
         (cpu.high?.length ?? 0) > 0 ? ' Solid colour marks an overload that lasted.' : '';
     return (
         <>
-            {load ? <Current cpu={cpu} strain={strain} /> : null}
+            {load ? <Current cpu={cpu} machine={machine} strain={strain} whose={whose} /> : null}
             <Section
                 action={<Spans setSpan={setSpan} span={span} />}
                 description={
                     load && cpu.cores !== undefined
-                        ? `Above 100% means more work than this machine can handle at once.${lasted}`
+                        ? `Above 100% means more work than ${whose} can handle at once.${lasted}`
                         : undefined
                 }
                 pad
