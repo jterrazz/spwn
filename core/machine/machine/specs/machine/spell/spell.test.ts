@@ -194,7 +194,9 @@ describe('spell', () => {
                 '-T',
                 '--',
                 'build',
-                expect.stringMatching(/^'\/bin\/sh' '-c' 'PATH=.*' 'sh' '-c' 'exit 7' 'a b' '\$\(id\)' 'it'\\''s' ''$/u),
+                expect.stringMatching(
+                    /^'\/bin\/sh' '-c' 'PATH=.*' 'sh' '-c' 'exit 7' 'a b' '\$\(id\)' 'it'\\''s' ''$/u,
+                ),
             ],
             [badName.code, badCommand.code],
         ]);

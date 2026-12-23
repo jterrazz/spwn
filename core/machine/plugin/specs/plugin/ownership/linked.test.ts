@@ -15,7 +15,12 @@ const wanted = JSON.stringify([plugin]);
 // value: an Ubuntu that holds mise and what is given, whose file names the tool.
 function ubuntu(...held: readonly string[]) {
     const beside = new Map([[plugin, tool]]);
-    const dev = inWorld('linux', { beside, store: true }, new Map(), following({ plugins: wanted }));
+    const dev = inWorld(
+        'linux',
+        { beside, store: true },
+        new Map(),
+        following({ plugins: wanted }),
+    );
     for (const one of ['mise', ...held]) {
         dev.held.add(one);
     }

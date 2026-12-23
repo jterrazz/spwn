@@ -135,7 +135,11 @@ describe('reach', () => {
             ],
             [
                 [7, '', ''],
-                [expect.stringMatching(/^\/usr\/bin\/ssh -F\|\/state\/ssh\/config\|-T\|--\|build\|'\/bin\/sh' '-c' /u)],
+                [
+                    expect.stringMatching(
+                        /^\/usr\/bin\/ssh -F\|\/state\/ssh\/config\|-T\|--\|build\|'\/bin\/sh' '-c' /u,
+                    ),
+                ],
                 [['machines', 'exec', 'build', '--', ...words]],
             ],
             [
