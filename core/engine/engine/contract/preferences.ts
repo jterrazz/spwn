@@ -45,7 +45,7 @@ const preferences = wire.document('Preferences', {
 
 export const badPreferences = new Mode({
     code: 'engine.bad-preferences',
-    repair: 'edit the named file under your home as a YAML mapping with one preference per line, then run `preferences show`',
+    repair: 'edit the named file under your home as a YAML mapping with one preference per line, then run `spwn preferences show`',
     type: refused,
     when: 'the preferences file is not one line per preference, its name then its value',
 });

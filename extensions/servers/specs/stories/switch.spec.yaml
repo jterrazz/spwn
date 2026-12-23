@@ -7,7 +7,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the machine is marked as a server: while Spwn is open, it asks its check every minute, and starts the machine again when it stops by itself and when Spwn opens, until you stop it from Spwn. A shutdown from inside the machine counts as stopping by itself. The mark does not keep its disk: a cleanup, or the rule `old-benches` when it is on, can still delete a stopped throwaway, until `machines keep` keeps it
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the machine is marked as a server: while Spwn is open, it asks its check every minute, and starts the machine again when it stops by itself and when Spwn opens, until you stop it from Spwn. A shutdown from inside the machine counts as stopping by itself. The mark does not keep its disk: a cleanup, or the rule `old-benches` when it is on, can still delete a stopped throwaway, until `spwn-next machines keep` keeps it
             repair: read what it does, then run it again with --confirm and that name
     - command: servers enable --on dev --check broken --confirm dev
       exit: 2

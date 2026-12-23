@@ -1,5 +1,5 @@
 import { realKernel } from '@spwn/core/engine/system';
-import { channels } from '@spwn/core/kernel/configuration/channels';
+import { channels } from '@spwn/core/kernel/program/channels';
 import {
     chmodSync,
     existsSync,

@@ -4,7 +4,7 @@ import { CpuCount } from './count.ts';
 
 export const notRunning = new Mode({
     code: 'machine.not-running',
-    repair: 'start it with `machines start <machine>`, then run it again',
+    repair: 'start it with `spwn machines start <machine>`, then run it again',
     type: refused,
     when: 'the machine is stopped, and only a running machine runs a command',
 });
@@ -25,7 +25,7 @@ export const exists = new Mode({
 
 export const badName = new Mode({
     code: 'machine.bad-name',
-    repair: 'name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`',
+    repair: 'name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`',
     type: refused,
     when: "a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes",
 });
@@ -39,14 +39,14 @@ export const thisMacName = new Mode({
 
 export const noMachine = new Mode({
     code: 'machine.no-machine',
-    repair: 'run `machines list` to read the names',
+    repair: 'run `spwn machines list` to read the names',
     type: notFound,
     when: 'this host has no machine of that name',
 });
 
 export const alreadyRunning = new Mode({
     code: 'machine.already-running',
-    repair: 'nothing to do: it is up, and `machines list` shows it',
+    repair: 'nothing to do: it is up, and `spwn machines list` shows it',
     type: refused,
     when: 'the machine is running, and a running machine cannot be started',
 });
@@ -60,14 +60,14 @@ export const twoMacs = new Mode({
 
 export const running = new Mode({
     code: 'machine.running',
-    repair: 'stop it with `machines stop <machine>`, then delete it',
+    repair: 'stop it with `spwn machines stop <machine>`, then delete it',
     type: refused,
     when: 'the machine runs, and a running machine is not deleted: what it holds would be lost',
 });
 
 class ResizeRunning extends Mode {
     override readonly repair =
-        'save your work, run `machines stop <machine> --yes`, then retry the edit';
+        'save your work, run `spwn machines stop <machine> --yes`, then retry the edit';
     override readonly when = 'the machine must be stopped before you can resize it';
 }
 
@@ -75,14 +75,14 @@ export const resizeRunning = new ResizeRunning(running);
 
 export const taken = new Mode({
     code: 'machine.taken',
-    repair: 'run `machines list` and choose a different name',
+    repair: 'run `spwn machines list` and choose a different name',
     type: refused,
     when: 'another machine is already known by that name or that id, case aside',
 });
 
 export const noImage = new Mode({
     code: 'machine.no-image',
-    repair: 'run `images list` and choose an image available on this Mac',
+    repair: 'run `spwn images list` and choose an image available on this Mac',
     type: notFound,
     when: 'this Mac has no image of that name to make the machine from',
 });
@@ -119,7 +119,7 @@ export const unasked = new Mode({
 
 export const kept = new Mode({
     code: 'machine.kept',
-    repair: 'leave kept machines in place. For cleanup, name a stopped throwaway from `machines list`',
+    repair: 'leave kept machines in place. For cleanup, name a stopped throwaway from `spwn machines list`',
     type: refused,
     when: 'the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone',
 });
@@ -147,7 +147,7 @@ export const badLines = new Mode({
 
 export const unlocked = new Mode({
     code: 'machine.unlocked',
-    repair: 'delete it with `machines delete <machine> --confirm <machine>`, then make it again',
+    repair: 'delete it with `spwn machines delete <machine> --confirm <machine>`, then make it again',
     type: failed,
     when: 'the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network',
 });
@@ -175,14 +175,14 @@ export const crowded = new Mode({
 
 export const unpinned = new Mode({
     code: 'machine.unpinned',
-    repair: 'if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `machines start <machine>` so Spwn can read the key through Tart',
+    repair: 'if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `spwn machines start <machine>` so Spwn can read the key through Tart',
     type: refused,
     when: 'Spwn could not verify the identity of this machine, so it refused the connection',
 });
 
 export const unreached = new Mode({
     code: 'machine.unreached',
-    repair: 'start the machine again with `machines start <machine>`; when it fails again, the words after its name say why',
+    repair: 'start the machine again with `spwn machines start <machine>`; when it fails again, the words after its name say why',
     type: failed,
     when: "this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine",
 });
@@ -217,7 +217,7 @@ export const rollbackFailed = new Mode({
 
 export const badCommand = new Mode({
     code: 'machine.bad-command',
-    repair: 'write the command after --, like `machines exec dev -- uname -a`',
+    repair: 'write the command after --, like `spwn machines exec dev -- uname -a`',
     type: refused,
     when: 'the command is empty, or a word of it holds a NUL, which no shell carries',
 });
@@ -231,7 +231,7 @@ export const elsewhere = new Mode({
 
 export const noMac = new Mode({
     code: 'machine.no-mac',
-    repair: 'check the pairing name with `devices list`. Wake or unlock the Mac locally because this build cannot reach paired Macs for either action',
+    repair: 'check the pairing name with `spwn devices list`. Wake or unlock the Mac locally because this build cannot reach paired Macs for either action',
     type: refused,
     when: 'no Mac is paired under that name, so Spwn knows nowhere to reach',
 });
@@ -252,21 +252,21 @@ export const badWake = new Mode({
 
 export const badMachinefile = new Mode({
     code: 'machine.bad-machinefile',
-    repair: 'read what it says with `machinefile validate <file>`, change the file, then make the machine again',
+    repair: 'read what it says with `spwn machinefile validate <file>`, change the file, then make the machine again',
     type: refused,
     when: 'the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made',
 });
 
 export const unfollowed = new Mode({
     code: 'machine.unfollowed',
-    repair: 'the machine is kept: make it follow the file with `machinefile follow <file> --on <machine>` once it can, or delete it',
+    repair: 'the machine is kept: make it follow the file with `spwn machinefile follow <file> --on <machine>` once it can, or delete it',
     type: failed,
     when: 'the machine was made from a Machinefile, then could not follow it, so it follows none',
 });
 
 export const hostFailed = new Mode({
     code: 'machine.host-failed',
-    repair: 'run `doctor` to check the program that runs your machines, then try again',
+    repair: 'run `spwn doctor` to check the program that runs your machines, then try again',
     type: failed,
     when: 'what runs the machines on this host did not answer as expected',
 });
@@ -280,14 +280,14 @@ export const unavailable = new Mode({
 
 export const previewUnread = new Mode({
     code: 'machine.preview-unread',
-    repair: 'read it again with `machinefile preview <file>`, then create with the digest it answers',
+    repair: 'read it again with `spwn machinefile preview <file>`, then create with the digest it answers',
     type: refused,
     when: 'this engine showed no such preview of that file as it stands now, or has shown 32 others since, the most it keeps, so nothing was made',
 });
 
 export const previewUncoverable = new Mode({
     code: 'machine.preview-uncoverable',
-    repair: 'create it without `--preview`, then read its own plan with `machinefile plan --on <machine>` before you apply it',
+    repair: 'create it without `--preview`, then read its own plan with `spwn machinefile plan --on <machine>` before you apply it',
     type: refused,
     when: 'that preview left a step unread, which only the machine can say (`coverable` is false), so no plan is ever covered by it and nothing was made',
 });

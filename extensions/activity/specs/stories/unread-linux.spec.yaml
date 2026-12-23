@@ -19,14 +19,14 @@ runs:
       stdout: ''
       stderr: |
           the samples kept of the machine could not be read: dev: samples: json: at holds a number, not a text
-            repair: run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched
+            repair: run `spwn-next reset --plan` to read what a reset empties, then `spwn-next reset`: the samples start again, and no machine is touched
 
     - command: activity cause --on dev
       exit: 1
       stdout: ''
       stderr: |
           the samples kept of the machine could not be read: dev: samples: json: at holds a number, not a text
-            repair: run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched
+            repair: run `spwn-next reset --plan` to read what a reset empties, then `spwn-next reset`: the samples start again, and no machine is touched
 
     - command: reset --plan
       exit: 0

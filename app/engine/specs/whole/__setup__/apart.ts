@@ -1,4 +1,4 @@
-import type { Channel } from '@spwn/core/kernel/configuration/channels';
+import type { Channel } from '@spwn/core/kernel/program/channels';
 import { lstatSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';

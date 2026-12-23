@@ -19,7 +19,7 @@ All six start off. You can choose a listed rule by ID and set a fleet
 hour locally. You cannot supply your own action. `rules.switches` and
 the `fleet` entry of `rules.upkeep` survive a normal reset and the current
 release steps. A fresh reset clears them. Only `old-benches` and `images`
-carry the deletion warning in `rules list`. Without a bare `--yes`,
+carry the deletion warning in `spwn rules list`. Without a bare `--yes`,
 enabling either stops with the warning and command before changing the
 switch. Disabling **any** rule requires confirmation.
 
@@ -41,8 +41,8 @@ the first such machine and says how many more there are.
 Use Rules in the desktop to select a local guest. Its difference reports,
 security updates and vault restrictions follow the fleet until you choose
 On or Off for that guest. Inherit restores the fleet setting. For example,
-`rules choose security --machine dev --choice off --yes` skips security
-updates for dev. Read its choices with `rules list --machine dev`.
+`spwn rules choose security --machine dev --choice off --yes` skips security
+updates for dev. Read its choices with `spwn rules list --machine dev`.
 The engine keeps each override with that creation and forgets it on deletion.
 
 Disk admission, automatic bench deletion and automatic image deletion run
@@ -72,7 +72,7 @@ rules. It can run at the fallback hour even without a Machinefile schedule.
 
 ### Does a run mean something changed?
 
-The difference check uses `machinefile list` rows when reading needs.
+The difference check uses `spwn machinefile list` rows when reading needs.
 Only an observed mismatch raises this need. [Security upkeep](internal/application/security.ts)
 runs on Linux. It can skip unsupported managers or unrecognised or mixed
 APT origins without error. It asks for no extra privileges. A nonzero

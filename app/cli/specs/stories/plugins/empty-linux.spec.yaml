@@ -11,5 +11,5 @@ runs:
     - command: plugins plan alpha --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"plugins.unfit","type":"refused","subject":"alpha: 1:1: it holds nothing: a plugin is an app, settings, checks, files, defaults, skills, MCP servers, a service, or a mix of them","when":"the file of the plugin does not fit the plugin API, so nothing of it is installed","repair":"correct the reported problem in the plugin manifest, then run `plugins plan <plugin> --on <machine>` again on the same machine"}}
+          {"error":{"code":"plugins.unfit","type":"refused","subject":"alpha: 1:1: it holds nothing: a plugin is an app, settings, checks, files, defaults, skills, MCP servers, a service, or a mix of them","when":"the file of the plugin does not fit the plugin API, so nothing of it is installed","repair":"correct the reported problem in the plugin manifest, then run `spwn-next plugins plan <plugin> --on <machine>` again on the same machine"}}
       stderr: ''

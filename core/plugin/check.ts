@@ -42,7 +42,7 @@ export const check: Type<Check> = object(
         fix: required(filled, 'One sentence, which says how a person brings it back.', label),
         'sign-in': optional(
             name,
-            'The service a person signs in to when it reads `signed-out`, by the name `spwn accounts list` gives it, never a command. The check answers `signed-in` and `signed-out`.',
+            'The service a person signs in to when it reads `signed-out`, by the name the list of accounts gives it, never a command. The check answers `signed-in` and `signed-out`.',
             label,
         ),
     },

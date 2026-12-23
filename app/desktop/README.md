@@ -24,7 +24,7 @@ The one desktop app of the program: its window, the Guide of its first launch an
 ## Which data does the window draw?
 
 A release reads the engine. It ignores the development options and takes
-command names from the [build channel](../../core/kernel/configuration/channels.ts).
+command names from the [build channel](../../core/kernel/program/channels.ts).
 Use the display API for each command in a chain. [Vite](vite.config.ts) defaults
 to Next for source builds and uses release names for the browser proof.
 Only demo mode swaps in the development entry for the app.

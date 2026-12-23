@@ -21,12 +21,12 @@ runs:
     - command: machinefile plan unknown.yaml --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.unknown-key","type":"refused","subject":"setings","when":"nothing in this build owns that key, so the whole file is refused and nothing was planned","repair":"run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`"}}
+          {"error":{"code":"machinefile.unknown-key","type":"refused","subject":"setings","when":"nothing in this build owns that key, so the whole file is refused and nothing was planned","repair":"run `spwn-next machinefile validate <file> --on <machine>` to check the spelling. `spwn-next extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`"}}
       stderr: ''
     - command: machinefile plan wrong.yaml --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.key-refused","type":"refused","subject":"plugins","when":"the owner of the key did not accept what the file declares under it","repair":"correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`","cause":"json: the document holds a number, not a list"}}
+          {"error":{"code":"machinefile.key-refused","type":"refused","subject":"plugins","when":"the owner of the key did not accept what the file declares under it","repair":"correct the value using the reported reason, then run `spwn-next machinefile validate <file> --on <machine>`","cause":"json: the document holds a number, not a list"}}
       stderr: ''
     - command: machinefile validate unknown.yaml --on dev --json
       exit: 2

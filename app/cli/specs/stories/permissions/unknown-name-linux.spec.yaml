@@ -8,4 +8,4 @@ runs:
       stdout: ''
       stderr: |
           the program asks this Mac for no permission of that name: missing
-            repair: run `permissions list` to read the names
+            repair: run `spwn-next permissions list` to read the names

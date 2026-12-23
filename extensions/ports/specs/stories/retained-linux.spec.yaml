@@ -28,4 +28,4 @@ runs:
       stdout: ''
       stderr: |
           the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes: dev: 8001, still reached by private
-            repair: check that Tailscale runs on the machine; `ports list --on <machine>` says when the entry is gone
+            repair: check that Tailscale runs on the machine; `spwn-next ports list --on <machine>` says when the entry is gone

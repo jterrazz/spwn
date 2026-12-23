@@ -21,7 +21,7 @@ function later(file: string): void {
 function shut(cause: string): string {
     return [
         `the memory could not be opened, so the engine does not start: memory.db: ${cause}`,
-        '  repair: put right what the cause above names, then open Spwn again. When it says the file is no database, quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, keep it, and open Spwn again: Spwn then starts with nothing remembered',
+        '  repair: quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn-next/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn-next/memory.db`. For any other cause, put right what it names. Then open Spwn again',
         '',
     ].join('\n');
 }
@@ -30,7 +30,12 @@ function shut(cause: string): string {
 const damages: Readonly<
     Record<
         string,
-        { readonly exit: number; readonly leaves: (file: string) => void; readonly stderr: string }
+        {
+            readonly exit: number;
+            readonly leaves: (file: string) => void;
+            readonly mode?: number;
+            readonly stderr: string;
+        }
     >
 > = {
     'of a later release': {
@@ -57,6 +62,12 @@ const damages: Readonly<
         },
         stderr: shut('database disk image is malformed'),
     },
+    'that its owner cannot read': {
+        exit: 1,
+        leaves: later,
+        mode: 0o000,
+        stderr: shut('unable to open database file'),
+    },
 };
 
 describe('doctor', () => {
@@ -64,15 +75,15 @@ describe('doctor', () => {
     // not checked and how to have them checked, and leaves the file as it is; the reading of it says what to do.
     test.each(Object.entries(damages))(
         'with Spwn closed, doctor says the records of a memory %s are not checked, and leaves it as it is',
-        (_, { exit, leaves, stderr }) => {
+        (_, { exit, leaves, mode = 0o600, stderr }) => {
             // Given - the engine's folder of state, holding its lock and a damaged memory
             const place = placed();
             mkdirSync(place.state, { mode: 0o700, recursive: true });
             writeFileSync(place.lock, '', { mode: 0o600 });
             const file = join(place.state, 'memory.db');
             leaves(file);
-            chmodSync(file, 0o600);
             const before = readFileSync(file);
+            chmodSync(file, mode);
 
             // When - doctor is asked, then the memory is read
             const said = told(place.home, ['doctor']);
@@ -89,6 +100,7 @@ describe('doctor', () => {
                 ].join('\n'),
             });
             expect(read).toStrictEqual({ exit, stderr, stdout: '' });
+            chmodSync(file, 0o600);
             expect(readFileSync(file).equals(before)).toBe(true);
         },
         60_000,

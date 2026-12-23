@@ -18,7 +18,7 @@ runs:
       stdout: ''
       stderr: |
           no job of that label runs for the machine's user: a job of the whole system is removed by its administrator, and Spwn never runs sudo for it: dev: absent
-            repair: read the label in `automations list`; for a job of the whole system, run it yourself in a terminal: `sudo launchctl bootout system/<label>`, then delete its file under /Library
+            repair: read the label in `spwn-next automations list`; for a job of the whole system, run it yourself in a terminal: `sudo launchctl bootout system/<label>`, then delete its file under /Library
     - command: automations remove shared --on dev --confirm shared
       exit: 2
       stdout: ''

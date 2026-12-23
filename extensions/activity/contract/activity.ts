@@ -160,7 +160,7 @@ export const configuration = defineConfiguration({
 
 export const unreadable = new Mode({
     code: 'activity.unreadable',
-    repair: 'run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched',
+    repair: 'run `spwn reset --plan` to read what a reset empties, then `spwn reset`: the samples start again, and no machine is touched',
     type: failed,
     when: 'the samples kept of the machine could not be read',
 });

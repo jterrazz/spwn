@@ -133,21 +133,21 @@ export const triedDocument = new Document({
 
 export const unread = new Mode({
     code: 'findings.fleet-unread',
-    repair: 'run `machines list` to read why, then list what needs you again',
+    repair: 'run `spwn machines list` to read why, then list what needs you again',
     type: failed,
     when: 'the machines could not be listed, so what they need could not be read',
 });
 
 export const noNeed = new Mode({
     code: 'findings.no-need',
-    repair: 'run `needs list` to read the ids of what needs you',
+    repair: 'run `spwn needs list` to read the ids of what needs you',
     type: notFound,
     when: 'nothing needs the owner under that id now',
 });
 
 export const ambiguous = new Mode({
     code: 'findings.ambiguous',
-    repair: 'run `needs list` and clear or fix what you mean on the Mac and the machine it names',
+    repair: 'run `spwn needs list` and clear or fix what you mean on the Mac and the machine it names',
     type: refused,
     when: 'two needs hold that id, so it names neither of them',
 });
@@ -161,7 +161,7 @@ export const far = new Mode({
 
 export const byHand = new Mode({
     code: 'findings.by-hand',
-    repair: 'follow the suggested check and run `needs list` again. If the warning persists, inspect the reported problem directly on the machine',
+    repair: 'follow the suggested check and run `spwn needs list` again. If the warning persists, inspect the reported problem directly on the machine',
     type: refused,
     when: 'the need has no call that fixes it: its repair is said in words',
 });

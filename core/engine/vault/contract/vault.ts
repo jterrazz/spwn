@@ -199,7 +199,7 @@ export const add: Plans<typeof addInput, Row> = {
 
 // value: what ends a copy that could not be deleted from the memory of a machine.
 const stopping =
-    '`machines stop` with the name of each one left, since the copy goes with its memory';
+    '`spwn machines stop` with the name of each one left, since the copy goes with its memory';
 
 export const remove: Plans<typeof removeInput, Removed> = {
     answers: removed,
@@ -242,7 +242,7 @@ export const grant: Plans<typeof grantInput, Granted> = {
     secret: true,
     summary:
         "Approve one of this Mac's Linux machines for a secret; you are asked at this Mac every time. The machine holds the value in its memory, now and each time Spwn starts it, until you revoke it.",
-    undone: undoneIn(granted, '`machines restart` with that machine', ({ left = [] }) => left),
+    undone: undoneIn(granted, '`spwn machines restart` with that machine', ({ left = [] }) => left),
 };
 
 export const revoke: Plans<typeof revokeInput, Revoked> = {

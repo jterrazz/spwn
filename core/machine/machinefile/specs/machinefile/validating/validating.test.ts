@@ -26,7 +26,7 @@ const sourced = defineKey({
 // value: a source that moved, as the Library says it.
 const moved = new Mode({
     code: 'proof.moved',
-    repair: 'run `sources update team` to read it',
+    repair: 'run `spwn-next sources update team` to read it',
     type: refused,
     when: 'the source moved',
 });

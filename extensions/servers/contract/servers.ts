@@ -81,7 +81,7 @@ export const enable = {
     answers: server,
     confirm: () => ({
         consequence:
-            'the machine is marked as a server: while Spwn is open, it asks its check every minute, and starts the machine again when it stops by itself and when Spwn opens, until you stop it from Spwn. A shutdown from inside the machine counts as stopping by itself. The mark does not keep its disk: a cleanup, or the rule `old-benches` when it is on, can still delete a stopped throwaway, until `machines keep` keeps it',
+            'the machine is marked as a server: while Spwn is open, it asks its check every minute, and starts the machine again when it stops by itself and when Spwn opens, until you stop it from Spwn. A shutdown from inside the machine counts as stopping by itself. The mark does not keep its disk: a cleanup, or the rule `old-benches` when it is on, can still delete a stopped throwaway, until `spwn machines keep` keeps it',
     }),
     errors: [badCheck, declared],
     example: 'servers enable --on mini-web --check https://web.example/health --confirm mini-web',

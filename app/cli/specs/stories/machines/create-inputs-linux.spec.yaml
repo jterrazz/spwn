@@ -8,7 +8,7 @@ runs:
       stdout: ''
       stderr: |
           the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made: absent.yaml: the project holds no file of that name: absent.yaml
-            repair: read what it says with `machinefile validate <file>`, change the file, then make the machine again
+            repair: read what it says with `spwn-next machinefile validate <file>`, change the file, then make the machine again
     - command: machines create demo --image ubuntu --mount ../outside
       exit: 2
       stdout: ''

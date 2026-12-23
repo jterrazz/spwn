@@ -14,4 +14,4 @@ runs:
       stdout: ''
       stderr: |
           no call of this program has that name: overveiw
-            repair: try `overview`, or run the program with no argument to list every command
+            repair: try `spwn-next overview`, or run the program with no argument to list every command

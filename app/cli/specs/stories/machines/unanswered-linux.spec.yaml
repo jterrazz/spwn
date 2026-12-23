@@ -6,20 +6,20 @@ runs:
     - command: machines show dev --json
       exit: 1
       stdout: |
-          {"error":{"code":"machine.host-failed","type":"failed","subject":"dev","when":"what runs the machines on this host did not answer as expected","repair":"run `doctor` to check the program that runs your machines, then try again","cause":"tart list: tart does not answer"}}
+          {"error":{"code":"machine.host-failed","type":"failed","subject":"dev","when":"what runs the machines on this host did not answer as expected","repair":"run `spwn-next doctor` to check the program that runs your machines, then try again","cause":"tart list: tart does not answer"}}
       stderr: ''
     - command: needs list --all --json
       exit: 1
       stdout: |
-          {"error":{"code":"findings.fleet-unread","type":"failed","subject":"the machines","when":"the machines could not be listed, so what they need could not be read","repair":"run `machines list` to read why, then list what needs you again","cause":"machine.host-failed: tart list: tart does not answer"}}
+          {"error":{"code":"findings.fleet-unread","type":"failed","subject":"the machines","when":"the machines could not be listed, so what they need could not be read","repair":"run `spwn-next machines list` to read why, then list what needs you again","cause":"machine.host-failed: tart list: tart does not answer"}}
       stderr: ''
     - command: images list --json
       exit: 1
       stdout: |
-          {"error":{"code":"image.host-failed","type":"failed","subject":"macos","when":"Spwn could not read or update the images on this Mac","repair":"check the reported cause and run `doctor` before trying again","cause":"tart list: tart does not answer"}}
+          {"error":{"code":"image.host-failed","type":"failed","subject":"macos","when":"Spwn could not read or update the images on this Mac","repair":"check the reported cause and run `spwn-next doctor` before trying again","cause":"tart list: tart does not answer"}}
       stderr: ''
     - command: plugins list --on dev --json
       exit: 1
       stdout: |
-          {"error":{"code":"extension.machine-unreachable","type":"failed","subject":"dev","when":"the machine could not be reached, so nothing was asked of it","repair":"check that `machines list` shows it running, then run it again","cause":"machine.host-failed: dev: tart list: tart does not answer"}}
+          {"error":{"code":"extension.machine-unreachable","type":"failed","subject":"dev","when":"the machine could not be reached, so nothing was asked of it","repair":"check that `spwn-next machines list` shows it running, then run it again","cause":"machine.host-failed: dev: tart list: tart does not answer"}}
       stderr: ''

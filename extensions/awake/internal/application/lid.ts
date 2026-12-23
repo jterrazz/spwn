@@ -1,3 +1,4 @@
+import { program } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
 import { lidNotHeld, lidRefused } from '../../contract/awake.ts';
@@ -18,7 +19,7 @@ export function lidOwed(document: string): string | undefined {
     if (document !== lidHeld) {
         throw new TypeError('no word of the lid this build writes');
     }
-    return 'the Mac may still not sleep when its lid closes (`awake off` lets it)';
+    return `the Mac may still not sleep when its lid closes (\`${program} awake off\` lets it)`;
 }
 
 // value: the plans of admin steps the extension declares, which the engine alone runs, each asked and given back on

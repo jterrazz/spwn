@@ -100,7 +100,7 @@ before anything changes: unlock it, then run again. No build reads a sign-in
 yet. The call still accepts `--from-sign-in`, refuses it with `vault.no-sign-in`, and no help offers it.
 
 The [door](../../../native/door/README.md#what-does-the-keychain-keep) reads the item back
-and compares it with what you typed before `vault add` reports success. The
+and compares it with what you typed before `spwn vault add` reports success. The
 value read back stays in the door. A difference gives `vault.no-keychain`.
 So does an item that was added and could not be read back. The refusal names
 the item left in the keychain. Run `spwn vault remove <name> --yes` to clear it.

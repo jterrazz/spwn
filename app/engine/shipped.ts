@@ -5,7 +5,7 @@ import type { Installed } from '@spwn/core/engine/engine';
 import { createSystem, judgeOf } from '@spwn/core/engine/system';
 import type { realKernel } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
-import { channelOf, channels } from '@spwn/core/kernel/configuration/channels';
+import { channelOf, channels } from '@spwn/core/kernel/program/channels';
 import { data, loginKeychain, placeOf, socket, state } from '@spwn/core/kernel/configuration/place';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { effects } from '@spwn/store';

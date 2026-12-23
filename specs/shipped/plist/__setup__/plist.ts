@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
-import { channels } from '../../../../core/kernel/configuration/channels.ts';
-import type { Channel } from '../../../../core/kernel/configuration/channels.ts';
+import { channels } from '../../../../core/kernel/program/channels.ts';
+import type { Channel } from '../../../../core/kernel/program/channels.ts';
 
 const tree = fileURLToPath(new URL('../../../..', import.meta.url));
 

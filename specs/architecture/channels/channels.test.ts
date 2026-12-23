@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
-import { channels } from '../../../core/kernel/configuration/channels.ts';
-import type { Channel } from '../../../core/kernel/configuration/channels.ts';
+import { channels } from '../../../core/kernel/program/channels.ts';
+import type { Channel } from '../../../core/kernel/program/channels.ts';
 import { data, placeOf, preferences, state } from '../../../core/kernel/configuration/place.ts';
 import { programPath } from '../../../core/machine/machine/internal/domain/program.ts';
 import { Block } from '../../../core/plugin/block.ts';

@@ -1,7 +1,7 @@
 #!/bin/sh
 # invariant: Spwn is put on this Mac for the one person who runs this, with no sudo and nothing written outside their
 # home, as one channel: the release unless the first word names `next`. Each channel's words are the table's
-# (`core/kernel/configuration/channels.ts`, held equal by `specs/architecture/channels`): its app in `~/Applications`,
+# (`core/kernel/program/channels.ts`, held equal by `specs/architecture/channels`): its app in `~/Applications`,
 # held to the sum its release page names before anything of it runs, and one link, `~/.local/bin/<its command>`, to
 # the command line inside it. A name already taken at either place is refused before anything is fetched, so nothing
 # of another channel or another program is ever replaced. A run that fails leaves nothing of its own behind.

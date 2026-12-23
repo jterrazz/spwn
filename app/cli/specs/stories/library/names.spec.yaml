@@ -16,15 +16,15 @@ runs:
     - command: library show ghost --json
       exit: 2
       stdout: |
-          {"error":{"code":"library.no-file","type":"not-found","subject":"ghost","when":"the source the name says holds no file of that name; no other source is looked in","repair":"run `library list` to read the names, each with its source"}}
+          {"error":{"code":"library.no-file","type":"not-found","subject":"ghost","when":"the source the name says holds no file of that name; no other source is looked in","repair":"run `spwn-next library list` to read the names, each with its source"}}
       stderr: ''
     - command: library list --source ghost --json
       exit: 2
       stdout: |
-          {"error":{"code":"library.no-source","type":"not-found","subject":"ghost","when":"this Mac follows no shared source of that name","repair":"run `sources list` to read the names, or follow it with `sources add`"}}
+          {"error":{"code":"library.no-source","type":"not-found","subject":"ghost","when":"this Mac follows no shared source of that name","repair":"run `spwn-next sources list` to read the names, or follow it with `spwn-next sources add`"}}
       stderr: ''
     - command: library edit @spwn/agent-ready --json
       exit: 2
       stdout: |
-          {"error":{"code":"library.not-yours","type":"refused","subject":"@spwn/agent-ready","when":"the file ships with Spwn or comes from a shared source, so it is not yours to change","repair":"copy it to yours with `library copy`, then change the reference to it"}}
+          {"error":{"code":"library.not-yours","type":"refused","subject":"@spwn/agent-ready","when":"the file ships with Spwn or comes from a shared source, so it is not yours to change","repair":"copy it to yours with `spwn-next library copy`, then change the reference to it"}}
       stderr: ''

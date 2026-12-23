@@ -144,7 +144,7 @@ export const noInput = new Mode({
 
 export const silent = new Mode({
     code: 'hypervisor.silent',
-    repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again',
+    repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `spwn machines exec` reaches it, then run it again',
     type: failed,
     when: "the guest's agent answered no command in its time, so the command was stopped and what it started killed",
 });

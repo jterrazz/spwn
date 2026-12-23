@@ -1,5 +1,5 @@
 import type { Meta } from '@spwn/core/kernel/call/call';
-import { channelOf, channels } from '@spwn/core/kernel/configuration/channels';
+import { channelOf, channels } from '@spwn/core/kernel/program/channels';
 import { skill } from '@spwn/core/kernel/generator/generator';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

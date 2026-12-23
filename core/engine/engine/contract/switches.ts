@@ -94,7 +94,7 @@ export const switchesKey = 'extensions';
 
 export const declared = new Mode({
     code: 'engine.declared',
-    repair: 'edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`',
+    repair: 'edit the entry under `extensions` in the followed file. Check the result with `spwn machinefile explain extensions --on <machine>`',
     type: refused,
     when: 'the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead',
 });
@@ -117,7 +117,7 @@ export const badScope = new Mode({
 // would leave running what the person wanted off.
 export const strangeName = new Mode({
     code: 'engine.unknown-extension',
-    repair: 'correct the name under `extensions:`, as `extensions list` writes it, or update Spwn if the file is written for a newer one',
+    repair: 'correct the name under `extensions:`, as `spwn extensions list` writes it, or update Spwn if the file is written for a newer one',
     type: refused,
     when: 'a line under `extensions:` names no extension of this build, so it would turn nothing on or off',
 });
@@ -126,7 +126,7 @@ export const strangeName = new Mode({
 // amendment 159, `design/EXTENSION-ADAPTERS.md` section 5); one marked `opt` is not, since its calls turn it on.
 export const switchedOff = new Mode({
     code: 'engine.off',
-    repair: 'turn it on for the machine: `extensions on <extension> --machine <machine>`',
+    repair: 'turn it on for the machine: `spwn extensions on <extension> --machine <machine>`',
     type: refused,
     when: 'the extension is switched off on this machine: it is absent and idle there until it is turned on',
 });
@@ -135,7 +135,7 @@ export const switchedOff = new Mode({
 // so a part its owner turned off is never started by a failed read.
 export const switchUnread = new Mode({
     code: 'engine.switch-unread',
-    repair: 'read the cause above. If it is a line of the file the machine follows, correct it, or stop following the file with `machinefile unfollow`. If it is what Spwn remembers, `extensions on` or `extensions off` writes it again',
+    repair: 'read the cause above. If it is a line of the file the machine follows, correct it, or stop following the file with `spwn machinefile unfollow`. If it is what Spwn remembers, `spwn extensions on` or `spwn extensions off` writes it again',
     type: failed,
     when: 'whether the extension is on for this machine could not be read, so nothing of it ran there',
 });
@@ -143,7 +143,7 @@ export const switchUnread = new Mode({
 // invariant: the switch is off whatever its extension could not let go: the same command tries the rest again.
 export const notLetGo = new Mode({
     code: 'engine.not-let-go',
-    repair: 'read the cause above, then run the same `extensions off` again: it stays off, and lets go of what is left',
+    repair: 'read the cause above, then run the same `spwn extensions off` again: it stays off, and lets go of what is left',
     type: failed,
     when: 'the extension is off for this machine, but something it kept there may still be held',
 });

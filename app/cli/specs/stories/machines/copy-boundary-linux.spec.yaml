@@ -14,4 +14,4 @@ runs:
       stdout: ''
       stderr: |
           this host has no machine of that name: absent
-            repair: run `machines list` to read the names
+            repair: run `spwn-next machines list` to read the names

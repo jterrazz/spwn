@@ -103,7 +103,7 @@ export const noGuest = new Mode({
     code: 'rules.no-machine',
     type: refused,
     when: 'this host has no machine of that name with rules of its own',
-    repair: 'run `machines list`, then name one that is not This Mac',
+    repair: 'run `spwn machines list`, then name one that is not This Mac',
 });
 export const badChoice = new Mode({
     code: 'rules.bad-choice',
@@ -115,7 +115,7 @@ export const fleetOnly = new Mode({
     code: 'rules.fleet-only',
     type: refused,
     when: 'the rule acts for all machines at once, so no machine has a choice of its own',
-    repair: 'run `rules enable <rule>` or `rules disable <rule>`, for all machines',
+    repair: 'run `spwn rules enable <rule>` or `spwn rules disable <rule>`, for all machines',
 });
 export const badHour = new Mode({
     code: 'upkeep.bad-hour',
@@ -127,7 +127,7 @@ export const unproved = new Mode({
     code: 'rules.machine-unproved',
     type: failed,
     when: 'Spwn cannot prove it made the guest of a throwaway machine, so the nightly clean-up left it there',
-    repair: 'for each one it cannot prove, look at what it holds, then run `machines delete` with its name',
+    repair: 'for each one it cannot prove, look at what it holds, then run `spwn machines delete` with its name',
 });
 export const strange = new Mode({
     code: 'rules.machine-not-ours',

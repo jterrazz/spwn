@@ -77,7 +77,7 @@ export const lidNotHeld = new Mode({
 
 export const lidStillHeld = new Mode({
     code: 'awake.lid-still-held',
-    repair: 'run `awake off <machine>` again and give the rights when Spwn asks for them',
+    repair: 'run `spwn awake off <machine>` again and give the rights when Spwn asks for them',
     type: failed,
     when: 'the keep-awake ended, but the Mac may still not sleep when its lid closes: letting it sleep again was refused or failed',
 });
@@ -105,21 +105,21 @@ export const batteryLow = new Mode({
 
 export const notKept = new Mode({
     code: 'awake.not-kept',
-    repair: 'nothing to do: `awake show <machine>` says it sleeps normally',
+    repair: 'nothing to do: `spwn awake show <machine>` says it sleeps normally',
     type: refused,
     when: 'no keep-awake holds the Mac',
 });
 
 export const notAMac = new Mode({
     code: 'awake.not-a-mac',
-    repair: 'keep the Mac it runs on awake: `awake keep <mac> <term>`',
+    repair: 'keep the Mac it runs on awake: `spwn awake keep <mac> <term>`',
     type: refused,
     when: 'the machine has no power manager of a Mac: a machine that is no Mac sleeps and wakes with the Mac it runs on',
 });
 
 export const followsItsMac = new Mode({
     code: 'awake.follows-its-mac',
-    repair: 'keep the Mac it runs on awake instead: `awake keep "This Mac" <term>`',
+    repair: 'keep the Mac it runs on awake instead: `spwn awake keep "This Mac" <term>`',
     type: refused,
     when: 'the machine is a virtual machine a Mac runs: it sleeps and wakes with that Mac, so a keep-awake of its own would hold nothing',
 });

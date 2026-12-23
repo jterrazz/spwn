@@ -10,7 +10,7 @@ import {
 import { noFolder } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
-import { build } from '@spwn/core/kernel/configuration/channels';
+import { build } from '@spwn/core/kernel/program/channels';
 import { refused as unread } from '@spwn/core/kernel/configuration/configuration';
 import { version } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';

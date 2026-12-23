@@ -11,7 +11,7 @@ runs:
     - command: machines exec off --json -- uname
       exit: 2
       stdout: |
-          {"error":{"code":"machine.not-running","type":"refused","subject":"off","when":"the machine is stopped, and only a running machine runs a command","repair":"start it with `machines start <machine>`, then run it again"}}
+          {"error":{"code":"machine.not-running","type":"refused","subject":"off","when":"the machine is stopped, and only a running machine runs a command","repair":"start it with `spwn-next machines start <machine>`, then run it again"}}
       stderr: ''
     - command: machines start off --json
       exit: 2

@@ -25,14 +25,14 @@ export const unreadable = new Mode({
 
 export const unknownKey = new Mode({
     code: 'machinefile.unknown-key',
-    repair: 'run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`',
+    repair: 'run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`',
     type: refused,
     when: 'nothing in this build owns that key, so the whole file is refused and nothing was planned',
 });
 
 export const keyRefused = new Mode({
     code: 'machinefile.key-refused',
-    repair: 'correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`',
+    repair: 'correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`',
     type: refused,
     when: 'the owner of the key did not accept what the file declares under it',
 });

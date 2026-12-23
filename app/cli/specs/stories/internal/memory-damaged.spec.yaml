@@ -8,11 +8,11 @@ runs:
       stdout: ''
       stderr: |
           the memory could not be opened, so the engine does not start: memory.db: file is not a database
-            repair: put right what the cause above names, then open Spwn again. When it says the file is no database, quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, keep it, and open Spwn again: Spwn then starts with nothing remembered
+            repair: quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn-next/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn-next/memory.db`. For any other cause, put right what it names. Then open Spwn again
 
     - command: memory dump
       exit: 1
       stdout: ''
       stderr: |
           the memory could not be opened, so the engine does not start: memory.db: file is not a database
-            repair: put right what the cause above names, then open Spwn again. When it says the file is no database, quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, keep it, and open Spwn again: Spwn then starts with nothing remembered
+            repair: quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn-next/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn-next/memory.db`. For any other cause, put right what it names. Then open Spwn again

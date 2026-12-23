@@ -117,7 +117,7 @@ from the same release, held to the same sum, and trades it for the folder left:
 - Only a folder that is empty, or holds at any depth nothing but the files of
   the release and a recorded sum, [is replaced](internal/infrastructure/tart/vacant.ts). A `.DS_Store`
   the Finder left counts for nothing and goes with the folder. Any other file there refuses with
-  `hypervisor.tart-untrusted`, the folder stays, and `hypervisor show` answers `untrusted`.
+  `hypervisor.tart-untrusted`, the folder stays, and `spwn hypervisor show` answers `untrusted`.
 - While a run of that `tart` holds a machine, nothing is placed. The answer is
   `hypervisor.tart-held` until the machine stops.
 - The folder of the machines is never touched. A failed fetch changes nothing.

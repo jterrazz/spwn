@@ -24,5 +24,5 @@ runs:
     - command: machines start dev --json
       exit: 1
       stdout: |
-          {"error":{"code":"machine.host-failed","type":"failed","subject":"dev","when":"what runs the machines on this host did not answer as expected","repair":"run `doctor` to check the program that runs your machines, then try again","cause":"hypervisor.unbooted: dev: tart run: the tart of the stories is not asked this: run --no-graphics --serial-path {{workdir}}/.home/.local/share/spwn-next/consoles/dev dev"}}
+          {"error":{"code":"machine.host-failed","type":"failed","subject":"dev","when":"what runs the machines on this host did not answer as expected","repair":"run `spwn-next doctor` to check the program that runs your machines, then try again","cause":"hypervisor.unbooted: dev: tart run: the tart of the stories is not asked this: run --no-graphics --serial-path {{workdir}}/.home/.local/share/spwn-next/consoles/dev dev"}}
       stderr: ''

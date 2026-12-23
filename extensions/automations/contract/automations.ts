@@ -42,7 +42,7 @@ export const unreadable = new Mode({
 
 export const notYours = new Mode({
     code: 'automations.not-yours',
-    repair: 'read the label in `automations list`; for a job of the whole system, run it yourself in a terminal: `sudo launchctl bootout system/<label>`, then delete its file under /Library',
+    repair: 'read the label in `spwn automations list`; for a job of the whole system, run it yourself in a terminal: `sudo launchctl bootout system/<label>`, then delete its file under /Library',
     type: refused,
     when: "no job of that label runs for the machine's user: a job of the whole system is removed by its administrator, and Spwn never runs sudo for it",
 });
@@ -63,7 +63,7 @@ export const outside = new Mode({
 
 export const notRemoved = new Mode({
     code: 'automations.not-removed',
-    repair: 'run it again; `automations list` says whether the job is still there',
+    repair: 'run it again; `spwn automations list` says whether the job is still there',
     type: failed,
     when: 'the job manager did not take the job out, its file could not be deleted, or the file changed since it was read and was left',
 });

@@ -46,7 +46,7 @@ const held: Need = {
     from: thisMac,
     id: 'awake.held',
     machine: thisMac,
-    repair: 'run `awake off`',
+    repair: 'run `spwn-next awake off`',
     says: 'This Mac is kept awake',
     tone: 'warn',
     unread: false,

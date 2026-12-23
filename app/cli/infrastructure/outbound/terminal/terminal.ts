@@ -1,3 +1,5 @@
+import { typed } from '@spwn/core/kernel/program/typed';
+
 import type { Answer } from '../../../application/gateway/engine.ts';
 import type { Message, Output, Refusal, Writer } from '../../../application/gateway/output.ts';
 import type { View } from '../../../presentation/ui/view.ts';
@@ -25,7 +27,7 @@ export const reset = '\u001B[0m';
 // own sentence, and never by its code. Only the program's own sentences name it as this channel's; what a refusal is
 // about and the cause it carries are said as they came.
 function sentence(refusal: Refusal, program: string): string {
-    let said = renamed(refusal.when, program);
+    let said = typed(refusal.when, program);
     if (refusal.subject !== '') {
         said += `: ${refusal.subject}`;
     }
@@ -37,18 +39,10 @@ function sentence(refusal: Refusal, program: string): string {
     return said;
 }
 
-// value: a text the program writes itself, with each command it names typed by the name this program answers to: a
-// core writes `spwn <noun>`, and the program of another channel is the one a person runs.
-export function renamed(text: string, program: string): string {
-    return program === '' || program === 'spwn'
-        ? text
-        : text.replaceAll(/(?<=^|[\s`"'(])spwn (?=[a-z])/gu, `${program} `);
-}
-
 // value: the output drawn for whoever reads each stream: answers on one, refusals on the other. A document is drawn by
 // the presenter its call has, and an answer that is no document is written as the data it is. The words the program
 // writes itself, its help, usage and the sentence and repair of a refusal, name its commands by the program this is
-// (`renamed`); a document is drawn as it came, its values never rewritten. The words the command line says by itself
+// (`typed`); a document is drawn as it came, its values never rewritten. The words the command line says by itself
 // are the sentences of `messages.yaml`, by their id.
 export class Drawn implements Output {
     readonly answers: Reader;
@@ -85,7 +79,7 @@ export class Drawn implements Output {
     // which machines were not done.
     answer(answer: Answer, undone?: Refusal): void {
         if (answer.call === '') {
-            this.out.write(renamed(answer.words, this.program));
+            this.out.write(typed(answer.words, this.program));
             return;
         }
         this.seen += 1;
@@ -109,7 +103,7 @@ export class Drawn implements Output {
         this.err.write(
             refusal.repair === ''
                 ? `${head}\n`
-                : `${head}\n  ${leads}: ${renamed(refusal.repair, this.program)}\n`,
+                : `${head}\n  ${leads}: ${typed(refusal.repair, this.program)}\n`,
         );
     }
 }

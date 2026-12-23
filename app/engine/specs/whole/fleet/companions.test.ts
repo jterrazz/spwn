@@ -41,7 +41,7 @@ const unread = `${JSON.stringify({
         type: 'refused',
         subject: '@fleet/kit: cannot read installer "scripts/install.sh" from the plugin',
         when: 'the file of the plugin does not fit the plugin API, so nothing of it is installed',
-        repair: 'correct the reported problem in the plugin manifest, then run `plugins plan <plugin> --on <machine>` again on the same machine',
+        repair: 'correct the reported problem in the plugin manifest, then run `spwn-next plugins plan <plugin> --on <machine>` again on the same machine',
     },
 })}\n`;
 

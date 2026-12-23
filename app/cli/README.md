@@ -66,8 +66,8 @@ It ignores the choice, and `use dev` is refused there. With one of the two
 still the terminal, the choice holds, in a script too, unless a wrapper such as
 `setsid` opens a session of its own, which chose nothing: `--json` alone does not
 make a script safe. A script names `--on` in every command.
-`--all` and `--with-machines` of `settings set` and `settings unset` win too.
-`ports list --all` asks for more ports of one machine, so it follows the choice.
+`--all` and `--with-machines` of `spwn settings set` and `spwn settings unset` win too.
+`spwn ports list --all` asks for more ports of one machine, so it follows the choice.
 
 A choice that cannot be read, or that names a machine no longer there, stops
 the call. It never falls back to This Mac by itself: `use -` or
@@ -105,14 +105,14 @@ run the executable in several terminals at once.
   that path is gone the command says so and opens `/usr/bin/nano`. A name found
   nowhere is refused.
 - The [editor adapter](infrastructure/outbound/terminal/seat.ts) uses no shell and
-  hands over at most `HOME`, `TERM` and `LANG`. `preferences show` says which
+  hands over at most `HOME`, `TERM` and `LANG`. `spwn preferences show` says which
   lines Spwn cannot read.
 - What the editor saved is kept. The command says so when the editor failed after
   it changed the file, or left it empty.
-- A command that waits for a name after `--confirm`, as `machines delete dev`,
+- A command that waits for a name after `--confirm`, as `spwn machines delete dev`,
   says what goes and [asks for the name](application/command/questions.ts) once.
   A doubt about the guest is said in that same question. Another name, or none,
-  changes nothing and ends 2. `reset`, `uninstall` and a public `ports share`
+  changes nothing and ends 2. `reset`, `uninstall` and a public `spwn ports share`
   ask for their word the same way, and show it. In a pipe, with `--json` or with
   `--plan`, nothing is asked.
 - A command that waits for `--yes` says what it does and asks for the word yes,
@@ -120,8 +120,8 @@ run the executable in several terminals at once.
 - What was typed before a question is on the screen never answers it, a long
   paste neither: it is dropped until nothing more comes. One that goes on for
   three seconds is asked nothing. An answer counts once Enter ends it.
-- Some questions carry a mark of what they showed, as those of `automations remove`,
-  `storage erase` and a public `ports share`. When it changed before the
+- Some questions carry a mark of what they showed, as those of `spwn automations remove`,
+  `spwn storage erase` and a public `spwn ports share`. When it changed before the
   answer, nothing runs and the command says what is there now. A `--yes` or a
   `--confirm` given with the command carries no mark.
 - `init` with no `--name` asks a person for it once. In a pipe, with `--json` or
@@ -132,7 +132,7 @@ run the executable in several terminals at once.
   answer without the engine. A status read can report `open: false` successfully.
   Uninstall requires the engine to be closed and still checks confirmation.
 - When no engine is listening, ordinary calls such as `spwn machines list`
-  report the closed app and exit 3. `memory dump` reads the
+  report the closed app and exit 3. `spwn memory dump` reads the
   [saved rows](../../core/engine/memory/README.md#can-i-inspect-rows-with-the-engine-closed)
   itself. The [socket adapter](infrastructure/outbound/engine/engine.ts)
   can reject an unknown command from the declarations alone with exit 2.
@@ -173,7 +173,7 @@ and completion scripts are plain text.
 
 For [guest sessions](application/command/reach.ts), `--json` can format a
 Spwn refusal before launch. Once SSH starts, even noninteractive
-`machines exec` passes through SSH's stdout, stderr and exit status.
+`spwn machines exec` passes through SSH's stdout, stderr and exit status.
 Expect no Spwn JSON wrapper around the command's output.
 
 Text refusals normally show a sentence, a subject and a repair when available.
@@ -196,7 +196,7 @@ These are not failures, and end 0:
 - a stopped machine that has the choice once it starts, as an extension does
 
 A setting does not reach a stopped machine when it starts. It waits there for
-[`settings refresh`](../../core/machine/setting/README.md#which-choice-wins), so
+[`spwn settings refresh`](../../core/machine/setting/README.md#which-choice-wins), so
 that machine is not done and the command ends 1.
 
 With `--json` the one object holds `data` whole and `error` beside it. Its code
@@ -207,8 +207,8 @@ the command line turns them into an error: the engine answers the document
 alone, so the window and a linked Mac read it as before. Text shows the same
 answer, says nothing more on stderr and ends 1.
 
-`settings set`, `settings unset`, `settings refresh`, `extensions on`, `extensions off` and
-`extensions unset` keep this rule for every machine. `machines cleanup` keeps
+`spwn settings set`, `spwn settings unset`, `spwn settings refresh`, `spwn extensions on`, `spwn extensions off` and
+`spwn extensions unset` keep this rule for every machine. `spwn machines cleanup` keeps
 it for the throwaways it leaves because it cannot prove Spwn made them.
 
 ## What does a refusal say when a command did part of its work?
@@ -218,9 +218,9 @@ what is done and what is not:
 
 | Command                                                                            | When one fails                                                                                                                                              |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `images update`, `images build`, `sources update` with no name, `machines cleanup` | It tries the others, then fails once: what is done, what is not, and why for each. One of the first three interrupted halfway also names the ones not tried |
-| `quit --stop-machines`                                                             | It stops there, since Spwn stays open: it names the machines already stopped and the ones not asked                                                         |
-| `plugins install`, `plugins update` on one machine                                 | It stops there, since a later step can need the one that failed: it names the plugins not tried                                                             |
+| `spwn images update`, `spwn images build`, `spwn sources update` with no name, `spwn machines cleanup` | It tries the others, then fails once: what is done, what is not, and why for each. One of the first three interrupted halfway also names the ones not tried |
+| `spwn quit --stop-machines`                                                             | It stops there, since Spwn stays open: it names the machines already stopped and the ones not asked                                                         |
+| `spwn plugins install`, `spwn plugins update` on one machine                                 | It stops there, since a later step can need the one that failed: it names the plugins not tried                                                             |
 
 Such a refusal exits by its own type: 1 when something failed, 2 when each was
 only refused.

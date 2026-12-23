@@ -121,7 +121,7 @@ async function settingsExample(): Promise<void> {
     ]);
     expect(ran).toStrictEqual([0, 0]);
     expect([unknownSetting.repair, failedStore.repair]).toStrictEqual([
-        'run `settings levels --on <machine>` to check the available setting names',
+        'run `spwn-next settings levels --on <machine>` to check the available setting names',
         'check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem',
     ]);
 }

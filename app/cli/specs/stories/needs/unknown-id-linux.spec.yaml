@@ -17,16 +17,16 @@ runs:
       stdout: ''
       stderr: |
           nothing needs the owner under that id now: absent
-            repair: run `needs list` to read the ids of what needs you
+            repair: run `spwn-next needs list` to read the ids of what needs you
     - command: needs fix absent --plan
       exit: 2
       stdout: ''
       stderr: |
           nothing needs the owner under that id now: absent
-            repair: run `needs list` to read the ids of what needs you
+            repair: run `spwn-next needs list` to read the ids of what needs you
     - command: needs clear absent --plan
       exit: 2
       stdout: ''
       stderr: |
           nothing needs the owner under that id now: absent
-            repair: run `needs list` to read the ids of what needs you
+            repair: run `spwn-next needs list` to read the ids of what needs you

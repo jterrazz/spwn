@@ -8,7 +8,7 @@ trap 'rm -rf native/gen' EXIT
 
 # invariant: an app is built as one channel, `release` or `next`, named by its first word and nothing else: its bundle,
 # its program, its folders, its keychain service and its signatures take that channel's words from the table
-# (`core/kernel/configuration/channels.ts`), so two apps of two channels stand on one Mac side by side. A word of no
+# (`core/kernel/program/channels.ts`), so two apps of two channels stand on one Mac side by side. A word of no
 # channel is refused before anything is built.
 channel="${1:-}"
 words=$(cd "$root" && bun specs/shipped/__setup__/words.ts "$channel")

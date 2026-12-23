@@ -1,4 +1,4 @@
-import { historyOf, remember, thisMac, wire } from '@spwn/core/extension';
+import { historyOf, program, remember, thisMac, wire } from '@spwn/core/extension';
 import type { Context, Machine, Upheld } from '@spwn/core/extension';
 
 import {
@@ -56,7 +56,7 @@ async function whyMarked(context: Context, machine: Machine): Promise<string> {
     const file = await machine.fileNaming(context);
     return file === ''
         ? ''
-        : `${file} still says \`servers: on\`, which starts nothing until a person runs \`servers enable\``;
+        : `${file} still says \`servers: on\`, which starts nothing until a person runs \`${program} servers enable\``;
 }
 
 // value: whether a machine is kept running, and why not when it is not.

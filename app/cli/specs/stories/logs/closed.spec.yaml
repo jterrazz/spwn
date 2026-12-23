@@ -18,7 +18,7 @@ runs:
       stdout: ''
       stderr: |
           this build holds no extension of that name: example. Known names: accounts, activity, automations, awake, checks, engine, machinefile, overview, plugins, ports, servers, settings, storage
-            repair: run `extensions list` to read the names
+            repair: run `spwn-next extensions list` to read the names
     - command: logs --lines many
       exit: 2
       stdout: ''

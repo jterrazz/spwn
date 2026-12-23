@@ -47,7 +47,7 @@ always local in the [call declarations](contract/machinefile.ts).
 
 For [image resolution and baking](composition.ts), the file adapter
 accepts Library names or clean project paths under `machines/` only.
-For `images build`, run the CLI from your project root. Resolution and baking
+For `spwn images build`, run the CLI from your project root. Resolution and baking
 use that directory for the recipe and its project parents. Absolute paths
 are refused. A Library name such as `@spwn/ubuntu-24.04` still selects
 the Library.
@@ -84,7 +84,7 @@ restricted reader.
 | What would a new machine get?  | `machinefile.preview` plans the file for a system with no machine.              |
 | Is that what it gets?          | `machinefile.covered` holds a new machine's plan to its preview.                |
 
-`machinefile explain` reads file values and their origins without
+`spwn machinefile explain` reads file values and their origins without
 calling the owners. It adds no machine values or defaults. A free-text
 path such as `plugins.git` follows mapping keys or a list entry named
 `git`, including a one-key mapping. `managers.prefer` can name the base
@@ -96,7 +96,7 @@ managed settings block shows changed lines with `-` and `+`. The
 preview omits surrounding text. Large or unsafe changes say why
 their text is unknown. A path alone makes no claim about content.
 
-Pass each file to `machinefile validate` in a separate argument.
+Pass each file to `spwn machinefile validate` in a separate argument.
 A legacy string of paths splits at whitespace. [Validation](internal/application/validating.ts)
 reports read errors, unknown keys, rejected values and
 `machinefile.key-refused` from planning. Reported failures give a
@@ -114,11 +114,11 @@ a script fetched from its address, a key planned on the machine alone.
 Each has a `kind`. `coverable` is false when one of them leaves a step
 unread, and the plan of such a preview is never covered.
 
-`machines create --from <file> --preview <digest> --press <word>` ties the
+`spwn machines create --from <file> --preview <digest> --press <word>` ties the
 preview to the machine it makes, in this engine's memory. It makes nothing
 when the file no longer reads as that preview, when that preview is not
 `coverable`, or when the word is missing
-or was given before. `machinefile covered <digest> --press <word>` then reads the machine's plan. It is covered only when every
+or was given before. `spwn machinefile covered <digest> --press <word>` then reads the machine's plan. It is covered only when every
 source has the bytes the preview read, every step is one it showed,
 in its order, to the letter but for the version left to the manager,
 and the plan says nothing the preview did not.
@@ -131,7 +131,7 @@ Two sentences of the plan are no difference: what an install replaces of
 the new machine's image, and, while the steps are the ones shown, a
 package source that is slow or silent.
 
-A preview grants nothing. `machinefile apply` still takes the digest of
+A preview grants nothing. `spwn machinefile apply` still takes the digest of
 the plan and the word it asks. A paired Mac can ask neither call. An
 agent's or a night's apply keeps its rules. Coverage compares what the
 machine's own commands answer. It cannot see a guest replaced by another
@@ -146,7 +146,7 @@ even with no steps. A missing overview can leave only the plan verdict.
 ### Which keys run?
 
 An unknown key blocks the whole plan and prevents following.
-`extensions list` omits core keys such as `plugins` and `settings`.
+`spwn extensions list` omits core keys such as `plugins` and `settings`.
 [Planning](internal/application/planning.ts) checks declared values before
 filtering by phase or picking rows. Dependencies among the keys present
 run first. Cycles give `machinefile.waits-on-itself`.
@@ -190,9 +190,9 @@ from the file chain. It does not separately cover notices,
 raw file contents or a plugin's own source outside that chain. A step
 can reflect those inputs. [Plugin planning](../plugin/README.md#what-does-a-direct-plugin-plan-cover)
 can download a script before approval. Its text can appear in the step
-arguments and affect this digest. A direct `plugins plan` reads no body.
+arguments and affect this digest. A direct `spwn plugins plan` reads no body.
 
-`sources update` can change a followed file's pin and invalidate a
+`spwn sources update` can change a followed file's pin and invalidate a
 preview even when the steps look identical. A [clone](../../../primitives/library/README.md)
 whose HEAD has moved can block planning, applying and nightly work
 until you reconcile the source.
@@ -250,7 +250,7 @@ To preview removals for one key, run the following command.
 spwn machinefile apply --on dev --remove --only plugins --confirm dev
 ```
 
-An ordinary `machinefile plan` excludes removals. If the removal preview
+An ordinary `spwn machinefile plan` excludes removals. If the removal preview
 would exceed 4,096 characters including its digest and heading, the engine
 refuses with `machinefile.preview-too-large`, even with `--seen`. Reduce the
 work and request a fresh preview. Read all additions and removals, then repeat
@@ -261,13 +261,13 @@ cannot authorize removals.
 
 ### Which plugin updates run?
 
-A file with only `packs:` can install its packs on apply. For `machinefile update`,
+A file with only `packs:` can install its packs on apply. For `spwn machinefile update`,
 the [update planner](internal/application/moving.ts) visits declared keys.
 Only [`plugins`](../plugin/composition.ts) supplies the plugin update operation.
 Without that key, pack membership alone does not trigger those upgrades.
 Even `plugins: []` can bring the operation into the plan. Review the steps.
 
-`machinefile update` uses its own preview and digest. It does not update
+`spwn machinefile update` uses its own preview and digest. It does not update
 shared sources, edit the file or write the applied record. A plugin
 can still change its own records. An update with no steps can return
 without a digest from you. Do not rely on the unseen refusal or the
@@ -340,10 +340,10 @@ at its address. A source that joins later, or a name that now leads to
 another address, waits until you follow the file again. A source update
 between nights can change the work, including keys skipped in a daytime
 selection. A revision change during the job stops it. The
-job never runs `sources update` or requests removals.
+job never runs `spwn sources update` or requests removals.
 
 An engine beat gives the job up to three hours. It withholds consent
-even on `engine beat --yes`. Admin work waits for daytime. An update
+even on `spwn engine beat --yes`. Admin work waits for daytime. An update
 failure stops the night before apply. Right before each act the night
 reads the association again. Following another file, changing the hour,
 unfollowing or recreating the machine stops it there, and leaves you

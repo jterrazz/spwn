@@ -55,35 +55,35 @@ const signInInput = {
 
 export const noProvider = new Mode({
     code: 'accounts.no-provider',
-    repair: 'run `accounts list --on <machine>` to see the available services',
+    repair: 'run `spwn accounts list --on <machine>` to see the available services',
     type: notFound,
     when: 'no entry of the store offers a sign-in under that name',
 });
 
 export const alreadySignedIn = new Mode({
     code: 'accounts.already-signed-in',
-    repair: 'nothing to do, or sign out first with `accounts sign-out`',
+    repair: 'nothing to do, or sign out first with `spwn accounts sign-out`',
     type: refused,
     when: 'the machine is signed in to this provider already',
 });
 
 export const notSignedIn = new Mode({
     code: 'accounts.not-signed-in',
-    repair: 'nothing to do: `accounts list --on <machine>` shows it signed out',
+    repair: 'nothing to do: `spwn accounts list --on <machine>` shows it signed out',
     type: refused,
     when: 'nobody is signed in to this provider on the machine',
 });
 
 export const needsTerminal = new Mode({
     code: 'accounts.needs-terminal',
-    repair: 'run `accounts sign-in <service> --on <machine>` in a terminal of your own',
+    repair: 'run `spwn accounts sign-in <service> --on <machine>` in a terminal of your own',
     type: refused,
     when: 'this service asks its questions at a terminal, and no person was at one to answer',
 });
 
 export const machineOff = new Mode({
     code: 'accounts.machine-off',
-    repair: 'start it with `machines start <machine>`, then run it again',
+    repair: 'start it with `spwn machines start <machine>`, then run it again',
     type: refused,
     when: 'the machine is stopped, so nobody can be read or signed in on it',
 });

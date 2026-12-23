@@ -3,6 +3,7 @@ import type { InputOf, Plans, Reads } from '../../../kernel/call/call.ts';
 import { keychain } from '../../../kernel/configuration/place.ts';
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { folder } from '../../../kernel/program/typed.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 
 // value: one document of the memory as it is printed: its store, its key, and its text, written as it was judged.
@@ -17,7 +18,7 @@ export type Reset = { readonly emptied: readonly string[] };
 
 export const noStore = new Mode({
     code: 'memory.no-store',
-    repair: 'omit --store to read all saved rows. For a specific store use its exact name, for example `memory dump --store machine.machines`',
+    repair: 'omit --store to read all saved rows. For a specific store use its exact name, for example `spwn memory dump --store machine.machines`',
     type: notFound,
     when: 'the memory keeps no store of that name',
 });
@@ -66,7 +67,7 @@ export const unshaped = new Mode({
 
 export const unopened = new Mode({
     code: 'memory.unopened',
-    repair: 'put right what the cause above names, then open Spwn again. When it says the file is no database, quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, keep it, and open Spwn again: Spwn then starts with nothing remembered',
+    repair: `quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ${folder}memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run \`chmod 600 ${folder}memory.db\`. For any other cause, put right what it names. Then open Spwn again`,
     type: failed,
     when: 'the memory could not be opened, so the engine does not start',
 });
@@ -105,7 +106,7 @@ export const keychainKept = new Mode({
 
 export const unsettled = new Mode({
     code: 'memory.unsettled',
-    repair: 'take back what is named above, then start fresh again. For a record that could not be read, run `memory reset --record <record>` with the name in brackets, which sets that one alone aside',
+    repair: 'take back what is named above, then start fresh again. For a record that could not be read, run `spwn memory reset --record <record>` with the name in brackets, which sets that one alone aside',
     type: refused,
     when: 'Spwn still holds something outside its memory, and only its record says how to take it back, so nothing was emptied',
 });

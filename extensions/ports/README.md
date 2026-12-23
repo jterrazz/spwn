@@ -95,7 +95,7 @@ command, and the command reads it again.
 
 ## What if a change fails?
 
-**The port may still be live.** If `ports unshare` saves a
+**The port may still be live.** If `spwn ports unshare` saves a
 [pending removal](specs/ports/drop/), later beats retry it while the job runs
 and that record remains. A failed audience change, even to `local`, or a
 failed HTTPS change can leave the old entry in place without saving a retry.

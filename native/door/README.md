@@ -110,7 +110,7 @@ returns -4. The engine must discard a late answer to a cancelled call.
 
 ## What does the keychain keep?
 
-Only generic passwords under the [build channel's service](../../core/kernel/configuration/channels.ts)
+Only generic passwords under the [build channel's service](../../core/kernel/program/channels.ts)
 in the named keychain are in scope. Use an absolute path without `.` or
 `..` components or a final symlink. This check does not validate every
 ancestor. An item needs an account of 1–255 bytes without NUL. The

@@ -129,7 +129,7 @@ or a choice with another allowed value is swapped.
 - **Declared without a consumer** requires a [reason](../../core/plugin/specs/schema/no-consumer.yaml).
   The reader accepts the field. A [source check](../../specs/architecture/surface/consumers.test.ts)
   watches for new reads, including a value handed on whole or as another type. The installer
-  proof observes reads during install, update and `settings set`. When a consumer appears, replace the declaration with an effect case.
+  proof observes reads during install, update and `spwn settings set`. When a consumer appears, replace the declaration with an effect case.
 - **Pending** records a missing proof. Delete the pending line when a case covers it.
 
 Duplicate and obsolete claims can fail the checks. Regeneration alone does not establish

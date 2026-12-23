@@ -47,7 +47,7 @@ function errorLines(meta: Meta): string {
     }
     let lines = '\nWhen it fails:\n\n';
     for (const mode of meta.errors) {
-        lines += `- \`${mode.code}\` (${mode.type}, exit ${exit(mode.type)}): ${mode.when}. Repair: ${mode.repair}.\n`;
+        lines += `- \`${mode.code}\` (${mode.type}, exit ${exit(mode.type)}): ${mode.declared.when}. Repair: ${mode.declared.repair}.\n`;
     }
     return lines;
 }

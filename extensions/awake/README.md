@@ -19,7 +19,7 @@ In this build, a hold applies to the Mac. Guests follow it. A lid hold needs sep
 ## How long is a hold?
 
 A guest follows its Mac and cannot take a hold. On the Mac,
-`awake show` reports only Spwn's own hold.
+`spwn awake show` reports only Spwn's own hold.
 The [page](internal/application/page.ts) draws that answer. Its `Sleeps normally`
 label does not rule out a hold by another program.
 The [power reader](internal/application/power.ts) uses `pmset` and the Mac's
@@ -53,7 +53,7 @@ can refuse the request before it runs. The recovery record can be set before
 the change succeeds.
 
 A failed release answers `awake.lid-still-held` and
-`awake off` tries it again. A normal reset keeps the record. A
+`spwn awake off` tries it again. A normal reset keeps the record. A
 [fresh start](../../core/engine/memory/README.md#before-a-fresh-start) is refused while it stands.
 These [Mac scenarios](../../specs/acceptance/awake/) still need real evidence.
 

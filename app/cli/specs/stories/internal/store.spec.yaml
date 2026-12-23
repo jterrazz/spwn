@@ -6,5 +6,5 @@ runs:
     - command: memory dump --store missing --json
       exit: 2
       stdout: |
-          {"error":{"code":"memory.no-store","type":"not-found","subject":"missing","when":"the memory keeps no store of that name","repair":"omit --store to read all saved rows. For a specific store use its exact name, for example `memory dump --store machine.machines`"}}
+          {"error":{"code":"memory.no-store","type":"not-found","subject":"missing","when":"the memory keeps no store of that name","repair":"omit --store to read all saved rows. For a specific store use its exact name, for example `spwn-next memory dump --store machine.machines`"}}
       stderr: ''

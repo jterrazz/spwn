@@ -74,7 +74,7 @@ local state can establish.
   plan may have left behind. A failure can stop startup.
 - [Device keys](keyed.ts) need a Mac with a login keychain path. A Mac can
   supply a separate owner-presence prompt. Other systems get neither the
-  enclave adapter nor this keychain anchor. The engine binary's `devices key`
+  enclave adapter nor this keychain anchor. The engine binary's `spwn devices key`
   mode asks a trusted local socket for the public line and fingerprint.
   It cannot supply them if the engine is closed. Protect the
   [wrapped key and pairing records](../../docs/concepts/trust.md#what-does-a-pairing-establish).
@@ -174,7 +174,7 @@ disk. [Why it is not cut short](../../core/engine/memory/README.md#why-has-the-c
 [Quit and restart](../../core/engine/engine/internal/application/ending.ts)
 can require confirmation to interrupt running operations. Restart builds
 a new run in the same process. Running machines normally stay up. An
-explicit `quit --stop-machines` asks to stop them first.
+explicit `spwn quit --stop-machines` asks to stop them first.
 
 ## What can end up in the log?
 
@@ -216,6 +216,6 @@ record a resolved machine name and the declared reason for a failure. Older rows
 lack these fields. The measured duration excludes time waiting for the turn. [Recording](ended.ts)
 runs after the turn is released. The engine normally waits up to five seconds
 for it. A failure or timeout leaves the action's result unchanged. The log
-says so, and [`needs list`](../../core/engine/findings/README.md) shows the
+says so, and [`spwn needs list`](../../core/engine/findings/README.md) shows the
 action as finished or failed with its [journal](../../primitives/journal/README.md)
 line in doubt. That warning lasts until it is cleared or the engine stops.

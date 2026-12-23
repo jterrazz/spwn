@@ -1,6 +1,7 @@
 import { historyOf, remember } from '../../../../extension/bind.ts';
 import type { Finding } from '../../../../extension/concepts.ts';
 import type { Machine } from '../../../../extension/machine.ts';
+import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { managerOutput, recording, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import { echoed } from '../../../../kernel/failure/failure.ts';
@@ -41,7 +42,7 @@ function told(error: unknown): string {
 }
 
 function review(machine: Machine): string {
-    return `run \`spwn machinefile plan --on ${word(machine.name())}\` by day to see what is left`;
+    return `run \`${program} machinefile plan --on ${word(machine.name())}\` by day to see what is left`;
 }
 
 export function adminLeft(step: Plan['steps'][number]): Notice {
@@ -50,7 +51,7 @@ export function adminLeft(step: Plan['steps'][number]): Notice {
 
 export function updateFailed(machine: Machine, error: unknown): Notice {
     return whole(
-        `the update of what is installed failed, so nothing else ran: ${told(error)}; run \`spwn machinefile update --on ${word(machine.name())}\` by day to try it again`,
+        `the update of what is installed failed, so nothing else ran: ${told(error)}; run \`${program} machinefile update --on ${word(machine.name())}\` by day to try it again`,
     );
 }
 
@@ -63,7 +64,7 @@ export function cutLeft(machine: Machine): Notice {
 }
 
 function followAgain(machine: Machine, file: string): string {
-    return `spwn machinefile follow --on ${word(machine.name())} ${word(file)}`;
+    return `${program} machinefile follow --on ${word(machine.name())} ${word(file)}`;
 }
 
 export function unpinnedLeft(machine: Machine, file: string, why: string): Notice {
@@ -73,7 +74,7 @@ export function unpinnedLeft(machine: Machine, file: string, why: string): Notic
 // invariant: the hour a file sets is no flag's to clear (`hourFollowed`), so its way out is to stop following it.
 export function grantedLeft(machine: Machine, file: string, own: boolean): Notice {
     const out = own
-        ? `spwn machinefile unfollow --on ${word(machine.name())}`
+        ? `${program} machinefile unfollow --on ${word(machine.name())}`
         : `${followAgain(machine, file)} --no-nightly`;
     return whole(
         `Spwn went on applying everything in ${file}, ${before}; run \`${out}\` if you want no night at all`,
@@ -87,7 +88,7 @@ export function isGranted({ says }: Notice): boolean {
 export function waitsLeft(machine: Machine, plan: Plan): Notice {
     const keys = [...new Set(plan.steps.map((step) => step.key))].join(', ');
     return whole(
-        `${waiting}${keys}; run \`spwn machinefile apply --on ${word(machine.name())}\` to review it`,
+        `${waiting}${keys}; run \`${program} machinefile apply --on ${word(machine.name())}\` to review it`,
     );
 }
 

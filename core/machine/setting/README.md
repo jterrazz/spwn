@@ -54,8 +54,8 @@ requires the device as target. Hidden settings cannot be shared this way.
 
 The choices in `setting.levels` belong to the answering engine.
 Read each engine separately. The [link protocol](../../engine/link/README.md)
-cannot pass a caller's yes to authorize `settings unset`. It requires a
-watched run for every paired `settings set`, even to the same value.
+cannot pass a caller's yes to authorize `spwn settings unset`. It requires a
+watched run for every paired `spwn settings set`, even to the same value.
 That can replace an inherited choice. The app does not ship a working
 paired transport. A run with consent withheld cannot change shared
 levels or refresh them.
@@ -80,7 +80,7 @@ lose the setting.
 
 A shared change answers for each machine: `set`, `unchanged`, `stopped` or
 `failed`. A `stopped` machine is off and was not tried. It is `pending`, and
-starting it applies nothing: start it, then run `settings refresh`. A
+starting it applies nothing: start it, then run `spwn settings refresh`. A
 `failed` machine could not be read or did not take the choice. Its `code` says why
 when the failure is a declared one. Solve it, then run the same refresh.
 The command [ends 1](../../../app/cli/README.md#what-does-a-command-for-several-machines-end-with)
@@ -190,7 +190,7 @@ The whole file must be UTF-8 of at most 1 MiB with no NUL. A value that
 would break it, or that holds a marker line of its own, gives
 `settings.bad-value` before anything is written.
 
-`machinefile diff --files` shows the changed managed lines up to
+`spwn machinefile diff --files` shows the changed managed lines up to
 2,048 bytes per setting, including the description. Larger or unsafe
 edits give an unknown reason. No field of the plan, its JSON or its
 history then carries the text, and the command shows a mark in its
@@ -210,7 +210,7 @@ All blocks are checked before placement.
 Unpaired or repeated markers can give `settings.damaged-block` with
 line numbers. A conflicting block without matching ownership, or a
 hand edit, can prevent placement. A block removed while still recorded
-can give `settings.deleted-block` until `settings unset` forgets it.
+can give `settings.deleted-block` until `spwn settings unset` forgets it.
 
 The writer preserves surrounding text. A last line without a line end
 gets one before the block, and keeps it once the block is taken back. It

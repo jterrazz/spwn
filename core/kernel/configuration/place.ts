@@ -1,5 +1,5 @@
-import { baked, channels } from './channels.ts';
-import type { Channel } from './channels.ts';
+import { baked, channels } from '../program/channels.ts';
+import type { Channel } from '../program/channels.ts';
 
 // value: the names a program owns on a computer, drawn from its channel's three words: the name of its app, its id, the
 // command it answers to, the folder it keeps its files under in each root the system gives it, the service its secrets

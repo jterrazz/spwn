@@ -116,7 +116,7 @@ for no description: the marks decide, and the versions say which Mac to update.
 - No third Mac is reached through the link. Reports are read again when
   listing. A matching mark says nothing about a [Library](../../../primitives/library/README.md)
   revision. A name resolves against the receiving Mac's sources. Check
-  `sources list` on each Mac before assuming they share the same commit.
+  `spwn sources list` on each Mac before assuming they share the same commit.
 
 ## How does a guest login differ?
 

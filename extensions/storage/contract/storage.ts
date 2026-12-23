@@ -131,7 +131,7 @@ export const homeless = new Mode({
 
 export const machineOff = new Mode({
     code: 'storage.machine-off',
-    repair: 'start it with `machines start <machine>`, then run it again',
+    repair: 'start it with `spwn machines start <machine>`, then run it again',
     type: refused,
     when: 'the machine is stopped, so nothing of its home could be read and nothing changed',
 });

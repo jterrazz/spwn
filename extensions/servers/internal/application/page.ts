@@ -5,6 +5,7 @@ import {
     named,
     ok,
     plain,
+    program,
     strict,
     table,
     text,
@@ -38,7 +39,7 @@ const health: ReadonlyMap<string, Badge> = new Map([
 const words: ReadonlyMap<string, string> = new Map([
     [never, 'no: this Mac is not started by Spwn'],
     [stopped, 'no: you stopped it'],
-    [unapproved, 'no: nobody approved it, run `servers enable`'],
+    [unapproved, `no: nobody approved it, run \`${program} servers enable\``],
     [unasked, 'from its next start'],
 ]);
 

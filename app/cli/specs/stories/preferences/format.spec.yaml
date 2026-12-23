@@ -6,5 +6,5 @@ runs:
     - command: preferences show --json
       exit: 2
       stdout: |
-          {"error":{"code":"engine.bad-preferences","type":"refused","subject":".config/spwn-next/preferences.yaml","when":"the preferences file is not one line per preference, its name then its value","repair":"edit the named file under your home as a YAML mapping with one preference per line, then run `preferences show`","cause":"it is not one line per name"}}
+          {"error":{"code":"engine.bad-preferences","type":"refused","subject":".config/spwn-next/preferences.yaml","when":"the preferences file is not one line per preference, its name then its value","repair":"edit the named file under your home as a YAML mapping with one preference per line, then run `spwn-next preferences show`","cause":"it is not one line per name"}}
       stderr: ''

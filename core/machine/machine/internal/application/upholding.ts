@@ -1,4 +1,5 @@
 import type { Upheld } from '../../../../extension/machine.ts';
+import { program } from '../../../../kernel/configuration/place.ts';
 import {
     exclusiveTurn,
     managerOutput,
@@ -250,7 +251,7 @@ export class Upholding {
         if (tried.waits !== undefined) {
             return [
                 {
-                    repair: `it starts by itself once that has changed, Spwn looks every minute; to leave it stopped, run \`spwn machines stop ${one.name}\``,
+                    repair: `it starts by itself once that has changed, Spwn looks every minute; to leave it stopped, run \`${program} machines stop ${one.name}\``,
                     says: `it is kept running and is stopped: ${tried.waits}`,
                 },
             ];
@@ -258,7 +259,7 @@ export class Upholding {
         return spent(tried)
             ? [
                   {
-                      repair: `next try at ${clockOf(new Date(Math.max(tried.due, this.#next)))}; to repair it now, read \`spwn machines logs ${one.name}\`, then run \`spwn machines start ${one.name}\``,
+                      repair: `next try at ${clockOf(new Date(Math.max(tried.due, this.#next)))}; to repair it now, read \`${program} machines logs ${one.name}\`, then run \`${program} machines start ${one.name}\``,
                       says: `it is kept running and does not stay up: ${unsteady(tried)}`,
                   },
               ]

@@ -196,7 +196,7 @@ export const cleanup: Plans<typeof cleanupInput, Cleaned> = {
         'Delete every throwaway machine that is stopped, or only those named, and name the ones that run, which stay.',
     undone: undoneIn(
         cleaned,
-        '`machines delete` with the name of each one left, which says why it was left and what removes it',
+        '`spwn machines delete` with the name of each one left, which says why it was left and what removes it',
         ({ left = [] }) => left.map((one) => one.machine),
     ),
 };

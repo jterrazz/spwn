@@ -8,7 +8,7 @@ import { createSystem, realKernel, terminal } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
-import { build } from '@spwn/core/kernel/configuration/channels';
+import { build } from '@spwn/core/kernel/program/channels';
 import {
     here as channelled,
     program as named,

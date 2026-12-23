@@ -8,4 +8,4 @@ runs:
       stdout: ''
       stderr: |
           the machine is stopped, so nobody can be read or signed in on it: dev
-            repair: start it with `machines start <machine>`, then run it again
+            repair: start it with `spwn-next machines start <machine>`, then run it again

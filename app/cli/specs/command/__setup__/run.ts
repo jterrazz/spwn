@@ -1,4 +1,4 @@
-import type { Channel } from '@spwn/core/kernel/configuration/channels';
+import type { Channel } from '@spwn/core/kernel/program/channels';
 import { placeOf } from '@spwn/core/kernel/configuration/place';
 import { refused } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
