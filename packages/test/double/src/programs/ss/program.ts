@@ -21,7 +21,9 @@ const listeners: Respond = (state) => {
     if (state.hardware.kernel !== 'Linux') {
         return [refused, state];
     }
-    const rows = state.listeners().map(({ address, port }) => ({ ...ends(address), port: `${port}` }));
+    const rows = state
+        .listeners()
+        .map(({ address, port }) => ({ ...ends(address), port: `${port}` }));
     const local = widest(rows.map((row) => row.local));
     const ports = widest(rows.map((row) => row.port));
     const peer = widest(rows.map((row) => row.peer));

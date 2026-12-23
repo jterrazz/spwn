@@ -37,7 +37,9 @@ export function ended(raw: string): End {
 // home, which a path that is not absolute is read from.
 export function homed(raw: string, at: string): string {
     if (at === '' || at.includes('\0') || at.startsWith('//') || at.split('/').includes('..')) {
-        throw badPath.of(`${raw}: a path of a machine holds no \`..\`, opens with no \`//\` and is not empty`);
+        throw badPath.of(
+            `${raw}: a path of a machine holds no \`..\`, opens with no \`//\` and is not empty`,
+        );
     }
     if (at === '~') {
         return '.';
