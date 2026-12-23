@@ -1,5 +1,4 @@
 import { planning } from '../../../../../kernel/call/call.ts';
-import type { Plan } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
@@ -7,7 +6,6 @@ import { Technology } from '../../../../hypervisor/specs/__setup__/technology.ad
 import { own } from '../../../composition.ts';
 import {
     base,
-    builder,
     Built,
     clock,
     code,
@@ -21,36 +19,10 @@ import {
     tagged,
 } from '../__setup__/images.ts';
 import { fetchedAt, held, listed } from '../__setup__/replaced.ts';
+import { empty, planned, whole } from './__setup__/planned.ts';
+import type { Mac } from './__setup__/planned.ts';
 
 const context = background();
-
-type Mac = Awaited<ReturnType<typeof held>>;
-
-async function planned({ images }: Pick<Mac, 'images'>, name: string): Promise<Plan> {
-    return await (name === 'macos'
-        ? images.updating(context, { image: name })
-        : images.building(context, { machinefile: devFile }));
-}
-
-// value: all a plan may not change: the records kept, the guests there, what the hypervisor was asked to do, and the
-// builds written down.
-async function whole({ built, shelf, technology }: Pick<Mac, 'built' | 'shelf' | 'technology'>) {
-    return [
-        await shelf.all(context),
-        await technology.guests(),
-        [...technology.asked()],
-        [...built.made],
-        [...built.baked],
-    ];
-}
-
-// value: a Mac that holds nothing, over the project it is handed.
-function empty(files = new Map([[devFile, from(base)]])) {
-    const technology = new Technology().registry(pinned, 'macos').registry(older, 'macos');
-    const shelf = inProcess();
-    const [images, built] = builder(technology, shelf, files);
-    return { built, images, shelf, technology };
-}
 
 // value: each thing that refuses a new copy, laid on a Mac that holds the image at another digest.
 const refusals: Readonly<Record<string, (mac: Mac, name: string) => Promise<void> | void>> = {
