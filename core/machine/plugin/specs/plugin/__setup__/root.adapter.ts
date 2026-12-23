@@ -1,5 +1,5 @@
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { spoken } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { spoken, writtenDown } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { rootUnsupervised, tooLong } from '../../../../../engine/system/contract/errors.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, Authorized, RootPort } from '../../../../../engine/system/contract/root.ts';
@@ -15,7 +15,8 @@ const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 const refresh = 'apt-get update -qq';
 
 function said(command: Command): string {
-    return spoken([command.program, ...(command.args ?? [])]).argv.join(' ');
+    const words = [command.program, ...(command.args ?? [])];
+    return spoken(writtenDown(words, command.input)).argv.join(' ');
 }
 
 function programOf(line: string): string {

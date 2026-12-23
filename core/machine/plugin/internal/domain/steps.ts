@@ -3,6 +3,7 @@ import { writesUnknown, writes as writing } from '../../../../kernel/step/step.t
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App, Script } from '../../../../plugin/manifest.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
+import { runsScript, whole } from './handed.ts';
 import { root, scriptedStep, shellOf, way } from './method.ts';
 import type { Method } from './method.ts';
 import { packaged } from './providers/pkg.ts';
@@ -22,7 +23,7 @@ export function managed(method: Method): readonly string[] {
 // (plan amendment 204).
 const shells = { bash: '/bin/bash', sh: '/bin/sh' } as const;
 
-// value: the most bytes a fetched script's body may hold: Linux takes no word of a command longer than 128 KiB.
+// value: the most bytes a fetched script's body may hold: half of what a command is handed on its input.
 export const mostBody = 128 * 1024;
 
 // value: what a script install asked, its record's one name: the address it fetches as it is shown, or the words it runs.
@@ -62,7 +63,7 @@ function versionOf(pkg: string, held: ReadonlyMap<string, string>): string {
 
 // invariant: the steps of an install, one per name its manager is asked, each built by its provider and saying what
 // it may change; a script cannot say its writes, so its step says why, and the plan that holds it asks the owner. A
-// script fetched from its address runs the very bytes that were fetched, handed whole to `-c` of the shell
+// script fetched from its address runs the very bytes that were fetched, handed whole to the shell
 // its plugin names (`sh` or `bash`, plan amendment 203 (a), by `/bin/sh` or `/bin/bash`, plan amendment 204), never
 // piped, never fetched or read again. A method its app or itself marks `sudo: true`, or whose manager installs as
 // root (apt), gives admin steps, which run through the one port of root alone. A step that asks a manager names the
@@ -79,16 +80,12 @@ export function installs(
     const { body, held, source } = confirmed;
     if (way(method) === 'script') {
         const run = method.script?.run ?? '';
-        return rooted(
-            [
-                writesUnknown(
-                    scriptedStep(name, method, source),
-                    [shells[shellOf(method)], '-c', run === '' ? body : run],
-                    'it runs a script, whose writes are not declared',
-                ),
-            ],
-            root(app, method),
+        const step = writesUnknown(
+            scriptedStep(name, method, source),
+            runsScript(shells[shellOf(method)]),
+            'it runs a script, whose writes are not declared',
         );
+        return rooted([step.given(whole([], run === '' ? body : run))], root(app, method));
     }
     if (way(method) === 'pkg' && method.pkg !== undefined) {
         return [packaged(name, method.pkg, confirmed.user)];

@@ -87,8 +87,8 @@ describe('packages', () => {
             besides: library,
             guests: {
                 ...guest,
-                answers: (name, command) => {
-                    const ran = guest.answers?.(name, command);
+                answers: (name, command, input) => {
+                    const ran = guest.answers?.(name, command, input);
                     if (command[0] === 'sudo' && command.includes('install')) {
                         return { exit: 0, errors: '', output: 'Unpacking tool (1.0) ...\n' };
                     }
@@ -119,7 +119,7 @@ describe('packages', () => {
             '',
             [
                 'dev: apt-get update -qq',
-                'dev: env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
+                'dev: /usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
             ],
         ]);
         expect(strict(answer, changed).notices).toStrictEqual([

@@ -70,7 +70,7 @@ function stopped({ fails }: Guest, command: readonly string[]): Ran | undefined 
 }
 
 function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['answers']>) {
-    return (name: string, command: readonly string[]): Ran | undefined => {
+    return (name: string, command: readonly string[], input: string): Ran | undefined => {
         const line = command.join(' ');
         if (line.includes('uname -s; uname -m;')) {
             return said(
@@ -86,13 +86,13 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         if (guest.lists !== undefined && /^\/bin\/sh -c [^]*apt-get -q /u.test(line)) {
             return said(guest.lists);
         }
-        if (guest.holds !== undefined && line === `test -e ${guest.holds}`) {
+        if (guest.holds !== undefined && line === `/bin/sh -c test -e "$1" sh ${guest.holds}`) {
             return said('');
         }
         if (command[0] === 'curl') {
             return said('echo installed\n');
         }
-        return stopped(guest, command) ?? before(name, command);
+        return stopped(guest, command) ?? before(name, command, input);
     };
 }
 

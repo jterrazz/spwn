@@ -217,7 +217,9 @@ A failed update triggers a stop attempt.
 machine with a pinned host key. [Login](internal/domain/login.ts)
 uses `/usr/bin/ssh` with Spwn's configuration and `--` before the id.
 Exec needs a command. It rejects NUL and quotes each word separately
-in one shell line. The engine's [internal pipe](../../../app/engine/piped.ts)
+in one shell line. Write no secret in that command: any program of this
+Mac and of the guest can read its words while it runs. Give it on the
+command's input instead. The engine's [internal pipe](../../../app/engine/piped.ts)
 carries traffic to port 22. SSH verifies the host. See the [device
 key and agent](../../engine/link/README.md#how-does-a-guest-login-differ).
 
@@ -329,6 +331,27 @@ a measurement. An empty list means no comparable pair of readings.
 A guest that cannot be removed holds back no other. The failure names the
 guests removed and each one that was not, with why, and gives the observed
 change when available. No capacity is inferred from a guest's logical disk size.
+
+A cleanup asks nobody a name. A throwaway whose guest is not proved to be
+the one Spwn made stays and is named in `left`, with why. The answer is whole, and the
+command ends 1 with [`call.some-not-done`](../../kernel/call/undone.ts), since
+something it was asked to remove is still there.
+
+`machines show --json` says beforehand what a delete will do, in `proof`:
+
+| `proof`    | What it means                                  | What the delete does          |
+| ---------- | ---------------------------------------------- | ----------------------------- |
+| `proved`   | The guest is the one Spwn made                 | Goes on its usual word        |
+| `unproved` | Nothing kept can tell, as for an older machine | Asks a person its name        |
+| `unread`   | An identity is kept but could not be read now  | Asks a person its name        |
+| `other`    | The guest is known to be another               | Is refused, whatever is typed |
+
+For `unproved` and `unread`, `doubt` holds the mark of that very guest. Sent
+back as `seen` with the name typed, it deletes that guest alone.
+
+It is a hint: the delete proves again. It takes one read of the record, two
+looks at the guest's files and one read of its mark, and no command of
+Tart. `machines list` leaves it out.
 
 If deletion reports “some of its records kept”, the guest may be gone while
 grants or dismissals remain. [Check grants before reusing the id](../../engine/vault/README.md#before-reusing-a-machine-id).

@@ -273,7 +273,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         watching: fleet.watching,
         looking: owned.looking,
         wake: owned.wake,
-        broken: standing(tartOf(grounds)),
+        ...standing(tartOf(grounds), open),
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>
             grounds.mac === true && name === thisMac
@@ -286,7 +286,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         names: async (context) => await fleet.names(context),
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
-        run: async (context, name, command) => await said(name, ranOn(context, name, command)),
+        run: async (...asked) => await said(asked[1], ranOn(...asked)),
         ...disks.opening,
         spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),

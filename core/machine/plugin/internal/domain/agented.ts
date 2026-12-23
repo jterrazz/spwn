@@ -5,6 +5,8 @@ import type { Skill, Source } from '../../../../plugin/manifest.ts';
 import { ledgerOf, markersOf } from './agents.ts';
 import type { Agent } from './agents.ts';
 import { fetchingSkill, signingIn } from './cloned.ts';
+import { heard, whole } from './handed.ts';
+import { ownGit, ownPath } from './pathed.ts';
 
 // value: the file a skill Spwn placed holds beside its `SKILL.md`: the repository, the folder and the commit it was
 // taken at, then the plugin that gave it and that plugin's sum. A folder without it is the owner's, never written over
@@ -69,8 +71,11 @@ const unmounted = [
 // are the very bytes the id names; it holds a `SKILL.md` whose `name:` is the skill's. It lands whole by a rename in its
 // parent folder, over a folder only when that one holds Spwn's mark, so a skill of the owner's is never written over.
 const placing = [
+    ownPath,
     'set -eu',
     ...unmounted,
+    ...ownGit,
+    '[ -n "$git" ] || { echo "this machine has no Git that Spwn can use. On a Mac, xcode-select --install brings one" >&2; exit 1; }',
     'url=$1 commit=$2 path=$3 name=$4 dest="$HOME/$5" plugin=$6 sum=$7',
     'parent=$(dirname "$dest")',
     'mkdir -p "$parent"',
@@ -80,10 +85,10 @@ const placing = [
     'export GIT_CEILING_DIRECTORIES="$parent" GIT_TERMINAL_PROMPT=0',
     ...signingIn,
     'export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$tmp/gitconfig"',
-    'git init -q --template= "$tmp/repo"',
+    '"$git" init -q --template= "$tmp/repo"',
     ...fetchingSkill,
-    'test "$(git -C "$tmp/repo" rev-parse FETCH_HEAD)" = "$commit"',
-    'git -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
+    'test "$("$git" -C "$tmp/repo" rev-parse FETCH_HEAD)" = "$commit"',
+    '"$git" -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
     'test -f "$tmp/$path/SKILL.md"',
     `grep -Eq "^name:[[:space:]]*[\\"']?$name[\\"']?[[:space:]]*$" "$tmp/$path/SKILL.md"`,
     `printf '%s %s %s %s %s\\n' "$url" "$path" "$commit" "$plugin" "$sum" > "$tmp/$path/${skillMark}"`,
@@ -94,6 +99,7 @@ const placing = [
 // invariant: a skill is taken back only where its folder holds Spwn's mark and that mark, read when the step runs,
 // names the plugin it is taken back for: a skill another plugin placed there since the plan was read stays.
 const unplacing = [
+    ownPath,
     ...unmounted,
     'd="$HOME/$1" p=$2 o=',
     `if [ -f "$d/${skillMark}" ]; then read -r _u _f _c o _s < "$d/${skillMark}" || :; fi`,
@@ -136,6 +142,9 @@ export function unplacesSkill(plugin: string, agent: Agent, name: string): Step 
 // stays linked and a step cut short leaves the whole old text or the whole new one.
 const inPlace = [
     `real() { if [ -L "$1" ]; then readlink -f "$1"; else printf '%s\\n' "$1"; fi; }`,
+    heard,
+    // value: jq run over what the step is handed, as `$v` and `$old`, then the file it is given, each a JSON text.
+    `asking() { asked=$1; shift; { printf '%s\\n' "$heard"; cat; } | jq -s "$@" "if length == 2 then . else error(\\"no JSON object\\") end | .[0] as [\\$v, \\$old] | .[1] | $asked"; }`,
     'put() { p=$1; shift; t=$(mktemp "$p.XXXXXX"); cp -p "$p" "$t"; "$@" < "$p" > "$t" || { s=$?; rm -f "$t"; return $s; }; mv "$t" "$p"; }',
 ];
 
@@ -145,15 +154,17 @@ const inPlace = [
 // The ledger is written first, the entry with the plugin and sum it came from and the entry it replaces (`was`) until
 // the file holds the new one, so a step cut short leaves an entry Spwn knows, never one it would take for his.
 const entering = [
+    ownPath,
     'set -eu',
     ...inPlace,
-    'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 v=$5 old=$6 p=$7 s=$8',
+    'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 p=$5 s=$6',
+    'heard',
     'f=$(real "$f") l=$(real "$l")',
     'mkdir -p "$(dirname "$f")" "$(dirname "$l")"',
     `[ -s "$f" ] || printf '{}\\n' > "$f"`,
     `[ -s "$l" ] || printf '{}\\n' > "$l"`,
-    `put "$l" jq --arg n "$n" --arg p "$p" --arg s "$s" --argjson v "$v" --argjson old "$old" '.[$n] = {plugin: $p, sum: $s, entry: $v} + (if $old == null then {} else {was: $old} end)'`,
-    `put "$f" jq --arg k "$k" --arg n "$n" --argjson v "$v" --argjson old "$old" '((.[$k] // {})[$n] // null) as $e | if $e == null or $e == $old or $e == $v then .[$k][$n] = $v else error("the entry \\($n) is not spwn\\u0027s") end'`,
+    `put "$l" asking '.[$n] = {plugin: $p, sum: $s, entry: $v} + (if $old == null then {} else {was: $old} end)' --arg n "$n" --arg p "$p" --arg s "$s"`,
+    `put "$f" asking '((.[$k] // {})[$n] // null) as $e | if $e == null or $e == $old or $e == $v then .[$k][$n] = $v else error("the entry \\($n) is not spwn\\u0027s") end' --arg k "$k" --arg n "$n"`,
     `put "$l" jq --arg n "$n" 'del(.[$n].was)'`,
 ].join('\n');
 
@@ -161,13 +172,15 @@ const entering = [
 // for wrote it, and only while it is the entry Spwn wrote; then the ledger forgets it. An entry another plugin wrote
 // under that name since the plan was read stays, and so does its ledger entry.
 const unentering = [
+    ownPath,
     'set -eu',
     ...inPlace,
-    'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 v=$5 p=$6',
+    'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 p=$5',
+    'heard',
     'f=$(real "$f") l=$(real "$l")',
     '[ -s "$l" ] || exit 0',
     `[ "$(jq -r --arg n "$n" --arg p "$p" 'if ((.[$n] | objects | .plugin) // null) == $p then "mine" else "" end' "$l" 2>/dev/null || :)" = mine ] || exit 0`,
-    `if [ -s "$f" ]; then put "$f" jq --arg k "$k" --arg n "$n" --argjson v "$v" 'if ((.[$k] // {})[$n] // null) == $v then del(.[$k][$n]) else . end'; fi`,
+    `if [ -s "$f" ]; then put "$f" asking 'if ((.[$k] // {})[$n] // null) == $v then del(.[$k][$n]) else . end' --arg k "$k" --arg n "$n"; fi`,
     `if [ -s "$l" ]; then put "$l" jq --arg n "$n" 'del(.[$n])'; fi`,
 ].join('\n');
 
@@ -189,34 +202,21 @@ export function entersServer(
             ledgerOf(agent),
             agent.key,
             name,
-            JSON.stringify(entry.now),
-            JSON.stringify(entry.before ?? null),
             plugin,
             owner.sum,
         ],
         `~/${agent.config}`,
         `~/${ledgerOf(agent)}`,
-    );
+    ).given(whole([], JSON.stringify([entry.now, entry.before ?? null])));
 }
 
 export function unentersServer(plugin: string, agent: Agent, name: string, written: unknown): Step {
     return writes(
         `${plugin}: take back the MCP server ${name} from ~/${agent.config} of ${agent.command}, as Spwn wrote it`,
-        [
-            sh,
-            '-c',
-            unentering,
-            'sh',
-            agent.config,
-            ledgerOf(agent),
-            agent.key,
-            name,
-            JSON.stringify(written),
-            plugin,
-        ],
+        [sh, '-c', unentering, 'sh', agent.config, ledgerOf(agent), agent.key, name, plugin],
         `~/${agent.config}`,
         `~/${ledgerOf(agent)}`,
-    );
+    ).given(whole([], JSON.stringify([written, null])));
 }
 
 // invariant: a TOML configuration changes only between the markers of the server's block: a block is cut out only
@@ -226,9 +226,11 @@ export function unentersServer(plugin: string, agent: Agent, name: string, writt
 // lines to write, is cut only when its first line, read when the step runs, says the plugin it is taken back for: a
 // block another plugin wrote there since the plan was read stays.
 const blocking = [
+    ownPath,
     'set -eu',
     ...inPlace,
-    'f="$HOME/$1" b=$2 e=$3 body=$4 p=$5',
+    'f="$HOME/$1" b=$2 e=$3 p=$4',
+    'heard; body=$heard',
     'f=$(real "$f")',
     'mkdir -p "$(dirname "$f")"',
     'touch "$f"',
@@ -245,13 +247,13 @@ export function blocksServer(plugin: string, agent: Agent, name: string, body: s
             : `${plugin}: write the MCP server ${name} into ~/${agent.config} for ${agent.command}, between Spwn's markers`;
     return writes(
         does,
-        [sh, '-c', blocking, 'sh', agent.config, start, end, body, plugin],
+        [sh, '-c', blocking, 'sh', agent.config, start, end, plugin],
         `~/${agent.config}`,
-    );
+    ).given(whole([], body));
 }
 
 // value: one step given to an agent and, for one that writes again otherwise what Spwn placed before, what it writes
-// now, which only the day's word consents to; a step whose last word is the text of a file it places says so (`data`);
+// now, which only the day's word consents to; a step whose input is the text of a file it places says so (`data`);
 // a step that runs by day alone, as the restart of a process, says why (`daytime`).
 export type Given = {
     readonly step: Step;
@@ -267,7 +269,7 @@ export function plain(step: Step): Given {
 
 // value: a step that writes again, otherwise, what Spwn placed before, its words saying so.
 export function replacing(step: Step): Step {
-    return writes(`${step.does()}, over the one Spwn placed before`, step.run(), ...step.files());
+    return step.saying(`${step.does()}, over the one Spwn placed before`);
 }
 
 // value: a line of the plan that runs nothing: what the plan leaves out, and why.

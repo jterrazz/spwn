@@ -5,17 +5,20 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { noImage } from '../../../contract/modes.ts';
-import { code, keep, owned } from '../__setup__/owned.ts';
+import { code, keepOwn, owned } from '../__setup__/owned.ts';
 
 const context = background();
 
 describe('forgotten', () => {
     test('a machine deleted has its creation forgotten once it is gone, and a failure to forget is a warning, never a failed delete', async () => {
         // Given - dev and lab made, a forgetting that refuses lab's creation, and the warnings told
-        const technology = new Technology({ name: 'dev' }, { name: 'lab' });
+        const technology = new Technology(
+            { identity: 'dev-guest', name: 'dev' },
+            { identity: 'lab-guest', name: 'lab' },
+        );
         const shelf = inProcess();
-        keep(shelf, 'dev', 'linux');
-        keep(shelf, 'lab', 'linux');
+        keepOwn(shelf, 'dev', 'dev-guest');
+        keepOwn(shelf, 'lab', 'lab-guest');
         const host = owned(technology, shelf);
         const asked: string[] = [];
         const told: string[] = [];

@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
@@ -28,6 +28,15 @@ const files = {
     'plugins/asked.yaml': scripted('asked'),
     'plugins/held.yaml': scripted('held'),
 };
+
+// value: the files under a folder that hold a text, but the sources a person added, which are theirs.
+function holding(folder: string, text: string): readonly string[] {
+    return readdirSync(folder, { encoding: 'utf8', recursive: true })
+        .filter((one) => !one.split('/').includes('sources'))
+        .map((one) => join(folder, one))
+        .filter((one) => statSync(one, { throwIfNoEntry: false })?.isFile() === true)
+        .filter((one) => readFileSync(one).includes(text));
+}
 
 describe('scripts', () => {
     // invariant: every command that reads a script its maker serves refuses one past 128 KiB by the same code, and
@@ -82,5 +91,85 @@ describe('scripts', () => {
             update: [2, own, ''],
         });
         expect(repaired.map((ran) => refusal(ran))).toStrictEqual([done, done]);
+    }, 240_000);
+
+    test('the engine hands curl the address of a script on its input, and no word, answer, log nor journal holds what it hides', async () => {
+        // Given - an Ubuntu whose curl writes down its words and what it reads
+        const { engine, place } = await openedOver('linux');
+        await started(place);
+        const planted = ['orchid', 'lantern', 'velvet'].join('-');
+        const asks = scripted('asked').replace('asked.sh', () => `asked.sh?k=${planted}`);
+        followed(place, { ...files, 'plugins/asked.yaml': asks });
+        const [words, read] = ['words', 'read'].map((name) => join(homed(), name));
+        const [said, fed] = [words ?? '', read ?? ''];
+        const heard = `printf '%s\\n' "$@" >> '${said}'\ncat >> '${fed}'\necho 'echo short'\n`;
+        const back = replaced(place, 'curl', heard);
+
+        // When - a plugin that fetches its script is planned, then installed
+        const on = ['@fleet/asked', '--on', 'dev'];
+        const plan = asked(place, 'plugins', 'plan', ...on);
+        const installed = asked(place, 'plugins', 'install', ...on, '--confirm', '@fleet/asked');
+        back();
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - the address came on its input alone, and nothing the engine says or keeps holds what it hides
+        expect([refusal(plan), refusal(installed), ended]).toStrictEqual([done, done, 0]);
+        expect(readFileSync(fed, 'utf8')).toContain(
+            `url = "https://example.com/asked.sh?k=${planted}"`,
+        );
+        const told = JSON.stringify([plan, installed]).includes(planted);
+        const kept = [place.state, place.data].flatMap((one) => holding(one, planted));
+        expect([told, kept]).toStrictEqual([false, []]);
+        expect(readFileSync(said, 'utf8')).toMatch(/^(?:(?!example\.com).)*\n-K\n-\n/su);
+    }, 240_000);
+
+    // invariant: `tart exec` is a process of this Mac, and the guest's agent keeps the words it is asked: the text of a
+    // script, of a file and of a block, and the value of a setting, are in none of them.
+    test('no word the engine asks of a guest holds the text of a script, of a file, of a block nor the value of a setting', async () => {
+        // Given - an Ubuntu, and a plugin whose script, file and block each hold a text of their own
+        const { engine, place, runs } = await openedOver('linux');
+        await started(place);
+        const planted = ['script', 'file', 'block', 'value'].map((one) =>
+            ['orchid', one, 'velvet'].join('-'),
+        );
+        const [script = '', file = '', block = '', value = ''] = planted;
+        followed(place, {
+            'plugins/told/files/block': `alias told='${block}'\n`,
+            'plugins/told/files/file': `${file}\n`,
+            'plugins/told/plugin.yaml': `kind: plugin
+summary: 'A tool with a text of each kind.'
+app:
+    install:
+        script:
+            - run: echo ${script}
+              installed-if: { path: ~/.told }
+files:
+    - { from: files/file, to: ~/.config/told }
+    - { from: files/block, include-in: ~/.zshrc }
+`,
+        });
+
+        // When - the plugin is installed, then a setting is given its value
+        const installed = asked(
+            place,
+            'plugins',
+            'install',
+            '@fleet/told',
+            '--on',
+            'dev',
+            '--confirm',
+            '@fleet/told',
+        );
+        const identity = `${value} <ada@example.com>`;
+        const set = asked(place, 'settings', 'set', 'git-identity', identity, '--on', 'dev');
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - both ended well, and what this Mac ran holds none of the texts
+        const ran = readFileSync(runs, 'utf8');
+        expect([refusal(installed), refusal(set), ended]).toStrictEqual([done, done, 0]);
+        expect(ran).toContain('act=file-place');
+        expect(planted.filter((one) => ran.includes(one))).toStrictEqual([]);
     }, 240_000);
 });

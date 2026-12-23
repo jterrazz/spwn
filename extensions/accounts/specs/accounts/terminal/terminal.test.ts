@@ -129,11 +129,26 @@ describe('terminal', () => {
         // Then - Claude alone is read, and the other name is refused
         expect(listed).toStrictEqual([
             0,
-            '{"machine":"dev","signins":[{"provider":"claude","label":"Claude","state":"signed-out","who":""}],"at":"1970-01-01T00:00:00.000Z"}\n',
+            '{"machine":"dev","signins":[{"provider":"claude","label":"Claude","state":"signed-out","who":"","terminal":true}],"at":"1970-01-01T00:00:00.000Z"}\n',
             '',
         ]);
         expect(none).toStrictEqual([2, '', 'accounts.no-provider: eas']);
         expect(dev.ran).toStrictEqual([status.join(' ')]);
+    });
+
+    test('a row says a terminal can serve it only when it is signed out or expired', async () => {
+        // Given - Claude signed out, signed in, and unread
+        const machines = [guest(signedOut, 1), guest(signedIn, 0), guest('cannot start', 1)];
+
+        // When - each is listed
+        const said: boolean[] = [];
+        for (const dev of machines) {
+            const [, out] = await dev.command('accounts', 'list', '--on', 'dev');
+            said.push(out.includes('"terminal":true'));
+        }
+
+        // Then - the one a sign-in would open alone says so
+        expect(said).toStrictEqual([true, false, false]);
     });
 
     test('an apply never signs in for a person, and the look for expired sign-ins never starts it', async () => {

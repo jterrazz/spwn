@@ -1,5 +1,6 @@
 import { withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Ran } from '../../contract/hypervisor.ts';
 import { cut, silent } from '../../contract/modes.ts';
 import type { Technology } from './gateway/technology.ts';
@@ -59,13 +60,14 @@ export async function bounded(
     technology: Pick<Technology, 'exec'>,
     run: {
         readonly command: readonly string[];
+        readonly input?: undefined | Value;
         readonly name: string;
         readonly within?: number | undefined;
     },
 ): Promise<Ran> {
-    const { command, name, within } = run;
+    const { command, input, name, within } = run;
     if (within === undefined) {
-        return await technology.exec(context, name, command);
+        return await technology.exec(context, name, command, input);
     }
     const { asked, spent } = timed(context, within);
     const [beside, ended] = withCancel(context);
@@ -73,7 +75,7 @@ export async function bounded(
     const answered = (async (): Promise<boolean> =>
         (await after(beside, half)) && (await answers(beside, technology, name, half)))();
     try {
-        const ran = await technology.exec(asked, name, command);
+        const ran = await technology.exec(asked, name, command, input);
         if (!spent.aborted || context.signal.aborted) {
             return ran;
         }

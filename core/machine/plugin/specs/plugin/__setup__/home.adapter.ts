@@ -46,7 +46,7 @@ function readOne(home: Home, path: string): string {
     return at === null ? `\n==spwn-home== ${path} dir\n` : `\n==spwn-home== ${path} file\n${at}`;
 }
 
-function read(home: Home, paths: readonly string[], tools: { jq: boolean; git: boolean }): Ran {
+function read(home: Home, paths: readonly string[], held: ReadonlySet<string>): Ran {
     const parts = paths.flatMap((path) =>
         path.includes('*')
             ? globbed(home, path).map(
@@ -54,7 +54,11 @@ function read(home: Home, paths: readonly string[], tools: { jq: boolean; git: b
               )
             : [readOne(home, path)],
     );
-    const found = `${tools.jq ? '\n==spwn-home== jq file\n' : ''}${tools.git ? '\n==spwn-home== git file\n' : ''}`;
+    const found = [
+        ...(held.has('jq') ? ['\n==spwn-home== jq file\n'] : []),
+        ...(held.has('git') ? ['\n==spwn-home== git file\n'] : []),
+        ...(held.has('stub') ? ['\n==spwn-home== git stub\n'] : []),
+    ].join('');
     return { exit: 0, output: `${parts.join('')}${found}` };
 }
 
@@ -79,6 +83,12 @@ function unplaced(home: Home, [place = '', plugin = '']: readonly string[]): Ran
     return { exit: 0, output: '' };
 }
 
+// value: the entry a step is handed, and the one it replaces.
+function handedIn(input: string): readonly unknown[] {
+    const list: unknown = JSON.parse(input);
+    return Array.isArray(list) ? list : [];
+}
+
 function entered(
     home: Home,
     [
@@ -86,17 +96,15 @@ function entered(
         ledger = '',
         key = '',
         name = '',
-        now = '',
-        old = '',
         plugin = '',
         sum = '',
+        input = '',
     ]: readonly string[],
 ): Ran {
     const config = objectOf(home.get(file));
     const kept = objectOf(home.get(ledger));
-    const value: unknown = JSON.parse(now);
+    const [value, before] = handedIn(input);
     const current = recordOf(config[key])[name];
-    const before: unknown = JSON.parse(old);
     if (current !== undefined && !same(current, before) && !same(current, value)) {
         return { exit: 5, output: `jq: error: the entry ${name} is not spwn's\n` };
     }
@@ -109,14 +117,14 @@ function entered(
 
 function unentered(
     home: Home,
-    [file = '', ledger = '', key = '', name = '', written = '', plugin = '']: readonly string[],
+    [file = '', ledger = '', key = '', name = '', plugin = '', input = '']: readonly string[],
 ): Ran {
     if (recordOf(objectOf(home.get(ledger))[name]).plugin !== plugin) {
         return { exit: 0, output: '' };
     }
     const config = objectOf(home.get(file));
     const held = recordOf(config[key]);
-    const told: unknown = JSON.parse(written);
+    const [told] = handedIn(input);
     if (same(held[name], told)) {
         const { [name]: _gone, ...rest } = held;
         config[key] = rest;
@@ -157,12 +165,19 @@ function cut(text: string, start: string, end: string, owner?: string): string {
 
 function blocked(
     home: Home,
-    [file = '', start = '', end = '', body = '', plugin = '']: readonly string[],
+    [file = '', start = '', end = '', plugin = '', body = '']: readonly string[],
 ): Ran {
     const owner = body === '' ? `# spwn plugin ${plugin} ` : undefined;
     const text = cut(home.get(file) ?? '', start, end, owner);
     home.set(file, body === '' ? text : `${text}${start}\n${body}\n${end}\n`);
     return { exit: 0, output: '' };
+}
+
+// value: the words of a step, then the text of its input without the line that ends it.
+function whole(argv: readonly string[]): readonly string[] {
+    return argv.at(-2) === '<'
+        ? [...argv.slice(0, -2), (argv.at(-1) ?? '').replace(/(?:^|\n)spwn-end$/u, '')]
+        : argv;
 }
 
 // value: what the shell answers, `jq` and `git` held or not, of the reads and writes of agents' skills and MCP
@@ -173,23 +188,23 @@ export function homeAnswers(
     held: ReadonlySet<string>,
     argv: readonly string[],
 ): Ran | undefined {
-    const [program, flag, line = '', , ...args] = argv;
+    const [program, flag, line = '', , ...args] = whole(argv);
     if (program !== '/bin/sh' || flag !== '-c') {
         return undefined;
     }
     if (line.includes('==spwn-home==')) {
-        return read(home, args, { git: held.has('git'), jq: held.has('jq') });
+        return read(home, args, held);
     }
     if (line.startsWith('act=file-')) {
         return fileAnswers(home, line, args);
     }
-    if (line.includes('git init')) {
+    if (line.includes(' init -q --template=')) {
         return placed(home, args);
     }
     if (line.includes('.spwn-skill" ]; then read')) {
         return unplaced(home, args);
     }
-    if (line.includes('--argjson old')) {
+    if (line.includes('{was: $old}')) {
         return entered(home, args);
     }
     if (line.includes('del(.[$k][$n])')) {

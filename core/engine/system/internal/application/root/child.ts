@@ -14,8 +14,8 @@ import type { Admin, Guard, Pipes, Reader, Writer } from '../../../contract/root
 import { Runner as Programs } from '../runner.ts';
 import { guardOf } from './guard.ts';
 import { authorized, program, question, rootPath, sound, supervised } from './steps.ts';
-import { answered, fromWire, Lines, request } from './wire.ts';
-import type { Answer } from './wire.ts';
+import { answered, commandOf, fromWire, Lines, request } from './wire.ts';
+import type { Answer, Request } from './wire.ts';
 
 // value: a signal as Go names it in what it says.
 const spoken: Readonly<Record<Signal, string>> = {
@@ -55,20 +55,16 @@ export async function forget(programs: Runner): Promise<void> {
     }
 }
 
-// invariant: a step runs only when it is one of the plan's, word for word, its program resolved from the root, and the
+// invariant: a step runs only when it is one of the plan's, word for word and with the same input, its program resolved from the root, and the
 // guard's bytes are the build's, read again right before its sudo; a sudo that ended 137 had its guard killed, and is
 // answered as unsupervised, its processes perhaps left as root.
 async function step(
     served: Served,
     plan: readonly Admin[],
-    words: readonly string[],
+    { input, run = [] }: Request,
 ): Promise<Answer> {
-    const [named, ...args] = words;
-    if (named === undefined) {
-        return { refused: true };
-    }
-    const asked = { args, program: named };
-    if (!authorized(plan, asked)) {
+    const asked = commandOf({ input, run });
+    if (run.length === 0 || !authorized(plan, asked)) {
         return { refused: true };
     }
     try {
@@ -78,6 +74,7 @@ async function step(
         }
         const ran = await served.programs.run(served.context, {
             args: supervised(served.guard.path, found, asked),
+            ...(asked.input === undefined ? {} : { input: asked.input }),
             program,
         });
         return {
@@ -111,7 +108,7 @@ type Lined = { readonly answers: Writer; readonly hungUp: () => void; readonly r
 async function ranSteps(served: Served, plan: readonly Admin[], lined: Lined): Promise<void> {
     let next = await lined.reads.next();
     while (next !== undefined) {
-        const running = step(served, plan, request(next).run ?? []);
+        const running = step(served, plan, request(next));
         const following = lined.reads.next();
         const first = await Promise.race([
             running.then((answer) => ({ answer })),

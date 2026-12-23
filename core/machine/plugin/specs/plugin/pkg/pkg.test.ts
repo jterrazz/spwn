@@ -363,7 +363,7 @@ describe('pkg', () => {
             // Then - curl refuses any other protocol, redirects included; the folder is named under /private/tmp
             expect([
                 words.includes(
-                    '/usr/bin/curl -fsSL --proto =https --proto-redir =https -o "$tmp/package.pkg" --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1500 --max-filesize 4294967296 "$1"',
+                    '/usr/bin/curl -fsSL --proto =https --proto-redir =https -o "$tmp/package.pkg" --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1500 --max-filesize 4294967296 -K -',
                 ),
                 words.includes('tmp=$(/usr/bin/mktemp -d /private/tmp/spwn-pkg.XXXXXX)'),
             ]).toStrictEqual([true, true]);

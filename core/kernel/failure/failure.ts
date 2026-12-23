@@ -65,25 +65,37 @@ export class FailureError extends Error {
     readonly mode: Mode;
     readonly subject: string;
     readonly repair: string;
+    // value: the mark of what the refusal asks a person about, which goes back with the name typed; empty when it asks
+    // nothing.
+    readonly seen: string;
     readonly #cause: unknown;
     readonly #suggestion: string | undefined;
 
-    constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string) {
+    constructor(
+        mode: Mode,
+        subject: string,
+        cause?: unknown,
+        more: { readonly seen?: string; readonly suggestion?: string } = {},
+    ) {
+        const { seen = '', suggestion } = more;
         const said = cause === undefined ? '' : `: ${kept(words(cause))}`;
         super(`${mode.code}${subject === '' ? '' : `: ${kept(echoed(subject))}`}${said}`);
         this.name = 'FailureError';
         this.mode = mode;
         this.subject = kept(subject);
+        this.seen = seen;
         this.repair =
             suggestion === undefined ? mode.repair : `try ${kept(suggestion)}, or ${mode.repair}`;
         this.#cause = cause;
         this.#suggestion = suggestion;
     }
 
-    // value: the same failure about more, said after its own subject: what it left undone.
+    // value: the same failure about more, said after its own subject: what it left undone. All else it holds is kept, the
+    // mark of its question too, so it can still be answered.
     adding(more: string): FailureError {
         const subject = [this.subject, more].filter((said) => said !== '').join('; ');
-        return new FailureError(this.mode, subject, this.#cause, this.#suggestion);
+        const own = this.#suggestion === undefined ? {} : { suggestion: this.#suggestion };
+        return new FailureError(this.mode, subject, this.#cause, { ...own, seen: this.seen });
     }
 
     error(): string {

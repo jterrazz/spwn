@@ -2,6 +2,7 @@ import {
     tooLong,
     rootUnsupervised as unsupervisedBySystem,
 } from '../../../../engine/system/contract/errors.ts';
+import { ranStep } from '../../../../extension/given.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
@@ -22,7 +23,7 @@ import { besideNow } from './alongside.ts';
 import type { Foretold } from './alongside.ts';
 import { authorized, command } from './authorizing.ts';
 import { checked, signedOutStep, still } from './exact.ts';
-import { asUser, titleOf } from './guarding.ts';
+import { asUser, confined, titleOf } from './guarding.ts';
 import { heard } from './hearing.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
@@ -56,11 +57,6 @@ export function asked(context: Context, acts: readonly Act[]): void {
             throw unknownWrites.of(`${act.plugin}: ${act.step.does()}: ${why}`);
         }
     }
-}
-
-// value: whether a step runs confined on a Mac: a script, whose writes are not declared, that is no admin step.
-function confined(act: Act): boolean {
-    return act.step.unknown()[1] && !act.step.root();
 }
 
 // value: whether the plan's scripts run on a Mac, read once and only when the plan has one; on a Mac with no
@@ -100,9 +96,9 @@ async function started(context: Context, given: Execution, act: Act): Promise<Ra
     }
     const { confine } = given.handed;
     if (given.mac && confined(act) && confine !== undefined) {
-        return await given.machine.run(context, ...confine(act.step.run()));
+        return await ranStep(context, given.machine, act.step, confine(act.step.run()));
     }
-    return await given.machine.run(context, ...act.step.run());
+    return await ranStep(context, given.machine, act.step);
 }
 
 async function ranOf(context: Context, given: Execution, act: Act): Promise<Ran> {

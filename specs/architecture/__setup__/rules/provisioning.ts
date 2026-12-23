@@ -3,9 +3,12 @@ import { rmSync } from 'node:fs';
 
 import { filesAt } from '../../../../core/engine/specs/extensiontest/__setup__/home.ts';
 import { newMachine } from '../../../../core/engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { writtenDown } from '../../../../core/engine/specs/extensiontest/__setup__/spoken.ts';
 import { withDocuments } from '../../../../core/extension/filed.ts';
 import { given } from '../../../../core/kernel/confirmation/confirmation.ts';
 import { background } from '../../../../core/kernel/confirmation/context.ts';
+import { writes } from '../../../../core/kernel/step/step.ts';
+import type { Step } from '../../../../core/kernel/step/step.ts';
 import {
     judgedBy,
     onlyOf,
@@ -76,6 +79,11 @@ function preferred(argv: readonly string[]): boolean {
     return line.startsWith('act=default-') || line.includes('==spwn-default==');
 }
 
+// value: a step as the machine of the proofs writes it down: its words, then its input.
+function written(step: Step): string[] {
+    return [...writtenDown(step.run(), step.input())];
+}
+
 function recording(
     dev: ReturnType<typeof prepared>,
     ground: Ground,
@@ -86,12 +94,6 @@ function recording(
     const execute: typeof dev.run = async (call, ...argv) => {
         // invariant: a sign asked among others in one run is recorded in the words it is asked alone.
         asked.push(...(probesIn(argv) ?? [argv]).map((one) => [...one]));
-        if (ground.home !== undefined && argv[2]?.startsWith('act=file-') === true) {
-            deepStrictEqual([argv[0], argv[1], argv[3]], ['/bin/sh', '-c', 'sh']);
-            const paths = argv.slice(4, 6);
-            ok(paths.every((part) => !part.startsWith('/') && !part.split('/').includes('..')));
-            return { exit: run(ground.home, argv), output: '' };
-        }
         if (mac !== undefined && preferred(argv)) {
             return await shell(mac, pathOf(mac)).run(call, ...argv);
         }
@@ -100,7 +102,19 @@ function recording(
         }
         return await answer(call, ...argv);
     };
+    const handed = dev.runGiven.bind(dev);
+    const fed: typeof dev.runGiven = async (call, input, ...argv) => {
+        if (ground.home === undefined || argv[2]?.startsWith('act=file-') !== true) {
+            return await handed(call, input, ...argv);
+        }
+        asked.push([...writtenDown(argv, input)]);
+        deepStrictEqual([argv[0], argv[1], argv[3]], ['/bin/sh', '-c', 'sh']);
+        const paths = argv.slice(4, 6);
+        ok(paths.every((part) => !part.startsWith('/') && !part.split('/').includes('..')));
+        return { exit: run(ground.home, writes('place a file', argv).given(input)), output: '' };
+    };
     Object.defineProperty(dev, 'run', { value: execute });
+    Object.defineProperty(dev, 'runGiven', { value: fed });
     return asked;
 }
 
@@ -144,14 +158,14 @@ const machine: Machine = (text, ground = {}) => {
         const before = asked.length;
         ok(plan.carry);
         const [done, failed] = await plan.carry(context, async (call, step) => {
-            admin.push(step.run());
-            return await dev.run(call, ...step.run());
+            admin.push(written(step));
+            return await dev.run(call, ...written(step));
         });
         if (failed !== undefined) {
             throw failed;
         }
-        const steps = plan.steps.map((step) => step.run());
-        const privileged = plan.steps.filter((step) => step.root()).map((step) => step.run());
+        const steps = plan.steps.map(written);
+        const privileged = plan.steps.filter((step) => step.root()).map(written);
         deepStrictEqual(admin, privileged);
         equal(done.length, steps.length);
         const record = await recordOf(dev.shelf, context, name);

@@ -236,8 +236,8 @@ export class Hypervisor implements Contract {
         return await this.technology.sized(context, name);
     }
 
-    readonly exec: Contract['exec'] = async (context, name, command, within) =>
-        await bounded(context, this.technology, { command, name, within });
+    readonly exec: Contract['exec'] = async (context, name, command, given = {}) =>
+        await bounded(context, this.technology, { command, name, ...given });
 
     async located(context: Context, name: string): Promise<string> {
         const booted = await this.#booted.located(context, this.technology, name);

@@ -10,6 +10,71 @@ Runs on ubuntu-24.04 and macos.
 
 ## Cases
 
+### empty-on-linux
+
+a file with no byte takes no block
+
+Case file: `programs/du/cases/empty-on-linux.spec.yaml`
+
+- Runs on ubuntu-24.04, as a case of the Linux kernel alone.
+- Ground: `./__fixtures__/empty/`, which lays `blob` as the home.
+- Environment: `HOME=$WORKDIR`.
+
+Run 1: `du -skPx blob`, which answers exit 0.
+
+Standard output:
+
+```text
+0	blob
+```
+
+Status:
+
+- ubuntu-24.04: attested by runner `e323a462` on Ubuntu 24.04.5 LTS, at 2026-12-22T20:23:07Z
+
+### folder-on-linux
+
+a folder takes a block of its own, as does each folder and each file in it
+
+Case file: `programs/du/cases/folder-on-linux.spec.yaml`
+
+- Runs on ubuntu-24.04, as a case of the Linux kernel alone.
+- Ground: `./__fixtures__/tree/`, which lays `kept/notes/one.txt`, `kept/two.txt` as the home.
+- Environment: `HOME=$WORKDIR`.
+
+Run 1: `du -skPx kept`, which answers exit 0.
+
+Standard output:
+
+```text
+16	kept
+```
+
+Status:
+
+- ubuntu-24.04: attested by runner `e323a462` on Ubuntu 24.04.5 LTS, at 2026-12-22T20:23:07Z
+
+### missing-on-linux
+
+a path that is not there is said on stderr, exit 1
+
+Case file: `programs/du/cases/missing-on-linux.spec.yaml`
+
+- Runs on ubuntu-24.04, as a case of the Linux kernel alone.
+- Environment: `HOME=$WORKDIR`.
+
+Run 1: `du -skPx nope`, which answers exit 1.
+
+Standard error:
+
+```text
+du: cannot access 'nope': No such file or directory
+```
+
+Status:
+
+- ubuntu-24.04: attested by runner `e323a462` on Ubuntu 24.04.5 LTS, at 2026-12-22T20:23:07Z
+
 ### one-block
 
 a file of one byte takes one block of 4 KiB, said in kibibytes before the path as it was given

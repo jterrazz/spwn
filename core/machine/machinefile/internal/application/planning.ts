@@ -4,11 +4,12 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { asOne } from '../../../../kernel/confirmation/sharing.ts';
 import { shownWords } from '../../../../kernel/secret/address.ts';
+import { givenPrivately } from '../../../../kernel/secret/value.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Notice, Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
 import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
-import type { Declared, Sum } from '../domain/machinefile.ts';
+import type { Declared } from '../domain/machinefile.ts';
 import { remarked } from './remarks.ts';
 
 // value: one step of a plan, with the key that asked for it, and whether it takes back what the key installed.
@@ -62,19 +63,7 @@ export function shown(steps: readonly Planned[]): readonly Shown[] {
     return steps.map((p) => ({
         key: p.key,
         does: p.step.does(),
-        run: shownWords(p.step.run()).join(' '),
-        ...(p.step.root() ? { root: true } : {}),
-        ...(p.removes ? { removes: true } : {}),
-    }));
-}
-
-export function summed(steps: readonly Planned[]): readonly Sum[] {
-    return steps.map((p) => ({
-        key: p.key,
-        does: p.step.does(),
-        run: p.step.run(),
-        ...(p.step.files().length > 0 ? { files: p.step.files() } : {}),
-        ...(p.step.unknown()[1] ? { unknown: p.step.unknown()[0] } : {}),
+        run: givenPrivately(shownWords(p.step.run()).join(' '), p.step.input()),
         ...(p.step.root() ? { root: true } : {}),
         ...(p.removes ? { removes: true } : {}),
     }));

@@ -1,5 +1,5 @@
 import { sentence } from '../../../../kernel/channel/channel.ts';
-import type { Description, Frame, Hello, Verdict } from '../../../../kernel/channel/channel.ts';
+import type { Frame, Hello, Verdict } from '../../../../kernel/channel/channel.ts';
 import type { Row } from '../../../device/contract/device.ts';
 import { replayed } from '../../contract/link.ts';
 import type { Composed } from './types.ts';
@@ -41,14 +41,12 @@ export function counted(session: Session, frame: Frame): Error | undefined {
     return undefined;
 }
 
-// value: the sentence that says where this build and the other's part, from this side.
+// value: the sentence that says what is off between this build and the other's, from this side.
 export function said(
     composed: Composed,
     peer: string,
     seen: { readonly there: Hello; readonly verdict: Verdict },
-    theirs: ReadonlyMap<string, Description>,
 ): string {
-    const { descriptions, hello } = composed;
     const { there, verdict } = seen;
-    return sentence({ here: hello, mine: descriptions, peer, theirs, there, verdict });
+    return sentence({ here: composed.hello, peer, there, verdict });
 }

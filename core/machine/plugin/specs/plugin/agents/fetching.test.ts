@@ -13,6 +13,7 @@ import { join } from 'node:path';
 
 import { placesSkill } from '../../../internal/domain/agented.ts';
 import { agents } from '../../../internal/domain/agents.ts';
+import { finding } from '../__setup__/shell.ts';
 
 const homes: string[] = [];
 
@@ -63,7 +64,7 @@ function ground() {
             ).run(),
         ];
         words[4] = from;
-        const done = Bun.spawnSync(words, { env: { ...env, PATH: `${bin}:${env.PATH}` } });
+        const done = Bun.spawnSync([...finding(words, `${bin}:${env.PATH}`)], { env });
         return {
             errors: done.stderr.toString(),
             exit: done.exitCode,

@@ -25,7 +25,7 @@ import type { HomeFiles } from '../../../../internal/application/written.ts';
 // user's own `~/.local/bin` first in its PATH, in the home as its folder.
 export function shell(home: string | undefined, ran: string[][], hostile = false): Run {
     const mine = hostile && home !== undefined;
-    return async (_context, command) => {
+    return async (_context, command, input) => {
         ran.push([...command]);
         const done = Bun.spawnSync([...command], {
             ...(mine ? { cwd: home } : {}),
@@ -34,6 +34,7 @@ export function shell(home: string | undefined, ran: string[][], hostile = false
                 ...(home === undefined ? {} : { HOME: home }),
             },
             stderr: 'pipe',
+            stdin: input?.reveal() ?? 'ignore',
             stdout: 'pipe',
         });
         return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
@@ -57,10 +58,11 @@ export function swapped(home: string, other = '/bin/mkdir -- "$f"; echo other > 
     const swap = `/bin/mv -- "$f" "$f.first"; ${other}`;
     return guestHome(
         'dev',
-        async (context, command) =>
+        async (context, command, input) =>
             await run(
                 context,
                 command.map((word) => word.replace(renamed, () => `{ ${swap}; ${renamed}; }`)),
+                input,
             ),
     );
 }

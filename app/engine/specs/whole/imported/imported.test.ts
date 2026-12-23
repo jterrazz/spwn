@@ -23,7 +23,7 @@ const kernel = realKernel((code) => {
 });
 
 // value: the words Homebrew is asked what it holds by, before the kind it is asked of.
-const bundle = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'brew', 'bundle', 'dump', '--file=-'];
+const bundle = ['/usr/bin/env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'brew', 'bundle', 'dump', '--file=-'];
 
 // value: what a Mac of the proof answers of each read an import asks: it is a Mac, its Homebrew lists two formulae
 // and one cask, and says which it was asked for, one of them a plugin of the store the engine carries, which it
@@ -41,7 +41,7 @@ const answered: ReadonlyMap<string, string> = new Map([
 ]);
 
 // value: how a read whose words Spwn parses begins, asked in English on every Mac.
-const inC = /^env \[LC_ALL=C\] \[(?<program>[^\]]+)\]/u;
+const inC = /^\/usr\/bin\/env \[LC_ALL=C\] \[(?<program>[^\]]+)\]/u;
 
 // value: the reads an import may ask of a Mac beside those answered: whether it holds mas, Bun, uv and mise.
 const detects: ReadonlySet<string> = new Set([

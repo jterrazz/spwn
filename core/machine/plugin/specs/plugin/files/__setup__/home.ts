@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
+import type { Step } from '../../../../../../kernel/step/step.ts';
 import type { Manifest } from '../../../../../../plugin/manifest.ts';
 import { homeOf } from '../../../../internal/application/agentry.ts';
 import {
@@ -18,6 +19,7 @@ import { isSaid } from '../../../../internal/domain/agented.ts';
 import { loadedAt, markersOf } from '../../../../internal/domain/filed.ts';
 import { escalates } from '../../__setup__/guard.ts';
 import { shell } from '../../__setup__/shell.ts';
+import { stdinOf, wordsOf } from '../../__setup__/stdin.ts';
 
 const path = '/usr/bin:/bin';
 export const plugin = '@fleet/shell-prompt';
@@ -76,14 +78,15 @@ export async function plannedTogether(
     return given.flatMap(([as, manifest]) => fileSteps(as, manifest, read, merges));
 }
 
-// value: the words of each step of a plan of the zsh plugin's files on the home.
-export async function runsOf(at: string, as = owner): Promise<readonly (readonly string[])[]> {
+// value: each step of a plan of the zsh plugin's files on the home.
+export async function runsOf(at: string, as = owner): Promise<readonly Step[]> {
     const steps = await planned(at, zsh, as);
-    return steps.map((one) => one.step.run());
+    return steps.map((one) => one.step);
 }
 
-export function run(at: string, words: readonly string[]): number {
-    return Bun.spawnSync([...words], {
+export function run(at: string, step: readonly string[] | Step): number {
+    return Bun.spawnSync(wordsOf(step), {
+        ...stdinOf(step),
         cwd: '/',
         env: { HOME: at, PATH: path },
         stderr: 'pipe',
@@ -99,14 +102,14 @@ export async function applied(
 ): Promise<{ readonly exits: readonly number[]; readonly said: readonly string[] }> {
     const steps = await planned(at, manifest, as);
     return {
-        exits: steps.filter((one) => !isSaid(one.step)).map((one) => run(at, one.step.run())),
+        exits: steps.filter((one) => !isSaid(one.step)).map((one) => run(at, one.step)),
         said: steps.filter((one) => isSaid(one.step)).map((one) => one.step.does()),
     };
 }
 
 export async function removed(at: string, name = plugin): Promise<readonly number[]> {
     const read = await homeOf(background(), shell(at, path), takingPaths());
-    return fileRemovals(name, read).map((step) => run(at, step.run()));
+    return fileRemovals(name, read).map((step) => run(at, step));
 }
 
 export const zsh = manifestOf(
