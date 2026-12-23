@@ -7,9 +7,7 @@ import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
 import type { Undone } from './undone.ts';
 
-// value: what a call that changes something would do, said before anything changes: its steps in their order, and
-// the files it would write.
-export type Plan = { readonly steps: readonly string[]; readonly writes: readonly string[] };
+export type { Marked, Plan } from './plan.ts';
 
 export type Meta = {
     readonly acts: boolean;
