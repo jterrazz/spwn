@@ -17,8 +17,7 @@ export type Again = { readonly args: readonly string[]; readonly context: Contex
 // value: a command as it was asked last, and what refused it, nothing when nothing did.
 type Turn = readonly [last: Again, refusal: unknown];
 
-// value: the input a question asks of a person, for a call refused in the way it answers, its input not given, and the
-// name to type, empty for an input that is no name typed again.
+// value: the input a question asks of a person, for a call refused in the way it answers, its input not given.
 function questioned(run: Run, args: readonly string[], refusal: unknown) {
     const { inputs, named, questions = [] } = run.composed;
     const [call, found] = named?.(args) ?? ['', false];
@@ -27,9 +26,7 @@ function questioned(run: Run, args: readonly string[], refusal: unknown) {
         (one) => found && one.call === call && one.refused.code === code,
     );
     const input = inputs?.(call).find((one) => one.name === question?.input);
-    return input === undefined || given(args, input.name)
-        ? undefined
-        : { input, text: question?.names?.(from(refusal).subject) ?? '' };
+    return input === undefined || given(args, input.name) ? undefined : input;
 }
 
 // value: the question of a text a command waits for, shown as it is to be typed, in the words of the window.
@@ -47,7 +44,8 @@ function wantsTyped(refusal: unknown): boolean {
     return code === nameNeeded.code || code === wordNeeded.code;
 }
 
-// value: what a person is shown to type: the input a question asks, by its own help, or the text a command waits for.
+// value: what a person is shown to type: the input a question asks, by its own help, or the text a command waits for. One
+// that waits for none and doubts a guest is answered by the name its refusal opens with.
 async function shownFor(
     run: Run,
     { args }: Again,
@@ -55,11 +53,12 @@ async function shownFor(
     question: ReturnType<typeof questioned>,
 ) {
     if (question !== undefined) {
-        return question.text === '' ? question.input : typing(question.text, 'name');
+        return question;
     }
-    const text = (await run.composed.awaiting?.(args)) ?? '';
-    const isWord = from(refusal).mode.code === wordNeeded.code;
-    return typing(text === '' ? 'its name' : text, isWord ? 'word' : 'name');
+    const { mode, seen, subject } = from(refusal);
+    const doubted = seen === '' ? 'its name' : (subject.split(': ', 1)[0] ?? '');
+    const awaited = (await run.composed.awaiting?.(args)) ?? '';
+    return typing(awaited || doubted, mode.code === wordNeeded.code ? 'word' : 'name');
 }
 
 // value: the line a person types, after what the question is about; empty when it cannot be read.
@@ -76,9 +75,8 @@ async function typedAt(
     }
 }
 
-// value: the command asked again with what the person typed, none when there is no question or no answer. `named` says
-// it waits for a name or a word: the one line typed is then that too.
-async function asked(run: Run, [last, refusal]: Turn, named: boolean): Promise<Again | undefined> {
+// value: the command asked again with what the person typed, none when there is no question or no answer.
+async function asked(run: Run, [last, refusal]: Turn): Promise<Again | undefined> {
     const { args, context } = last;
     const { seen, subject } = from(refusal);
     const byName = seen !== '' || wantsTyped(refusal);
@@ -86,17 +84,16 @@ async function asked(run: Run, [last, refusal]: Turn, named: boolean): Promise<A
     if (!byName && question === undefined) {
         return undefined;
     }
-    if (question?.input.switch === true) {
-        return { args: [...args, `--${question.input.name}`], context };
+    if (question?.switch === true) {
+        return { args: [...args, `--${question.name}`], context };
     }
     const typed = await typedAt(run, last, await shownFor(run, last, refusal, question), subject);
     if (typed === '') {
         return undefined;
     }
-    const naming = byName || named ? typedAs(context, typed) : context;
     return question === undefined
-        ? { args, context: shownAs(naming, seen) }
-        : { args: [...args, `--${question.input.name}`, typed], context: naming };
+        ? { args, context: shownAs(typedAs(context, typed), seen) }
+        : { args: [...args, `--${question.name}`, typed], context };
 }
 
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
@@ -128,6 +125,6 @@ export async function answeredFor(
     const said = named
         ? ((await ask({ ...last, context: personAsked(last.context) })) ?? refusal)
         : refusal;
-    const again = await asked(run, [last, said], named);
+    const again = await asked(run, [last, said]);
     return again === undefined ? [last, said] : [again, await ask(again)];
 }
