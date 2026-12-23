@@ -62,6 +62,7 @@ function mac(holds: Holds) {
 
 describe('git', () => {
     afterEach(settled);
+
     afterAll(() => {
         for (const root of roots.splice(0)) {
             rmSync(root, { force: true, recursive: true });
