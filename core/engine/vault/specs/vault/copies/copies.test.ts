@@ -110,7 +110,11 @@ describe('copies', () => {
         const second = await asked(next, 'vault.revoke', revoke);
 
         // Then - it still knew who held it, and the copy went
-        expect([secrets[0]?.granted, second.error, holds(next)]).toStrictEqual([['build'], undefined, undefined]);
+        expect([secrets[0]?.granted, second.error, holds(next)]).toStrictEqual([
+            ['build'],
+            undefined,
+            undefined,
+        ]);
     });
 
     test('a revocation runs nothing in a machine made again under the id, nor in a guest Spwn cannot prove', async () => {

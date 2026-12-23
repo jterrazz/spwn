@@ -1,5 +1,4 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { rooming } from '../../../../vault/internal/domain/placing.ts';
 import { guestsOf } from '../handed.ts';
 
 const context = background();
@@ -13,7 +12,7 @@ describe('handed', () => {
         const proved = await guests.proved(context, 'lab');
         const ran = await Promise.allSettled([
             guests.run(context, 'lab', ['true']),
-            guests.rooted(context, 'lab', rooming),
+            guests.rooted(context, 'lab', { command: { program: 'true' }, does: 'nothing' }),
         ]);
 
         // Then - none is proved, and both are refused

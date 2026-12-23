@@ -204,7 +204,7 @@ describe('exposed', () => {
         expect(real.content.text).toMatch(/deploy-token\s*token · in its memory now/u);
         expect(real.html.text).not.toContain('hunter2');
         expect(real.content.text).toContain(
-            'A machine you approve holds the value in its memory, each time Spwn starts it.',
+            'A machine you approve is handed the value in its memory each time Spwn starts it.',
         );
     });
 

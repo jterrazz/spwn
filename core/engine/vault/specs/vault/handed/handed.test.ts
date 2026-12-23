@@ -7,7 +7,7 @@ import {
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import type { Value } from '../../../../../kernel/secret/value.ts';
+import { Value } from '../../../../../kernel/secret/value.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
 import { grant, granted, holds, kept, leftOf, revoke, secret } from '../__setup__/approved.ts';
 import type { Mac } from '../__setup__/mac.ts';
@@ -112,21 +112,25 @@ describe('handed', () => {
         // Given - build approved, and another guest that takes its place during the read
         const mac = await granted();
         const open = mac.keychain.open.bind(mac.keychain);
-        const opened: Value[] = [];
         mac.keychain.open = async (at, item) => {
             mac.guests.unproved.add('build');
-            const value = await open(at, item);
-            opened.push(value);
-            return value;
+            return await open(at, item);
         };
         const words = mac.guests.asked.length;
+        const wiped: string[] = [];
+        const { wipe } = Value.prototype;
+        Value.prototype.wipe = function wiping(this: Value) {
+            wiped.push(String(this));
+            wipe.call(this);
+        };
 
         // When - it starts
         const got = await handed(mac, 'build', secret);
+        Value.prototype.wipe = wipe;
 
-        // Then - no command was even run in it, and the value read for it is overwritten
+        // Then - no command was even run in it, and the copy the vault read for it is overwritten
         expect([got, mac.guests.asked.length]).toStrictEqual([undefined, words]);
-        expect(opened.map((value) => value.empty())).toStrictEqual([true]);
+        expect(wiped).toContain(`vault:${secret}`);
     });
 
     test('the vault keeps no copy of a value it handed, whether the machine took it or not', async () => {
