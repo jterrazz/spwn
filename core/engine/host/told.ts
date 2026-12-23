@@ -88,8 +88,7 @@ export class Witness {
         this.#silences.add(says);
     }
 
-    // value: a sentence of the plan about what the account's own terminal does not find, and nothing else. A guest that
-    // does not exist yet has no such account, so no preview can say it.
+    // value: a sentence about what the account's own terminal does not find, which no preview can say.
     unlooked(says: string): void {
         this.#silences.add(says);
     }
