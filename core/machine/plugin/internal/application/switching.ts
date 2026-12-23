@@ -189,11 +189,11 @@ async function takingBack(context: Context, at: At, { old, records, to }: Moving
     );
     const kept = (name: string) => old.way === way(to) && names(to).includes(name);
     const leaves = (name: string) => kept(name) || others(name);
-    const { acts, stays } = await takings(context, at, alone(old), leaves);
+    const { acts, notices, stays } = await takings(context, at, alone(old), leaves);
     const staying = async (): Promise<readonly string[]> => {
         const left = stays.filter((one) => !kept(one.name));
         const said = await saidStays(context, at.machine, left, acts);
-        return said.map((one) => one.says);
+        return [...notices, ...said].map((one) => one.says);
     };
     return { acts, leaves, staying };
 }

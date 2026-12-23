@@ -295,9 +295,10 @@ describe('policy', () => {
             const steps = await planned(dev, 'plugins', wanted);
 
             // Then - Bun's script runs first, then the tool, checked once Bun is installed
-            expect(linesOf(steps).at(-1)).toBe(
+            expect(linesOf(steps).slice(-2)).toStrictEqual([
                 'install tool with bun for @fleet/bunned, checked once Bun is installed',
-            );
+                'link bun in ~/.local/bin for @spwn/bun, where a shell finds it',
+            ]);
         },
     );
 

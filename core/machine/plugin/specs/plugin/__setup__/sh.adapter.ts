@@ -1,7 +1,8 @@
 import type { Ran } from '../../../../../extension/machine.ts';
+import { followAnswers } from './follow.adapter.ts';
 
 // value: what a machine's shell reads of its state: what it holds, and its system, `bare macos` a Mac with no Homebrew.
-type State = { readonly held: ReadonlySet<string>; readonly os: string };
+type State = { readonly held: Set<string>; readonly os: string };
 
 // value: what the machine answers of a path asked as the user and read only, a file or a folder (`test -e`, `test -d`,
 // `test -x`): there when the state holds it as `path:<path>`.
@@ -51,7 +52,7 @@ function commandAnswers(state: State, line: string, name: string): Ran | undefin
 export function shellAnswers(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, line = '', , asked] = argv;
     if (program !== '/bin/sh' || flag !== '-c' || asked === undefined) {
-        return undefined;
+        return followAnswers(state, argv);
     }
     const home = /^test -[dex] "(?<home>\$HOME\/)?\$1"$/u.exec(line);
     return home === null

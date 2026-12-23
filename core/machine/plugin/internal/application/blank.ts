@@ -11,6 +11,7 @@ import { unchosen } from '../domain/versioned.ts';
 import { emptyHome } from './agentry.ts';
 import { refreshing, refreshingAnew } from './archive.ts';
 import { lookingFor, nowhere as unfound } from './finding.ts';
+import { follows } from './following.ts';
 import { probing } from './foreseeing.ts';
 import { lookup } from './held.ts';
 import { looking } from './terminal.ts';
@@ -51,6 +52,7 @@ const listings = new Set([
 const looked = new Set([
     looking,
     ...[...providers.values()].flatMap((one) => one.links?.asks([], [])[2] ?? []),
+    ...follows.flatMap((one) => one.asks[2] ?? []),
 ]);
 
 function archive(command: readonly string[]): Ran | undefined {
