@@ -1,0 +1,93 @@
+[
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "w \"$1\" || exit 1; [ -d \"$p\" ] || exit 1; exit 0",
+      "spwn-door",
+      ".npm"
+    ],
+    "exit": 0
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "cd -P -- \"$p\" || exit 82; printf %s \"$(/usr/bin/stat -c %d:%i:%W . 2> /dev/null || /usr/bin/stat -f %d:%i:%B .)\"",
+      "spwn-door",
+      ".npm"
+    ],
+    "exit": 0,
+    "output": "1:2:3"
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "w \"$1\" || exit 1; [ -d \"$p\" ] || exit 1; exit 0",
+      "spwn-door",
+      "new-cache"
+    ],
+    "exit": 1
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "/usr/bin/diff -r -- \"$f\" \"$n\" > /dev/null || { /bin/rm -rf -- \"$n\"; exit 81; }",
+      "spwn-door",
+      ".npm",
+      "new-cache"
+    ],
+    "exit": 70,
+    "becomes": "move 8",
+    "after": "move 7"
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "/usr/bin/diff -r -- \"$f\" \"$n\" > /dev/null || { /bin/rm -rf -- \"$n\"; exit 81; }",
+      "spwn-door",
+      ".npm",
+      "new-cache"
+    ],
+    "exit": 77,
+    "becomes": "move 7"
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "n=$(/usr/bin/wc -c < \"$p\"); if [ $((n)) -gt 65536 ]; then exit 76; fi; /usr/bin/base64 < \"$p\"",
+      "spwn-door",
+      ".npmrc"
+    ],
+    "exit": 76,
+    "after": "move 9",
+    "becomes": "move 10"
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "n=$(/usr/bin/wc -c < \"$p\"); if [ $((n)) -gt 65536 ]; then exit 76; fi; /usr/bin/base64 < \"$p\"",
+      "spwn-door",
+      ".npmrc"
+    ],
+    "exit": 74,
+    "after": "move 8",
+    "becomes": "move 9"
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "n=$(/usr/bin/wc -c < \"$p\"); if [ $((n)) -gt 65536 ]; then exit 76; fi; /usr/bin/base64 < \"$p\"",
+      "spwn-door",
+      ".npmrc"
+    ],
+    "exit": 0,
+    "output": "Y2FjaGU9fi9uZXctY2FjaGUK\n"
+  }
+]

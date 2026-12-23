@@ -39,34 +39,7 @@
       ".npm",
       "new-cache"
     ],
-    "exit": 70,
-    "becomes": "move 8",
-    "after": "move 7"
-  },
-  {
-    "argv": [
-      "/bin/sh",
-      "-c",
-      "/usr/bin/diff -r -- \"$f\" \"$n\" > /dev/null || { /bin/rm -rf -- \"$n\"; exit 81; }",
-      "spwn-door",
-      ".npm",
-      "new-cache"
-    ],
-    "exit": 77,
-    "becomes": "move 7",
-    "after": "move 6"
-  },
-  {
-    "argv": [
-      "/bin/sh",
-      "-c",
-      "/usr/bin/diff -r -- \"$f\" \"$n\" > /dev/null || { /bin/rm -rf -- \"$n\"; exit 81; }",
-      "spwn-door",
-      ".npm",
-      "new-cache"
-    ],
     "exit": 78,
-    "becomes": "move 6",
     "after": "move 5"
   },
   {
@@ -119,30 +92,6 @@
     ],
     "exit": 71,
     "becomes": "move 2"
-  },
-  {
-    "argv": [
-      "/bin/sh",
-      "-c",
-      "n=$(/usr/bin/wc -c < \"$p\"); if [ $((n)) -gt 65536 ]; then exit 76; fi; /usr/bin/base64 < \"$p\"",
-      "spwn-door",
-      ".npmrc"
-    ],
-    "exit": 76,
-    "after": "move 9",
-    "becomes": "move 10"
-  },
-  {
-    "argv": [
-      "/bin/sh",
-      "-c",
-      "n=$(/usr/bin/wc -c < \"$p\"); if [ $((n)) -gt 65536 ]; then exit 76; fi; /usr/bin/base64 < \"$p\"",
-      "spwn-door",
-      ".npmrc"
-    ],
-    "exit": 74,
-    "after": "move 8",
-    "becomes": "move 9"
   },
   {
     "argv": [

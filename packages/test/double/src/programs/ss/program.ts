@@ -13,15 +13,18 @@ function ends(address: string): { readonly local: string; readonly peer: string 
         : { local: address, peer: '0.0.0.0' };
 }
 
+function widest(words: readonly string[]): number {
+    return Math.max(...words.map((word) => word.length));
+}
+
 const listeners: Respond = (state) => {
     if (state.hardware.kernel !== 'Linux') {
         return [refused, state];
     }
     const rows = state.listeners().map(({ address, port }) => ({ ...ends(address), port: `${port}` }));
-    const wide = (words: readonly string[]) => Math.max(...words.map((word) => word.length));
-    const local = wide(rows.map((row) => row.local));
-    const ports = wide(rows.map((row) => row.port));
-    const peer = wide(rows.map((row) => row.peer));
+    const local = widest(rows.map((row) => row.local));
+    const ports = widest(rows.map((row) => row.port));
+    const peer = widest(rows.map((row) => row.peer));
     const lines = rows.map(
         (row) =>
             `LISTEN 0      4096   ${row.local.padStart(local)}:${row.port.padEnd(ports)} ${row.peer.padStart(peer)}:*\n`,
