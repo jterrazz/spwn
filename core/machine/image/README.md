@@ -100,7 +100,8 @@ build left.
 ### Who can hold the name already?
 
 A name held by a machine, or by a guest Spwn did not make, gives
-`image.name-held`. Nothing is removed. Use another filename for the recipe
+`image.name-held`. So does a machine you renamed to the `build-<image>` a
+build needs, in the plan as in the build. Nothing is removed. Use another filename for the recipe
 or delete the machine of that name. `macos` and `macos-xcode` have no other
 filename, so a guest made by hand under one of them gives `image.occupied`.
 Rename that guest, or delete it yourself, with Tart.
@@ -123,8 +124,10 @@ and again for baking. A missing file never falls back to the engine's folder.
 Only clean relative paths under `machines/` are accepted. The project root
 can contain spaces. The build splits recipe names on whitespace, so avoid spaces in
 a path. All named recipes are read before any build starts. Different
-files naming the same image are refused. Builds then run in order.
-A later failure can leave earlier builds in place.
+files naming the same image are refused. When you name several files,
+each is then judged as its plan judges it. A refusal the plan can see
+refuses them all, and no image is made. Builds then run in order. A
+failure while an image is made can still leave earlier builds in place.
 
 - Use 1–63 lowercase letters, digits, dots or dashes, beginning with
   a letter or digit. Local builds allow at most 57. Use the project
@@ -134,8 +137,8 @@ A later failure can leave earlier builds in place.
 - A [recipe](internal/domain/image.ts) needs `vm.image.from`. There is
   no default. A missing base gives `image.no-recipe`. Supply
   `<repository>@sha256:<digest>`. A tag alone fails as `image.unpinned`
-  before Tart clones that base. A bad pin can still fail after another
-  recipe has built.
+  before Tart clones that base, and before any other file you name is
+  built.
 - `vm.image.bake` names plugins. The reader also accepts `vm.image.system`.
   Other fields under `vm` or `vm.image` are refused. In particular,
   replace `vm.resources`, `vm.lifetime` and `vm.network` with the
