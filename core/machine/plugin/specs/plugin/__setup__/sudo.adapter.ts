@@ -21,11 +21,11 @@ export async function rootOf(_context: Context, machine: Handle): Promise<RootPo
                     if (!admin.some((step) => words(step.command) === line)) {
                         throw new Error(`no step of the plan runs ${line} as root`);
                     }
-                    const ran = await machine.run(
-                        context,
-                        command.program,
-                        ...(command.args ?? []),
-                    );
+                    const asked = [command.program, ...(command.args ?? [])];
+                    const { input } = command;
+                    const ran = await (input === undefined
+                        ? machine.run(context, ...asked)
+                        : machine.runGiven(context, input, ...asked));
                     return { errors: ran.errors ?? '', exit: ran.exit, output: ran.output };
                 },
             }),

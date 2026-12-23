@@ -29,7 +29,7 @@ function packageAnswers(held: ReadonlySet<string>, argv: readonly string[]): Ran
 export function asMac<Each extends World>(dev: Each, version: string): Each {
     const answer = dev.run;
     const run: typeof dev.run = async (context, ...words) => {
-        const argv = words[0] === 'env' ? words.slice(2) : words;
+        const argv = /(?:^|\/)env$/u.test(words[0] ?? '') ? words.slice(2) : words;
         if (argv[0] === '/usr/bin/open') {
             dev.ran.push(argv.join(' '));
             return { exit: dev.held.has('no-screen') ? 1 : 0, output: '' };

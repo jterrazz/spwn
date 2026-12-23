@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { digestOf } from '../../../internal/application/seen.ts';
 import { applied, guarded, home, manifestOf, planned, plugin, roots } from './__setup__/home.ts';
@@ -12,7 +13,7 @@ function sum(text: string): string {
 
 // value: the digest of a plan of one step of those words, whose command is the same whatever they are.
 function digest(does: string): string {
-    return digestOf('dev', [{ plugin, step: writes(does, ['true']) }]);
+    return digestOf(machineOf(), [{ plugin, step: writes(does, ['true']) }]);
 }
 
 describe('shown', () => {
