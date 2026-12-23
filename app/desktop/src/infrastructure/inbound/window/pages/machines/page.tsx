@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { checkNamed } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
@@ -35,7 +36,8 @@ function checkName(seen: Seen, id: string): string {
         return 'Programs';
     }
     const checks = seen.health === undefined || isUnserved(seen.health) ? [] : seen.health;
-    return checks.flatMap((one) => one.checks).find((one) => one.id === id)?.name ?? id;
+    const found = checks.flatMap((one) => one.checks).find((one) => one.id === id);
+    return checkNamed(found?.name ?? id, seen.library);
 }
 
 // invariant: a filter change writes the address and replaces it; '' takes every filter off.
