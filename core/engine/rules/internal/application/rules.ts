@@ -5,15 +5,17 @@ import { thisMacCreation } from '../../../../kernel/record/forgotten.ts';
 import { open } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import {
+    badChoice,
     badHour,
     catalogue,
     choice,
+    fleetOnly,
     hour,
     hours,
     named,
+    noGuest,
     schedule,
     switches,
-    unknown,
 } from '../../contract/rules.ts';
 import type { Id, Rule, Upkeep } from '../../contract/rules.ts';
 import { latest } from '../domain/policy.ts';
@@ -54,7 +56,7 @@ export class Rules {
         }
         const creation = await this.#creation?.(context, machine).catch(() => undefined);
         if (creation === undefined || creation === '' || creation === thisMacCreation) {
-            throw unknown.of(machine);
+            throw noGuest.of(machine);
         }
         return creation;
     }
@@ -99,8 +101,14 @@ export class Rules {
     }
     async choose(context: Context, id: string, machine: string, mode: string): Promise<Rule> {
         const rule = named(id);
-        if (!machine || !perGuest(rule.id) || !['on', 'off', 'inherit'].includes(mode)) {
-            throw unknown.of(id);
+        if (!perGuest(rule.id)) {
+            throw fleetOnly.of(id);
+        }
+        if (!['on', 'off', 'inherit'].includes(mode)) {
+            throw badChoice.of(mode);
+        }
+        if (machine === '') {
+            throw noGuest.of(machine);
         }
         const creation = await this.#scope(context, machine);
         const key = `${creation}/${rule.id}`;

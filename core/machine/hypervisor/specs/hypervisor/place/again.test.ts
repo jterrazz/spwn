@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { chmodSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { app } from '../../../../../kernel/configuration/place.ts';
@@ -65,6 +65,55 @@ describe('again', () => {
             ]);
         },
     );
+
+    test('a replaced copy whose folders its owner may not write in leaves nothing beside', async () => {
+        // Given - a program gone, and the folder of its app and the one it stands in closed to writes
+        const { folder, opening } = await mac();
+        taken(folder);
+        for (const name of ['tart/tart.app/Contents/Resources', 'tart/tart.app', 'tart']) {
+            chmodSync(join(folder.root, name), 0o500);
+        }
+
+        // When - the hypervisor is opened
+        await owned(context, opening, release);
+
+        // Then - the release stands alone beside the machines
+        expect([textOf(folder, program), folder.names()]).toStrictEqual([body, ['tart', 'vms']]);
+    });
+
+    test('the hidden rest of a copy replaced before goes at the next open, and a name Spwn never gives stays', async () => {
+        // Given - what an earlier replacement left, closed to writes, and folders somebody named much like it
+        const { folder, opening, runner } = await mac();
+        const id = '0b0c7f3e-1111-4222-8333-944455556666';
+        const rest = `.tart.placing-${id}.spwn-0123456789abcdef`;
+        const theirs = [
+            `.tart.placing-${id}`,
+            `.tart.placing-${id}.spwn-mine`,
+            `.tart.placing-mine.spwn-0123456789abcdef`,
+            `.tartine.placing-${id}.spwn-0123456789abcdef`,
+        ];
+        for (const name of [rest, `.${rest}.spwn-fedcba9876543210`, ...theirs]) {
+            folder.lay(`${name}/tart.app/kept`, 'x', 0o600);
+            chmodSync(join(folder.root, name, 'tart.app'), 0o500);
+        }
+
+        // When - the hypervisor is opened
+        await owned(context, opening, release);
+        const left = folder.names();
+        for (const name of theirs) {
+            chmodSync(join(folder.root, name, 'tart.app'), 0o700);
+        }
+
+        // Then - Spwn's own rests went, the others are whole, and nothing was fetched
+        expect(left).toStrictEqual([...theirs, 'tart', 'vms'].toSorted());
+        expect(theirs.map((name) => textOf(folder, `${name}/tart.app/kept`))).toStrictEqual([
+            'x',
+            'x',
+            'x',
+            'x',
+        ]);
+        expect(programsOf(runner)).not.toContain('/usr/bin/curl');
+    });
 
     test('a release of another sum replaces nothing, and what stood there stays', async () => {
         // Given - a program gone, and an address that serves other bytes

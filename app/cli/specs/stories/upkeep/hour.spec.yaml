@@ -1,0 +1,29 @@
+description: the nightly upkeep takes an hour of the day, and one that is none changes nothing
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: upkeep set --at 25:00
+      exit: 2
+      stdout: ''
+      stderr: |
+          the hour is outside 00:00 through 23:59: 25:00
+            repair: give --at a local time as HH:MM
+    - command: upkeep set
+      exit: 2
+      stdout: ''
+      stderr: |
+          the hour is outside 00:00 through 23:59
+            repair: give --at a local time as HH:MM
+    - command: upkeep show
+      exit: 0
+      stdout: |
+          at	03:00
+    - command: upkeep set --at 04:30
+      exit: 0
+      stdout: |
+          at	04:30
+    - command: upkeep show
+      exit: 0
+      stdout: |
+          at	04:30

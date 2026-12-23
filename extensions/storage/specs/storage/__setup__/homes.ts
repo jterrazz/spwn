@@ -1,6 +1,6 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
-import { thisMac } from '@spwn/core/extension';
+import { failed, Mode, refused, thisMac } from '@spwn/core/extension';
 import type { Extension, Home } from '@spwn/core/extension';
 import { packageData } from '@spwn/test/data';
 import { grounds } from '@spwn/test/double';
@@ -99,6 +99,17 @@ export function unsure(home: Home): Partial<Home> {
             ...(await home.identity(context, folder)),
             sure: false,
         }),
+    };
+}
+
+// value: a home of a stopped machine, as the engine says it: nothing was asked of it, since a stopped one runs nothing.
+export function asleep(): Partial<Home> {
+    const look = { repair: 'look', when: 'it ran nothing' };
+    const stopped = new Mode({ ...look, code: 'machine.asleep', type: refused });
+    const unasked = new Mode({ ...look, code: 'machine.unasked', type: failed });
+    return {
+        identity: async () =>
+            await Promise.reject(unasked.because('stopped', stopped.of('stopped'))),
     };
 }
 
