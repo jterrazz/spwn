@@ -1,6 +1,7 @@
 import type { Browser, Locator, Page } from 'playwright';
 
-import { opened, started } from './measure.ts';
+import { opened } from './kept.ts';
+import { started } from './measure.ts';
 import type { Engine } from './measure.ts';
 
 /** The specification that serves the proof build, as far as a measure asks it. */

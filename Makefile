@@ -127,9 +127,11 @@ test: bun door door-test ## Every test: cargo test of the door, bun test of the 
 	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
-stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
+stories: ## The desktop as a visitor meets it, in both browsers: its stories, each built state measured against the reference, and none left out
 	rm -f .artifacts/port/stories-build
-	pnpm --filter @spwn/desktop run test:stories
+	rm -rf .artifacts/desktop/stories
+	pnpm --filter @spwn/desktop run test:stories --reporter=default --reporter=json --outputFile.json=../../.artifacts/desktop/stories/whole.json
+	pnpm --filter @spwn/desktop run test:stories:ran
 
 check: lint test stories ## Everything of the TypeScript
 

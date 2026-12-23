@@ -3,7 +3,8 @@ import { afterAll, describe, expect, test } from 'vitest';
 import { website } from '../website.specification.ts';
 import { confirmKeys } from './__setup__/checks.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
-import { builtAt, opened, pressed } from './__setup__/measure.ts';
+import { opened } from './__setup__/kept.ts';
+import { builtAt, pressed } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
 
 // invariant: a state that names its keys opens its confirmation by its presses on the built page, the first of them
