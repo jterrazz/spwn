@@ -92,9 +92,15 @@ Opening the engine on a Mac makes the key too, to write its public line for
 ssh. So the first `--plan` on a Mac usually finds a key: the opening made it,
 not the plan.
 
-A plan and its act say the same for the same state. The act reads again: a list
-or a `device-target` changed since the plan is not compared with what the plan
-said. The sheet of a pairing always says what is let in, and who is let go when
+A plan and its act say the same for the same state. `devices link` names a Mac,
+never its host, so it asks once with the host of `device-target`. A script needs
+`--yes`, which accepts the host kept then, and the answer names it.
+
+A plan and a question carry a mark, `seen`, of the host of a link, the key and the
+families of a pairing, or what a forgetting takes. A face sends it back with the
+word. If any of them changed since, nothing runs and `device.changed` asks again
+with what is there now. A word with no mark, as an older face sends, is held to
+none. The sheet of a pairing always says what is let in, and who is let go when
 the list starts again.
 
 ### What can leave the pairing book out of sync?

@@ -86,7 +86,9 @@ describe('rename', () => {
         expect([
             exit,
             refused,
-            after.filter((row) => !before.includes(row)),
+            after
+                .filter((row) => !before.includes(row))
+                .map((row) => row.replace(/,"guest":"[^"]+"/u, '')),
             before.filter((row) => !after.includes(row)).length,
             on.unanswered,
         ]).toStrictEqual([

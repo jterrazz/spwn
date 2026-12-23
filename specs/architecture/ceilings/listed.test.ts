@@ -17,16 +17,15 @@ function story(command: string, stdout: string): string {
     return `runs:\n    - command: ${command}\n      exit: 0\n      stdout: ${stdout}\n`;
 }
 
-// value: a tree whose stories are each counted: one passing, one dropped, one that only says Spwn is not open, and a
-// file of a fixture.
+// value: a tree whose stories are each counted: one passing, one dropped, one that passes and only says Spwn is not
+// open, and a file of a fixture.
 const counted = {
     [closed]: story('ports list', 'Spwn is not open.'),
     [fixture]: story('ports list', 'none'),
     [left]: story('agents list', 'none'),
     [listed]: story('status', 'open'),
-    'app/cli/messages.yaml': 'messages:\n    - id: not-open\n      says: Spwn is not open.\n',
     [dropped]: `${left} dropped by DECISIONS "one": reason\n`,
-    [passing]: `${listed}\n`,
+    [passing]: `${listed}\n${closed}\n`,
 };
 
 describe('listed', () => {
@@ -59,12 +58,11 @@ describe('listed', () => {
         );
     });
 
-    test('a story whose every run says Spwn is not open, and a file of a fixture, are no gap', () => {
-        // Given - the counted tree, whose closed story and fixture file are in no list
-        const lists = [counted[passing], counted[dropped]].join('');
+    test('a story whose every run says Spwn is not open is red too, and a file of a fixture is no story', () => {
+        // Given - the counted tree with its closed story taken off the list, and its fixture file in no list
+        const loose = unlisted(filesOf({ ...counted, [passing]: `${listed}\n` }));
 
-        // Then - neither is listed, and neither is red
-        expect([lists.includes(closed), lists.includes(fixture)]).toStrictEqual([false, false]);
-        expect(unlisted(filesOf(counted))).toStrictEqual([]);
+        // Then - the closed story alone is named
+        expect(loose.map((line) => line.split(' ')[0])).toStrictEqual([closed]);
     });
 });
