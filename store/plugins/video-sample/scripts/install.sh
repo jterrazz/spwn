@@ -66,7 +66,17 @@ for name in $names; do ours "$name"; done
 if [ -L "$share/$root" ] || { [ -e "$share/$root" ] && [ ! -f "$share/$root/.whole" ]; }; then
     stop "~/.local/share/$root is not from this job. Move it, then apply the job again."
 fi
-trap 'rm -rf -- "$stage"' EXIT
+# invariant: the scratch folder is removed only while nothing is mounted in it, as the system lists it: a folder of the
+# person mounted there would lose its files. A list that cannot be read is a doubt, and the folder stays.
+free() {
+    if [ -L "$stage" ] || [ ! -d "$stage" ]; then return 0; fi
+    HERE=$(cd -P -- "$stage" && pwd -P) awk '
+        BEGIN { here = ENVIRON["HERE"]; gsub(/\\/, "\\134", here); gsub(/ /, "\\040", here) }
+        $5 !~ "^/" || $5 == here || index($5, here "/") == 1 { held = 1 }
+        END { exit held || NR == 0 }' /proc/self/mountinfo
+}
+free || stop "Something is mounted in ~/.local/share/.$family.part. Unmount it, then apply the job again."
+trap 'if free; then rm -rf -- "$stage"; fi' EXIT
 rm -rf -- "$stage"
 if ! whole "$share/$root"; then
     mkdir -p "$stage/tools/bin" "$stage/home"

@@ -3,8 +3,11 @@ import { createHash } from 'node:crypto';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { source } from '../../../internal/application/source.ts';
+import { document } from '../../../../../plugin/manifest.ts';
+import { runs, source } from '../../../internal/application/source.ts';
 import { inWorld } from './store.ts';
+
+const encoder = new TextEncoder();
 
 export const context = background();
 
@@ -104,12 +107,19 @@ export function packOf(plugins: readonly string[]): string {
     return `kind: pack\nsummary: 'A pack.'\nplugins:\n${plugins.map((one) => `    - '${one}'\n`).join('')}`;
 }
 
-// value: the sum of a plugin's file as the Library gives it, with its `mcpServers` file when it names one.
+// value: the sum of every byte of a plugin's file that takes no other, as the Library gives it.
+export function sourceOf(text: string): string {
+    return source(encoder.encode(text), []);
+}
+
+// value: the sum of what a plugin does, which its items are marked with, its `mcpServers` file with it when it names one.
 export function sumOf(text: string): string {
-    const from = /\nmcp:\n {4}from: (?<from>\S+)\n/u.exec(text)?.groups?.from;
-    const file = from === undefined ? undefined : mcpFiles.get(from);
-    const encoder = new TextEncoder();
-    return source(encoder.encode(text), file === undefined ? [] : [encoder.encode(file)]);
+    const [manifest, root] = document.parse('lore', encoder.encode(text));
+    if (manifest === undefined || root === null) {
+        throw new Error('the plugin of the proofs is not read');
+    }
+    const file = mcpFiles.get(manifest.mcp?.from ?? '');
+    return runs(root, file === undefined ? [] : [encoder.encode(file)]);
 }
 
 // value: the key `plugins` of a file that lists the agents and the plugin, with the documents given beside it.

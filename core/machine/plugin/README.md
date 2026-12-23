@@ -305,6 +305,8 @@ fail authorization because its approved words lacked that version.
     a 4xx) refuses the plan. One that does not answer, or answers 5xx, beside
     others that do is passed over, and a plan says the age of its list once
     it is over a day.
+    A folder of packages with no Release is read too, whichever form its list
+    has; it refuses the plan only when apt found none.
 
     A server apt waited for in vain is not asked again for an hour, so a dead
     one slows one plan and not each. One that refuses at once, or whose name
@@ -588,6 +590,10 @@ The `packs` key waits for `plugins`. Together they plan a union.
 A [build](../image/composition.ts) uses `vm.image.bake` through the plugins
 key. Merely listing a pack for apply does not bake its plugins.
 
+- A plugin's `title`, its comments, each `summary` and the `fix` of a check
+  run nothing, so a change of those alone installs nothing again and keeps
+  no night. A record an earlier engine made takes any byte as a change until
+  the next install.
 - A changed source blocks a direct update that names the plugin, and an install
   that reaches it without its name. An update of everything leaves it, says so
   and moves the others. Review it and name it again for a direct
@@ -602,11 +608,11 @@ key. Merely listing a pack for apply does not bake its plugins.
   file, completed records and a declared `plugins` key. For APT they ask whether the archive's version [orders after](internal/domain/ordering.ts) the recorded one, as dpkg does. Homebrew's differing version counts as newer. An unknown version never does.
   Changed or forbidden installs can be skipped with notices. At night
   a script update and a plugin update with any admin step are left out.
-- The [pack record](internal/application/packs.ts) can retain dropped
-  plugin names across ordinary applies until removal is requested.
-  A plugin already installed by a pack may leave no `plugins` record
-  if that key had no steps. Removal can then depend on the pack record.
-  Check both records before editing the file.
+- The [record of each key](internal/application/packs.ts) keeps a plugin
+  whose line left the file until an apply with `--remove` takes it back.
+  Until then a plan says in one line that it stays installed, with the
+  command that shows its removal. It is no need, and the night neither
+  says it nor removes anything.
 - With `--remove` the keys preserve packages required by incoming
   plugins and packs, including their dependencies. A shared record can leave removal to
   `plugins`. Dropping a plugin does not automatically remove everything

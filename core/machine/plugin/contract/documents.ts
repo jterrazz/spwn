@@ -93,6 +93,7 @@ const install = object(
             'the digest of the plugin the owner consented to, every byte of its file and of each file it takes from the store, which a later install or update must find again',
             label,
         ),
+        runs: optional(digest, 'the digest of what it does, apart from its words', label),
         before: optional(
             taken,
             'the names the machine already held before this plugin, which a removal leaves',
@@ -232,9 +233,8 @@ export const changed = wire.document('Changed', {
 });
 
 // value: the steps an install would carry on a machine, in their order, each as a step that ran says it: the refresh of
-// a manager's lists first when it asks one, and each version as its manager's lists stand; nothing of it ran. Its
-// digest names these steps on this machine alone, and an install handed it back runs them or nothing. What it says
-// beside them (`notices`) is never digested.
+// a manager's lists first when it asks one, each version as those lists stand; nothing of it ran. Its digest names these
+// steps on this machine alone, `notices` apart, and an install handed it back runs them or nothing.
 export type Planned = {
     readonly machine: string;
     readonly digest: string;

@@ -44,6 +44,7 @@ export type Chosen = {
     readonly name: string;
     readonly manifest: Manifest;
     readonly method: Method | undefined;
+    readonly runs: string;
     readonly source: string;
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
@@ -191,8 +192,8 @@ function chosenOf(
         if (one === undefined || !('manifest' in one)) {
             return [];
         }
-        const { forbidden, manifest, method, moves, source } = one;
-        return [{ forbidden, manifest, method, moves, name, source }];
+        const { forbidden, manifest, method, moves, runs, source } = one;
+        return [{ forbidden, manifest, method, moves, name, runs, source }];
     });
 }
 

@@ -238,8 +238,8 @@ does not enforce that correspondence for non-admin steps.
 **An applied record can include things you installed yourself.**
 An ordinary key that ran successfully can record its entire wanted
 document, including existing items. A prepared key can supply its own
-record even with no steps. For example, `packs` can keep the plugin
-names contributed by packs. The [history](internal/application/history.ts)
+record even with no steps. For example, `plugins` and `packs` keep
+the plugins whose line left the file until a removal is approved. The [history](internal/application/history.ts)
 uses only the machine's latest applied entry if the file name matches.
 Applying another file can displace it. Normal [reset](../../engine/memory/README.md)
 can erase the records without undoing any work.

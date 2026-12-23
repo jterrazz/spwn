@@ -160,6 +160,19 @@ describe('night', () => {
         },
     );
 
+    test('a plugin of files alone whose sentence changed is not placed again', async () => {
+        // Given - the plugin's files placed on the word of the day, then another sentence in its file
+        const machine = shell();
+        const first = await keyed(machine, given(context));
+        machine.library.set(name, `${head.replace('A shell.', 'A quiet shell.')}${rc}${tool}`);
+
+        // When - the key is carried with no word, as the night carries it
+        const dark = await keyed(machine);
+
+        // Then - there is nothing to do
+        expect([first[1], dark]).toStrictEqual(['', [0, '', 0]]);
+    });
+
     // invariant: a step a plugin adds is a change by the plugin's marks alone: where the one file Spwn placed of it is
     // the owner's now, so no step writes it again, a file its source adds to load at his shell's start is still
     // withheld from the night, since a mark of the plugin names another sum than its file has now.

@@ -5,10 +5,14 @@ import type { Install } from '../../contract/documents.ts';
 import { sourceChanged } from '../../contract/modes.ts';
 import type { Method } from '../domain/method.ts';
 import { way } from '../domain/method.ts';
+import { same } from '../domain/record.ts';
+
+// value: the digest of every byte of a plugin, and the one of what it does.
+type Sums = { readonly runs: string; readonly source: string };
 
 // value: a plugin of a plan as a record is read against it: its name, the method chosen for the machine, and the sum of
 // what the Library gave of it.
-type Read = { readonly name: string; readonly method: Method; readonly source: string };
+type Read = Sums & { readonly name: string; readonly method: Method };
 
 // value: what a plan holds a recorded plugin against: the plugins named again, whether it marks a plugin whose file
 // changed instead of refusing it, as a Machinefile's key does, the machine's name, and whether what the record says was
@@ -87,7 +91,7 @@ export function judged(at: Install | undefined, one: Read, held: Held): Judged {
     if (at === undefined) {
         return { plans: true };
     }
-    if (at.source === one.source) {
+    if (same(at, one)) {
         return { plans: at.begun === true || held.lost };
     }
     return changedSince(at, one, held);

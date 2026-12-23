@@ -37,7 +37,7 @@ async function batchReads(): Promise<void> {
             peak = Math.max(peak, reading);
             await Promise.resolve();
             reading -= 1;
-            return [undefined, false, ''];
+            return [undefined, false, '', ''];
         },
     });
     expect(peak).toBe(8);
