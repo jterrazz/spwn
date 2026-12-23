@@ -73,7 +73,7 @@ describe('channels', () => {
     });
 
     // invariant: on the door's side, a frame sent past a dialer's own check, on a channel the door holds off, is refused
-    // at the door before its handler runs, with the sentence that names what differs.
+    // at the door before its handler runs, with the sentence that names the channel.
     test('testTheDoorRefusesACallOnAChannelItHoldsOff', async () => {
         // Given - b describes the notes otherwise, and a dialed b
         const [a, b] = await pairedBuilds({ alters: 'notes' });
@@ -116,10 +116,9 @@ describe('channels', () => {
         expect([...a.ran.names(), ...b.ran.names()]).toStrictEqual([]);
     });
 
-    // invariant: where a mark differs, each side asks the other build's description of that channel, `link.describe`,
-    // at the hello, and its sentence names the first place the two part, from its own side, a guard's too; the door
-    // answers a description on a link a guard refused, and refuses a channel its build does not describe.
-    test('testEachSideSaysWhereAChannelDiffersFromTheOthersDescription', async () => {
+    // invariant: where a mark differs, each side names the Mac whose Spwn is older, a guard's too, and never a field; the
+    // door answers a description on a link a guard refused, and refuses a channel its build does not describe.
+    test('testEachSideNamesTheMacToUpdate', async () => {
         // Given - a pair that differs on the notes, and a pair that differs on the guard
         const [a, b] = await pairedBuilds({ alters: 'notes' });
         const [ab, ba] = await join(a, b);
@@ -141,16 +140,17 @@ describe('channels', () => {
         }
         const refusals = [gh.refused, hg.refused].map((one) => [
             code(one),
-            said(one).includes('`vault.read` answers `granted` as'),
+            said(one).split('nothing passes. ')[1],
         ]);
         const ran = [...a.ran.names(), ...b.ran.names(), ...g.ran.names(), ...h.ran.names()];
 
-        // Then - each side says where the notes part, the guard's refusal names its place, no handler ran
-        expect(fromA).toContain('`notes.read` answers `pinned` there, not here');
-        expect(fromB).toContain('`notes.read` answers `pinned` here, not there');
+        // Then - each side names mini, the older, as the Mac to update, for the guard too, and no handler ran
+        const there = 'Update Spwn on mini: its 0.41.0 is older than the 0.42.0 of this Mac.';
+        const here = 'Update Spwn on this Mac: its 0.41.0 is older than the 0.42.0 of studio.';
+        expect([fromA.endsWith(there), fromB.endsWith(here)]).toStrictEqual([true, true]);
         expect(refusals).toStrictEqual([
-            [refused.code, true],
-            [refused.code, true],
+            [refused.code, there],
+            [refused.code, here],
         ]);
         expect(descriptions).toStrictEqual(['vault', 'weather', undescribed.code]);
         expect(ran).toStrictEqual([]);

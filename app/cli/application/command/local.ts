@@ -21,7 +21,7 @@ export function asksHelp(words: readonly string[]): boolean {
 }
 
 // value: whether the words give an option, as two words or as one.
-function given(args: readonly string[], option: string): boolean {
+export function given(args: readonly string[], option: string): boolean {
     return args.some((word) => word === `--${option}` || word.startsWith(`--${option}=`));
 }
 
@@ -158,49 +158,4 @@ export async function waited(
         waiting.says('');
     }
     return refused;
-}
-
-// value: the input a question asks of a person, for a call refused in the way it answers, its input not given.
-function questioned(run: Run, args: readonly string[], refusal: unknown) {
-    const { inputs, named, questions = [] } = run.composed;
-    const [call, found] = named?.(args) ?? ['', false];
-    const { code } = from(refusal).mode;
-    const question = questions.find(
-        (one) => found && one.call === call && one.refused.code === code,
-    );
-    return question === undefined || given(args, question.input)
-        ? undefined
-        : inputs?.(call).find((one) => one.name === question.input);
-}
-
-// invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
-// input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as
-// `init` on a Mac with no name asks its name. This is the one place of the program a question is asked from, and only for
-// words a person reads: with `--json`, which a program reads though it sits at a terminal, for a `--plan`, with no
-// person here, nothing typed, or any other refusal, the refusal stands, and it names the option. A switch is asked
-// nothing: that a person is here to be asked is its answer, as a sign-in held at a terminal needs.
-export async function asked(
-    run: Run,
-    context: Context,
-    out: Output,
-    { args, refusal }: { readonly args: readonly string[]; readonly refusal: unknown },
-): Promise<readonly string[] | undefined> {
-    const { seat } = run.composed;
-    if (out !== run.composed.drawn || given(args, 'plan') || seat?.here() !== true) {
-        return undefined;
-    }
-    const input = questioned(run, args, refusal);
-    if (input === undefined) {
-        return undefined;
-    }
-    if (input.switch) {
-        return [...args, `--${input.name}`];
-    }
-    let typed = '';
-    try {
-        typed = await seat.ask(context, input, from(refusal).subject);
-    } catch {
-        return undefined;
-    }
-    return typed === '' ? undefined : [...args, `--${input.name}`, typed];
 }

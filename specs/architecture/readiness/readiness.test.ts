@@ -4,7 +4,6 @@ import type { Evidence } from './__setup__/readiness.ts';
 
 const passing = 'app/cli/specs/stories/bare/one.spec.yaml';
 const dropped = 'app/cli/specs/stories/bare/two.spec.yaml';
-const closed = 'app/cli/specs/stories/bare/not-open.spec.yaml';
 const uncounted = 'extensions/ports/specs/stories/new.spec.yaml';
 
 function story(command: string, stdout: string): string {
@@ -28,13 +27,11 @@ const ready: Evidence = {
     drifted: [],
     elsewhere: [cell],
     files: filesOf({
-        [closed]: story('status', 'Spwn is not open.'),
         [uncounted]: story('ports list', 'none'),
-        'app/cli/messages.yaml': 'messages:\n    - id: not-open\n      says: Spwn is not open.\n',
         'specs/port/stories-dropped.txt': `${dropped} dropped by DECISIONS "one": reason\n`,
         'specs/port/stories-passing.txt': `${passing}\n`,
     }),
-    tracked: [passing, dropped, closed, 'app/cli/specs/stand-in/ended/ended.test.ts'],
+    tracked: [passing, dropped, 'app/cli/specs/stand-in/ended/ended.test.ts'],
 };
 
 describe('readiness', () => {
@@ -90,11 +87,9 @@ describe('readiness', () => {
             'a field a plugin declares that nothing reads',
             {
                 files: filesOf({
-                    'app/cli/messages.yaml':
-                        'messages:\n    - id: not-open\n      says: Spwn is not open.\n',
                     'core/plugin/specs/schema/no-consumer.yaml': 'service: No relay runs.\n',
                     'specs/port/stories-dropped.txt': `${dropped} dropped by DECISIONS "one": reason\n`,
-                    'specs/port/stories-passing.txt': `${passing}\n${closed}\n`,
+                    'specs/port/stories-passing.txt': `${passing}\n`,
                 }),
             },
             'no effect: core/plugin/specs/schema/no-consumer.yaml holds 1',

@@ -1302,6 +1302,7 @@ type Lasting = {
 type NoWord = {
     readonly confirm?: never;
     readonly erases?: never;
+    readonly knows?: never;
     readonly names?: never;
     readonly when?: never;
     readonly word?: never;
@@ -1324,6 +1325,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
 };
 type Worded = {
     readonly erases?: string;
+    readonly knows?: string;
     readonly names?: string;
     readonly when?: string;
     readonly word?: string;
@@ -1381,6 +1383,7 @@ export type Meta = {
     readonly follows: boolean;
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
+    readonly knows?: string | undefined;
     readonly lasts?: 'operation';
     readonly name: string;
     readonly names: string;
@@ -1394,7 +1397,10 @@ export type Meta = {
     readonly word: string;
     readonly yesFor?: readonly string[];
 };
+
+file core/kernel/call/plan.ts
 export type Plan = {
+    readonly seen?: string;
     readonly steps: readonly string[];
     readonly writes: readonly string[];
 };
@@ -1459,7 +1465,11 @@ export declare class FailureError extends Error {
     readonly mode: Mode;
     readonly subject: string;
     readonly repair: string;
-    constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string);
+    readonly seen: string;
+    constructor(mode: Mode, subject: string, cause?: unknown, more?: {
+        readonly seen?: string;
+        readonly suggestion?: string;
+    });
     adding(more: string): FailureError;
     error(): string;
     said(): string;
@@ -1487,6 +1497,7 @@ export declare class Mode {
         readonly when: string;
     });
     of(subject: string, suggestion?: string): FailureError;
+    asking(subject: string, seen: string): FailureError;
     because(subject: string, cause: unknown): FailureError;
 }
 

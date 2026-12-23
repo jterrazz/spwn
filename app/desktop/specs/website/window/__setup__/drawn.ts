@@ -1,6 +1,7 @@
 import type { Browser, Locator, Page } from 'playwright';
 
-import { opened, started } from './measure.ts';
+import { opened } from './kept.ts';
+import { started } from './measure.ts';
 import type { Engine } from './measure.ts';
 
 /** The specification that serves the proof build, as far as a measure asks it. */
@@ -85,6 +86,11 @@ export async function shown(page: Page, selector: string, index = 0): Promise<vo
 
 export async function textOn(page: Page, text: RegExp | string): Promise<void> {
     await page.locator('main').getByText(text).first().waitFor({ timeout: 3000 });
+}
+
+/** The read a page was asked to stall was made: only from there does its wait run. */
+export async function stalled(page: Page): Promise<void> {
+    await page.locator('html[data-stalled]').waitFor({ state: 'attached' });
 }
 
 export async function waitingFor(page: Page, state: 'hidden' | 'visible'): Promise<void> {

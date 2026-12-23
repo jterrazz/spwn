@@ -1,19 +1,11 @@
 import type { Files } from '../../../__setup__/files.ts';
-import { tells } from '../../../__setup__/stories.ts';
-import { notOpenSentence } from '../../../__setup__/told.ts';
 import type { Measured } from '../../__setup__/ceilings.ts';
-import {
-    droppedCases,
-    droppedLines,
-    droppedStories,
-    storiesDropped,
-} from '../../__setup__/debts.ts';
+import { droppedCases, droppedLines, droppedStories } from '../../__setup__/debts.ts';
 import { lines } from '../../__setup__/port.ts';
+import { unselected } from '../../__setup__/unselected.ts';
 
-const passing = 'specs/port/stories-passing.txt';
 // value: the fields a plugin may declare that nothing reads yet, each with why.
 const unread = 'core/plugin/specs/schema/no-consumer.yaml';
-const story = /^(?:app\/cli|extensions\/[^/]+)\/specs\/stories\/.*\.spec\.yaml$/u;
 
 // value: the debts a decision closed, each line citing its own: reviewed, so counted beside what is owed, never in it.
 const reviewed = new Set([droppedCases, droppedLines, droppedStories]);
@@ -45,16 +37,6 @@ function owed(count: Measured): readonly string[] {
         ...(written > 0 ? [`owed: ${count.name} holds ${String(written)}`] : []),
         ...closed.map((line) => `closed only: ${line}, told by no run with Spwn open`),
     ];
-}
-
-// value: the story files that count nowhere: neither passing nor dropped by a decision. One whose every run says Spwn is
-// not open is no gap of its own: what it alone types is a line of its list's closed cases.
-function unselected(files: Files, tracked: readonly string[]): readonly string[] {
-    const counted = new Set([...lines(files.read(passing) ?? ''), ...storiesDropped(files)]);
-    const sentence = notOpenSentence(files.read('app/cli/messages.yaml') ?? '');
-    return tracked
-        .filter((file) => story.test(file) && !counted.has(file))
-        .filter((file) => tells(file, files.read(file) ?? '', sentence));
 }
 
 // value: the cases of a JUnit report, as `bun test` and `make real` write one.

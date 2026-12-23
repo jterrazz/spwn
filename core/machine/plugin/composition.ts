@@ -256,14 +256,14 @@ export function composed(given: Given): { readonly part: Extension; readonly sta
             }),
             ...changing(plugins),
             defineCall({
-                declaration: allow,
-                run: async (context, machine, input) =>
-                    await allowing(context, handed, machine, input),
-            }),
-            defineCall({
                 declaration: importOf,
                 run: async (context, machine, input) =>
                     await importing(context, drafted, machine, input),
+            }),
+            defineCall({
+                declaration: allow,
+                run: async (context, machine, input) =>
+                    await allowing(context, handed, machine, input),
             }),
         ],
         pages: [page],

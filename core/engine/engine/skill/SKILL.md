@@ -161,7 +161,7 @@ When it fails:
 
 ## engine uninstall
 
-Take Spwn away from this Mac while it is closed: its app, its command on PATH and what it keeps for itself; the disks of your machines are left, and said where.
+Take Spwn away from this Mac while it is closed: what it keeps for itself and, from ~/Applications, its app and its command on PATH. An app in /Applications or any other folder stays, for you to move to the Trash. The disks of your machines stay. What stays is said, and where.
 
 ```sh
 spwn-next uninstall --confirm uninstall

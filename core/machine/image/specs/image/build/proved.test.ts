@@ -2,7 +2,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { bookOn, code, devFile, older, pinned, plant, plantAt } from '../__setup__/images.ts';
-import { engine, fetchedAt, held, listed, names } from './__setup__/replaced.ts';
+import { answering, engine, fetchedAt, held, listed, names } from './__setup__/replaced.ts';
 
 const context = background();
 
@@ -31,6 +31,35 @@ const unread = async (): Promise<string> => await Promise.reject(new Error('unre
 
 // invariant: only a guest proved to be the one Spwn made is ever removed without its name typed.
 describe('proved', () => {
+    test.each(names)(
+        'before a person is asked the name of %s, its delete says what it doubts and removes nothing',
+        async (name) => {
+            // Given - an image Spwn made, and the same one with no identity kept
+            const [sure, doubtful] = [await held(name), await held(name)];
+            const recipe = name === 'dev' ? { machinefile: devFile } : {};
+            plant(doubtful.shelf, { fetched: fetchedAt, name, source: older, ...recipe });
+
+            // When - each is judged, then the doubtful one with its name typed for the doubt
+            const said = [
+                await code(sure.images.judged(context, { image: name })),
+                await code(doubtful.images.judged(context, { image: name })),
+                await code(
+                    answering(name, async (asked) => {
+                        await doubtful.images.judged(asked, { image: name });
+                    }),
+                ),
+                await code(doubtful.images.judged(context, { image: 'ghost' })),
+            ];
+
+            // Then - only the doubt is refused, and both images stand
+            expect(said).toStrictEqual(['', 'image.unproved', '', 'image.no-image']);
+            expect([
+                await listed(sure.technology),
+                await listed(doubtful.technology),
+            ]).toStrictEqual([names, names].map(() => [name, 'neighbor'].toSorted()));
+        },
+    );
+
     test.each(names.flatMap((name) => [true, false].map((known) => ({ known, name }))))(
         'a guest put under $name after a read saw the image gone is never replaced, its identity kept: $known',
         async ({ known, name }) => {
@@ -97,7 +126,9 @@ describe('proved', () => {
                 await technology.identity(context, next),
                 await technology.identity(context, name),
             ];
-            const deleted = await code(images.delete(context, { image: next, unproved: next }));
+            const deleted = await code(
+                answering(next, async (asked) => await images.delete(asked, { image: next })),
+            );
             await technology.delete(context, next);
             const image = await technology.identity(context, name);
             const again = await code(ask(name));
@@ -121,7 +152,12 @@ describe('proved', () => {
         // When - macos is updated, that guest deleted by its name, then with Tart, and macos updated again
         const said = [
             await code(ask('macos')),
-            await code(images.delete(context, { image: 'next-macos', unproved: 'next-macos' })),
+            await code(
+                answering(
+                    'next-macos',
+                    async (asked) => await images.delete(asked, { image: 'next-macos' }),
+                ),
+            ),
         ];
         await technology.delete(context, 'next-macos');
         said.push(await code(ask('macos')));

@@ -308,3 +308,32 @@ When it fails:
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## plugins allow
+
+Open System Settings of a Mac where its owner allows what a plugin's app needs, and say what to turn on.
+
+```sh
+spwn-next plugins allow @spwn/jump-desktop-connect
+```
+
+Usage: `spwn-next plugins allow <plugin> [--on <machine>] [--permission <permission>] [--json]`
+
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `<plugin>`: a Library name
+- `--permission`: the one to open, by the name its plugin gives it; the first it needs otherwise
+
+When it fails:
+
+- `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
+- `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: correct the reported problem in the plugin manifest, then run `plugins plan <plugin> --on <machine>` again on the same machine.
+- `plugins.no-system` (failed, exit 1): the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin. Repair: check that `machines list` shows it running and that `machines exec` reaches it, then run it again.
+- `plugins.silent` (failed, exit 1): the machine answered no command in its time, so what it runs and carries could not be read and nothing was planned. Repair: open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again.
+- `plugins.no-permission` (refused, exit 2): the plugin needs no such permission on that machine: only an app of a Mac does, and only what its plugin names. Repair: run `spwn plugins show` on the plugin to read what it needs.
+- `plugins.place-unopened` (failed, exit 1): System Settings did not open on that Mac. Repair: at the screen of that Mac, open System Settings and do what is said above.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

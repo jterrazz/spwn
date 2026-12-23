@@ -1,5 +1,7 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Standing } from '../../contract/documents.ts';
+import { strange, unproved } from '../../contract/guests.ts';
 import type {
     CleanupInput,
     CreateInput,
@@ -7,6 +9,7 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
+import { doubtful } from '../domain/doubt.ts';
 import { deletable, room } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
 import type { Machines } from './machines.ts';
@@ -66,7 +69,40 @@ function removed(machine: Machine): readonly string[] {
         : [recordOf(machine), `vms/vms/${machine.id}`];
 }
 
-// invariant: a deletion foretold is refused where the deletion is: a machine that is not there, or one that runs.
+// value: whether a machine's guest is proved to be the one Spwn made; one never made whole has none to prove.
+async function proved(machines: Machines, context: Context, machine: Machine): Promise<Standing> {
+    const { host } = machines;
+    if (machine.state === 'not-made' || host.proof === undefined) {
+        return 'proved';
+    }
+    const { proof } = await hosting(machine.name, host.proof(context, machine));
+    return proof;
+}
+
+// invariant: before a person is asked the name, what the deletion would refuse is refused, a guest nothing proves by the
+// very question the deletion asks and its mark, so they are asked once and know what they answer.
+export async function judged(
+    machines: Machines,
+    context: Context,
+    input: NameInput,
+): Promise<void> {
+    const machine = await machines.machine(context, input.name);
+    deletable(machine);
+    const { host } = machines;
+    if (machine.state === 'not-made' || host.proof === undefined) {
+        return;
+    }
+    const { doubt, proof } = await hosting(machine.name, host.proof(context, machine));
+    if (proof === 'other') {
+        throw strange.of(machine.name);
+    }
+    if (doubt !== undefined) {
+        throw unproved.asking(doubtful(machine.name, machine.disk ?? 0), doubt);
+    }
+}
+
+// invariant: a deletion foretold is refused where the deletion is: a machine that is not there, one that runs, or one
+// whose guest is another. A guest nothing proves is asked about first, and the plan says so.
 export async function deletion(
     machines: Machines,
     context: Context,
@@ -74,21 +110,38 @@ export async function deletion(
 ): Promise<Plan> {
     const machine = await machines.machine(context, input.name);
     deletable(machine);
-    return { steps: [removal(machine)], writes: removed(machine) };
+    const proof = await proved(machines, context, machine);
+    if (proof === 'other') {
+        throw strange.of(machine.name);
+    }
+    const asks = `Ask a person its name first: Spwn cannot tell whether it made the guest of ${titled(machine)}`;
+    return {
+        steps: [...(proof === 'proved' ? [] : [asks]), removal(machine)],
+        writes: removed(machine),
+    };
 }
 
-// value: what a cleanup would delete, then what it would leave because it runs, one step each.
+// value: what a cleanup would delete, then what it would leave, because nothing proves its guest or because it runs, one
+// step each.
 export async function cleaning(
     machines: Machines,
     context: Context,
     input: CleanupInput,
 ): Promise<Plan> {
     const [fleet, chosen] = await machines.cleaning(context, input);
-    const deleted = fleet.filter((one) => chosen.deleted.includes(one.id));
+    const deleted: Machine[] = [];
+    const doubted: Machine[] = [];
+    for (const one of fleet.filter(({ id }) => chosen.deleted.includes(id))) {
+        const proof = await proved(machines, context, one);
+        (proof === 'proved' ? deleted : doubted).push(one);
+    }
     const running = fleet.filter((one) => chosen.running.includes(one.id));
     return {
         steps: [
             ...deleted.map(removal),
+            ...doubted.map(
+                (one) => `Leave ${titled(one)}, whose guest may not be the one Spwn made`,
+            ),
             ...running.map((one) => `Leave ${titled(one)}, which runs`),
         ],
         writes: deleted.flatMap(removed),
