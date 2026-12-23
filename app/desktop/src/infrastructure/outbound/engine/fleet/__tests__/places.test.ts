@@ -68,9 +68,9 @@ describe('places', () => {
             { goes, plugin: 'every program', size: 2048 },
             { goes: 'npm cache', plugin: 'npm', size: 1024 },
         ];
-        engine.of('storage.show')[0]?.tell(
-            line({ answer: { free: 1024, rebuilt, unread: [], used: 9216 } }),
-        );
+        engine
+            .of('storage.show')[0]
+            ?.tell(line({ answer: { free: 1024, rebuilt, unread: [], used: 9216 } }));
 
         // Then - it alone is shared
         expect(valueOf(last(reads))).toMatchObject({

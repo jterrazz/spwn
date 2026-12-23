@@ -1,7 +1,7 @@
 import { button, component, content, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Standing } from '../../../../../../application/fleet/exposed.ts';
+import type { Rebuildable, Standing } from '../../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
@@ -86,11 +86,11 @@ describe('turned', () => {
         const { Tab } = storage;
         const cache = { name: 'the whole .cache', shared: true, size: 2.2 } as const;
         const got = heard();
-        const mac = (rebuilt: readonly object[]) =>
+        const mac = (rebuilt: readonly Rebuildable[]) =>
             fleetOf({
                 devices: fixture('real').devices,
                 extensions: fixture('real').extensions,
-                storage: () => answered({ ...DISK, rebuilt: rebuilt as typeof DISK.rebuilt }),
+                storage: () => answered({ ...DISK, rebuilt }),
             });
         let row = '';
 
