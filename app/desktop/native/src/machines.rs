@@ -61,8 +61,9 @@ pub const SIGNED_WITHIN: Duration = Duration::from_secs(30);
 pub const WITHIN: Duration = Duration::from_secs(120);
 pub const LONGEST: usize = 1 << 20;
 
-// value: the most words a command run from the window holds.
-const WORDS: usize = 256;
+// value: the one command the window runs in a machine, word for word: the sample of a job, as the window's `sample.tsx`
+// value: writes it.
+pub const RUNS: [&[&str]; 1] = [&["sh", "-c", "PATH=\"$HOME/.local/bin:$PATH\" exec job-sample"]];
 
 const POLL: Duration = Duration::from_millis(50);
 
@@ -83,17 +84,14 @@ pub fn ssh_words(machine: &str) -> Vec<String> {
     vec![String::from("machines"), String::from("ssh"), machine.to_owned()]
 }
 
-// invariant: one command is run as its words, `--` before them, so none of them is read as an option of the program;
-// a command with no word, too many, or a word that holds a NUL is refused before anything runs.
+// invariant: the window runs the commands of `RUNS` and no other: one that differs by a word, a letter or a space is
+// refused before anything runs. Its words go after `--`, so none of them is read as an option of the program.
 pub fn exec_words(machine: &str, command: &[String]) -> Result<Vec<String>, String> {
     if !named(machine) {
         return Err(format!("{machine} is no name of a machine of this Mac"));
     }
-    if command.is_empty() || command.first().is_some_and(String::is_empty) {
-        return Err(String::from("a command to run was not typed"));
-    }
-    if command.len() > WORDS || command.iter().any(|word| word.contains('\0')) {
-        return Err(String::from(concat!("the command holds a word ", env!("SPWN_APP"), " cannot pass on")));
+    if !RUNS.iter().any(|run| command.iter().map(String::as_str).eq(run.iter().copied())) {
+        return Err(String::from(concat!(env!("SPWN_APP"), " runs no such command in a machine")));
     }
     let mut words = vec![String::from("machines"), String::from("exec"), machine.to_owned(), String::from("--")];
     words.extend(command.iter().cloned());
