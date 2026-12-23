@@ -59,6 +59,6 @@ export async function finding(
     wait: Waiting,
 ): Promise<Finding> {
     const words = ['/bin/sh', '-c', lookingFor(name), 'sh', name];
-    const ran = await probed(context, machine, words, wait).catch(() => undefined);
+    const ran = await probed(context, machine, words, { wait }).catch(() => undefined);
     return findingOf(ran?.output ?? '');
 }

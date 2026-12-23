@@ -87,7 +87,8 @@ describe('oldest', () => {
         expect(refusal).toContain('has "18.19.1" at "/usr/bin/node"');
         expect(refusal).toContain(`Run \`sudo apt-get remove nodejs\` on dev, then ${byMoving}`);
         dev.held.delete('apt:nodejs');
-        await expect(refusalOf(dev)).resolves.toContain(`Run ${byMoving}`);
+        const again = await refusalOf(dev);
+        expect(again).toContain(`Run ${byMoving}`);
     });
 
     test('a Node that says no version, or an odd one, is refused as a doubt', async () => {

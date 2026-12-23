@@ -78,7 +78,9 @@ async function packageOf(
     if (!at.startsWith('/usr/bin/')) {
         return undefined;
     }
-    const ran = await probed(context, machine, [dpkgQuery, '-S', at], wait).catch(() => undefined);
+    const ran = await probed(context, machine, [dpkgQuery, '-S', at], {
+        wait,
+    }).catch(() => undefined);
     const owner = /^(?<name>[a-z0-9][a-z0-9+.-]*)(?::[a-z0-9]+)?: /u.exec(ran?.output ?? '');
     return ran?.exit === 0 ? owner?.groups?.name : undefined;
 }
