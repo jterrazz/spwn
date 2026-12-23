@@ -15,7 +15,7 @@ import { host, places, remote, digest as seatDigest, seats } from './seats.tsx';
 const digest = 'abcdef0123456789';
 
 async function retry() {
-    const machine = 'development-linux';
+    const machine = 'domekitchen-linux';
     const { engine, fleet } = told();
     const seen = heard();
     const health: Fleet['health'] = (read) => {
@@ -89,7 +89,7 @@ async function retry() {
 
 async function cleanup({ keys, keep }: { keys: readonly string[]; keep: boolean }) {
     const seen = heard();
-    const machine = 'development-linux';
+    const machine = 'domekitchen-linux';
     const previewed: unknown[] = [];
     const applied: unknown[] = [];
     const subject = `${digest}, the plan of dev on ${machine}: old, taken back: remove old (rm old)`;

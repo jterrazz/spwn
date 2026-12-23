@@ -131,7 +131,7 @@ describe('command', () => {
         // Then - three needs of now in their order, the tiles' figures and lines
         const text = flat(result.content.text);
         expect(text).toMatch(
-            /Needs you · 3 tmp-desktop1-build: stopped answering[\s\S]*development-linux: signed out of GitHub[\s\S]*Mac mini: its disk is 86% full/u,
+            /Needs you · 3 tmp-desktop7-build: stopped answering[\s\S]*domekitchen-linux: signed out of GitHub[\s\S]*Mac mini: its disk is 86% full/u,
         );
         expect(text).toContain(
             'Checks 39/ 43 pass 4 fail · 3 machines not checked Rules 5/ 6 on Last night 5 actions',
@@ -220,16 +220,16 @@ describe('command', () => {
             async (visitor) => {
                 await visitor.click(button('Restart…'));
                 await visitor.see(content('Needs you · 2'));
-                await visitor.see(content('tmp-desktop1-build: stopped answering'));
-                await visitor.gone(content('tmp-desktop1-build: stopped answering'));
+                await visitor.see(content('tmp-desktop7-build: stopped answering'));
+                await visitor.gone(content('tmp-desktop7-build: stopped answering'));
             },
         );
 
         // Then - the act was asked with fleet's words and command line, and the met need is gone
         expect(asked.map((act) => [act.title, act.command])).toStrictEqual([
             [
-                'Restart tmp-desktop1-build?',
-                { line: 'spwn-next machines restart tmp-desktop1-build' },
+                'Restart tmp-desktop7-build?',
+                { line: 'spwn-next machines restart tmp-desktop7-build' },
             ],
         ]);
         expect(flat(result.content.text)).not.toContain('stopped answering');
@@ -248,7 +248,7 @@ describe('command', () => {
 
         // Then - it was asked once, and the need still waits
         expect(asked.map((act) => act.command)).toStrictEqual([
-            { line: 'spwn-next accounts sign-in github --on development-linux' },
+            { line: 'spwn-next accounts sign-in github --on domekitchen-linux' },
         ]);
         expect(flat(result.content.text)).toContain('signed out of GitHub');
     });

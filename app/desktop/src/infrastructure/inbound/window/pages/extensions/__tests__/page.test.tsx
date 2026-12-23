@@ -315,9 +315,7 @@ describe('page', () => {
 
         // Then - seven, each with its sentence, the addressed one marked, and no reading of the Mac
         expect(result.html.text.match(/class="xcard"/gu)).toHaveLength(7);
-        expect(result.content.text).toContain(
-            'Keep a machine from sleeping while work runs on it.',
-        );
+        expect(result.content.text).toContain('Keep an idle Mac from sleeping for a set time.');
         expect(
             result.html.text.match(/aria-current="true"[^>]*>[\s\S]*?<b>Storage/gu),
         ).toHaveLength(1);

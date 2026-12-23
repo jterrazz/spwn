@@ -201,15 +201,15 @@ describe('results', () => {
             await visitor.click(button('Check m2'));
             globalThis.dispatchEvent(new Event('hashchange'));
             checks()[1]?.tell(verdict('2 of 2 pass'));
-            await visitor.see(content('tmp-bench4 · 2 of 2 pass'));
+            await visitor.see(content('tmp-bench9 · 2 of 2 pass'));
             checks()[0]?.tell(verdict('3 of 3 pass'));
-            await visitor.see(content('development-linux · 3 of 3 pass'));
+            await visitor.see(content('domekitchen-linux · 3 of 3 pass'));
         });
 
         // Then - neither was cancelled
         expect(returned).toStrictEqual([
-            { kind: 'done', said: 'tmp-bench4 · 2 of 2 pass' },
-            { kind: 'done', said: 'development-linux · 3 of 3 pass' },
+            { kind: 'done', said: 'tmp-bench9 · 2 of 2 pass' },
+            { kind: 'done', said: 'domekitchen-linux · 3 of 3 pass' },
         ]);
     });
 
@@ -226,12 +226,12 @@ describe('results', () => {
             const press = notice()?.retry;
             press?.();
             engine.of('checks.run')[1]?.tell(verdict('3 of 3 pass'));
-            await visitor.see(content('development-linux · 3 of 3 pass'));
+            await visitor.see(content('domekitchen-linux · 3 of 3 pass'));
         });
 
         // Then - one answer, and no word of a review
         expect(engine.of('checks.run').map((one) => one.hung())).toStrictEqual([true, true]);
-        expect(returned).toStrictEqual([{ kind: 'done', said: 'development-linux · 3 of 3 pass' }]);
+        expect(returned).toStrictEqual([{ kind: 'done', said: 'domekitchen-linux · 3 of 3 pass' }]);
     });
 
     test('a check with no answer keeps its retry until another page is opened', async () => {
@@ -295,7 +295,7 @@ describe('results', () => {
 
     test('a try at a Mac that is away says that it tries, then when it last did', async () => {
         // Given - the page of a machine on a Mac that is away, and an engine that answers when it is told to
-        globalThis.history.replaceState(null, '', '#/machine/studio-infrastructure/overview');
+        globalThis.history.replaceState(null, '', '#/machine/strand-superstructure/overview');
         const tried = Promise.withResolvers<Ran>();
         const calls: unknown[] = [];
         const fleet: Fleet = {
@@ -337,7 +337,7 @@ describe('results', () => {
 
     test('a try that fails for another reason keeps its own line', async () => {
         // Given - the same page, and an engine that refuses to try
-        globalThis.history.replaceState(null, '', '#/machine/studio-infrastructure/overview');
+        globalThis.history.replaceState(null, '', '#/machine/strand-superstructure/overview');
         const fleet: Fleet = {
             ...fleetOf(),
             run: async () => await Promise.resolve({ kind: 'refused', said: 'no such device' }),

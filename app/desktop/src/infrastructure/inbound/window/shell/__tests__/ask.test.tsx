@@ -9,7 +9,7 @@ import { Shell } from '../shell.tsx';
 import { FLEET, SHOWN } from './shown.ts';
 
 const STOP = actOf(
-    { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+    { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
     { devices: [], library: [], now: 0, operations: [] },
     () => true,
 );
@@ -51,14 +51,14 @@ describe('ask', () => {
                 await visitor.click(button('Stop'));
 
                 await visitor.see(
-                    content('Stop development-linux? The confirmation is unavailable.'),
+                    content('Stop domekitchen-linux? The confirmation is unavailable.'),
                 );
             },
         );
 
         // Then - the shell's own ask said it in the live region, and that no confirmation exists yet
         expect(result.html.text).toContain(
-            'Stop development-linux? The confirmation is unavailable.',
+            'Stop domekitchen-linux? The confirmation is unavailable.',
         );
     });
 });

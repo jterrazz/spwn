@@ -13,7 +13,7 @@ is told. Until now `app/specs/story_test.go` ran every story with a reading of t
 it in Go, on the judgment that the framework could not run them. That judgment was never tried, and the repository
 already holds TypeScript members and `@jterrazz/test` 19 in its root `package.json`.
 
-One trial on development-linux-mini, on 2026-11-30, ran `machinefile/apply-without-its-file.spec.yaml` through the
+One trial on domekitchen-linux-mini, on 2026-11-30, ran `machinefile/apply-without-its-file.spec.yaml` through the
 `cli()` project of `@jterrazz/test` 19.0.1, on the Go binary built first, with a host whose one machine is running laid
 by a fixture: `vitest --run` exited 0, one test passed, and the same document with a wrong exit exited 1, naming the
 mismatch at the line of the document.

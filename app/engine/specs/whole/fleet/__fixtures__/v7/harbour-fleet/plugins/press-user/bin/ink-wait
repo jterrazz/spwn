@@ -1,0 +1,11 @@
+#!/bin/bash
+# Called before a shared run: waits while somebody wants the press alone.
+said=${INK_WANT:-/var/lock/ink.wanted}; old=${INK_OLD:-7200}; most=${INK_MOST:-3600}; step=${INK_STEP:-20}; spent=0
+while [ -e "$said" ]; do
+  age=$(( $(date +%s) - $(stat -c %Y "$said" 2>/dev/null || date +%s) ))
+  [ "$age" -ge "$old" ] && { echo "ink-wait: an old word ($age s), passed over"; break; }
+  [ "$spent" -ge "$most" ] && { echo "ink-wait: gave up after $spent s"; break; }
+  [ "$spent" = 0 ] && echo "ink-wait: the press is wanted ($(cat "$said" 2>/dev/null)), waiting $(date +%T)"
+  sleep "$step"; spent=$((spent+step))
+done
+exit 0

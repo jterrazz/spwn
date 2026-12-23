@@ -1,5 +1,3 @@
-import { copiedFrom, heldIn } from '@spwn/test/copied';
-import type { Copied } from '@spwn/test/copied';
 import {
     chmodSync,
     cpSync,
@@ -15,19 +13,9 @@ import { answers, homed, inTree, opened, placed, soon, told } from '../../__setu
 import type { Place } from '../../__setup__/homes.ts';
 import { call, guests, ownTart } from '../../__setup__/life.ts';
 
-// value: the files of studio-fleet's main at the commit whose object and tree are recorded beside them, copied as they
-// are, its READMEs left out: its Machinefiles, its packs and its plugins.
-const fleet = join(import.meta.dir, '../__fixtures__/studio-fleet');
-
-// value: the fixture held to the commit of studio-fleet it was copied from, by that commit's object and the listing of
-// its tree recorded beside it.
-export function fleetCopied(): Copied {
-    return copiedFrom(
-        heldIn(fleet),
-        readFileSync(join(import.meta.dir, '../__fixtures__/studio-fleet.commit')),
-        readFileSync(join(import.meta.dir, '../__fixtures__/studio-fleet.tree'), 'utf8'),
-    );
-}
+// value: the files of an invented fleet, of the shape and the difficulty of a real one: its Machinefiles, its packs and
+// its plugins.
+const fleet = join(import.meta.dir, '../__fixtures__/harbour-fleet');
 
 // value: the Library name of every file of the fleet, `@fleet/<name>`, its Machinefiles, its packs and its plugins.
 export function fleetNames(): readonly string[] {
@@ -75,7 +63,7 @@ const adds = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
 // today's fleet unless another is named, in one commit, its origin the fleet's address, written by its owner alone, as
 // `sources add --clone` judges a clone.
 export function cloned(home: string, from: string = fleet): string {
-    const clone = join(home, 'Developer', 'studio-fleet');
+    const clone = join(home, 'Developer', 'harbour-fleet');
     mkdirSync(clone, { mode: 0o755, recursive: true });
     cpSync(from, clone, { recursive: true });
     chmodSync(join(clone, '..'), 0o755);
@@ -83,7 +71,7 @@ export function cloned(home: string, from: string = fleet): string {
         ['init', '-q', '-b', 'main'],
         ['add', '-A'],
         ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', 'fleet'],
-        ['remote', 'add', 'origin', 'https://github.com/jterrazz/studio-fleet.git'],
+        ['remote', 'add', 'origin', 'https://github.com/harbour--example/harbour-fleet.git'],
     ]) {
         const ran = inTree(
             ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],

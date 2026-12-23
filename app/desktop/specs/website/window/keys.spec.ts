@@ -54,8 +54,8 @@ describe('keys', () => {
                 .getByRole('button', { name: 'Find or do (⌘K)', exact: true })
                 .first()
                 .click();
-            await page.getByRole('combobox').fill('rebuild development-macos');
-            const match = page.getByRole('option', { name: /Rebuild development-macos/u });
+            await page.getByRole('combobox').fill('rebuild domekitchen-macos');
+            const match = page.getByRole('option', { name: /Rebuild domekitchen-macos/u });
             const blocked = await match.isDisabled();
             const footer = await page.getByRole('dialog').getByRole('status').textContent();
             await page.keyboard.press('Enter');

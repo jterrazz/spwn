@@ -59,12 +59,12 @@ export const STATES: readonly State[] = [
     },
     {
         decided: [],
-        demo: '/machine/development-linux/overview',
+        demo: '/machine/domekitchen-linux/overview',
         id: 'machine',
         source: 'built',
         lot: 'shell',
         parts: FRAME_PARTS,
-        route: '#/machine/development-linux/overview',
+        route: '#/machine/domekitchen-linux/overview',
         widths: [1440, 390],
     },
 ];

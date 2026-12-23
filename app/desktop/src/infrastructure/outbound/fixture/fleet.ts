@@ -59,7 +59,7 @@ function imagesOf(updated: boolean, freed: boolean): readonly Image[] {
             size: 4,
             state: 'here',
             system: 'Linux',
-            usedBy: ['development-linux', 'tmp-bench4'],
+            usedBy: ['domekitchen-linux', 'tmp-bench9'],
             volume: VOLUME,
         },
         {
@@ -67,7 +67,7 @@ function imagesOf(updated: boolean, freed: boolean): readonly Image[] {
             size: 54,
             state: updated ? 'here' : 'older',
             system: 'macOS',
-            usedBy: ['development-macos', 'tmp-desktop1-build'],
+            usedBy: ['domekitchen-macos', 'tmp-desktop7-build'],
             volume: VOLUME,
         },
         {
@@ -82,9 +82,9 @@ function imagesOf(updated: boolean, freed: boolean): readonly Image[] {
     return freed ? images.filter((one) => one.name !== 'macos-sequoia-base') : images;
 }
 
-// value: the disk tmp-bench3 left on the Mac mini (demo v9, the free of 41 GB), gone once freed.
+// value: the disk tmp-bench8 left on the Mac mini (demo v9, the free of 41 GB), gone once freed.
 function leftoversOf(freed: boolean): readonly Leftover[] {
-    return freed ? [] : [{ device: 'mac-mini', machine: 'tmp-bench3', size: 3 }];
+    return freed ? [] : [{ device: 'mac-mini', machine: 'tmp-bench8', size: 3 }];
 }
 
 // value: the hypervisor and this device's key: the demo draws neither, so these are the shapes of hypervisor.show and

@@ -65,10 +65,10 @@ describe('fleet', () => {
         expect(
             view.devices[0]?.machines.map((machine) => [machine.id, machine.icon, machine.tone]),
         ).toStrictEqual([
-            ['development-linux', 'code', 'warn'],
-            ['development-macos', 'term', 'warn'],
-            ['tmp-bench4', 'wrench', 'off'],
-            ['tmp-desktop1-build', 'wrench', 'warn'],
+            ['domekitchen-linux', 'code', 'warn'],
+            ['domekitchen-macos', 'term', 'warn'],
+            ['tmp-bench9', 'wrench', 'off'],
+            ['tmp-desktop7-build', 'wrench', 'warn'],
         ]);
         expect([view.now, view.engine]).toStrictEqual([
             3,
@@ -202,7 +202,7 @@ describe('fleet', () => {
             call: 'machines.create',
             cancellable: true,
             id: 'op-1',
-            label: 'Spawning development-linux',
+            label: 'Spawning domekitchen-linux',
             started: Date.parse('2026-12-13T13:00:00'),
             state: 'running',
             steps: [
@@ -210,7 +210,7 @@ describe('fleet', () => {
                 { name: 'Boot', state: 'running' },
                 { name: 'Provision', state: 'pending' },
             ],
-            target: { kind: 'machine', name: 'development-linux' },
+            target: { kind: 'machine', name: 'domekitchen-linux' },
         });
         const waiting: Read<never> = { kind: 'waiting' };
 
@@ -221,7 +221,7 @@ describe('fleet', () => {
             Date.parse('2026-12-13T14:00:00'),
         );
         const spawning = view.devices[0]?.machines.find(
-            (machine) => machine.id === 'development-linux',
+            (machine) => machine.id === 'domekitchen-linux',
         )?.spawning;
         const result = await component.render(
             <Tree at="#/overview" devices={view.devices} open={() => undefined} />,
@@ -244,14 +244,14 @@ describe('fleet', () => {
             cancellable: false,
             ended,
             id: 'op-1',
-            label: 'Spawning development-linux',
+            label: 'Spawning domekitchen-linux',
             started: ended - 60_000,
             state: 'done',
             steps: [
                 { name: 'Fetch image', state: 'done' },
                 { name: 'Boot', state: 'done' },
             ],
-            target: { kind: 'machine', name: 'development-linux' },
+            target: { kind: 'machine', name: 'domekitchen-linux' },
         });
         const fleet = { ...heardOf(fixture('drawn')), operations: told([spawn]) };
 
@@ -267,7 +267,7 @@ describe('fleet', () => {
             );
 
         // Then - only that machine ripples, in green, and only in the moment after its spawn
-        expect(rippling(soon)).toStrictEqual(['development-linux']);
+        expect(rippling(soon)).toStrictEqual(['domekitchen-linux']);
         expect(rippling(later)).toStrictEqual([]);
         expect(result.html.text.match(/class="dot ripple" data-tone="ok"/gu)).toHaveLength(1);
     });

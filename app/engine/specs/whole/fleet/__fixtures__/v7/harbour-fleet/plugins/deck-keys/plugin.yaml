@@ -1,0 +1,6 @@
+kind: plugin
+summary: "One ssh stanza for every host: the key the machine made, included from ~/.ssh/config by one managed block."
+requires:
+    - '@spwn/ssh-key'
+files:
+    - { from: files/any-host.sshconfig, include-in: ~/.ssh/config }

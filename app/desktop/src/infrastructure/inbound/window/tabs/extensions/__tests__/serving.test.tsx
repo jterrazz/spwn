@@ -19,7 +19,7 @@ async function draw(value: Serving, title: string) {
         },
     };
     return await component.render(
-        drawn(<Tab machine="development-linux" />, fleet, heard()),
+        drawn(<Tab machine="domekitchen-linux" />, fleet, heard()),
         async (visitor) => {
             await visitor.see(heading(title));
         },

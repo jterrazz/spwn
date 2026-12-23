@@ -11,7 +11,7 @@ export const RAN = {
     at: '2026-12-13T09:00:00Z',
     call: 'plugins.update',
     outcome: 'done',
-    target: 'development-linux',
+    target: 'domekitchen-linux',
     took: 120_000,
 };
 export const TITLED = [{ name: '@spwn/node', summary: 'JavaScript.', title: 'Node.js' }];
@@ -59,7 +59,7 @@ export const press = async (visitor: Visitor, label: string): Promise<void> => {
 export const moved = (plugins: readonly string[], notices: readonly string[] = []) =>
     line({
         answer: {
-            machine: 'development-linux',
+            machine: 'domekitchen-linux',
             ...(notices.length === 0 ? {} : { notices }),
             steps: plugins.map((plugin) => ({ does: `update ${plugin}`, plugin, writes: [] })),
         },

@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'Tailscale, the private network the Macs of the harbour meet on.'
+app:
+    bundle: Tailscale
+    updates: self
+    install:
+        cask: tailscale-app

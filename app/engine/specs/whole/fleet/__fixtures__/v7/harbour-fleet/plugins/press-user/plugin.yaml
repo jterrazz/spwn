@@ -1,0 +1,14 @@
+kind: plugin
+summary: 'The user part of the press, after its root part: two launchers, an hourly sweep with its crontab line, and ~/proofs in /plates.'
+requires:
+    - press-root
+    - guest-libs
+    - hold-mise
+app:
+    install:
+        script:
+            installed-if: { path: ~/proofs }
+files:
+    - { from: bin/ink-alone, to: ~/.local/bin/ink-alone, mode: '0755' }
+    - { from: bin/ink-wait, to: ~/.local/bin/ink-wait, mode: '0755' }
+    - { from: bin/ink-sweep, to: ~/.local/bin/ink-sweep, mode: '0755' }

@@ -5,7 +5,7 @@ import { engineFleet } from '../fleet.ts';
 import { clock, heard, holding, last, line, readNow, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
-const DEV = 'development-linux';
+const DEV = 'domekitchen-linux';
 const PAIRED = 'macbook-pro';
 const FAR = 'far-machine';
 
@@ -102,36 +102,36 @@ describe('engineFleet', () => {
 
         // When - a stop is run with the yes, then a delete with the name typed, and the engine answers both
         const stopped = fleet.run(
-            { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+            { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
             { kind: 'yes' },
         );
         engine
             .of('machines.stop')[0]
-            ?.tell(line({ answer: { id: 'm1', name: 'development-linux', state: 'stopped' } }));
+            ?.tell(line({ answer: { id: 'm1', name: 'domekitchen-linux', state: 'stopped' } }));
         const deleted = fleet.run(
-            { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
-            { kind: 'typed', name: 'tmp-bench4' },
+            { inputs: { name: 'tmp-bench9' }, name: 'machines.delete' },
+            { kind: 'typed', name: 'tmp-bench9' },
         );
         engine.of('machines.delete')[0]?.tell(
             line({
-                failure: { code: 'machine.no-machine', when: 'no machine is named tmp-bench4' },
+                failure: { code: 'machine.no-machine', when: 'no machine is named tmp-bench9' },
             }),
         );
 
         // Then - the target never written in the input too, the word carried, the outcome said
         expect(engine.of('machines.stop').map(({ input, word }) => [input, word])).toStrictEqual([
-            [{}, { confirmed: true, target: 'development-linux' }],
+            [{}, { confirmed: true, target: 'domekitchen-linux' }],
         ]);
         expect(engine.of('machines.delete').map(({ input, word }) => [input, word])).toStrictEqual([
-            [{}, { target: 'tmp-bench4', typed: 'tmp-bench4' }],
+            [{}, { target: 'tmp-bench9', typed: 'tmp-bench9' }],
         ]);
         await expect(stopped).resolves.toStrictEqual({
             kind: 'done',
-            said: 'Stopped development-linux',
+            said: 'Stopped domekitchen-linux',
         });
         await expect(deleted).resolves.toStrictEqual({
             kind: 'refused',
-            said: 'no machine is named tmp-bench4',
+            said: 'no machine is named tmp-bench9',
         });
     });
 

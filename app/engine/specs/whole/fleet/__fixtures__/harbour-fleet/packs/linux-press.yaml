@@ -1,0 +1,8 @@
+kind: pack
+summary: 'What makes a Linux machine a press: Docker, the login shell, the press by its root part and its user part, the terminal core.'
+plugins:
+    - '@spwn/docker'
+    - '@fleet/guest-shell'
+    - '@fleet/ink-press-root'
+    - '@fleet/ink-press'
+    - '@fleet/herdr-core'

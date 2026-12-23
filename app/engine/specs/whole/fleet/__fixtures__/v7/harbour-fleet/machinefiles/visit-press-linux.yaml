@@ -1,0 +1,7 @@
+kind: machinefile
+summary: 'A visit: the proofs of the press run on a clean Linux, with room in memory and the mark they look for.'
+tags: [dev, bench]
+extends: [common-guest, common-ubuntu]
+plugins:
+    - press-mark
+update-at: never

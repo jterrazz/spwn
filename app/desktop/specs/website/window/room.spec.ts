@@ -6,12 +6,12 @@ import { boxOf, closed, shown, still, visible, whole, windowOn } from './__setup
 
 afterAll(closed);
 
-const LONG = 'tmp-desktop1-build-of-the-whole-design-team';
+const LONG = 'tmp-desktop7-build-of-the-whole-design-team';
 
 describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) => {
     test('the actions of a machine drop below before its name is cut', async () => {
         // Given - a machine at 900, first under its short name, then under a long one
-        const route = 'machine/tmp-desktop1-build/overview';
+        const route = 'machine/tmp-desktop7-build/overview';
         const page = await windowOn(website, engine, { query: 'drawn', route, width: 900 });
         const name = page.locator('.mh h1');
         const acts = page.locator('.mh .acts');
@@ -164,7 +164,7 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         const measured = gauges.filter((row) => row.length === 3);
         const bare = gauges.filter((row) => row.length !== 3);
         const [first, , last] = measured[0] ?? [];
-        const copy = page.locator('main tbody tr', { hasText: 'development-linux-02' });
+        const copy = page.locator('main tbody tr', { hasText: 'domekitchen-linux-02' });
 
         // Then - measured rows share three places, a bare one has one mark in their room, and a copy reads as its model
         expect(new Set(measured.map((row) => row.join(', '))).size).toBe(1);

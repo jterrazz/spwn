@@ -55,7 +55,7 @@ function drawn(page: PageModule, address: string, fleet: Fleet) {
 describe('refused', () => {
     test.each([
         ['Command post', post, '#/overview'],
-        ['a machine', machine, '#/machine/tmp-desktop1-build/overview'],
+        ['a machine', machine, '#/machine/tmp-desktop7-build/overview'],
     ] as const)(
         '%s shows a refusal, and tries again once the list was read',
         async (_, page, at) => {

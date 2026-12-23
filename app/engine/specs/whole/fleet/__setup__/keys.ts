@@ -5,7 +5,7 @@ import { rewritten } from './renaming.ts';
 import { indentOf, unread } from './yaml.ts';
 
 // value: the root of the repository, the folders this rewrite reads, and those it never enters: the v7 fleet target
-// is written in the new words already, and is studio-fleet's bytes.
+// is written in the new words already.
 const root = join(import.meta.dir, '../../../../../..');
 const roots = [
     'app/engine',

@@ -13,7 +13,7 @@ import { module as storage } from '../../storage/tab.tsx';
 import { fixture } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
 
-const PLACE = 'development-linux';
+const PLACE = 'domekitchen-linux';
 
 function answered<T>(value: T): Follow<T> {
     return (told) => {

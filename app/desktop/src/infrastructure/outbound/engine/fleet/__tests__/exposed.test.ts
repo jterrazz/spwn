@@ -10,7 +10,7 @@ const BESIDE = new Set(['checks.list', 'devices.list', 'machines.show', 'machine
 
 describe('exposed', () => {
     test('storage.show is asked of the machine, and its megabytes are said in GB: its caches, the rest, what is free', () => {
-        // Given - an engine that knows development-linux
+        // Given - an engine that knows domekitchen-linux
         const { engine, fleet } = told();
 
         // When - its storage is read and the engine answers
@@ -20,7 +20,7 @@ describe('exposed', () => {
                 answer: {
                     free: 51_200,
                     images: 0,
-                    machine: 'development-linux',
+                    machine: 'domekitchen-linux',
                     rebuilt: [
                         { goes: 'the npm cache', plugin: 'npm', size: 2048 },
                         { goes: 'the bun cache', plugin: 'bun', size: 1024 },
@@ -73,7 +73,7 @@ describe('exposed', () => {
     });
 
     test('ports.list is asked with the local ports too; its program and what it is are unserved, as is the sign-in', () => {
-        // Given - an engine that knows development-linux
+        // Given - an engine that knows domekitchen-linux
         const { engine, fleet } = told();
 
         // When - its network is read
@@ -88,7 +88,7 @@ describe('exposed', () => {
                         { on: ['0.0.0.0'], port: 5173, reach: 'private' },
                         { on: ['0.0.0.0'], port: 8080, reach: 'needs-you' },
                     ],
-                    machine: 'development-linux',
+                    machine: 'domekitchen-linux',
                     owed: [],
                     shares: [],
                 },
@@ -113,7 +113,7 @@ describe('exposed', () => {
     });
 
     test('a reach the window has no word for is a document it cannot read, never a guess', () => {
-        // Given - an engine that knows development-linux
+        // Given - an engine that knows domekitchen-linux
         const { engine, fleet } = told();
 
         // When - a port says a reach of another tree
@@ -124,7 +124,7 @@ describe('exposed', () => {
                     declared: [],
                     https: true,
                     listening: [{ on: [], port: 22, reach: 'galaxy' }],
-                    machine: 'development-linux',
+                    machine: 'domekitchen-linux',
                     owed: [],
                     shares: [],
                 },
@@ -136,7 +136,7 @@ describe('exposed', () => {
     });
 
     test('accounts.list says who is signed in to each service, and which is signed out', () => {
-        // Given - an engine that knows development-linux
+        // Given - an engine that knows domekitchen-linux
         const { engine, fleet } = told();
 
         // When - its accounts are read
@@ -144,7 +144,7 @@ describe('exposed', () => {
         engine.of('accounts.list')[0]?.tell(
             line({
                 answer: {
-                    machine: 'development-linux',
+                    machine: 'domekitchen-linux',
                     signins: [
                         { label: 'GitHub', provider: 'gh', state: 'signed-in', who: 'octo' },
                         { label: 'npm', provider: 'npm', state: 'signed-out', who: '' },
@@ -183,7 +183,7 @@ describe('exposed', () => {
     });
 
     test('servers.list says whether the machine is a server and what its check answered', () => {
-        // Given - an engine that knows development-linux
+        // Given - an engine that knows domekitchen-linux
         const { engine, fleet } = told();
 
         // When - the machine's serving is read twice: a server whose check answers, then no server at all
@@ -195,7 +195,7 @@ describe('exposed', () => {
                         {
                             check: 'https://web.example/health',
                             health: 'answers',
-                            machine: 'development-linux',
+                            machine: 'domekitchen-linux',
                             server: true,
                             up: true,
                         },
@@ -266,7 +266,7 @@ describe('exposed', () => {
     });
 
     test('a read the engine refuses is unread in its sentence, and one it breaks on keeps nothing', () => {
-        // Given - an engine that knows development-linux
+        // Given - an engine that knows domekitchen-linux
         const { engine, fleet } = told();
 
         // When - its storage is read and the engine refuses
@@ -288,7 +288,7 @@ describe('exposed', () => {
     });
 
     test('none of the reads of what an extension exposes carries a word', () => {
-        // Given - an engine that knows this device and development-linux
+        // Given - an engine that knows this device and domekitchen-linux
         const { engine, fleet } = told();
 
         // When - every one is read

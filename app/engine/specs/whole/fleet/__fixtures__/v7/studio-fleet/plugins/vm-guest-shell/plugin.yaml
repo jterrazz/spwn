@@ -1,9 +1,0 @@
-kind: plugin
-summary: "The shell of a Linux guest's user, run elevated by the engine: mise's shims and Bun's global commands on every login PATH of that user, through /etc/profile.d/spwn-paths.sh, and that user in the group docker."
-requires:
-    - '@spwn/docker'
-app:
-    install:
-        script:
-            sudo: true
-            installed-if: { path: /etc/profile.d/spwn-paths.sh }

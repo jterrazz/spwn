@@ -1,0 +1,40 @@
+kind: plugin
+summary: 'The pinned languages, through mise, on Linux and on macOS: Go, Node, Bun and Rust with a second target.'
+requires:
+    - '@spwn/mise'
+    - '@spwn/rustup'
+app:
+    install:
+        script:
+            - family: linux
+              run: |
+                  set -eu
+                  mkdir -p "$HOME/.config/mise"
+                  cat > "$HOME/.config/mise/config.toml" <<'TOML'
+                  [settings]
+                  go_set_gobin = false
+
+                  [tools]
+                  node = "24.22.2"
+                  bun = "1.4.5"
+                  go = "1.27.3"
+                  rust = { version = "1.100.1", targets = "aarch64-apple-darwin" }
+                  TOML
+                  "$HOME/.local/bin/mise" install -y
+              installed-if: { script: '[ -z "$("$HOME/.local/bin/mise" ls --missing 2>/dev/null)" ]' }
+            - os: macos
+              run: |
+                  set -eu
+                  mkdir -p "$HOME/.config/mise"
+                  cat > "$HOME/.config/mise/config.toml" <<'TOML'
+                  [settings]
+                  go_set_gobin = false
+
+                  [tools]
+                  node = "24.22.2"
+                  bun = "1.4.5"
+                  go = "1.27.3"
+                  rust = { version = "1.100.1", targets = "aarch64-apple-darwin" }
+                  TOML
+                  "$HOME/.local/bin/mise" install -y
+              installed-if: { script: '[ -z "$("$HOME/.local/bin/mise" ls --missing 2>/dev/null)" ]' }

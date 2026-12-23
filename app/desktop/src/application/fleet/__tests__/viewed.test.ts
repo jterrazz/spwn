@@ -5,7 +5,7 @@ import { commandOf } from '../commands.ts';
 import { checked } from '../viewed.ts';
 import { call, engine, unservedFile } from './engine.ts';
 
-const LAB = 'development-linux';
+const LAB = 'domekitchen-linux';
 
 const row = (id: string, name: string, area: string) => ({
     area,

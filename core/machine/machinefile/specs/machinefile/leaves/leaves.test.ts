@@ -146,9 +146,9 @@ describe('leaves', () => {
             'layer-base.yaml': 'policy: { prefer: [a] }\n',
             'layer-ubuntu.yaml': 'policy: { deny: [d] }\n',
             'layer-vm.yaml': 'extends: layer-base.yaml\n',
-            'keep-linux-dev.yaml': 'extends: [layer-vm.yaml, layer-ubuntu.yaml]\n',
-            'base-first.yaml': 'extends: [layer-base.yaml, keep-linux-dev.yaml]\n',
-            'keep-first.yaml': 'extends: [keep-linux-dev.yaml, layer-base.yaml]\n',
+            'berth-workshop.yaml': 'extends: [layer-vm.yaml, layer-ubuntu.yaml]\n',
+            'base-first.yaml': 'extends: [layer-base.yaml, berth-workshop.yaml]\n',
+            'keep-first.yaml': 'extends: [berth-workshop.yaml, layer-base.yaml]\n',
         });
         const policy = byLeaf(
             defineKey({

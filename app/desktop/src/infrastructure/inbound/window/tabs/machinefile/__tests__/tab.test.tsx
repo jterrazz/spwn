@@ -121,8 +121,8 @@ describe('tab', () => {
     });
 
     test('programs that differ draw their versions and choice, and a hand-installed one is kept or removed by asking', async () => {
-        // Given - development-macos
-        const { page, seen } = drawn('development-macos');
+        // Given - domekitchen-macos
+        const { page, seen } = drawn('domekitchen-macos');
         const result = await component.render(page, async (visitor) => {
             // When - the owner asks to keep ripgrep, then to remove it
             await visitor.see(content('2 differences · 2 chosen'));
@@ -136,8 +136,8 @@ describe('tab', () => {
             '<div aria-label="Node" class="seg" role="group"><button aria-pressed="true" type="button">Apply</button><button aria-pressed="false" type="button">Keep</button></div>',
         );
         expect(seen.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn-next machinefile apply --on development-macos --keep ripgrep' },
-            { line: 'spwn-next machinefile apply --on development-macos --remove ripgrep' },
+            { line: 'spwn-next machinefile apply --on domekitchen-macos --keep ripgrep' },
+            { line: 'spwn-next machinefile apply --on domekitchen-macos --remove ripgrep' },
         ]);
     });
 
@@ -161,15 +161,15 @@ describe('tab', () => {
     });
 
     test('change… opens the Machinefile change sheet of the overlays and never asks machinefile.follow', async () => {
-        // Given - development-macos's tab
-        const { page, seen } = drawn('development-macos');
+        // Given - domekitchen-macos's tab
+        const { page, seen } = drawn('domekitchen-macos');
         await component.render(page, async (visitor) => {
             // When - the owner presses Change…
             await visitor.click(button('Change…'));
         });
 
         // Then - the sheet is opened on the machine, and nothing is asked
-        expect(seen.overlays).toStrictEqual(['machinefile development-macos']);
+        expect(seen.overlays).toStrictEqual(['machinefile domekitchen-macos']);
         expect(seen.asked).toStrictEqual([]);
     });
 
@@ -213,8 +213,8 @@ describe('tab', () => {
     });
 
     test("the machine header's Apply counts the programs chosen here, and closes once every one is kept", async () => {
-        // Given - development-macos on its machine page, its two programs that differ chosen to apply
-        globalThis.history.replaceState(null, '', '#/machine/development-macos/machinefile');
+        // Given - domekitchen-macos on its machine page, its two programs that differ chosen to apply
+        globalThis.history.replaceState(null, '', '#/machine/domekitchen-macos/machinefile');
         const result = await component.render(
             <Overlaying>
                 <Composed

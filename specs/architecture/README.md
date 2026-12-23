@@ -63,7 +63,7 @@ and I-08. A repository check alone does not run the toolchain's checks.
   including plurals, and words beginning with `simulat`.
 - [I-34](__setup__/rules/oldprogram.ts) checks retired names in paths
   and text. It excludes drafts and build artifacts, the two lists and
-  three recorded files, and discounts recognized replay data. Each
+  two recorded files, and discounts recognized replay data. Each
   remaining exception needs a path and known lot in the [list](../port/station-words.txt).
   Remove a stale line. This count cannot increase.
 - [I-35 and I-36](__setup__/rules/guard.ts) reserve `spwn-supervise` in
@@ -72,6 +72,11 @@ and I-08. A repository check alone does not run the toolchain's checks.
   path. Their `input` is [bounded bytes](../../core/engine/system/specs/root/child/input.test.ts)
   for the step's standard input. Nothing is resolved from it. The native door has a 2,460-line Rust budget, excluding `target`,
   `tests` and `*_test.rs` in the rule's scan.
+- [I-38](__setup__/rules/private.ts) refuses the names of the owner's
+  own machines, roles and fleet, in paths and text. The file holds their
+  digests. A refusal says the file and the line, never the name, and
+  gives the invented ones to write. A name joined from two strings by a
+  program is not seen.
 
 ### What must a call declare?
 

@@ -10,7 +10,7 @@ const SHOWN = {
     cpus: 8,
     id: 'm1',
     memory: 16_384,
-    name: 'development-linux',
+    name: 'domekitchen-linux',
     pages: [],
     state: 'running',
 };
@@ -55,8 +55,8 @@ describe('devices', () => {
                 servedOf(m.cpus),
             ]),
         ).toStrictEqual([
-            ['m1', 'development-linux', 'running', 120, 'kept', 16, 8],
-            ['m2', 'tmp-bench4', 'stopped', undefined, 'temporary', undefined, undefined],
+            ['m1', 'domekitchen-linux', 'running', 120, 'kept', 16, 8],
+            ['m2', 'tmp-bench9', 'stopped', undefined, 'temporary', undefined, undefined],
         ]);
         expect(engine.of('machines.show').map(({ input }) => input)).toStrictEqual([
             { name: 'm1' },

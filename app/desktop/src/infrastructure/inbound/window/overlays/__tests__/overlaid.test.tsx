@@ -25,11 +25,11 @@ import { Overlaid, useOverlays } from '../overlaid.tsx';
 import { aroundIn, copying, fleetOf, NOW } from './world.ts';
 
 const CALLS: Readonly<Record<string, Call>> = {
-    'Open Delete': { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
+    'Open Delete': { inputs: { name: 'tmp-bench9' }, name: 'machines.delete' },
     'Open Remove': { inputs: { for: 'all', name: 'awake' }, name: 'settings.unset' },
     'Open Check now': { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
     'Open Free': { inputs: { device: 'mac-mini', leftovers: 'yes' }, name: 'storage.free' },
-    'Open Stop': { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+    'Open Stop': { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
     'Open Unlink': { inputs: { device: 'mac-mini' }, name: 'devices.forget' },
 };
 
@@ -59,9 +59,9 @@ function pageOf(fleet: Fleet, view: View): PageModule {
                     </button>
                 ))}
                 <button
-                    aria-label="More actions for development-linux"
+                    aria-label="More actions for domekitchen-linux"
                     onClick={(event) => {
-                        overlays.menu('development-linux', event.currentTarget);
+                        overlays.menu('domekitchen-linux', event.currentTarget);
                     }}
                     type="button"
                 >
@@ -108,11 +108,11 @@ describe('Overlaid', () => {
         const result = await component.render(drawn(), async (visitor) => {
             // When - the owner opens the stop, cancels it, then confirms it with Enter
             await visitor.click(button('Open Stop'));
-            await visitor.see(heading('Stop development-linux?'));
+            await visitor.see(heading('Stop domekitchen-linux?'));
             await visitor.see(focused(button('Stop')));
-            await visitor.see(content('spwn-next machines stop development-linux'));
+            await visitor.see(content('spwn-next machines stop domekitchen-linux'));
             await visitor.press('Escape');
-            await visitor.gone(heading('Stop development-linux?'));
+            await visitor.gone(heading('Stop domekitchen-linux?'));
             await visitor.see(focused(button('Open Stop')));
             await visitor.see(content('cancelled'));
             await visitor.click(button('Open Stop'));
@@ -129,11 +129,11 @@ describe('Overlaid', () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('Open Delete'));
-            await visitor.see(focused(field('Type tmp-bench4 to confirm')));
+            await visitor.see(focused(field('Type tmp-bench9 to confirm')));
             await visitor.see(disabled(button('Delete', { exact: true })));
             await visitor.press('Enter');
-            await visitor.see(heading('Delete tmp-bench4?'));
-            await visitor.fill(field('Type tmp-bench4 to confirm'), 'tmp-bench4');
+            await visitor.see(heading('Delete tmp-bench9?'));
+            await visitor.fill(field('Type tmp-bench9 to confirm'), 'tmp-bench9');
             await visitor.see(enabled(button('Delete', { exact: true })));
             await visitor.press('Enter');
             await visitor.see(content('answered typed'));
@@ -187,8 +187,8 @@ describe('Overlaid', () => {
         );
 
         // Then - the command was written, and Copied is said only when the clipboard took it
-        expect(written).toStrictEqual(['spwn-next machines stop development-linux']);
-        expect(result.html.text.includes('Copied: spwn-next machines stop development-linux')).toBe(
+        expect(written).toStrictEqual(['spwn-next machines stop domekitchen-linux']);
+        expect(result.html.text.includes('Copied: spwn-next machines stop domekitchen-linux')).toBe(
             takes,
         );
     });
@@ -237,15 +237,15 @@ describe('Overlaid', () => {
     test('it opens on its first item and Escape gives the focus back', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
-            await visitor.click(button('More actions for development-linux'));
+            await visitor.click(button('More actions for domekitchen-linux'));
             await visitor.see(content('Rebuild from its Machinefile…', { exact: false }));
             await visitor.see(content('Not available yet.'));
             await visitor.press('Escape');
-            await visitor.see(focused(button('More actions for development-linux')));
+            await visitor.see(focused(button('More actions for domekitchen-linux')));
         });
 
         // Then - it holds
-        expect(result.html.text).toContain('More actions for development-linux');
+        expect(result.html.text).toContain('More actions for domekitchen-linux');
     });
 
     test('a name that exists closes Spawn it; a free one spawns and opens Machines', async () => {
@@ -253,8 +253,8 @@ describe('Overlaid', () => {
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('Spawn a computer'));
             await visitor.see(heading('Spawn a computer'));
-            await visitor.fill(field('Name', { exact: false }), 'development-linux');
-            await visitor.see(content('development-linux exists:', { exact: false }));
+            await visitor.fill(field('Name', { exact: false }), 'domekitchen-linux');
+            await visitor.see(content('domekitchen-linux exists:', { exact: false }));
             await visitor.see(disabled(button('Spawn it', { exact: false })));
             await visitor.fill(field('Name', { exact: false }), 'web-9');
             await visitor.see(
@@ -310,14 +310,14 @@ describe('Overlaid', () => {
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('Find or do (⌘K)'));
             await visitor.see(dialog('Find or do'));
-            await visitor.fill(field('Find a machine, a page or an action…'), 'stop dev');
-            await visitor.see(option('Stop development-linux…'));
+            await visitor.fill(field('Find a machine, a page or an action…'), 'stop dome');
+            await visitor.see(option('Stop domekitchen-linux…'));
             await visitor.press('Enter');
-            await visitor.see(heading('Stop development-linux?'));
+            await visitor.see(heading('Stop domekitchen-linux?'));
         });
 
         // Then - it holds
-        expect(result.html.text).toContain('spwn-next machines stop development-linux');
+        expect(result.html.text).toContain('spwn-next machines stop domekitchen-linux');
     });
 
     test('on the engine source, which serves no rules, no hour shows as the one set', async () => {

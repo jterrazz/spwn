@@ -1,0 +1,19 @@
+kind: machinefile
+summary: 'The guest side: a locked admin, a watched disk, every language and what the helpers work with, whatever the image.'
+extends: common-all
+packs:
+    - crew-tools
+plugins:
+    # languages
+    - hold-mise
+    - '@spwn/uv'
+    - '@spwn/ast-grep'
+    - '@spwn/difftastic'
+    - '@spwn/gotestsum'
+    - '@spwn/hyperfine'
+    # watched
+    - '@spwn/disk-used'
+settings:
+    admin: locked
+checks:
+    disk-used: under-75

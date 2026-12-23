@@ -35,11 +35,11 @@ const said = (id: string): readonly string[] =>
 describe('machine', () => {
     test('is found as a device or as a machine on one, and an unknown name is no place', () => {
         // Given - the fixture's devices
-        const unknown = 'tmp-bench3';
+        const unknown = 'tmp-bench8';
 
         // Then - each kind is found with its device
         expect(seat('mac-mini').kind).toBe('device');
-        expect(seat('development-linux')).toMatchObject({
+        expect(seat('domekitchen-linux')).toMatchObject({
             device: { id: 'mac-mini' },
             kind: 'machine',
         });
@@ -49,7 +49,7 @@ describe('machine', () => {
     test('names a shipped Machinefile by its title, a file of a project by its name, and its system once', () => {
         // Given - a machine that follows each, and one whose title already says its system
         const [shipped] = LIBRARY;
-        const place = seat('development-linux');
+        const place = seat('domekitchen-linux');
         if (place.kind !== 'machine' || shipped === undefined) {
             throw new Error('the fixture holds a machine and a Library');
         }
@@ -87,7 +87,7 @@ describe('machine', () => {
         expect(LIBRARY.length).toBeGreaterThan(0);
 
         // Then - a machine names its Machinefile, its device and its uptime; a device its model
-        expect(said('development-linux')).toStrictEqual([
+        expect(said('domekitchen-linux')).toStrictEqual([
             "Software developer's computer",
             'Linux',
             'Mac mini',
@@ -99,12 +99,12 @@ describe('machine', () => {
             `up 12${NB}d`,
         ]);
         expect(said('mac-mini-old')).toStrictEqual(['Spwn device', `M2 · 8 cores · 16${NB}GB`]);
-        expect(said('tmp-bench4')).toStrictEqual(['Build bench', 'Linux', 'Mac mini']);
+        expect(said('tmp-bench9')).toStrictEqual(['Build bench', 'Linux', 'Mac mini']);
     });
 
     test('says since when a place is away and what to check, on the device and on its machine', () => {
         // Given - the old Mac mini, which does not answer, and its machine
-        const away = ['mac-mini-old', 'studio-infrastructure'];
+        const away = ['mac-mini-old', 'strand-superstructure'];
 
         // Then - the device and its machine
         expect(
@@ -131,11 +131,11 @@ describe('machine', () => {
         const places = [
             'mac-mini',
             'mac-mini-old',
-            'tmp-bench4',
-            'tmp-desktop1-build',
-            'development-macos',
-            'development-linux',
-            'studio-infrastructure',
+            'tmp-bench9',
+            'tmp-desktop7-build',
+            'domekitchen-macos',
+            'domekitchen-linux',
+            'strand-superstructure',
         ];
 
         // Then - spawn on a device that answers, try the one away again, or the one a machine is on, start a stopped machine, restart a silent one, apply what differs
@@ -158,21 +158,21 @@ describe('machine', () => {
     });
 
     test('applies only the programs the Machinefile tab did not keep, and closes its Apply when every one is kept', () => {
-        // Given - development-macos with Node kept, then with Node and xcodes kept
-        const one = primary('development-macos', { Node: false });
-        const none = primary('development-macos', { Node: false, xcodes: false });
+        // Given - domekitchen-macos with Node kept, then with Node and xcodes kept
+        const one = primary('domekitchen-macos', { Node: false });
+        const none = primary('domekitchen-macos', { Node: false, xcodes: false });
 
         // Then - the one left is applied alone; with none left the verb stays, closed
         expect(one).toStrictEqual({
             call: {
-                inputs: { machines: ['development-macos'], only: ['xcodes'] },
+                inputs: { machines: ['domekitchen-macos'], only: ['xcodes'] },
                 name: 'machinefile.apply',
             },
             kind: 'act',
             label: 'Apply 1 change…',
         });
         expect(none).toMatchObject({ label: 'Apply 0 changes…', none: true });
-        expect(primary('development-macos')).not.toHaveProperty('none');
+        expect(primary('domekitchen-macos')).not.toHaveProperty('none');
     });
 
     test('lists its tabs from the registry: Overview, its own, a divider, then the extensions', () => {
@@ -183,7 +183,7 @@ describe('machine', () => {
             );
 
         // Then - the demo's order, the failing check counted on the Machinefile tab
-        expect(tabs('development-linux')).toStrictEqual([
+        expect(tabs('domekitchen-linux')).toStrictEqual([
             'overview',
             'machinefile(1)',
             'accounts',
@@ -203,7 +203,7 @@ describe('machine', () => {
             'awake',
             'servers',
         ]);
-        expect(tabs('studio-infrastructure').slice(-1)).toStrictEqual(['servers']);
+        expect(tabs('strand-superstructure').slice(-1)).toStrictEqual(['servers']);
         expect(
             tabItemsOf([], seat('mac-mini'), EXTENSIONS, 1).map((item) => item.id),
         ).toStrictEqual(['overview', ...EXTENSIONS.filter((one) => one.tab).map((one) => one.id)]);

@@ -66,7 +66,7 @@ export type Planned = {
 };
 
 // invariant: an operation runs its steps one after the other on the fixture's clock, each for its usual duration,
-// then runs what it changes and says its live line ("Stopped development-linux in 2.4 s"); a cancelled one stops
+// then runs what it changes and says its live line ("Stopped domekitchen-linux in 2.4 s"); a cancelled one stops
 // where it is and changes nothing more.
 export async function operate(run: Running, planned: Planned): Promise<Ran> {
     const { changed, now, state, timer } = run;

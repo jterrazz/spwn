@@ -1,0 +1,14 @@
+kind: machinefile
+summary: 'Stays: the Mac on the shelf, never off: it never sleeps, starts again after a power cut, shows its screen from afar and answers ssh.'
+tags: [always-on]
+extends: common-mac
+plugins:
+    - '@spwn/never-sleeps'
+    - '@spwn/restart-after-power-cut'
+    - '@spwn/jump-desktop-connect'
+    - deck-core
+settings:
+    never-sleeps: 'on'
+    restart-after-power-cut: 'on'
+checks:
+    remote-login: 'on'

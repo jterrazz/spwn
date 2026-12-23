@@ -118,9 +118,9 @@ describe('page', () => {
             await visitor.see(button('Programs fails Remove this filter'));
         });
 
-        // Then - the Mac mini's card holds development-macos alone
-        expect(result.html.text).toContain('<span class="nm">development-macos</span>');
-        expect(result.html.text).not.toContain('<span class="nm">development-linux</span>');
+        // Then - the Mac mini's card holds domekitchen-macos alone
+        expect(result.html.text).toContain('<span class="nm">domekitchen-macos</span>');
+        expect(result.html.text).not.toContain('<span class="nm">domekitchen-linux</span>');
     });
 
     test('a filter nothing matches draws the empty state with its verb and command', async () => {
@@ -153,25 +153,25 @@ describe('page', () => {
         expect(result.content.text).toContain('Apply to 4…');
         expect(asked.map((act) => act.command)).toStrictEqual([
             {
-                line: 'spwn-next machines stop development-linux && spwn-next machines stop development-macos',
+                line: 'spwn-next machines stop domekitchen-linux && spwn-next machines stop domekitchen-macos',
             },
         ]);
     });
 
     test("a row's verb asks its act first, and nothing runs when the owner cancels", async () => {
-        // Given - Stop pressed on development-linux, the confirmation cancelled
+        // Given - Stop pressed on domekitchen-linux, the confirmation cancelled
         at('#/machines');
         const ask = vi.fn<Ask>(cancelled);
         const result = await component.render(machines(ask), async (visitor) => {
-            await visitor.hover(within(main(), button('development-linux')));
-            await visitor.click(button('Stop development-linux'));
+            await visitor.hover(within(main(), button('domekitchen-linux')));
+            await visitor.click(button('Stop domekitchen-linux'));
             await visitor.see(heading('Machines'));
         });
 
         // Then - the stop was asked once, and the machine still runs
         expect(ask).toHaveBeenCalledOnce();
-        expect(ask.mock.calls[0]?.[0].title).toBe('Stop development-linux?');
-        expect(result.html.text).not.toContain('Stopping development-linux');
+        expect(ask.mock.calls[0]?.[0].title).toBe('Stop domekitchen-linux?');
+        expect(result.html.text).not.toContain('Stopping domekitchen-linux');
     });
 
     test('the spawn sheet of the overlays opens from Spawn a computer, asking nothing', async () => {
@@ -190,7 +190,7 @@ describe('page', () => {
     });
 
     test('a confirmed act runs and is said in the live region', async () => {
-        // Given - Start pressed on tmp-bench4 and confirmed, on a fleet whose acts end at once
+        // Given - Start pressed on tmp-bench9 and confirmed, on a fleet whose acts end at once
         at('#/machines');
         const result = await component.render(
             <Overlaying>
@@ -204,9 +204,9 @@ describe('page', () => {
                 />
             </Overlaying>,
             async (visitor) => {
-                await visitor.hover(within(main(), button('tmp-bench4')));
+                await visitor.hover(within(main(), button('tmp-bench9')));
                 await visitor.click(button('Start'));
-                await visitor.see(content('Started tmp-bench4 in 0\u202Fs'));
+                await visitor.see(content('Started tmp-bench9 in 0\u202Fs'));
             },
         );
 
@@ -274,8 +274,8 @@ describe('page', () => {
                 />
             </Overlaying>,
             async (visitor) => {
-                await visitor.hover(within(main(), button('development-linux')));
-                await visitor.click(button('Stop development-linux'));
+                await visitor.hover(within(main(), button('domekitchen-linux')));
+                await visitor.click(button('Stop domekitchen-linux'));
                 await visitor.see(content('Refresh the machines first.', { exact: false }));
                 await visitor.click(button('Try again'));
                 await visitor.see(content('Stopped it'));

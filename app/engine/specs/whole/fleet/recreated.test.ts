@@ -41,13 +41,13 @@ describe('recreated', () => {
     // invariant: the values of a machine are its creation's: deleted, they are forgotten, and a machine made again
     // under the same name starts with none, so its plan carries every setting of its file again, the identity
     // @fleet/base gives among them (plan amendment 202, the read of WHOLE-FLEET 8ceb3b3de7).
-    test('a machine deleted and made again under the same name plans every setting again: delete, recreate, then the plan of @fleet/linux-dev carries set git-identity', async () => {
-        // Given - `dev` applied @fleet/linux-dev through the program, and its timezone set
+    test('a machine deleted and made again under the same name plans every setting again: delete, recreate, then the plan of @fleet/workshop carries set git-identity', async () => {
+        // Given - `dev` applied @fleet/workshop through the program, and its timezone set
         const { engine, place, state } = await openedOver('linux');
         const made = await started(place);
         const clone = cloned(homed());
         const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
-        const followed = said(place, ['machinefile', 'follow', '@fleet/linux-dev', '--on', 'dev']);
+        const followed = said(place, ['machinefile', 'follow', '@fleet/workshop', '--on', 'dev']);
         const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
         const applied = said(place, [
             'machinefile',
@@ -75,13 +75,7 @@ describe('recreated', () => {
         freshDisk(state);
         const forgottenThen = valuesOf(place);
         const again = await started(place);
-        const refollowed = said(place, [
-            'machinefile',
-            'follow',
-            '@fleet/linux-dev',
-            '--on',
-            'dev',
-        ]);
+        const refollowed = said(place, ['machinefile', 'follow', '@fleet/workshop', '--on', 'dev']);
         const shown = said(place, ['settings', 'show', 'timezone', '--on', 'dev', '--json']);
         const replanned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
         await engine.stdin.end();
@@ -126,7 +120,7 @@ describe('recreated', () => {
     // made again under the same name lists no plugin, follows no file it inherited, and plans every step again (plan
     // amendment 206, MF day M1); while it stood, every row the memory kept about it named its creation.
     test('a machine deleted and made again under its name inherits nothing: plugins list empty, follow answers no previous file, the first plan carries every step', async () => {
-        // Given - `Dev`, selected by its id `dev`, applied @fleet/linux-dev through the program
+        // Given - `Dev`, selected by its id `dev`, applied @fleet/workshop through the program
         const { engine, place, state } = await openedOver('linux');
         const made = await started(place, 'Dev');
         const clone = cloned(homed());
@@ -134,7 +128,7 @@ describe('recreated', () => {
         const followed = said(place, [
             'machinefile',
             'follow',
-            '@fleet/linux-dev',
+            '@fleet/workshop',
             '--on',
             'dev',
             '--json',
@@ -167,7 +161,7 @@ describe('recreated', () => {
         const refollowed = said(place, [
             'machinefile',
             'follow',
-            '@fleet/linux-dev',
+            '@fleet/workshop',
             '--on',
             'dev',
             '--json',

@@ -189,7 +189,9 @@ describe('page', () => {
 
         // Then - the act asked updates the macOS image, by the command its confirmation shows
         expect(lineOf(asked.acts[0])).toBe('spwn-next images update macos-tahoe-base');
-        expect(result.content.text).toMatch(/ubuntu-24\.04\s*Linux\s*On this device\s*dev/u);
+        expect(result.content.text).toMatch(
+            /ubuntu-24\.04\s*Linux\s*On this device\s*domekitchen-linux/u,
+        );
         expect(result.content.text).toContain('Nothing uses it');
     });
 
@@ -202,9 +204,9 @@ describe('page', () => {
         const drawnAt = component.viewport({ height: 844, width });
         let [said, clipped] = ['', true];
         await drawnAt.render(library(asking()), async (visitor) => {
-            await visitor.see(content('development-macos, tmp-desktop1-build'));
+            await visitor.see(content('domekitchen-macos, tmp-desktop7-build'));
             const used = [...document.querySelectorAll('main .tbl td')].find((one) =>
-                one.textContent.startsWith('development-macos'),
+                one.textContent.startsWith('domekitchen-macos'),
             );
             said = used === undefined ? '' : getComputedStyle(used, '::before').content;
             clipped = used === undefined || used.scrollWidth > used.clientWidth;
@@ -223,7 +225,7 @@ describe('page', () => {
 
         // Then - the demo's blocks in order, its follower with its checks
         expect(result.content.text).toMatch(
-            /Proven: a real spawn passes every check\.[\s\S]*What the agent gets[\s\S]*Apps\s*git, GitHub CLI[\s\S]*The plan[\s\S]*What it checks[\s\S]*Machines that follow it[\s\S]*development-linux\s*on Mac mini/u,
+            /Proven: a real spawn passes every check\.[\s\S]*What the agent gets[\s\S]*Apps\s*git, GitHub CLI[\s\S]*The plan[\s\S]*What it checks[\s\S]*Machines that follow it[\s\S]*domekitchen-linux\s*on Mac mini/u,
         );
         expect(result.html.text).not.toContain('class="guard"');
         expect(result.html.text).toContain('class="hfrac"');
@@ -243,7 +245,7 @@ describe('page', () => {
         // Then - the YAML carries the added line, and the apply names the file
         expect(result.content.text).toContain('+ bun: 1.3');
         expect(lineOf(asked.acts[0])).toBe(
-            'spwn-next machinefile apply software-developer.yaml --on development-linux',
+            'spwn-next machinefile apply software-developer.yaml --on domekitchen-linux',
         );
     });
 

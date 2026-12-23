@@ -65,7 +65,7 @@ function files(
     };
 }
 
-const linuxDev = {
+const workshop = {
     image: '"@spwn/ubuntu-24.04"',
     size: '{"cpus":16,"memory":"42G","disk":"256G"}',
 };
@@ -96,9 +96,9 @@ describe('instance', () => {
     // invariant: a machine made `--from` a Machinefile is an instance of it (ADR-029, I1): the file's image and size are
     // its defaults (K7), and it follows the file once made, nothing applied.
     test("a create --from takes the file's image and size, then follows the file", async () => {
-        // Given - a host and the file @fleet/keep-linux-dev, which names an image and a size
+        // Given - a host and the file @fleet/berth-workshop, which names an image and a size
         const host = new Ordered();
-        const read = files({ '@fleet/keep-linux-dev': linuxDev });
+        const read = files({ '@fleet/berth-workshop': workshop });
         const machines = new Machines({ host, pages: [], unshared });
 
         // When - a machine is made from it
@@ -106,7 +106,7 @@ describe('instance', () => {
             machines,
             read,
             context,
-            asked({ from: '@fleet/keep-linux-dev' }),
+            asked({ from: '@fleet/berth-workshop' }),
         );
 
         // Then - it was made from ubuntu-24.04 at the file's size, and follows the file
@@ -114,7 +114,7 @@ describe('instance', () => {
             'dev',
             [['ubuntu-24.04', { cpus: 16, disk: 256, memory: 43_008 }]],
         ]);
-        expect(read.followed).toStrictEqual(['dev @fleet/keep-linux-dev']);
+        expect(read.followed).toStrictEqual(['dev @fleet/berth-workshop']);
     });
 
     // invariant: a flag typed at the create wins over the file's default, key by key: two instances of one file differ
@@ -122,7 +122,7 @@ describe('instance', () => {
     test('a flag typed wins over the default of the file, and the rest keeps it', async () => {
         // Given - a host and the same file
         const host = new Ordered();
-        const read = files({ '@fleet/keep-linux-dev': linuxDev });
+        const read = files({ '@fleet/berth-workshop': workshop });
         const machines = new Machines({ host, pages: [], unshared });
 
         // When - an instance is made with its own memory
@@ -130,7 +130,7 @@ describe('instance', () => {
             machines,
             read,
             context,
-            asked({ from: '@fleet/keep-linux-dev', memory: '32G', name: 'mini' }),
+            asked({ from: '@fleet/berth-workshop', memory: '32G', name: 'mini' }),
         );
 
         // Then - its memory is the flag's, its processors and disk the file's
@@ -150,7 +150,7 @@ describe('instance', () => {
     ])('a default of %s makes nothing, until flags replace it', async (size) => {
         // Given - a file whose size no machine could have
         const host = new Ordered();
-        const read = files({ bad: { ...linuxDev, size } });
+        const read = files({ bad: { ...workshop, size } });
         const machines = new Machines({ host, pages: [], unshared });
         const making = async (flags: Partial<CreateInput>) =>
             await instance(machines, read, context, asked({ from: 'bad', ...flags }));
@@ -208,7 +208,7 @@ describe('instance', () => {
         // Given - a host and a reader that ties no create to a preview, for that reason
         const host = new Ordered();
         const read = {
-            ...files({ base: linuxDev }),
+            ...files({ base: workshop }),
             promised: async () => await Promise.resolve(why),
         };
         const machines = new Machines({ host, pages: [], unshared });
@@ -236,7 +236,7 @@ describe('instance', () => {
         // When - a machine is made from a file
         let refused = '';
         try {
-            await instance(machines, undefined, context, asked({ from: '@fleet/keep-linux-dev' }));
+            await instance(machines, undefined, context, asked({ from: '@fleet/berth-workshop' }));
         } catch (error) {
             refused = error instanceof Error ? error.message : String(error);
         }
@@ -251,7 +251,7 @@ describe('instance', () => {
         // Given - a host and a file whose follow is refused, as when the machine made cannot be opened
         const host = new Ordered();
         const read = {
-            ...files({ '@fleet/keep-linux-dev': linuxDev }),
+            ...files({ '@fleet/berth-workshop': workshop }),
             follow: async () => {
                 await Promise.reject(new Error('dev could not be opened'));
             },
@@ -261,7 +261,7 @@ describe('instance', () => {
         // When - a machine is made from it
         let refused = '';
         try {
-            await instance(machines, read, context, asked({ from: '@fleet/keep-linux-dev' }));
+            await instance(machines, read, context, asked({ from: '@fleet/berth-workshop' }));
         } catch (error) {
             refused = error instanceof Error ? error.message : String(error);
         }
@@ -269,7 +269,7 @@ describe('instance', () => {
         // Then - the machine was made and is kept, and the error says so by its name
         const { machines: kept } = await machines.list(context, {});
         expect([refused, host.orders.length, kept.map((one) => one.id)]).toStrictEqual([
-            'machine.unfollowed: dev was made, and follows no @fleet/keep-linux-dev: dev could not be opened',
+            'machine.unfollowed: dev was made, and follows no @fleet/berth-workshop: dev could not be opened',
             1,
             ['dev'],
         ]);

@@ -8,7 +8,7 @@ import { told } from './told.ts';
 
 describe('places', () => {
     test('whether an extension is on says what decided it, and is read again once it is turned', async () => {
-        // Given - storage turned off for development-linux alone
+        // Given - storage turned off for domekitchen-linux alone
         const engine = holding();
         const fleet = engineFleet({ acts: actsOf(), timer: clock(), transport: engine.transport });
         heard(fleet.devices);

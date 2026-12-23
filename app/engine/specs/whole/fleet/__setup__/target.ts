@@ -6,7 +6,7 @@ import type { Place } from '../../__setup__/homes.ts';
 import { cloned, doesOf, openedOver, said, started } from './fleet.ts';
 import type { Said } from './fleet.ts';
 import { repeats } from './restated.ts';
-import { committed, fleetPinned, folders, namesIn, probesOf, served, targets } from './targets.ts';
+import { committed, folders, namesIn, privateFleet, probesOf, served, targets } from './targets.ts';
 import type { Target } from './targets.ts';
 
 // value: what a refused run said, on one line per line it printed, its streams together.
@@ -259,18 +259,25 @@ async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> 
     process.stdout.write(`${system}\tengine ended: ${String(await endedWithin(engine))}\n`);
 }
 
-// invariant: a target is judged on the fake Ubuntu then the fake macOS, each in an engine and a home of its own,
-// removed after: the fleet bare, the Library's jobs when the first argument says `library`; the run ends 1 while
-// anything refuses it.
-const target = process.argv[2] === 'library' ? targets.library : targets.fleet;
-if (target.source === 'fleet') {
-    const pinned = fleetPinned();
-    process.stdout.write(
-        `fleet\tthe target is studio-fleet at ${pinned.commit}; differs in: ${pinned.differences.length === 0 ? 'nothing' : pinned.differences.join('; ')}\n`,
-    );
+// value: the target the first argument names: the invented fleet bare, the Library's jobs by `library`, and by `private`
+// the fleet whose folder `SPWN_PROOF_FLEET` holds; none when that variable is not given.
+function asked(word: string | undefined): Target | undefined {
+    if (word !== 'private') {
+        return word === 'library' ? targets.library : targets.fleet;
+    }
+    const folder = process.env.SPWN_PROOF_FLEET ?? '';
+    return folder === '' ? undefined : privateFleet(folder);
 }
-await judged(target, 'linux');
-await judged(target, 'macos');
-await unmade();
-process.stdout.write(`refused: ${String(refused)}\n`);
-process.exitCode = refused === 0 ? 0 : 1;
+
+// invariant: a target is judged on the fake Ubuntu then the fake macOS, each in an engine and a home of its own,
+// removed after; the run ends 1 while anything refuses it. A private fleet with no folder given is skipped, and says so.
+const target = asked(process.argv[2]);
+if (target === undefined) {
+    process.stdout.write('private\tskipped: SPWN_PROOF_FLEET names no folder of a fleet\n');
+} else {
+    await judged(target, 'linux');
+    await judged(target, 'macos');
+    await unmade();
+    process.stdout.write(`refused: ${String(refused)}\n`);
+    process.exitCode = refused === 0 ? 0 : 1;
+}

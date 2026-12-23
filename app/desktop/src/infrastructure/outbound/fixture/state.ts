@@ -77,7 +77,7 @@ export function fresh(calm: boolean): Mutable {
     );
     return {
         awake: '18:00',
-        servers: new Set(['web-server', 'studio-infrastructure']),
+        servers: new Set(['web-server', 'strand-superstructure']),
         calm,
         checking: {},
         extraDone: new Set(),

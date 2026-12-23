@@ -1,9 +1,0 @@
-kind: machinefile
-summary: 'What only a machine made from the Ubuntu 24.04 image has: that image, Docker, the compilers, the system libraries, a login shell whose user is in the group docker, and the terminal core he reaches it through.'
-image: '@spwn/ubuntu-24.04'
-plugins:
-    - '@spwn/docker'
-    - '@spwn/build-essential'
-    - vm-apt-libs
-    - vm-guest-shell
-    - shell-herdr-core

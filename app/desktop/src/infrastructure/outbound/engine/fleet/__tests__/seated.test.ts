@@ -15,49 +15,49 @@ const ACTS: readonly (readonly [Call, Answer, object, object, string])[] = [
         yes,
         { service: 'gh' },
         { confirmed: true, target: 'm1' },
-        'development-linux is signed out',
+        'domekitchen-linux is signed out',
     ],
     [
         { inputs: { on: 'm1', port: '3000' }, name: 'ports.unshare' },
         yes,
         { port: '3000' },
         { confirmed: true, target: 'm1' },
-        'Port 3000 of development-linux is no longer shared',
+        'Port 3000 of domekitchen-linux is no longer shared',
     ],
     [
         { inputs: { on: 'm1', plugin: '@spwn/git @spwn/node' }, name: 'plugins.update' },
         yes,
         { machine: 'm1' },
         { target: '@spwn/git @spwn/node', typed: '@spwn/git @spwn/node' },
-        'The update of development-linux ended. Check now shows what moved',
+        'The update of domekitchen-linux ended. Check now shows what moved',
     ],
     [
         { inputs: { label: 'com.example.sync', on: 'm1' }, name: 'automations.remove' },
         typed('com.example.sync'),
         { machine: 'm1' },
         { target: 'com.example.sync', typed: 'com.example.sync' },
-        'Removed com.example.sync from development-linux',
+        'Removed com.example.sync from domekitchen-linux',
     ],
     [
         { inputs: { on: 'm1', plugin: 'npm' }, name: 'storage.move' },
         typed('npm'),
         { machine: 'm1' },
         { target: 'npm', typed: 'npm' },
-        'Moved what npm left on development-linux',
+        'Moved what npm left on domekitchen-linux',
     ],
     [
         { inputs: { machine: 'm1' }, name: 'servers.enable' },
         typed('m1'),
         {},
         { target: 'm1', typed: 'm1' },
-        'development-linux is a server',
+        'domekitchen-linux is a server',
     ],
     [
         { inputs: { device: 'm1' }, name: 'storage.free' },
         yes,
         {},
         { confirmed: true, target: 'm1' },
-        'Freed space on development-linux',
+        'Freed space on domekitchen-linux',
     ],
     [
         { inputs: { device: 'this-mac', folder: '.cache' }, name: 'storage.free' },
@@ -71,7 +71,7 @@ const ACTS: readonly (readonly [Call, Answer, object, object, string])[] = [
         yes,
         { extension: 'storage', machine: 'm1' },
         { confirmed: true },
-        'Storage is off for development-linux',
+        'Storage is off for domekitchen-linux',
     ],
 ];
 
@@ -79,7 +79,7 @@ describe('seated', () => {
     test.each(ACTS)(
         '%o is sent once, on its place, with the word of its question',
         async (...row) => {
-            // Given - an engine that knows development-linux
+            // Given - an engine that knows domekitchen-linux
             const [call, answer, input, word, said] = row;
             const { engine, fleet } = told();
 
@@ -146,7 +146,7 @@ describe('seated', () => {
         // Then - it says so
         await expect(run).resolves.toStrictEqual({
             kind: 'done',
-            said: 'Port 3000 of development-linux stays open on the private network for now. Spwn asks again until it closes.',
+            said: 'Port 3000 of domekitchen-linux stays open on the private network for now. Spwn asks again until it closes.',
         });
     });
 

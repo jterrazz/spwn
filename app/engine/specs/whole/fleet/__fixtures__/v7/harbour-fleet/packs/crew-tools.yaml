@@ -1,0 +1,10 @@
+kind: pack
+summary: 'What the helpers work with beyond the least: the browsers they drive, the desktop they use, notes search and usage counts.'
+plugins:
+    - '@spwn/agent-browser'
+    - '@spwn/browser-use'
+    - '@spwn/playwright-mcp'
+    - crew-browsers
+    - '@spwn/agent-desktop'
+    - '@spwn/qmd'
+    - '@spwn/ccusage'

@@ -15,7 +15,7 @@ import { FIXED_NOW } from './state.ts';
 const EXTENSIONS = [
     ['accounts', 'Accounts', 'key', 'Sign a machine in to the services its tools need.'],
     ['activity', 'Activity', 'pulse', 'See how hard a machine works, now and over the last hours.'],
-    ['awake', 'Awake', 'sun', 'Keep a machine from sleeping while work runs on it.'],
+    ['awake', 'Awake', 'sun', 'Keep an idle Mac from sleeping for a set time.'],
     ['automations', 'Automations', 'layers', 'See what a machine runs with no window.'],
     ['ports', 'Ports', 'arrows', 'See what listens on a machine and who can reach it.'],
     [

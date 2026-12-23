@@ -68,7 +68,7 @@ describe('placed', () => {
 
         // Then - three devices follow theirs; two benches follow theirs; a device's own is said so
         expect(host).toStrictEqual(['mac-mini', 'macbook-pro', 'mac-mini-old']);
-        expect(bench).toStrictEqual(['tmp-bench4', 'tmp-desktop1-build']);
+        expect(bench).toStrictEqual(['tmp-bench9', 'tmp-desktop7-build']);
         expect([kindOf('host', DEVICES), kindOf('bench', DEVICES)]).toStrictEqual([
             'device',
             'machine',

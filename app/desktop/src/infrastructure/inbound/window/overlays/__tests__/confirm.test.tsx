@@ -16,9 +16,9 @@ import { NOW } from './world.ts';
 
 const [MADE, SINCE] = ['0123456789abcdef', 'fedcba9876543210'];
 const DOUBT = `doubt:${MADE}`;
-const GONE = line({ answer: { id: 'm2', name: 'tmp-bench4' } });
+const GONE = line({ answer: { id: 'm2', name: 'tmp-bench9' } });
 
-const shown = (seen?: string, name = 'tmp-bench4', proof?: string) =>
+const shown = (seen?: string, name = 'tmp-bench9', proof?: string) =>
     line({
         answer: {
             ...(proof === 'unproved' && { doubt: `doubt:${seen ?? ''}` }),
@@ -34,7 +34,7 @@ const refused = (code: string, seen?: string) =>
             code,
             seen,
             subject:
-                'tmp-bench4: the guest there may not be the one Spwn made. It would go for good with its disk of 50 GB',
+                'tmp-bench9: the guest there may not be the one Spwn made. It would go for good with its disk of 50 GB',
             when: 'nothing was deleted',
         },
     });
@@ -54,7 +54,7 @@ function Page() {
 }
 
 // value: a name typed for the question, then its button.
-async function type(visitor: Visitor, name = 'tmp-bench4') {
+async function type(visitor: Visitor, name = 'tmp-bench9') {
     await visitor.fill(field(`Type ${name} to confirm`), name);
     await visitor.click(button('Delete', { exact: true }));
 }
@@ -71,7 +71,7 @@ function deleting(proof?: string) {
     };
     const watches = () => engine.of('machines.watch').length;
     for (const one of engine.of('machines.show')) {
-        one.tell(shown(MADE, 'tmp-bench4', proof));
+        one.tell(shown(MADE, 'tmp-bench9', proof));
     }
     // value: the machines read again after an act the engine answered.
     const again = () => {
@@ -81,12 +81,12 @@ function deleting(proof?: string) {
     const open = async (visitor: Visitor, seen?: string, now = proof, reads?: () => void) => {
         await visitor.click(button('Menu'));
         await visitor.click(content('Delete…'));
-        await visitor.see(content('Delete tmp-bench4?'));
+        await visitor.see(content('Delete tmp-bench9?'));
         if (reads !== undefined) {
             reads();
             return;
         }
-        tell('machines.show', shown(seen, 'tmp-bench4', now));
+        tell('machines.show', shown(seen, 'tmp-bench9', now));
     };
     const drawn = (
         <Overlaid
@@ -104,7 +104,7 @@ const LOST = line({ failure: { code: 'machine.unreachable', when: 'Tart did not 
 const notice = () => document.querySelector('.act-result span')?.textContent;
 const question = () => document.querySelector('#ovl')?.textContent ?? '';
 const entered = () => document.querySelector<HTMLInputElement>('[data-in=typed]')?.value;
-const sent = (seen: string) => ({ seen, shown: 'tmp-bench4', target: 'm2', typed: 'tmp-bench4' });
+const sent = (seen: string) => ({ seen, shown: 'tmp-bench9', target: 'm2', typed: 'tmp-bench9' });
 
 describe('confirm', () => {
     test('a machine Spwn made is asked once and leaves with the mark of what was shown', async () => {
@@ -116,7 +116,7 @@ describe('confirm', () => {
             asked = question();
             await type(visitor);
             tell('machines.delete', GONE);
-            await visitor.gone(field('Type tmp-bench4 to confirm'));
+            await visitor.gone(field('Type tmp-bench9 to confirm'));
         });
 
         // Then - one question, one call
@@ -133,12 +133,12 @@ describe('confirm', () => {
             asked = question();
             await type(visitor);
             tell('machines.delete', GONE);
-            await visitor.gone(field('Type tmp-bench4 to confirm'));
+            await visitor.gone(field('Type tmp-bench9 to confirm'));
         });
 
         // Then - the doubt and the line by its name in the one question, and one call with the mark of that doubt
         expect(asked).toContain('Spwn cannot be sure it made this machine');
-        expect(asked).toMatch(/machines delete tmp-bench4(?!\S)/u);
+        expect(asked).toMatch(/machines delete tmp-bench9(?!\S)/u);
         expect(words()).toStrictEqual([sent(DOUBT)]);
     });
 
@@ -149,8 +149,8 @@ describe('confirm', () => {
             await open(visitor, MADE);
             await type(visitor);
             tell('machines.delete', refused('machine.unproved', `doubt:${SINCE}`));
-            await visitor.gone(field('Type tmp-bench4 to confirm'));
-            tell('machines.show', shown(SINCE, 'tmp-bench4', 'unproved'));
+            await visitor.gone(field('Type tmp-bench9 to confirm'));
+            tell('machines.show', shown(SINCE, 'tmp-bench9', 'unproved'));
             await visitor.see(content('This machine changed since', { exact: false }));
         });
 
@@ -181,18 +181,18 @@ describe('confirm', () => {
             await open(visitor, MADE);
             await type(visitor);
             tell('machines.delete', refused('machine.unproved', DOUBT));
-            await visitor.gone(field('Type tmp-bench4 to confirm'));
+            await visitor.gone(field('Type tmp-bench9 to confirm'));
             tell('machines.show', shown(MADE));
             again();
             await visitor.see(
                 content('Spwn cannot be sure it made this machine', { exact: false }),
             );
             seen.push(question(), entered(), words().length);
-            await visitor.fill(field('Type tmp-bench4 to confirm'), 'tmp-bench');
+            await visitor.fill(field('Type tmp-bench9 to confirm'), 'tmp-bench');
             seen.push(document.querySelector<HTMLButtonElement>('#ovl .btn.dng')?.disabled);
             await type(visitor);
             tell('machines.delete', GONE);
-            await visitor.gone(field('Type tmp-bench4 to confirm'));
+            await visitor.gone(field('Type tmp-bench9 to confirm'));
         });
 
         // Then - what would be lost, an empty field, a closed button, and the mark of the refusal sent back
@@ -215,7 +215,7 @@ describe('confirm', () => {
                 tell('machines.show', read);
             });
             await type(visitor);
-            await visitor.gone(field('Type tmp-bench4 to confirm'));
+            await visitor.gone(field('Type tmp-bench9 to confirm'));
             await visitor.see(button('Dismiss'));
             said = notice();
         });
@@ -232,7 +232,7 @@ describe('confirm', () => {
             await open(visitor, MADE);
             await type(visitor);
             tell('machines.delete', refused('confirmation.changed', SINCE));
-            await visitor.gone(field('Type tmp-bench4 to confirm'));
+            await visitor.gone(field('Type tmp-bench9 to confirm'));
             tell('machines.show', LOST);
             await visitor.see(button('Dismiss'));
             said = [notice(), question()];
@@ -253,7 +253,7 @@ describe('confirm', () => {
             await type(visitor);
             read = watches();
             tell('machines.delete', refused('confirmation.changed', SINCE));
-            await visitor.gone(field('Type tmp-bench4 to confirm'));
+            await visitor.gone(field('Type tmp-bench9 to confirm'));
             tell('machines.show', shown(SINCE, 'renamed'));
             await visitor.see(content('Delete renamed?'));
             read = watches() - read;

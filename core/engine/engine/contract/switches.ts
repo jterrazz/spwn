@@ -164,7 +164,7 @@ const errors = [
 export const on: Plans<typeof turnedInput, Switched> = {
     answers: switched,
     errors,
-    example: 'extensions on example --machine linux-dev',
+    example: 'extensions on example --machine workshop',
     inputs: turnedInput,
     mark: 'plans',
     name: 'extensions.on',
@@ -176,7 +176,7 @@ export const on: Plans<typeof turnedInput, Switched> = {
 export const off: Plans<typeof turnedInput, Switched> = {
     answers: switched,
     errors: [...errors, notLetGo],
-    example: 'extensions off example --machine linux-dev',
+    example: 'extensions off example --machine workshop',
     inputs: turnedInput,
     mark: 'plans',
     name: 'extensions.off',
@@ -197,7 +197,7 @@ export const unset: Plans<typeof turnedInput, Unset> = {
         unreachable,
         notLetGo,
     ],
-    example: 'extensions unset example --machine linux-dev',
+    example: 'extensions unset example --machine workshop',
     inputs: turnedInput,
     mark: 'plans',
     name: 'extensions.unset',

@@ -70,7 +70,7 @@ describe('registry', () => {
             'within-7-days',
             [
                 ['Failed to find any backups found for current machine, error: (null)', 1],
-                ['Name : OpsBackup\nKind : Local\nMount Point : /Volumes/OpsBackup', 0],
+                ['Name : HarbourDisk\nKind : Local\nMount Point : /Volumes/HarbourDisk', 0],
             ],
             ['needs a look', 'no backup yet'],
         ],

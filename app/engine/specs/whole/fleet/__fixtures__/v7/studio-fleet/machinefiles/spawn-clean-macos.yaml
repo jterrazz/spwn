@@ -1,7 +1,0 @@
-kind: machinefile
-summary: 'Spawn it to test that an app installs and opens on a Mac that has nothing: the bare macOS image, and not one line of his setup; thrown away after.'
-tags: [dev, test]
-image: '@spwn/macos'
-# The size a new machine starts with; `spwn machines create` may say otherwise for one machine.
-size: { cpus: 4, memory: 8G, disk: 64G }
-update-at: never

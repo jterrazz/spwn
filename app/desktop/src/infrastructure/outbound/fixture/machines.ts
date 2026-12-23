@@ -56,7 +56,7 @@ export const MACHINES: Readonly<Record<string, Raw>> = {
         addr: 'mac-mini-old.tailnet',
         cpu: 0,
     },
-    'development-linux': {
+    'domekitchen-linux': {
         kind: 'vm',
         host: 'mac-mini',
         sys: 'linux',
@@ -71,10 +71,10 @@ export const MACHINES: Readonly<Record<string, Raw>> = {
         up: '3 d',
         purpose: 'Daily development: builds, gates and renders',
         mf: 'webdev',
-        addr: 'development-linux.spwn',
+        addr: 'domekitchen-linux.spwn',
         ip: '192.168.64.39',
     },
-    'development-macos': {
+    'domekitchen-macos': {
         kind: 'vm',
         host: 'mac-mini',
         sys: 'macos',
@@ -89,10 +89,10 @@ export const MACHINES: Readonly<Record<string, Raw>> = {
         up: '7 h',
         purpose: 'macOS builds and the Swift menu bar tests',
         mf: 'macdev',
-        addr: 'development-macos.spwn',
+        addr: 'domekitchen-macos.spwn',
         ip: '192.168.64.41',
     },
-    'tmp-bench4': {
+    'tmp-bench9': {
         kind: 'vm',
         host: 'mac-mini',
         sys: 'linux',
@@ -107,10 +107,10 @@ export const MACHINES: Readonly<Record<string, Raw>> = {
         up: null,
         purpose: 'Release bench for the Linux gate',
         mf: 'bench',
-        addr: 'tmp-bench4.spwn',
+        addr: 'tmp-bench9.spwn',
         ip: '192.168.64.44',
     },
-    'tmp-desktop1-build': {
+    'tmp-desktop7-build': {
         kind: 'vm',
         host: 'mac-mini',
         sys: 'macos',
@@ -125,7 +125,7 @@ export const MACHINES: Readonly<Record<string, Raw>> = {
         up: '2 d',
         purpose: 'Release machine for the desktop build',
         mf: 'bench',
-        addr: 'tmp-desktop1-build.spwn',
+        addr: 'tmp-desktop7-build.spwn',
         ip: '192.168.64.47',
     },
     'web-server': {
@@ -146,7 +146,7 @@ export const MACHINES: Readonly<Record<string, Raw>> = {
         addr: 'web-server.spwn',
         ip: '192.168.64.12',
     },
-    'studio-infrastructure': {
+    'strand-superstructure': {
         kind: 'vm',
         host: 'mac-mini-old',
         sys: 'linux',
@@ -161,7 +161,7 @@ export const MACHINES: Readonly<Record<string, Raw>> = {
         up: null,
         purpose: 'The k3s cluster',
         mf: 'webserver',
-        addr: 'studio-infrastructure.spwn',
+        addr: 'strand-superstructure.spwn',
         ip: '10.0.0.8',
     },
 };

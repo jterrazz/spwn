@@ -1,8 +1,0 @@
-[settings]
-go_set_gobin = false
-
-[tools]
-bun = "1.4.5"
-go = "1.27.3"
-node = "24.22.2"
-rust = { version = "1.100.1", targets = "aarch64-apple-darwin" }

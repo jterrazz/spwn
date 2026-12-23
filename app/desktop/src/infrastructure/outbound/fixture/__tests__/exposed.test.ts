@@ -5,6 +5,10 @@ import { isUnserved, UNSERVED } from '../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../fleet.ts';
 import { clock, value } from './bench.ts';
 
+// value: a developer's machine and a bench of the fixture.
+const linux = 'domekitchen-linux';
+const temporary = 'tmp-bench9';
+
 // value: a read the fixture serves, which a proof requires.
 function served<T>(read: T | { readonly unserved: string }): T {
     if (isUnserved(read)) {
@@ -20,8 +24,8 @@ describe('exposed', () => {
         // Given - the fixture on the demo's hour
         const fleet = fixtureFleet({ timer: clock() });
 
-        // When - development-linux's storage and the Mac mini's are read
-        const machine = served(value(fleet.storage('development-linux')));
+        // When - domekitchen-linux's storage and the Mac mini's are read
+        const machine = served(value(fleet.storage('domekitchen-linux')));
         const device = served(value(fleet.storage('mac-mini')));
 
         // Then - the two shares, which make its total with what is free
@@ -44,7 +48,7 @@ describe('exposed', () => {
         const fleet = fixtureFleet({ timer: clock() });
 
         // When - the network of three places is read
-        const rows = ['mac-mini', 'web-server', 'development-linux'].map((place) => {
+        const rows = ['mac-mini', 'web-server', 'domekitchen-linux'].map((place) => {
             const network = served(value(fleet.network(place)));
             return [
                 isUnserved(network.signIn) && network.ports.every((one) => isUnserved(one.what)),
@@ -67,21 +71,21 @@ describe('exposed', () => {
         ]);
     });
 
-    test('development-linux is signed out of GitHub until it signs in; every other place is signed in to both', async () => {
+    test('domekitchen-linux is signed out of GitHub until it signs in; every other place is signed in to both', async () => {
         // Given - the fixture
         const timer = clock();
         const fleet = fixtureFleet({ timer });
 
         // When - its accounts are read, it signs in, and they are read again
-        const before = served(value(fleet.accounts('development-linux')));
+        const before = served(value(fleet.accounts('domekitchen-linux')));
         const other = served(value(fleet.accounts('web-server')));
         const ran = fleet.run(
-            { inputs: { account: 'github', on: 'development-linux' }, name: 'accounts.sign-in' },
+            { inputs: { account: 'github', on: 'domekitchen-linux' }, name: 'accounts.sign-in' },
             { kind: 'yes' },
         );
         timer.pass(60_000);
         await ran;
-        const after = served(value(fleet.accounts('development-linux')));
+        const after = served(value(fleet.accounts('domekitchen-linux')));
 
         // Then - p-machine.js `mAccounts`
         expect(before).toStrictEqual([
@@ -100,8 +104,8 @@ describe('exposed', () => {
         const fleet = fixtureFleet({ timer: clock() });
 
         // When - the passwords of a developer's machine and of a bench are read
-        const machine = served(value(fleet.passwords('development-linux')));
-        const bench = served(value(fleet.passwords('tmp-bench4')));
+        const machine = served(value(fleet.passwords(linux)));
+        const bench = served(value(fleet.passwords(temporary)));
 
         // Then - p-machine.js `mPasswords`; a secret is a name and a kind, and the vault keeps no purpose
         expect(machine).toStrictEqual([
@@ -118,7 +122,7 @@ describe('exposed', () => {
 
         // When - the serving of the web server and of a machine that serves nothing are read
         const web = served(value(fleet.servers('web-server')));
-        const none = served(value(fleet.servers('development-linux')));
+        const none = served(value(fleet.servers('domekitchen-linux')));
 
         // Then - p-machine.js `mServers`
         expect(web).toStrictEqual({
@@ -163,10 +167,10 @@ describe('exposed', () => {
 
         // When - every such read is made
         const reads: unknown[] = [
-            value(fleet.storage('development-linux')),
-            value(fleet.network('development-linux')),
-            value(fleet.accounts('development-linux')),
-            value(fleet.passwords('development-linux')),
+            value(fleet.storage('domekitchen-linux')),
+            value(fleet.network('domekitchen-linux')),
+            value(fleet.accounts('domekitchen-linux')),
+            value(fleet.passwords(linux)),
             value(fleet.servers('web-server')),
             value(fleet.awake('mac-mini')),
         ];

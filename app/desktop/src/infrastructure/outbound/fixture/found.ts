@@ -7,9 +7,9 @@ export const FOUND: Readonly<
         { readonly have: string; readonly kind?: 'Install' | 'Update'; readonly want?: string }
     >
 > = {
-    'development-linux:github': { have: 'Signed out since yesterday' },
-    'development-macos:p:Node': { have: '24.10', want: '24.11.1', kind: 'Update' },
-    'development-macos:p:xcodes': { have: 'missing', want: '1.6', kind: 'Install' },
+    'domekitchen-linux:github': { have: 'Signed out since yesterday' },
+    'domekitchen-macos:p:Node': { have: '24.10', want: '24.11.1', kind: 'Update' },
+    'domekitchen-macos:p:xcodes': { have: 'missing', want: '1.6', kind: 'Install' },
     'mac-mini:diskfree': { have: '14% free' },
     'macbook-pro:updates': { have: 'macOS 26.2 waits since Dec 9' },
 };
@@ -17,7 +17,7 @@ export const FOUND: Readonly<
 // value: programs installed by hand and not declared: shown apart, never counted as drift (data.js `EXTRA`).
 export const EXTRA: Readonly<
     Record<string, readonly { readonly have: string; readonly name: string }[]>
-> = { 'development-macos': [{ name: 'ripgrep', have: '14.1' }] };
+> = { 'domekitchen-macos': [{ name: 'ripgrep', have: '14.1' }] };
 
 export const EXTENSIONS: readonly RawExtension[] = [
     {

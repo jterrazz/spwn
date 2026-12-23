@@ -1,5 +1,3 @@
-import { copiedFrom, heldIn } from '@spwn/test/copied';
-import type { Copied } from '@spwn/test/copied';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -13,33 +11,33 @@ export type Target = {
     readonly source: 'fleet' | 'library';
 };
 
-// value: the owner's target fleet, studio-fleet's main at the repo design v7 (ADR-028 to ADR-033), and the Library's five launch jobs written
+// value: the target fleet, an invented one at the repo design v7 (ADR-028 to ADR-033), and the Library's five launch jobs written
 // as the store will hold them, which no test of the green suite reads: what refuses them is the backlog of the setup
 // lots, red on purpose until they land. The fleet plans its Macs and macOS VMs on the fake macOS, its Linux VMs on the
 // fake Ubuntu, `base` on both; every launch job is planned on both.
 const jobs = ['developer', 'customer-support', 'data-analyst', 'bookkeeper', 'video-editor'];
 export const targets: Readonly<Record<'fleet' | 'library', Target>> = {
     fleet: {
-        folder: join(import.meta.dir, '../__fixtures__/v7/studio-fleet'),
+        folder: join(import.meta.dir, '../__fixtures__/v7/harbour-fleet'),
         planned: {
             linux: [
-                'layer-base',
-                'layer-vm',
-                'layer-ubuntu',
-                'keep-linux-dev',
-                'spawn-agent-developer',
-                'spawn-agent-qa',
-                'spawn-bench-linux',
-                'spawn-sandbox',
+                'common-all',
+                'common-guest',
+                'common-ubuntu',
+                'berth-workshop',
+                'visit-drafter',
+                'visit-reader',
+                'visit-press-linux',
+                'visit-quarantine',
             ],
             macos: [
-                'layer-base',
-                'layer-host',
-                'keep-workstation',
-                'keep-always-on-host',
-                'keep-macos-build',
-                'spawn-bench-macos',
-                'spawn-clean-macos',
+                'common-all',
+                'common-mac',
+                'berth-desk',
+                'berth-tower',
+                'berth-foundry',
+                'visit-press-apple',
+                'visit-bare-mac',
             ],
         },
         source: 'fleet',
@@ -66,15 +64,34 @@ export function namesIn(target: Target, folder: string): readonly string[] {
         .map((file) => `@${target.source}/${file.replace(/\.yaml$/u, '')}`);
 }
 
-// value: the owner's fleet target held to the commit of studio-fleet's main it was copied from (the repo
-// design v7), by that commit's object and the listing of its tree recorded beside it.
-export function fleetPinned(): Copied {
-    const folder = join(import.meta.dir, '../__fixtures__/v7');
-    return copiedFrom(
-        heldIn(join(folder, 'studio-fleet')),
-        readFileSync(join(folder, 'studio-fleet.commit')),
-        readFileSync(join(folder, 'studio-fleet.tree'), 'utf8'),
+// value: the texts of a Machinefile and of every one it extends in the folder given, one text.
+function chained(folder: string, name: string): string {
+    const text = readFileSync(join(folder, 'machinefiles', `${name}.yaml`), 'utf8');
+    const extended = /^extends: \[?(?<names>[^\]\n]+)/mu.exec(text)?.groups?.names ?? '';
+    const names = extended
+        .split(',')
+        .map((one) => one.trim().replaceAll(/^'(?:@fleet\/)?|'$/gu, ''));
+    return [text, ...names.filter((one) => one !== '').map((one) => chained(folder, one))].join(
+        '\n',
     );
+}
+
+// invariant: a real fleet is proved from its own private folder, never from a copy of it: the folder given is judged as
+// the invented one is, each Machinefile on the system its image or its host's settings say, on both when nothing says.
+export function privateFleet(folder: string): Target {
+    const names = readdirSync(join(folder, 'machinefiles'))
+        .filter((file) => file.endsWith('.yaml'))
+        .map((file) => file.slice(0, -'.yaml'.length));
+    const without = (other: RegExp): readonly string[] =>
+        names.filter((name) => !other.test(chained(folder, name)));
+    return {
+        folder,
+        planned: {
+            linux: without(/^image: '@spwn\/macos|'@spwn\/filevault'/mu),
+            macos: without(/^image: '@spwn\/ubuntu/mu),
+        },
+        source: 'fleet',
+    };
 }
 
 // value: the clone's tree committed by its owner, so the source updated to it reads it.

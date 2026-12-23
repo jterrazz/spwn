@@ -37,7 +37,7 @@ describe('world', () => {
             machine.memory,
             machine.cpus,
             machine.disk,
-        ]).toStrictEqual(['Mac mini', true, 'development-linux', 'running', 16, 8, 120]);
+        ]).toStrictEqual(['Mac mini', true, 'domekitchen-linux', 'running', 16, 8, 120]);
     });
 
     test('the engine-shaped variant tells a machine temporary or kept, as machines.watch does', () => {
@@ -87,7 +87,7 @@ describe('world', () => {
         // When - its reads are read
         const reads = [
             value(fleet.journal),
-            value(fleet.machinefile('development-linux')).checks,
+            value(fleet.machinefile('domekitchen-linux')).checks,
             ...value(fleet.library).flatMap((one) => [one.tags, one.proof]),
         ];
 
@@ -106,7 +106,7 @@ describe('world', () => {
         // When - each is read
         fleet.health(note);
         fleet.rules(note);
-        fleet.usage('development-linux', 'cpu', '1h')(note);
+        fleet.usage('domekitchen-linux', 'cpu', '1h')(note);
 
         // Then - each says so
         expect(older).toStrictEqual([true, true, true]);

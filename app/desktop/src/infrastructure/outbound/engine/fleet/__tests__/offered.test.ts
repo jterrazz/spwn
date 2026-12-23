@@ -48,7 +48,7 @@ describe('offered', () => {
                 call: { inputs: { machines: ['m1'] }, name: 'machinefile.apply' },
                 verb: 'Try again…',
             },
-            said: 'The skill review was not installed for claude on development-linux. Check that development-linux can reach the internet, then try again.',
+            said: 'The skill review was not installed for claude on domekitchen-linux. Check that domekitchen-linux can reach the internet, then try again.',
         });
     });
 
@@ -59,7 +59,7 @@ describe('offered', () => {
             {
                 code: 'machine.interrupted',
                 repair: 'run `spwn machines stop <machine> --yes`',
-                subject: 'tmp-bench4',
+                subject: 'tmp-bench9',
                 when: 'Spwn ended in the middle of an earlier start',
             },
         );
@@ -68,7 +68,7 @@ describe('offered', () => {
         expect(ran).toStrictEqual({
             kind: 'refused',
             offer: { call: { inputs: { names: ['m2'] }, name: 'machines.stop' }, verb: 'Stop it…' },
-            said: 'Spwn ended in the middle of an earlier start of tmp-bench4. Stop it, then start it again.',
+            said: 'Spwn ended in the middle of an earlier start of tmp-bench9. Stop it, then start it again.',
         });
     });
 

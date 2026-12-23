@@ -1,0 +1,9 @@
+[alias]
+	stow = !git add --all && git commit -m stowed
+	unstow = !git reset --soft HEAD~1 && git reset HEAD
+	tide = !git fetch -p; git pull
+	chart = "!f() { git add . && git commit -m \"chart: $*\"; }; f"
+	mend = "!f() { git add . && git commit -m \"mend: $*\"; }; f"
+	log10 = log --oneline -10
+	where = status
+	out = push -u origin HEAD

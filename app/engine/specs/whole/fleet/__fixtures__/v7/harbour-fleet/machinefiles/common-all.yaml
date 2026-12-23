@@ -1,0 +1,33 @@
+kind: machinefile
+summary: 'Common to every machine of the harbour: who signs its commits, its clock, the order of its managers, the command line, the least a helper needs, and when it updates.'
+managers:
+    prefer: [brew, apt, mise]
+plugins:
+    # who: a name on the commits, signed by the key the machine made
+    - '@spwn/git'
+    - '@spwn/git-identity'
+    - '@spwn/git-signing'
+    - '@spwn/ssh-key'
+    - deck-keys
+    - '@spwn/system'
+    # command line
+    - '@spwn/zsh'
+    - '@spwn/gh'
+    - '@spwn/ripgrep'
+    - '@spwn/fd'
+    - '@spwn/bat'
+    - '@spwn/eza'
+    - '@spwn/jq'
+    - '@spwn/zstd'
+    # the least a helper needs
+    - crew-claude
+    - crew-rtk
+    - crew-settings
+settings:
+    git-identity: 'Robin Harbour <robin@harbour.example>'
+    git-signing: 'on'
+    timezone: europe/paris
+checks:
+    ssh-key: present
+# User scope updates at night; what needs root waits for the morning.
+update-at: '04:30'

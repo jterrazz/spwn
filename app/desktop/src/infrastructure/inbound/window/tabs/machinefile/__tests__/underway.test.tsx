@@ -35,7 +35,7 @@ const states = (label: string) => buttons(label).map(({ disabled }) => disabled)
 describe('underway', () => {
     // invariant: an update is read from the engine, so a page opened again, or one that asked nothing, shows it, and no
     // invariant: second one can start over it.
-    test.each(['m1', 'development-linux'])(
+    test.each(['m1', 'domekitchen-linux'])(
         'an update already running on %s is on its rows, and none can start over it',
         async (name) => {
             // Given - three old apps, and an update this page did not ask, at the second
@@ -104,7 +104,7 @@ describe('underway', () => {
 
     test('an update running on another machine leaves this one alone', async () => {
         // Given - two old apps here, one of them updating, and an update of the other elsewhere
-        const elsewhere = running('tmp-bench4', [['@spwn/node', 'done']]);
+        const elsewhere = running('tmp-bench9', [['@spwn/node', 'done']]);
         const here = { ...running('m1', [['@spwn/git', 'running']]), id: 'u2' };
         const { text } = await opened({ ...FED, rows: [NODE, GIT] }, async (visitor, engine) => {
             await fed(engine, elsewhere, here);
