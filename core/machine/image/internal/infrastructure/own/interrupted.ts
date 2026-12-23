@@ -1,6 +1,7 @@
 import { exclusiveMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Written } from '../../domain/way.ts';
 import type { Handed, Unfinished } from './build.ts';
 import { judged, outOf } from './verdict.ts';
 import type { Verdict } from './verdict.ts';
@@ -107,24 +108,29 @@ export async function settled(
     return true;
 }
 
-// value: a guest a build left, as it is said to the owner, with its way out.
-function said({ base, guest, ours, verdict }: Left, stuck: boolean) {
+// value: what a build or an update left, as it is said to the owner: the name of the image or of the guest, and the way
+// out.
+export type Remains = Written & {
+    readonly name: string;
+    readonly says: string;
+    readonly source: string;
+    readonly urgent: boolean;
+};
+
+function said({ base, guest, ours, verdict }: Left, stuck: boolean): Remains {
     return {
         name: guest,
-        repair: ours
-            ? `Run \`spwn images delete ${guest} --confirm ${guest}\`. It removes that guest alone. Your images and machines stay.`
-            : `${outOf(guest, verdict)} Your images and machines stay.`,
         says: ours
             ? `An interrupted image build left the guest ${guest}, and Spwn could not remove it.`
             : `An interrupted image build may have left the guest ${guest}. Spwn cannot prove it made it, so it left it alone.`,
         source: base,
         urgent: !ours || stuck,
-        ...(verdict.is === 'doubtful' ? { unproved: verdict.why } : {}),
+        ...outOf(guest, verdict),
     };
 }
 
 // invariant: a guest that is about to be removed is no need. One Spwn cannot prove, or could not remove, is urgent.
-export async function buildsLeft(context: Context, at: Leaving) {
+export async function buildsLeft(context: Context, at: Leaving): Promise<readonly Remains[]> {
     const left = await leftOf(context, at);
     return left.map((one) => said(one, at.underway?.stuck.has(one.guest) === true));
 }
