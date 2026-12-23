@@ -34,7 +34,7 @@ export class Runner {
             throw noTailscale.of(name);
         }
         if (ran.exit !== 0) {
-            throw refused.of(`${name}: ${firstLine(ran.output, ran.exit)}`);
+            throw refused.of(`${name}: ${firstLine(ran)}`);
         }
         return link(ran.output, entry.plain === true);
     }
@@ -161,8 +161,7 @@ export class Runner {
     async #stated(context: Context, machine: Machine, said: string): Promise<Ran> {
         const ran = await this.#reading(context, machine, status);
         if (ran.exit !== 0 && !without(ran)) {
-            const words = ran.output.trim() === '' ? (ran.errors ?? '') : ran.output;
-            throw unclear.of(`${said}: ${firstLine(words, ran.exit)}`);
+            throw unclear.of(`${said}: ${firstLine(ran)}`);
         }
         return ran;
     }

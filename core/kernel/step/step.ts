@@ -2,7 +2,6 @@ import { known, mostInput } from '../secret/value.ts';
 import type { Value } from '../secret/value.ts';
 
 type Said = {
-    readonly about: string;
     readonly does: string;
     readonly files: readonly string[] | undefined;
     readonly input: undefined | Value;
@@ -19,7 +18,6 @@ export class Step {
 
     private constructor(said: Partial<Said> = {}) {
         this.#said = {
-            about: said.about ?? '',
             does: said.does ?? '',
             files: said.files === undefined ? undefined : [...said.files],
             input: said.input,
@@ -56,15 +54,6 @@ export class Step {
     // value: the same step, said in other words.
     saying(does: string): Step {
         return new Step({ ...this.#said, does });
-    }
-
-    // value: the same step, said to be about one item of its key, which neither its words nor its digest say.
-    of(item: string): Step {
-        return new Step({ ...this.#said, about: item });
-    }
-
-    about(): string {
-        return this.#said.about;
     }
 
     does(): string {

@@ -1,0 +1,20 @@
+description: a name this Mac cannot take is refused with the reason, and this Mac keeps none
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: init --name "This Mac"
+      exit: 2
+      stderr: |
+          This Mac is the word every Mac is called by on its own, so no Mac takes it as its name: This Mac
+            repair: give this Mac a name of its own, like "MacBook" or "Mac Mini", with --name
+    - command: init --name dev
+      exit: 2
+      stderr: |
+          a machine of yours already holds that name or id: dev
+            repair: give this Mac a name no machine of yours holds, like "MacBook" or "Mac Mini", with --name
+    - command: init --name "$(printf %065d 0)"
+      exit: 2
+      stderr: |
+          a name of this Mac is 1 to 64 characters, with no control character and no invisible mark: 00000000000000000000000000000000000000000000000000000000000000000
+            repair: give a name like "MacBook" or "Mac Mini" with --name

@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { witnessOf } from '../../../../../engine/host/told.ts';
 import { defineKey, Key } from '../../../../../extension/key.ts';
 import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import { named } from '../../../../../kernel/confirmation/confirmation.ts';
@@ -16,14 +17,18 @@ import {
     words,
 } from '../__setup__/proofs.ts';
 
-// value: a key each step of which is about the word it says, as the plugins key is about its plugins.
+// value: a key that tells the witness of the plan the plugin of each step but its first, as the plugins key does, whose
+// first step refreshes a manager's lists and is of none.
 const about = new Key(
     defineKey({
         name: 'about',
-        plan: async (_context, _machine, wanted: readonly string[]) =>
-            await Promise.resolve(
-                wanted.map((word) => writes(`say ${word}`, ['say', word]).of(`@spwn/${word}`)),
-            ),
+        plan: async (context, _machine, wanted: readonly string[]) => {
+            const steps = wanted.map((word) => writes(`say ${word}`, ['say', word]));
+            for (const [at, step] of steps.entries()) {
+                witnessOf(context)?.owned(step, `@spwn/${wanted[at] ?? ''}`);
+            }
+            return await Promise.resolve([writes('refresh', ['say', 'done']), ...steps]);
+        },
         wanted: listOfWords,
     }),
 );
@@ -62,10 +67,10 @@ describe('parted', () => {
     afterEach(settled);
 
     test.each([
-        [undefined, 'whole', 3],
-        ['about', '@spwn/a,@spwn/b', 2],
+        [undefined, 'whole', 4],
+        ['about', '@spwn/a,@spwn/b', 3],
         ['greeting', 'greeting', 1],
-        ['about,greeting', '@spwn/a,@spwn/b,greeting', 3],
+        ['about,greeting', '@spwn/a,@spwn/b,greeting', 4],
     ])('an apply of the rows %s says it did %s', async (only, part, ran) => {
         // Given - a file of a key about its items and of one that names none
         const { dev, saidBy } = await ground('about: [b, a]\ngreeting: hello\n');

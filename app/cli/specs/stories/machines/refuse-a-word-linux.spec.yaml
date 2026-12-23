@@ -1,0 +1,20 @@
+description: a machine is not made under the name of the computer, nor from a preview nobody was shown
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/previewed/]
+
+runs:
+    - command: machines create "This Mac"
+      exit: 2
+      stderr: |
+          This Mac is the computer itself, so no machine takes its name: This Mac
+            repair: name the machine another way
+    - command: machines create lab --from hello.yaml --preview 0000000000000000000000000000000000000000000000000000000000000000 --press one
+      exit: 2
+      stderr: |
+          this engine showed no such preview of that file as it stands now, or has shown 32 others since, the most it keeps, so nothing was made: lab
+            repair: read it again with `machinefile preview <file>`, then create with the digest it answers
+    - command: checks run --on dev --only nosuch
+      exit: 2
+      stderr: |
+          the machine expects no check of that name: nosuch
+            repair: give the name of a check the machine expects, or leave out --only to read them all

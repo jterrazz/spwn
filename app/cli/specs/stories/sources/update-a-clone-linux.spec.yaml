@@ -1,0 +1,66 @@
+description: a clone that moved is told so, and an update follows it from its commit to the new one
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/published/]
+
+runs:
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          team	git@example.invalid:acme/team.git		5db78aea673d2018658e8db7bcbaa24c26875738	$PROJECT/team	yes	not counted
+    - command: library show @team/format
+      exit: 2
+      stderr: |
+          the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit: team
+            repair: run `sources update <name>` to read it at its new commit, and see what changed
+    - command: sources update team --plan
+      exit: 0
+      stdout: |
+          steps
+          Move team from 5db78aea673d to 63884ba0f5c6, where $PROJECT/team stands: 2 files differ
+          Take @team plugins/format.yaml as it is there
+          Take @team plugins/lint.yaml as it is there
+          writes
+          sources.followed/team
+    - command: sources update tema
+      exit: 2
+      stderr: |
+          this Mac follows no shared source of that name: tema
+            repair: run `sources list` to read the names
+    - command: sources update team
+      exit: 0
+      stdout: |
+          sources
+          team	5db78aea673d2018658e8db7bcbaa24c26875738	63884ba0f5c648e0d797f664cd8beba8cf68f5cf	plugins/format.yaml, plugins/lint.yaml	not counted
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          team	git@example.invalid:acme/team.git		63884ba0f5c648e0d797f664cd8beba8cf68f5cf	$PROJECT/team	no	not counted
+    - command: library show @team/format
+      exit: 0
+      stdout: |+
+          name	@team/format
+          source	team
+          kind	plugin
+          path	@team/plugins/format.yaml
+          summary	Format.
+          names
+          none
+          usedBy
+          none
+          text	kind: plugin
+          summary: Format.
+          app:
+              install:
+                  apt: format
+
+    - command: sources update
+      exit: 0
+      stdout: |
+          sources
+          team	63884ba0f5c648e0d797f664cd8beba8cf68f5cf	63884ba0f5c648e0d797f664cd8beba8cf68f5cf		not counted
+    - command: sources update --json
+      exit: 0
+      stdout: |
+          {"data":{"sources":[{"name":"team","from":"63884ba0f5c648e0d797f664cd8beba8cf68f5cf","to":"63884ba0f5c648e0d797f664cd8beba8cf68f5cf","changed":[],"dirty":"not counted"}]},"citation":null,"machine":null}
