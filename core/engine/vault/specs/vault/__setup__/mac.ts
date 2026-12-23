@@ -53,7 +53,10 @@ export async function creationIn(
     return await Promise.resolve(`${machine}@${made.get(machine) ?? '20261130T000000Z'}`);
 }
 
-export function newMac(denied?: () => Promise<boolean>): Mac {
+// value: the time a list is given, in the place of this computer's own.
+export type Limit = NonNullable<Parameters<typeof compose>[0]['limit']>;
+
+export function newMac(denied?: () => Promise<boolean>, limit?: Limit): Mac {
     const shelf = inProcess();
     const keychain = new Keychain();
     const field = new Field(typed);
@@ -70,6 +73,7 @@ export function newMac(denied?: () => Promise<boolean>): Mac {
         field,
         guests,
         keychain,
+        ...(limit === undefined ? {} : { limit }),
         machines: async () => await Promise.resolve(fleet.machines),
         presence,
         shelf,

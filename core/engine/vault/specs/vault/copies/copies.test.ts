@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { store } from '../../../composition.ts';
 import { granted, holds, leftOf, revoke, secret } from '../__setup__/approved.ts';
-import { asked, handed, list, must, restart, typed } from '../__setup__/mac.ts';
+import { asked, handed, list, must, newMac, restart, typed } from '../__setup__/mac.ts';
 
 const context = background();
 const decoder = new TextDecoder();
@@ -149,5 +149,57 @@ describe('copies', () => {
         expect(mac.guests.given.filter((one) => one === undefined || one > 10_000)).toStrictEqual(
             [],
         );
+    });
+
+    test('a machine that never answers holds the list for one limit, whatever the number of its secrets', async () => {
+        // Given - three secrets of a machine that falls silent, one of them approved for another that answers
+        const waited: number[] = [];
+        const mac = newMac(undefined, (time) => {
+            waited.push(time);
+            return { end: () => undefined, over: Bun.sleep(20) };
+        });
+        const names = ['one', 'two', 'three'];
+        for (const name of names) {
+            await must(mac, 'vault.add', { name });
+            await must(mac, 'vault.grant', { secret: name, to: 'build' });
+        }
+        await must(mac, 'vault.grant', { secret: 'one', to: 'web' });
+        const run = mac.guests.run.bind(mac.guests);
+        mac.guests.run = async (at, machine, command, input) =>
+            machine === 'build'
+                ? await Promise.withResolvers<number>().promise
+                : await run(at, machine, command, input);
+
+        // When - they are listed
+        const { secrets } = await list(mac);
+
+        // Then - one limit of five seconds stood for all, and the machine that answered is read
+        expect(waited).toStrictEqual([5000]);
+        expect(secrets.map((one) => [one.name, one.copies])).toStrictEqual([
+            [
+                'one',
+                [
+                    { copy: 'not read', machine: 'build' },
+                    { copy: 'ready on the machine', machine: 'web' },
+                ],
+            ],
+            ['two', [{ copy: 'not read', machine: 'build' }]],
+            ['three', [{ copy: 'not read', machine: 'build' }]],
+        ]);
+    });
+
+    test('a machine that does not even say whether it runs is not read past the limit', async () => {
+        // Given - a machine silent from the first question
+        const mac = await granted((time) => ({
+            end: () => undefined,
+            over: Bun.sleep(time / 1000),
+        }));
+        mac.guests.stopped = async () => await Promise.withResolvers<boolean>().promise;
+
+        // When - the secrets are listed
+        const { secrets } = await list(mac);
+
+        // Then - the list ends, and says so
+        expect(secrets[0]?.copies).toStrictEqual([{ copy: 'not read', machine: 'build' }]);
     });
 });

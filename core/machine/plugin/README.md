@@ -258,6 +258,14 @@ refuses with `plugins.needed-by-hand` and the same sentence.
   On a Mac without Apple's developer tools, Spwn uses
   [Homebrew's Git](internal/domain/pathed.ts), or asks you to install the tools
   with `xcode-select --install`. It never opens their install window to find out. An `insteadOf` address is not followed.
+  Those keys can hold an address with a token, so Git reads them from a file only
+  you can read, gone with the fetch. None is a word of a command.
+- Spwn takes back a skill only while it is [what it placed](internal/domain/kept.ts).
+  The `.spwn-skill` file beside it holds a sum of its files, their names and
+  what each may run. One you edited stays when its plugin is removed or drops it,
+  no update writes over it, and the plan names the folder. One an older Spwn
+  placed has no such sum: it stays too, and the plan says Spwn cannot tell. The
+  next version of the skill replaces that one and records its sum.
 - Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. A
   [copy an older Spwn placed](internal/domain/older.ts) in `~/.codex/skills`
   or `~/.gemini/skills` is taken back once the new one stands and holds the
@@ -402,7 +410,9 @@ Nobody is named as the one who installed it. `plugins update` and
 - A list that was not read is never taken for an empty one. With no mas, or when
   either program fails, answers half or gives no answer in
   [5 seconds](internal/application/apart.ts), one line names the list and why, and
-  `plugins list` ends as it does otherwise. Both are asked at once.
+  `plugins list` ends as it does otherwise. Both are asked at once. A Mac with no
+  mas says so only when its Machinefile or an installed plugin asks for an app of
+  the App Store.
 - macOS has no removal of an installer package, and Spwn builds none.
 
 ## Who allows what an app needs?

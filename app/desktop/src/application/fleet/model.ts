@@ -200,6 +200,7 @@ export type JournalEntry = {
 // value: a Library file, its source and any declared job details.
 export type LibraryEntry = {
     readonly title?: string;
+    readonly checks?: Readonly<Record<string, string>>;
     readonly accounts: Served<readonly (readonly [id: string, name: string])[]>;
     readonly disk: Served<number>;
     readonly file: Served<string>;

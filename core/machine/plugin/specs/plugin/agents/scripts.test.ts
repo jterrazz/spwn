@@ -41,6 +41,11 @@ import {
     world,
 } from '../__setup__/shell.ts';
 
+// value: the sum of the one file of the skill `lore` as `world` holds it, which its mark ends with.
+const sha256 = (told: string): string => new Bun.CryptoHasher('sha256').update(told).digest('hex');
+const loreSum = sha256('---\nname: lore\n---\nLore.\n');
+const held = sha256(`d .\nf ./SKILL.md ${loreSum}\n`);
+
 describe('scripts', () => {
     afterEach(() => {
         for (const root of roots.splice(0)) {
@@ -85,12 +90,26 @@ describe('scripts', () => {
             [true, true, true, true],
             false,
             [0, 0],
-            `${at.url} skills/lore ${at.commit} ${owner.plugin} ${owner.sum}\n`,
-            `${at.url} skills/lore ${at.commit} ${owner.plugin} ${owner.sum}\n`,
+            `${at.url} skills/lore ${at.commit} ${owner.plugin} ${owner.sum} ${held}\n`,
+            `${at.url} skills/lore ${at.commit} ${owner.plugin} ${owner.sum} ${held}\n`,
             '---\nname: lore\n---\nLore.\n',
             true,
             'his\n',
         ]);
+    });
+
+    test('a skill edited after its plan was read is not written over', () => {
+        // Given - the skill placed, then edited
+        const at = world();
+        const dest = join(at.home, '.claude', 'skills', 'lore');
+        const first = place(at, 'lore', at.commit);
+        writeFileSync(join(dest, 'SKILL.md'), 'mine\n');
+
+        // When - it is placed again
+        const again = place(at, 'lore', at.commit);
+
+        // Then - the step fails and the person's words are there
+        expect([first, again, text(join(dest, 'SKILL.md'))]).toStrictEqual([0, 1, 'mine\n']);
     });
 
     // invariant: an entry is written by its key alone, every other byte of meaning kept as jq reads it, and never over
@@ -198,7 +217,7 @@ describe('scripts', () => {
         // Then - @fleet/twin's skill stays with its mark through @fleet/lore's take-back, and goes by its own
         expect([[first, over, taken, theirs], kept, existsSync(dest)]).toStrictEqual([
             [0, 0, 0, 0],
-            `${at.url} skills/lore ${at.commit} ${twin.plugin} ${twin.sum}\n`,
+            `${at.url} skills/lore ${at.commit} ${twin.plugin} ${twin.sum} ${held}\n`,
             false,
         ]);
     });

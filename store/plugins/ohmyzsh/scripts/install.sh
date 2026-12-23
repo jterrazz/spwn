@@ -17,7 +17,9 @@ unset GIT_DIR GIT_WORK_TREE GIT_TEMPLATE_DIR
 clone='' watch=''
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-trap 'kill $clone $watch 2> /dev/null || :; exit 1' HUP INT TERM
+# invariant: the watch is ended by KILL: a shell just forked may still hold the trap of this one, and would lose a TERM, so
+# the script would wait for it as long as its limit.
+trap 'kill $clone 2> /dev/null; kill -KILL $watch 2> /dev/null; exit 1' HUP INT TERM
 person() { git -C / config "$@" 2> /dev/null; }
 # invariant: no name and no value of a key is ever a word of a command, for either may hold a token: they go from git to the
 # file by a pipe. Git gives the address read instead to a program of its own as a word, so a name and a password in one go
@@ -74,7 +76,7 @@ clone=$!
 watch=$!
 got=0
 wait "$clone" 2> /dev/null || got=$?
-{ kill "$watch" && wait "$watch"; } 2> /dev/null || :
+{ kill -KILL "$watch" && wait "$watch"; } 2> /dev/null || :
 if [ -e "$tmp/over" ]; then
     echo "ohmyzsh: its clone from github.com took more than 10 minutes and was stopped. Nothing was installed. Plan again when the network is faster" >&2
     exit 1

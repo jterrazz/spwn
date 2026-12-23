@@ -9,8 +9,10 @@ import { fileAnswer, fileInfo, plain } from '../domain/packaged.ts';
 import type { Package } from '../domain/packaged.ts';
 import { mas, namedApps } from '../domain/providers/mas.ts';
 import { inC } from '../domain/spoken.ts';
+import { followedPolicies } from './followed.ts';
 import { lookup, saysAbsent } from './held.ts';
 import { allOf } from './managed.ts';
+import { sourcedNames } from './naming.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { probed } from './system.ts';
@@ -68,8 +70,14 @@ async function answerOf(
 const theStore = 'the apps of the App Store';
 
 // invariant: the App Store is asked its list once, whatever the number of apps. A Mac with no mas is told apart from
-// one whose mas fails, and a list with a line that reads as no app is not a whole one.
-async function bought(context: Context, at: At, candidates: readonly Candidate[]): Promise<Found> {
+// one whose mas fails, and a list with a line that reads as no app is not a whole one. A Mac with no mas says so only
+// where an app of the App Store is concerned.
+async function bought(
+    context: Context,
+    at: At,
+    candidates: readonly Candidate[],
+    concerned: (plugins: readonly string[]) => Promise<boolean>,
+): Promise<Found> {
     const wanted = candidates.filter(([, { app }]) => app?.install?.mas !== undefined);
     if (wanted.length === 0) {
         return none;
@@ -83,6 +91,9 @@ async function bought(context: Context, at: At, candidates: readonly Candidate[]
         })
             .then(saysAbsent)
             .catch(() => false);
+        if (absent && !(await concerned(missed))) {
+            return none;
+        }
         const why = absent ? 'mas, which lists them, is not installed' : answer;
         return unreadOf(theStore, why, missed);
     }
@@ -179,6 +190,27 @@ async function packages(
     return { apps: read.flatMap(({ row }) => row ?? []), missed, unread };
 }
 
+// value: whether one of the plugins is named by the Machinefile the machine follows, or asked for by a plugin installed on
+// it. A file that cannot be read may name one.
+async function askedFor(
+    context: Context,
+    { handed, machine }: At,
+    installed: readonly (Manifest | undefined)[],
+    plugins: readonly string[],
+): Promise<boolean> {
+    try {
+        const policies = await followedPolicies(context, handed, machine);
+        const named = [
+            ...installed.flatMap((manifest) => manifest?.requires ?? []),
+            ...((await policies?.files?.()) ?? []),
+        ];
+        const whole = await sourcedNames(context, handed.library, named.join(' '));
+        return whole.some((name) => plugins.includes(name));
+    } catch {
+        return true;
+    }
+}
+
 // invariant: Spwn keeps no record of these apps, so it reads them from the Mac each time and never says who installed
 // them: every app a plugin of the Library installs by the App Store or an installer package, found on that Mac, and
 // held by no record. It reads as the user, everything at once, and changes nothing. A machine that is no Mac is asked
@@ -200,7 +232,19 @@ export async function appsApart(
             !records.some((record) => record.plugin === plugin),
     );
     const [store, others] = await Promise.all([
-        bought(context, at, candidates),
+        bought(
+            context,
+            at,
+            candidates,
+            async (plugins) =>
+                only !== undefined ||
+                (await askedFor(
+                    context,
+                    at,
+                    records.map(({ plugin }) => all?.read.get(plugin)),
+                    plugins,
+                )),
+        ),
         packages(context, at, candidates),
     ]);
     const inStore = new Set(store.apps.map(({ plugin }) => plugin));

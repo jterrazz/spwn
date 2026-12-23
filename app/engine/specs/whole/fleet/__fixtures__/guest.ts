@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 // value: what one run of a program of the guest answers: its status and what it printed.
 type Ran = { readonly exit: number; readonly output: string };
@@ -578,7 +579,10 @@ function agentHome(held: string[], argv: readonly string[]): Ran | undefined {
     if (line.includes('==spwn-home==')) {
         const parts = args.flatMap((path) => {
             if (path.includes('*')) {
-                return globbed(held, path).map((one) => `\n==spwn-home== ${one} file\n${textOf(held, one) ?? ''}`);
+                return globbed(held, path).map((one) => {
+                    const stood = one.endsWith('/.spwn-skill') ? `\n==spwn-home== ${dirname(one)} same\n` : '';
+                    return `\n==spwn-home== ${one} file\n${textOf(held, one) ?? ''}${stood}`;
+                });
             }
             const text = textOf(held, path);
             return [

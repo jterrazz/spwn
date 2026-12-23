@@ -6,12 +6,8 @@ import { ledgerOf, markersOf } from './agents.ts';
 import type { Agent } from './agents.ts';
 import { fetchingSkill, signingIn } from './cloned.ts';
 import { heard, whole } from './handed.ts';
+import { keeping, skillMark } from './kept.ts';
 import { ownGit, ownPath } from './pathed.ts';
-
-// value: the file a skill Spwn placed holds beside its `SKILL.md`: the repository, the folder and the commit it was
-// taken at, then the plugin that gave it and that plugin's sum. A folder without it is the owner's, never written over
-// nor taken back.
-export const skillMark = '.spwn-skill';
 
 // value: the plugin an item Spwn placed came from, and the sum of that plugin's file it was placed from: what a skill's
 // mark, a JSON entry's ledger and a TOML block keep on the machine, so a plugin of skills and servers alone, which keeps
@@ -27,7 +23,7 @@ export function markOf(from: Source): string {
     return `https://github.com/${from.repo}.git ${from.path} ${from.ref}`;
 }
 
-// value: the very line the step writes in a skill's mark.
+// value: the line the step writes in a skill's mark, but the sum of what it placed, which it takes when it runs.
 export function markLine(from: Source, owner: Owner): string {
     return `${markOf(from)} ${owner.plugin} ${owner.sum}`;
 }
@@ -69,11 +65,13 @@ const unmounted = [
 
 // invariant: a skill is the folder of one commit, fetched by its full id and checked to be that commit, so its files
 // are the very bytes the id names; it holds a `SKILL.md` whose `name:` is the skill's. It lands whole by a rename in its
-// parent folder, over a folder only when that one holds Spwn's mark, so a skill of the owner's is never written over.
+// parent folder, over a folder only when that one holds Spwn's mark, so a skill of the owner's is never written over; nor
+// is one whose mark says what was placed and that changed since. A mark with no such record is written over.
 const placing = [
     ownPath,
     'set -eu',
     ...unmounted,
+    ...keeping,
     ...ownGit,
     '[ -n "$git" ] || { echo "this machine has no Git that Spwn can use. On a Mac, xcode-select --install brings one" >&2; exit 1; }',
     'url=$1 commit=$2 path=$3 name=$4 dest="$HOME/$5" plugin=$6 sum=$7',
@@ -91,19 +89,26 @@ const placing = [
     '"$git" -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
     'test -f "$tmp/$path/SKILL.md"',
     `grep -Eq "^name:[[:space:]]*[\\"']?$name[\\"']?[[:space:]]*$" "$tmp/$path/SKILL.md"`,
-    `printf '%s %s %s %s %s\\n' "$url" "$path" "$commit" "$plugin" "$sum" > "$tmp/$path/${skillMark}"`,
-    `if [ -e "$dest" ]; then test -f "$dest/${skillMark}"; free "$dest" "$5"; rm -rf "$dest"; fi`,
+    'held=$(digest "$tmp/$path")',
+    `printf '%s %s %s %s %s %s\\n' "$url" "$path" "$commit" "$plugin" "$sum" "$held" > "$tmp/$path/${skillMark}"`,
+    `if [ -e "$dest" ]; then test -f "$dest/${skillMark}"; free "$dest" "$5"; was=$(placedAs "$dest"); [ -z "$was" ] || kept "$dest" "$was" || { echo "~/$5 stays: it changed after Spwn placed it" >&2; exit 1; }; rm -rf "$dest"; fi`,
     'mv "$tmp/$path" "$dest"',
 ].join('\n');
 
 // invariant: a skill is taken back only where its folder holds Spwn's mark and that mark, read when the step runs,
-// names the plugin it is taken back for: a skill another plugin placed there since the plan was read stays.
+// names the plugin it is taken back for: a skill another plugin placed there since the plan was read stays. So does one
+// that is no longer what the mark says was placed, and the step ends well.
 const unplacing = [
     ownPath,
     ...unmounted,
+    ...keeping,
     'd="$HOME/$1" p=$2 o=',
     `if [ -f "$d/${skillMark}" ]; then read -r _u _f _c o _s < "$d/${skillMark}" || :; fi`,
-    'if [ -n "$p" ] && [ "$o" = "$p" ]; then free "$d" "$1"; rm -rf "$d"; fi',
+    'if [ -n "$p" ] && [ "$o" = "$p" ]; then',
+    '    free "$d" "$1"',
+    '    kept "$d" "$(placedAs "$d")" || { echo "~/$1 stays: it is no longer as Spwn placed it"; exit 0; }',
+    '    rm -rf "$d"',
+    'fi',
 ].join('\n');
 
 export function placesSkill(owner: Owner, agent: Agent, skill: Skill, from: Source): Step {

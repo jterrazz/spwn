@@ -1,8 +1,8 @@
 import { mounts } from '../../../../kernel/step/mounts.ts';
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import { skillMark } from './agented.ts';
 import { skillFolders } from './agents.ts';
+import { skillMark } from './kept.ts';
 import { ownPath } from './pathed.ts';
 
 // value: the copy of a skill an older Spwn placed for one agent, the place its new copy stands or will stand at, and the

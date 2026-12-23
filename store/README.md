@@ -35,9 +35,10 @@ Read a file of the same kind and its owner's contract. Each entry is
 supplies the name. A folder beside it with that name holds extra files.
 
 Give it the name a person reads. A pack says it under `title`, a job in its
-`job.yaml`. Name a plugin in [titles](titles.yaml), never in its own file. A
-machine's record holds every byte of that file, so a new name there would mark
-the plugin changed on each machine that has it.
+`job.yaml`. Name a plugin in [titles](titles.yaml), never in its own file, and
+there too each check it ships under another name than its own. A machine's
+record holds every byte of a plugin's file, so a new name there would mark the
+plugin changed on each machine that has it.
 
 A job can name an image, packs and individual plugins.
 A template can name an image and packs. A pack names plugins. A plugin
