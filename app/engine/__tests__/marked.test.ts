@@ -306,6 +306,7 @@ describe('marked', () => {
                 return undefined;
             },
         };
+        const { code, repair, when } = unplaced;
         const refusals = [
             unplaced.because('memory.db', new Error('no such column: at')),
             unplaced.because('memory.db', held.of('pid 41')),
@@ -318,12 +319,15 @@ describe('marked', () => {
         }
 
         // Then - the mark holds the subject with its cause, so its words are those the engine said
-        const left = marks.map((mark) => {
-            const { refused } = JSON.parse(mark) as { refused: Record<string, string> };
-            return `${refused.when}: ${refused.subject}\n  repair: ${refused.repair}\n`;
-        });
-        expect(left).toStrictEqual(refusals.map((refusal) => told(refusal)));
-        expect(left[0]).toContain('memory.db: no such column: at\n');
+        const said = refusals.map((refusal) =>
+            told(refusal)
+                .split('\n')[0]
+                ?.slice(when.length + 2),
+        );
+        expect(marks.map((mark): unknown => JSON.parse(mark))).toStrictEqual(
+            said.map((subject) => ({ pid: 4242, refused: { code, repair, subject, when } })),
+        );
+        expect(said[0]).toBe('memory.db: no such column: at');
     });
 
     test('a memory of another shape refuses the start, said with its repair, and leaves memory.other-shape in the lock', () => {

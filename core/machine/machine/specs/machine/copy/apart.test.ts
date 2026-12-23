@@ -23,7 +23,7 @@ async function words(copier: Copier, source: string): Promise<string> {
 
 afterAll(cleaned);
 
-describe('a copy of a place kept apart', () => {
+describe('apart', () => {
     test('a private folder really standing in sight is refused as one, and a place the door cannot read in its words', async () => {
         // Given - a home whose keys lie in a folder in sight, the same home behind a door that fails, and no home
         const c = await copying();
