@@ -54,9 +54,9 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['brew list --cask', { exit: 0, output: '' }],
             ['brew list --formula', { exit: 0, output: '' }],
             ['test -x /opt/homebrew/bin/brew', { exit: 0, output: '' }],
-            ['test -e /opt/homebrew/bin/brew', { exit: 0, output: '' }],
-            ['test -e /bin/zsh', { exit: 0, output: '' }],
-            ['test -e /System/Library/Fonts', { exit: 0, output: '' }],
+            ['/bin/sh -c test -e "$1" sh /opt/homebrew/bin/brew', { exit: 0, output: '' }],
+            ['/bin/sh -c test -e "$1" sh /bin/zsh', { exit: 0, output: '' }],
+            ['/bin/sh -c test -e "$1" sh /System/Library/Fonts', { exit: 0, output: '' }],
         ]),
     ],
     [
@@ -169,7 +169,12 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 
 function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const brewed = argv[0] === 'env' ? argv.slice(3) : argv;
-    if (state.bare && /^test -[ex] \/opt\/homebrew\/bin\/brew$/u.test(brewed.join(' '))) {
+    if (
+        state.bare &&
+        /^(?:test -x|\/bin\/sh -c test -e "\$1" sh) \/opt\/homebrew\/bin\/brew$/u.test(
+            argv.join(' '),
+        )
+    ) {
         return { exit: state.held.has('brew') ? 0 : 1, output: '' };
     }
     if (!state.bare || brewed[0] !== 'brew') {

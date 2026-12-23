@@ -185,8 +185,14 @@ Keep the full run out of a shared session.
 | `make skeleton` | The Darwin build, lint, door tests and Bun suites                          |
 | `make build`    | The Darwin build for arm64                                                 |
 
-The [Check workflow](../../.github/workflows/check.yaml) runs lint, test and build
-on pushes and pull requests to `main`. Run desktop stories separately for a window change.
+The [Check workflow](../../.github/workflows/check.yaml) runs lint, test, build and the desktop
+stories on pushes and pull requests to `main`. The stories run in Chromium and WebKit on the
+system the references were recorded on, Ubuntu 24.04 for arm64.
+
+A red story leaves its picture and its reasons in `.artifacts/desktop/stories/red/`. The workflow
+keeps them as the artifact `red-stories`. A measured part that differs is outlined: dashed where the
+reference has it, solid where it is drawn. The run is also red when a story file ran no test, when a
+recorded reference was not measured or when a test was skipped.
 
 The [bundle check](../../specs/shipped/__setup__/unproved.ts) refuses
 unreadable metadata or a `specs/` or `fake/` input. For the native
@@ -253,8 +259,8 @@ authorize a run. Leave the marker in place and stop on refusal.
 - `make attest` runs the named cases on the real programs of the guest.
   It [refuses](../../packages/test/systems/README.md#when-does-a-real-run-refuse-to-start)
   before any program starts when something is missing.
-- `make systems-real` exercises the Git identity case over SSH to an
-  Ubuntu container on a marked Linux guest. Check the
+- `make attest-linux` asks the real programs of an Ubuntu container it
+  makes itself. It needs Docker and no marked guest. Check the
   [pending cases](../../packages/test/systems/pending.txt) before
   relying on the model for another program or platform.
 

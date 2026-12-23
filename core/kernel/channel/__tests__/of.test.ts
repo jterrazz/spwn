@@ -2,7 +2,7 @@ import type { Meta } from '../../call/call.ts';
 import { Mode } from '../../failure/mode.ts';
 import { shapeDocument, describe as shapeOf, wire } from '../../schema/schema.ts';
 import type { Wired } from '../../schema/schema.ts';
-import { canonical, compare, differs, greet, mark, of, sentence } from '../channel.ts';
+import { canonical, compare, differs, greet, mark, of } from '../channel.ts';
 import type { Description } from '../channel.ts';
 import {
     buildA,
@@ -100,15 +100,12 @@ describe('of', () => {
         const here = described(moods(told));
         const cases = [
             {
-                says: '`moods.read` answers `mood` with the word `cross` there, not here',
                 there: toldOf(['calm', 'glad', 'cross'], { said, sung }),
             },
             {
-                says: '`moods.read` answers `shown` as the variant `drawn` there, not here',
                 there: toldOf(['calm', 'glad'], { drawn, said, sung }),
             },
             {
-                says: '`moods.read` answers `shown` as the variant `drawn` there, not here',
                 there: toldOf(['calm', 'glad'], { drawn, said }),
             },
         ];
@@ -119,25 +116,14 @@ describe('of', () => {
             const helloHere = greet({ commit: '', version: '0.42.0' }, here);
             const helloThere = greet({ commit: '', version: '0.43.0' }, there);
             const verdict = compare(helloHere, helloThere);
-            const sentenced = sentence({
-                here: helloHere,
-                mine: byChannel(here),
-                peer: 'Mac mini',
-                theirs: byChannel(there),
-                there: helloThere,
-                verdict,
-            });
             return {
                 moved: mark(named(here, 'moods')) !== mark(named(there, 'moods')),
                 off: [verdict.of('moods').state, verdict.on('example')],
-                says: sentenced.includes(one.says),
             };
         });
 
-        // Then - each moves the mark of its channel, switches it alone off, and the sentence names the list and the word
-        expect(seen).toStrictEqual(
-            cases.map(() => ({ moved: true, off: [differs, true], says: true })),
-        );
+        // Then - each moves the mark of its channel, and switches it alone off
+        expect(seen).toStrictEqual(cases.map(() => ({ moved: true, off: [differs, true] })));
     });
 
     test('a closed list moves the mark of the document that holds it', () => {

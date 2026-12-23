@@ -261,7 +261,7 @@ publishes:
     questions:
         machines.rebuild:
             title: 'Rebuild is not available yet'
-            detail: 'It needs identity-bound hypervisor ports.'
+            detail: 'Make a new machine from the same Machinefile instead.'
             loses: 'Nothing changes.'
         machines.delete:
             title: 'Delete this machine?'

@@ -1,4 +1,4 @@
-import { component } from '@jterrazz/test';
+import { component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
@@ -13,7 +13,7 @@ import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
 import { barStyle, historyOf, latest, observed, sinceOf, sparkOf, strainOf } from '../activity.ts';
 
 const GB = 1024 ** 3;
-type End = 'gap' | 'low' | 'old';
+type End = 'gap' | 'low' | 'old' | 'undated';
 function history(end: End) {
     const until = end === 'old' ? NOW - 3_600_000 : NOW;
     const disk = { used: 40 * GB, total: 100 * GB };
@@ -25,7 +25,7 @@ function history(end: End) {
             return i === 119 && end === 'gap'
                 ? { at, unread: 'offline' }
                 : {
-                      at,
+                      ...(end === 'undated' ? {} : { at }),
                       busy: i === 118 ? 171 : 12,
                       disk,
                       memory: { total: 16 * GB, used: (i === 118 ? 14 : 4) * GB },
@@ -39,7 +39,8 @@ const activityTab: typeof post = {
     routes: ['machine'],
 };
 
-async function screens(end: End) {
+// value: the fleet of one device, or of several, whose cards stand side by side.
+function fleetAt(end: End, many = false): Fleet {
     const answer = history(end);
     const usage: Fleet['usage'] = (_, metric) => (receive) => {
         receive({
@@ -50,7 +51,11 @@ async function screens(end: End) {
         });
         return () => undefined;
     };
-    const fleet = { ...fixture('real'), usage };
+    return { ...fixture(many ? 'drawn' : 'real'), usage };
+}
+
+async function screens(end: End) {
+    const fleet = fleetAt(end);
     const render = async (page: typeof post, route: string) =>
         await component.render(<Overlaying seen={[]}>{hosted(page, route, { fleet })}</Overlaying>);
     const command = await render(post, '#/overview');
@@ -58,6 +63,10 @@ async function screens(end: End) {
     const capacity = await render(devices, '#/devices');
     return {
         command: flat(command.content.text),
+        drawn: command.html.text
+            .split('class="spark"')
+            .slice(1)
+            .filter((one) => one.split('</div>')[0]?.includes('<i') === true).length,
         activity: flat(activity.content.text),
         chart: activity.html.text,
         capacity: flat(capacity.content.text),
@@ -119,14 +128,48 @@ describe('activity', () => {
             expect(activity).not.toMatch(/Calm|Overloaded|% now/u);
             expect(chart).not.toMatch(/>now<\/span>|class="hi"/u);
             expect([
-                command.includes(`Load Last read ${read} No reading`),
+                command.split(`Last read ${read}`).length === 2 && command.includes('Load —'),
                 activity.includes(`No reading Last read ${read}`),
-                command.includes('— No reading of free memory.'),
+                !command.includes('No reading'),
                 activity.includes(time),
                 activity.includes('Peak 171%'),
             ]).toStrictEqual([true, true, true, true, true]);
         },
     );
+
+    test.each([
+        ['old', true],
+        ['undated', false],
+    ] as const)('bars of the %s ending are drawn only under their age', async (end, dated) => {
+        // Given - samples with no current figure
+        const { command, drawn } = await screens(end);
+
+        // Then - the bars and their age, or neither
+        expect(command.includes('Last read')).toBe(dated);
+        expect(command.includes('Load No reading')).toBe(!dated);
+        expect(drawn > 0).toBe(dated);
+    });
+
+    test('every bar of a card keeps a width on a phone', async () => {
+        // Given - the Command post as wide as a phone, with several cards of sixty bars
+        const page = hosted(post, '#/overview', { fleet: fleetAt('low', true) });
+        let widths: number[] = [];
+        await component.render(
+            <div style={{ width: 390 }}>
+                <Overlaying seen={[]}>{page}</Overlaying>
+            </div>,
+            async (visitor) => {
+                await visitor.see(heading('Devices'));
+                widths = [...document.querySelectorAll('.reading .spark i')].map(
+                    (bar) => bar.getBoundingClientRect().width,
+                );
+            },
+        );
+
+        // Then - the load as much as the memory
+        expect(widths.length).toBeGreaterThanOrEqual(120);
+        expect(Math.min(...widths)).toBeGreaterThan(0.5);
+    });
 
     test('a refresh keeps the chart for its quick wait, and gives it up once the wait is slow', () => {
         // Given - a first wait, an answer, a quick refresh, then a refresh that never answers

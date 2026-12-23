@@ -108,6 +108,12 @@ run the executable in several terminals at once.
   lines Spwn cannot read.
 - What the editor saved is kept. The command says so when the editor failed after
   it changed the file, or left it empty.
+- A command that waits for a name after `--confirm`, as `machines delete dev`,
+  says what goes and [asks for the name](application/command/questions.ts) once.
+  A doubt about the guest is said in that same question. Another name, or none,
+  changes nothing and ends 2. `reset`, `uninstall` and a public `ports share`
+  ask for their word the same way, and show it. In a pipe, with `--json` or with
+  `--plan`, nothing is asked.
 - `init` with no `--name` asks a person for it once. In a pipe, with `--json` or
   with `--plan`, it is refused and names the option. Three terminals do not tell
   a person from an agent in a pane: an agent gives `--name`, or `--json`, and
@@ -130,6 +136,7 @@ command or another program found first. The CLI sends its own `PATH` unless
 you supply `--path`. An empty path skips that check.
 
 With the engine open, a failure to list machines can flag the hypervisor.
+While Spwn still prepares Tart, a `note` says so and it is no finding.
 With it closed, doctor can report a stale socket and the closed app. It
 skips the hypervisor check. A successful exit can still carry findings.
 Doctor does not verify permissions, outstanding needs or paired links.
@@ -224,8 +231,14 @@ starts an engine for each command and waits for it to stop. Without that
 marker it normally runs closed.
 
 Cover commands, options, refusals, messages, exits and findings. Keep the
-[pending list](specs/stories/pending.txt) shrinking. Assert the actual answer.
+[pending list](specs/stories/pending.txt) shrinking. A command spec may retire a line
+when a story would prove nothing more. Assert the actual answer.
 A status alone, or only a closed-app refusal, leaves a gap in
 [command coverage](../../specs/__setup__/told.ts). Check the
 [forms](specs/command/forms/forms.test.ts) against the document, including
 the fields the text deliberately shortens. Keep business decisions out of the view.
+
+Show each act done by at least one story, with what goes and what stays. An act
+that needs a Mac, a person or a whole machine names the spec that does it, and
+why, in the [other places](specs/stories/elsewhere.txt). The
+[same test](specs/command/reference/proved.test.ts) refuses an act with neither.

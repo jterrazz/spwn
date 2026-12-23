@@ -42,7 +42,7 @@ describe('composition', () => {
 
         // When - the delete of each is confirmed
         const said = ['macos', 'build-dev', 'next-macos'].map(
-            (image) => remove.confirm({ image, unproved: '' }).consequence,
+            (image) => remove.confirm({ image }).consequence,
         );
 
         // Then - none says that a guest Spwn did not make goes

@@ -1,5 +1,6 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Moved, Provider } from '../../../contract/provider.ts';
+import { aptCache, aptGet, aptMark } from '../pathed.ts';
 import { saidInC } from '../spoken.ts';
 import { exactly, fields, lines } from './read.ts';
 
@@ -85,10 +86,10 @@ function apart(names: readonly string[], output: string): ReadonlyMap<string, st
 // plan named (`<name>=<version>`) and never by removing another package, and a removal takes the names given alone, never what they pulled in.
 export const apt: Provider = {
     can: { batch: true, behind: true, root: 'install', versions: 'names' },
-    detect: ['apt-get', '--version'],
+    detect: [aptGet, '--version'],
     dry: {
         asks: (asked, { options, update }) => [
-            'apt-get',
+            aptGet,
             ...options,
             '-s',
             'install',
@@ -100,11 +101,11 @@ export const apt: Provider = {
         removes,
     },
     dump: {
-        asks: ['apt-mark', 'showmanual'],
+        asks: [aptMark, 'showmanual'],
         holds: (output) => lines(output).map((name) => ({ name })),
     },
     exact: {
-        asks: (name, options) => ['apt-cache', ...options, 'show', '--no-all-versions', name],
+        asks: (name, options) => [aptCache, ...options, 'show', '--no-all-versions', name],
         apart,
         holds,
     },
@@ -117,7 +118,7 @@ export const apt: Provider = {
         ),
     key: 'apt',
     newest: {
-        asks: (names, options) => ['apt-cache', ...options, 'show', '--no-all-versions', ...names],
+        asks: (names, options) => [aptCache, ...options, 'show', '--no-all-versions', ...names],
         holds: newest,
     },
     one: 'package',

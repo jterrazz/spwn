@@ -1,0 +1,40 @@
+accounts sign-in | extensions/accounts/specs/accounts/calls/outcomes.test.ts | the tool asks at a terminal: the row done signs npm in by the code it prints
+automations remove | extensions/automations/specs/automations/remove/confirmed.test.ts | a job of launchd, on a Mac alone: it is booted out, then its file goes
+awake keep | extensions/awake/specs/awake/keep/keep.test.ts | caffeinate, on a Mac alone: the hold keeps its term and says what is left
+awake off | extensions/awake/specs/awake/off/off.test.ts | caffeinate, on a Mac alone: the hold ends, and is refused when none holds
+devices key | core/engine/device/specs/device/pairing/pairing.test.ts | the key lives in the enclave of a Mac: its public line alone is said
+devices link | core/engine/device/specs/device/linking/linking.test.ts | a second Mac must answer: the route is kept once it does
+devices pair | core/engine/device/specs/device/pairing/pairing.test.ts | the owner accepts at this Mac: the device is then known by its fingerprint
+images build | core/specs/core/build/build.test.ts | a whole system is made in a guest: the image is recorded and its build guest goes
+images delete | core/machine/image/specs/image/build/recovery.test.ts | a guest nothing proves waits for a typed name: each leftover goes once it is given
+images update | core/specs/core/build/build.test.ts | a whole system is fetched or made: the image is then here and current
+machinefile apply | core/machine/machinefile/specs/machinefile/outcomes/outcomes.test.ts | the machine takes several steps: each of them runs, and is run once
+machinefile update | core/machine/machinefile/specs/machinefile/updating/updating.test.ts | a manager must hold a newer version: the steps shown are the steps run
+machines cp | core/machine/machine/specs/machine/machines/machines.test.ts | the file crosses SSH: the row done copies it to the machine
+machines create | core/machine/machine/specs/machine/machines/machines.test.ts | a disk is made: the row done makes the machine and records it
+machines delete | core/machine/machine/specs/machine/machines/machines.test.ts | a disk is deleted: the row done takes the machine named and no other
+machines exec | core/machine/machine/specs/machine/machines/machines.test.ts | the command crosses SSH: the row done runs it in the machine
+machines keep | core/machine/machine/specs/machine/machines/machines.test.ts | a throwaway must stand: the row done keeps it
+machines rebuild | core/machine/machine/specs/machine/rebuild/unavailable.test.ts | this build refuses every rebuild, before the host is touched
+machines restart | core/machine/machine/specs/machine/machines/machines.test.ts | a machine stops and starts: the row done restarts it
+machines ssh | core/machine/machine/specs/machine/machines/machines.test.ts | a person types in it: the row done opens the terminal
+machines start | core/machine/machine/specs/machine/machines/machines.test.ts | a machine boots: the row done starts it
+machines wake | core/machine/machine/specs/machine/macs/macs.test.ts | a Mac sleeps on the network: the row done sends the packet to it
+needs fix | core/engine/findings/specs/findings/far/far.test.ts | the call a need carries opens System Settings: this Mac's own is run, another's never
+plugins import | core/machine/plugin/specs/plugin/imported/imported.test.ts | the managers of a real machine are read: a draft is made, and nothing else is written
+plugins install | core/machine/plugin/specs/plugin/install/install.test.ts | a manager runs: the record is begun before it and read again after
+plugins move | core/machine/plugin/specs/plugin/ownership/move.test.ts | two managers run: the new copy stands before the old one goes
+plugins remove | core/machine/plugin/specs/plugin/install/install.test.ts | a manager runs: what the record added goes, and what the owner held stays
+plugins update | core/machine/plugin/specs/plugin/moving/moving.test.ts | a manager must name a newer version: the plugin moves to it, and the record keeps it
+ports https | extensions/ports/specs/ports/https/https.test.ts | several shares are served again: off serves the private ones plain, on takes them back
+rules choose | core/engine/rules/specs/rules/switch/override.test.ts | the choice of one guest stands over the fleet's, and inherit takes it back
+settings refresh | core/machine/setting/specs/setting/levels/recovery.test.ts | a level must be pending: the machine takes it, and one that is off is said
+sources add | primitives/library/specs/library/outcomes/outcomes.test.ts | a repository must answer: the row done follows it at its commit
+sources update | primitives/library/specs/library/outcomes/outcomes.test.ts | a repository must move: the row done says from which commit to which
+storage erase | extensions/storage/specs/storage/acts/acts.test.ts | a folder of a plugin goes: the name is typed again, and --yes erases nothing
+storage free | extensions/storage/specs/storage/free/free.test.ts | the caches of a home go: each folder of the table by its name, and no pattern
+storage move | extensions/storage/specs/storage/acts/acts.test.ts | a folder changes place: every file lands whole, and the owner's beside it stays
+upkeep set | core/engine/rules/specs/rules/upkeep/upkeep.test.ts | the hour given is the one kept, and an hour that is none is refused
+vault add | app/engine/specs/whole/shipped/vaulted.test.ts | the value is typed in a field of the Mac: it is kept, and never said
+vault grant | app/engine/specs/whole/shipped/vaulted.test.ts | the owner accepts at this Mac: the approval is recorded
+vault remove | app/engine/specs/whole/shipped/vaulted.test.ts | the value leaves the keychain of the Mac with its approvals

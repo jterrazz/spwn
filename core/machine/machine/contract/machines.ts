@@ -197,7 +197,7 @@ export const cleanup: Plans<typeof cleanupInput, Cleaned> = {
     undone: undoneIn(
         cleaned,
         '`machines delete` with the name of each one left, which says why it was left and what removes it',
-        ({ left = [] }) => left,
+        ({ left = [] }) => left.map((one) => one.machine),
     ),
 };
 

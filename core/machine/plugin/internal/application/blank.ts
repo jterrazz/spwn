@@ -4,6 +4,7 @@ import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { shownAddress, shownWords } from '../../../../kernel/secret/address.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import { addressIn } from '../domain/bounded.ts';
+import { aptCache, curl, dpkgQuery } from '../domain/pathed.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
@@ -51,13 +52,13 @@ function archive(command: readonly string[]): Ran | undefined {
     }
     const [program, ...args] = command;
     const at = args.indexOf('--no-all-versions');
-    if (program === 'apt-cache' && at !== -1) {
+    if (program === aptCache && at !== -1) {
         const stanzas = args
             .slice(at + 1)
             .map((name) => `Package: ${name}\nVersion: ${unchosen}\n\n`);
         return { exit: 0, output: stanzas.join('') };
     }
-    return program === 'dpkg-query' ? done : undefined;
+    return program === dpkgQuery ? done : undefined;
 }
 
 // value: the words of each manager's dry run, but the names it is asked and the options that say which lists it reads. A
@@ -79,15 +80,15 @@ function rehearsal(command: readonly string[]): Ran | undefined {
 // is no body a maker serves, so a step that holds it says what it waits for and never matches the step of the guest that
 // read the address.
 function served(command: readonly string[], input: Value): string | undefined {
-    return command[0] === 'curl' && command.includes('--proto-redir')
+    return command[0] === curl && command.includes('--proto-redir')
         ? shownAddress(addressIn(input))
         : undefined;
 }
 
-// value: the two single reads of whether a program or a path is there, on a guest that holds neither. A third, the
+// value: the single reads of whether a program or a path is there, on a guest that holds neither. Another, the
 // look-up of a program (`lookup`), says `absent` in words, so that a guest that answers nothing is never read as one
 // that lacks it.
-const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"']);
+const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"', 'test -e "$1"']);
 
 // value: what a grouped probe may look for that a blank guest is known to lack: a command, a path, a path of the home.
 // Any other is unanswered, so a kind it was not taught leaves the preview uncoverable.
@@ -105,9 +106,7 @@ function presence(command: readonly string[]): Ran | undefined {
             ? { exit: 0, output: `${String(absent.exit)}\n`.repeat(kinds.length) }
             : undefined;
     }
-    return (program === 'test' && flag === '-e') || (shell && probes.has(line))
-        ? absent
-        : undefined;
+    return shell && probes.has(line) ? absent : undefined;
 }
 
 // value: what stands for the account of a Mac, and for the folder of a program its root finds: each is the machine's to

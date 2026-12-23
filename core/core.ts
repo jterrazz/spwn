@@ -22,7 +22,6 @@ import { opener, showing, standing, unplaced } from './machine/hypervisor/compos
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
-    asking,
     store as images,
     keyOf,
     knows,
@@ -103,7 +102,7 @@ export type Grounds = {
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
-export const questions: readonly Question[] = [naming, ...asking];
+export const questions: readonly Question[] = [naming];
 
 const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
@@ -274,7 +273,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
         ...hosted(owned),
-        broken: standing(tartOf(grounds)),
+        ...standing(tartOf(grounds), open),
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>
             grounds.mac === true && name === thisMac

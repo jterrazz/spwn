@@ -2,7 +2,7 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Runner } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { unplaced } from '../../../contract/modes.ts';
+import { tartHeld, tartUntrusted, unplaced } from '../../../contract/modes.ts';
 import { programs } from './home.ts';
 import { programBound, programIn, sumIn, summed } from './installed.ts';
 
@@ -46,6 +46,9 @@ const sized =
 // the files leaves beside a landing it was interrupted in.
 export const stagingPrefix = `${placeName}.placing-`;
 const landingPrefix = `.${placeName}.spwn-`;
+
+// value: the failures of a placing that say by themselves why it stopped.
+const settled: ReadonlySet<string> = new Set([tartHeld.code, tartUntrusted.code, unplaced.code]);
 
 // value: a program of the system run on the release with the PATH of the system's folders alone; one that fails is
 // `unplaced`, with what it said; what it said otherwise is answered.
@@ -175,8 +178,24 @@ export async function swept(context: Context, files: Files): Promise<void> {
     }
 }
 
-// invariant: the engine's own `tart` is placed only where nothing is: a folder `tart` of the engine's folder of data
-// that holds anything already is `unplaced` and left as it is. It is placed in a folder of its own beside it,
+// value: what a placing over a folder it left before asks right before it takes its place, which throws once that folder
+// is no longer the engine's to replace.
+export type Still = (context: Context) => Promise<void>;
+
+// invariant: the release trades places with the folder it replaces in one step, so the place is never empty between the
+// two; the one replaced is then discarded, and one that will not go is swept at the next open.
+async function landed(context: Context, files: Files, staging: string, still?: Still) {
+    if (still === undefined) {
+        await files.move(context, staging, placeName);
+        return;
+    }
+    await still(context);
+    await files.exchange(context, staging, placeName);
+    await files.discard(context, staging).catch(() => undefined);
+}
+
+// invariant: the engine's own `tart` is placed only where nothing is, or over the folder its caller judged its own
+// (`still`): any other folder `tart` of the engine's folder of data that holds anything is `unplaced` and left as it is. It is placed in a folder of its own beside it,
 // `tart.placing-<random>`, made closed to everyone but the engine's account, and lands as `tart` as the last step,
 // whole or not at all, so an engine killed in the middle leaves no `tart` behind. The archive of the release is fetched into
 // that folder as a file by the system's own `curl`, which reads no configuration file, over https alone and handed no
@@ -185,10 +204,15 @@ export async function swept(context: Context, files: Files): Promise<void> {
 // taken away, and the sum of the program placed is recorded beside it, which every run is held to. A fetch that fails,
 // an archive past its bounds, an unpack that fails, or any step after the folder was made, is
 // `unplaced`, and the folder is discarded whole, so nothing lands.
-export async function install(context: Context, placing: Placing, release: Release): Promise<void> {
+export async function install(
+    context: Context,
+    placing: Placing,
+    release: Release,
+    still?: Still,
+): Promise<void> {
     const { files } = placing;
     const there = await files.list(context, '.');
-    if (there.includes(placeName)) {
+    if (still === undefined && there.includes(placeName)) {
         throw unplaced.of(
             `${release.url}: ${placeName} already holds something, and it is never replaced`,
         );
@@ -197,10 +221,10 @@ export async function install(context: Context, placing: Placing, release: Relea
     await files.private(context, staging);
     try {
         await placed(context, placing, release, staging);
-        await files.move(context, staging, placeName);
+        await landed(context, files, staging, still);
     } catch (error) {
         await files.discard(context, staging);
-        throw held(error)?.mode.code === unplaced.code
+        throw settled.has(held(error)?.mode.code ?? '')
             ? error
             : unplaced.because(release.url, error);
     }

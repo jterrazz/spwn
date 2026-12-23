@@ -23,7 +23,9 @@ async function caught(act: () => Promise<void>): Promise<unknown[]> {
 
 // value: a step as its failure names it: its program, or every word when `env` runs the program.
 function named(step: Command): string {
-    return step.program === 'env' ? [step.program, ...(step.args ?? [])].join(' ') : step.program;
+    return ['/usr/bin/env', 'env'].includes(step.program)
+        ? [step.program, ...(step.args ?? [])].join(' ')
+        : step.program;
 }
 
 // value: the authorization of one plan on a host, held by the plan's child and by the host's one hold on root.

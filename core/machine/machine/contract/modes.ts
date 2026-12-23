@@ -273,9 +273,9 @@ export const hostFailed = new Mode({
 
 export const unavailable = new Mode({
     code: 'machine.rebuild-unavailable',
-    repair: 'leave the existing machine in place',
+    repair: 'leave this machine as it is, and make a new one from the same Machinefile with `spwn machines create <name> --from <machinefile>`',
     type: refused,
-    when: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+    when: 'Rebuild is not available yet',
 });
 
 export const previewUnread = new Mode({
