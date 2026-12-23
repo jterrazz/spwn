@@ -1,7 +1,7 @@
 import { bind } from '../../call/call.ts';
 import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
-import { demo, tell, wanted } from './__setup__/told.ts';
+import { demo, tell, unread, wanted, wrong } from './__setup__/told.ts';
 import type { Case } from './__setup__/told.ts';
 
 const same = async <T>(_context: unknown, input: T): Promise<T> => await Promise.resolve(input);
@@ -149,13 +149,19 @@ const turned: readonly Case[] = [
     ['by its name', ['specimen', 'turn', 'lamp', '--machine', 'dev'], 0, lamp, ''],
     ['the letter before a word', ['specimen', 'turn', '-m', 'dev', 'lamp'], 0, lamp, ''],
     ['both', ['specimen', 'turn', 'lamp', '-m', 'dev', '--machine', 'lab'], 2, '', turnUsage],
-    ['a letter it does not say', ['specimen', 'turn', 'lamp', '-x', 'dev'], 2, '', turnUsage],
+    [
+        'a letter it does not say',
+        ['specimen', 'turn', 'lamp', '-x', 'dev'],
+        2,
+        '',
+        unread(turnUsage, '-x'),
+    ],
     [
         'its letter with no value',
         ['specimen', 'turn', 'lamp', '-m'],
         2,
         '',
-        'command.bad-usage: specimen turn lamp -m',
+        wrong(turnUsage, '-m needs a value'),
     ],
 ];
 
@@ -206,7 +212,7 @@ const held: readonly Case[] = [
         ['specimen', 'hold', '4h', '--voice'],
         2,
         '',
-        'command.bad-usage: specimen hold 4h --voice',
+        'command.bad-usage: --voice needs a value. Usage: demo specimen hold <for...> [--lid] [--voice <voice>] [--json]',
     ],
 ];
 

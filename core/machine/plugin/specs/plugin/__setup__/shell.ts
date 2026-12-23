@@ -37,6 +37,9 @@ function agentOf(command: string): Agent {
 export const claude = agentOf('claude');
 export const codex = agentOf('codex');
 
+// value: the skill `lore` where Claude Code reads it, as a step takes it back.
+export const loreOfClaude = { command: 'claude', name: 'lore', place: '.claude/skills/lore' };
+
 // value: words, or a step with what it is handed, run in this computer's own `/bin/sh` world from `/`, with the home and
 // the PATH given: the exit.
 export function ran(home: string, step: readonly string[] | Step, bin = path): number {

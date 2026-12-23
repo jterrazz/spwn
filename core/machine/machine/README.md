@@ -302,19 +302,17 @@ remains unverified. Inspect it before changing anything. See [ADR-042](../../../
 
 ## Can I wake or unlock a paired Mac?
 
-Do not rely on these commands for remote recovery. Even for a recognized
-pairing, [the shipped adapter](internal/application/paired.ts) supplies no
-network or hardware address, no packet sender and no indication that the
-Mac has returned. Ordinary [`machines unlock` and `machines wake`](internal/application/macs.ts)
-requests fail with `machine.unaddressed`. A notification-only request such
-as `spwn machines wake mini --tell --no-packet` is refused before a
-watch starts. A successful [SSH build probe](../../engine/device/README.md#how-do-i-check-an-ssh-route)
-supplies none of these capabilities. `--no-packet` requires `--tell`.
+No. Wake it by hand, and type its password at the Mac itself. The command
+line lists neither `machines wake` nor `machines unlock`, and
+[refuses both](../../../app/cli/application/command/reach.ts) if typed, with
+Spwn open or closed.
 
-If a provider supplied an address, the [preboot login](../../../app/cli/application/command/reach.ts)
-would use a separate `ssh/<mac>.preboot` file under state and accept a
-new host key on first use. That first connection would have no earlier
-pin. This path is separate from the pinned guest login.
+The [calls](internal/application/macs.ts) stay declared for a provider that
+does not exist yet: [the shipped adapter](internal/application/paired.ts)
+supplies no network or hardware address, no packet sender and no sign that
+the Mac has returned, so the engine answers `machine.unaddressed`. A
+successful [SSH build probe](../../engine/device/README.md#how-do-i-check-an-ssh-route)
+supplies none of these.
 
 ## Where does cleanup decide?
 

@@ -128,10 +128,14 @@ export function placesSkill(owner: Owner, agent: Agent, skill: Skill, from: Sour
     );
 }
 
-export function unplacesSkill(plugin: string, agent: Agent, name: string): Step {
-    const place = `${agent.skills}/${name}`;
+// value: the folder of a skill Spwn placed, by its place in the home, and the agent it was placed for, none when several
+// read it.
+export type Placed = { readonly command: string; readonly name: string; readonly place: string };
+
+export function unplacesSkill(plugin: string, { command, name, place }: Placed): Step {
+    const reader = command === '' ? '' : ` of ${command}`;
     return writes(
-        `${plugin}: take back the skill ${name} of ${agent.command} from ~/${place}, where Spwn placed it`,
+        `${plugin}: take back the skill ${name}${reader} from ~/${place}, where Spwn placed it`,
         [sh, '-c', unplacing, 'sh', place, plugin],
         `~/${place}`,
     );
