@@ -198,15 +198,20 @@ public struct Drawn: Equatable {
                 far: false
             )
         }
-        return here.filter { !$0.under } + here.filter(\.under) + others.flatMap { mac in
-            let of = document.needs.filter { $0.from == mac }.map(\.machine)
-            return ([mac] + firsts(of).filter { $0 != mac }).map { name in
-                let count = of.filter { $0 == name }.count
-                return Machine(
-                    mac: mac, name: name, needs: count == 0 ? "" : counted(count), unfolded: false, lines: [],
-                    under: name != mac, far: true
-                )
-            }
+        let own = here.filter { !$0.under }
+        let guests = here.filter(\.under)
+        return own + guests + others.flatMap { far($0, document.needs) }
+    }
+
+    static func far(_ mac: String, _ needs: [Need]) -> [Machine] {
+        let of: [String] = needs.filter { $0.from == mac }.map(\.machine)
+        let guests: [String] = firsts(of).filter { $0 != mac }
+        return ([mac] + guests).map { name in
+            let count = of.filter { $0 == name }.count
+            return Machine(
+                mac: mac, name: name, needs: count == 0 ? "" : counted(count), unfolded: false, lines: [],
+                under: name != mac, far: true
+            )
         }
     }
 

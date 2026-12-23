@@ -16,7 +16,7 @@ async function told(command: string, input?: Readonly<Record<string, unknown>>) 
     try {
         return chosenOf(await invoke(command, input));
     } catch {
-        return undefined;
+        return chosenOf(null);
     }
 }
 

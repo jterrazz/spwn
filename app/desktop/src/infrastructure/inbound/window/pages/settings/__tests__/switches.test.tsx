@@ -67,6 +67,7 @@ describe('switches', () => {
                 before.push(states(document.body.innerHTML));
                 // testId: a switch has the role `switch`, which the visitor does not name
                 await visitor.click(testId('switch-menu-bar'));
+                // testId: a switch has the role `switch`, which the visitor does not name
                 await visitor.click(testId('switch-act-ended'));
             },
         );
@@ -106,7 +107,7 @@ describe('switches', () => {
             'Tart Machines cannot run. Install Spwn again, then open it. Missing',
         ],
         [{ name: 'Tart', trust: 'not-read' }, 'Tart Not read'],
-    ])('Tart is said with its version and its trust: %o', async (shown, said) => {
+    ])('the hypervisor is said with its version and its trust: %o', async (shown, said) => {
         // Given - the hypervisor as the engine read it
         const result = await component.render(
             hosted(module, '#/settings', { fleet: hypervised(shown) }),

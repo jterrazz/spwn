@@ -213,9 +213,7 @@ function Hypervised({
                 <b>{shown.name}</b>
                 {seen.does === undefined ? null : <span>{named(seen.does, app)}</span>}
             </div>
-            {shown.version === undefined ? null : (
-                <span className="mono t2">{shown.version}</span>
-            )}
+            {shown.version === undefined ? null : <span className="mono t2">{shown.version}</span>}
             <span className="st">
                 <Dot tone={seen.tone} />
                 {seen.word}

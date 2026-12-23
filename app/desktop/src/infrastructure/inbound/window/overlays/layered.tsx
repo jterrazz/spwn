@@ -196,11 +196,6 @@ export function Layered({
         );
     }
     return (
-        <Pairing
-            aimed={around.fleet.aimed}
-            begin={around.begin}
-            close={close}
-            perform={perform}
-        />
+        <Pairing aimed={around.fleet.aimed} begin={around.begin} close={close} perform={perform} />
     );
 }

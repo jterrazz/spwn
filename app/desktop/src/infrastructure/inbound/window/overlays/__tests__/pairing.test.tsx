@@ -40,7 +40,11 @@ describe('pairing', () => {
             await visitor.click(button('Add a device…'));
             await visitor.fill(field('Device name'), ' lab ');
             await visitor.click(button('Continue →'));
-            await visitor.see(content('over SSH to lab.tail.example'));
+            await visitor.see(
+                content(
+                    'Spwn connects over SSH to lab.tail.example and remembers it here only if it answers. It lets no device into either Mac.',
+                ),
+            );
             before.push(ran.length);
             await visitor.click(button('Link', { exact: true }));
         });

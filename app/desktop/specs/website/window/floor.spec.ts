@@ -18,12 +18,14 @@ const DRAWN = STATES.filter(
     ({ lot, widths }) => lot !== 'foundation' && lot !== 'harness' && widths.includes(1440),
 );
 
-// value: the pages as an engine that leaves fields out answers them.
-const SPARE = DRAWN.filter(({ press, route }) => press === undefined && route.startsWith('#/'));
+// value: the pages as an engine that leaves fields out answers them, with no chart to wait for.
+const SPARE = DRAWN.filter(({ press, route }) => press === undefined && route.startsWith('#/')).map(
+    ({ awaits: _, ...state }) => ({ ...state, route: `?unserved${state.route}` }),
+);
 
 // invariant: the tabs of a machine scroll under arrows of their own, so one past the edge is not lost; a table that
 // invariant: scrolls has none, so it holds only when it is drawn whole.
-/** What the window cuts: a control or a title past its edge or wider than its box, or a table wider than its place. */
+// value: what the window cuts: a control or a title past its edge or wider than its box, or a table wider than its place.
 async function cut(page: Page): Promise<string[]> {
     return await page.evaluate(() => {
         const all = [...document.querySelectorAll<HTMLElement>('button, a, input, select, h1, h2')];
@@ -47,10 +49,7 @@ async function cut(page: Page): Promise<string[]> {
 describe.each(['cr', 'wk'] as const)('floor — the narrowest window in %s', (engine) => {
     test.each([
         ...DRAWN.map((state) => ({ name: `${state.lot} ${state.id}`, state })),
-        ...SPARE.map((state) => ({
-            name: `${state.lot} ${state.id} unserved`,
-            state: { ...state, route: `?unserved${state.route}` },
-        })),
+        ...SPARE.map((state) => ({ name: `${state.lot} ${state.id} unserved`, state })),
     ])('$name holds', async ({ state }) => {
         // Given - the state in the narrowest window
         const { errors, page } = await opened(await browserOf(engine), 1440);

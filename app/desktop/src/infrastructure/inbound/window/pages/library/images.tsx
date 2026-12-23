@@ -188,9 +188,7 @@ function ImageRow({
                 <td className="num" data-none={size === undefined || undefined}>
                     {size === undefined ? <span className="nil t3">—</span> : gb(size)}
                 </td>
-                <td className="uses" data-none={used === undefined || undefined}>
-                    {used ?? '—'}
-                </td>
+                <td data-none={used === undefined || undefined}>{used ?? '—'}</td>
                 <td className="n1 act">
                     {way === undefined ? null : (
                         <button
