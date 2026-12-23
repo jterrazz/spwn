@@ -7,7 +7,7 @@ import { module as machinefile } from '../../tabs/machinefile/tab.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { workstation } from './oneclick.ts';
 
-type Simulated = ReturnType<typeof workstation>;
+export type Simulated = ReturnType<typeof workstation>;
 
 export type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
 

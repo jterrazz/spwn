@@ -18,7 +18,6 @@ machines rebuild | core/machine/machine/specs/machine/rebuild/unavailable.test.t
 machines restart | core/machine/machine/specs/machine/machines/machines.test.ts | a machine stops and starts: the row done restarts it
 machines ssh | core/machine/machine/specs/machine/machines/machines.test.ts | a person types in it: the row done opens the terminal
 machines start | core/machine/machine/specs/machine/machines/machines.test.ts | a machine boots: the row done starts it
-machines wake | core/machine/machine/specs/machine/macs/macs.test.ts | a Mac sleeps on the network: the row done sends the packet to it
 needs fix | core/engine/findings/specs/findings/far/far.test.ts | the call a need carries opens System Settings: this Mac's own is run, another's never
 plugins import | core/machine/plugin/specs/plugin/imported/imported.test.ts | the managers of a real machine are read: a draft is made, and nothing else is written
 plugins install | core/machine/plugin/specs/plugin/install/install.test.ts | a manager runs: the record is begun before it and read again after

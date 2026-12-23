@@ -3,7 +3,7 @@ import { settled } from '@spwn/test/double';
 import { strict } from '../../../../../extension/strict.ts';
 import { program } from '../../../../../kernel/configuration/place.ts';
 import { planned } from '../../../contract/documents.ts';
-import { older, pinnedOlder } from '../../../internal/domain/older.ts';
+import { older, pinnedOlder } from '../../../internal/domain/aged.ts';
 import { installing } from '../__setup__/asked.ts';
 import { following, inWorld, planOf } from '../__setup__/store.ts';
 

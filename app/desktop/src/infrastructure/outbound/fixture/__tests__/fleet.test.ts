@@ -261,7 +261,7 @@ describe('fleet', () => {
         // Then - the fixture explains the same closure
         expect(answer).toStrictEqual({
             kind: 'refused',
-            said: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+            said: 'Not available yet.',
         });
     });
 

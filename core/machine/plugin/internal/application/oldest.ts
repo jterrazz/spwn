@@ -4,7 +4,7 @@ import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { nodeTooOld } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
-import { older, pinnedOlder } from '../domain/older.ts';
+import { older, pinnedOlder } from '../domain/aged.ts';
 import { dpkgQuery } from '../domain/pathed.ts';
 import { unchosen } from '../domain/versioned.ts';
 import { quoted } from '../domain/written.ts';

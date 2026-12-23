@@ -1,5 +1,5 @@
 {
-    "says": "Three needs in the engine's order: one of this Mac with its fix, one another Mac read that carries a call all the same, and one whose check could not be read. Only the first offers a fix; no call is drawn.",
+    "says": "Three needs in the engine's order: one of this Mac with its fix, one another Mac read that carries a call all the same, and one whose check could not be read. Only the first offers a fix; no call is drawn. The engine counts the machines of this Mac alone, and each machine stands under its Mac.",
     "heard": {
         "engine.status": {
             "answer": {
@@ -51,7 +51,7 @@
                 "counts": [
                     { "machine": "This Mac", "needs": 1 },
                     { "machine": "dev", "needs": 1 },
-                    { "machine": "build", "needs": 1 }
+                    { "machine": "build", "needs": 0 }
                 ]
             }
         }

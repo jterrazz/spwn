@@ -1,3 +1,4 @@
+import type { ImageWay } from '../../../application/fleet/exposed.ts';
 import type { Image } from '../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../application/fleet/read.ts';
 import { everyOf, isObject, textOf } from './fleet/asked.ts';
@@ -7,6 +8,22 @@ const STATES = ['absent', 'fetching', 'here', 'interrupted', 'older'] as const;
 
 // value: a name of an image as the window says one: a single word of at most 128 characters, with no space.
 const NAME = /^\S{1,128}$/u;
+
+// value: the act that ends what was left, on the one name it says. A build from a Machinefile is no act of this window.
+function wayIn(value: unknown): { readonly way?: ImageWay } {
+    const [act, image] = [textOf(value, 'act'), textOf(value, 'image')];
+    const known = act === 'again' || act === 'delete' || act === 'finish';
+    return known && image !== undefined && textOf(value, 'machinefile') === undefined
+        ? { way: { act, image } }
+        : {};
+}
+
+function doubtIn(value: Readonly<Record<string, unknown>>): Pick<Image, 'doubt' | 'unproved'> {
+    const doubt = textOf(value, 'doubt');
+    return value.unproved === undefined
+        ? {}
+        : { ...(doubt === undefined ? {} : { doubt }), unproved: true };
+}
 
 // invariant: whatever stands in `unproved` is a doubt: a word this window does not know never hides one.
 function imageIn(value: unknown): Image | undefined {
@@ -24,7 +41,7 @@ function imageIn(value: unknown): Image | undefined {
     const repair = textOf(value, 'repair');
     return {
         ...(repair === undefined ? {} : { repair }),
-        ...(isObject(value) && value.unproved !== undefined ? { unproved: true } : {}),
+        ...(isObject(value) ? { ...doubtIn(value), ...wayIn(value.way) } : {}),
         name,
         state,
         system,

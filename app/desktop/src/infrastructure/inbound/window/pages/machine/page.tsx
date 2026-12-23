@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 
 import type { Device, MachineMachinefile } from '../../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../../application/fleet/read.ts';
+import { needsNamed } from '../../../../../application/fleet/said.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useNow } from '../../parts/aged.ts';
@@ -82,11 +83,11 @@ function useMachinefiles(machine: string, differs: boolean): View['machinefiles'
 // value: what a machine's page reads beside its devices, and how it acts from them.
 function useAround(devices: readonly Device[], machine: string) {
     const { clock, fleet } = usePage();
-    const needs = valueOf(useRead(fleet.needs)) ?? [];
     const operations = valueOf(useRead(fleet.operations)) ?? [];
     const health = valueOf(useRead(fleet.health));
     const extensions = valueOf(useRead(fleet.extensions)) ?? [];
     const library = valueOf(useRead(fleet.library)) ?? [];
+    const needs = needsNamed(valueOf(useRead(fleet.needs)) ?? [], library);
     const machinefiles = useMachinefiles(machine, differOf(health, machine, {}).count > 0);
     const now = clock();
     const view = useMemo<View>(

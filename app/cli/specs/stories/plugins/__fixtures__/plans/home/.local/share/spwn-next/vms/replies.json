@@ -19,6 +19,7 @@
       ".claude/skills/*/.spwn-skill",
       ".claude.json",
       ".claude/spwn-mcp.json",
+      ".agents/skills/*/.spwn-skill",
       ".codex/skills/*/.spwn-skill",
       ".codex/config.toml",
       ".gemini/skills/*/.spwn-skill",

@@ -66,6 +66,10 @@ export type Read<T> =
 export const OLDER_SAID =
     'This Spwn is older and does not give this. Install the latest Spwn to see it.';
 
+// value: what an act that read again first says when that read failed, and what came of the act.
+export const unreadAgain = (what: string, became: string): string =>
+    `The ${what} could not be read again. Nothing ${became}.`;
+
 // invariant: an engine is said older only when it does not know the call, never when a read failed or has not come.
 export const isOlder = (read: Read<unknown>): boolean =>
     read.kind === 'unread' && read.older === true;
