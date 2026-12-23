@@ -1,4 +1,4 @@
-import { writes, writesUnknown } from '../../../../kernel/step/step.ts';
+import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Install } from '../../contract/documents.ts';
 import { managerOf } from './exact.ts';
@@ -18,12 +18,7 @@ function setting(step: Step, { name, version, way }: Exact, plugin: string): Ste
 
 // value: a step followed by why it is there, in the words of a plugin that says it.
 function because(step: Step, why: string): Step {
-    const does = `${step.does()}: ${why.replace(/\.$/u, '')}`;
-    const [reason, unknown] = step.unknown();
-    const said = unknown
-        ? writesUnknown(does, step.run(), reason)
-        : writes(does, step.run(), ...step.files());
-    return step.root() ? said.asRoot() : said;
+    return step.saying(`${step.does()}: ${why.replace(/\.$/u, '')}`);
 }
 
 // value: what the inventory says of the package a step names: its words when it is already there (`already`), and

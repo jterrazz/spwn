@@ -1,3 +1,4 @@
+import { witnessOf } from '../../../../engine/host/told.ts';
 import { compares } from '../../../../extension/filed.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
@@ -104,7 +105,11 @@ export async function unlooked(
         () => undefined,
     );
     const lines = ran?.exit === 0 ? ran.output.split('\n') : [];
-    return [...commands]
+    const says = [...commands]
         .filter(([folder]) => lines.includes(`${missed}${folder}`))
         .map(([folder, command]) => wayOut(machine.name(), folder, command));
+    for (const one of says) {
+        witnessOf(context)?.unlooked(one);
+    }
+    return says;
 }

@@ -39,7 +39,7 @@ function shelf(): Shelf {
 }
 
 // value: what the guests of a proof answer now: the version apt holds `tool` at, what they say they are, a path they
-// hold, how apt ends its dry run, what the refresh of its lists prints, and the words of a command root runs that is
+// hold, how apt ends its dry run, what the refresh of its lists prints, what the account's own zsh says of its path (`looks`), and the words of a command root runs that is
 // refused there.
 export type Guest = {
     arch: string;
@@ -47,6 +47,7 @@ export type Guest = {
     fails?: string;
     holds?: string;
     lists?: string;
+    looks?: string;
     release: string;
     version: string;
 };
@@ -88,6 +89,9 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         }
         if (guest.holds !== undefined && line === `/bin/sh -c test -e "$1" sh ${guest.holds}`) {
             return said('');
+        }
+        if (guest.looks !== undefined && line.includes('-lic ')) {
+            return said(guest.looks);
         }
         if (command[0] === 'curl') {
             return said('echo installed\n');
@@ -183,19 +187,14 @@ async function answered(on: Fleet, ...args: readonly string[]): Promise<unknown>
     return JSON.parse(out);
 }
 
-export async function preview(on: Fleet, of = file): Promise<Previewed> {
-    const read = await answered(
-        on,
-        'machinefile',
-        'preview',
-        of,
-        '--system',
-        'ubuntu',
-        '--release',
-        '24.04',
-        '--arch',
-        'arm64',
-    );
+const ubuntu = ['ubuntu', '--release', '24.04', '--arch', 'arm64'] as const;
+
+export async function preview(
+    on: Fleet,
+    of = file,
+    system: readonly string[] = ubuntu,
+): Promise<Previewed> {
+    const read = await answered(on, 'machinefile', 'preview', of, '--system', ...system);
     if (!isPreviewed(read)) {
         throw new Error('the preview answered another document');
     }
