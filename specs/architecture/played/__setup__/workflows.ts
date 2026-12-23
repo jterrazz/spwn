@@ -1,9 +1,10 @@
 import type { Files } from '../../../__setup__/files.ts';
 
-// value: one job of a workflow: the system its runner is, the targets of the Makefile it makes, and every command it
+// value: one job of a workflow: the system its runner is, whether it marks its runner as a throwaway guest, the targets of the Makefile it makes, and every command it
 // runs.
 export type Job = {
     readonly mac: boolean;
+    readonly marked: boolean;
     readonly name: string;
     readonly runs: readonly string[];
     readonly targets: readonly string[];
@@ -46,6 +47,7 @@ function jobsOf(workflow: string): readonly Job[] {
             const runs = runsOf(job);
             return {
                 mac: /^ +runs-on: macos-/mu.test(job),
+                marked: runs.some((line) => line.endsWith('tee /var/tmp/spwn-proof-guest')),
                 name: /^ {4}(?<name>[a-z-]+):$/mu.exec(job)?.groups?.name ?? '',
                 runs,
                 targets: runs.flatMap(targetsOf),

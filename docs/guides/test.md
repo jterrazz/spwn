@@ -193,8 +193,9 @@ Ubuntu 24.04 for arm64. `make port-hardened` builds the port's engine and tries 
 stranger's file run through it.
 
 Two more workflows run on every push to `main`, and on a pull request that changes what they prove.
-[Real](../../.github/workflows/real.yaml) marks its own throwaway runners, then runs `make real` on
-Linux and `make mac-real` on macOS. [Mac](../../.github/workflows/mac.yaml) runs `make mac-bundle`,
+[Real](../../.github/workflows/real.yaml) marks its own throwaway runners. It runs `make real` and
+`make port-differential` on Linux, `make mac-real` on macOS, and the suites of a marked guest on both.
+[Mac](../../.github/workflows/mac.yaml) runs `make mac-bundle`,
 `make mac-native` and `make mac-menubar` on a virtual Mac, with no signing identity.
 
 A file of tests that no job runs turns the [architecture checks](../../specs/architecture/played/played.test.ts)
@@ -263,11 +264,16 @@ engine. The scripted exception is only for a test's own scripts.
 
 Some target descriptions name `tmp-bench4`. The guard checks marker
 contents, currently accepting the label `tmp-bench3`,
-`tmp-desktop1-build` or `tour-mac` in its prescribed format. A hostname alone cannot
+`tmp-desktop1-build` or `tour-mac` in its prescribed format. Since 2026-12-23 it also accepts
+`github-actions throwaway runner`, so that these suites run on every change. Those words count only
+on a runner that GitHub hosts, and only [Real](../../.github/workflows/real.yaml) writes them. On a
+person's machine or a self-hosted runner they mark nothing. A hostname alone cannot
 authorize a run. Leave the marker in place and stop on refusal.
 
 - `make guest-adapters` uses the real fingerprint tool. Only the macOS
   guest exercises the [keychain service](../../specs/adapters/README.md).
+- `make guest-engine` runs the engine's proofs on a guest's files, some laid by `sudo`,
+  and on macOS checks what the engine leaves on the Mac.
 - `make port-ssh` uses a real SSH server and client and checks the guest
   connection and agent as well as both ends against library peers.
   [Setup](../../specs/port/ssh-settle/run.sh) uses temporary keys and,

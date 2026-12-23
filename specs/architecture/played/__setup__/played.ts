@@ -124,22 +124,43 @@ function plays(tree: Played, line: string): readonly Plays[] {
     ];
 }
 
-// value: the host a file asks for beyond the one that runs it: a guest the kit's list names, which no runner is, for
-// the suites of `onGuest` and the files named for it; a Mac, for a suite or a test of Rust skipped anywhere else.
-function asks(file: string, text: string): 'guest' | 'mac' | undefined {
-    if (/^import\s*\{[^}]*\bonGuest\b[^}]*\}|^const onGuest\b/mu.test(text)) {
-        return 'guest';
-    }
-    const skips = rust.test(file)
-        ? /^#\[cfg_attr\(not\(target_os = "macos"\), ignore|^#\[cfg\(target_os = "macos"\)\]\nmod /mu
-        : /^const \w+ = .*=== 'darwin' \? describe : describe\.skip/mu;
-    return skips.test(text) ? 'mac' : undefined;
-}
+// value: a host some suites of a file run on alone, by the form each is chosen by, and what a job that is not one
+// does of them: a marked guest of either system, of a Mac or of Linux, and a Mac, for a suite or a test of Rust.
+type Host = { readonly form: RegExp; readonly lacks: string; readonly on: (job: Job) => boolean };
+
+const guests = 'its suites of a marked guest';
+const hosts: readonly Host[] = [
+    {
+        form: /^onGuest\(|^ *[a-z.]+\(realKernels\(\)\)/mu,
+        lacks: guests,
+        on: (job) => job.marked,
+    },
+    {
+        form: /^const \w+ = .*(?:'darwin'|\bmac) \? onGuest :/mu,
+        lacks: `${guests} of macOS`,
+        on: (job) => job.marked && job.mac,
+    },
+    {
+        form: /^const \w+ = .*(?:'linux' \? onGuest :|(?:'darwin'|\bmac) \? describe\.skip : onGuest)/mu,
+        lacks: `${guests} of Linux`,
+        on: (job) => job.marked && !job.mac,
+    },
+    {
+        form: /^const \w+ = .*=== 'darwin' \? describe : describe\.skip/mu,
+        lacks: 'its tests of a Mac',
+        on: (job) => job.mac,
+    },
+];
+const macRust: Host = {
+    form: /^#\[cfg_attr\(not\(target_os = "macos"\), ignore|^#\[cfg\(target_os = "macos"\)\]\nmod /mu,
+    lacks: 'its tests of a Mac',
+    on: (job) => job.mac,
+};
 
 // value: the files that hold a test no job runs, by what they lack: a job, or the host a job of theirs is not.
 export function silent(tree: Played): ReadonlyMap<string, string> {
     const run = jobsIn(tree.files).map((job: Job) => ({
-        mac: job.mac,
+        job,
         plays: [
             ...job.runs,
             ...job.targets.flatMap((name) => tree.recipe(name).split('\n')),
@@ -147,14 +168,15 @@ export function silent(tree: Played): ReadonlyMap<string, string> {
     }));
     const found = new Map<string, string>();
     for (const file of tree.tracked.filter(holdsTests)) {
-        const by = run.filter((job) => job.plays.some((one) => one(file)));
-        const asked = asks(file, tree.files.read(file) ?? '');
+        const by = run.filter((one) => one.plays.some((played) => played(file)));
+        const text = tree.files.read(file) ?? '';
+        const lacking = (rust.test(file) ? [macRust] : hosts).find(
+            (host) => host.form.test(text) && !by.some((one) => host.on(one.job)),
+        );
         if (by.length === 0) {
             found.set(file, 'no job of .github/workflows runs it');
-        } else if (asked === 'guest') {
-            found.set(file, 'its suites of a marked guest are skipped by the job that runs it');
-        } else if (asked === 'mac' && !by.some((job) => job.mac)) {
-            found.set(file, 'its tests of a Mac are skipped by the job that runs it');
+        } else if (lacking !== undefined) {
+            found.set(file, `${lacking.lacks} are skipped by the job that runs it`);
         }
     }
     return found;

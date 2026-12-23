@@ -67,7 +67,7 @@ KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-engine port-hardened port-differential attest attest-linux port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases kernel-fuzz-long real mac-real port-engine port-hardened port-differential attest attest-linux port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -378,6 +378,11 @@ fleet-target: bun door ## On demand: the owner's target fleet validated and plan
 
 library-target: bun door ## On demand: the Library's five launch jobs validated and planned on both fake systems; what refuses them is the setup backlog
 	bun app/engine/specs/whole/fleet/__setup__/target.ts library
+
+# invariant: the engine's own suites that ask for a marked guest: the files of a guest's home, whose proofs lay another
+# account's file and another disk by sudo, and what the engine leaves on a Mac.
+guest-engine: bun door ## In a marked guest alone: the engine's suites of a guest's files and of what it leaves on a Mac
+	$(ROUTE) test ./core/engine/engine/specs/engine/guest ./app/engine/specs/whole/footprint
 
 # invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's answers as its
 # last recording froze them into the fixture: the port in a world of its own, in a marked guest alone, asked the lines

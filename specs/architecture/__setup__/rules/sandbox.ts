@@ -134,17 +134,21 @@ export const boxRead: Rule = {
         'a test reads its box through the harness alone, so a box can change without a test reading it wrong',
 };
 
-// value: the words that mark a CI runner as a throwaway one, the one file that writes them, the one that reads them
-// and the folder of the reader's own tests, which hand it the words to prove it takes them.
+// value: the words that mark a CI runner as a throwaway one, the one file that writes them, the two that read them,
+// a cell's and a bin's, and the tests of each reader, which hand it the words to prove it takes them.
 const ciMark = 'marked for TIER-R by amendment 61';
 const writer = '.github/workflows/real.yaml';
-const reader = `${sandboxSource}/src/linux/marker.regex`;
-const readerTests = `${sandboxSource}/src/__tests__`;
+const readers = [
+    `${sandboxSource}/src/linux/marker.regex`,
+    `${sandboxSource}/src/__tests__`,
+    'packages/test/double/src/bin.ts',
+    'packages/test/specs/emulator/bin/bin.test.ts',
+] as const;
 const kept = /(?:\.[cm]?tsx?|\.sh|\.ya?ml|\.regex|^Makefile|\/Makefile)$/u;
 const unread: ReadonlySet<string> = new Set(['docs']);
 
 // invariant: the words that mark a CI runner as a throwaway guest, which let a box open on it, are written by the
-// workflow of tier R alone and read by the marker's predicate: no other script, configuration or test says them, so
+// workflow of tier R alone and read by the marker's two predicates: no other script, configuration or test says them, so
 // no other host can be marked by the tree (TIER-R c9). The workflow's folder is a dot folder, which no walk enters.
 export const markedOnce: Rule = {
     check(tree) {
@@ -161,9 +165,8 @@ export const markedOnce: Rule = {
             .filter(
                 (file) =>
                     !within(file, laws) &&
-                    !within(file, readerTests) &&
-                    file !== writer &&
-                    file !== reader,
+                    !readers.some((reader) => within(file, reader)) &&
+                    file !== writer,
             )
             .filter((file) => (tree.files.read(file) ?? '').includes(ciMark))
             .map(

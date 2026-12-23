@@ -14,6 +14,13 @@ function said(...argv: readonly string[]): string {
     return ran.stdout.toString();
 }
 
+// value: a workflow of one job on a system, which marks its runner or does something else, then runs every suite.
+const on = (system: string, mark: string): Readonly<Record<string, string>> => ({
+    '.github/workflows/real.yaml': workflow(
+        `    real:\n        runs-on: ${system}\n        steps:\n            - run: |\n                  ${mark}\n                  bun test ./core\n`,
+    ),
+});
+
 describe('played', () => {
     test('every file of tests of the tree is run whole by a job, or is listed under who runs it and why', () => {
         // Given - the files git holds, the workflows, and what make would run for each target of a job
@@ -50,27 +57,42 @@ describe('played', () => {
         );
     });
 
-    test('a suite its job skips is red, a Mac one until a job of a Mac runs it', () => {
-        // Given - a suite of a marked guest, and one of a Mac, run on Linux, then on both
+    test('a suite its job skips is red, until a job of its host runs it', () => {
+        // Given - suites of a guest, of one system's guest, of the real kernel and of a Mac
         const suites = {
-            'core/g/g.test.ts': "import { onGuest } from './guest.ts';\n",
+            'core/g/g.test.ts': "onGuest('g', () => {});\n",
+            'core/k/k.test.ts': "    test.each(realKernels())('k', () => {});\n",
+            'core/l/l.test.ts':
+                "const onLinux = process.platform === 'linux' ? onGuest : describe.skip;\n",
             'core/m/m.test.ts':
                 "const onAMac = process.platform === 'darwin' ? describe : describe.skip;\n",
+            'core/n/n.test.ts': 'const onMac = mac ? onGuest : describe.skip;\n',
         };
-        const mac = workflow(
-            '    mac:\n        runs-on: macos-26\n        steps:\n            - run: |\n                  set -e\n                  bun test core/m/m.test.ts\n',
-        );
-        const guest = lacking(
-            'core/g/g.test.ts',
-            'its suites of a marked guest are skipped by the job that runs it',
-        );
+        const mark = 'echo "a mark" | sudo tee /var/tmp/spwn-proof-guest';
+        const lost = (added: Readonly<Record<string, string>>): readonly string[] =>
+            judged({ ...suites, ...added }).map((line) => line.split(' ')[0] ?? '');
 
-        // Then - the guest's is red both times, the Mac's the first alone
-        expect(judged(suites)).toStrictEqual([
-            guest,
-            lacking('core/m/m.test.ts', 'its tests of a Mac are skipped by the job that runs it'),
+        // Then - each is named with what is skipped, and a job counts for the suites of its own host alone
+        expect(judged(suites)).toStrictEqual(
+            [
+                ['g', 'suites of a marked guest'],
+                ['k', 'suites of a marked guest'],
+                ['l', 'suites of a marked guest of Linux'],
+                ['m', 'tests of a Mac'],
+                ['n', 'suites of a marked guest of macOS'],
+            ].map(([name = '', what = '']) =>
+                lacking(
+                    `core/${name}/${name}.test.ts`,
+                    `its ${what} are skipped by the job that runs it`,
+                ),
+            ),
+        );
+        expect(lost(on('ubuntu-24.04-arm', mark))).toStrictEqual([
+            'core/m/m.test.ts:',
+            'core/n/n.test.ts:',
         ]);
-        expect(judged({ ...suites, '.github/workflows/mac.yaml': mac })).toStrictEqual([guest]);
+        expect(lost(on('macos-26', mark))).toStrictEqual(['core/l/l.test.ts:']);
+        expect(lost(on('macos-26', 'true'))).toHaveLength(4);
     });
 
     test('a workflow a tag or a hand starts runs nothing for a pull request', () => {
@@ -86,7 +108,7 @@ describe('played', () => {
         expect(found).toStrictEqual([lacking('other/d.test.ts', none)]);
     });
 
-    test('the words the workflow of the real tiers marks its runner with are ones the cell takes', () => {
+    test('the words the workflow of the real tiers marks its runner with are ones the cell takes, in each job', () => {
         // Given - the words it echoes, on a day, and the form a marker is read by
         const files = filesOnDisk(root);
         const written = files.read('.github/workflows/real.yaml') ?? '';
@@ -97,11 +119,15 @@ describe('played', () => {
         ];
         const form = files.read('packages/test/cell/src/linux/marker.regex')?.trim() ?? '';
 
-        // Then - each of its two jobs writes them, and they are taken
+        // Then - every job of it writes them, and they are taken
+        expect(marks).toHaveLength(written.split('runs-on: ').length - 1);
         expect(
-            marks.map((one) =>
-                new RegExp(`^(?:${form})$`, 'u').test(`${one.groups?.words ?? ''}, 2026-12-23`),
+            marks.filter(
+                (one) =>
+                    !new RegExp(`^(?:${form})$`, 'u').test(
+                        `${one.groups?.words ?? ''}, 2026-12-23`,
+                    ),
             ),
-        ).toStrictEqual([true, true]);
+        ).toStrictEqual([]);
     });
 });

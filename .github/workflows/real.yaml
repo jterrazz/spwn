@@ -5,13 +5,21 @@ on:
         branches: [main]
         paths:
             - .github/workflows/real.yaml
+            - app/engine/specs/whole/footprint/**
+            - core/engine/engine/specs/engine/guest/**
             - core/engine/system/**
+            - native/door/**
             - packages/test/cell/**
+            - packages/test/double/src/bin.ts
+            - specs/adapters/**
+            - specs/port/differential/**
+            - specs/port/kernel/**
+            - specs/port/ssh-settle/**
     push:
         branches: [main]
 
-# invariant: the real tiers on throwaway runners of GitHub: each is marked as one in the words of `packages/test/cell/src/linux/marker.regex`, which this file alone writes (rule R-07), and is gone after its job with its mark
-# invariant: every job calls one Makefile gesture; a pull request runs them only when it changes the real kernel, the cell or this file
+# invariant: the real tiers on throwaway runners of GitHub: each is marked as one in the words `packages/test/cell/src/linux/marker.regex` and `packages/test/double/src/bin.ts` take, which this file alone writes (rule R-07), and is gone after its job with its mark
+# invariant: every job calls the Makefile's gestures, `-k` so that one red hides no other; a pull request runs them only when it changes the real kernel, the cell, a suite of a guest or this file
 
 permissions:
     contents: read
@@ -43,3 +51,44 @@ jobs:
             - run: bash .github/release/install.sh
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make mac-real
+
+    guest:
+        name: Guest
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/packages.sh
+            - run: pnpm install --frozen-lockfile
+            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
+            - run: make -k kernel-cases guest-engine guest-adapters port-ssh
+
+    differential:
+        name: Differential
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/packages.sh
+            - run: pnpm install --frozen-lockfile
+            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
+            - run: make port-differential
+
+    guest-mac:
+        name: Guest on macOS
+        runs-on: macos-26
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/install.sh
+            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
+            - run: make -k kernel-cases guest-engine guest-adapters port-ssh
