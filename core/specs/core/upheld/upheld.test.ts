@@ -186,6 +186,36 @@ describe('upheld', () => {
         ]);
     });
 
+    test('testAnOffSeenOnAStoppedMachineEndsTheYes: a machine its owner stopped is looked at for its off too', async () => {
+        // Given - lab, approved, started, then stopped by its owner
+        let line = 'extensions:\n  servers: on\n';
+        const { on, tick } = await kept(100, { besides: followed(() => line) });
+        await on.run('machinefile', 'follow', '--on', 'lab', '@studio/lab');
+        await enable(on);
+        await on.run('machines', 'start', 'lab');
+        const [halted] = await on.run('machines', 'stop', 'lab', '--yes');
+        const down = running(on);
+        const [, approved] = await on.run('servers', 'list', '--on', 'lab');
+
+        // When - the file says off for one look, then on, and lab is started and crashes
+        line = 'extensions:\n  servers: off\n';
+        await tick();
+        line = 'extensions:\n  servers: on\n';
+        await on.run('machines', 'start', 'lab');
+        const up = running(on);
+        crashed(on, 'lab');
+        await tick();
+        const [, listed] = await on.run('servers', 'list', '--on', 'lab');
+
+        // Then - its yes ended while it was stopped, so nothing brings it back
+        expect([halted, down, approved.includes('unapproved')]).toStrictEqual([0, ['dev'], false]);
+        expect([up, running(on), listed.includes('"kept":"unapproved"')]).toStrictEqual([
+            ['dev', 'lab'],
+            ['dev'],
+            true,
+        ]);
+    });
+
     test('testASwitchTurnedOffEndsTheYes: turned off then on again before any look, it is a server nobody approved', async () => {
         // Given - lab, approved, started and crashed
         const { on, tick } = await kept();

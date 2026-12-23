@@ -271,7 +271,8 @@ refuses with `plugins.needed-by-hand` and the same sentence.
   placed has no such sum: when its plugin goes it stays too, and the plan says
   Spwn cannot tell. An update fetches the version it was placed from and compares
   the whole folder: untouched, it is replaced and its sum recorded. Changed, or
-  with a version that cannot be fetched any more, it stays and the update says so.
+  with a version that cannot be fetched any more, it stays, the update says so and
+  its mark keeps that, so later plans only name it.
   The plan says beforehand it is kept if you changed it. The Finder's `.DS_Store`
   is never a change. A `.spwn-skill` you emptied leaves its skill where it is, named.
 - Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. A

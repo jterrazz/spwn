@@ -1,5 +1,5 @@
 import { settled } from '@spwn/test/double';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { strict } from '../../../../../extension/strict.ts';
@@ -53,6 +53,59 @@ describe('cut', () => {
 
         // When - it is taken back
         const back = one.carry(rusted.back(plugin), { PATH: '/nowhere' });
+
+        // Then - nothing is left of it
+        expect([back, existsSync(join(one.home, '.rustup'))]).toStrictEqual(['', false]);
+    });
+
+    // invariant: on another disk a move is a copy, so one killed midway leaves part of a toolchain, its mark with it: that
+    // part is never among the toolchains.
+    test('a toolchain cut as it is copied to another disk is not placed, and the next install repairs it', () => {
+        // Given - a move that copies the mark and the first folder, then is killed with its step
+        const one = ground();
+        const half = join(one.home, 'half');
+        writeFileSync(
+            half,
+            '#!/bin/sh\nfor to; do :; done; t=$to/$(basename "$1"); mkdir -p "$t"; cp "$1/.spwn" "$t/"; cp -R "$1/lib" "$t/"; kill -9 $PPID\n',
+            { mode: 0o755 },
+        );
+        const cutting = rusted
+            .put(plugin)
+            .run()
+            .map((word) => word.replaceAll('/bin/mv ', `${half} `));
+        const put = one.run(cutting);
+        const during = one.run(rusted.asks);
+
+        // When - the step runs again whole
+        const again = one.carry(rusted.put(plugin));
+        const after = one.run(rusted.asks);
+        const there = [
+            ...readdirSync(join(one.home, '.rustup/toolchains')),
+            existsSync(join(one.home, cargo)),
+        ];
+
+        // Then - it is the one toolchain, whole, and it goes with all that Spwn brought
+        expect([put, during, again, after, there]).toStrictEqual([
+            'failed',
+            'cut',
+            '',
+            'placed',
+            [chosen, true],
+        ]);
+        expect([
+            one.carry(rusted.back(plugin)),
+            existsSync(join(one.home, '.rustup')),
+        ]).toStrictEqual(['', false]);
+    });
+
+    test('a removal clears a copy to another disk that was killed', () => {
+        // Given - what such a copy leaves
+        const one = ground();
+        one.carry(rusted.put(plugin), { CUT: 'late' });
+        mkdirSync(join(one.home, `.rustup/toolchains/.spwn.1/${chosen}`), { recursive: true });
+
+        // When - it is taken back
+        const back = one.carry(rusted.back(plugin));
 
         // Then - nothing is left of it
         expect([back, existsSync(join(one.home, '.rustup'))]).toStrictEqual(['', false]);

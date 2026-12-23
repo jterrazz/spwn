@@ -219,6 +219,41 @@ describe('erase', () => {
     );
 
     test.each(kernels(marked))(
+        `${hazards}: what a discard left keeps its one name each time it is discarded again and stays (%s)`,
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - what is left of a folder that holds one closed to writes
+                const [files, home] = await hazardous(kernelName, machines);
+                await home.lay('cache/closed/a.log', 'log', 0o644);
+                await home.ground.chmod(home.at('cache/closed'), 0o500);
+                const discard = async (name: string): Promise<string> =>
+                    await files.discard(context, name).then(() => '', String);
+                const left = async (): Promise<readonly string[]> => {
+                    const names = await home.names('.');
+                    return names.filter((name) => name.includes('.spwn-'));
+                };
+                await discard('cache');
+                const [first = 'none'] = await left();
+
+                // When - it is discarded twice more, then once it can be emptied
+                const said = [await discard(first), await discard(first)];
+                const after = await left();
+                await home.ground.chmod(home.at(`${first}/closed`), 0o700);
+                const last = await discard(first);
+                return [
+                    said.map((one) => one.includes(`what is left of it is ${first};`)),
+                    after.length === 1 && after[0] === first,
+                    last,
+                    await left(),
+                ];
+            });
+
+            // Then - it kept its name, which each refusal says, and went once it could
+            expect(result.value).toStrictEqual([[true, true], true, '', []]);
+        },
+    );
+
+    test.each(kernels(marked))(
         `${hazards}: a folder is known by what it is: a name under it is under a link to it, and never under a folder it only names (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

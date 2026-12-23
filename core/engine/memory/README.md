@@ -71,8 +71,9 @@ Inspect the [forward path](internal/infrastructure/sqlite/forward.ts).
 It takes a copy beside the database before applying release steps.
 A completed copy is `memory.db.shape-<stamp>.<UTC>.bak`. An interruption
 can leave a `.filling` file instead. Do not rely on that file for recovery.
-A new copy starts at `0600`. An existing backup at the target name or
-a nonempty staging file can block opening with `memory.unopened`. A
+A new copy starts at `0600`, under the first second from now that no
+earlier copy or `.filling` file holds. If the next ten seconds are all
+taken, opening stops with `memory.unopened`. A
 completed copy is renamed without replacing a backup. Migration and
 reset do not purge old copies or interrupted files. Protect them as you
 would the database. Removing the state folder can remove all of them.

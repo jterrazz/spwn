@@ -18,7 +18,7 @@ function dated() {
     mkdirSync(bin);
     writeFileSync(
         join(bin, 'git'),
-        `#!/bin/sh\ncase " $* " in *" fetch "*) if [ -e "$HOME/slow" ]; then echo $$ > "$HOME/pid"; mv "$HOME/pid" "$HOME/seen"; exec sleep 60; fi ;; esac\nexec ${real} "$@"\n`,
+        `#!/bin/sh\ncase " $* " in *" fetch "*) echo "$*" >> "$HOME/asked"; if [ -e "$HOME/during" ]; then . "$HOME/during"; fi; if [ -e "$HOME/slow" ]; then echo $$ > "$HOME/pid"; mv "$HOME/pid" "$HOME/seen"; exec sleep 60; fi ;; esac\nexec ${real} "$@"\n`,
         { mode: 0o755 },
     );
     const git = (...words: readonly string[]): string =>
@@ -31,21 +31,28 @@ function dated() {
     writeFileSync(join(repo, 'skills/lore/SKILL.md'), '---\nname: lore\n---\nMore.\n');
     git('commit', '-qam', 'two');
     const latest = git('rev-parse', 'HEAD');
-    const words = (at: string): string[] => {
+    const words = (at: string, told = (word: string) => word): string[] => {
         const one = skill('lore', at);
         return [
             ...finding(
                 local(placesSkill(owner, claude, one.skill, one.from), url),
                 `${bin}:${path}`,
             ),
-        ];
+        ].map(told);
     };
     const env = { HOME: home, PATH: path };
-    const places = (at = latest) => {
-        const done = Bun.spawnSync(words(at), { cwd: '/', env });
+    const places = (at = latest, told?: (word: string) => string) => {
+        const done = Bun.spawnSync(words(at, told), { cwd: '/', env });
         return { exit: done.exitCode, says: `${done.stdout.toString()}${done.stderr.toString()}` };
     };
     return {
+        // value: how many times git was asked to fetch since the count was last taken.
+        asked: (): number => {
+            const file = join(home, 'asked');
+            const lines = existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : [];
+            rmSync(file, { force: true });
+            return lines.length;
+        },
         begin: () =>
             Bun.spawn(words(latest), { cwd: '/', env, stderr: 'ignore', stdout: 'ignore' }),
         commit,
@@ -87,6 +94,9 @@ async function held(at: ReturnType<typeof dated>) {
     }
     return { fetch: Number(readFileSync(join(at.home, 'seen'), 'utf8')), script };
 }
+
+// value: the line of a list of mounts for one place.
+const mount = (where: string): string => `30 22 0:21 /mine ${where} rw - ext4 /dev/sda1 rw\n`;
 
 // invariant: a skill an older Spwn placed has a mark with no sum, so its update compares it with the version its mark names.
 describe('dated', () => {
@@ -149,31 +159,87 @@ describe('dated', () => {
     });
 
     test.each([
-        ['is gone', 'e'.repeat(40)],
-        ['is no commit', '--upload-pack=x'],
-        ['is not named', ''],
+        ['is gone', 'e'.repeat(40), 'unknown'],
+        ['is no commit', '--upload-pack=x', 'unknown'],
+        ['is not named', '', undefined],
     ])(
         'a skill of an older Spwn whose version %s stays, and the update names it',
-        (_what, named) => {
+        (_what, named, word) => {
             // Given - the first version, untouched, its mark naming what cannot be fetched
             const at = dated();
             at.older(named);
             const before = readFileSync(join(at.place, '.spwn-skill'), 'utf8');
 
+            // When - the next version is placed, twice
+            const done = [at.places(), at.places()];
+
+            // Then - it is doubted, not written over, and its mark says no more than that nothing can be told
+            const doubt = {
+                exit: 0,
+                says: `${stays}the version Spwn placed there cannot be fetched any more, so Spwn cannot tell whether you changed it\n`,
+            };
+            expect(done).toStrictEqual([doubt, doubt]);
+            const after = readFileSync(join(at.place, '.spwn-skill'), 'utf8');
+            expect([
+                readFileSync(join(at.place, 'SKILL.md'), 'utf8'),
+                after.startsWith(before.trim()),
+                at.mark()[5],
+            ]).toStrictEqual(['---\nname: lore\n---\nLore.\n', true, word]);
+        },
+    );
+
+    // invariant: the words of a mark are a person's to change, so git is handed none that is not a public address, a folder
+    // of a repository and a full commit.
+    test.each([
+        ['a program for an address', ['ext::sh -c x', 'skills/lore', 'c'.repeat(40)], 1],
+        ['a file for an address', ['file:///etc', 'skills/lore', 'c'.repeat(40)], 1],
+        ['another site', ['https://example.invalid/a/b.git', 'skills/lore', 'c'.repeat(40)], 1],
+        ['a folder above', ['', 'skills/../../lore', 'c'.repeat(40)], 1],
+        ['a folder that reads as an option', ['', '-lore', 'c'.repeat(40)], 1],
+        ['a folder from the root', ['', '/lore', 'c'.repeat(40)], 1],
+        ['a short commit', ['', 'skills/lore', 'c'.repeat(39)], 1],
+        ['a branch', ['', 'skills/lore', 'main'.repeat(10)], 1],
+        ['nothing of the kind', ['', 'skills/lore', 'c'.repeat(40)], 2],
+    ] as const)(
+        'a mark that names %s is handed to git as many times as it may be',
+        (_what, [address, folder, commit], times) => {
+            // Given - a skill of an older Spwn whose mark a person changed
+            const at = dated();
+            at.older();
+            const words = [address === '' ? at.url : address, folder, commit].join(' ');
+            writeFileSync(join(at.place, '.spwn-skill'), `${words}\n`);
+            at.asked();
+
             // When - the next version is placed
             const done = at.places();
 
-            // Then - it is doubted, not written over, and its mark is as it was
-            expect(done).toStrictEqual({
-                exit: 0,
-                says: `${stays}the version Spwn placed there cannot be fetched any more, so Spwn cannot tell whether you changed it\n`,
-            });
-            expect([
-                readFileSync(join(at.place, 'SKILL.md'), 'utf8'),
-                readFileSync(join(at.place, '.spwn-skill'), 'utf8'),
-            ]).toStrictEqual(['---\nname: lore\n---\nLore.\n', before]);
+            // Then - git fetched that version, and the one of the mark only when its words are safe
+            expect([done.exit, at.asked()]).toStrictEqual([0, times]);
         },
     );
+
+    test('what is mounted in a skill while its older version is fetched keeps the whole folder', () => {
+        // Given - an untouched older skill, a list of mounts with none in it, and one that comes during the second fetch
+        const at = dated();
+        at.older();
+        const list = join(at.home, 'mounts');
+        writeFileSync(list, mount('/elsewhere'));
+        writeFileSync(join(at.home, 'coming'), mount(`${at.place}/mnt`));
+        writeFileSync(
+            join(at.home, 'during'),
+            `case "$*" in *${at.commit}*) cat "$HOME/coming" >> "$HOME/mounts" ;; esac\n`,
+        );
+
+        // When - the next version is placed
+        const done = at.places(at.latest, (word) =>
+            word.replaceAll('/proc/self/mountinfo', () => list),
+        );
+
+        // Then - it is refused, and the first version is there
+        expect(done.exit).toBe(1);
+        expect(done.says).toStartWith('something is mounted in ~/.claude/skills/lore');
+        expect(readFileSync(join(at.place, 'SKILL.md'), 'utf8')).toContain('Lore.');
+    });
 
     test.each(['SIGHUP', 'SIGINT', 'SIGTERM'] as const)(
         'a fetch stopped by %s ends, and leaves no file that may hold a token',

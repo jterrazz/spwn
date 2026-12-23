@@ -11,7 +11,7 @@ import type { Release } from '../../domain/releases.ts';
 import { checked, companions, file, madeMemory, owned, unmoved } from './checks.ts';
 import { disk } from './driver.ts';
 import type { Driver } from './driver.ts';
-import { copied, forwarded } from './forward.ts';
+import { copied, forwarded, freeAt } from './forward.ts';
 import { named, rowsOf, shapeOf, statements } from './rows.ts';
 import type { Kept } from './rows.ts';
 import { judged, refusedUnless, shaped } from './stamp.ts';
@@ -174,7 +174,10 @@ async function ready(
         });
     }
     if (kind === 'migrated') {
-        await said(async () => await copied(shelf, place, shape.number, new Date()));
+        await said(async () => {
+            const at = await freeAt(place, shape.number, new Date());
+            await copied(shelf, place, shape.number, at);
+        });
         await said(() => {
             forwarded(shelf, shape.number, stamp, ledger);
         });

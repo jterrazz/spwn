@@ -8,9 +8,9 @@ import { foreign, otherShape, unmigrated, unopened } from '../../../../contract/
 import type { Place } from '../../../../contract/memory.ts';
 import type { Release, Rows, Step } from '../../../domain/releases.ts';
 import { disk } from '../driver.ts';
-import { copied, copyOf, fillingOf, forwarded, stamped } from '../forward.ts';
+import { copied, copyOf, fillingOf, forwarded, freeAt, stamped } from '../forward.ts';
 import { file, open, Shelf } from '../sqlite.ts';
-import { held, names, outside, rowsIn, shapeOf } from './__setup__/held.ts';
+import { clockedAt, held, names, outside, rowsIn, shapeOf } from './__setup__/held.ts';
 import { ran } from './__setup__/killed.ts';
 import { refusing } from './__setup__/refusing.ts';
 import { between, earlier, kept, later, ledger, made, toC } from './__setup__/released.ts';
@@ -290,6 +290,50 @@ describe('forward', () => {
             true,
             listed,
         ]);
+    });
+
+    test('a copy cut short, or one kept, moves the next copy to the first second with neither, and ten end the search', async () => {
+        // Given - a copy cut short at a second, and a whole one at the next
+        const { dir, place } = held();
+        const second = (after: number): Date => new Date(keptAt.getTime() + after * 1000);
+        const lay = (name: string): void => {
+            writeFileSync(join(dir, name), 'cut', { mode: 0o600 });
+        };
+        lay(fillingOf(earlier, keptAt));
+        lay(copyOf(earlier, second(1)));
+
+        // When - a free second is looked for, then again with ten taken
+        const free = await freeAt(place, earlier, keptAt);
+        for (let after = 2; after < 10; after += 1) {
+            lay(fillingOf(earlier, second(after)));
+        }
+        const none = await freeAt(place, earlier, keptAt);
+
+        // Then - it is the third, and then the one asked for, which a copy refuses
+        expect([free, none]).toStrictEqual([second(2), keptAt]);
+    });
+
+    test('a memory opened again right after its copy was cut short is brought forward, and the cut copy is left as it was', async () => {
+        // Given - a memory of an earlier release, and copies of it cut short in this second and the next three
+        const { dir, place } = held();
+        await made(place, earlier);
+        const cut = Array.from({ length: 4 }, (_none, after) =>
+            fillingOf(earlier, new Date(keptAt.getTime() + after * 1000)),
+        );
+        for (const name of cut) {
+            writeFileSync(join(dir, name), 'cut', { mode: 0o600 });
+        }
+
+        // When - it is opened in that second
+        clockedAt(keptAt);
+        await rowsOf(await opened(place, later, ledger()));
+
+        // Then - it is forward, one whole copy is kept, and each cut one holds what it held
+        expect([
+            shapeOf(join(dir, file)),
+            copies(dir).length,
+            cut.map((name) => readFileSync(join(dir, name), 'utf8')),
+        ]).toStrictEqual([later, 1, cut.map(() => 'cut')]);
     });
 
     // invariant: the copy is of the shape the memory holds inside its step: a memory another opener brought forward
