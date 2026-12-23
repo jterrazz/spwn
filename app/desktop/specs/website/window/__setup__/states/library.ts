@@ -64,14 +64,21 @@ const MACHINEFILE: readonly Part[] = [
 // invariant: as `older` alone, so the demo's "9 days old" is said "Out of date" until a read serves the age.
 const AGE_UNSERVED = [
     'text',
-    'the macOS image\'s state word: the demo says "9 days old", a figure the fleet read model does not carry (Image has a state, no age), so the page says "Out of date"; every other word is the demo\'s',
+    'the macOS image\'s state word: the demo says "9 days old", a figure the fleet read model does not carry (Image has a state, no age), so the page says "Out of date"; the sidebar says "Away since Dec 10" for the demo\'s "Unreachable"; every other word is the demo\'s',
 ] as const;
 
 // invariant: the fixture names no system folder, so the developer's cache folder is said `~/agent/cache` where the
-// invariant: demo says `~/.cache/agent` (lot UI-2, 4229adab89): the one word of the text that differs.
+// invariant: demo says `~/.cache/agent` (lot UI-2, 4229adab89): the one word of the page that differs.
 const FOLDER_RENAMED = [
     'text',
-    "the developer's third folder: the fixture says ~/agent/cache where the demo's data.js says ~/.cache/agent, since the fixture names no system folder (UI-2, 4229adab89); every other word is the demo's",
+    "the developer's third folder: the fixture says ~/agent/cache where the demo's data.js says ~/.cache/agent, since the fixture names no system folder (UI-2, 4229adab89); the sidebar says 'Away since Dec 10' for the demo's 'Unreachable'; every other word is the demo's",
+] as const;
+
+// invariant: the demo's sidebar says a Mac that gives no answer is "Unreachable"; the window says it in one word with
+// invariant: one date on every page, "Away since Dec 10".
+const AWAY_SAID = [
+    'text',
+    'the sidebar\'s word for the old Mac mini: the demo says "Unreachable", the window says "Away since Dec 10", the same on every page; every other word is the demo\'s',
 ] as const;
 
 // invariant: on a phone the demo slides the images table sideways, its names out of sight beside its buttons. The page
@@ -79,7 +86,7 @@ const FOLDER_RENAMED = [
 export const STATES: readonly State[] = [
     {
         budget: 250,
-        decided: [],
+        decided: [AWAY_SAID],
         demo: '/library/gallery',
         id: 'gallery',
         lot: 'library',
@@ -89,7 +96,7 @@ export const STATES: readonly State[] = [
     },
     {
         budget: 250,
-        decided: [],
+        decided: [AWAY_SAID],
         demo: '/library/gallery?sector=Design',
         id: 'sector',
         lot: 'library',
@@ -99,7 +106,7 @@ export const STATES: readonly State[] = [
     },
     {
         budget: 250,
-        decided: [],
+        decided: [AWAY_SAID],
         demo: '/library/gallery?tag=git',
         id: 'tag',
         lot: 'library',
@@ -140,7 +147,7 @@ export const STATES: readonly State[] = [
     },
     {
         budget: 250,
-        decided: [],
+        decided: [AWAY_SAID],
         demo: '/library/design',
         id: 'preview',
         lot: 'library',

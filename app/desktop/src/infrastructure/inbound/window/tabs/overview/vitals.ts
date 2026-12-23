@@ -15,21 +15,36 @@ import type { Around, Body } from './body.ts';
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
 
-export function lastSeen(around: Around): string | undefined {
-    const seen = servedOf(around.seat.device.lastSeen);
-    return around.seat.device.reach === 'away' && seen !== undefined
-        ? `Last checked ${stamp(seen, around.now)}`
+// value: when a Mac that is away was last read, said once for all its page shows.
+export function lastSeen({ device }: Seat, now: number): string | undefined {
+    const seen = servedOf(device.lastSeen);
+    return device.reach === 'away' && seen !== undefined
+        ? `Last checked ${stamp(seen, now)}`
         : undefined;
 }
 
 export const place = (seat: Seat) => (seat.kind === 'device' ? seat.device : seat.machine);
 
+// invariant: a load read after its Mac was last seen is no reading of it, so none is shown.
+function knownLoad({ cpu, seat }: Around): Body {
+    const { at, value } = cpu?.sample ?? {};
+    const seen = servedOf(seat.device.lastSeen);
+    return at === undefined || value === undefined || seen === undefined || at > seen
+        ? { kind: 'figure' }
+        : { figure: percent(value), kind: 'figure' };
+}
+
 export function cpuOf(around: Around): Body {
     const cpus = around.cpu?.cores ?? servedOf(place(around.seat).cpus);
     const cores = cpus === undefined ? {} : { line: `${String(cpus)} cores` };
+    if (around.seat.device.reach === 'away') {
+        return knownLoad(around);
+    }
     if (!isRunning(around.seat) || around.state.key === 'silent') {
-        const line = around.state.key === 'stopped' ? 'Stopped' : lastSeen(around);
-        return { kind: 'figure', ...(line === undefined ? {} : { line }) };
+        return {
+            kind: 'figure',
+            ...(around.state.key === 'stopped' ? { line: 'Stopped' } : {}),
+        };
     }
     if (around.cpu === undefined) {
         return { kind: 'figure', ...cores };
@@ -82,10 +97,11 @@ export function memoryOf(around: Around): Body {
     }
     const last = latest(around.memory);
     if (!isRunning(around.seat)) {
+        const away = around.seat.device.reach === 'away';
         return {
             figure: String(size),
             kind: 'figure',
-            line: 'Holds nothing while stopped',
+            ...(away ? {} : { line: 'Holds nothing while stopped' }),
             unit: 'GB when it runs',
         };
     }
@@ -107,28 +123,33 @@ export function memoryOf(around: Around): Body {
 // value: a disk is amber once 85% of it is used; its line then gives way to the need that says it.
 const FULL = 0.85;
 
+const freeing = (around: Around): boolean =>
+    around.needs.some(
+        (one) =>
+            one.machine === idOf(around.seat) &&
+            one.resolution.kind === 'act' &&
+            one.resolution.call.name === 'storage.free',
+    );
+
+// value: the share of the disk in use, unless a need already says it is full.
+function usedLine(around: Around, used: number): { readonly line?: string } {
+    return used >= FULL && freeing(around) ? {} : { line: `${percent(used * 100)} used` };
+}
+
 export function diskOf(around: Around): Body {
     const [free, total] = [
         around.cpu?.disk?.free ?? servedOf(place(around.seat).diskFree),
         around.cpu?.disk?.total ?? servedOf(place(around.seat).disk),
     ];
     if (free === undefined || total === undefined) {
-        const line = lastSeen(around);
-        return { kind: 'figure', ...(line === undefined ? {} : { line }) };
+        return { kind: 'figure' };
     }
     const used = 1 - free / total;
-    const warn = used >= FULL;
-    const freeing = around.needs.some(
-        (one) =>
-            one.machine === idOf(around.seat) &&
-            one.resolution.kind === 'act' &&
-            one.resolution.call.name === 'storage.free',
-    );
     return {
-        bar: { warn, width: used * 100 },
+        bar: { warn: used >= FULL, width: used * 100 },
         figure: num(free),
         kind: 'figure',
-        ...(warn && freeing ? {} : { line: `${percent(used * 100)} used` }),
+        ...usedLine(around, used),
         unit: `GB free of ${gb(total)}`,
     };
 }
