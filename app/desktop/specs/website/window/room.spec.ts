@@ -113,7 +113,7 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
     });
 
     test('on a phone no gauge of a machine moves with what another one lacks', async () => {
-        // Given - twenty machines, most of them without a result of their checks
+        // Given - twenty machines, most without a result of their checks, some with nothing measured at all
         const page = await windowOn(website, engine, {
             query: 'drawn&crowd',
             route: 'machines',
@@ -124,14 +124,19 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
             rows.map((row) =>
                 [...row.querySelectorAll('.pmt')].map((one) => {
                     const { left, right } = one.getBoundingClientRect();
-                    return `${String(Math.round(left))} ${String(Math.round(right))}`;
+                    return [Math.round(left), Math.round(right)];
                 }),
             ),
         );
+        const measured = gauges.filter((row) => row.length === 3);
+        const bare = gauges.filter((row) => row.length !== 3);
+        const [first, , last] = measured[0] ?? [];
         const copy = page.locator('main tbody tr', { hasText: 'development-linux-02' });
 
-        // Then - every row draws its three at the same places, and a copy reads as its model does
-        expect(new Set(gauges.map((one) => one.join(', '))).size).toBe(1);
+        // Then - measured rows share three places, a bare one has one mark in their room, and a copy reads as its model
+        expect(new Set(measured.map((row) => row.join(', '))).size).toBe(1);
+        expect(bare.length).toBeGreaterThan(0);
+        expect(bare).toStrictEqual(bare.map(() => [[first?.[0], last?.[1]]]));
         await expect(visible(copy)).resolves.not.toMatch(/\b0%/u);
         await page.context().close();
     });
