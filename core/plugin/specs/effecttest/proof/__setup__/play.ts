@@ -13,6 +13,13 @@ export function play(machine: HeldMachine, place: Place, steps: readonly Step[])
     for (const [at, step] of steps.entries()) {
         const argv = step.run();
         const said = `${place.where}: ${place.phase} ${quoted(place.value)}, step ${String(at + 1)} (${step.does()})`;
+        // invariant: a held machine takes no input, so a step that is handed one is never judged as if it had none.
+        if (step.input() !== undefined) {
+            findings.push(
+                `${said}: it is handed an input, which no fake system takes: prove it on a real shell`,
+            );
+            continue;
+        }
         try {
             const answer = machine.run(argv);
             if (answer.exit !== 0) {

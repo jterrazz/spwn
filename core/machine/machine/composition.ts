@@ -66,8 +66,8 @@ export type { Reaching } from './internal/application/reaching.ts';
 export { place, shownBy } from './internal/application/place.ts';
 
 // invariant: the words the command line runs a login to a machine reached by, the system's own ssh first. A command,
-// with a terminal (`seated`) or without one, is run as the engine runs one there, found in the machine's fixed folders
-// and never by the shell of its user, whose PATH a session with a command never sets.
+// with a terminal (`seated`) or without one, is run as the engine runs one there, found in the folders Spwn's plugins
+// install into, then on the PATH the person's own login gave, then in the system's.
 export function login(
     reached: Reached,
     words: readonly string[] | undefined,

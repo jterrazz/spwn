@@ -117,7 +117,7 @@ describe('merged', () => {
                 sum: `sha256:${'e'.repeat(64)}`,
             },
         );
-        const exits = changed.map((one) => run(at, one.step.run()));
+        const exits = changed.map((one) => run(at, one.step));
         const middle = read(at);
         const taken = await removed(at);
 
@@ -170,7 +170,7 @@ describe('merged', () => {
         const at = seeded('{"model":"sonnet"}\n');
         const [step] = await planned(at, merging(ours));
         writeFileSync(join(at, settings), '{"model":"sonnet","hooks":{}}\n');
-        const late = run(at, step?.step.run() ?? []);
+        const late = run(at, step?.step ?? []);
         const broken = seeded('{"model": \n');
         const said = await applied(broken, merging(ours));
 
@@ -201,7 +201,7 @@ describe('merged', () => {
         writeFileSync(join(at, settings), '{"model":"sonnet","theme":"light"}\n');
 
         // When - the step runs
-        const late = run(at, step?.step.run() ?? []);
+        const late = run(at, step?.step ?? []);
 
         // Then - it stops, and his edit stays
         expect([late, read(at)]).toStrictEqual([1, { model: 'sonnet', theme: 'light' }]);
@@ -226,7 +226,7 @@ describe('merged', () => {
             // When - both are merged in one plan, planned again, then one taken back, then the other
             const at = seeded(`${JSON.stringify(his)}\n`);
             const plan = await plannedTogether(at, both);
-            const exits = plan.map((one) => run(at, one.step.run()));
+            const exits = plan.map((one) => run(at, one.step));
             const named = addedBy(at);
             const again = await plannedTogether(at, both);
             const taken = await removed(at, first);
@@ -295,7 +295,7 @@ describe('merged', () => {
             [owner, merging({ hooks: { PreToolUse: [{ matcher: 'Bash' }] } })],
             [second, merging({ hooks: { PreToolUse: [{ matcher: 'Read' }] } })],
         ]);
-        const exits = plan.map((one) => run(at, one.step.run()));
+        const exits = plan.map((one) => run(at, one.step));
         const merged = read(at);
         const marked = addedBy(at);
         const taken = [...(await removed(at, second.plugin)), ...(await removed(at))];

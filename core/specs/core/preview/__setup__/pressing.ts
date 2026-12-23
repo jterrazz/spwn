@@ -79,7 +79,7 @@ function shelled({ lists, looks }: Guest, line: string): Ran | undefined {
 }
 
 function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['answers']>) {
-    return (name: string, command: readonly string[]): Ran | undefined => {
+    return (name: string, command: readonly string[], input: string): Ran | undefined => {
         const line = command.join(' ');
         if (line.includes('uname -s; uname -m;')) {
             return said(
@@ -98,7 +98,7 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         if (command[0] === 'curl') {
             return said('echo installed\n');
         }
-        return shelled(guest, line) ?? stopped(guest, command) ?? before(name, command);
+        return shelled(guest, line) ?? stopped(guest, command) ?? before(name, command, input);
     };
 }
 

@@ -11,7 +11,7 @@ import {
     held,
     listed,
     names,
-} from './__setup__/replaced.ts';
+} from '../__setup__/replaced.ts';
 
 const context = background();
 

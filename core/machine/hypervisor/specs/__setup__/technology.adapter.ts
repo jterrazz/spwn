@@ -10,13 +10,13 @@ import {
     unpinned,
     unstopped,
 } from '../../contract/modes.ts';
+import { pinned } from '../../contract/pinned.ts';
 import type {
     Bridged,
     Console,
     Technology as Port,
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
-import { pinned } from '../../internal/domain/source.ts';
 import { bornBy } from './born.ts';
 import { heldOf, hostKey, keeping, madeOf, moved, Neighbourhood, resized, shared } from './held.ts';
 import type { Held, Inside } from './held.ts';

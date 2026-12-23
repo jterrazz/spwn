@@ -1,4 +1,3 @@
-import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Install } from '../../contract/documents.ts';
 import { managerOf } from './exact.ts';
@@ -12,8 +11,7 @@ type Has = ((name: string) => boolean) | undefined;
 // plan of a file keeps the words of its preview, which is read with no machine to look at.
 function setting(step: Step, { name, version, way }: Exact, plugin: string): Step {
     const does = `set ${name} to ${version} with ${managerOf(way)} for ${plugin}, already on the machine`;
-    const said = writes(does, step.run(), ...step.files());
-    return step.root() ? said.asRoot() : said;
+    return step.saying(does);
 }
 
 // value: a step followed by why it is there, in the words of a plugin that says it.

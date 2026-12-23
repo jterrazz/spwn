@@ -43,18 +43,24 @@ const unfound = 127;
 // value: the folders a program of a guest is found in, fixed and never read from the guest's environment, as This Mac's
 // are (plan amendment 159): the user's own and the ones Spwn's plugins install into first, then the package managers,
 // then the system's. `tart exec` hands a command the PATH of the guest's agent, which holds none of the user's own.
-const guestFolders =
-    '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
+const installed =
+    '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin';
+const systems = '/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
 
-// value: the words a guest's shell runs a command under: the fixed folders as its PATH, and how an absent one ends.
-function inFolders(unfoundEnds: string): string {
-    return `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || ${unfoundEnds};`;
+// value: the words a guest's shell runs a command under once its PATH is said, and how an absent one ends.
+function found(path: string, unfoundEnds: string): string {
+    return `${path}; export PATH; command -v "$0" >/dev/null 2>&1 || ${unfoundEnds};`;
 }
-const guestShell = `${inFolders(`exit ${String(unfound)}`)} exec "$0" "$@"`;
+const guestShell = `${found(`PATH="${installed}:${systems}"`, `exit ${String(unfound)}`)} exec "$0" "$@"`;
 
-// value: the same for a command a person runs in a machine themselves, which says that no folder holds it.
+// invariant: a command a person runs in a machine themselves is theirs, so the PATH their login gave is kept whole,
+// where their terminal has it: after the folders Spwn and Homebrew install into, which a login shell puts in front of
+// what `~/.zshenv` set, and before the system's. The sshd of a Mac names no `/usr/local/bin`, which a terminal has first.
+const kept = `case ":$PATH:" in *:/usr/local/bin:*) ;; *) PATH="/usr/local/bin\${PATH:+:$PATH}" ;; esac; PATH="${installed}:$PATH:${systems}"`;
+
+// value: the words such a command runs under, which say that no folder holds it.
 const says = String.raw`printf '%s: command not found in this machine\n' "$0" >&2`;
-const askedFolders = inFolders(`{ ${says}; exit ${String(unfound)}; }`);
+const askedFolders = found(kept, `{ ${says}; exit ${String(unfound)}; }`);
 const askedShell = `${askedFolders} exec "$0" "$@"`;
 
 // value: the words of a program a person answers at their terminal. The shell stays beside it, so 255, which ssh says
