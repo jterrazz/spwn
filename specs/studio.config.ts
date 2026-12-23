@@ -23,6 +23,8 @@ export default defineConfig({
                     'the generator `make port-lots` runs to write lots.txt from the plan and its merges',
                 'extensions/adapters/__setup__/generate.ts':
                     'the writer of specs/extensions/adapters/adapters.txt `make generate` runs, the matrix of where each extension applies',
+                'extensions/manifest/__setup__/generate.ts':
+                    'the writer of every extension.yaml `make generate` runs, each from the value of its extension',
                 'architecture/surface/__setup__/generate.ts':
                     'the writer of the two api.txt `make generate` runs',
                 'port/replay/__setup__/engine.ts':

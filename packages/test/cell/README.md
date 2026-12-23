@@ -31,7 +31,7 @@ individual chains get a chance to check. A chain has a private
 folder, keychain file and job label. A change to the keychain search
 list or a failure to read it can fail the chain.
 
-Read [the Linux differences](src/linux/differences.txt) before interpreting a result.
+Read [the Linux differences](src/linux/differences.txt), or [those of a GitHub runner](src/linux/differences-runner.txt), before interpreting a result.
 Declare the relevant service in the specification and run `make real` or
 `make mac-real` in the environment the target requires.
 The Linux runner enters a cell for each selected test name. A worker

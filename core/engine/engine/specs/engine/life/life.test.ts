@@ -308,6 +308,9 @@ describe('life', () => {
         const world = { log: holding(lines) };
         const bad = await failureOf(world, {}, 'engine', 'logs', '--extension', 'missing');
         expect(bad?.subject).toBe('missing. Known names: engine, example');
+        const unknown = ['--extension', 'missing', '--lines', 'many'];
+        const both = await failureOf(world, {}, 'engine', 'logs', ...unknown);
+        expect(both?.subject).toBe(bad?.subject);
 
         const read = await Promise.all([
             told(world, {}, 'engine', 'logs'),

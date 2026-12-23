@@ -37,20 +37,6 @@ function valued(told: { readonly status: number } | { readonly value: Uint8Array
     return 'value' in told ? told.value : new Uint8Array();
 }
 
-onGuest('enclave of the loaded door', () => {
-    test('a sheet nobody can see settles its promise with nobody there, on both systems', async () => {
-        // Given - the loaded door, in a session with no screen
-        // When - the owner is asked twice
-        const answered = [
-            await door.enclave.ask('let phone in'),
-            await door.enclave.ask('let phone in'),
-        ];
-
-        // Then - each asking is answered, and neither accepts
-        expect(answered).toStrictEqual(['absent', 'absent']);
-    });
-});
-
 onLinuxGuest('enclave of the loaded door on Linux', () => {
     test('a system with no enclave answers every act of a key unimplemented', () => {
         // Given - the loaded door on Linux
@@ -63,6 +49,18 @@ onLinuxGuest('enclave of the loaded door on Linux', () => {
 
         // Then - each answers errSecUnimplemented
         expect(answered).toStrictEqual([{ status: -4 }, { status: -4 }, { status: -4 }]);
+    });
+
+    test('a sheet nobody can see settles its promise with nobody there', async () => {
+        // Given - the loaded door on Linux, in a session with no screen
+        // When - the owner is asked twice
+        const answered = [
+            await door.enclave.ask('let phone in'),
+            await door.enclave.ask('let phone in'),
+        ];
+
+        // Then - each asking is answered, and neither accepts
+        expect(answered).toStrictEqual(['absent', 'absent']);
     });
 });
 

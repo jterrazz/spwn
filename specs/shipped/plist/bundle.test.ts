@@ -182,8 +182,8 @@ describe('bundle', () => {
             const name = stringOf(readFileSync(bundled, 'utf8'), 'CFBundleName');
             const home = mkdtempSync(join(tmpdir(), 'spwn-bundle-'));
 
-            // When - it is asked the status
-            const asked = Bun.spawnSync([commandLine, 'status'], {
+            // When - it is asked its machines, which its engine alone answers
+            const asked = Bun.spawnSync([commandLine, 'machines', 'list'], {
                 env: { HOME: home, PATH: '/usr/bin:/bin' },
             });
             rmSync(home, { force: true, recursive: true });
@@ -207,8 +207,8 @@ describe('bundle', () => {
             const name = stringOf(readFileSync(bundled, 'utf8'), 'CFBundleName');
             const home = mkdtempSync(join(tmpdir(), 'spwn-bundle-'));
 
-            // When - it is asked the doctor on a pipe, which reads it as data, with no program of it on PATH
-            const asked = Bun.spawnSync([commandLine, 'doctor'], {
+            // When - it is asked the doctor as data, with no program of it on PATH
+            const asked = Bun.spawnSync([commandLine, 'doctor', '--json'], {
                 env: { HOME: home, PATH: '/usr/bin:/bin' },
             });
             rmSync(home, { force: true, recursive: true });
@@ -228,10 +228,11 @@ describe('bundle', () => {
     );
 
     // invariant: every program built from the TypeScript carries the whole table of the channels as data, and says
-    // only its own channel's row (design/SPACES.md, "The table is data, never said"): another channel's words lie once
-    // in its engine and once in its command line, as that table, and never in the app's own program.
+    // only its own channel's row (design/SPACES.md, "The table is data, never said"): another channel's words lie twice
+    // in its engine and in its command line, once in the source and once in the bytecode Bun keeps beside it, and once
+    // in the page the app's own program holds.
     test.each(all)(
-        "%s: another channel's words lie in the bundle only as the table, once in the engine and the command line",
+        "%s: another channel's words lie in the bundle only as the table: twice in the engine and the command line, once in the app's page",
         (channel) => {
             // Given - the engine, the command line and the app's program of the channel's bundle, read as they are
             const { commandLine, engine, program } = bundleOf(channel);
@@ -248,8 +249,8 @@ describe('bundle', () => {
                 })
                 .map((word) => [word, held.map((text) => text.split(word).length - 1)] as const);
 
-            // Then - each lies once in the engine and the command line, and never in the app's program
-            expect(counted).toStrictEqual(counted.map(([word]) => [word, [1, 1, 0]] as const));
+            // Then - each lies in each program as often as the table does, and nowhere else
+            expect(counted).toStrictEqual(counted.map(([word]) => [word, [2, 2, 1]] as const));
             expect(counted.length).toBeGreaterThan(0);
         },
     );

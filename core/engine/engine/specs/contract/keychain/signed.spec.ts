@@ -1,4 +1,4 @@
-import { chmodSync, copyFileSync, realpathSync, renameSync, rmSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, realpathSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -169,10 +169,28 @@ function built(
         identity === undefined
             ? ['-u', 'SPWN_SIGNING_IDENTITY']
             : [`SPWN_SIGNING_IDENTITY=${identity}`];
+    const home = chain.folder('unkept');
+    mkdirSync(join(home, 'Library/Preferences'), { recursive: true });
+    // invariant: a Mac may keep the search list of keychains in the HOME a program is given, so the one of the build is
+    // told the list the user has.
+    const list = searched(chain);
+    must(
+        chain.run([
+            '/usr/bin/env',
+            `HOME=${home}`,
+            security,
+            'list-keychains',
+            '-d',
+            'user',
+            '-s',
+            ...list,
+        ]),
+        'list-keychains of the build',
+    );
     const signed = chain.run([
         '/usr/bin/env',
         ...named,
-        `HOME=${chain.folder('unkept')}`,
+        `HOME=${home}`,
         'make',
         '--no-print-directory',
         '-s',

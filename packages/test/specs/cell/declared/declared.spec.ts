@@ -22,11 +22,17 @@ describe('declared', () => {
         // Given - a folder taken from the cell, and what the folder it stands in holds
         const result = await integration.call(({ cell }) => {
             const folder = cell.folder('probe');
-            return { folder: basename(folder), held: readdirSync(dirname(folder)).toSorted() };
+            return {
+                folder: basename(folder),
+                held: readdirSync(dirname(folder)).toSorted(),
+                run: basename(process.env.TMPDIR ?? ''),
+            };
         });
 
-        // Then - nothing of the first test's cell is there: only the homes of the declared users and this folder
-        expect(result.value.held).toStrictEqual(['home', result.value.folder].toSorted());
+        // Then - nothing of the first test's cell is there: only the homes of the declared users, this folder and the run's own
+        expect(result.value.held).toStrictEqual(
+            ['home', result.value.folder, result.value.run].toSorted(),
+        );
     });
 
     test('a second chain in one cell is refused, since the router enters one cell per test', async () => {

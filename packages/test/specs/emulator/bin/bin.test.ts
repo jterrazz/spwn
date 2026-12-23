@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { packageData } from '../../../case/own.ts';
-import { bin, guest, guestMarker, unclosed } from '../../../double/src/bin.ts';
+import { bin, guest, guestMarker, onRunner, unclosed } from '../../../double/src/bin.ts';
 import { macOS, ubuntu } from '../../../double/src/held-systems.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
@@ -251,7 +251,8 @@ describe('bin', () => {
             'github-actions throwaway runner, marked for TIER-R by amendment 61, 2026-12-23';
         const read = (words: string, env: Readonly<Record<string, string>>): boolean => {
             writeFileSync(join(folder, 'runner'), `${words}\n`);
-            return guest(join(folder, 'runner'), env);
+            const marker = join(folder, 'runner');
+            return guest(marker, env) && onRunner(marker, env);
         };
 
         // When - the words are read on that runner, on other hosts, and near words on that runner

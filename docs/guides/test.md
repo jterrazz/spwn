@@ -274,6 +274,8 @@ authorize a run. Leave the marker in place and stop on refusal.
   guest exercises the [keychain service](../../specs/adapters/README.md).
 - `make guest-engine` runs the engine's proofs on a guest's files, some laid by `sudo`,
   and on macOS checks what the engine leaves on the Mac.
+- `make guest-unseen` asks for Touch ID on a Mac where no session is open
+  on the screen. GitHub's Macs have one open, so only `tour-mac` runs it.
 - `make port-ssh` uses a real SSH server and client and checks the guest
   connection and agent as well as both ends against library peers.
   [Setup](../../specs/port/ssh-settle/run.sh) uses temporary keys and,

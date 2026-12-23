@@ -39,6 +39,14 @@ function hosted(env: Readonly<Record<string, string | undefined>>): boolean {
     return env.GITHUB_ACTIONS === 'true' && env.RUNNER_ENVIRONMENT === 'github-hosted';
 }
 
+// value: whether a marker is the one of a runner GitHub hosts, read on such a runner.
+export function onRunner(
+    marker: string,
+    env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+    return existsSync(marker) && runner.test(readFileSync(marker, 'utf8')) && hosted(env);
+}
+
 export function guest(
     marker: string,
     env: Readonly<Record<string, string | undefined>> = process.env,
@@ -46,8 +54,7 @@ export function guest(
     if (!existsSync(marker)) {
         return false;
     }
-    const words = readFileSync(marker, 'utf8');
-    return guestNamed(words) !== undefined || (runner.test(words) && hosted(env));
+    return guestNamed(readFileSync(marker, 'utf8')) !== undefined || onRunner(marker, env);
 }
 
 // value: the programs the Go oracle runs by a path of its own, which never meet a bin's PATH, read from its code:

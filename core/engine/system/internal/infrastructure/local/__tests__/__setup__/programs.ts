@@ -65,6 +65,9 @@ export class Folders {
             `--outfile=${program}`,
             entry,
         ]);
+        if (build.exitCode !== 0) {
+            throw new Error(`${name} was not built: ${build.stderr.toString()}`);
+        }
         return { built: build.exitCode, program };
     }
 
