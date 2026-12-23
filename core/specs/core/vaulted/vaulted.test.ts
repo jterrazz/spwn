@@ -79,11 +79,10 @@ function written(home: string): string {
         .join('\n');
 }
 
+afterEach(settled);
+
 describe('vaulted', () => {
-    afterEach(async () => {
-        settled();
-        await released();
-    });
+    afterEach(released);
 
     test('a machine approved while it is stopped is handed the value by its start, and nothing the core ran, said or wrote holds it', async () => {
         // Given - a secret, and lab approved for it while stopped
