@@ -724,9 +724,10 @@ fn window_acts_enforce_their_word() {
     for act in FLEET_ACTS.into_iter().chain(WINDOW_ACTS).chain(["machines.delete", "machines.stop", "operations.cancel"]) {
         let input = fitting(act);
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
-        let named = matches!(act, "devices.forget" | "machines.delete" | "servers.enable");
+        let named = matches!(act, "automations.remove" | "devices.forget" | "machines.delete" | "servers.enable" | "storage.move");
+        let untargeted = matches!(act, "extensions.off" | "extensions.on" | "extensions.unset" | "machines.create");
         assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
-        assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named && act != "machines.create", "{act}");
+        assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named && !untargeted, "{act}");
         assert_eq!(refusal(act, &input, &typed).is_none(), named, "{act}");
         for word in [&mixed, &aimed, &wrong, &missing, &unnamed, &blank] {
             assert!(refusal(act, &input, word).is_some(), "{act} {word:?}");

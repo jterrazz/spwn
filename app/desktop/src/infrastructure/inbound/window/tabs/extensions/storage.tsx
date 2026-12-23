@@ -39,7 +39,7 @@ function Rebuilt({
                     here={here}
                     row
                 >
-                    Free space…
+                    {here.spot.isDevice ? 'Empty .cache…' : 'Free space…'}
                 </Offer>
             }
             description="Its tools make these again when they need them."
