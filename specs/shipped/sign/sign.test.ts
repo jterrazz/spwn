@@ -64,6 +64,18 @@ describe('sign', () => {
         );
     });
 
+    test('signs what it is given alone, and refuses a run given nothing', () => {
+        // Given - what make would run for a program alone, and a run with no word at all
+        const make = ['make', '--no-print-directory', '-C', tree];
+        const planned = Bun.spawnSync([...make, '-n', 'sign', 'PROGRAM=/given/engine']);
+        const empty = Bun.spawnSync([...make, '-s', 'sign']);
+
+        // Then - one signature is planned, the program's, and the empty run says what it is given
+        expect(planned.stdout.toString().split('/usr/bin/codesign --force')).toHaveLength(2);
+        expect(empty.exitCode).toBe(2);
+        expect(empty.stderr.toString()).toContain('refused: make sign is given PROGRAM=');
+    });
+
     test('the seal refuses a run given no program', () => {
         // Given - the seal make sign asks, run with no word at all
         const run = Bun.spawnSync([process.execPath, sealed], { env: {} });

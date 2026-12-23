@@ -39,7 +39,7 @@ VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/linux.g
 # `make port-engine` place it there by `$(GUARD)`, read back and held to the sum the engine carries.
 GUARD       := bun specs/shipped/__setup__/guard.ts
 HOST_DOOR   := $(if $(filter Darwin,$(shell uname -s)),darwin-arm64,linux-arm64)
-DOOR        := native/door
+DOOR_CRATE  := native/door
 DOOR_SUM    := $(if $(filter Darwin,$(shell uname -s)),shasum -a 256,sha256sum)
 door-sum     = $(DOOR_SUM) $(1) | cut -c1-64 > $(1).sha256
 DOOR_BUILT  := .artifacts/door
@@ -67,7 +67,7 @@ UNSEEN := core/engine/system/specs/system/unseen/unseen.test.ts
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen kernel-fuzz-long real mac-real port-engine port-hardened attest attest-linux port-ssh port-stories port-lots memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen guest-sheet kernel-fuzz-long real mac-real port-engine port-hardened attest attest-linux port-ssh port-stories port-lots memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -83,8 +83,8 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 	@$(NAMED) && case "$$(uname -s)" in \
 	Linux) \
 		echo "cargo build --release --locked --target $(DOOR_LINUX), then $(DOOR_DARWIN) by rust-lld"; \
-		(cd $(DOOR) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_LINUX)) || exit 1; \
-		(cd $(DOOR) && $(DOOR_CROSS) $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1; \
+		(cd $(DOOR_CRATE) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_LINUX)) || exit 1; \
+		(cd $(DOOR_CRATE) && $(DOOR_CROSS) $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1; \
 		cp $(DOOR_BUILT)/target/$(DOOR_LINUX)/release/libdoor.so $(DOOR_BUILT)/linux-arm64.door || exit 1; \
 		$(call door-sum,$(DOOR_BUILT)/linux-arm64.door) || exit 1; \
 		cp $(DOOR_BUILT)/target/$(DOOR_LINUX)/release/spwn-supervise $(DOOR_BUILT)/linux-arm64.supervise || exit 1; \
@@ -95,10 +95,10 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 		cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/spwn-supervise $(DOOR_SHIPPED)/darwin-arm64.supervise || exit 1; \
 		$(call door-sum,$(DOOR_SHIPPED)/darwin-arm64.supervise) || exit 1; \
 		cp $(DOOR_BUILT)/linux-arm64.door $(DOOR_BUILT)/linux-arm64.door.sha256 $(DOOR_SHIPPED)/ || exit 1; \
-		{ test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR))" && git rev-parse HEAD:$(DOOR) || echo uncommitted; } > $(DOOR_SHIPPED)/tree || exit 1;; \
+		{ test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR_CRATE))" && git rev-parse HEAD:$(DOOR_CRATE) || echo uncommitted; } > $(DOOR_SHIPPED)/tree || exit 1;; \
 	Darwin) \
 		echo "cargo build --release --locked --target $(DOOR_DARWIN)"; \
-		(cd $(DOOR) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1;; \
+		(cd $(DOOR_CRATE) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1;; \
 	*) echo "refused: the door is built on Linux or on macOS, and this host is $$(uname -s)" >&2; exit 2;; \
 	esac
 	cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door
@@ -107,7 +107,7 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 	$(call door-sum,$(DOOR_BUILT)/darwin-arm64.supervise)
 
 door-test: ## cargo test of the door, on the system that runs it: its verbs on real sockets and real folders of a temporary one
-	$(NAMED) && cd $(DOOR) && $(DOOR_CARGO) test --locked
+	$(NAMED) && cd $(DOOR_CRATE) && $(DOOR_CARGO) test --locked
 
 fix: ## Repair what a fixer can: every fixer of the TypeScript toolchain
 	pnpm run lint:fix
@@ -225,8 +225,8 @@ endef
 define linux-door
 @if [ "$$(uname -s)" = Darwin ]; then \
 	test -f $(DOOR_SHIPPED)/linux-arm64.door && test -f $(DOOR_SHIPPED)/linux-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no Linux door, which the guest's program for Linux carries: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }; \
-	test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR))" || { echo "refused: $(DOOR) in this clone differs from its commit, so the door in $(DOOR_SHIPPED)/ cannot be said to be built from it" >&2; exit 2; }; \
-	test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR))" >&2; exit 2; }; \
+	test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR_CRATE))" || { echo "refused: $(DOOR_CRATE) in this clone differs from its commit, so the door in $(DOOR_SHIPPED)/ cannot be said to be built from it" >&2; exit 2; }; \
+	test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR_CRATE))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR_CRATE) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR_CRATE))" >&2; exit 2; }; \
 	cp $(DOOR_SHIPPED)/linux-arm64.door $(DOOR_SHIPPED)/linux-arm64.door.sha256 $(DOOR_BUILT)/; \
 fi
 endef
@@ -342,8 +342,8 @@ mac-test: mac-host darwin ## On a Mac: bun test of the members on Bun, through t
 
 mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the door that ships, linked on a Linux bench and copied to .artifacts/door/shipped
 	@test -f $(DOOR_SHIPPED)/darwin-arm64.door && test -f $(DOOR_SHIPPED)/darwin-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no door: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }
-	@test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR))" || { echo "refused: $(DOOR) in this clone differs from its commit, so the door in $(DOOR_SHIPPED)/ cannot be said to be built from it" >&2; exit 2; }
-	@test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR))" >&2; exit 2; }
+	@test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR_CRATE))" || { echo "refused: $(DOOR_CRATE) in this clone differs from its commit, so the door in $(DOOR_SHIPPED)/ cannot be said to be built from it" >&2; exit 2; }
+	@test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR_CRATE))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR_CRATE) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR_CRATE))" >&2; exit 2; }
 	@! cmp -s $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib || { echo "refused: the door in $(DOOR_SHIPPED)/ is the one this Mac linked, not the one a Linux bench did" >&2; exit 2; }
 	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
 	$(ROUTE) test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
@@ -368,6 +368,10 @@ kernel-cases: bun door ## In tmp-bench3, tmp-bench4, tmp-desktop1-build or tour-
 
 guest-unseen: bun door ## In tour-mac alone, with no session open on its screen: the sheet of Touch ID nobody can see
 	$(ROUTE) guest ./$(UNSEEN)
+	$(NAMED) && cd $(DOOR_CRATE) && $(DOOR_CARGO) test --locked unseen_test -- --ignored
+
+guest-sheet: bun ## In a marked macOS guest alone: the door answers at once that nobody is there where no finger can be read
+	$(NAMED) && cd $(DOOR_CRATE) && $(DOOR_CARGO) test --locked enclave_test -- --ignored
 
 kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)
 	mkdir -p .artifacts/kernel-fuzz
