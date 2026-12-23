@@ -81,14 +81,16 @@ export type Links = {
 
 // value: how a manager that links the commands of its packages in one folder is asked, as the user, before a package
 // goes in: the commands a version of it brings (`brings`, none when its answer does not say them), and which of them are
-// there already as something else (`there`, whose answer `taken` reads), and the folder when the manager
-// cannot write there (`closed`).
+// there already as something else (`there`, whose answer `taken` reads), the folder when the manager cannot write there
+// (`closed`), and whether one of them would have no file where a shell looks, since nothing can be written there
+// (`unlinked`).
 export type Commands = {
     readonly asks: (name: string, version: string) => readonly string[];
     readonly brings: (name: string, output: string) => readonly string[] | undefined;
     readonly there: (name: string, commands: readonly string[]) => readonly string[];
     readonly taken: (output: string) => readonly string[];
     readonly closed: (output: string) => string | undefined;
+    readonly unlinked: (output: string) => boolean;
 };
 
 // value: a package a step replaces besides the one it names, with the version there and the one that comes.

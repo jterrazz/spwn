@@ -1,6 +1,8 @@
 import { settled } from '@spwn/test/double';
 
+import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
+import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../contract/documents.ts';
 import { installing, updating } from '../__setup__/asked.ts';
@@ -12,14 +14,9 @@ const tool =
 
 // value: a Mac where the tool was installed beside a Node new enough, which its person then changed for the one given,
 // and whose copy is behind its manager.
-async function aged(node: string) {
+async function aged(node: string, plugins = '[]') {
     const beside = new Map([[plugin, tool]]);
-    const dev = inWorld(
-        'bare macos',
-        { beside, store: true },
-        undefined,
-        following({ plugins: '[]' }),
-    );
+    const dev = inWorld('bare macos', { beside, store: true }, undefined, following({ plugins }));
     for (const one of ['brew', 'node:v22.19.0']) {
         dev.held.add(one);
     }
@@ -55,6 +52,27 @@ describe('aging', () => {
             [true, true],
             [true, true],
         ]);
+    });
+
+    // invariant: the update a machine makes at night says it as well, and moves the tool all the same.
+    test.each([
+        ['nvm:v18.20.0', true],
+        ['nvm:v24.1.0', false],
+    ])('the update of a night beside %s says a Node too old: %j', async (node, isSaid) => {
+        // Given - the tool, named by the file its machine follows, on that Node
+        const dev = await aged(node, JSON.stringify([plugin]));
+        const key = (dev.part.keys ?? []).find((one) => one.name === 'plugins');
+
+        // When - the night plans the update
+        const plan = key && (await updatesOf(key)?.(withheld(background()), dev));
+
+        // Then - one step moves the tool, and a Node too old is said with the way out
+        const out = 'Run `nvm install 22.19.0 && nvm alias default 22.19.0` on dev';
+        const words = plan?.notices ?? [];
+        expect(plan?.steps).toHaveLength(1);
+        expect(words.map((one) => [one.startsWith(old), one.endsWith(out)])).toStrictEqual(
+            isSaid ? [[true, true]] : [],
+        );
     });
 
     test('an update beside a Node new enough says nothing of it', async () => {

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { confirmKeys } from './__setup__/checks.ts';
+import { confirmKeys } from './__setup__/confirmed.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { opened } from './__setup__/kept.ts';
 import { builtAt, pressed } from './__setup__/measure.ts';

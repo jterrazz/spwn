@@ -62,7 +62,11 @@ function folders(state: Bunned, body: string, named: readonly string[]): Ran {
     if (body.includes('taken/')) {
         const taken = named.slice(1).filter((one) => held.has(`bun-command:${one}`));
         const shut = held.has('bun-closed') ? ['closed//usr/local/bin\n'] : [];
-        return { exit: 0, output: [...shut, ...taken.map((one) => `taken/${one}\n`)].join('') };
+        const loose = held.has('bun-unlinked') ? ['unlinked\n'] : [];
+        return {
+            exit: 0,
+            output: [...shut, ...loose, ...taken.map((one) => `taken/${one}\n`)].join(''),
+        };
     }
     const there = listed(held);
     const packages = held.has('bun-no-lock') ? [] : there;

@@ -17,7 +17,7 @@ import { useRefused } from '../../parts/refused.tsx';
 import type { Refused } from '../../parts/refused.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Area, Seen, Setting, Verb } from './seen.ts';
-import { flying, named, NONE } from './underway.ts';
+import { flying, isUnread, named, NONE } from './underway.ts';
 import type { Flight } from './underway.ts';
 
 export type Old = { readonly app: App; readonly have: string; readonly why?: string };
@@ -101,6 +101,10 @@ export const restingUpdates = (seen: Seen): Seen =>
 
 type Asked = Flight & { readonly from: unknown };
 
+// value: whether what an update moved is no longer waited for: its Machinefile was read again, or that read failed.
+const isSettled = ({ from, said }: Asked, listed: unknown, file: Read<MachineMachinefile>) =>
+    said === 'Updated' && (from !== listed || isUnread(file));
+
 const pluginsOf = (call: Call): ReadonlySet<string> => named(text(call, 'plugin').split(' '));
 
 function during(seen: Seen, { at, moved, said }: Flight): Seen {
@@ -126,7 +130,7 @@ export type Updates = {
 };
 
 // invariant: one update at a time is asked from a tab: its apps say it on their rows until their Machinefile was read
-// invariant: again, and why it did not go is said beside them, once.
+// invariant: again or that read failed, and why it did not go is said beside them, once.
 export function useUpdates(
     machine: string,
     seen: Seen,
@@ -169,9 +173,8 @@ export function useUpdates(
             }
         });
     };
-    const read = flight?.said === 'Updated' && flight.from !== listed;
     const told = flying(machine, view, file);
-    const mine = flight === undefined || read ? undefined : flight;
+    const mine = flight === undefined || isSettled(flight, listed, file) ? undefined : flight;
     const both = mine?.said === 'Updating…' && told?.said === 'Updating…';
     const now = both ? { ...mine, moved: told.moved } : (mine ?? told);
     const carried = turned(seen, (call, label) =>

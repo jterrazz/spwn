@@ -51,7 +51,7 @@
   },
   {
     "argv": [
-      "du",
+      "/usr/bin/du",
       "-skPx",
       "/srv/dev/.npm"
     ],

@@ -400,7 +400,7 @@ pub fn launched() -> Vec<String> {
 }
 
 // value: the smallest window the page is drawn for, the configuration's `minWidth` and `minHeight`.
-pub const FLOOR: (f64, f64) = (900.0, 700.0);
+pub const FLOOR: (f64, f64) = (900.0, 640.0);
 
 // invariant: a size a launch asks is never under the floor: each side under it is raised to it (QA-REAL's finding 12).
 pub fn floored(width: f64, height: f64) -> (f64, f64) {

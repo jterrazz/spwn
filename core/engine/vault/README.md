@@ -172,6 +172,9 @@ under `removing.<name>`. It deletes the machines' copies, drops that item, write
 entries and clears the marker last. Until then, grants still in the
 listing cannot release the item, even if it reappears. A failed
 operation can leave a change behind. Check the listing after a failure.
+`spwn vault list` names every removal that began and did not end under
+`unfinished`, with each machine that still holds a copy, or could not be read,
+and the command that finishes it.
 
 To discard the affected item and its grants, review
 `spwn vault remove <name> --plan`. Confirm with `--yes` for that

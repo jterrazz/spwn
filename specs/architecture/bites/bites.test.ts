@@ -53,6 +53,7 @@ import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 import { fixturesP03 } from './__fixtures__/pages.ts';
 import { fixturesI38 } from './__fixtures__/private.ts';
+import { fixturesW06 } from './__fixtures__/programs.ts';
 import {
     fixturesProofsProbed,
     fixturesProofsReached,
@@ -126,6 +127,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesK05,
     ...fixturesW01,
     ...fixturesW04,
+    ...fixturesW06,
     ...fixturesV04,
     ...fixturesS07,
     ...fixturesS01,

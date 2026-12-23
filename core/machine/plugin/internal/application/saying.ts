@@ -50,6 +50,10 @@ const whys = {
         'no receipt, so Spwn does not know who installed it',
         'no receipt, so Spwn does not know who installed them',
     ],
+    unlinked: [
+        'the new version brings a command, and nothing can be written in ~/.local/bin, where a shell finds it',
+        'the new versions bring commands, and nothing can be written in ~/.local/bin, where a shell finds them',
+    ],
     unreadable: [
         'the installed copy is missing or its receipt is unreadable',
         'the installed copies are missing or their receipts are unreadable',
@@ -180,7 +184,14 @@ function waits(old: readonly LeftCopy[]): string {
 }
 
 // value: the reasons no command of Spwn's settles, which a person looks into.
-const unsettled: ReadonlySet<Why> = new Set(['apart', 'asked', 'closed', 'crowded', 'unclear']);
+const unsettled: ReadonlySet<Why> = new Set([
+    'apart',
+    'asked',
+    'closed',
+    'crowded',
+    'unclear',
+    'unlinked',
+]);
 
 // invariant: what an update leaves is said in one sentence for each manager and reason, however many copies it is.
 export async function saidLeft(

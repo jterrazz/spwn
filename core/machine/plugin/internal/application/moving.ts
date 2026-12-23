@@ -5,6 +5,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { newer } from '../domain/ordering.ts';
 import { same } from '../domain/record.ts';
+import { onOldNode } from './choosing.ts';
 import { waiting } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
@@ -14,6 +15,7 @@ import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { LeftCopy } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
+import type { Policies } from './resolving.ts';
 import { asked, carry, onMac } from './running.ts';
 import type { Carried } from './running.ts';
 import { saidLeft } from './saying.ts';
@@ -30,6 +32,8 @@ type Sorted = {
     readonly moving: readonly Install[];
     readonly left: readonly Left[];
     readonly seen: readonly LeftCopy[];
+    readonly policies: Policies | undefined;
+    readonly records: readonly Install[];
 };
 
 // value: the words that close a sentence of what the night leaves for a person: the item is behind, and needs you.
@@ -90,7 +94,7 @@ async function sorted(context: Context, handed: Handed, machine: Machine): Promi
         left.push({ plugin: '', says: errorOf(error).message });
         return [];
     });
-    return { left, moving, seen };
+    return { left, moving, policies, records, seen };
 }
 
 // invariant: a record moves when its manager names a newer version than the one it holds (`newer`), as the listing says it
@@ -132,7 +136,8 @@ function sifting(
 // as `plugins update` does. At night, with the word withheld, it moves only what
 // needs no admin: a plugin one of whose updates is an admin step is left whole, with every record it leaves said as a
 // notice, never a step, so the night carries no admin step and fetches nothing it would not run (ADR-027). By day
-// its admin steps run through the one authorization of the plan. Each manager is asked again, at the version the plan
+// its admin steps run through the one authorization of the plan. A Node older than one of the plugins it moves needs is
+// said, and stops nothing, as by day. Each manager is asked again, at the version the plan
 // named, before any step runs.
 export async function prepareUpdate(
     context: Context,
@@ -140,13 +145,15 @@ export async function prepareUpdate(
     machine: Machine,
 ): Promise<Prepared> {
     const at = { asker: 'file' as const, handed, machine };
-    const { left, moving, seen } = await sorted(context, handed, machine);
+    const { left, moving, policies, records: kept, seen } = await sorted(context, handed, machine);
     const rooted = new Set<string>();
     const sift = sifting(context, at, { moving, rooted });
     const { acts: all, besides, left: others } = await updatedAll(context, at, moving, sift);
     const acts = refreshed(all);
+    const older = await onOldNode(context, at, { acts, policies, records: kept });
     const notices = [
         ...[...left, ...besides].map((one) => one.says),
+        ...older,
         ...(await saidLeft(context, machine, [
             ...waiting(
                 moving,

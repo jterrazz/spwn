@@ -9,6 +9,7 @@ import {
     buttons,
     GIT,
     MARK,
+    moved,
     MOVES,
     NODE,
     planned,
@@ -101,6 +102,84 @@ describe('underway', () => {
             expect(states('Update…')).toStrictEqual([false]);
         });
     });
+
+    test.each(['read', 'asked'])(
+        'an update %s on the page that moved an app gives the buttons back when the read after it fails',
+        async (whose) => {
+            // Given - two old apps, and an update that moves the first, of the engine or of this page
+            const world: typeof FED & { rows: ReturnType<typeof app>[] } = {
+                ...FED,
+                rows: [GIT, NODE],
+            };
+            await opened(world, async (visitor, engine) => {
+                const isAsked = whose === 'asked';
+                const over = Date.parse('2026-12-13T10:00:01Z');
+                await fed(engine, ...(isAsked ? [] : [running('m1', [['@spwn/git', 'running']])]));
+                if (isAsked) {
+                    buttons('Update…')[0]?.click();
+                    await answer(engine, 0, planned([MOVES]));
+                    await press(visitor, 'Update');
+                    await engine.came('plugins.update', 1);
+                }
+                await visitor.see(content('Updating…'));
+                expect(states('Update…')).not.toContain(false);
+
+                // When - it ends, and the Machinefile cannot be read again
+                const read = engine.of('machinefile.list').length;
+                world.silent = [...FED.silent, 'machinefile.list'];
+                if (isAsked) {
+                    await answer(engine, 1, moved(['@spwn/git']));
+                } else {
+                    engine
+                        .of('operations.watch')[0]
+                        ?.tell(line({ each: running('m1', [['@spwn/git', 'done']], over) }));
+                }
+                await engine.came('machinefile.list', read);
+                await visitor.see(content('Updated'));
+                engine.of('machinefile.list')[read]?.tell(ABSENT);
+
+                // Then - what it moved is no longer waited for, and each button can be pressed
+                await visitor.gone(content('Updated'));
+                expect(states('Update…')).toStrictEqual([false, false]);
+            });
+        },
+    );
+
+    test.each(['Preparing…', 'Updating…'])(
+        'an update asked here that is still %s keeps the buttons away when a read of the Machinefile fails',
+        async (said) => {
+            // Given - two old apps, and an update of the first asked here
+            const world: typeof FED & { rows: ReturnType<typeof app>[] } = {
+                ...FED,
+                rows: [GIT, NODE],
+            };
+            await opened(world, async (visitor, engine) => {
+                await fed(engine);
+                buttons('Update…')[0]?.click();
+                await engine.came('plugins.update', 0);
+
+                // When - an update asked elsewhere ends, and the Machinefile it has read again cannot be
+                const read = engine.of('machinefile.list').length;
+                const over = Date.parse('2026-12-13T10:00:01Z');
+                world.silent = [...FED.silent, 'machinefile.list'];
+                engine
+                    .of('operations.watch')[0]
+                    ?.tell(line({ each: running('m1', [['@spwn/node', 'done']], over) }));
+                await engine.came('machinefile.list', read);
+                if (said === 'Updating…') {
+                    await answer(engine, 0, planned([MOVES]));
+                    await press(visitor, 'Update');
+                    await engine.came('plugins.update', 1);
+                }
+                engine.of('machinefile.list').at(-1)?.tell(ABSENT);
+                await visitor.see(content('no engine answers'));
+
+                // Then - the one asked here is still waited for, and no button can be pressed
+                await visitor.see(content(said));
+                expect(states('Update…')).toStrictEqual([true]);
+            });
+        },
+    );
 
     test('an update running on another machine leaves this one alone', async () => {
         // Given - two old apps here, one of them updating, and an update of the other elsewhere

@@ -203,6 +203,7 @@ app/cli/specs/stories/vault/not-open.spec.yaml
 app/cli/specs/stories/vault/preview-grant-linux.spec.yaml
 app/cli/specs/stories/vault/preview-linux.spec.yaml
 app/cli/specs/stories/vault/refuse-an-act-linux.spec.yaml
+app/cli/specs/stories/vault/removal-cut-linux.spec.yaml
 app/cli/specs/stories/vault/revoke-linux.spec.yaml
 app/cli/specs/stories/vault/unknown.spec.yaml
 extensions/accounts/specs/stories/closed.spec.yaml

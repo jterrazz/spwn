@@ -1,7 +1,7 @@
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { noKeychain } from '../../contract/modes.ts';
-import type { Granted, Revoked } from '../../contract/vault.ts';
+import type { Copy, Granted, Revoked } from '../../contract/vault.ts';
 import { grantee } from '../domain/book.ts';
 import { fileOf, rooming, usedBy } from '../domain/placing.ts';
 
@@ -36,6 +36,25 @@ export const kept = 'ready on the machine';
 export const gone = 'lost, given again at the next start';
 export const resting = 'given at the next start';
 export const unknownYet = 'not read';
+
+// value: the same for a secret whose removal was cut short, which no start hands to a machine again.
+export const takenBack = 'taken back';
+export const stoppedWith = 'none, the machine is stopped';
+
+// value: what a person does of a removal cut short, naming the machines that still hold a copy, or may.
+export function unfinishedNext(name: string, left: readonly Copy[]): string {
+    const named = (copy: string): string =>
+        left
+            .filter((one) => one.copy === copy)
+            .map(({ machine }) => machine)
+            .join(', ');
+    const [holding, unread] = [named(kept), named(unknownYet)];
+    return [
+        `its removal is not finished: run \`spwn vault remove ${name} --yes\` again`,
+        ...(holding === '' ? [] : [`still held in ${holding}, until then or until it is stopped`]),
+        ...(unread === '' ? [] : [`could not be read in ${unread}, which may still hold it`]),
+    ].join('; ');
+}
 
 // value: the steps of an addition, once its value is asked.
 export function addSteps(name: string): readonly string[] {

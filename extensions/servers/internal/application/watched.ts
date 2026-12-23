@@ -1,7 +1,7 @@
 import { historyOf, remember, wire } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
-import { silent } from '../../contract/servers.ts';
+import { noCurl, noNc, silent } from '../../contract/servers.ts';
 import { shown } from '../domain/check.ts';
 import { asked, checked } from './servers.ts';
 
@@ -29,8 +29,14 @@ export async function watch(context: Context, machine: Machine, at: Date): Promi
     });
 }
 
-// invariant: one silent check is no need: the last three of the check it has now must all be silent, each asked soon
-// after the one before. A server that is stopped is asked nothing, so its silences of before the stop are no need.
+// value: the program a machine lacks, by what its check answered.
+const missing: ReadonlyMap<string, string> = new Map([
+    [noCurl, '/usr/bin/curl'],
+    [noNc, '/usr/bin/nc'],
+]);
+
+// invariant: one silent check is no need: the last three of the check it has now must all go unanswered, each asked soon
+// after the one before, and a machine that lacks the program which asks is told that one. A server that is stopped is asked nothing, so its silences of before the stop are no need.
 export async function unanswered(
     context: Context,
     machine: Machine,
@@ -42,13 +48,25 @@ export async function unanswered(
     if (
         broken ||
         last.length < silences ||
-        last.some((one) => one.check !== check || one.health !== silent)
+        last.some(
+            ({ check: one, health }) =>
+                one !== check || !(health === silent || missing.has(health)),
+        )
     ) {
         return [];
     }
     const { runs } = await machine.upheld(context);
     if (!runs) {
         return [];
+    }
+    const lacks = missing.get(last.at(-1)?.health ?? '');
+    if (lacks !== undefined) {
+        return [
+            {
+                repair: `install ${lacks} on ${machine.name()}`,
+                says: `its check ${check} is not asked: ${lacks} is missing`,
+            },
+        ];
     }
     return [
         {

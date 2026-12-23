@@ -254,6 +254,31 @@ describe('bun', () => {
         expect(error).toContain('bun cannot write its folder of commands, /usr/local/bin');
     });
 
+    // invariant: an update whose new command no shell would find is not run: the version there stays whole.
+    test.each([
+        ['bun-closed', 'its manager cannot write its folder of commands'],
+        [
+            'bun-unlinked',
+            'the new version brings a command, and nothing can be written in ~/.local/bin, where a shell finds it',
+        ],
+    ])(
+        'a folder that cannot be written (%s) leaves the old version, and says so',
+        async (mark, why) => {
+            // Given - Spwn's package, behind the registry, and that folder closed
+            const { dev } = await installed();
+            dev.held.add(mark);
+
+            // When - the person updates it, then a night plans
+            const [updated, said] = await dev.command(...updating(plugin));
+            const plan = await nightly(dev);
+
+            // Then - both leave it and say why, and Bun ran nothing
+            const left = `${plugin}: left cowsay, ${why}`;
+            expect([updated, noticesOf(said)]).toStrictEqual([0, [left]]);
+            expect([plan?.steps, plan?.notices, acts(dev)]).toStrictEqual([[], [left], []]);
+        },
+    );
+
     // invariant: with no lock Bun lists nothing at all, so the lock is looked at before the list.
     test.each([
         { mark: 'bun-no-lock', says: 'the lock file of its global packages is missing' },

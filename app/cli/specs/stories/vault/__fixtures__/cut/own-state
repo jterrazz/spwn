@@ -1,0 +1,2 @@
+{"kind":"vault-book","secrets":[{"name":"deploy","kind":"token","granted":["dev@20261201T000000Z+value"],"added":"2026-12-01T00:00:00Z"},{"name":"deploy-two","kind":"token","granted":["dev@20261201T000000Z+value"],"added":"2026-12-01T00:00:00Z"}]}
+{"kind":"vault-removing","name":"deploy"}

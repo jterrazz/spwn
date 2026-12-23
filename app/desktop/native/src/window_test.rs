@@ -31,7 +31,7 @@ fn the_size_a_launch_asks_is_floored_where_the_window_is_sized() {
     // Then - the size the window is set to is floored, a width alone takes the tall default, and none sets nothing
     assert_eq!(
         size_asked(&words(&["--width", "800", "--height", "500"])),
-        Some((900.0, 700.0))
+        Some((900.0, 640.0))
     );
     assert_eq!(size_asked(&words(&["--width", "1200"])), Some((1200.0, 1000.0)));
     assert_eq!(size_asked(&words(&["--height", "900"])), None);
@@ -43,8 +43,8 @@ fn a_size_a_launch_asks_is_never_under_the_floor_the_configuration_gives() {
     let config = include_str!("../tauri.conf.json");
 
     // Then - each side under the floor is raised to it, the others kept, and the floor is the configuration's
-    assert_eq!(floored(800.0, 500.0), (900.0, 700.0));
-    assert_eq!(floored(1400.0, 500.0), (1400.0, 700.0));
+    assert_eq!(floored(800.0, 500.0), (900.0, 640.0));
+    assert_eq!(floored(1400.0, 500.0), (1400.0, 640.0));
     assert_eq!(floored(1180.0, 900.0), (1180.0, 900.0));
     assert!(config.contains(&format!("\"minWidth\": {}", FLOOR.0)));
     assert!(config.contains(&format!("\"minHeight\": {}", FLOOR.1)));

@@ -5,6 +5,15 @@ import { UNSERVED } from '../../../../../application/fleet/read.ts';
 import { heard, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
+// value: what ends a removal, as the engine says it, then as the window does.
+const next = (name: string): string =>
+    `its removal is not finished: run \`spwn vault remove ${name} --yes\` again`;
+const said = (name: string) => ({
+    name,
+    purpose: UNSERVED,
+    unfinished: `Its removal is not finished: run spwn vault remove ${name} --yes again.`,
+});
+
 describe('vault', () => {
     test('vault.list crosses as names, kinds and what became of a copy alone: a machine sees what it is granted, and no field beyond is kept', () => {
         // Given - an engine whose answer carries, against its contract, a value beside each name
@@ -54,15 +63,40 @@ describe('vault', () => {
         expect(JSON.stringify([machine, device])).not.toContain('hunter2');
     });
 
+    test('a removal not finished crosses with what ends it: beside its secret where it is granted, alone on this device', () => {
+        // Given - an engine that let one secret go and still holds the other, each removal cut short
+        const { engine, fleet } = told();
+        const kept = { added: '2026-12-01T08:00:00Z', granted: ['domekitchen-linux'] };
+        const unfinished = ['deploy-token', 'old-key'].map((name) => ({
+            name,
+            next: next(name),
+            value: 'never shown',
+        }));
+        const answer = { secrets: [{ ...kept, kind: 'token', name: 'deploy-token' }], unfinished };
+
+        // When - the machine's names are read, then this device's
+        const [granted, here] = ['m1', 'this-mac'] as const;
+        const [machine, device] = [heard(fleet.passwords(granted)), heard(fleet.passwords(here))];
+        for (const asked of engine.of('vault.list')) {
+            asked.tell(line({ answer }));
+        }
+
+        // Then - in the engine's words, as a sentence; no value anywhere in what was read
+        const token = { kind: 'token', ...said('deploy-token') };
+        expect(valueOf(last(machine))).toStrictEqual([token]);
+        expect(valueOf(last(device))).toStrictEqual([token, said('old-key')]);
+        expect(JSON.stringify([machine, device])).not.toContain('never shown');
+    });
+
     test("the vault's row declares a name, a kind, who it is granted to, what became of each copy, where a program reads it and when it was kept, and no value", () => {
         // Given - the contract of vault.list, as the engine of this tree declares it
-        const contract = readFileSync(
-            new URL('../../../../../../../../core/engine/vault/contract/vault.ts', import.meta.url),
-            'utf8',
+        const vault = '../../../../../../../../core/engine/vault/contract/';
+        const [listing, contract] = ['listing.ts', 'vault.ts'].map((file) =>
+            readFileSync(new URL(`${vault}${file}`, import.meta.url), 'utf8'),
         );
 
         // When - the fields of its row are read
-        const row = /wire\.document\('VaultRow', \{(?<fields>[^}]*)\}/u.exec(contract)?.groups
+        const row = /wire\.document\('VaultRow', \{(?<fields>[^}]*)\}/u.exec(listing ?? '')?.groups
             ?.fields;
         const fields = Array.from(
             (row ?? '').matchAll(/(?<name>[\w-]+): wire\./gu),

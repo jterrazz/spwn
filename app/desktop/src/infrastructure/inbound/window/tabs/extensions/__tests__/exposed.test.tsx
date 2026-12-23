@@ -219,6 +219,12 @@ describe('exposed', () => {
                 purpose: UNSERVED,
                 value: 'hunter2',
             },
+            {
+                name: 'old-key',
+                purpose: UNSERVED,
+                unfinished:
+                    'Its removal is not finished: run spwn vault remove old-key --yes again.',
+            },
         ];
 
         // When - each is drawn
@@ -246,6 +252,9 @@ describe('exposed', () => {
             /GitHub token\s*token\s*npm token\s*token\s*Tailscale key\s*key/u,
         );
         expect(real.content.text).toMatch(/deploy-token\s*token · ready on the machine/u);
+        expect(real.content.text).toMatch(
+            /old-key\s*Its removal is not finished: run spwn vault remove old-key --yes again\./u,
+        );
         expect(real.html.text).not.toContain('hunter2');
         expect(real.content.text).toContain(
             'An approved machine is given these at each start, in memory only.',

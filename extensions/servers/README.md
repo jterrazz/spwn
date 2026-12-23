@@ -74,11 +74,13 @@ and when the machine is deleted. Turning it on again needs a new yes.
 `spwn servers list --on dev` can report `server: true` and `up: false` together.
 The machine must answer a command before it can run its [probe](internal/domain/check.ts).
 An HTTP or HTTPS URL or a host and port are checked **from that machine**.
-The probe allows five seconds and follows no redirects. A missing `curl`
-or `nc` can give the same `silent` result as a failed check. Success says
+The probe runs the machine's own `/usr/bin/curl` or `/usr/bin/nc`, never one
+you keep first on your `PATH`. It allows five seconds and follows no redirects.
+A machine without that program answers `no-curl` or `no-nc`, never `silent`. Success says
 nothing about reachability from outside. The list covers one selected
 machine at a time. While the server runs the check is asked every minute, and three
-silent answers in a row are listed by `spwn needs list`. A silent check restarts nothing.
+such answers in a row are listed by `spwn needs list`, with the program to install when one is
+missing. A silent check restarts nothing.
 Give the check on enable. The Machinefile controls only the switch. Disabling keeps the
 saved check, and so does a [normal reset](../../core/engine/memory/README.md#what-does-reset-erase).
 

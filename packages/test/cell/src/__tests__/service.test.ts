@@ -48,7 +48,14 @@ describe('service', () => {
 
     test('the marker of R takes the guests the owner named and the runner of real.yaml, and no other words', () => {
         // Given - each marker a guest or a runner holds, and words that are not one
-        const taken = ['tmp-bench3', 'tmp-bench4', 'tmp-bench5', 'tmp-bench6', 'tmp-desktop1-build']
+        const taken = [
+            'tmp-bench3',
+            'tmp-bench4',
+            'tmp-bench5',
+            'tmp-bench6',
+            'tmp-desktop1-build',
+            'tour-mac',
+        ]
             .map(
                 (guest) =>
                     `${guest} throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01`,
@@ -61,6 +68,9 @@ describe('service', () => {
             'tmp-bench2 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
             'tmp-bench3 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01 and more',
             '',
+            ...['', 'tour-mac2', 'tour-macs', 'my-tour-mac', 'tour_mac', 'Tour-mac', 'tour-'].map(
+                (near) => `${near} throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01`,
+            ),
         ];
 
         // Then - each guest is taken by its own name, and the others refused

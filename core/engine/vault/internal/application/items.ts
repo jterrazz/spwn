@@ -20,8 +20,10 @@ import { different, StatusError, taken, unread } from './gateway/gateway.ts';
 import type { Added, Keychain } from './gateway/gateway.ts';
 import { bookKey, rowOf, written } from './store.ts';
 
+const mark = 'removing.';
+
 function removing(name: string): string {
-    return `removing.${name}`;
+    return `${mark}${name}`;
 }
 
 function incomplete(name: string): FailureError {
@@ -51,6 +53,8 @@ function refusal(error: unknown, name: string, finishing?: string): FailureError
 export class Items {
     readonly #book: Stored<BookDocument>;
     readonly #keys: Keychain;
+    // value: the removals under way in this process, which nothing cut.
+    readonly #going = new Set<string>();
 
     constructor(book: Stored<BookDocument>, keys: Keychain) {
         this.#book = book;
@@ -60,6 +64,15 @@ export class Items {
     async #pending(context: Context, name: string): Promise<boolean> {
         const [, found] = await this.#book.get(context, removing(name));
         return found;
+    }
+
+    // value: the names whose removal was cut short, by the marks left, without the ones under way.
+    async unfinished(context: Context): Promise<readonly string[]> {
+        const keys = await this.#book.keys(context);
+        return keys
+            .filter((key) => key.startsWith(mark))
+            .map((key) => key.slice(mark.length))
+            .filter((name) => !this.#going.has(name));
     }
 
     async #present(context: Context, name: string): Promise<boolean | undefined> {
@@ -170,6 +183,7 @@ export class Items {
         let left: readonly string[] = [];
         noted(context, remove.name, name);
         await this.#unlocked(context, name);
+        this.#going.add(name);
         try {
             await this.#book.put(context, removing(name), written(new Book()));
             left = await takeBack();
@@ -182,6 +196,8 @@ export class Items {
         } catch (error) {
             const finishing = `\`spwn vault remove ${name} --yes\` again to finish its removal`;
             throw refusal(error, name, finishing);
+        } finally {
+            this.#going.delete(name);
         }
         return left.length === 0 ? result : { ...result, left };
     }

@@ -124,13 +124,15 @@ export type Kept =
 export type Awake = { readonly kept: Kept; readonly power: Served<string> };
 
 // invariant: a secret of the vault is its name, its kind, what it is for, and what the engine read of its copy in the
-// invariant: machines it is granted to, in the engine's words. Its value is no field of the window's
+// invariant: machines it is granted to, in the engine's words, and what ends its removal when one was cut short, which
+// invariant: may be all that is left of it, with no kind. Its value is no field of the window's
 // invariant: model: no read answers one, and nothing the window holds could carry one.
 export type Secret = {
     readonly held?: string;
-    readonly kind: string;
+    readonly kind?: string;
     readonly name: string;
     readonly purpose: Served<string>;
+    readonly unfinished?: string;
 };
 
 // value: the measured capacity and creation of a stopped temporary guest's disk, when its origin is known.

@@ -20,7 +20,7 @@ import type {
     Row,
 } from '../../contract/vault.ts';
 import { Book, fromDocument, kind, named } from '../domain/book.ts';
-import { approved, askable, grantedNow, living } from './access.ts';
+import { approved, askable, living } from './access.ts';
 import { here, local, noted } from './bounds.ts';
 import { unnamed } from './carried.ts';
 import { entered, supportedInput } from './entry.ts';
@@ -28,6 +28,7 @@ import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gatewa
 import { Handing, waiting } from './handing.ts';
 import type { Road } from './handing.ts';
 import { Items } from './items.ts';
+import { listed } from './listed.ts';
 import { bookKey, rfc3339, rowOf, written } from './store.ts';
 import {
     addSteps,
@@ -100,17 +101,8 @@ export class Vault {
     async list(context: Context): Promise<Listing> {
         here(context, 'the secrets');
         const book = await this.#read(context);
-        const rows = await Promise.all(
-            book.secrets.map(async (entry) => ({
-                ...rowOf(entry),
-                granted: await grantedNow(this.#given, context, entry.granted),
-            })),
-        );
-        const held = await this.#handing.held(
-            context,
-            rows.map(({ granted, name }) => ({ machines: granted, secret: name })),
-        );
-        return { secrets: rows.map((row, at) => ({ ...row, ...held[at] })) };
+        const from = { given: this.#given, handing: this.#handing, items: this.#items };
+        return await listed(from, context, book);
     }
 
     async #adding(context: Context, input: AddInput): Promise<string> {

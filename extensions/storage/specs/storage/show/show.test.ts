@@ -89,9 +89,9 @@ describe('show', () => {
             machines.map(({ home, volume }) => [
                 `df -Pk ${volume[0]}`,
                 'printenv HOME',
-                `du -skPx ${home}/${xcode}`,
-                `du -skPx ${home}/${npm}`,
-                `du -skPx ${home}/.cache`,
+                `/usr/bin/du -skPx ${home}/${xcode}`,
+                `/usr/bin/du -skPx ${home}/${npm}`,
+                `/usr/bin/du -skPx ${home}/.cache`,
             ]),
         );
     });

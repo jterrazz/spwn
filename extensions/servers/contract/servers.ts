@@ -1,7 +1,7 @@
 import { Mode, refused, wire } from '@spwn/core/extension';
 
 // value: one machine as the extension sees it: whether it is a server, the check Spwn asks of it, whether it answers,
-// and what its check answered, one of `answers`, `silent`, `unset`, `unreached`. A check that is a URL is said by its
+// and what its check answered, one of `answers`, `silent`, `no-curl`, `no-nc`, `unset`, `unreached`. A check that is a URL is said by its
 // scheme, its host, its port and its path, never its query nor its fragment. Then whether it runs, how it is kept
 // running, and while it is down, when it is tried next, in ISO 8601, UTC, and why it is not up, each empty when none.
 export const server = wire.document('', {
@@ -20,6 +20,10 @@ export const server = wire.document('', {
 export const answers = 'answers';
 // value: the check was asked and did not answer healthy within its five seconds.
 export const silent = 'silent';
+// value: the machine lacks the program that asks its check, `curl` of a URL and `nc` of a host and a port, so it was not
+// asked.
+export const noCurl = 'no-curl';
+export const noNc = 'no-nc';
 // value: no check is set, so the health of the server stops at whether it answers.
 export const unset = 'unset';
 // value: the machine does not answer, so its check was not asked.

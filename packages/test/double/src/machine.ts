@@ -31,6 +31,15 @@ export interface Found {
     readonly double: Double;
 }
 
+// value: the programs both systems keep in `/usr/bin`, which the code under proof names by that path, so that nothing of
+// the person's answers in their place: by it or by its name, a run is the same program's.
+const kept = new Set(['curl', 'du', 'nc']);
+
+function called(program: string): string {
+    const plain = program.replace(/^\/usr\/bin\//u, '');
+    return kept.has(plain) ? plain : program;
+}
+
 export interface Given extends Answer {
     readonly attested: boolean;
 }
@@ -131,7 +140,8 @@ export class Computer {
         argv: readonly string[],
         stdin: string,
     ): Given {
-        const [program = '', ...args] = argv;
+        const [first = '', ...args] = argv;
+        const program = called(first);
         const found = this.program(program, named);
         const scenario = found.double.scenarios.find(
             (each) => (each.as ?? asUser) === as && match(each, args) !== undefined,

@@ -150,14 +150,14 @@ export class Disk {
         }
     }
 
-    // invariant: a folder is named by its whole path and sized by `du` on its own file system with no link followed, so
+    // invariant: a folder is named by its whole path and sized by the system's own `du` on its own file system with no link followed, so
     // nothing outside the folder is counted as its; a size not answered within the bound is too slow, whatever came
     // back.
     async sized(context: Context, machine: Machine, folder: string): Promise<Sized> {
         const [bounded, passed] = this.#bound(context);
         let ran: undefined | { readonly exit: number; readonly output: string };
         try {
-            ran = await machine.run(bounded, 'du', '-skPx', folder);
+            ran = await machine.run(bounded, '/usr/bin/du', '-skPx', folder);
         } catch {
             ran = undefined;
         }

@@ -1,11 +1,4 @@
-import {
-    chmodSync,
-    existsSync,
-    mkdirSync,
-    readdirSync,
-    readFileSync,
-    writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
@@ -22,11 +15,11 @@ import { filePaths, marksOf } from '../../../../internal/application/filing.ts';
 import type { Given } from '../../../../internal/domain/agented.ts';
 import { isSaid } from '../../../../internal/domain/agented.ts';
 import { marks } from '../../../../internal/domain/filed.ts';
-import { shell } from '../../__setup__/shell.ts';
+import { finding, shell } from '../../__setup__/shell.ts';
 import { stdinOf, wordsOf } from '../../__setup__/stdin.ts';
 import { home, owner, plugin } from './home.ts';
 
-// value: a `defaults` of the proofs, on the PATH before the system's: each key a pair of files under the home, read
+// value: a `defaults` of the proofs, in the folder that stands for the system's: each key a pair of files under the home, read
 // and written as macOS's own answers, a bool read back as `1` or `0`.
 const fake = [
     '#!/bin/sh',
@@ -43,21 +36,58 @@ const fake = [
     'esac',
 ].join('\n');
 
-// value: a `killall` that ends nothing, on the PATH before the system's: the Dock of the computer that runs the proof
-// is never restarted.
+// value: a `killall` that ends nothing, in that same folder: the Dock of the computer that runs the proof is never
+// restarted.
 const ended = '#!/bin/sh\nexit 0\n';
+
+// value: a program of the person under a name of the system's, which says it ran and fails.
+const theirs = '#!/bin/sh\nbasename "$0" >> "$HOME/.theirs-ran"\nexit 9\n';
 
 export function mac(): string {
     const at = home();
     mkdirSync(join(at, '.bin'));
-    writeFileSync(join(at, '.bin/defaults'), fake);
-    chmodSync(join(at, '.bin/defaults'), 0o755);
+    mkdirSync(join(at, '.theirs'));
+    writeFileSync(join(at, '.bin/defaults'), fake, { mode: 0o755 });
     writeFileSync(join(at, '.bin/killall'), ended, { mode: 0o755 });
+    for (const name of ['defaults', 'killall']) {
+        writeFileSync(join(at, '.theirs', name), theirs, { mode: 0o755 });
+    }
     return at;
 }
 
-export function pathOf(at: string): string {
-    return `${at}/.bin:/usr/bin:/bin`;
+// value: the PATH of the person, whose own `defaults` and `killall` come before the system's.
+function theirPath(at: string): string {
+    return `${at}/.theirs:/usr/bin:/bin`;
+}
+
+// value: the programs of the person that ran in the system's place, by name.
+export function theirsRun(at: string): readonly string[] {
+    const said = join(at, '.theirs-ran');
+    return existsSync(said) ? readFileSync(said, 'utf8').trim().split('\n') : [];
+}
+
+const ends = '/usr/bin/killall ';
+
+// invariant: the words of Spwn's own run on the fake Mac alone: the folders a script names, and the `killall` a restart
+// names, are replaced by the fake Mac's, and words that name neither are refused, so no proof writes a setting or ends
+// the Dock of the computer that runs it.
+export function onFake(
+    at: string,
+    words: readonly string[],
+    folders = `${at}/.bin:/usr/bin:/bin`,
+): readonly string[] {
+    return words.some((word) => word.startsWith(ends))
+        ? words.map((word) => word.replace(ends, () => `'${at}/.bin/killall' `))
+        : finding(words, folders);
+}
+
+// value: the fake Mac as the machine a plan reads.
+export function fakeMac(at: string, folders?: string): Parameters<typeof homeOf>[1] {
+    const own = shell(at, theirPath(at));
+    return {
+        ...own,
+        run: async (context, ...words) => await own.run(context, ...onFake(at, words, folders)),
+    };
 }
 
 export function held(at: string, domain: string, key: string): string {
@@ -86,9 +116,9 @@ export async function planned(
     at: string,
     manifest: Pick<Manifest, 'contents' | 'defaults' | 'files'>,
     as = owner,
-    path = pathOf(at),
+    folders?: string,
 ): Promise<readonly Given[]> {
-    const machine = shell(at, path);
+    const machine = fakeMac(at, folders);
     const read = await homeOf(background(), machine, filePaths([{ manifest, name: as.plugin }]));
     const found = marksOf(read);
     const seen = await defaultsOf(background(), machine, defaultKeys([{ manifest }], found));
@@ -96,10 +126,10 @@ export async function planned(
 }
 
 export function run(at: string, step: readonly string[] | Step): number {
-    return Bun.spawnSync(wordsOf(step), {
+    return Bun.spawnSync([...onFake(at, wordsOf(step))], {
         ...stdinOf(step),
         cwd: at,
-        env: { HOME: at, PATH: pathOf(at) },
+        env: { HOME: at, PATH: theirPath(at) },
         stderr: 'pipe',
         stdout: 'pipe',
     }).exitCode;
@@ -118,7 +148,7 @@ export async function applied(
 }
 
 export async function removed(at: string, name = plugin): Promise<readonly number[]> {
-    const read = await homeOf(background(), shell(at, pathOf(at)), [`${marks}/*`]);
+    const read = await homeOf(background(), fakeMac(at), [`${marks}/*`]);
     return defaultTakings(name, marksOf(read)).map(({ step }) => run(at, step));
 }
 
@@ -128,7 +158,7 @@ export async function plannedTogether(
     at: string,
     given: readonly (readonly [typeof owner, Pick<Manifest, 'contents' | 'defaults' | 'files'>])[],
 ): Promise<readonly Given[]> {
-    const machine = shell(at, pathOf(at));
+    const machine = fakeMac(at);
     const manifests = given.map(([as, manifest]) => ({ manifest, name: as.plugin }));
     const read = await homeOf(background(), machine, filePaths(manifests));
     const found = marksOf(read);

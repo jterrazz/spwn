@@ -2,7 +2,7 @@ import type { Secret } from '../../../../application/fleet/exposed.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
-// value: one secret as vault.list answers it (core/engine/vault/contract/vault.ts, `VaultRow`), read for its name, its
+// value: one secret as vault.list answers it (core/engine/vault/contract/listing.ts, `VaultRow`), read for its name, its
 // value: kind, the machines it is granted to and what became of its copy in each, and for nothing else.
 type Copy = { readonly copy: string; readonly machine: string };
 type Row = {
@@ -44,20 +44,45 @@ function heldOf(row: Row, machine: readonly string[] | undefined): Pick<Secret, 
     return said.length === 0 ? {} : { held: said.join(', ') };
 }
 
+// value: a removal cut short (`VaultUnfinished` of the same contract): the secret, and what a person does to finish it,
+// value: as a sentence of the window, with no backtick.
+type Cut = { readonly name: string; readonly unfinished: string };
+
+function cutOf(value: unknown): Cut | undefined {
+    const [name, next] = [textOf(value, 'name'), textOf(value, 'next')?.replaceAll('`', '')];
+    return name === undefined || next === undefined
+        ? undefined
+        : { name, unfinished: `${next.charAt(0).toUpperCase()}${next.slice(1)}.` };
+}
+
 // invariant: a secret leaves this adapter as a name, a kind, what became of its copy and an unserved purpose, each written here field by field:
 // invariant: whatever else an answer carries beside them is never copied, so no value can cross into the window's
-// invariant: model. `granted` names the machines a secret is given to; this device, which keeps them, reads them all.
+// invariant: model. `granted` names the machines a secret is given to; this device, which keeps them, reads them all, and
+// invariant: the removals not finished whose secret the vault no longer holds, which no machine is granted.
 export function secretsOf(
     answer: unknown,
     machine: readonly string[] | undefined,
 ): readonly Secret[] | undefined {
     const rows = everyOf(isObject(answer) ? answer.secrets : undefined, rowOf);
-    return rows
-        ?.filter((row) => machine === undefined || machine.some((one) => row.granted.includes(one)))
+    const cuts = everyOf(isObject(answer) ? answer.unfinished : undefined, cutOf) ?? [];
+    const cut = ({ name }: Row): Pick<Secret, 'unfinished'> => {
+        const found = cuts.find((one) => one.name === name);
+        return found === undefined ? {} : { unfinished: found.unfinished };
+    };
+    if (rows === undefined) {
+        return undefined;
+    }
+    const kept: readonly Secret[] = rows
+        .filter((row) => machine === undefined || machine.some((one) => row.granted.includes(one)))
         .map((row) => ({
             ...heldOf(row, machine),
+            ...cut(row),
             kind: row.kind,
             name: row.name,
             purpose: UNSERVED,
         }));
+    const alone = cuts.filter(({ name }) => rows.every((row) => row.name !== name));
+    return machine === undefined
+        ? [...kept, ...alone.map((one) => ({ ...one, purpose: UNSERVED }))]
+        : kept;
 }

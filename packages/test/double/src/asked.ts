@@ -26,6 +26,7 @@ export interface Standing {
 const systemOfGuest: Readonly<Record<string, string>> = {
     'tmp-bench3': 'ubuntu-24.04',
     'tmp-desktop1-build': 'macos',
+    'tour-mac': 'macos',
 };
 
 // value: the cases a request names, one a line.
