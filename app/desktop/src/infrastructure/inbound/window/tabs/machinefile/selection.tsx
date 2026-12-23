@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Plan } from '../../../../../application/fleet/model.ts';
+import type { View } from '../../../../../application/fleet/viewed.ts';
 import { useReview } from './review.tsx';
 
 function description(plan: Plan, kept: readonly string[]): string | undefined {
@@ -14,24 +15,36 @@ function description(plan: Plan, kept: readonly string[]): string | undefined {
         : 'What is ticked stays as it is this time.';
 }
 
-export function Selection({
-    machine,
-    plan,
-}: {
-    readonly machine: string;
-    readonly plan: Plan;
-}): ReactElement {
+function useKept(machine: string, plan: Plan, view: undefined | View) {
     const [kept, keep] = useState<readonly string[]>([]);
     const [advice, explain] = useState('');
     const keys = plan.keys ?? [];
+    const { review, cancel, expired } = useReview(machine, explain, keep, view);
+    return {
+        advice: expired ? '' : advice,
+        kept,
+        keys,
+        review,
+        toggle: (key: string, checked: boolean): void => {
+            cancel();
+            explain('');
+            keep(checked ? [...kept, key] : kept.filter((name) => name !== key));
+        },
+    };
+}
+
+export function Selection({
+    machine,
+    plan,
+    view,
+}: {
+    readonly machine: string;
+    readonly plan: Plan;
+    readonly view?: View;
+}): ReactElement {
+    const { advice, kept, keys, review, toggle } = useKept(machine, plan, view);
     const only = keys.filter((key) => !kept.includes(key)).join(',');
     const removal = kept.length === 0 ? undefined : only;
-    const { review, cancel, expired } = useReview(machine, explain, keep);
-    function toggle(key: string, checked: boolean) {
-        cancel();
-        explain('');
-        keep(checked ? [...kept, key] : kept.filter((name) => name !== key));
-    }
     return (
         <Section description={description(plan, kept)} title="Planned changes">
             {keys.map((key) => (
@@ -43,10 +56,10 @@ export function Selection({
                         }}
                         type="checkbox"
                     />{' '}
-                    Keep {key}
+                    Keep {key === 'plugins' ? 'programs' : key}
                 </label>
             ))}
-            {expired || advice === '' ? null : <p role="alert">{advice}</p>}
+            {advice === '' ? null : <p role="alert">{advice}</p>}
             <div className="row">
                 {keys.length === 0 ? null : (
                     <button

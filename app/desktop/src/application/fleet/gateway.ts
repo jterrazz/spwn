@@ -129,7 +129,8 @@ export type Cause = {
 
 // value: the fleet as the new window reads it, one subscription per read: the fixture answers it in memory, the engine
 // value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source, and
-// value: so does `usual`, how long an act usually takes, which only the fixture says (the demo's durations). What an
+// value: so does `usual`, how long an act or the named part of it usually takes, while the journal last read holds too
+// value: few runs like it. What an
 // value: extension exposes on one place (its accounts, its awake, its network, its passwords, its serving, its storage,
 // value: its usage) is read by the place's id, a device's or a machine's.
 export type CreationDefaults = Partial<Record<'cpus' | 'disk' | 'image' | 'memory', string>>;
@@ -202,6 +203,8 @@ export type Fleet = {
     readonly health: Follow<Served<readonly MachineChecks[]>>;
     readonly hypervisor: Follow<Hypervisor>;
     readonly images: Follow<readonly Image[]>;
+    // value: asks the linked Macs of those names whether they are on, for a page about them that opens. The devices say it.
+    readonly look?: (names: readonly string[]) => void;
     readonly journal: Follow<Served<readonly JournalEntry[]>>;
     readonly leftovers: Follow<Served<readonly Leftover[]>>;
     readonly library: Follow<readonly LibraryEntry[]>;
@@ -232,5 +235,5 @@ export type Fleet = {
     readonly source: 'engine' | 'fixture';
     readonly storage: (place: string) => Follow<Served<Storage>>;
     readonly usage: (machine: string, metric: Metric, span: Span) => Follow<Served<Series>>;
-    readonly usual: (call: Call) => Served<number>;
+    readonly usual: (call: Call, part?: string) => Served<number>;
 };

@@ -11,6 +11,7 @@ import type {
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
 import type { Bar, Strain } from '../../parts/activity.ts';
+import type { Sum } from '../../parts/given.ts';
 
 export type Segment = {
     readonly colour: string;
@@ -36,11 +37,12 @@ export type Body =
           readonly verdict?: boolean;
       }
     | {
-          readonly figure: string;
           readonly kept?: { readonly size: number; readonly width: number };
           readonly kind: 'room';
+          readonly over?: true;
           readonly segments: readonly Segment[];
-          readonly unit: string;
+          // value: none while the memory of a machine that runs is not read: what is known is drawn, and no sum said.
+          readonly sum?: Sum;
       }
     | { readonly kind: 'said'; readonly line: string; readonly text: string; readonly tone: Tone };
 

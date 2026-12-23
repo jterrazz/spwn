@@ -15,7 +15,7 @@ describe('keep', () => {
         // Then - the record keeps every other field and neither cleanup deletes it
         const expected: typeof first = [
             0,
-            '{"id":"dev","name":"Workshop","state":"stopped","disk":40}\n',
+            '{"id":"dev","name":"Workshop","state":"stopped","disk":40,"system":"linux"}\n',
             '',
         ];
         expect([first, again]).toStrictEqual([expected, expected]);

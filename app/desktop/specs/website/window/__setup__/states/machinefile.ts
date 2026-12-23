@@ -57,7 +57,7 @@ const state = (id: string, machine: string, press?: readonly string[]): State =>
 
 // invariant: the states that press come first on their route: the checks take the last state of a route, unpressed.
 export const STATES: readonly State[] = [
-    state('mac-mini-unfolded', 'mac-mini', ['4 pass', 'Free disk']),
+    state('mac-mini-unfolded', 'mac-mini', ['4 in order', 'Free disk']),
     state('mac-mini-technical', 'mac-mini', ['Show the technical detail']),
     state('mac-mini', 'mac-mini'),
     state('development-macos', 'development-macos'),

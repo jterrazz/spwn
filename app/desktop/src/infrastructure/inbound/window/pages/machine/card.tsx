@@ -3,9 +3,10 @@ import type { ReactElement } from 'react';
 
 import type { Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { elapsed } from '../../../../../application/fleet/said.ts';
+import { elapsed, usually } from '../../../../../application/fleet/said.ts';
 import { useTicks } from '../../parts/aged.ts';
 import { OperationLine } from '../../parts/operation.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { Acting } from './acting.ts';
 
 // value: how often the card's elapsed time and running segment are read again from the clock, in milliseconds.
@@ -23,6 +24,11 @@ export function OperationCard({
     readonly operation: Operation;
 }): ReactElement {
     useTicks(TICK);
+    const { fleet } = usePage();
+    const whole =
+        operation.asked === undefined
+            ? undefined
+            : usually(servedOf(fleet.usual(operation.asked, operation.part)));
     const now = clock();
     const started = servedOf(operation.stepStarted);
     const usual = servedOf(operation.steps[operation.step]?.usual);
@@ -48,6 +54,7 @@ export function OperationCard({
                     </Button>
                 ) : null}
             </div>
+            {whole === undefined ? null : <p className="t3 small">{whole}</p>}
             <OperationLine
                 at={operation.step}
                 done={operation.label}

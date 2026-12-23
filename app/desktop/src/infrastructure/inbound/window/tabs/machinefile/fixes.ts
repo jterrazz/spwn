@@ -151,7 +151,7 @@ function fixOf(row: Row, joinedIn: Joined): Verb {
             return { kind: 'unavailable', label: 'Rebuild…', reason: unavailable };
         }
         case 'Sign in': {
-            const account = row.id.replace(/^acct:/u, '');
+            const account = row.fix.account ?? row.id.replace(/^acct:/u, '');
             return act('Sign in…', { inputs: { account, on: machine }, name: 'accounts.sign-in' });
         }
         default: {
@@ -164,7 +164,7 @@ export function rowVerb(row: Row, place: Placed, joinedIn: Joined): undefined | 
     if (row.extension !== undefined) {
         return extensionVerb(row, place, joinedIn.machine);
     }
-    if (row.state !== 'fail') {
+    if (row.state !== 'fail' || row.app !== undefined) {
         return undefined;
     }
     return row.area === 'Programs' ? { kind: 'pick', name: row.name } : fixOf(row, joinedIn);

@@ -69,6 +69,9 @@ export function runningIn(
         measure: (measure) => {
             registry.measured(id, measure);
         },
+        part: (name) => {
+            registry.parted(id, name);
+        },
         step: (name) => {
             registry.stepped(id, name);
         },

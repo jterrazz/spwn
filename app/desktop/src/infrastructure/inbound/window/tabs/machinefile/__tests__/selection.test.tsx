@@ -2,6 +2,7 @@ import { button, component } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { line, heard as recorded } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
@@ -63,6 +64,15 @@ async function retry() {
         built: fleet.built,
         run: fleet.run,
         health,
+        // value: an engine that lists no check beside the file, so the last observed ones are drawn.
+        machinefile: (on) => (read) =>
+            fixture().machinefile(on)((one) => {
+                read(
+                    one.kind === 'read'
+                        ? { ...one, value: { ...one.value, checks: UNSERVED } }
+                        : one,
+                );
+            }),
     };
     const result = await component.render(
         <Overlaying seen={[]}>{placed(<module.Tab machine={machine} />, source, seen)}</Overlaying>,
@@ -71,7 +81,7 @@ async function retry() {
             await visitor.click(button('Check again'));
         },
     );
-    expect(result.content.text).toContain('1/1');
+    expect(result.content.text).toMatch(/1\/2\s*1 not read/u);
     const ask = engine.of('checks.run')[0];
     expect([ask?.input, ask?.word]).toStrictEqual([{ machine, only: 'probe' }, {}]);
     ask?.tell(line({ answer: {} }));

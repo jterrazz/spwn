@@ -18,9 +18,9 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 | `awake`       | Channel |       | 3     | `sha256:70b4828b19f3160637a51e4b0328578c9430670eaff1784dc78c476cf98e9f4e` |
 | `checks`      | Channel |       | 2     | `sha256:a75b001b3778cdbf54c75e0594a071e781a8a8ba29123be69a8a75a6fa149884` |
 | `images`      | Channel |       | 5     | `sha256:e81f6a52d6c12efa0e78a7af56a253a0e3db85b6566ca1031cb3885467f53177` |
-| `journal`     | Channel |       | 1     | `sha256:e497f85fe86b8ff8e67ca6d6eec66db61c2cc4ffda6189bcf3310430088873be` |
+| `journal`     | Channel |       | 1     | `sha256:2dbe407dda5135ba0c4dd2e3f69bb7aab28987f17809d992937b8116a84ac3ed` |
 | `machinefile` | Channel |       | 7     | `sha256:e88802c0978b8e486d03effd4572aa85640ebf8e3ca94d0fe1117c9194cdab6c` |
-| `machines`    | Channel |       | 8     | `sha256:8f8e8b57069e36527e8f0f1e753eeb45e8644042c2969bd6210c82543a6bdb0b` |
+| `machines`    | Channel |       | 8     | `sha256:697d33d3a7f8e99c73df1d8ee7b39fcb762582b40a89f8b368eb3e975df1d149` |
 | `needs`       | Channel |       | 2     | `sha256:51ff471f450158ac7a306c19694e7e065b58a3f10efd4e9320ff2cea190a6e8b` |
 | `overview`    | Channel |       | 1     | `sha256:7121cac9ddbcc4e238e0bd73c365d2225293e91eb2ab668cf6ce8198168f277b` |
 | `ports`       | Channel |       | 6     | `sha256:8f56bc82e19fde3071239cd53c92c7465f89f3f234a95e1d7bdb32360a60fc49` |

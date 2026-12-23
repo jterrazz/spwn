@@ -1,10 +1,11 @@
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { capital } from '../../../../../application/fleet/said.ts';
 import { extensionIcon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { TabModule } from '../../shell/modules.ts';
-import { capital, idOf, resolvedOn } from './machine.ts';
+import { idOf, resolvedOn } from './machine.ts';
 import type { Seat } from './machine.ts';
 
 export type TabItem = {

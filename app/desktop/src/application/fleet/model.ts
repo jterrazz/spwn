@@ -1,3 +1,4 @@
+import type { App } from './apps.ts';
 import type { Disk } from './exposed.ts';
 import type { Plan } from './plan.ts';
 import type { Served } from './read.ts';
@@ -114,9 +115,12 @@ export type Need = {
 export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
 
 // value: how a failing setting is fixed: a verb Spwn runs, or a place where the owner fixes it.
-export type Fix = { readonly tab?: string; readonly where: string } | { readonly verb: string };
+export type Fix =
+    | { readonly account?: string; readonly verb: string }
+    | { readonly tab?: string; readonly where: string };
 
 export type Check = {
+    readonly app?: App;
     readonly area: string;
     readonly at: number;
     readonly check: string;
@@ -126,6 +130,7 @@ export type Check = {
     readonly name: string;
     readonly state: CheckState;
     readonly want: string;
+    readonly why?: string;
 };
 
 export type Drift = {
@@ -135,12 +140,19 @@ export type Drift = {
     readonly want: string;
 };
 
-// value: a program installed by hand that the Machinefile does not declare.
-export type Extra = { readonly have: string; readonly name: string };
+// value: a program its Machinefile does not declare: installed by hand, or left by Spwn, which then names its plugin.
+export type Extra = { readonly have: string; readonly name: string; readonly plugin?: string };
 
 // value: the Machinefile one machine follows, as its tab reads it: the file, whether the machine matches it, its
 // value: checks, the programs that differ and the ones installed by hand.
+// value: `apart` counts what a Machinefile holds that is neither an app nor a check: its other settings that differ, and
+// value: what this window does not know how to read.
 export type MachineMachinefile = {
+    readonly apart?: {
+        readonly at: number;
+        readonly changed: number;
+        readonly unread: number;
+    };
     readonly follows?: boolean;
     readonly checked?: number;
     readonly checks: Served<readonly Check[]>;
@@ -182,22 +194,6 @@ export type Rule = {
 };
 
 export type Rules = { readonly rules: readonly Rule[]; readonly upkeep: string };
-
-export type JournalEntry = {
-    readonly call?: string;
-    readonly sentence?: string;
-    readonly actor?: string;
-    readonly took?: number;
-    readonly output?: string;
-    readonly at: number;
-    readonly duration: number;
-    readonly night?: boolean;
-    readonly result?: string;
-    readonly rule?: number | string;
-    readonly what: string;
-    readonly where: string;
-    readonly who: string;
-};
 
 // value: a Library file, its source and any declared job details.
 export type LibraryEntry = {
@@ -244,6 +240,7 @@ export type Extension = {
     readonly tab: boolean;
 };
 
+export type { JournalEntry } from './entry.ts';
 export type { Metric, Series, Span } from './series.ts';
 
 // value: the hypervisor that runs the machines of this device, as hypervisor.show says it: its name; how the engine
@@ -279,6 +276,8 @@ export type OperationStep = { readonly name: string; readonly usual: Served<numb
 // value: an act that lasts: its target, its label while it runs, its steps, the one it is on, when each started, when
 // value: the act ended, what the live line said, and whether it may be cancelled.
 export type Operation = {
+    readonly asked?: Call;
+    readonly part?: string;
     readonly state?: string;
     readonly cancellable: boolean;
     readonly ended?: number;

@@ -150,8 +150,8 @@ describe('planned', () => {
 
         // Then - the steps drawn are the engine's, and the apply carries their digest on that machine
         expect(act.consequences).toStrictEqual([
-            { text: 'install bun 1.3' },
-            { text: 'set the timezone to UTC' },
+            { text: 'Install bun 1.3' },
+            { text: 'Set the timezone to UTC' },
         ]);
         expect(act.command).toStrictEqual({
             line: `spwn-next machinefile apply --on ${DEV} --seen 6f5fd6b874e3a3ad --yes`,
@@ -174,6 +174,8 @@ describe('planned', () => {
     test('a plan the engine refuses, or one this desktop cannot read, leaves the file drawn and no apply to run', async () => {
         // Given - an engine whose plan fails for development-linux and has no digest for tmp-bench4
         const { engine, fleet } = told();
+        const machines = FLEET.machines.map((one) => ({ ...one, state: 'running' }));
+        engine.of('machines.watch')[0]?.tell(line({ each: { machines } }));
         const dev = heard(fleet.machinefile(DEV));
         const bench = heard(fleet.machinefile('m2'));
 

@@ -1,5 +1,4 @@
 import { Dot, Section, ShareBar } from '@spwn/components/graphite';
-import type { Slot } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
@@ -8,14 +7,13 @@ import { useOf, withImages } from '../../../../../application/fleet/kept.ts';
 import type { Beside, Held as Kept } from '../../../../../application/fleet/kept.ts';
 import type { Follow, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { gb, percent, plural } from '../../../../../application/fleet/said.ts';
+import { capital, gb, percent, plural } from '../../../../../application/fleet/said.ts';
+import { slotAt } from '../../parts/slots.ts';
 import { useRead } from '../../shell/context.tsx';
 import { Exposed } from './exposed.tsx';
-import { capital, isLocal, notRead } from './here.tsx';
+import { isLocal, notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
-
-const SLOTS: readonly Slot[] = ['k1', 'k2', 'k3', 'k4'];
 
 // invariant: the act stands beside what it empties: a machine's empties every folder listed, and this Mac's `.cache`
 // invariant: alone, on its own row, so no other row there looks as if Spwn emptied it.
@@ -120,7 +118,7 @@ function Unsized({ count }: { readonly count: number }): null | ReactElement {
 function Disk({ storage, unmeasured }: Kept): ReactElement {
     const { full, used } = useOf(storage);
     const parts = [
-        ...storage.parts.map((one, at) => ({ ...one, slot: SLOTS[at % SLOTS.length] ?? 'rest' })),
+        ...storage.parts.map((one, at) => ({ ...one, slot: slotAt(at) })),
         ...(storage.rest === undefined ? [] : [{ ...storage.rest, slot: 'rest' as const }]),
     ];
     return (

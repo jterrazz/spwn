@@ -71,6 +71,8 @@ const SEATS: Readonly<Record<string, string>> = {
     'settings.refresh': 'machine',
 };
 
+export const seatOf = (name: string): string | undefined => SEATS[name];
+
 // value: the machine an act names that no device is known to hold, once the devices were read.
 export function goneOf(call: Call, { devices }: Known): string | undefined {
     const key = SEATS[call.name];

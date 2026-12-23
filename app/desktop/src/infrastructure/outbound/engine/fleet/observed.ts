@@ -1,30 +1,11 @@
 import type { Check, MachineChecks, Rule, Rules } from '../../../../application/fleet/model.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
+import { checkOf } from './rows.ts';
 
-function checkOf(row: unknown, observed: unknown): Check | undefined {
-    const id = textOf(row, 'item');
-    const state = textOf(row, 'state');
-    if (id === undefined || state === undefined) {
-        return undefined;
-    }
-    const at = Date.parse(textOf(observed, id) ?? '');
-    return {
-        id,
-        name: id,
-        check: id,
-        area: 'Settings',
-        at: Number.isFinite(at) ? at : 0,
-        fix: { where: textOf(row, 'fix') ?? 'Machinefile' },
-        have: textOf(row, 'have') ?? '—',
-        want: textOf(row, 'want') ?? '—',
-        state: Number.isFinite(at)
-            ? state === 'as expected'
-                ? 'pass'
-                : state === 'needs a look'
-                  ? 'fail'
-                  : 'unread'
-            : 'unread',
-    };
+// invariant: a check never observed is not read, whatever its row says.
+function seenOf(row: unknown, observed: unknown): Check | undefined {
+    const at = Date.parse(textOf(observed, textOf(row, 'item') ?? '') ?? '');
+    return checkOf(row, Number.isFinite(at) ? at : undefined);
 }
 
 export function healthOf(answer: unknown): readonly MachineChecks[] | undefined {
@@ -38,7 +19,7 @@ export function healthOf(answer: unknown): readonly MachineChecks[] | undefined 
         const machine = textOf(one, 'machine');
         const device = textOf(one, 'device');
         const machinefile = textOf(one, 'machinefile');
-        const checks = everyOf(one.rows, (row) => checkOf(row, one.observed));
+        const checks = everyOf(one.rows, (row) => seenOf(row, one.observed));
         const at = Date.parse(textOf(one, 'at') ?? '');
         if (machine === undefined || device === undefined || machinefile === undefined || !checks) {
             return;

@@ -9,13 +9,13 @@ import type {
 } from '../../../../../application/fleet/exposed.ts';
 import { TERMS } from '../../../../../application/fleet/held.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { capital } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { InTerminal } from '../../parts/line.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { useRead } from '../../shell/context.tsx';
 import { DASH } from './exposed.tsx';
-import { capital } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
 

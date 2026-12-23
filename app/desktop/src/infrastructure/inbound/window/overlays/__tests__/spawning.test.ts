@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
+import type { Device, LibraryEntry } from '../../../../../application/fleet/model.ts';
+import { UNSERVED } from '../../../../../application/fleet/read.ts';
+import { deviceState, spawnsOn } from '../../../../../application/fleet/rules.ts';
+import { primaryOf } from '../../pages/machine/machine.ts';
+import { foundIn } from '../found.ts';
 import { nothingOf } from '../spawn.tsx';
 import type { Spawn } from '../spawning.ts';
 import {
@@ -8,6 +12,7 @@ import {
     freshName,
     normalName,
     planOf,
+    reachable,
     refusedSpawn,
     spawnable,
     spawnCall,
@@ -24,6 +29,23 @@ function entryOf(id: string): LibraryEntry {
         throw new Error(`no Machinefile ${id}`);
     }
     return found;
+}
+
+function studio(more: Partial<Device>): Device {
+    const [mac] = view.devices;
+    if (mac === undefined) {
+        throw new Error('the fixture holds a Mac');
+    }
+    const unread = { lastSeen: UNSERVED, machines: UNSERVED, reach: UNSERVED };
+    return {
+        ...mac,
+        ...unread,
+        id: 'linked:studio',
+        linked: true,
+        local: false,
+        name: 'studio',
+        ...more,
+    };
 }
 
 const BASE: Spawn = {
@@ -138,5 +160,22 @@ describe('spawning', () => {
         expect(nothingOf({ ...view, devices: [] })).toBe(
             'No device answers, so there is nowhere to spawn a machine.',
         );
+    });
+
+    test('a linked Mac that answers is offered no machine to make', () => {
+        // Given - one that answered beside this Mac
+        const on = studio({ reach: 'ok' });
+        const around = { ...view, devices: [...view.devices.slice(0, 1), on] };
+        const place = { device: on, kind: 'device' } as const;
+
+        // Then - nothing spawns there, from its page, the sheet or the search
+        expect(spawnsOn(on)).toBe(false);
+        expect(reachable(around).map((one) => one.id)).not.toContain('linked:studio');
+        expect(
+            primaryOf(place, deviceState(on), { applied: [], count: 0 }, undefined),
+        ).toBeUndefined();
+        const rows = foundIn(around, [], 'studio').map((row) => row.label);
+        expect(rows.some((label) => label.startsWith('Spawn here'))).toBe(false);
+        expect(rows).toContain('Unlink studio…');
     });
 });

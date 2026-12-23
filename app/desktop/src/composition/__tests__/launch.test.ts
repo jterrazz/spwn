@@ -3,7 +3,16 @@ import { describe, expect, test } from 'vitest';
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
 import { lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
-import { guidedAt, keeping, keptOf, launched, openedAt, stepsOn, walking } from '../launch.ts';
+import {
+    colouring,
+    guidedAt,
+    keeping,
+    keptOf,
+    launched,
+    openedAt,
+    stepsOn,
+    walking,
+} from '../launch.ts';
 
 describe('launch', () => {
     test('a release reads its fleet from the engine and reads no word of its launch', () => {
@@ -75,6 +84,29 @@ describe('launch', () => {
         expect(guidedAt(launched('release', []), walked)).toBe(false);
         expect(guidedAt(launched('release', []), after)).toBe(false);
         expect(keptOf(after)).toStrictEqual({ guide: 'walked', route: '#/devices' });
+    });
+
+    test('the colour of each machine is kept beside the route and the mark, and none of them takes the place of another', () => {
+        // Given - a window walked and moved, which gave two machines a colour, then moved again
+        const moved = keeping(walking(undefined), '#/machines');
+        const coloured = colouring(moved, { books: '--k1', dev: '--k2' });
+        const after = keeping(walking(coloured), '#/devices');
+
+        // Then - all three are read back, at once and after the next move, and colours that are no words are not
+        expect(keptOf(coloured)).toStrictEqual({
+            colours: { books: '--k1', dev: '--k2' },
+            guide: 'walked',
+            route: '#/machines',
+        });
+        expect(keptOf(after)).toStrictEqual({
+            colours: { books: '--k1', dev: '--k2' },
+            guide: 'walked',
+            route: '#/devices',
+        });
+        expect(keptOf('{"colours":{"books":1,"dev":"--k2"}}')).toStrictEqual({
+            colours: { dev: '--k2' },
+        });
+        expect(keptOf('{"colours":"--k2"}')).toStrictEqual({});
     });
 
     test('a release draws the step This Mac from what the shell read, through the engine it starts', () => {

@@ -1,4 +1,8 @@
-import type { Call, MachineChecks } from '../../../../../application/fleet/model.ts';
+import type {
+    Call,
+    MachineChecks,
+    MachineMachinefile,
+} from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 
@@ -27,6 +31,12 @@ export function differOf(
         .filter((one) => one.area === 'Programs' && one.state === 'fail')
         .map((one) => one.name);
     return { applied: appliedOf(names, chosen), count: names.length };
+}
+
+// value: what an engine's own plan changes on a place: one change a step, none while no plan stands.
+export function plannedOf(file: MachineMachinefile | undefined): Differ {
+    const steps = file?.plan?.steps ?? [];
+    return { applied: steps, count: steps.length };
 }
 
 /** The apply of a place's Machinefile, naming the programs it applies when the owner kept some (`--only`). */

@@ -222,13 +222,18 @@ function pairOf(fault: string) {
     return { answer, machines };
 }
 
+const runs = (fault: string): boolean => fault === 'settled' || fault === 'unread';
+// value: the calls that are left without an answer.
+const unheard = (fault: string, call: string): boolean =>
+    call === 'operations.watch' || (fault === 'unread' && call === 'machinefile.list');
+
 // invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
 export function workstation(fault = '', seed = 1) {
     const [engine, time] = [holding(), clock()];
     const { reply, guest, op } = replyTo(fault);
     const pair = fault.startsWith('batch') ? pairOf(fault) : undefined;
-    let known: readonly object[] = ['existing', 'expired', 'settled'].includes(fault)
-        ? [{ ...guest, name: 'Previous' }]
+    let known: readonly object[] = ['existing', 'expired', 'settled', 'unread'].includes(fault)
+        ? [{ ...guest, name: 'Previous', state: runs(fault) ? 'running' : guest.state }]
         : [];
     const machines = () => pair?.machines() ?? known;
     let refused = 0;
@@ -269,7 +274,7 @@ export function workstation(fault = '', seed = 1) {
             if (!silent()) {
                 tell({ each: { machines: machines() } });
             }
-        } else if (call !== 'operations.watch' && pair?.answer(call, input, tell) !== true) {
+        } else if (!unheard(fault, call) && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {
                 act(call, tell);
             } else if (refusal === undefined) {

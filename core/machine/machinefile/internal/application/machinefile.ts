@@ -33,6 +33,7 @@ import { nightDigest } from './moving.ts';
 import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.ts';
 import { coming, night, nightOf } from './nightly.ts';
 import type { Hour, Once } from './nightly.ts';
+import { tellPart } from './parting.ts';
 import { picked } from './picking.ts';
 import { noticesOf, ownersOf } from './planning.ts';
 import type { Owners } from './planning.ts';
@@ -73,6 +74,7 @@ export class Machinefiles {
             const witness = new Witness();
             const chosen = await selected(witnessed(context, witness), this.#at(machine), input);
             const read = seenOf(machine, chosen, input.seen, 'plan');
+            tellPart(context, input, read.keys, witness);
             await input.same?.();
             const done = await carry(context, {
                 ...read,

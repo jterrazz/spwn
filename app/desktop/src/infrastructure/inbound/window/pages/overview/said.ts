@@ -2,7 +2,3 @@
 export function jobName(name: string): string {
     return name.replace(/(?<own>['’]s)? computer$/u, '');
 }
-
-export function capitalised(said: string): string {
-    return `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
-}

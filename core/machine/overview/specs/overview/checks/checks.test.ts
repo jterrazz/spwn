@@ -113,7 +113,7 @@ describe('checks', () => {
                     state: 'present',
                 },
                 {
-                    fix: 'spwn-next machinefile apply',
+                    fix: 'spwn-next machinefile apply --on dev',
                     item: '@spwn/fd',
                     kind: 'item',
                     manager: 'brew',

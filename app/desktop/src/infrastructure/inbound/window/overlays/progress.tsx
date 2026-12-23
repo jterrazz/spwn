@@ -164,7 +164,10 @@ function Usual({
     readonly status: Status;
 }): ReactNode {
     const { children, journey, machine } = props;
-    const done = state.setup?.ready === true || matching(journey.view.machinefiles?.[machine.id]);
+    const file = journey.view.machinefiles?.[machine.id];
+    // invariant: a machine that runs is read, so nothing is said of a setup left half way before its file came.
+    const coming = file === undefined && machine.power === 'running';
+    const done = state.setup?.ready === true || coming || matching(file);
     return (
         <>
             {children}

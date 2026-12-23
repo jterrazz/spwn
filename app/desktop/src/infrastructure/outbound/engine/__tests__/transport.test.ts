@@ -385,7 +385,8 @@ describe('transport', () => {
             expect(first).toStrictEqual({ ...expected, dated: false });
             expect(later).toStrictEqual(expected);
             expect(slow).toStrictEqual({ ...expected, cancelled: false, expired: 'waiting' });
-            expect(on.engine.asked).toHaveLength(6);
+            // Then - the list of the devices asks the checks too, once each time it opens
+            expect(on.engine.asked).toHaveLength(call === 'checks.list' ? 9 : 6);
         },
     );
 });

@@ -4,6 +4,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
 import { barStyle } from '../../parts/activity.ts';
+import { OVER } from '../../parts/given.ts';
 import { Reading } from '../../parts/number.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { isUnknown } from './body.ts';
@@ -140,10 +141,13 @@ function Room({ body }: { readonly body: Extract<Body, { kind: 'room' }> }): Rea
     const { kept } = body;
     return (
         <>
-            <div className="fig">
-                {body.figure}
-                <small>{body.unit}</small>
-            </div>
+            {body.sum === undefined ? null : (
+                <div className="fig">
+                    {body.sum.figure}
+                    <small>{body.sum.unit}</small>
+                </div>
+            )}
+            {body.over === true ? <div className="beyond">{OVER}</div> : null}
             <div className="share big">
                 {body.segments.map((one) => (
                     <i

@@ -3,42 +3,33 @@ import type { Tone } from '@spwn/components/graphite';
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
-import { gb } from '../../../../../application/fleet/said.ts';
-import { capital, idOf } from '../../pages/machine/machine.ts';
+import { capital } from '../../../../../application/fleet/said.ts';
+import { idOf } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
+import { givenOf, sumOf } from '../../parts/given.ts';
 import type { Around, Body } from './body.ts';
 
-export function roomOf(around: Around): Body {
+// invariant: what is not read is said unknown and never 0, and a Mac where nothing runs has no sum to say: the same
+// invariant: answers as its card on the Command post, which draws this same bar.
+export function roomOf(around: Around): Body | undefined {
     const { device } = around.seat;
-    const [total, kept] = [servedOf(device.memory), servedOf(device.kept)];
-    const free = freeMemory(device, around.operations);
-    const answers = device.reach === 'ok';
-    const segments = (servedOf(device.machines) ?? []).flatMap((machine) => {
-        const size = servedOf(machine.memory);
-        const holds =
-            machine.power === 'running' ||
-            around.operations.some((one) => one.target === machine.id && one.ended === undefined);
-        return holds && size !== undefined && total !== undefined
-            ? [
-                  {
-                      colour: servedOf(machine.colour) ?? '--rest',
-                      name: machine.id,
-                      size,
-                      width: (size / total) * 100,
-                  },
-              ]
-            : [];
-    });
-    if (total === undefined) {
-        return { kind: 'figure' };
+    const memory = servedOf(device.memory);
+    const given = givenOf(device, around.operations);
+    if (memory === undefined || given === undefined) {
+        return undefined;
     }
-    const given = segments.reduce((sum, one) => sum + one.size, 0);
+    const free = device.reach === 'ok' ? freeMemory(device, around.operations) : undefined;
+    const { kept, over, parts } = given;
+    const sum = free === undefined ? given.sum : sumOf(free, 'free', memory);
+    if (sum === undefined && parts.length === 0 && kept === undefined) {
+        return given.idle === true ? undefined : { kind: 'figure' };
+    }
     return {
-        figure: String(answers && free !== undefined ? free : given),
-        ...(kept === undefined ? {} : { kept: { size: kept, width: (kept / total) * 100 } }),
+        ...(kept === undefined ? {} : { kept: { size: kept.size, width: kept.share * 100 } }),
         kind: 'room',
-        segments,
-        unit: `GB ${answers && free !== undefined ? 'free' : 'given'} of ${gb(total)}`,
+        ...(over === undefined ? {} : { over }),
+        segments: parts.map(({ share, ...one }) => ({ ...one, width: share * 100 })),
+        ...(sum === undefined ? {} : { sum }),
     };
 }
 

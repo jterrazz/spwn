@@ -5,6 +5,11 @@ import { TITLES } from './titled.ts';
 // value: the narrow no-break space between a number and its unit.
 export const NB = ' ';
 
+// value: words with a capital first, except a name spelled its own way, as macOS is.
+export function capital(said: string): string {
+    return /^[a-z]+[A-Z]/u.test(said) ? said : `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
+}
+
 // value: a share as every page writes it.
 export const percent = (value: number): string => `${String(Math.round(value))}%`;
 
@@ -76,6 +81,18 @@ export function dur(ms: number): string {
         return `${Math.round(ms / 1000)}${NB}s`;
     }
     return `${Math.floor(ms / 60_000)}${NB}min ${Math.round((ms % 60_000) / 1000)}${NB}s`;
+}
+
+// value: how long a whole act usually takes, rounded as far as such a time can be trusted. One nobody waits for has none.
+export function usually(ms: number | undefined): string | undefined {
+    if (ms === undefined || ms < 5000) {
+        return undefined;
+    }
+    const about =
+        ms < 55_000
+            ? `${Math.round(ms / 5000) * 5}${NB}s`
+            : `${Math.max(1, Math.round(ms / 60_000))}${NB}min`;
+    return `Usually takes about ${about}`;
 }
 
 // value: how long an operation has run, on the engine's clock, in mono.

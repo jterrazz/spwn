@@ -1,7 +1,17 @@
 import { describe, expect, test } from 'vitest';
 
 import { libraryOf } from '../../../infrastructure/outbound/engine/fleet/documents.ts';
-import { ago, asOf, checkNamed, NB, needsNamed, stamp, stampOf } from '../said.ts';
+import {
+    ago,
+    asOf,
+    capital,
+    checkNamed,
+    NB,
+    needsNamed,
+    stamp,
+    stampOf,
+    usually,
+} from '../said.ts';
 import { pinnedToUtc } from './zone.ts';
 
 // value: the proof harness's clock, 2026-12-13 10:00 UTC; the hours are said in UTC, which the suite pins.
@@ -27,7 +37,37 @@ const TITLED = {
 };
 
 describe('said', () => {
+    test('a sentence starts with a capital, and a name that has one inside keeps its own spelling', () => {
+        // Given - words, and the names of two systems at the start of others
+        const words = [
+            "software developer's computer",
+            "macOS app developer's computer",
+            'iOS build',
+            '',
+        ];
+
+        // Then - never MacOS nor IOS
+        expect(words.map(capital)).toStrictEqual([
+            "Software developer's computer",
+            "macOS app developer's computer",
+            'iOS build',
+            '',
+        ]);
+    });
+
     pinnedToUtc();
+
+    test('the usual time of an act is rounded, and is left out when nobody would wait for it', () => {
+        // Given - an act nobody timed, one of four seconds, and longer ones
+        // Then - only a time worth waiting for is said
+        expect([undefined, 4000, 17_000, 58_000, 128_000].map((ms) => usually(ms))).toStrictEqual([
+            undefined,
+            undefined,
+            `Usually takes about 15${NB}s`,
+            `Usually takes about 1${NB}min`,
+            `Usually takes about 2${NB}min`,
+        ]);
+    });
 
     test('an age is said as the demo says it: now, seconds, minutes, hours, then the day it was', () => {
         // Given - ages around each threshold of the demo's `ago` (util.js)

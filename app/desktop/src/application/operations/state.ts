@@ -17,7 +17,8 @@ export type OperationStep = {
 /**
  * An act that lasts, as the engine tells it on its feed (LONG-ACTIONS section 3.3): its random `id`, its `call`, the
  * `target` it holds by kind and name, its `label`, where it stands, its steps, when it `started` and `ended`, the code
- * of the `failure` it ended on and what the engine `said` of it in the window's words, and whether it is `cancellable`.
+ * of the `failure` it ended on and what the engine `said` of it in the window's words, whether it is `cancellable`, and
+ * which `part` of its call it does: `whole`, or the names it was asked alone.
  */
 export type Operation = {
     readonly by: string;
@@ -27,6 +28,7 @@ export type Operation = {
     readonly failure?: string;
     readonly id: string;
     readonly label: string;
+    readonly part?: string;
     readonly said?: string;
     readonly started: number;
     readonly state: string;

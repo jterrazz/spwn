@@ -59,7 +59,7 @@ function tokensOf(root: HTMLElement): Measures {
         curves: each(['ease', 'spring', 'slide', 'pitch'], 'transition', (s) =>
             `${s.transitionDuration} ${s.transitionTimingFunction}`.replace(/^0s /u, ''),
         ),
-        data: colours(['k1', 'k2', 'k3', 'k4', 'rest']),
+        data: colours(['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'rest']),
         fonts: `${first(body.fontFamily)} ${resolved('font-family', 'var(--mono)', (s) => first(s.fontFamily))} ${body.fontVariantNumeric}`,
         lines: colours(['hair', 'edge', 'strong', 'lit']),
         radii: each(
@@ -158,7 +158,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
     ['dot', '8px rgb(61, 214, 140) | pulse 1s | rgb(102, 102, 102) 0px 0px 0px 1.5px inset | 6px'],
     ['health', '40px 40px right 4px rgb(255, 178, 36)'],
     ['meter', '3px rgb(255, 178, 36) "Geist Mono"'],
-    ['share', '8px 14px 2px rgb(191, 57, 122)'],
+    ['share', '8px 14px 2px rgb(248, 160, 182)'],
     ['chart', '60 in 96px rgb(102, 102, 102) rgb(255, 178, 36) | rgb(102, 102, 102) "Geist Mono"'],
     ['tabs', '40px 13px 500 8px 4px 2px rgb(237, 237, 237)'],
     ['chip', '20px r999px | 20px rgb(143, 143, 143)'],

@@ -1,8 +1,30 @@
-import type { MachineMachinefile } from '../../../../application/fleet/model.ts';
+import type { MachineMachinefile, Plan } from '../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../application/fleet/read.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
-import type { Link } from '../watched.ts';
+import type { Link, Told } from '../watched.ts';
 import { heardAt, unreadOf, whenAvailable } from './asked.ts';
 import { machinefileOf, planOf } from './documents.ts';
+import { aloneOf, partsOf } from './parts.ts';
+import { rowsOf } from './rows.ts';
+
+// value: the plan with what each step is for, so its question is asked in plain words.
+function plannedOf(read: Told, file: MachineMachinefile): Plan | undefined {
+    const plan = read.kind === 'answer' ? planOf(read.answer) : undefined;
+    return plan === undefined || read.kind !== 'answer'
+        ? undefined
+        : {
+              ...plan,
+              ...aloneOf(read.answer),
+              holds: { file: servedOf(file.file), parts: partsOf(read.answer) },
+          };
+}
+
+function fileOf(told: Told, machine: string, at: number): MachineMachinefile | undefined {
+    const file = told.kind === 'answer' ? machinefileOf(machine, told.answer) : undefined;
+    return file === undefined || told.kind !== 'answer'
+        ? undefined
+        : { ...file, ...rowsOf(told.answer, at) };
+}
 
 function available(
     machine: string,
@@ -34,13 +56,13 @@ export function machinefileFollowed(
             link,
             { call: 'machinefile.list', input: { machine }, word: {} },
             (told) => {
-                const value =
-                    told.kind === 'answer' ? machinefileOf(machine, told.answer) : undefined;
+                const at = heardAt(link);
+                const value = fileOf(told, machine, at);
                 if (value === undefined) {
                     heard({ kind: 'unread', said: unreadOf(told, 'a Machinefile') });
                     return;
                 }
-                const listedFile = { at: heardAt(link), kept: false, kind: 'read', value } as const;
+                const listedFile = { at, kept: false, kind: 'read', value } as const;
                 heard(listedFile);
                 if (value.refused !== undefined || value.follows === false) {
                     return;
@@ -49,7 +71,7 @@ export function machinefileFollowed(
                     link,
                     { call: 'machinefile.plan', input: { machine }, word: {} },
                     (read) => {
-                        const plan = read.kind === 'answer' ? planOf(read.answer) : undefined;
+                        const plan = plannedOf(read, value);
                         if (plan === undefined) {
                             heard(listedFile);
                             return;

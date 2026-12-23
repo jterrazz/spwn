@@ -1,4 +1,4 @@
-import type { Part } from '../../../../application/fleet/plan.ts';
+import type { Part, Plan } from '../../../../application/fleet/plan.ts';
 import { isObject, textOf } from './asked.ts';
 
 // value: the engine's sentences that install one plugin: by a manager, by a script, or by placing its files. A script
@@ -44,6 +44,19 @@ function partOf(step: unknown): Part {
         ...root,
         ...(plugin === undefined ? {} : named(plugin, does)),
     };
+}
+
+// value: the one app the plan's `plugins` step key is about, none as soon as a step of it is about another or about none.
+export function aloneOf(answer: unknown): Pick<Plan, 'alone'> {
+    const steps: readonly unknown[] =
+        isObject(answer) && Array.isArray(answer.steps) ? answer.steps : [];
+    const apps = new Set(
+        steps
+            .filter((step) => isObject(step) && step.key === 'plugins')
+            .map((step) => partOf(step).plugin),
+    );
+    const [plugin] = apps;
+    return apps.size === 1 && plugin !== undefined ? { alone: { key: 'plugins', plugin } } : {};
 }
 
 // value: everything a plan holds, its notices included, each by what it is for.

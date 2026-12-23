@@ -1,10 +1,11 @@
 import { button, clock, component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import { servedOf } from '../../application/fleet/read.ts';
 import type { EngineLine } from '../../application/gateway/engine.ts';
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
-import { lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
+import { line, lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
 import type { Lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
 import { fixtureFleet } from '../../infrastructure/outbound/fixture/fleet.ts';
 import { compose, fleetOf, windowOf } from '../compose.ts';
@@ -83,6 +84,42 @@ describe('compose', () => {
             'engine',
         );
         expect(fleetOf(launched('dev', []), undefined, reached).source).toBe('engine');
+    });
+
+    test('a machine keeps its colour when another is deleted and the app is opened again', () => {
+        // Given - a shell that kept the route, and an engine that lists three machines, then two at the next opening
+        const on = stood(keeping(undefined, '#/machines'));
+        const coloursAt = (ids: readonly string[]) => {
+            const listed = ids.map((id) => ({ id, name: id, state: 'running' }));
+            let seen: readonly unknown[] = [];
+            const stop = fleetOf(launched('release', []), undefined, {
+                shell: on.shell,
+                transport: lined((call, _input, heard) => {
+                    if (call === 'machines.watch') {
+                        heard(line({ each: { machines: listed } }));
+                    }
+                    return () => undefined;
+                }),
+                work: working(() => undefined),
+            }).devices((read) => {
+                const machines =
+                    read.kind === 'read' ? servedOf(read.value[0]?.machines ?? []) : [];
+                seen = (machines ?? []).map((one) => [one.id, one.colour]);
+            });
+            stop();
+            return seen;
+        };
+        const first = coloursAt(['books', 'charts', 'dev']);
+        const next = coloursAt(['charts', 'dev']);
+
+        // Then - the two left are drawn as before, and the route is still kept
+        expect(first).toStrictEqual([
+            ['books', '--k1'],
+            ['charts', '--k2'],
+            ['dev', '--k3'],
+        ]);
+        expect(next).toStrictEqual(first.slice(1));
+        expect(keptOf(on.shell.kept()).route).toBe('#/machines');
     });
 
     test("a release says why its process started no engine, and its engine's refusal once the shell read it (R3)", async () => {

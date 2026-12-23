@@ -3,18 +3,15 @@ import { sealed } from '../engine/deadline.ts';
 import { engineFleet } from '../engine/fleet/fleet.ts';
 import refusals from '../engine/fleet/refusals.generated.json' with { type: 'json' };
 import type { Timer, Transport } from '../engine/watched.ts';
+import { catalogue, IMAGES } from './catalogued.ts';
 import { CAUSED } from './caused.ts';
-import { FILES } from './files.ts';
 import { RULES } from './history.ts';
 import { JOBS } from './jobs.ts';
+import { macsOf, roomOf } from './macs.ts';
+import type { Macs } from './macs.ts';
 import { IDLE, plannedOf } from './plans.ts';
 import { FIXED_NOW } from './state.ts';
 
-const PLUGINS =
-    'actionlint age agent-browser agent-desktop analyst-skills ansible-lint ansible ast-grep authorized-key automatic-updates bat bitwarden bookkeeper-skills browser-use build-essential bun ccusage claude-code claude-desktop clock-synced cocoapods compressor coreutils developer-skills dia difftastic discord disk-used dock docker duckdb eza fd ffmpeg filevault final-cut-pro firewall font-jetbrains-mono fonts gatekeeper gh ghostty git-filter-repo git-identity git-signing git github-mcp google-chrome gotestsum gpg hcloud helm helmfile herdr-app homebrew hushlogin hyperfine hyperframes-chrome hyperframes-quiet hyperframes infisical jq jump-desktop-connect jump-desktop jupyterlab k3d kubeconform kubectl libreoffice logic-pro mas mise never-sleeps node notion office-skills ohmyzsh passepartout pending-updates pipifier playwright-mcp poppler postgresql-client qmd qrencode raindrop rclone remote-login remotion-skills restart-after-power-cut ripgrep rtk rustup screen-lock sevenzip shellcheck sip ssh-key starship support-skills system terraform tesseract time-machine tmux uv watchman x xcodegen yt-dlp zed zoxide zsh zstd'.split(
-        ' ',
-    );
-const IMAGES = ['macos-xcode', 'macos', 'ubuntu-24.04'];
 const EXTENSIONS = [
     ['accounts', 'Accounts', 'key', 'Sign a machine in to the services its tools need.'],
     ['activity', 'Activity', 'pulse', 'See how hard a machine works, now and over the last hours.'],
@@ -30,73 +27,6 @@ const EXTENSIONS = [
     ['storage', 'Storage', 'database', 'See what a machine keeps and free what it can rebuild.'],
 ];
 
-const group = (kind: string, names: readonly string[]) => ({
-    kind,
-    files: names.map((name) => ({
-        name: `@spwn/${name}`,
-        summary:
-            kind === 'plugin' ? `Install ${name} on a machine.` : `A system image for ${name}.`,
-    })),
-});
-const templates = [
-    'agent-workspace',
-    'analytics',
-    'automation',
-    'build',
-    'data',
-    'design',
-    'docs',
-    'frontend',
-    'graphics',
-    'ios',
-    'media',
-    'python',
-    'swift',
-    'web',
-];
-function catalogue() {
-    return {
-        sources: [
-            {
-                source: 'spwn',
-                kinds: [
-                    group('image', IMAGES),
-                    group('plugin', PLUGINS),
-                    {
-                        kind: 'pack',
-                        files: [
-                            {
-                                name: '@spwn/agent-base',
-                                summary: 'Command line tools for an agent.',
-                            },
-                            {
-                                name: '@spwn/agent-ready',
-                                summary: 'Tools and skills for an agent.',
-                            },
-                        ],
-                    },
-                    {
-                        kind: 'template',
-                        files: templates.map((name) => ({
-                            name: `@spwn/${name}`,
-                            summary: `A Linux workspace for ${name}.`,
-                        })),
-                    },
-                ],
-            },
-            {
-                source: 'project',
-                kinds: [
-                    {
-                        kind: 'machinefile',
-                        files: FILES.map((one) => ({ name: one.id, summary: one.d })),
-                    },
-                ],
-            },
-        ],
-    };
-}
-
 const HARDWARE = {
     chip: 'Apple M4 Pro',
     cores: 14,
@@ -104,19 +34,27 @@ const HARDWARE = {
     uptimeSeconds: 9000,
 };
 
-function activity(at: number, span: unknown, legacy: boolean) {
-    const capacity = legacy ? {} : { cores: HARDWARE.cores };
-    const disk = { total: 893 * 1024 ** 3, used: 501 * 1024 ** 3 };
+const MAC = { ...HARDWARE, disk: 893 * 1024 ** 3 };
+
+// value: a machine works within what it was given, never within the Mac's own.
+function activity(at: number, span: unknown, legacy: boolean, room: ReturnType<typeof roomOf>) {
+    const { cores, disk: total, memoryBytes } = room ?? MAC;
+    const capacity = legacy ? {} : { cores };
+    const disk = { total, used: Math.round(total * 0.561) };
+    const share = memoryBytes / HARDWARE.memoryBytes;
+    const pace = room === undefined ? 1 : 0.3;
     const samples = Array.from(
         { length: span === '6m' ? 6 : span === '24h' ? 1440 : 60 },
         (_, i) => ({
             at: new Date(at - i * 60_000).toISOString(),
             ...capacity,
-            busy: i === 2 ? 243 : Math.round(75 + 38 * Math.cos(i / 4) + 23 * Math.sin(i * 3)),
+            busy: Math.round(
+                pace * (i === 2 ? 243 : 75 + 38 * Math.cos(i / 4) + 23 * Math.sin(i * 3)),
+            ),
             disk,
             memory: {
-                total: HARDWARE.memoryBytes,
-                used: Math.round((46 + 3 * Math.sin(i / 3) + 2 * Math.cos(i)) * 1024 ** 3),
+                total: memoryBytes,
+                used: Math.round((46 + 3 * Math.sin(i / 3) + 2 * Math.cos(i)) * share * 1024 ** 3),
             },
         }),
     ).toReversed();
@@ -216,18 +154,6 @@ function extensions(machine: string) {
 function answers(at: number, legacy: boolean): Readonly<Record<string, unknown>> {
     const machine = 'This Mac';
     return {
-        'machines.watch': {
-            machines: [
-                {
-                    id: machine,
-                    name: machine,
-                    kind: 'this-mac',
-                    state: 'running',
-                    title: 'Mac Mini',
-                },
-            ],
-        },
-        'devices.list': { devices: [], linked: [] },
         'devices.show': {
             this: true,
             name: machine,
@@ -243,10 +169,6 @@ function answers(at: number, legacy: boolean): Readonly<Record<string, unknown>>
                 summary,
                 pages: [{ title, icon }],
             })),
-        },
-        'checks.list': {
-            at: new Date(at).toISOString(),
-            machines: [{ machine, device: machine, machinefile: '', rows: [], observed: {} }],
         },
         'journal.show': { lines: calls(at) },
         'library.list': catalogue(),
@@ -276,18 +198,27 @@ export function realFleet(
     timer: Timer,
     {
         legacy = false,
+        macs = {},
         wrap,
-    }: { readonly legacy?: boolean; readonly wrap?: (transport: Transport) => Transport } = {},
+    }: {
+        readonly legacy?: boolean;
+        readonly macs?: Macs;
+        readonly wrap?: (transport: Transport) => Transport;
+    } = {},
 ): Fleet {
     const now = () => timer.now?.().getTime() ?? FIXED_NOW;
     const docs = { ...answers(now(), legacy), ...(legacy ? {} : CAUSED) };
+    const asked = macsOf(now, { ...macs, legacy });
     const transport: Transport = (call, input, heard, word) => {
         const answer =
             plannedOf(call, input, word) ??
-            (call === 'activity.show' ? activity(now(), input.span, legacy) : docs[call]);
+            asked(call, input) ??
+            (call === 'activity.show'
+                ? activity(now(), input.span, legacy, roomOf(macs.held, input.machine))
+                : docs[call]);
         if (answer !== undefined) {
             heard({ kind: 'line', line: JSON.stringify({ answer }) });
-        } else if (!call.endsWith('.watch')) {
+        } else if (!call.endsWith('.watch') && call !== 'devices.reach') {
             heard({ kind: 'lost', said: 'Unavailable in this preview.' });
         }
         return () => undefined;

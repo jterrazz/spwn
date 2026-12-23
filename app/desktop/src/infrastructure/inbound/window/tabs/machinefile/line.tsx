@@ -6,6 +6,14 @@ import type { Pressed } from './pressed.ts';
 import type { Line, Seen } from './seen.ts';
 import { Act } from './verbs.tsx';
 
+// value: what keeps the ring from being full and stands in no row of its own.
+const besideOf = ({ others, unread }: Extract<Line, { kind: 'ring' }>): readonly string[] => [
+    ...(unread === 0 ? [] : [`${String(unread)} not read`]),
+    ...(others === 0
+        ? []
+        : [others === 1 ? '1 setting differs' : `${String(others)} settings differ`]),
+];
+
 function RingFacts({
     line,
     stamped,
@@ -21,6 +29,11 @@ function RingFacts({
             ) : (
                 <>
                     <span className="mono">{`${String(line.pass)}/${String(line.total)}`}</span>
+                    {besideOf(line).map((said) => (
+                        <span className="t2" key={said}>
+                            {said}
+                        </span>
+                    ))}
                     <span className="t3">
                         checked{' '}
                         <time dateTime={line.iso} title={line.title}>
@@ -34,14 +47,21 @@ function RingFacts({
     );
 }
 
-function LineFacts({
-    kept,
-    line,
-}: {
-    readonly kept: string | undefined;
-    readonly line: Line;
-}): ReactElement {
-    const stamped = kept === undefined ? null : <span className="mono t3">{kept}</span>;
+// value: how old the answer drawn is, or that it is being read again.
+function agedBy({ kept, reread }: Pick<Seen, 'kept' | 'reread'>): null | ReactElement {
+    if (reread !== undefined) {
+        return (
+            <span className="t3" role="status">
+                {reread}
+            </span>
+        );
+    }
+    return kept === undefined ? null : <span className="mono t3">{kept}</span>;
+}
+
+function LineFacts({ seen }: { readonly seen: Seen }): ReactElement {
+    const { line } = seen;
+    const stamped = agedBy(seen);
     switch (line.kind) {
         case 'ring': {
             return <RingFacts line={line} stamped={stamped} />;
@@ -98,7 +118,7 @@ export function RingLine({
     const check: Call = { inputs: { machine: seen.machine }, name: 'checks.run' };
     return (
         <div className="mfline">
-            <LineFacts kept={seen.kept} line={seen.line} />
+            <LineFacts seen={seen} />
             <div className="acts">
                 {seen.checkNow.off ? (
                     <button className="btn sm" disabled type="button">

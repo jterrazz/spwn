@@ -153,7 +153,7 @@ const long = 'x'.repeat(65);
 // value: every outcome, in the order it is asked: `call | outcome | calls | words | exit | answered | refused`. A word
 // finds a machine by its id or its name in any case, so a bad name is one no machine could be called by.
 const lines = [
-    'machines.keep | done | retained | machines keep dev | 0 | {"id":"dev","name":"Workshop","state":"stopped","disk":40} | ',
+    'machines.keep | done | retained | machines keep dev | 0 | {"id":"dev","name":"Workshop","state":"stopped","disk":40,"system":"linux"} | ',
     'machines.keep | machine.no-machine | onHost | machines keep gone | 2 |  | machine.no-machine: gone',
     `machines.keep | machine.bad-name | onHost | machines keep ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.keep | machine.host-failed | offHost | machines keep dev | 1 |  | machine.host-failed: dev: the host is unplugged',

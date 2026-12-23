@@ -5,12 +5,12 @@ import type { ReactElement } from 'react';
 import { lineAt } from '../../../../../application/fleet/commands.ts';
 import type { Serving } from '../../../../../application/fleet/exposed.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { hm } from '../../../../../application/fleet/said.ts';
+import { capital, hm } from '../../../../../application/fleet/said.ts';
 import { InTerminal } from '../../parts/line.tsx';
 import { useSwitches } from '../../parts/switches.ts';
 import { usePage } from '../../shell/context.tsx';
 import { Exposed } from './exposed.tsx';
-import { capital, isLocal, notRead } from './here.tsx';
+import { isLocal, notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
 

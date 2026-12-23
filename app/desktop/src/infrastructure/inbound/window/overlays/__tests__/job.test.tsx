@@ -86,6 +86,14 @@ describe('job', () => {
         expect(page).not.toContain('Continue setup');
     });
 
+    test('a computer whose file is still being read has no setup to continue', async () => {
+        // Given - a guest that runs, and an engine that has not answered for its file
+        const page = await visited('unread');
+
+        // Then - its page offers no setup
+        expect(page).not.toContain('Continue setup');
+    });
+
     test('one click approves the named tools only on the newly claimed guest', async () => {
         // Given - a local Library job and one sheet
         const { engine, header } = await spawn('');
