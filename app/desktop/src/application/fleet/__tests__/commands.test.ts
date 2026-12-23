@@ -11,7 +11,7 @@ const oneMachine = (name: string, asked: Call): boolean =>
 
 // value: the acts the window draws that no contract of the engine carries in any form the window gives them
 // value: (UI-LOTS, the act table, rows 5, 14 and 15 to 23): each waits for an engine lot, drawn closed on the engine.
-const CLOSED = ['storage.free'];
+const CLOSED: readonly string[] = [];
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -213,7 +213,7 @@ describe('commands', () => {
             waits: 'Not available yet.',
         });
         expect(commandOf(call('storage.free', { device: 'dev' }), engine)).toStrictEqual({
-            waits: 'Not available yet.',
+            line: 'spwn-next storage free --on dev --yes',
         });
         expect(commandOf(call('rules.enable', { rule: '1' }), engine)).toStrictEqual({
             line: 'spwn-next rules enable 1',

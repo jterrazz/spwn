@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+import type { Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt, Pending } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
@@ -34,6 +35,10 @@ export function useAttempt(report?: (read?: Pending) => void) {
     );
     return { start, cancel };
 }
+
+// value: whether the same act is the way out of its refusal: on an old list, or where the engine's answer offers it.
+const retried = (ran: Ran, call: Call): boolean =>
+    ran.kind === 'refused' && (ran.old === true || ran.offer?.call.name === call.name);
 
 // invariant: both the overlay and the machine list review the current targets before asking for approval.
 export function usePerform(
@@ -83,7 +88,7 @@ export function usePerform(
                     confirmed?.();
                     const ran = await fleet.run(act.call, answer);
                     if (refuse && ran.kind === 'refused') {
-                        refuse(ran.said, ran.old === true ? again : undefined);
+                        refuse(ran.said, retried(ran, call) ? again : undefined);
                     } else {
                         refuse?.();
                         announce(ran.said);

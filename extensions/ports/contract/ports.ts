@@ -206,7 +206,7 @@ export const https = {
 
 export const unshare = {
     answers: portsDocument,
-    errors: [notAPort, notShared, stillShared, unreadable],
+    errors: [notAPort, notShared, stillShared, unreadable, changed],
     example: 'ports unshare 3000 --on build',
     inputs: portInput,
     mark: 'plans',

@@ -27,6 +27,24 @@ export function markOf({ current, machine, server, shared }: Opened): string {
     return marked([machine.name(), String(shared), server.name(), current?.to ?? '']);
 }
 
+// value: the mark of a share a stop would take back: who it reaches, by which link, and the entry that serves it.
+export function closedMark(machine: Machine, { entry, link, port, to }: Share): string {
+    const served =
+        entry === undefined
+            ? []
+            : [entry.funnel, entry.plain === true, entry.port, entry.served, entry.target];
+    return marked([machine.name(), String(port), to, link, ...served.map(String)]);
+}
+
+// invariant: the yes stops the share its question showed: one opened to others since, or by another link, is asked again.
+export function asClosed(context: Context, machine: Machine, current: Share): void {
+    unchanged(
+        context,
+        `port ${String(current.port)} of ${machine.name()}, shared as ${current.to} now`,
+        closedMark(machine, current),
+    );
+}
+
 // value: the mark of a port whose reach could not be read when it was asked about, which no port that is read has.
 export function unreadOf(machine: Machine, shared: number): string {
     return marked(['unread', machine.name(), String(shared)]);

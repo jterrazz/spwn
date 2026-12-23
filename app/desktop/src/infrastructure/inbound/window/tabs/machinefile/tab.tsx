@@ -119,7 +119,7 @@ function pressedOf(pressing: Pressing): Pressed {
     const { chosen, fleet, machine, openers, picks } = pressing;
     return {
         act: pressing.act,
-        built: (call) => fleet.built(call.name),
+        built: (call) => fleet.built(call.name, call),
         change: (opener) => {
             openers.change(machine, opener);
         },
