@@ -1,7 +1,7 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { InstalledIf } from '../../../../plugin/manifest.ts';
-import { heldForbidden, stepFailed } from '../../contract/modes.ts';
+import { heldForbidden, neededByHand, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { dpkgQuery } from '../domain/pathed.ts';
@@ -65,6 +65,25 @@ async function absent(context: Context, machine: Machine, manager: string): Prom
         program !== undefined &&
         saysAbsent(await machine.run(context, ...lookup(program)).catch(() => undefined))
     );
+}
+
+// invariant: what other plugins need to run (`why`) is refused with its reason where no manager its plugin names is on the
+// machine, as apt on a Linux that is no Debian: its step would fail, and nothing would say what to install.
+export async function installable(
+    context: Context,
+    machine: Machine,
+    why: string | undefined,
+    ways: readonly Method[],
+): Promise<void> {
+    if (why === undefined) {
+        return;
+    }
+    for (const one of ways) {
+        if (!(await absent(context, machine, way(one)))) {
+            return;
+        }
+    }
+    throw neededByHand.of(`${why} Spwn does not find it here and cannot install it`);
 }
 
 // invariant: a manager the machine lacks holds nothing; one that is there and cannot say what it holds refuses the read.
@@ -154,17 +173,18 @@ export function pathProbe(path: string): readonly string[] {
         : ['/bin/sh', '-c', 'test -e "$1"', 'sh', path];
 }
 
-// value: the words that ask whether the sign of an app or a script is on the machine; none for a sign nothing asks.
-export function signProbe(sign: InstalledIf): readonly string[] | undefined {
+// value: the words that ask whether the sign of an app or a script is on the machine, a read for each place it can be
+// at; none for a sign nothing asks.
+export function signProbes(sign: InstalledIf): readonly (readonly string[])[] {
     const { command, path } = sign;
     if (path !== undefined) {
-        return pathProbe(path);
+        return path.map(pathProbe);
     }
-    return command === undefined ? undefined : ['/bin/sh', '-c', 'command -v "$1"', 'sh', command];
+    return command === undefined ? [] : [['/bin/sh', '-c', 'command -v "$1"', 'sh', command]];
 }
 
 // invariant: an app or a script that says how it is seen (`installed-if:`) is seen on the machine, as the user and
-// reading only: by its command on the user's PATH, or by its path, each asked of the shell named from the root, as
+// reading only: by its command on the user's PATH, or by one of its paths, each asked of the shell named from the root, as
 // the probe of a path is (`pathProbe`, plan amendment 204), so a command run before the owner's consent never takes a
 // `sh` the PATH finds first. A `script` is a command of the plugin's source, and running one before the owner's
 // consent waits on the security read of L5: it sees nothing yet.
@@ -173,12 +193,13 @@ export async function installedOn(
     sign: InstalledIf,
     machine: Machine,
 ): Promise<boolean> {
-    const asked = signProbe(sign);
-    if (asked === undefined) {
-        return false;
+    for (const asked of signProbes(sign)) {
+        const ran = await machine.run(context, ...asked).catch(() => undefined);
+        if (ran?.exit === 0) {
+            return true;
+        }
     }
-    const ran = await machine.run(context, ...asked).catch(() => undefined);
-    return ran?.exit === 0;
+    return false;
 }
 
 // value: whether an app that says how it is seen is seen on the machine; never one that says nothing of it.
