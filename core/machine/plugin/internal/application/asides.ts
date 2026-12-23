@@ -12,7 +12,8 @@ import { journaled } from './noting.ts';
 import type { Act, Notice } from './planning.ts';
 import { recordsOf } from './reading.ts';
 
-type Asked = At & { readonly lists: Lists; readonly update: boolean };
+// value: `asked` for an update a person asks for, never the one of a file a machine follows.
+type Asked = At & { readonly asked?: boolean; readonly lists: Lists; readonly update: boolean };
 
 // value: the status of a command of a manager that is not there.
 const missing = 127;
@@ -22,6 +23,12 @@ function replacing(way: string, foreign: readonly string[], update: boolean): st
     const it = foreign.length > 1 ? 'them' : 'it';
     const brings = update ? 'update' : 'install';
     return `${managerOf(way)} can also replace ${foreign.join(', ')}: what this ${brings} brings needs ${it}, and Spwn did not install ${it}`;
+}
+
+// value: the sentence of the copies of Spwn's own that an update moves and that none asked for.
+function carrying(way: string, ours: readonly string[]): string {
+    const it = ours.length > 1 ? 'them' : 'it';
+    return `${managerOf(way)} also moves ${ours.join(', ')}, installed by Spwn: what this update brings needs ${it}`;
 }
 
 // value: the sentence of a manager that did not say what else an install would replace.
@@ -34,24 +41,29 @@ function obstructed(way: string, removed: readonly string[]): string {
     return `${managerOf(way)} would have to remove ${removed.join(', ')} for this install, which Spwn never lets it do, so the install will fail`;
 }
 
-// value: the copies a dry run says it would replace that are not of the names asked, and that no receipt of Spwn's holds.
-async function foreignOf(
+type Others = { readonly foreign: readonly string[]; readonly ours: readonly string[] };
+
+// value: the copies a dry run says it would replace that are not of the names asked, by whether a receipt of Spwn's
+// holds them.
+async function othersOf(
     context: Context,
     at: At,
     asked: readonly Exact[],
     all: readonly Moved[],
-): Promise<readonly string[]> {
+): Promise<Others> {
     const way = asked[0]?.way ?? '';
     const moved = all.filter((one) => asked.every(({ name }) => name !== one.name));
     const rows = moved.length === 0 ? [] : await recordsOf(context, at.handed, at.machine);
-    const foreign: string[] = [];
+    const others = { foreign: [] as string[], ours: [] as string[] };
     for (const { from, name, to } of moved) {
-        const ours = await holding(context, at.machine, rows, { name, way });
-        if (ours.length === 0) {
-            foreign.push(`${name} ${from} with ${to}`);
+        const held = await holding(context, at.machine, rows, { name, way });
+        if (held.length === 0) {
+            others.foreign.push(`${name} ${from} with ${to}`);
+        } else {
+            others.ours.push(`${name} ${from} to ${to}`);
         }
     }
-    return foreign;
+    return others;
 }
 
 // value: a sentence beside the steps of a plan, and whether it is only of copies Spwn did not install.
@@ -80,22 +92,27 @@ function nodeBeside(dry: Dry, way: string, { exit, output }: Ran): Aside | undef
     return names.length === 0 ? undefined : { copies: false, says };
 }
 
-// value: the copies a dry run says it would replace that Spwn did not install.
+// value: the copies a dry run says it would replace: those Spwn did not install, and for an update a person asks for,
+// those it did.
 async function replacement(
     context: Context,
     at: Asked,
     asked: readonly Exact[],
     moved: readonly Moved[],
-): Promise<Aside | undefined> {
-    const foreign = await foreignOf(context, at, asked, moved);
+): Promise<readonly Aside[]> {
+    const { foreign, ours } = await othersOf(context, at, asked, moved);
     const way = asked[0]?.way ?? '';
-    return foreign.length === 0
-        ? undefined
-        : { copies: true, says: replacing(way, foreign, at.update) };
+    return [
+        ...(foreign.length === 0
+            ? []
+            : [{ copies: true, says: replacing(way, foreign, at.update) }]),
+        ...(at.asked !== true || ours.length === 0
+            ? []
+            : [{ copies: false, says: carrying(way, ours) }]),
+    ];
 }
 
-// value: what one manager's dry run of the names asked says beside them. An update says the copies it would replace
-// alone.
+// value: what one manager's dry run of the names asked says beside them. An update says the copies it moves alone.
 async function asidesOf(
     context: Context,
     at: Asked,
@@ -109,11 +126,17 @@ async function asidesOf(
         return [];
     }
     const ran = (await rehearsed(context, at.machine, asked, { options, update })) ?? unasked;
-    const unsure = update ? undefined : (obstacle(dry, way, ran) ?? doubt(dry, way, ran));
-    const moved = ran.exit === 0 ? dry.moves(ran.output) : undefined;
-    const said = unsure ?? (await replacement(context, at, asked, moved ?? []));
-    const brings = update ? undefined : nodeBeside(dry, way, ran);
-    return [said, brings].filter((one) => one !== undefined);
+    const moved = (ran.exit === 0 ? dry.moves(ran.output) : undefined) ?? [];
+    if (update) {
+        return await replacement(context, at, asked, moved);
+    }
+    const unsure = obstacle(dry, way, ran) ?? doubt(dry, way, ran);
+    if (unsure !== undefined) {
+        return [unsure];
+    }
+    const said = await replacement(context, at, asked, moved);
+    const brings = nodeBeside(dry, way, ran);
+    return brings === undefined ? said : [...said, brings];
 }
 
 // invariant: a copy Spwn did not install can still be replaced, when what a step brings needs it: a person reads its

@@ -18,6 +18,7 @@ export function labelOf(call: string, target: Target): string {
         'images.update': 'Fetching',
         'machines.create': 'Making',
         'plugins.install': 'Installing plugins on',
+        'plugins.update': 'Updating plugins on',
     };
     const unnamed = target.kind === 'machine' ? 'a new machine' : 'every image';
     const named = target.name === '' ? unnamed : target.name;

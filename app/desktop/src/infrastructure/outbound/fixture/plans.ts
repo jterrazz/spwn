@@ -16,6 +16,7 @@ const PLANS: Readonly<Record<string, readonly string[]>> = {
     ],
     'extensions.on': ['its pages, calls, jobs and checks come back on This Mac'],
     'extensions.unset': ['storage goes back to the default on This Mac: on'],
+    'plugins.update': ['git: update git (2.51.2) with apt for git, as root'],
     'ports.unshare': ['Stop the link of port 3000', 'Leave the program that listens there running'],
     'servers.enable': [
         'Mark This Mac as a server',

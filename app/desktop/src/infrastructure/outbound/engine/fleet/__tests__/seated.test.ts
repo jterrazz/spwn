@@ -25,6 +25,13 @@ const ACTS: readonly (readonly [Call, Answer, object, object, string])[] = [
         'Port 3000 of development-linux is no longer shared',
     ],
     [
+        { inputs: { on: 'm1', plugin: '@spwn/git @spwn/node' }, name: 'plugins.update' },
+        yes,
+        { machine: 'm1' },
+        { target: '@spwn/git @spwn/node', typed: '@spwn/git @spwn/node' },
+        'The update of development-linux ended. Check now shows what moved',
+    ],
+    [
         { inputs: { label: 'com.example.sync', on: 'm1' }, name: 'automations.remove' },
         typed('com.example.sync'),
         { machine: 'm1' },
@@ -114,6 +121,18 @@ describe('seated', () => {
             });
         },
     );
+
+    test('a yes to an update that showed no plan never leaves as the names of its apps', async () => {
+        // Given - an update with no mark, run past the window's own hold
+        const { engine, fleet } = told();
+        void fleet.run({ inputs: { on: 'm1', plugin: '@spwn/node' }, name: 'plugins.update' }, yes);
+        await Promise.resolve();
+
+        // Then - it is the yes it is, which the engine and the door refuse
+        expect(engine.of('plugins.update').map((one) => one.word)).toStrictEqual([
+            { confirmed: true, target: '@spwn/node' },
+        ]);
+    });
 
     test('a share the private network still serves is not said to be over', async () => {
         // Given - an engine that stopped a share the network did not take back

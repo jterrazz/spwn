@@ -51,6 +51,13 @@ const SEATED: Readonly<Record<string, Seated>> = {
     'extensions.unset': turning(
         (call, place) => `Your choice of ${named(text(call, 'extension'))} for ${place} is removed`,
     ),
+    'plugins.update': {
+        // value: what moved is told from the engine's answer (`moved.ts`), and from none when it names no step.
+        done: (_, place) => `The update of ${place} ended. Check now shows what moved`,
+        input: (call) => ({ plugin: text(call, 'plugin') }),
+        must: ['plugin'],
+        names: 'plugin',
+    },
     'ports.unshare': {
         done: (call, place) => `Port ${text(call, 'port')} of ${place} is no longer shared`,
         input: (call) => ({ port: text(call, 'port') }),

@@ -46,6 +46,10 @@ type Guarding = {
     readonly turn?: Bound | undefined;
 };
 
+// value: the operations a person or a script waits for at a terminal: refused at the bound of a quick act, by the name
+// of what runs, rather than queued behind it with nothing said.
+const awaited: ReadonlySet<string> = new Set(['plugins.update']);
+
 // value: the call whose operation a stop cancels, the make.
 const makeCall = 'machines.create';
 
@@ -100,7 +104,7 @@ function phasesOf(
 
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
 // the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
-// no bound, until it takes them or its own context ends. A staged operation holds the registry's key alone to its end,
+// no bound but for one `awaited`, until it takes them or its own context ends. A staged operation holds the registry's key alone to its end,
 // and takes the keys of each phase as it comes to it, its token its operation's id; an act no operation runs takes its
 // row's keys whole. One whose own context ended under it, by its cancel or the engine's end, is refused
 // `engine.cancelled-queued` while its claim had not run, and `engine.cancelled` once it had, so a make that claimed
@@ -120,7 +124,7 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
                 name,
                 now: asked.now,
                 signal: lasts ? context.signal : undefined,
-                turn: lasts ? undefined : asked.turn,
+                turn: lasts && !awaited.has(name) ? undefined : asked.turn,
             };
             const token = operationOf(context);
             if (stage === undefined || fetches === undefined || token === undefined) {

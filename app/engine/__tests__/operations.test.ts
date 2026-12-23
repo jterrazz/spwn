@@ -86,6 +86,28 @@ describe('operations', () => {
         expect([from(refused).mode.code, await fetching]).toStrictEqual(['engine.busy', made]);
     });
 
+    test('an update asked at a terminal is refused at the bound by the name of what runs, and never runs after', async () => {
+        // Given - an act that holds the turn, on a turn bound to 1 ms
+        const registry = new Operations({ now: () => 7 });
+        const holder = lasting('machines.stop', false, made);
+        const update = lasting('plugins.update', false, made);
+        const calls = engine([holder.handler, update.handler], registry, {});
+        const holding = found(calls, 'machines.stop').invoke(background(), '{"name":"a"}');
+        await holder.started;
+
+        // When - an update is asked while the turn is held, then the holder ends
+        const refused = await settled(
+            found(calls, 'plugins.update').invoke(asker([], reading), '{"machine":"a"}'),
+        );
+        holder.release();
+        await holding;
+
+        // Then - it is refused busy, says what runs, and did not run
+        expect([from(refused).mode.code, update.ran()]).toStrictEqual(['engine.busy', false]);
+        expect(from(refused).subject).toMatch(/^machines\.stop holds the engine since /u);
+        expect(states(registry)).toContain('plugins.update failed');
+    });
+
     test('an operation cancelled while it is queued never runs, and reads cancelled', async () => {
         // Given - a delete of ubuntu that holds its guest, and an update of it queued behind it
         const registry = new Operations({ now: () => 1 });
@@ -266,18 +288,24 @@ describe('operations', () => {
         expect([during, journal]).toStrictEqual([[], ['machines.create']]);
     });
 
-    test('an install of plugins is an operation of the machine it is asked on, so the tray and that machine draw it (LA-L8 F3)', () => {
-        // Given - the keys the lock table names for an install on dev
-        const keys = holds(names)('plugins.install', { machine: 'dev', plugin: '@spwn/git' });
+    test.each([
+        ['plugins.install', 'Installing plugins on dev'],
+        ['plugins.update', 'Updating plugins on dev'],
+    ])(
+        '%s is an operation of the machine it is asked on, so the tray and that machine draw it (LA-L8 F3)',
+        (call, label) => {
+            // Given - the keys the lock table names for it on dev
+            const keys = holds(names)(call, { machine: 'dev', plugin: '@spwn/git' });
 
-        // Then - its operation's target is the machine dev, named in words, and it keeps the turn
-        const target = targetOf('plugins.install', keys);
-        expect([
-            target,
-            labelOf('plugins.install', target),
-            keys.some((key) => key.name === 'turn'),
-        ]).toStrictEqual([{ kind: 'machine', name: 'dev' }, 'Installing plugins on dev', true]);
-    });
+            // Then - its operation's target is the machine dev, named in words, and it keeps the turn
+            const target = targetOf(call, keys);
+            expect([
+                target,
+                labelOf(call, target),
+                keys.some((key) => key.name === 'turn'),
+            ]).toStrictEqual([{ kind: 'machine', name: 'dev' }, label, true]);
+        },
+    );
 
     test('a fetch of an image is journaled once it ended, as a make is (LA-L8 F10)', async () => {
         // Given - a fetch of ubuntu, which asks no word

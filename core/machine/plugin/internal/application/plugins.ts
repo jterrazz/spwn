@@ -1,6 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan as Foretold } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { judged } from '../../../../kernel/confirmation/known.ts';
 import type { Carries, Changed, Planned, Shown } from '../../contract/documents.ts';
 import type {
     InstallInput,
@@ -34,6 +35,7 @@ import { present } from './standing.ts';
 import { foreseen, switched } from './switching.ts';
 import { unlooked } from './terminal.ts';
 import { sightedHere, typedOf } from './typed.ts';
+import { updatePlan } from './updateplan.ts';
 
 // value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
 async function nothing(): Promise<void> {
@@ -203,7 +205,9 @@ export class Plugins {
 
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const at = { handed: this.#handed, machine };
-        const { acts, here, left, told } = await updatingOf(context, at, input);
+        const found = await updatingOf(context, at, input);
+        await judged(context, async () => await updatePlan(context, at, found));
+        const { acts, here, left, told } = found;
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
             records: here.filter((record) => acts.some((act) => act.plugin === record.plugin)),
@@ -281,11 +285,8 @@ export class Plugins {
                     notices.map((one) => one.says),
                 );
             },
-            update: async (context, input) => {
-                const { acts, left, told: says } = await updatingOf(context, at, input);
-                const stays = await saidLeft(context, machine, left);
-                return await told(context, refreshed(acts), [...(await says()), ...stays]);
-            },
+            update: async (context, input) =>
+                await updatePlan(context, at, await updatingOf(context, at, input)),
         };
     }
 }

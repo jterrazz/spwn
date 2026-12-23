@@ -278,6 +278,9 @@
         opacity: 1;
     }
 }
+.sx .refusal {
+    padding: var(--sp3) var(--sp4);
+}
 .later.fold {
     min-height: var(--row);
     color: var(--t3);
