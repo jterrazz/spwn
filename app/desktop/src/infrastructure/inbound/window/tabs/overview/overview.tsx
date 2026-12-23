@@ -70,21 +70,9 @@ function NeedsHere({
             {needs.map((need) => {
                 const busy =
                     need.machine !== undefined && runningOn(operations, need.machine) !== undefined;
-                const { alternative } = need;
                 return (
                     <NeedRow
-                        alternative={
-                            alternative === undefined
-                                ? undefined
-                                : {
-                                      label: alternative.label,
-                                      press: () => {
-                                          go(alternative.route);
-                                      },
-                                  }
-                        }
                         key={need.id}
-                        now={need.band === 'now'}
                         sentence={need.sentence}
                         subject={capital(need.text)}
                         verb={verbOfNeed(need, { acting, fleet, go }, busy)}

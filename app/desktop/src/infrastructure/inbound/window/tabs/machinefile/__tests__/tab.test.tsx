@@ -141,37 +141,23 @@ describe('tab', () => {
         ]);
     });
 
-    test("an extension's origin glyph opens the Why popover on its levels, and Escape gives the focus back", async () => {
+    test('a Machinefile origin glyph opens the Why popover on the file, its value and its line, and Escape gives the focus back', async () => {
         // Given - the Mac mini's tab
         const { page } = drawn('mac-mini');
-        const result = await component.render(page, async (visitor) => {
-            // When - the owner presses the pen of Stays awake, reads the popover, then closes it
-            await visitor.click(button('Changed here'));
-            await visitor.see(dialog('Why this value'));
-            await visitor.see(content('All machines'));
-            await visitor.press('Escape');
-            await visitor.gone(dialog('Why this value'));
-            await visitor.see(focused(button('Changed here')));
-        });
-
-        // Then - nothing was said in its place
-        expect(result.content.text).not.toContain('Not available yet.');
-    });
-
-    test('a Machinefile origin glyph opens the Why popover on the file, its value and the line that declares it', async () => {
-        // Given - the Mac mini's tab
-        const { page } = drawn('mac-mini');
-        const result = await component.render(page, async (visitor) => {
+        let said = '';
+        await component.render(page, async (visitor) => {
             // When - the owner presses the file of Free disk
             await visitor.click(button('From its Machinefile'));
             await visitor.see(dialog('Why this value'));
+            said = document.body.textContent;
+            await visitor.press('Escape');
+            await visitor.gone(dialog('Why this value'));
+            await visitor.see(focused(button('From its Machinefile')));
         });
 
         // Then - its Machinefile declares it, with the value it expects and where
-        expect(result.content.text).toContain(
-            'Declared by its Machinefile. Extensions do not change it.',
-        );
-        expect(result.content.text).toMatch(/At least 15%[\s\S]*\.yaml:\d+/u);
+        expect(said).toContain('Declared by its Machinefile. Extensions do not change it.');
+        expect(said).toMatch(/At least 15%[\s\S]*\.yaml:\d+/u);
     });
 
     test('change… opens the Machinefile change sheet of the overlays and never asks machinefile.follow', async () => {

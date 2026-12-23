@@ -8,9 +8,11 @@ type Row = {
     readonly item: string;
     readonly kind: 'check' | 'item' | 'key' | 'later';
     readonly latest?: string;
+    readonly manager?: string;
     readonly signin?: string;
     readonly state: string;
     readonly want?: string;
+    readonly why?: string;
 };
 type Step = Readonly<Record<string, boolean | string>>;
 

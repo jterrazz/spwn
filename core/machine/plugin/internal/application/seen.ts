@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 
 import type { Machine } from '../../../../extension/machine.ts';
+import { marked } from '../../../../kernel/confirmation/known.ts';
 import { ending } from '../../../../kernel/secret/value.ts';
+import type { Install } from '../../contract/documents.ts';
 import { planChanged, planUnread } from '../../contract/modes.ts';
 import { scriptOf } from '../domain/handed.ts';
 import type { Act } from './planning.ts';
@@ -39,6 +41,29 @@ export function digestOf(
         .update(JSON.stringify([machine.name(), steps]))
         .digest('hex')
         .slice(0, 16);
+}
+
+// invariant: the mark of an update holds what a person read of it: its steps, which name each version it brings, the
+// version each of its plugins is at, which no step says, and what it says beside. Any of them moved is another update.
+export function updateOf(
+    machine: Pick<Machine, 'mark' | 'name'>,
+    {
+        acts,
+        here,
+        says,
+    }: {
+        readonly acts: readonly Pick<Act, 'plugin' | 'step'>[];
+        readonly here: readonly Install[];
+        readonly says: readonly string[];
+    },
+): string {
+    const from = here
+        .filter((record) => acts.some((act) => act.plugin === record.plugin))
+        .map(({ plugin, versions = [] }) => [
+            plugin,
+            ...versions.map(({ name, version }) => `${name} ${version}`),
+        ]);
+    return marked([digestOf(machine, acts), JSON.stringify(from), ...says]);
 }
 
 // invariant: an install handed the digest of a plan runs that plan or nothing: a digest that no longer names the plan

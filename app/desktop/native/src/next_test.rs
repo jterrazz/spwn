@@ -88,7 +88,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
             "accounts.sign-out" => &shown(&mac),
             "storage.free" => &Word { typed: Some(String::from(".cache")), ..shown(&mac) },
             "machines.create" => &bare,
-            "automations.remove" | "storage.move" => &shown(&named),
+            "automations.remove" | "plugins.update" | "storage.move" => &shown(&named),
             _ => &mac,
         };
         assert_eq!(refusal(act, &fitting(act), word), None, "{act}");
@@ -102,7 +102,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 
 // invariant: what the process lets through is this list and nothing else: the thirty reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// invariant: the tell of the permissions, the seventeen acts of the window, and the ten acts the pages of the program
+// invariant: the tell of the permissions, the seventeen acts of the window, and the eleven acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -174,6 +174,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "operations.watch",
             "permissions.list",
             "permissions.tell",
+            "plugins.update",
             "ports.list",
             "ports.unshare",
             "rules.choose",
@@ -215,6 +216,7 @@ fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
         ("extensions.off", json!({ "machine": "dev", "extension": "storage" })),
         ("extensions.on", json!({ "machine": "dev", "extension": "storage" })),
         ("extensions.unset", json!({ "machine": "dev", "extension": "storage" })),
+        ("plugins.update", json!({ "machine": "dev", "plugin": "@spwn/node @spwn/git" })),
         ("ports.unshare", json!({ "machine": "dev", "port": "3000" })),
         ("servers.enable", json!({ "machine": "dev" })),
         ("storage.free", json!({ "machine": "dev" })),
@@ -244,6 +246,11 @@ fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
     assert!(refusal("automations.remove", &json!({}), &named("com.example.sync")).is_some());
     assert_eq!(refusal("storage.move", &json!({ "machine": "dev" }), &named("npm")), None);
     assert!(refusal("storage.move", &json!({ "machine": "dev" }), &yes).is_some());
+    assert_eq!(refusal("plugins.update", &json!({ "machine": "dev" }), &named("@spwn/node")), None);
+    assert_eq!(refusal("plugins.update", &json!({ "machine": "This Mac" }), &named("@spwn/node")), None);
+    assert!(refusal("plugins.update", &json!({ "machine": "dev" }), &yes).is_some(), "a plain yes names no app");
+    assert!(refusal("plugins.update", &json!({}), &named("@spwn/node")).is_some(), "on no machine");
+    assert!(refusal("plugins.update", &json!({ "machine": "dev", "plugin": "@spwn/git" }), &named("@spwn/node")).is_some(), "another app beside the one named");
     assert_eq!(refusal("storage.free", &json!({}), &yes), None);
     assert_eq!(refusal("storage.free", &json!({ "folder": ".cache" }), &cache), None);
     for (input, word) in [
@@ -257,6 +264,7 @@ fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
         assert!(refusal("storage.free", &input, word).is_some(), "{input} {word:?}");
     }
     assert_eq!(unplanned("storage.free", &json!({ "machine": "This Mac", "folder": ".cache" }), &none), None);
+    assert_eq!(unplanned("plugins.update", &json!({ "machine": "This Mac", "plugin": "@spwn/node" }), &none), None);
     assert!(unplanned("storage.free", &json!({ "machine": "This Mac" }), &none).is_some());
 }
 
@@ -295,6 +303,7 @@ fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
         ("extensions.off", json!({ "machine": "dev", "extension": "storage" }), bare.clone()),
         ("extensions.on", json!({ "machine": "dev", "extension": "storage" }), bare.clone()),
         ("extensions.unset", json!({ "machine": "dev", "extension": "storage" }), bare),
+        ("plugins.update", json!({ "machine": "dev" }), named("@spwn/node @spwn/git")),
         ("ports.unshare", json!({ "port": "3000" }), on.clone()),
         ("servers.enable", json!({}), named("dev")),
         ("storage.free", json!({}), on),
@@ -721,7 +730,7 @@ fn the_acts_of_the_window_are_explicit() {
 fn fitting(act: &str) -> Value {
     match act {
         "accounts.sign-in" | "accounts.sign-out" => json!({ "service": "github" }),
-        "automations.remove" | "storage.move" => json!({ "machine": "dev" }),
+        "automations.remove" | "plugins.update" | "storage.move" => json!({ "machine": "dev" }),
         "extensions.off" | "extensions.on" | "extensions.unset" => json!({ "extension": "storage", "machine": "dev" }),
         "ports.unshare" => json!({ "port": "3000" }),
         "storage.free" => json!({ "folder": ".cache" }),
@@ -821,7 +830,7 @@ fn window_acts_enforce_their_word() {
         let shown = |word: &Word| Word { seen: mark().filter(|_| PLANNED.iter().any(|(name, _)| *name == act)), ..word.clone() };
         let cache = (act == "storage.free").then(|| String::from(".cache"));
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
-        let named = matches!(act, "automations.remove" | "devices.forget" | "machines.delete" | "servers.enable" | "storage.move");
+        let named = matches!(act, "automations.remove" | "devices.forget" | "machines.delete" | "plugins.update" | "servers.enable" | "storage.move");
         let untargeted = matches!(act, "extensions.off" | "extensions.on" | "extensions.unset" | "machines.create");
         assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
         assert_eq!(refusal(act, &input, &Word { typed: cache, ..shown(&yes) }).is_none(), !wordless && !named && !untargeted, "{act}");

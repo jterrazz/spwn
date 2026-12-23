@@ -142,6 +142,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         'operations.cancel': () => [registered],
         'permissions.tell': () => [exclusive(heard)],
         'plugins.install': (input) => [alone, exclusive(guest(word(input, 'machine'))), registered],
+        'plugins.update': (input) => [alone, exclusive(guest(word(input, 'machine'))), registered],
     };
 }
 
@@ -189,7 +190,6 @@ export const turned: readonly string[] = [
     'plugins.import',
     'plugins.move',
     'plugins.remove',
-    'plugins.update',
     'ports.declare',
     'ports.https',
     'ports.share',

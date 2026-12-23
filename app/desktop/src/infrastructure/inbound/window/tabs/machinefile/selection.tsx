@@ -44,6 +44,7 @@ export function Selection({
 }): ReactElement {
     const { advice, kept, keys, review, toggle } = useKept(machine, plan, view);
     const only = keys.filter((key) => !kept.includes(key)).join(',');
+    const idle = keys.length === 0 && plan.steps.length === 0;
     const removal = kept.length === 0 ? undefined : only;
     return (
         <Section description={description(plan, kept)} title="Planned changes">
@@ -81,7 +82,7 @@ export function Selection({
                     }}
                     type="button"
                 >
-                    Include removals…
+                    {idle ? 'Look for what to remove…' : 'Include removals…'}
                 </button>
             </div>
         </Section>

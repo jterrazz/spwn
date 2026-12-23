@@ -74,6 +74,16 @@ describe('storage', () => {
         expect(machine.content.text).not.toContain('System image');
     });
 
+    test('what an unfinished build left is not said to be an image that could not be sized', async () => {
+        // Given - an image of 50 GB, and what an interrupted build left, which the engine never sizes
+        const left: Image = { ...image(UNSERVED), name: 'build-dev', state: 'interrupted' };
+        const result = await draw(disk, [image(50, '/dev/disk3s5'), left]);
+
+        // Then - the image is counted, and nothing is said of a size
+        expect(result.content.text).toMatch(/System images\s*50\sGB/u);
+        expect(result.content.text).not.toContain('could not be sized');
+    });
+
     test('images that are elsewhere, or that no read places, are a line of their own that says so', async () => {
         // Given - images on another disk, then on none that is named
         const [other, unsaid] = [

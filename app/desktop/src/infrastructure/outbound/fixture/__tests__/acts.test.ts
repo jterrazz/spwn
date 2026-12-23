@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Ask } from '../../../../application/fleet/acts.ts';
 import { actOf } from '../../../../application/fleet/acts.ts';
+import { isUnserved, UNSERVED } from '../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../fleet.ts';
 import { FIXED_NOW } from '../state.ts';
 import { clock, latest, machinesOf, value } from './bench.ts';
@@ -73,6 +74,35 @@ describe('acts', () => {
 
         // Then - the need is gone
         expect(value(fleet.needs).map(({ id }) => id)).not.toContain('github');
+    });
+
+    test('an extension turned off at a machine stands off there alone, until it follows its default again', async () => {
+        // Given - the fixture, and how Activity stands on two machines
+        const time = clock();
+        const fleet = fixtureFleet({ timer: time });
+        const stands = () =>
+            ['development-linux', 'web-server'].map((place) => {
+                const standing =
+                    fleet.standing === undefined ? UNSERVED : value(fleet.standing('usage', place));
+                return isUnserved(standing) ? undefined : standing.state;
+            });
+        const before = stands();
+
+        // When - it is turned off at the first, then left to its default
+        const turned = async (name: 'extensions.off' | 'extensions.unset') => {
+            const ran = fleet.run(
+                { inputs: { extension: 'usage', on: 'development-linux' }, name },
+                { kind: 'yes' },
+            );
+            time.pass(60_000);
+            await ran;
+            return stands();
+        };
+
+        // Then - only that machine changed, and it is back
+        expect(before).toStrictEqual(['on', 'on']);
+        await expect(turned('extensions.off')).resolves.toStrictEqual(['off', 'on']);
+        await expect(turned('extensions.unset')).resolves.toStrictEqual(['on', 'on']);
     });
 
     test('a call the demo has no act for is refused as not built', async () => {

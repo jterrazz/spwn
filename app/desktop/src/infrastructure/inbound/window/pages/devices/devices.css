@@ -64,7 +64,7 @@
     height: 6px;
 }
 
-@container pg (min-width:400px) and (max-width:760px) {
+@container pg (min-width:480px) and (max-width:760px) {
     .tbl.dev :is(td, th) {
         padding-inline: var(--sp2);
     }

@@ -17,7 +17,7 @@ function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElemen
 
     return (
         <div className="tscroll">
-            <table className="tbl">
+            <table className="tbl stack ports">
                 <thead>
                     <tr>
                         <th className="n1">Port</th>

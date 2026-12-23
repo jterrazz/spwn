@@ -3,10 +3,11 @@ import type { ReactElement } from 'react';
 
 import type { Extra } from '../../../../../application/fleet/model.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { Refusal } from '../../parts/refused.tsx';
 import type { Pressed, Unfolded } from './pressed.ts';
 import { SettingRow } from './rows.tsx';
 import type { Area, Setting } from './seen.ts';
-import { Act } from './verbs.tsx';
+import { Act, VerbOf } from './verbs.tsx';
 
 function Extras({
     extras,
@@ -62,6 +63,25 @@ function Extras({
     );
 }
 
+// value: what differs in an area, and the one update of every old app it holds.
+function Action({
+    area: { chosen, update },
+    pressed,
+}: {
+    readonly area: Area;
+    readonly pressed: Pressed;
+}): null | ReactElement {
+    const said = chosen === undefined ? null : <span className="t2 small">{chosen}</span>;
+    return update === undefined ? (
+        said
+    ) : (
+        <span className="acts">
+            {said}
+            <VerbOf pressed={pressed} verb={update} />
+        </span>
+    );
+}
+
 export function AreaOf({
     area,
     machine,
@@ -80,11 +100,12 @@ export function AreaOf({
     const well = area.title === 'Programs' ? 'installed' : 'in order';
     return (
         <Section
-            {...(area.chosen === undefined
+            {...(area.chosen === undefined && area.update === undefined
                 ? {}
-                : { action: <span className="t2 small">{area.chosen}</span> })}
+                : { action: <Action area={area} pressed={pressed} /> })}
             title={area.title}
         >
+            {area.title === 'Programs' ? <Refusal refused={pressed.refused} /> : null}
             {area.open.map(row)}
             {area.folded.length > 0 ? (
                 <>

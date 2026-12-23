@@ -1,7 +1,6 @@
 import { button, component, content, disabled, heading, link } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { NB } from '../../../../../../application/fleet/said.ts';
 import { working } from '../../../../../../application/gateway/work.ts';
 import { windowVisibility } from '../../../../../outbound/shell/visibility.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
@@ -123,20 +122,19 @@ describe('command', () => {
         },
     );
 
-    test('says the needs of now and folds the rest, then the two tiles by the counting rule', async () => {
+    test('says the needs of now, then the two tiles by the counting rule', async () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {
             await visitor.see(heading('Command post'));
         });
 
-        // Then - three needs of now in their order, four later, the tiles' figures and lines
+        // Then - three needs of now in their order, the tiles' figures and lines
         const text = flat(result.content.text);
         expect(text).toMatch(
             /Needs you · 3 tmp-desktop1-build: stopped answering[\s\S]*development-linux: signed out of GitHub[\s\S]*Mac mini: its disk is 86% full/u,
         );
-        expect(text).toContain('4 later');
         expect(text).toContain(
-            "Checks 39/ 43 pass 4 checks fail on 4 machines · 3 machines can't be checked Rules 5/ 6 on Last night 5 actions, 1 retried",
+            'Checks 39/ 43 pass 4 fail · 3 machines not checked Rules 5/ 6 on Last night 5 actions',
         );
         expect(result.errors.text).toBe('');
     });
@@ -162,16 +160,15 @@ describe('command', () => {
             await visitor.see(heading('Command post'));
         });
 
-        // Then - each device's free memory, the space kept for macOS, the five jobs and Other…
+        // Then - each device's free memory, what its machines were given, the five jobs and Other…
         const text = flat(result.content.text);
         expect(text).toContain(
-            'Devices Mac mini 19 GB memory free Load 28% Memory 78% 140 GB free 4 MacBook Pro 21 GB memory free Load 14% Memory 34% 325 GB free 1 Mac mini (old) Away since Dec 10',
+            'Devices Mac mini 13.9 GB memory free Load 28% Memory 78% 140 GB free 4 36 GB given of 64 GB MacBook Pro 23.8 GB memory free Load 14% Memory 34% 325 GB free 1 4 GB given of 36 GB Mac mini (old) Away since Dec 10',
         );
         expect(text).toContain(
             'Software developer Customer support Data analyst Bookkeeper Video editor Other…',
         );
         expect(result.html.text).toContain('aria-label="Mac mini (old): Away since Dec 10"');
-        expect(result.html.text).toContain(`title="kept for macOS · 9${NB}GB"`);
         // Then - a Mac with a need of now, or a check that fails, has the amber dot of its page
         expect(dotsOf(result.html.text)).toStrictEqual(['warn', 'warn', 'off']);
     });
@@ -196,19 +193,6 @@ describe('command', () => {
         // Then - the address of Devices, which this window of one page holds no page for
         expect(globalThis.location.hash).toBe('#/devices');
         expect(result.content.text).toContain('No such place.');
-    });
-
-    test('unfolds what can wait into Soon and Can wait, a place where the owner fixes it standing for a verb', async () => {
-        // Given - the later needs unfolded
-        const result = await component.render(windowAt('#/overview'), async (visitor) => {
-            await visitor.click(button('4 later'));
-            await visitor.see(content('Hide what can wait'));
-        });
-
-        // Then - each band holds its needs, the system update is a place and no verb
-        expect(flat(result.content.text)).toMatch(
-            /Soon[\s\S]*development-macos: 2 programs differ[\s\S]*In System Settings › General › Software Update[\s\S]*Can wait[\s\S]*tmp-bench4: deleted tonight at 03:00/u,
-        );
     });
 
     test('is calm when nothing needs the owner: the sleeping ghost, everyone in order, the last check', async () => {
@@ -275,7 +259,7 @@ describe('command', () => {
             await visitor.click(button('/ 43 pass', { exact: false }));
             await visitor.see(heading('Health'));
             await visitor.click(button('Back'));
-            await visitor.click(link('Mac mini: 19 GB memory free'));
+            await visitor.click(link('Mac mini: 13.9 GB memory free'));
             await visitor.click(button('Back'));
             await visitor.click(link("Software developer's computer, Linux"));
         });

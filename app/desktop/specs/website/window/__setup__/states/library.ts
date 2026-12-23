@@ -72,8 +72,8 @@ const AWAY_SAID = [
 // invariant: on a phone the demo slides the images table sideways, its names out of sight beside its buttons. The page
 // invariant: folds each row instead, so that width is held to its own record. So is the gallery's, whose first card is
 // invariant: there as tall as what it says, where the demo leaves its lower half empty.
-// invariant: a Machinefile's page says one guardrail a line, where the demo runs them into one sentence: every row under
-// invariant: them stands lower than the demo's, so the page is held to its own record at every width.
+// invariant: a Machinefile's page says no guardrail, which no answer of the Library holds, so every row under them
+// invariant: stands higher than the demo's: the page is held to its own record at every width.
 export const STATES: readonly State[] = [
     {
         budget: 250,

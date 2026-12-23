@@ -1,17 +1,15 @@
 import type { ReactElement } from 'react';
 
-import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { Icon } from '../../parts/icons.tsx';
-import type { Spot } from './levels.ts';
 import type { Held } from './source.tsx';
+import type { Spot } from './spots.ts';
 
 export type Here = {
     readonly extension: Extension;
     readonly held: Held;
-    readonly resolved: Resolved | undefined;
     readonly spot: Spot;
     // value: drawn inside a card that already names the extension and the place.
     readonly within?: true;

@@ -1,4 +1,5 @@
 import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
+import { untold, changed as wordChanged } from '../../../kernel/confirmation/known.ts';
 import { carries, changed, planned, shown } from './documents.ts';
 import type { Carries, Changed, Planned, Shown } from './documents.ts';
 import { imported } from './imported.ts';
@@ -191,9 +192,11 @@ export const update: Plans<typeof updateInput, Changed> = {
                 ? 'every plugin the machine holds is updated, each to the version its manager answers'
                 : `${input.plugin} is updated, each to the version its manager answers`,
     }),
-    errors: acting,
+    errors: [...acting, wordChanged, untold],
     example: 'plugins update @spwn/git --confirm @spwn/git',
     inputs: updateInput,
+    judges: true,
+    lasts: 'operation',
     mark: 'plans',
     name: 'plugins.update',
     names: 'plugin',

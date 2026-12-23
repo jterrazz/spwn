@@ -21,7 +21,13 @@ import {
 } from '../spawning.ts';
 import { aroundIn, fleetOf } from './world.ts';
 
-const { view } = aroundIn(fleetOf());
+const { view: demo } = aroundIn(fleetOf());
+
+// value: the devices of the demo as an engine that says what macOS keeps for itself would give them: no engine does yet.
+const view = {
+    ...demo,
+    devices: demo.devices.map((one) => ({ ...one, kept: one.id === 'macbook-pro' ? 11 : 9 })),
+};
 
 function entryOf(id: string): LibraryEntry {
     const found = spawnable(view).find((one) => one.id === id);

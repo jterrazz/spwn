@@ -14,6 +14,8 @@ import { created, heldOf, heldUnlessAbsent, lost, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
+import { reasonOf } from './saying.ts';
+import { leftNow } from './sharing.ts';
 
 function keptOf(at: Install): NonNullable<Standing['kept']> {
     const [pkg = ''] = at.names;
@@ -72,6 +74,21 @@ function held(one: Chosen, at: Install, latest: Latest): Standing {
         ...(same(at, one) ? {} : { rewritten: true }),
         ...(newer(at.way, keptOf(at).version, now) ? { latest: now ?? '' } : {}),
     };
+}
+
+// invariant: an app behind its manager's newest says why an update would leave it, by the rule an update keeps, so no
+// surface offers one that would move nothing.
+async function leaving(
+    context: Context,
+    at: { readonly handed: Handed; readonly machine: Machine },
+    record: Install,
+    { kept, latest }: Standing,
+): Promise<Pick<Standing, 'left'>> {
+    const why =
+        latest === undefined || kept === undefined
+            ? undefined
+            : await leftNow(context, at, record, kept.pkg);
+    return why === undefined ? {} : { left: reasonOf(why) };
 }
 
 // invariant: an app no record holds is on the machine when the manager its method names holds every name it asks,
@@ -179,7 +196,12 @@ export async function standings(
             continue;
         }
         const away = await gone(context, machine, one, at);
-        standing.push({ ...held(one, at, latest), ...(away ? { gone: true } : {}) });
+        const now = held(one, at, latest);
+        standing.push(
+            away
+                ? { ...now, gone: true }
+                : { ...now, ...(await leaving(context, { handed, machine }, at, now)) },
+        );
     }
     const listed = new Set(chosen.map((one) => one.name));
     for (const at of records.filter((record) => !listed.has(record.plugin))) {

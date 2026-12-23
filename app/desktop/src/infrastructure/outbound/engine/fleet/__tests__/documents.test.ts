@@ -45,7 +45,7 @@ const NEEDS = {
 };
 
 describe('documents', () => {
-    test('bad is now and warn is soon; a fix is a confirmed act that carries the id of its need, a repair in words a place', () => {
+    test('bad and warn both need the owner, in the order of the engine; a fix is a confirmed act that carries the id of its need, a repair in words a place', () => {
         // Given - an engine with two needs and one cleared
         const engine = holding();
         const time = clock();
@@ -55,10 +55,9 @@ describe('documents', () => {
         engine.of('needs.list')[0]?.tell(line({ answer: NEEDS }));
         time.pass(600_000);
 
-        // Then - two needs in their bands, asked once with no input
+        // Then - two needs, asked once with no input
         expect(valueOf(last(reads))).toStrictEqual([
             {
-                band: 'now',
                 id: 'n1',
                 machine: 'tmp-desktop1-build',
                 resolution: {
@@ -73,7 +72,6 @@ describe('documents', () => {
                 text: 'stopped answering',
             },
             {
-                band: 'will',
                 id: 'n2',
                 machine: 'macbook-pro',
                 resolution: {
@@ -89,7 +87,7 @@ describe('documents', () => {
         ]);
     });
 
-    test('a need in a tone no engine says makes the needs unread, never a band guessed', () => {
+    test('a need in a tone no engine says makes the needs unread, never guessed', () => {
         // Given - an engine that answers a tone of its own
         const engine = holding();
         const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).needs);
@@ -249,7 +247,6 @@ describe('documents', () => {
             extension?.summary,
             extension?.tab,
         ]).toStrictEqual(['storage', 'Storage', 'disk', 'Disks.', true]);
-        expect(isUnserved(extension?.levels)).toBe(true);
         expect(isUnserved(extension?.deviceOnly)).toBe(true);
     });
 

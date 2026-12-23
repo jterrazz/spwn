@@ -20,33 +20,31 @@ export const EXTRA: Readonly<
 > = { 'development-macos': [{ name: 'ripgrep', have: '14.1' }] };
 
 export const EXTENSIONS: readonly RawExtension[] = [
-    { id: 'passwords', name: 'Passwords', ic: 'lock', all: 'One vault, 14 items' },
     {
         id: 'accounts',
         name: 'Accounts',
         ic: 'key',
-        all: 'GitHub and npm, from the vault',
-        here: {
-            'development-linux': 'Its own GitHub sign-in',
-            'tmp-bench4': 'None: a bench signs in to nothing',
-            'tmp-desktop1-build': 'None: a bench signs in to nothing',
-        },
+        says: 'Sign a machine in to the services its tools need.',
     },
     {
         id: 'usage',
         name: 'Activity',
         ic: 'pulse',
-        all: 'Every 2 s while watched, 60 s otherwise',
+        says: 'See how hard a machine works, now and over the last hours.',
         tab: 'usage',
     },
-    { id: 'storage', name: 'Storage', ic: 'database', all: 'Read every 5 min', tab: 'storage' },
+    {
+        id: 'storage',
+        name: 'Storage',
+        ic: 'database',
+        says: 'See what a machine keeps and free what it can rebuild.',
+        tab: 'storage',
+    },
     {
         id: 'network',
         name: 'Ports',
         ic: 'arrows',
-        all: 'Tailnet only, no public port',
-        hosts: { 'mac-mini-old': 'Tailnet only, SSH from the old cluster' },
-        here: { 'web-server': 'Port 8080 shared on the tailnet' },
+        says: 'See what listens on a machine and who can reach it.',
         tab: 'network',
     },
     {
@@ -54,20 +52,13 @@ export const EXTENSIONS: readonly RawExtension[] = [
         name: 'Awake',
         ic: 'sun',
         hostOnly: 1,
-        all: 'While machines run',
-        hosts: {
-            'mac-mini': 'Until 18:00, then while machines run',
-            'macbook-pro': 'While it is plugged in',
-        },
+        says: 'Keep a machine from sleeping while work runs on it.',
     },
     {
         id: 'servers',
         name: 'Servers',
         ic: 'server',
-        here: {
-            'web-server': 'Checked every minute',
-            'studio-infrastructure': 'Checked every minute',
-        },
+        says: 'Keep a machine running as a server, and check that it answers.',
         tab: 'servers',
     },
 ];

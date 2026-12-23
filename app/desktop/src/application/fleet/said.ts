@@ -1,6 +1,6 @@
 import type { LibraryEntry, Need } from './model.ts';
 import type { Read } from './read.ts';
-import { TITLES } from './titled.ts';
+import { failing, TITLES } from './titled.ts';
 
 // value: the narrow no-break space between a number and its unit.
 export const NB = ' ';
@@ -34,11 +34,6 @@ export function checkNamed(name: string, library: readonly LibraryEntry[]): stri
 // value: how the engine says a check that needs its owner: its short name, what it reads and what is expected of it.
 const CHECKED = /^(?<name>[a-z0-9][a-z0-9-]*) is .*, and its Machinefile expects .*$/su;
 
-function failed(name: string, library: readonly LibraryEntry[]): string {
-    const title = checkNamed(name, library);
-    return `${title}${title.endsWith(' check') ? '' : ' check'} fails`;
-}
-
 // value: the needs as a person reads them: a check that fails, by its title. What it reads and what is expected of it
 // value: are in its Machinefile. Every other sentence is the engine's own.
 export const needsNamed = (
@@ -47,7 +42,9 @@ export const needsNamed = (
 ): readonly Need[] =>
     needs.map((need) => ({
         ...need,
-        text: need.text.replace(CHECKED, (_, name: string) => failed(name, library)),
+        text: need.text.replace(CHECKED, (_, name: string) =>
+            failing(checkNamed(name, library), need.machine !== undefined),
+        ),
     }));
 
 export function plural(count: number, word: string, many?: string): string {

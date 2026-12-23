@@ -31,7 +31,6 @@ export function joinedOf(machine: string, fleet: Fleet = fixture()): Joined {
     return {
         chosen: {},
         devices: valueOf(heardOnce(fleet.devices), []),
-        extensions: valueOf(heardOnce(fleet.extensions), []),
         library: valueOf(heardOnce(fleet.library), []),
         machine,
         machinefile: heardOnce(fleet.machinefile(machine)),

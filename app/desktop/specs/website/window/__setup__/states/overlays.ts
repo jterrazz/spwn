@@ -51,26 +51,6 @@ const SAID: Counted = {
 
 const FIND = 'Find or do (⌘K)';
 
-// value: the demo writes one act by hand into development-linux's rows, "Sign development-linux in to GitHub…"
-// value: (overlays.js machineActs, `n==='development-linux'&&!S.signed`); the built palette lists a machine's acts from
-// value: its state alone and offers that sign-in once, as the need it meets under "Needs you". So the eleventh row is
-// value: the next one's and the third group's head moves up by a row; the rows after it measure as the demo's, each
-// value: the height of the one it replaces, and the list ends one row later, on Rules.
-const SIGN_IN: State['decided'] = [
-    [
-        'row11',
-        'one act fewer above it: the demo hand-writes a GitHub sign-in into the machine rows',
-    ],
-    [
-        'group03',
-        'one act fewer above it: the demo hand-writes a GitHub sign-in into the machine rows',
-    ],
-    [
-        'text',
-        'the demo\'s hand-written "Sign development-linux in to GitHub…" row is absent; Rules ends the list',
-    ],
-];
-
 // value: a decided difference no measured state reaches, since only a typed query lists the Actions: the demo adds two
 // value: rows from its own script state, "Free space on Mac mini…" (`S.freed`) and "Update the macOS system image…"
 // value: (`S.img`); the built palette lists only the acts it forms from what the source serves (each machine's acts,
@@ -99,7 +79,7 @@ const more = (name: string): string => `More actions for ${name}`;
 function confirmation({ id, keys, machine, press, row }: Asked): State {
     return {
         counted: SAID,
-        source: id === 'check-now' ? 'built' : 'demo',
+        source: 'built',
         decided: [],
         demo: `/machine/${machine}/overview`,
         id,
@@ -172,14 +152,10 @@ export const STATES: readonly State[] = [
     },
     {
         counted: { inside: '#ovl .sheet', most: 90 },
-        decided: [
-            [
-                'text',
-                'the plan counts the checks the Library serves for the entry (9); the demo adds seven base system checks (disk encryption, firewall, sign-in, security updates and three accounts) that library.list does not serve, and an unserved field is never drawn from the fixture',
-            ],
-        ],
+        decided: [],
         demo: '/machine/mac-mini/overview',
         id: 'spawn',
+        source: 'built',
         lot: 'overlays',
         over: '#ovl',
         parts: SPAWN_PARTS,
@@ -188,9 +164,10 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
-        decided: SIGN_IN,
+        decided: [],
         demo: '/machine/development-linux/overview',
         id: 'palette',
+        source: 'built',
         lot: 'overlays',
         over: '#pal',
         parts: PALETTE_PARTS,

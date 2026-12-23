@@ -1,8 +1,8 @@
 import type { Image, Storage } from './exposed.ts';
 import { servedOf } from './read.ts';
 
-// value: a disk is amber once 85% of it is used, as the overview of its place says it.
-const FULL = 0.85;
+// value: a disk is amber once 85% of it is used, on every page that draws one.
+export const FULL = 0.85;
 
 // value: the share of a disk in use, in percent, and whether it is almost full.
 export function useOf({ free, total }: Storage): { readonly full: boolean; readonly used: number } {
@@ -16,7 +16,7 @@ export type Beside = { readonly counted: 'maybe' | 'no' | 'yes'; readonly size: 
 export type Held = {
     readonly beside?: Beside;
     readonly storage: Storage;
-    // value: how many images are here with no size, when others have one.
+    // value: how many images are here with no size, when others have one; never what an unfinished build left.
     readonly unmeasured: number;
 };
 
@@ -34,7 +34,9 @@ export function withImages(storage: Storage, images: readonly Image[]): Held {
     if (size === 0 || parts.some((one) => one.name === IMAGES)) {
         return { storage, unmeasured: 0 };
     }
-    const unmeasured = here.length - sizes.length;
+    const unmeasured = here.filter(
+        (one) => one.state !== 'interrupted' && servedOf(one.size) === undefined,
+    ).length;
     const on = here.find((one) => one.volume !== undefined)?.volume;
     if (on === undefined || volume === undefined) {
         return { beside: { counted: 'maybe', size }, storage, unmeasured };

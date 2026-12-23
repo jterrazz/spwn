@@ -13,22 +13,14 @@ import type {
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { askedBy, awayOf, freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
-import {
-    ago,
-    capital,
-    gb,
-    NB,
-    percent,
-    plural,
-    stamp,
-} from '../../../../../application/fleet/said.ts';
+import { ago, gb, NB, percent, plural, stamp } from '../../../../../application/fleet/said.ts';
 import { givenOf } from '../../parts/given.ts';
 import type { Given } from '../../parts/given.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { slotNamed } from '../../parts/slots.ts';
 import { lastNight } from '../journal/lines.ts';
 import { identity } from '../library/title.ts';
-import { jobName } from './said.ts';
+import { failingLine, jobName } from './said.ts';
 
 // value: how much older than the checks a list is before its own time is said.
 const MINUTE = 60_000;
@@ -86,7 +78,7 @@ export function checksTile(health: readonly MachineChecks[] | undefined): Tile {
     }
     return {
         high: summed.fail > 0,
-        line: summed.line,
+        line: failingLine(summed),
         measured: true,
         of: `/ ${String(summed.total)} pass`,
         share: summed.total === 0 ? 0 : summed.pass / summed.total,
@@ -106,13 +98,10 @@ export function rulesTile(
     }
     const on = rules.rules.filter((rule) => rule.on).length;
     const night = journal?.filter(lastNight(now));
-    const retried = night?.filter((entry) => entry.result === 'retried').length ?? 0;
     const line =
         night === undefined
             ? 'Last night is not read yet'
-            : capital(
-                  `last night ${plural(night.length, 'action')}${retried > 0 ? `, ${String(retried)} retried` : ''}`,
-              );
+            : `Last night ${plural(night.length, 'action')}`;
     return {
         high: false,
         line,

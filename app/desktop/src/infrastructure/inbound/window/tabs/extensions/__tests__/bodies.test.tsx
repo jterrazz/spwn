@@ -123,7 +123,6 @@ describe('bodies', () => {
                                     name: 'Reports',
                                     icon: 'file',
                                     deviceOnly: UNSERVED,
-                                    levels: UNSERVED,
                                     summary: 'Activity reports',
                                     tab: true,
                                 },

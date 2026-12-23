@@ -1,14 +1,12 @@
-import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
-import { resolvedOn } from '../../pages/machine/machine.ts';
 import { tabOf } from '../../shell/modules.ts';
 import { isUnknown } from './body.ts';
 import type { Around, Body } from './body.ts';
 import { spansOf } from './grid.ts';
 import type { Size, Spans } from './grid.ts';
-import { accountsOf, awakeOf, roomOf } from './levelled.ts';
+import { roomOf } from './room.ts';
 import { cpuOf, diskOf, memoryOf } from './vitals.ts';
 
 export type { Around, Body } from './body.ts';
@@ -27,7 +25,6 @@ export type Widget = Spans & {
 };
 
 type Kind = {
-    readonly body?: (around: Around, resolved: Resolved) => Body;
     // value: the extension that measures it; none when it is drawn from the machines themselves.
     readonly extension?: string;
     readonly figure: boolean;
@@ -39,7 +36,6 @@ type Kind = {
 const KINDS: Readonly<Record<string, Kind>> = {
     ports: { extension: 'network', title: 'Ports', sizes: ['s', 'm'], figure: false, vital: false },
     accounts: {
-        body: accountsOf,
         extension: 'accounts',
         figure: false,
         sizes: ['s', 'm', 'l'],
@@ -47,7 +43,6 @@ const KINDS: Readonly<Record<string, Kind>> = {
         vital: false,
     },
     awake: {
-        body: awakeOf,
         extension: 'awake',
         figure: false,
         sizes: ['s', 'm'],
@@ -56,7 +51,6 @@ const KINDS: Readonly<Record<string, Kind>> = {
     },
     capacity: { figure: false, sizes: ['l'], title: 'Capacity', vital: true },
     cpu: {
-        body: cpuOf,
         extension: 'usage',
         figure: true,
         sizes: ['s', 'm'],
@@ -64,7 +58,6 @@ const KINDS: Readonly<Record<string, Kind>> = {
         vital: true,
     },
     disk: {
-        body: diskOf,
         extension: 'storage',
         figure: true,
         sizes: ['s', 'm'],
@@ -72,7 +65,6 @@ const KINDS: Readonly<Record<string, Kind>> = {
         vital: true,
     },
     memory: {
-        body: memoryOf,
         extension: 'usage',
         figure: true,
         sizes: ['s', 'm'],
@@ -198,7 +190,7 @@ type Listed = {
     readonly kind: Kind;
 };
 
-// invariant: the measurement belongs to the read. Settings can describe a policy even without a reading.
+// invariant: a widget is drawn from its own read, and is left out while nothing was read.
 function exposedOf(key: string, kind: Kind, around: Around): readonly Listed[] {
     const { device, kind: place } = around.seat;
     const extension = around.extensions.find((one) => tabOf(one.id) === kind.extension);
@@ -206,10 +198,8 @@ function exposedOf(key: string, kind: Kind, around: Around): readonly Listed[] {
     if (!extension || unheard) {
         return [];
     }
-    const resolved = resolvedOn(extension, around.seat);
-    const read = measured(key, around);
-    const body = read ?? (resolved && kind.body?.(around, resolved));
-    const aged = read && around.aged?.[key];
+    const body = measured(key, around);
+    const aged = body && around.aged?.[key];
     return body ? [{ ...(aged === undefined ? {} : { aged }), body, extension, key, kind }] : [];
 }
 

@@ -1,4 +1,4 @@
-import { button, component, content, dialog, focused, heading } from '@jterrazz/test';
+import { button, component, content, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
@@ -31,16 +31,14 @@ async function storageHere() {
             got,
         ),
         async (visitor) => {
-            await visitor.see(heading('Setting'));
+            await visitor.see(
+                content('Spwn could not read what its disk holds on development-linux.'),
+            );
         },
     );
 
-    expect(result.content.text).toContain(
-        'Spwn could not read what its disk holds on development-linux.',
-    );
     expect(result.content.text).not.toContain('spwn storage free');
     expect(result.content.text).not.toContain('spwn-next storage free');
-    expect(result.content.text).toContain('Read every 5 min');
     expect(result.content.text).not.toContain('03:22');
 }
 
@@ -78,83 +76,12 @@ describe('extension', () => {
             },
         );
 
-        // Then - two charts of 60 bars, 24 h pressed, its setting below
+        // Then - two charts of 60 bars, 24 h pressed
         expect(result.html.text.match(/role="img"/gu)?.length).toBe(2);
         expect(result.content.text.match(/24\sh\s*max/gu)?.length).toBe(2);
         expect(result.html.text).toMatch(/aria-pressed="true"[^>]*>24 h</u);
-        expect(result.content.text).toMatch(
-            /max 100%[\s\S]*Every 2 s while watched, 60 s otherwise/u,
-        );
+        expect(result.content.text).toContain('max 100%');
         expect(result.errors.text).toBe('');
-    });
-
-    test('a setting says its value, where it comes from in words that open Why, and Every level', async () => {
-        // Given - Network on web-server, changed there
-        const got = heard();
-        const { Tab } = network;
-
-        // When - the origin is pressed, then Escape
-        const result = await component.render(
-            drawn(<Tab machine="web-server" />, fixture(), got),
-            async (visitor) => {
-                await visitor.click(button('Changed here'));
-                await visitor.see(dialog('Why this value'));
-                await visitor.press('Escape');
-                await visitor.gone(dialog('Why this value'));
-                await visitor.see(focused(button('Changed here')));
-                await visitor.click(button('Every level'));
-            },
-        );
-
-        // Then - the value, its verb, and Every level opened the extension's page
-        expect(result.content.text).toContain('Port 8080 shared on the tailnet');
-        expect(result.content.text).toContain("Use All machines' value");
-        expect(got.opened).toStrictEqual([{ id: 'network', page: 'extension' }]);
-    });
-
-    test('the Why popover marks the winner of the chain All machines › device › machine', async () => {
-        // Given - Network on web-server
-        const got = heard();
-        const { Tab } = network;
-
-        // When - Why opens
-        const result = await component.render(
-            drawn(<Tab machine="web-server" />, fixture(), got),
-            async (visitor) => {
-                await visitor.click(button('Changed here'));
-                await visitor.see(dialog('Why this value'));
-            },
-        );
-
-        // Then - three levels, the machine's own marked
-        expect(result.html.text).toMatch(
-            /<div class="chain"><div class=""><span>All machines<\/span><span>Tailnet only, no public port<\/span><\/div><div class=""><span>MacBook Pro<\/span><span>—<\/span><\/div><div class="won"><span>web-server<\/span>/u,
-        );
-    });
-
-    test('an extension not set here says where it is set, and offers to set it for this machine', async () => {
-        // Given - Servers on development-linux, set on two other machines only
-        const got = heard();
-        const { Tab } = servers;
-
-        // When - Set for this machine… is pressed
-        const result = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture(), got),
-            async (visitor) => {
-                document.querySelector<HTMLElement>('.in-terminal summary')?.click();
-                await visitor.see(content('In a terminal'));
-                await visitor.click(button('Set for this machine…'));
-                await visitor.see(dialog('Servers for development-linux only'));
-            },
-        );
-
-        // Then - where it is set, and the command
-        expect(result.content.text).toContain(
-            'Not set here. Set on web-server and studio-infrastructure.',
-        );
-        expect(result.content.text).toContain(
-            'spwn-next settings set servers … --on development-linux',
-        );
     });
 
     test('the Awake tab of the Mac mini says until when, and stops through Ask', async () => {
@@ -163,17 +90,16 @@ describe('extension', () => {
         const { Tab } = awake;
 
         // When - Stop keeping awake… is pressed
-        const result = await component.render(
+        await component.render(
             drawn(<Tab machine="mac-mini" />, fixture(), got),
             async (visitor) => {
-                await visitor.see(content('While machines run'));
+                await visitor.see(content('Until 18:00'));
                 await visitor.click(button('Stop keeping awake…'));
                 await visitor.see(content('May sleep'));
             },
         );
 
-        // Then - the figure and the rest of its value were said, it may sleep once stopped, one act with its line
-        expect(result.content.text).toContain('Until 18:00');
+        // Then - the figure was said, it may sleep once stopped: one act with its line
         expect(got.asked.map((one) => one.command)).toStrictEqual([
             { line: 'spwn-next awake off --on mac-mini' },
         ]);
@@ -185,7 +111,7 @@ describe('extension', () => {
         storageHere,
     );
 
-    test('no activity or settings are invented when both are unavailable', async () => {
+    test('no activity is invented when it is unavailable', async () => {
         // Given - the fleet as the engine serves it
         const got = heard();
         const { Tab } = usage;
@@ -204,10 +130,8 @@ describe('extension', () => {
 
         // Then - the empty state with its command, no bars
         expect(result.html.text).not.toContain('class="bars"');
-        expect(result.content.text).not.toContain('Setting');
         expect(result.content.text).not.toContain('spwn usage');
         expect(result.content.text).not.toContain('spwn-next usage');
-        expect(result.content.text).not.toContain('Every 2 s while watched');
     });
 
     test("a tab whose devices cannot be read says the engine's sentence with a red dot, never bones", async () => {

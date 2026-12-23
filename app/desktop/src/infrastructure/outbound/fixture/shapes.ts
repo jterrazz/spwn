@@ -20,7 +20,6 @@ export type Raw = {
     readonly sys: 'linux' | 'macos';
     readonly sysmem?: number;
     readonly up: null | string;
-    readonly user: string;
     readonly ver?: string;
     readonly vm?: string;
 };
@@ -32,11 +31,9 @@ export type RawFile = {
     readonly dirs: readonly string[];
     readonly disk: number;
     readonly file: string;
-    readonly guard: readonly string[];
     readonly ic: string;
     readonly id: string;
     readonly launch?: number;
-    readonly lic?: string;
     readonly life?: 'always on' | 'kept' | 'temporary';
     readonly mem: number;
     readonly n: string;
@@ -47,15 +44,13 @@ export type RawFile = {
     readonly work?: readonly (readonly [string, string, string, string])[];
 };
 
-// value: one extension and its values at each level, as the demo writes them (data.js `EXT`).
+// value: one extension as extensions.list answers it: its name, its sign, and what it is for.
 export type RawExtension = {
-    readonly all?: string;
-    readonly here?: Readonly<Record<string, string>>;
     readonly hostOnly?: number;
-    readonly hosts?: Readonly<Record<string, string>>;
     readonly ic: string;
     readonly id: string;
     readonly name: string;
+    readonly says: string;
     readonly tab?: string;
 };
 

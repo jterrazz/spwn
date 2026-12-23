@@ -86,10 +86,10 @@ mod acts;
 pub use acts::ACTS;
 
 // value: the acts the pages of the program declare that the window forms: an account signed in on a machine, this
-// Mac kept awake for a term or let sleep again, a
-// Machinefile applied, a machine created, and a need met by the call it carries; an account signed out, a job removed,
-// and room freed or a folder moved on a machine. Each leaves only while `ACTS` still declares it.
-pub const WINDOW_ACTS: [&str; 10] = [
+// Mac kept awake for a term or let sleep again, a Machinefile applied, a machine created, apps updated on a machine,
+// and a need met by the call it carries; an account signed out, a job removed, and room freed or a folder moved on a
+// machine. Each leaves only while `ACTS` still declares it.
+pub const WINDOW_ACTS: [&str; 11] = [
     "accounts.sign-in",
     "accounts.sign-out",
     "automations.remove",
@@ -98,13 +98,14 @@ pub const WINDOW_ACTS: [&str; 10] = [
     "machinefile.apply",
     "machines.create",
     "needs.fix",
+    "plugins.update",
     "storage.free",
     "storage.move",
 ];
 
 // value: the acts whose plan the window reads before its question, and what each must say: the plan changes nothing and
 // carries no word.
-pub const PLANNED: [(&str, &[&str]); 11] = [
+pub const PLANNED: [(&str, &[&str]); 12] = [
     ("accounts.sign-out", &["machine", "service"]),
     ("automations.remove", &["label", "machine"]),
     ("devices.forget", &["device"]),
@@ -112,6 +113,7 @@ pub const PLANNED: [(&str, &[&str]); 11] = [
     ("extensions.off", &["extension", "machine"]),
     ("extensions.on", &["extension", "machine"]),
     ("extensions.unset", &["extension", "machine"]),
+    ("plugins.update", &["machine", "plugin"]),
     ("ports.unshare", &["machine", "port"]),
     ("servers.enable", &["machine"]),
     ("storage.free", &["machine"]),
@@ -122,8 +124,9 @@ pub const PLANNED: [(&str, &[&str]); 11] = [
 const CACHE: &str = ".cache";
 
 // value: the acts that destroy or move a thing of a machine, by the input that names the thing: the owner types that
-// name, and the machine stays in the input.
-const NAMED: [(&str, &str); 2] = [("automations.remove", "label"), ("storage.move", "plugin")];
+// name, and the machine stays in the input. An update names every app its question showed, and leaves only with the
+// mark of the plan drawn there.
+const NAMED: [(&str, &str); 3] = [("automations.remove", "label"), ("plugins.update", "plugin"), ("storage.move", "plugin")];
 
 // value: the terms the question « Keep awake » offers, and no other: the longest is a day, the one until an hour is
 // value: midnight. They are the `TERMS` of the window's `held.ts`, from which that question is worded.
@@ -131,7 +134,7 @@ pub const TERMS: [&str; 4] = ["1h", "4h", "until 0:00", "24h"];
 
 // value: what the input of each act may hold, by the keys the window sends; what the act is made on goes with the word.
 // invariant: the door is as narrow as the question it stands behind: a key named here is one the owner was asked about.
-pub const HOLDS: [(&str, &[&str]); 36] = [
+pub const HOLDS: [(&str, &[&str]); 37] = [
     ("accounts.sign-in", &["service"]),
     ("accounts.sign-out", &["service"]),
     ("automations.remove", &["label", "machine"]),
@@ -156,6 +159,7 @@ pub const HOLDS: [(&str, &[&str]); 36] = [
     ("machines.stop", &[]),
     ("needs.fix", &["id"]),
     ("operations.cancel", &["id"]),
+    ("plugins.update", &["machine", "plugin"]),
     ("ports.unshare", &["port"]),
     ("rules.choose", &["choice", "machine", "rule"]),
     ("rules.disable", &["rule"]),
@@ -450,7 +454,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         "extensions.off" | "extensions.on" | "extensions.unset" => {
             holds(input, &["extension", "machine"], &[]) && word.confirmed && word.typed.is_none() && word.target.is_none()
         }
-        "automations.remove" | "storage.move" => {
+        "automations.remove" | "plugins.update" | "storage.move" => {
             holds(input, &["machine"], &[])
                 && NAMED.iter().any(|(name, key)| *name == call && word.names(input, key))
         }

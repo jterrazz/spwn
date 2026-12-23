@@ -3,8 +3,7 @@ import { driftOf, fileOf } from './checks.ts';
 import { EXTENSIONS } from './found.ts';
 import type { Running, Step } from './operate.ts';
 import { check, list, operate, said, STEPS, text } from './operate.ts';
-import { hosts, nameOf } from './state.ts';
-import type { Mutable } from './state.ts';
+import { nameOf } from './state.ts';
 
 const READ: Step = ['Reading its Machinefile', 700];
 const CHECKED: Step = ['Checking every setting', 900];
@@ -118,7 +117,6 @@ export async function spawned(run: Running): Promise<Ran> {
         purpose: file.d,
         sys: file.sys,
         up: '0 min',
-        user: 'you',
         vm: 'starting',
     };
     const done = (): void => {
@@ -137,32 +135,24 @@ export async function spawned(run: Running): Promise<Ran> {
     });
 }
 
-const levelName = (state: Mutable, level: string): string =>
-    level === 'all' ? 'All machines' : nameOf(state, level);
-
-function keyOf(state: Mutable, level: string): string {
-    if (level === 'all') {
-        return 'all';
-    }
-    return hosts(state).includes(level) ? `host:${level}` : level;
-}
-
-// value: an extension set or removed at one level; turning keep-awake off lets the device sleep.
-export function setting(run: Running, value: string | undefined): Ran {
+// value: an extension turned on or off for one machine, or left again to what decides it there; a server is one of
+// value: those Spwn keeps running.
+export function turned(run: Running, to: 'off' | 'on' | undefined): Ran {
     const { call, state } = run;
-    const [id, level] = [text(call, 'name'), text(call, 'for')];
-    if (id === 'awake' && value === 'off') {
-        state.awake = undefined;
-        run.changed();
-        return said(`${nameOf(state, level)} may sleep again`);
+    const [id, place] = [text(call, 'extension'), text(call, 'on')];
+    if (id === 'servers') {
+        state.servers[to === 'on' ? 'add' : 'delete'](place);
+    } else if (to === undefined) {
+        delete state.turned[`${id}:${place}`];
+    } else {
+        state.turned[`${id}:${place}`] = to;
     }
-    state.extOverrides[id] = { ...state.extOverrides[id], [keyOf(state, level)]: value };
     run.changed();
     const name = EXTENSIONS.find((one) => one.id === id)?.name ?? id;
     return said(
-        value === undefined
-            ? `${name} removed for ${levelName(state, level)}`
-            : `${name} set on ${levelName(state, level)}`,
+        to === undefined
+            ? `${name} follows the default on ${nameOf(state, place)}`
+            : `${name} is ${to} on ${nameOf(state, place)}`,
     );
 }
 

@@ -86,13 +86,12 @@ describe('machine', () => {
         // Given - the fixture's library
         expect(LIBRARY.length).toBeGreaterThan(0);
 
-        // Then - a machine names its Machinefile, its device, its uptime and who uses it; a device its model
+        // Then - a machine names its Machinefile, its device and its uptime; a device its model
         expect(said('development-linux')).toStrictEqual([
             "Software developer's computer",
             'Linux',
             'Mac mini',
             `up 3${NB}d`,
-            'used by you and 3 agents',
         ]);
         expect(said('mac-mini')).toStrictEqual([
             'Spwn device',
@@ -100,12 +99,7 @@ describe('machine', () => {
             `up 12${NB}d`,
         ]);
         expect(said('mac-mini-old')).toStrictEqual(['Spwn device', `M2 · 8 cores · 16${NB}GB`]);
-        expect(said('tmp-bench4')).toStrictEqual([
-            'Build bench',
-            'Linux',
-            'Mac mini',
-            'used by the release gate',
-        ]);
+        expect(said('tmp-bench4')).toStrictEqual(['Build bench', 'Linux', 'Mac mini']);
     });
 
     test('says since when a place is away and what to check, on the device and on its machine', () => {
@@ -181,12 +175,11 @@ describe('machine', () => {
         expect(primary('development-macos')).not.toHaveProperty('none');
     });
 
-    test('lists its tabs from the registry: Overview, its own, a divider, then the extensions set here and the unset last', () => {
+    test('lists its tabs from the registry: Overview, its own, a divider, then the extensions', () => {
         // Given - the tabs of a machine and of a device
         const tabs = (id: string) =>
             tabItemsOf(STAND_INS, seat(id), EXTENSIONS, failingOf(HEALTH, id)).map(
-                (item) =>
-                    `${item.id}${item.count === undefined ? '' : `(${String(item.count)})`}${item.unset ? '-' : ''}`,
+                (item) => `${item.id}${item.count === undefined ? '' : `(${String(item.count)})`}`,
             );
 
         // Then - the demo's order, the failing check counted on the Machinefile tab
@@ -197,7 +190,7 @@ describe('machine', () => {
             'usage',
             'storage',
             'network',
-            'servers-',
+            'servers',
         ]);
         expect(tabs('mac-mini')).toStrictEqual([
             'overview',
@@ -208,7 +201,7 @@ describe('machine', () => {
             'storage',
             'network',
             'awake',
-            'servers-',
+            'servers',
         ]);
         expect(tabs('studio-infrastructure').slice(-1)).toStrictEqual(['servers']);
         expect(
@@ -231,7 +224,6 @@ describe('machine', () => {
             deviceOnly: UNSERVED,
             icon: 'cube',
             id,
-            levels: UNSERVED,
             name: `${id.charAt(0).toUpperCase()}${id.slice(1)}`,
             summary: `What ${id} shows.`,
             tab: true,

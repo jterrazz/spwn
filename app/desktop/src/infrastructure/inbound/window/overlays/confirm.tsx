@@ -7,8 +7,11 @@ import type { Answer } from '../../../../application/fleet/gateway.ts';
 import { usually } from '../../../../application/fleet/said.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
 import { CommandLine, Keycap } from './command.tsx';
+import type { Copy } from './copy.ts';
 import { Drawing } from './drawing.tsx';
 import { Over } from './over.tsx';
+import { useVeil, Veiled } from './veil.tsx';
+import type { Veil } from './veil.tsx';
 
 function Consequences({
     items,
@@ -88,11 +91,11 @@ function Typed({
     );
 }
 
-function Said({ act }: { readonly act: Act }): ReactElement {
-    const shown = act.diagram === undefined ? act.body : act.sentence;
+function Said({ act, veil }: { readonly act: Act; readonly veil: Veil }): ReactElement {
+    const shown = veil.over(act.diagram === undefined ? act.body : act.sentence);
     return shown === '' ? (
         <p className="vh-only" id="sh-d">
-            {act.body}
+            {veil.over(act.body)}
         </p>
     ) : (
         <p id="sh-d">{shown}</p>
@@ -109,11 +112,18 @@ function Usual({ act }: { readonly act: Act }): null | ReactElement {
 function Exact({
     act,
     copy,
+    veil,
 }: {
     readonly act: Act;
-    readonly copy: (line: string) => void;
+    readonly copy: Copy;
+    readonly veil: Veil;
 }): ReactElement {
-    const command = <CommandLine command={act.command} copy={copy} />;
+    const command = (
+        <>
+            <CommandLine command={act.command} copy={copy} shown={veil.shown} />
+            <Veiled veil={veil} />
+        </>
+    );
     if (act.exact === undefined) {
         return command;
     }
@@ -230,12 +240,13 @@ export function Confirmation({
 }: {
     readonly act: Act;
     readonly answer: (answer: Answer | undefined) => void;
-    readonly copy: (line: string) => void;
+    readonly copy: Copy;
     readonly meet: (consequence: Consequence) => void;
     readonly view: View;
 }): ReactElement {
     const [typed, setTyped] = useState('');
     const refs = useRefs();
+    const veil = useVeil(act.secret);
     const { cancel, ready, yes } = answering(act, typed, answer);
     useFirstFocus(act, refs);
     return (
@@ -261,13 +272,13 @@ export function Confirmation({
                     {act.diagram === undefined ? null : (
                         <Drawing diagram={act.diagram} view={view} />
                     )}
-                    <Said act={act} />
+                    <Said act={act} veil={veil} />
                     <Consequences items={act.consequences} meet={meet} />
                     <Usual act={act} />
                     {act.typed === undefined ? null : (
                         <Typed act={act} field={refs.field} setTyped={setTyped} typed={typed} />
                     )}
-                    <Exact act={act} copy={copy} />
+                    <Exact act={act} copy={copy} veil={veil} />
                 </div>
                 <Foot act={act} cancel={cancel} ready={ready} refs={refs} yes={yes} />
             </div>

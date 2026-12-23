@@ -112,6 +112,19 @@ function Repair({
     );
 }
 
+function Doing({
+    verb: { busy, said },
+}: {
+    readonly verb: Extract<Verb, { kind: 'doing' }>;
+}): ReactElement {
+    return (
+        <span className="ck" role="status">
+            <i className="dot" data-tone={busy ? 'busy' : 'ok'} />
+            <span className="w t2">{said}</span>
+        </span>
+    );
+}
+
 export function VerbOf({
     pressed,
     verb,
@@ -138,21 +151,11 @@ export function VerbOf({
                 </Act>
             );
         }
-        case 'edit': {
-            return (
-                <button
-                    className="btn sm ghost hvb"
-                    onClick={(event) => {
-                        pressed.edit(verb, event.currentTarget);
-                    }}
-                    type="button"
-                >
-                    {verb.label}
-                </button>
-            );
-        }
         case 'repair': {
             return <Repair pressed={pressed} verb={verb} />;
+        }
+        case 'doing': {
+            return <Doing verb={verb} />;
         }
         case 'elsewhere': {
             return <span className="t3 small">{verb.said}</span>;

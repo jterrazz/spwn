@@ -6,7 +6,7 @@ import type { Cause } from '../../../../../application/fleet/gateway.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { capital, hm, percent } from '../../../../../application/fleet/said.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
-import type { Spot } from './levels.ts';
+import type { Spot } from './spots.ts';
 
 // value: what a cause says: a sentence for anyone, and under it the engine's words or the exact figures.
 export type Because = {

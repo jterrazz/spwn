@@ -29,3 +29,27 @@ export function personAsked(context: Context): Context {
 export function asksPerson(context: Context): boolean {
     return shownOf(context) === person;
 }
+
+// value: what a word is given for: the steps shown, and their mark.
+type Judged = { readonly seen?: string | undefined; readonly steps: readonly string[] };
+type Judge = (plan: Judged) => Promise<void>;
+
+const judgeKey = Symbol('confirmation.judge');
+
+// value: a context whose call is handed who holds the word to its plan.
+export function judgedBy(context: Context, judge: Judge): Context {
+    return withValue(context, judgeKey, judge);
+}
+
+function judging(found: unknown): found is Judge {
+    return typeof found === 'function';
+}
+
+// invariant: a call that judges its own word plans once: the plan it is about to run is the one held to the mark shown,
+// before its first step. A word that came with no mark, as a script gives it, is held to none, and its plan is not said.
+export async function judged(context: Context, planned: () => Promise<Judged>): Promise<void> {
+    const judge = value(context, judgeKey);
+    if (judging(judge)) {
+        await judge(await planned());
+    }
+}

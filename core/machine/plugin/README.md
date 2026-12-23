@@ -130,7 +130,8 @@ commands. A legacy inline `run` still works and shows the plugin sum and its lin
 
 A plan for one machine stops at the first step that fails: a later step can need
 it, and each was approved on what the ones before it leave. The failure ends with
-`not tried:` and the plugins after it that no step was run for.
+`not tried:` and the plugins after it that no step was run for. A failed update
+also says `updated before it:` and the plugins it had already moved.
 
 When an installer fails, the answer ends with the last lines it wrote to standard
 error, in text, under `cause` with `--json` and in the journal. They are screened,

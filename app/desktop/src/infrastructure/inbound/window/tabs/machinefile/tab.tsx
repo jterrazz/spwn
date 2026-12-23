@@ -15,9 +15,11 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
+import { UPDATE } from '../../../../../application/fleet/updated.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import type { Refused } from '../../parts/refused.tsx';
 import type { Announce } from '../../shell/context.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { TabModule } from '../../shell/modules.ts';
@@ -34,6 +36,7 @@ import { useReview } from './review.tsx';
 import { seenOf } from './seen.ts';
 import type { Repair, Seen } from './seen.ts';
 import { Selection } from './selection.tsx';
+import { useUpdates } from './updates.ts';
 
 import sheet from './machinefile.css?inline';
 
@@ -118,6 +121,7 @@ type Pressing = {
     readonly open: (route: Route) => void;
     readonly openers: Openers;
     readonly picks: Picks;
+    readonly refused: Refused | undefined;
     readonly repair: (repair: Repair) => void;
 };
 
@@ -129,9 +133,6 @@ function pressedOf(pressing: Pressing): Pressed {
         change: (opener) => {
             openers.change(machine, opener);
         },
-        edit: (verb, opener) => {
-            openers.edit({ extension: verb.extension, level: verb.level }, opener);
-        },
         go: (route) => {
             pressing.open(parsed(`#/${route}`).route);
         },
@@ -139,17 +140,14 @@ function pressedOf(pressing: Pressing): Pressed {
             picks.pick(machine, name, apply);
         },
         picked: (name) => appliedOf([name], chosen).length > 0,
+        refused: pressing.refused,
         repair: pressing.repair,
         why: (setting, opener) => {
-            const { extension } = setting.origin;
             openers.why(
                 {
                     declared: setting.detail.declared,
                     expected: setting.detail.expected,
-                    machine,
                     machinefile: pressing.named,
-                    setting: setting.id,
-                    ...(extension === undefined ? {} : { extension }),
                 },
                 opener,
             );
@@ -228,7 +226,8 @@ function useDrawn(machine: string): Drawn {
 function LocalTab({ machine }: { readonly machine: string }): ReactElement {
     const { announce, ask, begin, fleet, open } = usePage();
     const { drawn, openers } = useOpeners();
-    const { file, machinefile, resting, seen, view, ...pressing } = useDrawn(machine);
+    const { file, machinefile, resting, seen: read, view, ...pressing } = useDrawn(machine);
+    const { refused, seen, update } = useUpdates(machine, read, file, view);
     const unfolded = useUnfolded();
     const [advice, explain] = useState('');
     const { expired, review } = useReview(machine, explain, none, view);
@@ -238,6 +237,10 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
     const pressed = pressedOf({
         ...pressing,
         act: (call) => {
+            if (call.name === UPDATE) {
+                update(call);
+                return;
+            }
             begin(async () => {
                 await asked({ announce, ask, fleet }, call, view);
             });
@@ -246,6 +249,7 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
         machine,
         open,
         openers,
+        refused,
         repair: (one) => {
             review(one.key, false, one);
         },

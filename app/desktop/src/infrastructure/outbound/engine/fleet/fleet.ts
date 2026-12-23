@@ -1,6 +1,7 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
+import { UPDATE } from '../../../../application/fleet/updated.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 import { engineLine } from '../engine.ts';
 import { imagesIn } from '../images.ts';
@@ -34,24 +35,61 @@ import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { planOf } from './steps.ts';
 import { runningOf, timedBy } from './usual.ts';
 
+// value: the updates this window has under way, which answer for themselves.
+type Own = { updates: number };
+
+const nowOf = ({ timer }: Link): number => timer.now?.().getTime() ?? 0;
+const isUpdate = ({ asked }: Operation): boolean => asked?.name === UPDATE;
+
+// value: the updates that ran and that a new list no longer holds, over at the moment it was read.
+const lostOf = (
+    was: ReadonlyMap<string, Operation>,
+    now: readonly { readonly id: string }[],
+    ended: number,
+): readonly Operation[] =>
+    [...was.values()]
+        .filter((one) => isUpdate(one) && one.ended === undefined)
+        .filter(({ id }) => !now.some((one) => one.id === id))
+        .map((one) => ({ ...one, ended, state: 'interrupted' }));
+
+// value: whether an update is over that was not when last told, or that ended unseen since the feed was followed.
+const overSince = (was: Operation | undefined, one: Operation, since: number): boolean =>
+    isUpdate(one) &&
+    one.ended !== undefined &&
+    (was === undefined ? one.ended > since : was.ended === undefined);
+
 // value: the operations the engine feeds, from operations.list then operations.watch, each the last told of it.
-function operationsFollowed(link: Link): Follow<readonly Operation[]> {
+// invariant: an update this window did not ask, or lost with its page, is an act answered once the engine says it ended or
+// invariant: no longer lists it: what it changed is read again. One no longer listed reads ended until the next list.
+function operationsFollowed(link: Link, own: Own): Follow<readonly Operation[]> {
     return (heard) => {
         const all = new Map<string, Operation>();
+        const since = nowOf(link);
         return fedOf(
             link,
             (fed) => {
+                const was = new Map(all);
                 if (fed.kind === 'listed') {
                     all.clear();
-                    for (const one of fed.operations) {
-                        all.set(one.id, runningOf(one));
+                    for (const one of [
+                        ...lostOf(was, fed.operations, nowOf(link)),
+                        ...fed.operations.map(runningOf),
+                    ]) {
+                        all.set(one.id, one);
                     }
                 } else if (fed.kind === 'changed') {
                     all.set(fed.operation.id, runningOf(fed.operation));
                 } else {
                     return;
                 }
-                heard({ at: heardAt(link), kept: false, kind: 'read', value: [...all.values()] });
+                const value = [...all.values()];
+                heard({ at: heardAt(link), kept: false, kind: 'read', value });
+                if (
+                    own.updates === 0 &&
+                    value.some((one) => overSince(was.get(one.id), one, since))
+                ) {
+                    link.acts?.answered(UPDATE);
+                }
             },
             heard,
         );
@@ -71,11 +109,13 @@ function running(
         away,
         gate,
         known,
+        own,
         reaching,
     }: {
         readonly away: () => void;
         readonly gate: ReturnType<typeof gateOf>;
         readonly known: Known;
+        readonly own: Own;
         readonly reaching: Reaching;
     },
 ): Fleet['run'] {
@@ -91,14 +131,20 @@ function running(
             };
         }
         const sent = gate.built(call.name, call);
-        const ran = await run(link, gate.acting(), call, { answer, attempt, away, progress });
-        if (call.name === 'devices.reach' && (ran.kind === 'done' || ran.unanswered === true)) {
-            reaching.tried(text(call, 'device'), ran.kind === 'done');
+        const mine = call.name === UPDATE ? 1 : 0;
+        own.updates += mine;
+        try {
+            const ran = await run(link, gate.acting(), call, { answer, attempt, away, progress });
+            if (call.name === 'devices.reach' && (ran.kind === 'done' || ran.unanswered === true)) {
+                reaching.tried(text(call, 'device'), ran.kind === 'done');
+            }
+            if (sent) {
+                link.acts?.answered(call.name);
+            }
+            return ran;
+        } finally {
+            own.updates -= mine;
         }
-        if (sent) {
-            link.acts?.answered(call.name);
-        }
-        return ran;
     };
 }
 
@@ -108,6 +154,7 @@ function running(
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(source: Link): Fleet {
     const waits = waitsOf();
+    const own: Own = { updates: 0 };
     const link = { ...source, waits };
     const known = { devices: undefined, peers: false, pending: false };
     const reaching = reachingOf(link);
@@ -148,8 +195,8 @@ export function engineFleet(source: Link): Fleet {
         machinefile: machinefilesOf(link, known, { devices, local }),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
         plan: planOf(link, gate.acting),
-        operations: shared(operationsFollowed(link), link.visibility),
-        run: running(link, { away: left.away, gate, known, reaching }),
+        operations: shared(operationsFollowed(link, own), link.visibility),
+        run: running(link, { away: left.away, gate, known, own, reaching }),
         source: 'engine',
         usual: timed.usual,
     };

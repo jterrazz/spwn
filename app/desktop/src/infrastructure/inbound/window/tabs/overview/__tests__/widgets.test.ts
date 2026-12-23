@@ -9,7 +9,10 @@ import type { Body } from '../body.ts';
 import { cpuOf } from '../vitals.ts';
 import { widgetsOf } from '../widgets.ts';
 
-function widgets(id: string, variant: 'drawn' | 'unserved' = 'drawn') {
+// value: the demo, or an engine's own reads.
+type Source = 'drawn' | 'unserved';
+
+function widgets(id: string, variant: Source = 'drawn') {
     const fleet = fleetOf(variant);
     const seat = seatOf(once(fleet.devices), id);
     if (seat === undefined) {
@@ -36,8 +39,8 @@ function figureOf(body: Body): string {
     return (body.kind === 'room' ? body.sum?.figure : body.figure) ?? '—';
 }
 
-const figures = (id: string) =>
-    widgets(id).map(({ body, title }) => {
+const figures = (id: string, source: Source = 'drawn') =>
+    widgets(id, source).map(({ body, title }) => {
         const line = 'line' in body && body.line !== undefined ? ` (${body.line})` : '';
         return `${title}: ${figureOf(body)}${line}`;
     });
@@ -46,26 +49,24 @@ const capacity = (variant: 'drawn' | 'unserved') =>
     widgets('mac-mini', variant).find((one) => one.key === 'capacity');
 
 describe('widgets', () => {
-    test('show what its extensions expose, as the demo says it', () => {
+    test('show what its extensions expose', () => {
         // Given - development-linux, running
         const id = 'development-linux';
 
         // Then - a running machine
         expect(figures(id)).toStrictEqual([
-            `CPU: 21 (8 cores)`,
+            'CPU: 21 (8 cores)',
             'Memory: 7 (held for it on Mac mini)',
             'Disk: 49 (59% used)',
-            'Accounts: Its own GitHub sign-in (Changed here)',
         ]);
         expect(widgets(id).map((one) => one.by ?? '')).toStrictEqual([
             'Activity',
             'Activity',
             'Storage',
-            '',
         ]);
     });
 
-    test('give way to the need that says a full disk, and keep a device awake until its hour', () => {
+    test('give way to the need that says a full disk', () => {
         // Given - the Mac mini, its disk 86% full
         const id = 'mac-mini';
 
@@ -74,9 +75,7 @@ describe('widgets', () => {
             'CPU: 28 (14 cores)',
             'Memory: 50 (In use)',
             'Disk: 140',
-            'Capacity: 19',
-            'Accounts: GitHub and npm, from the vault (From All machines)',
-            'Awake: Until 18:00 (Then while machines run)',
+            'Capacity: 36',
         ]);
     });
 
@@ -152,13 +151,7 @@ describe('widgets', () => {
         const id = 'mac-mini-old';
 
         // Then - the old Mac mini
-        expect(figures(id)).toStrictEqual([
-            'Capacity: 8',
-            'Accounts: GitHub and npm, from the vault (From All machines)',
-            'Awake: While machines run',
-            'CPU: —',
-            'Disk: —',
-        ]);
+        expect(figures(id)).toStrictEqual(['Capacity: 8', 'CPU: —']);
         expect(
             widgets(id).map(({ body }) => (body.kind === 'room' ? body.sum?.unit : '')),
         ).toContain(`GB given of ${gb(16)}`);
@@ -221,23 +214,7 @@ describe('widgets', () => {
         expect(said.join('\n')).toMatch(/^Disk: 25 \(\d+% used\)$/mu);
     });
 
-    test('a setting alone proves neither a device awake nor an account signed in', () => {
-        // Given - every device of the demo, with its settings and no reading of its power or its sign-ins
-        const drawn = once(fleetOf().devices).flatMap((device) => widgets(device.id));
-
-        // Then - no present state is said, and no account carries the dot of a working sign-in
-        expect(
-            drawn.filter((one) => one.body.kind === 'figure' && one.body.figure === 'Awake now'),
-        ).toStrictEqual([]);
-        expect(
-            drawn.filter(
-                (one) =>
-                    one.title === 'Accounts' && one.body.kind === 'said' && one.body.tone === 'ok',
-            ),
-        ).toStrictEqual([]);
-    });
-
-    test('show none when the source serves neither readings nor levels, never the fixture', () => {
+    test('show none when the source serves no reading, never the fixture', () => {
         // Given - the engine-shaped fixture
         const id = 'development-linux';
 

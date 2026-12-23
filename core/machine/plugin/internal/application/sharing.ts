@@ -12,6 +12,7 @@ import { recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { whyLeft } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
+import type { Why } from './saying.ts';
 
 // value: the record of another plugin whose receipt is the one of the copy there now, none when no receipt matches it.
 export async function holderAmong(
@@ -87,6 +88,22 @@ export async function claimed(
     return holder === undefined ? {} : { holder };
 }
 
+// value: why an update would leave a copy Spwn recorded, as the machine says it now and with no manager asked for a
+// version; none for a copy it would move, of its plugin or of the plugin that holds the package.
+export async function leftNow(
+    context: Context,
+    at: { readonly handed: Handed; readonly machine: Machine },
+    record: Install,
+    name: string,
+): Promise<undefined | Why> {
+    const { way } = record;
+    const now = await whyLeft(context, at.machine, record, name);
+    const why = await whyBeside(context, at.machine, way, now);
+    return why !== undefined && (await holderOf(context, at, record, { name, way })) === undefined
+        ? why
+        : undefined;
+}
+
 // invariant: a manager that lists its own globals may be gone with its receipts, or hold a copy that is no longer
 // Spwn's. What an update would leave whole is known before that manager is asked for a version, so it is said as left,
 // never as a package the manager does not hold.
@@ -101,9 +118,8 @@ export async function owned(
         const { names, plugin, way } = record;
         const copies: LeftCopy[] = [];
         for (const name of providerOf(way)?.globals === undefined ? [] : names) {
-            const now = await whyLeft(context, at.machine, record, name);
-            const why = await whyBeside(context, at.machine, way, now);
-            if (why !== undefined && !(await holderOf(context, at, record, { name, way }))) {
+            const why = await leftNow(context, at, record, name);
+            if (why !== undefined) {
                 copies.push({ name, plugin, way, why });
             }
         }

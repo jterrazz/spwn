@@ -5,6 +5,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { Seen } from './seen.ts';
+import { restingUpdates } from './updates.ts';
 
 export function NoFile({ machine }: { readonly machine: string }): ReactElement {
     const { open } = usePage();
@@ -44,7 +45,7 @@ export function restingOf(devices: readonly Device[], machine: string): string |
 
 // invariant: what is said of a machine at rest was read before, so nothing there is asked again.
 export const restedOf = (seen: Seen): Seen => ({
-    ...seen,
+    ...restingUpdates(seen),
     checkNow: { label: 'Check now', off: true },
 });
 

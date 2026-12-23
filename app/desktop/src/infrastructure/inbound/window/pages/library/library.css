@@ -194,12 +194,6 @@
 .pcard .pf .no {
     color: var(--warn);
 }
-.guard {
-    display: block;
-}
-.row:has(.guard) {
-    padding-block: var(--sp2);
-}
 @container pg (min-width: 800px) {
     .pgrid,
     .shelves {

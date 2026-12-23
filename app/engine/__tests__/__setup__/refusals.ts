@@ -1,4 +1,4 @@
-import { cleanupLeft, listDownloading, notOurs } from '@spwn/core';
+import { cleanupLeft, listDownloading, noSuchPackage, notOurs, stepFailed } from '@spwn/core';
 import { changed as deviceChanged } from '@spwn/core/engine/device/contract/modes';
 import { readTimeout } from '@spwn/core/engine/engine/contract';
 import { unknown } from '@spwn/core/kernel/call/call';
@@ -38,8 +38,10 @@ export function emitRefusals(): string {
         mismatch: mismatch.code,
         needed: needed.code,
         noRoom: noRoom.code,
+        noSuchPackage: noSuchPackage.code,
         notLeft: notLeft.code,
         readTimeout: readTimeout.code,
+        stepFailed: stepFailed.code,
         strange: strange.code,
         unknownCall: unknown.code,
         unproved: unproved.code,

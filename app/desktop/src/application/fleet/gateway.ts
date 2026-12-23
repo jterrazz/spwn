@@ -68,6 +68,8 @@ export type Ran =
           readonly kind: 'done';
           readonly said: string;
           readonly guests?: readonly Guest[];
+          // value: the apps an update moved, as the engine answered them.
+          readonly moved?: readonly string[];
           readonly applied?: {
               readonly steps: readonly string[];
               readonly machine: string;

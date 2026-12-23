@@ -1,13 +1,13 @@
 import { appNamed } from '../../../../../application/fleet/apps.ts';
 import type { App } from '../../../../../application/fleet/apps.ts';
-import type { LibraryEntry, Plan } from '../../../../../application/fleet/model.ts';
+import type { Check, LibraryEntry, Plan } from '../../../../../application/fleet/model.ts';
 import { stamp } from '../../../../../application/fleet/said.ts';
-import type { Row } from './fixes.ts';
 import type { Said, Value, Verb } from './seen.ts';
+import { updateOf } from './updates.ts';
 
-type AppRow = Row & { readonly app: App };
+type AppRow = Check & { readonly app: App };
 
-export const isApp = (row: Row): row is AppRow => row.app !== undefined;
+export const isApp = (row: Check): row is AppRow => row.app !== undefined;
 
 const WORDS: Readonly<Record<App['state'], string>> = {
     absent: 'Missing',
@@ -51,15 +51,15 @@ export function factsOfApp(row: AppRow, now: number): readonly (readonly [string
 }
 
 // invariant: an app has its own button only when the plan's step key is about it and about no other. Every other app
-// invariant: is repaired with the whole Machinefile, and has none. An old one is never updated from here: applying does
-// invariant: not update, and the engine gives no mark that would hold an update to the plan the owner read. Its row says so.
+// invariant: is repaired with the whole Machinefile, and has none. An old one is never repaired, for applying does not
+// invariant: update: its own update moves it, held to the plan the owner read by the mark the engine gives.
 export function repairOf(
-    { app, state }: AppRow,
+    { app, have, state, why }: AppRow,
     alone: Plan['alone'],
-    library: readonly LibraryEntry[],
+    { library, machine }: { readonly library: readonly LibraryEntry[]; readonly machine: string },
 ): undefined | Verb {
     if (app.state === 'outdated') {
-        return { kind: 'elsewhere', said: 'Update it in a terminal' };
+        return updateOf({ app, have, ...(why === undefined ? {} : { why }) }, machine, library);
     }
     if (state !== 'fail' || alone?.plugin !== app.plugin) {
         return undefined;

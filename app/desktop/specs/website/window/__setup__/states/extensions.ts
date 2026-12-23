@@ -5,12 +5,10 @@ const PAGE_PARTS: readonly Part[] = [
     ['head', '.ph', '.ph'],
     ['card', '.egrid .ecard', '.egrid .ecard'],
     ['detail', '#ext-detail', '#ext-detail'],
-    ['level', '.tree .trow', '.tree .trow'],
-    ['change', '.tree .trow .btn', '.tree .trow .btn'],
 ];
 
-// value: an extension's tab inside the machine's page: its sections, the usage chart and its spans, the origin of
-// value: its Setting.
+// value: an extension's tab inside the machine's page: its sections, the usage chart and its spans, why it is
+// value: on.
 const TAB_PARTS: readonly Part[] = [
     ['section', '.in .sx', '.in .sx'],
     ['chart', '.chart .bars', '.chart .bars'],
@@ -20,9 +18,9 @@ const TAB_PARTS: readonly Part[] = [
 
 // value: the tabs measured inside a machine's page, each on development-linux: the ones whose body a read of the fleet
 // value: serves.
-const TABS = ['usage', 'network', 'storage', 'accounts', 'passwords'] as const;
+const TABS = ['usage', 'network', 'storage', 'accounts'] as const;
 
-const IDS = ['passwords', 'accounts', 'usage', 'storage', 'network', 'awake', 'servers'] as const;
+const IDS = ['accounts', 'usage', 'storage', 'network', 'awake', 'servers'] as const;
 
 export const STATES: readonly State[] = [
     {
