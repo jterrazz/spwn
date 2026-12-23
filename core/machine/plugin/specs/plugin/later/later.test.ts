@@ -42,8 +42,8 @@ function digestOf(answered: string): string {
     return /"digest":"(?<digest>[^"]*)"/u.exec(answered)?.groups?.digest ?? '';
 }
 
-// value: the read, as the user, of the path the store's script of Bun creates, which no record holds yet.
-const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
+// value: the read, as the user, of the paths the store's scripts create, Bun's among them, which no record holds yet.
+const probed = 'whether .bun/bin/bun is there';
 
 // value: what the machine ran of Bun, of its installer and of the fetch of a script, in order, without the one read of
 // the account's own shell nor the looks at the links of its commands, which `links` and `bunlinks` prove.
@@ -59,6 +59,9 @@ function bunRan(world: Pick<World, 'ran'>, from = 0): readonly string[] {
                 line.startsWith('/bin/bash -c'),
         )
         .map((line) => {
+            if (line.includes(' home .bun/bin/bun')) {
+                return probed;
+            }
             const read = line.includes('==lock==') ? 'its packages' : 'the commands there';
             return line.endsWith(bunPlaced) || !line.includes('bun pm ls -g') ? line : read;
         });

@@ -73,8 +73,9 @@ function installedBy(body: string): string | undefined {
 const done: Ran = { exit: 0, output: '' };
 
 // value: what a manager answers of the names it is asked for, one or several in one read: the one package of each very
-// name, at a version, as Homebrew prints them: Node's is a real one (2026-12-23), which plugins count from.
+// name, at a version, as Homebrew prints them, and nothing it would replace for Node: Node's is a real one (2026-12-23), which plugins count from.
 const managed: readonly (readonly [RegExp, (names: readonly string[]) => string])[] = [
+    [/^env LC_ALL=C \S*env HOMEBREW_NO_AUTO_UPDATE=1 .*brew install --dry-run --formula node$/u, () => ''],
     [
         /^brew info --cask --json=v2 (?<names>\S+(?: \S+)*)$/u,
         (names) =>
@@ -351,10 +352,15 @@ function found(state: State, argv: readonly string[]): Ran | undefined {
 
 // value: what Spwn's shells of mise answer: its read of its own file and of what mise holds prints them; its step that
 // asks mise to install a tool into its own file holds the tool at the version asked; with no mise on the guest, the
-// shell finds no program `mise`. Its look at the links of mise's commands finds each in
-// its place and no name taken, and the account's own shell looks where they are.
+// shell finds no program `mise`. Its look at the links of mise's commands finds each in its place and no name taken, the
+// account's own shell looks where they are, and the folder of a tool held is one that never changes.
 function miseUse(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, body = '', , asked = ''] = argv;
+    if (flag === '-ec' && asked === 'mise' && body.includes('dir=$(mise -C / where ')) {
+        const held = state.held.findLast((one) => one.startsWith(`mise:${argv[5] ?? ''}@`));
+        const version = held?.slice(held.lastIndexOf('@') + 1) ?? '';
+        return held === undefined ? { exit: 1, output: '' } : { exit: 0, output: `${version}\n7:7.000000000\n` };
+    }
     const shell = (program === '/bin/sh' || program === 'sh') && flag === '-c';
     const reads = shell && [3, 4].includes(argv.length) && body.endsWith(' exec mise -C / ls --json');
     const uses =
