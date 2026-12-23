@@ -216,6 +216,19 @@ describe('played', () => {
         expect(found).toStrictEqual([lacking('other/d.test.ts', none)]);
     });
 
+    test('a job the day alone starts runs nothing for a pull request nor for main', () => {
+        // Given - a suite only a job of the day runs, in a workflow a pull request starts
+        const job =
+            "    test:\n        if: github.event_name == 'schedule'\n        steps:\n            - run: bun test other/d.test.ts\n";
+        const found = judged({
+            '.github/workflows/mac.yaml': workflow(job),
+            'other/d.test.ts': '',
+        });
+
+        // Then - it is red
+        expect(found).toStrictEqual([lacking('other/d.test.ts', none)]);
+    });
+
     test('the words the workflow of the real tiers marks its runner with are ones the cell takes, in each job', () => {
         // Given - the words it echoes, on a day, and the form a marker is read by
         const files = filesOnDisk(root);

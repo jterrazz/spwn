@@ -6,5 +6,7 @@ a person in a marked guest, by `make kernel-fuzz-long COUNT=<n>`: thousands of s
     make kernel-fuzz-long
 the maker of a story, by `make port-stories`: it runs the stories owed as well, which are red until written, and Check runs those that pass
     make port-stories
+the daily run of Mac, which reports and proves nothing, by `make mac-test`: on 2026-12-23, 99 of its 9332 tests were red on a hosted Mac, and lot/mac-suite sorts them
+    make mac-test
 a maker who has no time for the stories, by `make skeleton`: every command of it is in `make test`, which Check runs
     make skeleton

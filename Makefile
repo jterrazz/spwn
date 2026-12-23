@@ -422,7 +422,7 @@ attest-linux: bun ## On any Linux with Docker: ask the real programs of an Ubunt
 	bun packages/test/specs/oracle/attest/__setup__/image.ts
 	bun test ./packages/test/specs/oracle/attest/linux.guest.test.ts
 
-store-installs: bun ## On any Linux with Docker: install one plugin of the store by each way from its real source, start it, remove it
+store-installs: bun door ## On any Linux with Docker: install one plugin of the store by each way from its real source, start it, remove it
 	test "$$(uname -s)" = Linux
 	bun test ./specs/adapters/store/store.guest.test.ts
 
