@@ -250,7 +250,7 @@ function moves(e: Extension): readonly Outcome[] {
 // value: what of a call's declared outcomes no outcome proves: its success, its question when it asks one, and each
 // failure of its own it declares, but for those `shown` proves on the wire: the one that answers a mark, which a command
 // line never gives back, and the two of a folder no mark tells or another took the place of.
-const provedOnTheWire: readonly Mode[] = [changed, replaced, untold];
+const provedOnTheWire: ReadonlySet<Mode> = new Set([changed, replaced, untold]);
 
 function unproven(e: Extension, on: Machine, proven: ReadonlySet<string>): readonly string[] {
     return (e.calls ?? []).flatMap((call) => {
@@ -259,7 +259,7 @@ function unproven(e: Extension, on: Machine, proven: ReadonlySet<string>): reado
             `${meta.name} done`,
             ...(meta.confirms ? [`${meta.name} confirmation.needed`] : []),
             ...meta.errors
-                .filter((mode) => !provedOnTheWire.includes(mode))
+                .filter((mode) => !provedOnTheWire.has(mode))
                 .map((mode) => `${meta.name} ${mode.code}`),
         ];
         return owed.filter((named) => !proven.has(named));
