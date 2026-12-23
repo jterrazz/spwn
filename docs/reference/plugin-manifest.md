@@ -30,6 +30,7 @@ The document of a plugin, its `<name>.yaml`: everything a plugin may hold and de
 | `why`         | text, never empty                                                                                   | optional                      | Why the plugins that require it need it, in one sentence: its steps say it, and so does the refusal of a machine nothing can install it on.                                                                  |
 | `provides`    | list of text, each once, lowercase letters, digits and dashes                                       | optional                      | The commands a machine has once the plugin is on it.                                                                                                                                                         |
 | `requires`    | list of text, each once, a Library name, bare or `@<source>/<name>`                                 | optional                      | The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn.                                                                                        |
+| `needs`       | a need                                                                                              | optional                      | The oldest version it runs on of what another plugin gives, as its makers say it: the plan is refused before anything is installed on a machine that has an older one.                                       |
 | `permissions` | list of one of `accessibility`, `screen-recording`, `full-disk-access`, `remote-desktop`, each once | optional                      | What its app needs allowed on a Mac before it works. The plan says it, and the install says where in System Settings: macOS lets only a person allow it.                                                     |
 | `app`         | an app                                                                                              | optional                      | The one app it installs, named once per manager that can install it.                                                                                                                                         |
 | `manager`     | a manager                                                                                           | optional                      | The manager it brings: plumbing, never on a shelf, whose keys of `install:` the machine answers to once its app is installed.                                                                                |
@@ -41,6 +42,14 @@ The document of a plugin, its `<name>.yaml`: everything a plugin may hold and de
 | `mcp`         | MCP servers                                                                                         | optional                      | The MCP servers it gives each assistant of the command line on the machine, from a standard `mcpServers` file of its folder, each pinned to one version and written into that assistant's own configuration. |
 | `service`     | a service                                                                                           | optional                      | One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.                                                                                                    |
 
+### A need
+
+The oldest version a plugin runs on of what another plugin gives.
+
+| Key    | Holds                                                  | Presence | What it is                                                                              |
+| ------ | ------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------- |
+| `node` | text, a whole version, three numbers such as `22.19.0` | optional | The oldest Node.js its command runs on, the one the `engines` of its own package names. |
+
 ### An app
 
 The one app a plugin installs.
@@ -51,6 +60,7 @@ The one app a plugin installs.
 | `updates`      | one of `self`     | optional | Who brings the app up to date. Not read yet.                                                                                                         |
 | `sudo`         | `true` or `false` | optional | Whether installing runs as an administrator, whatever the manager.                                                                                   |
 | `installed-if` | a sign            | optional | How Spwn sees that the app is already on the machine when nothing of Spwn installed it. An app-level `installed-if: { script }` is refused until L5. |
+| `prefer`       | a preference      | optional | The manager that installs it where no copy is there and no file names a way: a copy already there, whoever put it, stays.                            |
 | `install`      | a way             | optional | The app named once per manager that can install it.                                                                                                  |
 
 ### A sign
@@ -64,6 +74,14 @@ How Spwn sees that the app is already on the machine, one way of three; it never
 | `script`  | text, never empty                                                | one of a group | A script that answers 0 once the app is there; Spwn does not run it before the owner consents.                                    |
 
 It is seen by one `command` on the PATH, one `path` on the machine or one `script` that answers 0: exactly one of `command`, `path`, `script`.
+
+### A preference
+
+The manager that installs the app on a system, among those its `install:` names.
+
+| Key     | Holds         | Presence | What it is                             |
+| ------- | ------------- | -------- | -------------------------------------- |
+| `linux` | one of `mise` | optional | The manager that installs it on Linux. |
 
 ### A way
 

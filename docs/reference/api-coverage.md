@@ -24,7 +24,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [actionlint](../../store/plugins/actionlint.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [age](../../store/plugins/age.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
-| [agent-browser](../../store/plugins/agent-browser.yaml)                     | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                    |
+| [agent-browser](../../store/plugins/agent-browser.yaml)                     | `app`, `kind`, `needs`, `provides`, `requires`, `skills`, `summary`           |
 | [agent-desktop](../../store/plugins/agent-desktop.yaml)                     | `app`, `kind`, `permissions`, `provides`, `summary`                           |
 | [analyst-skills](../../store/plugins/analyst-skills.yaml)                   | `kind`, `requires`, `skills`, `summary`                                       |
 | [ansible-lint](../../store/plugins/ansible-lint.yaml)                       | `app`, `kind`, `provides`, `summary`                                          |
@@ -86,7 +86,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [hyperfine](../../store/plugins/hyperfine.yaml)                             | `app`, `kind`, `provides`, `summary`                                          |
 | [hyperframes-chrome](../../store/plugins/hyperframes-chrome.yaml)           | `app`, `kind`, `requires`, `summary`                                          |
 | [hyperframes-quiet](../../store/plugins/hyperframes-quiet.yaml)             | `app`, `files`, `kind`, `requires`, `summary`                                 |
-| [hyperframes](../../store/plugins/hyperframes.yaml)                         | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                    |
+| [hyperframes](../../store/plugins/hyperframes.yaml)                         | `app`, `kind`, `needs`, `provides`, `requires`, `skills`, `summary`           |
 | [infisical](../../store/plugins/infisical.yaml)                             | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [job-agent-browser](../../store/plugins/job-agent-browser.yaml)             | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                    |
 | [job-node](../../store/plugins/job-node.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                              |
@@ -117,7 +117,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [playwright-mcp](../../store/plugins/playwright-mcp.yaml)                   | `kind`, `mcp`, `summary`                                                      |
 | [poppler](../../store/plugins/poppler.yaml)                                 | `app`, `kind`, `provides`, `summary`                                          |
 | [postgresql-client](../../store/plugins/postgresql-client.yaml)             | `app`, `kind`, `provides`, `summary`                                          |
-| [qmd](../../store/plugins/qmd.yaml)                                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
+| [qmd](../../store/plugins/qmd.yaml)                                         | `app`, `kind`, `needs`, `provides`, `requires`, `summary`                     |
 | [qrencode](../../store/plugins/qrencode.yaml)                               | `app`, `kind`, `provides`, `summary`                                          |
 | [raindrop](../../store/plugins/raindrop.yaml)                               | `app`, `kind`, `requires`, `summary`                                          |
 | [rclone](../../store/plugins/rclone.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |

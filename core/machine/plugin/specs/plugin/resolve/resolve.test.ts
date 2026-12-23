@@ -172,20 +172,23 @@ describe('resolve', () => {
         ['mise', [], 'stays'],
         ['apt', [], 'stays'],
         ['mise', ['apt'], 'apt'],
-    ])('an app that prefers mise, held by %s, stays with it under prefer %j', (held, prefer, moves) => {
-        // Given - an Ubuntu that holds both managers, and an app both can install
-        const app: App = { install: { apt: ['tool'], mise: 'tool' } };
-        const facts = on({ ...ubuntu, ways: ['apt', 'mise'] }, { held, prefers: 'mise' });
+    ])(
+        'an app that prefers mise, held by %s, stays with it under prefer %j',
+        (held, prefer, moves) => {
+            // Given - an Ubuntu that holds both managers, and an app both can install
+            const app: App = { install: { apt: ['tool'], mise: 'tool' } };
+            const facts = on({ ...ubuntu, ways: ['apt', 'mise'] }, { held, prefers: 'mise' });
 
-        // When - it is resolved
-        const resolution = resolve('tool', app, facts, { deny: [], prefer });
+            // When - it is resolved
+            const resolution = resolve('tool', app, facts, { deny: [], prefer });
 
-        // Then - its manager keeps it, and only the file names another
-        expect([resolution.method.manager, resolution.moves ?? 'stays']).toStrictEqual([
-            held,
-            moves,
-        ]);
-    });
+            // Then - its manager keeps it, and only the file names another
+            expect([resolution.method.manager, resolution.moves ?? 'stays']).toStrictEqual([
+                held,
+                moves,
+            ]);
+        },
+    );
 
     // invariant: Bun on the machine and preferred wins over Homebrew; with no policy Homebrew wins by rank; Bun
     // present is never brought (ADR-022: the present managers first).

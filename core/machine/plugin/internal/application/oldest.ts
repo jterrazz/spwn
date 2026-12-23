@@ -110,7 +110,9 @@ function wayOut(name: string, node: Chosen | undefined, copy: Copy, { oldest }: 
         return `Run \`${removing.repair} ${copy.owner}\`${there}${then}`;
     }
     const words = node && renewing(name, node, copy.at);
-    return words === undefined ? byHand : `Run \`${words}\`${words.startsWith(program) ? '' : there}`;
+    return words === undefined
+        ? byHand
+        : `Run \`${words}\`${words.startsWith(program) ? '' : there}`;
 }
 
 function refused({ oldest, plugin }: Need, but: string, out: string): Error {
