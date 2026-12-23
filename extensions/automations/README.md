@@ -33,6 +33,10 @@ On This Mac even a confirmed removal can fail with `automations.outside`
 caused by `system.no-door` before `bootout` runs. The following sequence
 requires both `launchctl` and access to read, check and remove files on the target.
 
+The question carries a mark of the job it is about. If another file has the label
+when you answer, nothing stops and you are asked again about that one. A script's
+`--confirm` carries no mark and removes the job that is there.
+
 Type the label again with `--confirm`. The job must be listed for the user
 and have a readable, plain, singly linked file directly under
 `~/Library/LaunchAgents`, and that file must give the same label. Spwn

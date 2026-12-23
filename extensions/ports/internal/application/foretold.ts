@@ -1,12 +1,14 @@
-import { Mode } from '@spwn/core/extension';
+import { changed, Mode } from '@spwn/core/extension';
 import type { Call } from '@spwn/core/extension';
 
 import type { Ports } from './ports.ts';
+import { throughMac } from './shown.ts';
 
-// value: the type of the failure of a call that ran nothing and waits for its word.
+// value: the type of the failure of a call that ran nothing and waits for its word. One asked again since what it showed
+// changed says the Mac itself.
 const waiting: Mode['type'] = 'needs-confirmation';
 
-type Waits = { readonly mode: Mode; readonly subject: string };
+type Waits = { readonly mode: Mode; readonly seen: string; readonly subject: string };
 
 function waits(error: unknown): error is Waits {
     return (
@@ -14,6 +16,9 @@ function waits(error: unknown): error is Waits {
         'mode' in error &&
         error.mode instanceof Mode &&
         error.mode.type === waiting &&
+        error.mode !== changed &&
+        'seen' in error &&
+        typeof error.seen === 'string' &&
         'subject' in error &&
         typeof error.subject === 'string'
     );
@@ -34,8 +39,9 @@ export function foretold(used: Ports, call: Call): Call {
                     if (!waits(error) || mac === undefined) {
                         throw error;
                     }
-                    throw error.mode.of(
-                        `${error.subject}, through ${mac}, as ${machine.name()} has no Tailscale signed in`,
+                    throw error.mode.asking(
+                        `${error.subject}${throughMac(machine, mac)}`,
+                        error.seen,
                     );
                 }
             },
