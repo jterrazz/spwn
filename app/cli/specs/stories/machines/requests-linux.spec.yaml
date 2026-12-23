@@ -1,4 +1,4 @@
-description: a bad line count, unsafe copy and incomplete wake requests fail before contacting a guest
+description: a bad line count, unsafe copy and a wake fail before contacting a guest
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
@@ -16,10 +16,5 @@ runs:
     - command: machines wake mini --no-packet --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.bad-wake","type":"refused","subject":"mini","when":"--no-packet sends nothing, so without --tell the command would do nothing at all","repair":"wake the Mac locally or use another wake service you already have. This build cannot send a wake packet or notify you when the Mac answers"}}
-      stderr: ''
-    - command: machines wake ghost --tell --json
-      exit: 2
-      stdout: |
-          {"error":{"code":"machine.no-mac","type":"refused","subject":"ghost","when":"no Mac is paired under that name, so Spwn knows nowhere to reach","repair":"check the pairing name with `devices list`. Wake or unlock the Mac locally because this build cannot reach paired Macs for either action"}}
+          {"error":{"code":"no-recovery","type":"refused","subject":"","when":"Spwn cannot wake or unlock another Mac yet","repair":"wake it by hand, and type its password at the Mac itself"}}
       stderr: ''
