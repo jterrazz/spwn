@@ -161,12 +161,17 @@ removed as a name. A different owner or a nested folder on another
 disk can stop erasure. The folder can disappear from its old name
 before cleanup finishes. Check what remains after a failure.
 
+### Which folder does an answer erase?
+
 An erase takes the folder its question showed. If another folder stands at
 that name when you answer, or the machine was made again, Spwn asks again
 with `confirmation.changed` and erases nothing. New files in the same folder
 do not ask again. If Spwn cannot read the folder, or its disk does not say
-when it was made, Spwn says so instead of asking. With `--confirm npm` alone, as in a script, Spwn erases what
-is there when the command runs.
+when it was made, Spwn refuses instead of asking. With `--confirm npm`
+alone, as in a script, Spwn erases what is there when the command runs, but
+never a folder it cannot read.
+
+### What does a move need?
 
 Move supports npm alone. Name the plugin even if the page shows no abandoned
 folder. `storage move npm` reads `cache` from that user's `.npmrc` without
