@@ -3,7 +3,7 @@ import type { Machine } from '@spwn/core/engine/extensiontest';
 
 import { audience } from '../../../contract/ports.ts';
 import { declared } from '../../../internal/application/declaration.ts';
-import { without } from '../../../internal/application/tailscale.ts';
+import { firstLine, without } from '../../../internal/application/tailscale.ts';
 import { listeners } from '../../../internal/domain/listeners.ts';
 import { read } from '../../../internal/domain/tailnet.ts';
 import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
@@ -21,7 +21,7 @@ const listening =
     'LISTEN 0      5        0.0.0.0:8080 0.0.0.0:*\nLISTEN 0      5      127.0.0.1:3000 0.0.0.0:*\n';
 
 // value: a machine whose Tailscale signs out once it was asked who it is, so what it serves next is refused in the
-// words above.
+// words above. The line of a machine signed in is written here: none was recorded.
 function leaving(asked: string[]): Machine {
     const signed: Ran = { errors: '', exit: 0, output: '100.64.0.9  box  admin@  linux  -\n' };
     return Object.assign(newMachine('box', declared({ bound: unbounded, drawn }), 'linux'), {
@@ -65,5 +65,27 @@ describe('ubuntu', () => {
         // Then - the command the real one was asked ran, and its own words are the reason
         expect(asked).toContain(wanted);
         expect(said).toBe('ports.refused: box: Logged out.');
+    });
+
+    test.each([
+        ['cut between two words', `no ${'word '.repeat(100)}`, `no ${'word '.repeat(38)}word…`],
+        ['never cut inside a word', 'x'.repeat(5000), '…'],
+        [
+            'rid of what moves a terminal',
+            '\u001B[31mNot\u001B[0m \u0007allowed\u009B2J\r\n',
+            'Not allowed',
+        ],
+        [
+            'followed by the page that lifts it',
+            'Funnel is not enabled on your tailnet.\nTo enable, visit:\n\n\t https://login.tailscale.com/f/funnel?node=abc\n',
+            'Funnel is not enabled on your tailnet. https://login.tailscale.com/f/funnel?node=abc',
+        ],
+        ['never followed by another page', 'No.\nSee https://example.com/tailscale.com/x\n', 'No.'],
+    ])('a refusal of Tailscale is %s', (_as, errors, wanted) => {
+        // Given - words Tailscale could write, made here and not recorded, then the line a refusal repeats
+        const said = firstLine({ errors, exit: 1, output: '' });
+
+        // Then - it is one line a person can read
+        expect(said).toBe(wanted);
     });
 });

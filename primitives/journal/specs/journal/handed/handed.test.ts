@@ -44,13 +44,14 @@ describe('handed', () => {
     });
 
     test('testALineHoldsNothingTheCallWasHanded', async () => {
-        // Given - four acts, each handed something that must never be kept: a token, a password, a key, a path
+        // Given - five acts, each handed what must never be kept: a token, a password, a key, a path, a sign-in page
         const { journal, shelf } = clocked();
         const handed = [
             'a-token-it-was-handed',
             '--password=handed',
             'a-key-it-was-handed',
             'a/path/it/was/handed',
+            'https://login.tailscale.com/a/handed',
         ];
 
         // When - each ends done, refused with a sentence that quotes it, or failed with a cause that is it

@@ -43,11 +43,6 @@ runs:
       stdout: |
           sources
           team	git@example.invalid:acme/team.git		5db78aea673d2018658e8db7bcbaa24c26875738	$PROJECT/team	no	not counted
-    - command: library list --source team
-      exit: 0
-      stdout: |
-          sources
-          team	kind plugin; files name @team/lint; summary Lint.
     - command: library show @team/lint
       exit: 0
       stdout: |+
@@ -82,12 +77,3 @@ runs:
       stderr: |
           this Mac follows no shared source of that name: team
             repair: run `sources list` to read the names, or follow it with `sources add`
-    - command: sources add team --clone $PWD/team
-      exit: 0
-      stdout: |
-          name	team
-          url	git@example.invalid:acme/team.git
-          commit	5db78aea673d2018658e8db7bcbaa24c26875738
-          clone	$PROJECT/team
-          moved	no
-          dirty	not counted

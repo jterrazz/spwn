@@ -145,6 +145,7 @@ app/cli/specs/stories/plugins/missing-library-entry-linux.spec.yaml
 app/cli/specs/stories/plugins/mistyped-linux.spec.yaml
 app/cli/specs/stories/plugins/plans-linux.spec.yaml
 app/cli/specs/stories/plugins/refuse-an-act-linux.spec.yaml
+app/cli/specs/stories/plugins/remove-a-record-linux.spec.yaml
 app/cli/specs/stories/plugins/unavailable-linux.spec.yaml
 app/cli/specs/stories/plugins/update-manager-linux.spec.yaml
 app/cli/specs/stories/preferences/edit-needs-a-terminal.spec.yaml
