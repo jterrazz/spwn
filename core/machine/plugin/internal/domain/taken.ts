@@ -2,9 +2,9 @@ import type { Step } from '../../../../kernel/step/step.ts';
 import { says, unplacesSkill } from './agented.ts';
 import type { Placed } from './agented.ts';
 
-// value: how a skill Spwn placed stands: as its mark says it was placed, or changed since; none where the mark, an older
-// Spwn's, says nothing of what was placed.
-export type Kept = 'changed' | 'same' | undefined;
+// value: how a skill Spwn placed stands: as its mark says it was placed, changed since, or `unknown` where the mark says
+// that nothing can tell; none where the mark, an older Spwn's, says nothing of what was placed.
+export type Kept = 'changed' | 'same' | 'unknown' | undefined;
 
 // invariant: Spwn takes back only what it placed, identical: a skill changed since, or one whose mark cannot tell, stays,
 // and the plan names it and why.

@@ -1,0 +1,23 @@
+description: a folder a free never empties is refused before any yes is asked, in the terminal and in the plan
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/plans/]
+
+runs:
+    - command: storage free --on dev --folder Library
+      exit: 2
+      stdout: ''
+      stderr: |
+          --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone: dev: "Library" is no folder a free empties alone
+            repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names
+    - command: storage free --on dev --folder Library --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone: dev: "Library" is no folder a free empties alone
+            repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names
+    - command: storage free --on dev --folder Library --yes
+      exit: 2
+      stdout: ''
+      stderr: |
+          --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone: dev: "Library" is no folder a free empties alone
+            repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names

@@ -13,8 +13,9 @@ export type Remembering = {
 };
 
 // value: the place the memory opens in: the folder held, and the user it runs as.
-function placeOf({ here, made, path, renamed, stat }: Held, uid: number): Place {
-    return { at: stat, here, made, path, renamed, uid };
+function placeOf(folder: Held, uid: number): Place {
+    const { here, made, names, path, remove, renamed, stat } = folder;
+    return { at: stat, here, made, names, path, remove, renamed, uid };
 }
 
 // value: the memory on the disk over the stores handed, told which of the parts' histories a reset leaves.

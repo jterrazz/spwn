@@ -1,0 +1,22 @@
+commit refs/heads/main
+committer Team <team@example.invalid> 1790000060 +0000
+data <<END
+A second plugin, and a word for the first
+END
+from refs/heads/main^0
+M 100644 inline plugins/format.yaml
+data <<END
+kind: plugin
+summary: Format.
+app:
+    install:
+        apt: format
+END
+M 100644 inline plugins/lint.yaml
+data <<END
+kind: plugin
+summary: Lint every file.
+app:
+    install:
+        apt: lint
+END

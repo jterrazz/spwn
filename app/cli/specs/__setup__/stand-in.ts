@@ -1,4 +1,5 @@
 import { allowing, judged } from './bounded.js';
+import { CLONED } from './cloned.js';
 import { recorded } from './recorded.js';
 
 // value: how the short home stands for the runner's: a link to it, or a copy of it written back whole when the run
@@ -282,6 +283,7 @@ export function standIn(given: Standing): string {
         homed(given) +
         LOGGED +
         HOMED +
+        CLONED +
         configuring(node, opening.asksOwn === true) +
         ownTart(tart.program, tart.sum) +
         lost(node, engine) +

@@ -1,0 +1,26 @@
+description: a changed plan, a manager the app has no way of and a draft outside the home are refused
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/plans/]
+
+runs:
+    - command: plugins install hello --on dev --seen 0000000000000000 --confirm hello
+      exit: 2
+      stderr: |
+          the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran: 0000000000000000
+            repair: read the plan again with `spwn-next plugins plan`, then install with the digest it answers
+    - command: plugins move held --to brew --on dev --plan
+      exit: 2
+      stderr: |
+          the plugin's app names no way of that manager for the system of the machine: held by brew
+            repair: run `spwn-next plugins show` on the plugin, then name a manager its app names under `install:`
+    - command: plugins import /tmp/spwn-draft --on dev
+      exit: 2
+      stderr: |
+          the folder of the draft is no clean path below the home of this account, so nothing was read and nothing written: /tmp/spwn-draft
+            repair: name a folder below your home, like `~/spwn-import`
+    - command: plugins list --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          plugins
+          held	held	held	script

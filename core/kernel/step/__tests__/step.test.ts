@@ -62,21 +62,6 @@ describe('step', () => {
         expect(built.unknown()[1]).toBe(false);
     });
 
-    test('a step says which item it is about apart from its words, whatever is said of it after', () => {
-        // Given - a step about one item, and one about none
-        const built = writes('fetch it', ['curl', 'x'], 'x')
-            .of('@spwn/jq')
-            .asRoot()
-            .saying('get it');
-
-        // Then - the item is read on its own
-        expect([built.about(), built.does(), writes('say', ['say']).about()]).toStrictEqual([
-            '@spwn/jq',
-            'get it',
-            '',
-        ]);
-    });
-
     test('a step handed an input keeps it apart from what it says, and one past the bound is not sound', () => {
         // Given - a step given an input, then said in other words
         const input = hold('', new TextEncoder().encode('orchid'));

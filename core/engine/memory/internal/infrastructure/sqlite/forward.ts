@@ -31,6 +31,22 @@ export function fillingOf(from: number, at: Date): string {
     return `${file}.shape-${String(from)}.${stamped(at)}.filling`;
 }
 
+// value: how many seconds from now are looked at for one where a copy can be kept.
+const seconds = 10;
+
+// value: the first second from a time on at which nothing stands under either name of a copy, so a copy cut short a
+// moment ago is left as it is and refuses no other; the time itself when none is free, which the copy then refuses.
+export async function freeAt(place: Place, from: number, at: Date): Promise<Date> {
+    for (let after = 0; after < seconds; after += 1) {
+        const next = new Date(at.getTime() + after * 1000);
+        const copy = await standing(place, copyOf(from, next));
+        if (copy === undefined && (await standing(place, fillingOf(from, next))) === undefined) {
+            return next;
+        }
+    }
+    return at;
+}
+
 // value: the file the copy is filled in, made through the place at 0600 where nothing stands, with nothing at the name
 // of the copy: a file at that name means this run keeps no copy, and the memory is not opened; a link, a file not the
 // memory's own or a file that already holds anything at the name it is filled under is refused, and left as it is.

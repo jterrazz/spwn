@@ -106,6 +106,7 @@ export const CALLS: readonly Call[] = [
     call('extensions.off', { extension: 'storage', on: 'development-linux' }),
     call('extensions.on', { extension: 'storage', on: 'development-linux' }),
     call('extensions.unset', { extension: 'storage', on: 'development-linux' }),
+    call('plugins.update', { on: 'development-linux', plugin: '@spwn/node' }),
     call('ports.unshare', { on: 'development-linux', port: '3100' }),
     call('storage.free', { device: 'development-linux' }),
     call('storage.free', { device: 'mac-mini', folder: '.cache' }),

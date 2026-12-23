@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { recordedAs } from '../__setup__/recorded.ts';
 import { library, node, record, tool, world } from './__setup__/standing.ts';
 
 describe('newest', () => {
@@ -26,11 +27,34 @@ describe('newest', () => {
             {
                 kept: { manager: 'apt', pkg: 'tool', version: '0.9' },
                 latest: '1.0',
+                left: 'no receipt, so Spwn does not know who installed it',
                 named: true,
                 plugin: '@fleet/tool',
             },
         ]);
         expect(dev.ran.some((line) => line.includes('update'))).toBe(false);
+    });
+
+    // invariant: an app an update would leave says so before any update is offered, by the rule the update keeps.
+    test('an app behind says why an update would leave it once its copy was changed by hand, and nothing before', async () => {
+        // Given - the tool recorded by apt at 0.9 with the receipt of its copy, apt naming 1.0
+        const { dev, read, shelf } = world({ plugins: '["@fleet/tool"]' });
+        dev.held.add('apt:tool');
+        const held = { names: ['tool'], on: dev, version: '0.9', way: 'apt' };
+        shelf.lay('@fleet/tool on dev', recordedAs('@fleet/tool', tool, held));
+
+        // When - its apps are read, then read again once somebody installed that package by hand
+        const [ours] = await read();
+        dev.held.delete('apt:tool');
+        dev.held.add('apt:tool');
+        const [changed] = await read();
+
+        // Then - the first is only behind, the second is left as it is
+        expect([ours?.latest, ours?.left]).toStrictEqual(['1.0', undefined]);
+        expect([changed?.latest, changed?.left]).toStrictEqual([
+            '1.0',
+            'the installed copy changed',
+        ]);
     });
 
     // invariant: the newest versions of the recorded apps are read in one read per manager, never one per app; a read

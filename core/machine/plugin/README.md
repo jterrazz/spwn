@@ -130,7 +130,8 @@ commands. A legacy inline `run` still works and shows the plugin sum and its lin
 
 A plan for one machine stops at the first step that fails: a later step can need
 it, and each was approved on what the ones before it leave. The failure ends with
-`not tried:` and the plugins after it that no step was run for.
+`not tried:` and the plugins after it that no step was run for. A failed update
+also says `updated before it:` and the plugins it had already moved.
 
 When an installer fails, the answer ends with the last lines it wrote to standard
 error, in text, under `cause` with `--json` and in the journal. They are screened,
@@ -269,9 +270,13 @@ refuses with `plugins.needed-by-hand` and the same sentence.
   what each may run. One you edited stays when its plugin is removed or drops it,
   no update writes over it, and the plan names the folder. One an older Spwn
   placed has no such sum: when its plugin goes it stays too, and the plan says
-  Spwn cannot tell. An update fetches the version it was placed from and compares
+  Spwn cannot tell.
+- An update of such a skill fetches the version it was placed from and compares
   the whole folder: untouched, it is replaced and its sum recorded. Changed, or
-  with a version that cannot be fetched any more, it stays and the update says so.
+  with a version Git says is gone, it stays, the update says so and its mark
+  keeps that, so later plans only name it. With no network, a refused sign-in or
+  a fetch that took too long it stays too, and the next update tries again. To
+  get the new version in any case, delete that folder, then update again.
   The plan says beforehand it is kept if you changed it. The Finder's `.DS_Store`
   is never a change. A `.spwn-skill` you emptied leaves its skill where it is, named.
 - Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. A

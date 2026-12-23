@@ -1,0 +1,28 @@
+description: a plugin whose install left no step to undo is forgotten by its remove, once
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/plans/]
+
+runs:
+    - command: plugins list --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          plugins
+          held	held	held	script
+    - command: plugins remove held --on dev --confirm held
+      exit: 0
+      stdout: |
+          machine	dev
+          steps
+          none
+    - command: plugins list --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          plugins
+          none
+    - command: plugins remove held --on dev --confirm held
+      exit: 2
+      stderr: |
+          the machine holds no record of an install of that plugin: held
+            repair: run `spwn-next plugins list --on <machine>` to see which installations Spwn recorded there

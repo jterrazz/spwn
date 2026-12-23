@@ -5,7 +5,7 @@ import type { Call } from '../../../../extension/command.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { Key } from '../../../../extension/key.ts';
 import type { Meta } from '../../../../kernel/call/meta.ts';
-import { changed } from '../../../../kernel/confirmation/known.ts';
+import { changed, untold } from '../../../../kernel/confirmation/known.ts';
 import { failed } from '../../../../kernel/failure/failure.ts';
 import { Mode } from '../../../../kernel/failure/mode.ts';
 import { document } from '../../../../kernel/page/document.ts';
@@ -111,7 +111,7 @@ describe('conforms', () => {
         });
         const bare = { ...example(), calls: [altered({ summary: '' })] };
         const strange = { ...example(), calls: [altered({ example: 'other read dev' })] };
-        const foreign = { ...example(), calls: [altered({ errors: [changed, other] })] };
+        const foreign = { ...example(), calls: [altered({ errors: [changed, untold, other] })] };
 
         // When - the suite runs on each
         const found = [await refused(bare), await refused(strange), await refused(foreign)];

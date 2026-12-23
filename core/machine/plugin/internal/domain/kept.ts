@@ -3,6 +3,10 @@
 // which a mark of an older Spwn lacks. A folder without it is the owner's, never written over nor taken back.
 export const skillMark = '.spwn-skill';
 
+// value: the word such a mark holds in the place of the sum once the version it names cannot be had: nothing can tell
+// whether that skill changed.
+export const untellable = 'unknown';
+
 // value: the file the Finder writes by itself in a folder a person opens: how it draws that folder, and nothing of theirs.
 export const finders = '.DS_Store';
 

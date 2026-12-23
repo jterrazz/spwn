@@ -37,8 +37,22 @@ const found = `command -v ${rustup} >/dev/null 2>&1`;
 const word =
     'w=kept; [ -e "$h" ] || w=made; for o in "$h"/.spwn/made.*; do [ ! -e "$o" ] || w=made; done';
 
+// invariant: a step killed once its toolchain stands leaves the folders of its fetch, which the step that ends it takes
+// back: only one named by Spwn for a process that is gone, of what a fetch writes there alone, then the folder if it is
+// empty. Anything else in it keeps it, and none of this ever fails the step.
+const swept = [
+    'swept() {',
+    'for o in "$h"/.spwn/made.* "$h"/.spwn/kept.* "$h"/toolchains/.spwn.*; do',
+    `case \${o##*.} in ''|*[!0-9]*) continue ;; esac`,
+    `if [ -L "$o" ] || [ ! -d "$o" ] || [ ! -O "$o" ] || kill -0 "\${o##*.}" 2>/dev/null; then continue; fi`,
+    'case $o in "$h"/.spwn/*) /bin/rm -rf "$o/downloads" "$o/tmp" "$o/update-hashes" "$o/settings.toml"; /bin/rmdir "$o/toolchains" 2>/dev/null ;; esac',
+    '/bin/rmdir "$o" 2>/dev/null; done',
+    '/bin/rmdir "$h/.spwn" 2>/dev/null; :; }',
+].join('\n');
+
 // value: a toolchain for rustup, whose package answers `cargo` with an error until one is chosen. It joins the others
-// whole, in one rename, and only if none was chosen while it was fetched. A fetch that fails clears its own folder; the
+// whole, in one rename, and only if none was chosen while it was fetched. The toolchains may be on another disk, where a
+// move is a copy, so it is first moved beside them under a hidden name of Spwn's, which no look counts. A fetch that fails clears its own folder; the
 // next one clears that of a fetch that was killed, by the process that named it.
 export const rusted: Follow = {
     asks: script(
@@ -56,7 +70,7 @@ export const rusted: Follow = {
                 `cut0) ${word} ;;`,
                 '*) exit 0 ;;',
                 'esac',
-                '/bin/rm -rf "$h/.spwn"',
+                '/bin/rm -rf "$h/.spwn" "$h"/toolchains/.spwn.*',
                 '[ "$w" = made ] || exit 0',
                 '/bin/rm -rf "$h/downloads" "$h/tmp" "$h/update-hashes" "$h/settings.toml"',
                 '/bin/rmdir "$h/toolchains" "$h" 2>/dev/null',
@@ -75,19 +89,21 @@ export const rusted: Follow = {
             script(
                 '[ "$s" != cut ] || s=lacks',
                 '[ "$s" = lacks ] || exit 0',
-                `if [ "$n" = 1 ]; then ${rustup} default "\${t##*/}"; exit; fi`,
+                swept,
+                `if [ "$n" = 1 ]; then ${rustup} default "\${t##*/}" || exit $?; swept; exit 0; fi`,
                 word,
-                `for o in "$h"/.spwn/*; do kill -0 "\${o##*.}" 2>/dev/null || /bin/rm -rf "$o"; done`,
-                'own=$h/.spwn/$w.$$',
-                'clear() { /bin/rm -rf "$own"; /bin/rmdir "$h/.spwn" 2>/dev/null; [ "$w" = kept ] || /bin/rmdir "$h" 2>/dev/null; }',
+                `for o in "$h"/.spwn/* "$h"/toolchains/.spwn.*; do kill -0 "\${o##*.}" 2>/dev/null || /bin/rm -rf "$o"; done`,
+                'own=$h/.spwn/$w.$$ by=$h/toolchains/.spwn.$$',
+                'clear() { /bin/rm -rf "$own" "$by"; /bin/rmdir "$h/.spwn" 2>/dev/null; [ "$w" = kept ] || /bin/rmdir "$h/toolchains" "$h" 2>/dev/null; }',
                 `trap 'e=$?; clear; exit $e' EXIT; trap 'exit 143' HUP INT TERM`,
                 '/bin/rm -rf "$own"; /bin/mkdir -p "$own" || exit $?',
                 '[ ! -f "$h/settings.toml" ] || /bin/cp "$h/settings.toml" "$own/settings.toml" || exit $?',
                 `RUSTUP_HOME=$own ${rustup} default stable || exit $?`,
                 'for new in "$own"/toolchains/*; do :; done',
                 '"$new/bin/cargo" --version && "$new/bin/rustc" --version && echo "$w" >"$new/.spwn" || exit $?',
+                '/bin/mkdir -p "$by" && /bin/mv "$new" "$by/" || exit $?',
                 'look; [ "$s$n" = cut0 ] || exit 0',
-                '/bin/mkdir -p "$h/toolchains" && /bin/mv "$new" "$h/toolchains/" || exit $?',
+                `/bin/mv "$by/\${new##*/}" "$h/toolchains/" || exit $?`,
                 `${rustup} default "\${new##*/}"`,
             ),
             '.rustup',

@@ -1,0 +1,19 @@
+description: a device-target that is no host name is refused before any other Mac is asked
+
+fixture: [./__fixtures__/misaimed/, ../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: devices link studio
+      exit: 2
+      stderr: |
+          device-target is not a host name: device-target
+            repair: write a LAN or tailnet name without a user, port or options
+    - command: devices list
+      exit: 0
+      stdout: |
+          changed	no
+          unchecked	no
+          devices
+          none
+          broken
+          none

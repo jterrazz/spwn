@@ -17,7 +17,11 @@ const say = '@fleet/say';
 const tell = '@fleet/tell';
 
 const texts = wire.list(wire.text());
-const foretold = wire.document('', { steps: texts, writes: wire.sometimes(texts) });
+const foretold = wire.document('', {
+    seen: wire.sometimes(wire.text()),
+    steps: texts,
+    writes: wire.sometimes(texts),
+});
 
 // value: an update of everything, asked for its plan alone.
 const planned = ['plugins', 'update', '--on', 'dev', '--plan'];

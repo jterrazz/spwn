@@ -11,11 +11,12 @@ import type { Release } from '../../domain/releases.ts';
 import { checked, companions, file, madeMemory, owned, unmoved } from './checks.ts';
 import { disk } from './driver.ts';
 import type { Driver } from './driver.ts';
-import { copied, forwarded } from './forward.ts';
+import { copied, forwarded, freeAt } from './forward.ts';
 import { named, rowsOf, shapeOf, statements } from './rows.ts';
 import type { Kept } from './rows.ts';
 import { judged, refusedUnless, shaped } from './stamp.ts';
 import type { Shape } from './stamp.ts';
+import { swept } from './swept.ts';
 
 export { file } from './checks.ts';
 
@@ -152,11 +153,15 @@ async function said(act: () => unknown): Promise<void> {
 async function ready(
     shelf: Shelf,
     place: Place,
-    built: { readonly ledger: readonly Release[]; readonly stamp: number },
+    built: {
+        readonly driver: Driver;
+        readonly ledger: readonly Release[];
+        readonly stamp: number;
+    },
     opened: Found,
 ): Promise<void> {
     const { database } = shelf;
-    const { ledger, stamp } = built;
+    const { driver, ledger, stamp } = built;
     const shape = journaled(database);
     await unmoved(place, opened);
     const kind = refusedUnless(shape, stamp, ledger);
@@ -168,13 +173,17 @@ async function ready(
     for (const name of companions) {
         await owned(place, name, true);
     }
+    await swept(driver, place);
     if (kind === 'made') {
         await said(() => {
             made(shelf, stamp, ledger);
         });
     }
     if (kind === 'migrated') {
-        await said(async () => await copied(shelf, place, shape.number, new Date()));
+        await said(async () => {
+            const at = await freeAt(place, shape.number, new Date());
+            await copied(shelf, place, shape.number, at);
+        });
         await said(() => {
             forwarded(shelf, shape.number, stamp, ledger);
         });
@@ -201,7 +210,7 @@ function connected(driver: Driver, place: Place): Database {
 // path, and read again through the descriptor once open, so the file the database opened is the one checked. A memory
 // of any shape but the one of the stamp it is handed is refused before anything is written to it, unless that stamp
 // heads the ledger and the memory is of an earlier release, which is copied, then brought forward; a memory made and
-// never given its table is given it, with that stamp.
+// never given its table is given it, with that stamp. The copies an earlier opening left cut short are swept first.
 export async function open(
     place: Place,
     stamp: number,
@@ -213,7 +222,7 @@ export async function open(
     await judged(driver, place, stamp, ledger);
     const shelf = new Shelf(connected(driver, place));
     try {
-        await ready(shelf, place, { ledger, stamp }, opened);
+        await ready(shelf, place, { driver, ledger, stamp }, opened);
     } catch (error) {
         await shelf.close();
         throw error;

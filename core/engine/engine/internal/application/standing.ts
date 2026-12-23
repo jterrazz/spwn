@@ -14,6 +14,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import {
     asksPerson,
     changed,
+    judgedBy,
     marked,
     personAsked,
     shownAs,
@@ -192,6 +193,18 @@ class Standing {
             : await this.#planned({ context: unshown(wordless(context)), raw });
     }
 
+    // invariant: a call that judges its word itself is handed the judge, which folds the machine into the mark of the plan
+    // it is about to run: nothing is planned here, so nothing can move between the plan judged and the one that runs.
+    #handed({ context, raw }: Asked): Context {
+        const shown = shownOf(context);
+        return judgedBy(unshown(context), async ({ seen: own = '', steps }) => {
+            const seen = await this.#folded({ context, raw }, own);
+            if (shown !== seen) {
+                throw changed.asking(steps.join('; '), seen);
+            }
+        });
+    }
+
     // value: the context a plain mark runs the call in, once it is the one of its machine or of its plan as they are now.
     // invariant: the mark of the machine alone holds a call whose own plan says no mark; any other mark is refused, with
     // the one to answer now. A call confirmed by the name of its machine judges its mark itself.
@@ -199,6 +212,9 @@ class Standing {
         const machine = aimed(this.#handler.meta(), raw);
         if (byName(this.#handler.meta())) {
             return context;
+        }
+        if (this.#handler.meta().judges === true) {
+            return this.#handed({ context, raw });
         }
         const found = await this.#holding({ context, raw });
         if (found === undefined) {

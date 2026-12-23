@@ -6,7 +6,7 @@ import { isNamed, mismatch, named, namedOf, typedOf } from './confirmation.ts';
 import type { Context } from './context.ts';
 import { shownOf } from './shown.ts';
 
-export { asksPerson, personAsked, shownAs, shownOf, unshown } from './shown.ts';
+export { asksPerson, judged, judgedBy, personAsked, shownAs, shownOf, unshown } from './shown.ts';
 
 export const shared = new Mode({
     code: 'confirmation.name-shared',

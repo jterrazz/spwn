@@ -1,5 +1,5 @@
 import { constants, Database } from 'bun:sqlite';
-import { onTestFinished } from 'bun:test';
+import { onTestFinished, setSystemTime } from 'bun:test';
 import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -70,4 +70,12 @@ export function shapeOf(path: string): number {
             database.query<{ user_version: number }, []>('PRAGMA user_version').get()
                 ?.user_version ?? -1,
     );
+}
+
+// value: the clock held at a time until the test ends.
+export function clockedAt(at: Date): void {
+    setSystemTime(at);
+    onTestFinished(() => {
+        setSystemTime();
+    });
 }

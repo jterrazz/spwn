@@ -12,6 +12,7 @@ import { rowVerb } from './fixes.ts';
 import { appliedOf } from './picked.ts';
 import { lastChecked } from './said.ts';
 import type { Area, Joined, Origin, Said, Setting, Value } from './seen.ts';
+import { updateAll } from './updates.ts';
 import { declaredAt } from './yaml.ts';
 
 const signedOut = (row: Check): boolean =>
@@ -82,7 +83,7 @@ function settingOf(row: Check, formed: Formed): Setting {
     const { alone, drift, entry, joinedIn, lines } = formed;
     const { library, machine, now } = joinedIn;
     const name = nameOf(row, library);
-    const verb = isApp(row) ? repairOf(row, alone, library) : rowVerb(row, joinedIn);
+    const verb = isApp(row) ? repairOf(row, alone, { library, machine }) : rowVerb(row, joinedIn);
     const unread = row.state === 'unread';
     const under = verbUnder(row, verb);
     return {
@@ -143,6 +144,12 @@ export function areasOf(
             folded: folded.map((one) => settingOf(one, formed)),
             open: open.map((one) => settingOf(one, formed)),
             title,
+            ...(programs
+                ? updateAll(
+                      inArea.filter(isApp).filter(({ app }) => app.state === 'outdated'),
+                      formed.joinedIn.machine,
+                  )
+                : {}),
         };
     });
 }

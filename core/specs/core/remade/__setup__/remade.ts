@@ -86,7 +86,7 @@ function packaged(command: readonly string[], version: string): Ran | undefined 
         return said(`${version}\n31:1700000000.123456789\n`);
     }
     if (command[0] === 'sudo' && command.includes('install')) {
-        return said('Unpacking tool (1.0) ...\n');
+        return said(`Unpacking tool (${version}) ...\n`);
     }
     return command.join(' ').endsWith('apt-get -s remove tool')
         ? said('Remv tool [1.0]\n')
@@ -104,7 +104,14 @@ const made = (name: string): readonly string[] => [
     ...(name === 'job' ? ['--ephemeral'] : []),
 ];
 
-type World = { now: Date; version: string };
+// value: the version of the package apt has, and the one in the machine where it is another, which an update moves.
+type World = { held?: string | undefined; now: Date; version: string };
+
+function upgraded(world: World, command: readonly string[]): void {
+    if (world.held !== undefined && command[0] === 'sudo' && command.includes('--only-upgrade')) {
+        world.held = command.at(-1)?.replace('tool=', '');
+    }
+}
 
 async function stood(world: World, rooted: string[]) {
     const guest = debian(rooted);
@@ -121,14 +128,20 @@ async function stood(world: World, rooted: string[]) {
                 ...guest,
                 answers: (name, command, input) => {
                     const ran = guest.answers?.(name, command, input);
-                    const own = packaged(command, world.version) ?? beside(name, command);
+                    upgraded(world, command);
+                    const own =
+                        packaged(command, world.held ?? world.version) ?? beside(name, command);
                     if (own !== undefined) {
                         return own;
                     }
                     const home = homeAnswers(new Map(), new Set(), command);
                     const answer = home ? { errors: '', ...home } : ran;
+                    const at = command[0] === 'dpkg-query' ? world.held : undefined;
                     return (
-                        answer && { ...answer, output: answer.output.replace('1.0', world.version) }
+                        answer && {
+                            ...answer,
+                            output: answer.output.replace('1.0', at ?? world.version),
+                        }
                     );
                 },
                 registry: 'base',

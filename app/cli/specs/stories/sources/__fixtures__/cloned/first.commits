@@ -1,0 +1,13 @@
+commit refs/heads/main
+committer Team <team@example.invalid> 1790000000 +0000
+data <<END
+The first plugin of the team
+END
+M 100644 inline plugins/lint.yaml
+data <<END
+kind: plugin
+summary: Lint.
+app:
+    install:
+        apt: lint
+END

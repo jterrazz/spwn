@@ -2,6 +2,7 @@ import { writeSync } from 'node:fs';
 
 import { background } from '../../../../../../../kernel/confirmation/context.ts';
 import { disk } from '../../driver.ts';
+import type { Driver } from '../../driver.ts';
 import { rowsOf } from '../../rows.ts';
 import { open } from '../../sqlite.ts';
 import { ours, placeOf } from '../__setup__/place.ts';
@@ -10,7 +11,8 @@ import { later, ledger, toC } from '../__setup__/released.ts';
 // value: the writer the crash proof kills: a program of its own, run on one folder with the moment it waits at as its
 // words, which says the moment on its output once it is reached, then waits to be killed: `between` two writes, or
 // `inside` a step; at `through` it waits for nothing and ends once its rows are written; at `migrating`, inside the
-// step of the release C that brings the memory of its folder forward.
+// step of the release C that brings the memory of its folder forward; at `filling`, inside the step that fills the copy
+// kept before it.
 
 const encoder = new TextEncoder();
 const [dir = '', moment = ''] = process.argv.slice(2);
@@ -22,6 +24,27 @@ function said(words: string): void {
 
 function waits(): void {
     Bun.sleepSync(3_600_000);
+}
+
+// value: the driver of the disk that, in the step that fills a copy, waits once its rows are written.
+const filling: Driver = {
+    open: (at, name, how) => {
+        const database = disk.open(at, name, how);
+        const run = database.run.bind(database);
+        const slow: typeof database.run = (sql, ...bindings) => {
+            if (sql.startsWith('PRAGMA copy.user_version')) {
+                said('filling');
+                waits();
+            }
+            return run(sql, ...bindings);
+        };
+        database.run = slow;
+        return database;
+    },
+};
+
+if (moment === 'filling') {
+    await open(place, later, filling, ledger());
 }
 
 if (moment === 'migrating') {

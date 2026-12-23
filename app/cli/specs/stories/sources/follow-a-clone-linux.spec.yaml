@@ -1,0 +1,79 @@
+description: a clone the owner keeps is followed at its commit, and left whole when it is forgotten
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/cloned/]
+
+runs:
+    - command: sources add team --clone $PWD/nowhere
+      exit: 1
+      stderr: |
+          the files of a source could not be read or written: team: $PROJECT/nowhere: lay it again with `git clone <its address> $PROJECT/nowhere`: a clone is a work tree an absolute path names, whose .git is a folder
+            repair: check that the path exists and that you have permission to access it
+    - command: sources add team --clone $PWD/borrowed
+      exit: 2
+      stderr: |
+          the source address must be an HTTPS or SSH Git URL: team: the origin of $PROJECT/borrowed is no address over https or ssh
+            repair: copy the HTTPS or SSH clone URL from the repository
+    - command: sources add team https://example.invalid/acme/other.git --clone $PWD/team
+      exit: 2
+      stderr: |
+          the source address must be an HTTPS or SSH Git URL: team: the origin of $PROJECT/team is not https://example.invalid/acme/other.git
+            repair: copy the HTTPS or SSH clone URL from the repository
+    - command: sources add broken --clone $PWD/broken
+      exit: 2
+      stderr: |
+          the Library found an unexpected file layout or a missing reference: broken
+          plugins/lint.yaml: it has no `kind`: a file of plugins opens with `kind: plugin`
+            repair: correct the listed files or references, then run `library validate` again
+    - command: sources add team --clone $PWD/team
+      exit: 0
+      stdout: |
+          name	team
+          url	git@example.invalid:acme/team.git
+          commit	5db78aea673d2018658e8db7bcbaa24c26875738
+          clone	$PROJECT/team
+          moved	no
+          dirty	not counted
+    - command: sources add team --clone $PWD/broken
+      exit: 2
+      stderr: |
+          a source of that name is already followed at another address, and a source is never written over: team
+            repair: give another name, or remove the one you follow first
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          team	git@example.invalid:acme/team.git		5db78aea673d2018658e8db7bcbaa24c26875738	$PROJECT/team	no	not counted
+    - command: library show @team/lint
+      exit: 0
+      stdout: |+
+          name	@team/lint
+          source	team
+          kind	plugin
+          path	@team/plugins/lint.yaml
+          summary	Lint.
+          names
+          none
+          usedBy
+          none
+          text	kind: plugin
+          summary: Lint.
+          app:
+              install:
+                  apt: lint
+
+    - command: sources update team
+      exit: 0
+      stdout: |
+          sources
+          team	5db78aea673d2018658e8db7bcbaa24c26875738	5db78aea673d2018658e8db7bcbaa24c26875738		not counted
+    - command: sources remove team --yes
+      exit: 0
+      stdout: |
+          name	team
+          pointed
+          none
+    - command: library show @team/lint
+      exit: 2
+      stderr: |
+          this Mac follows no shared source of that name: team
+            repair: run `sources list` to read the names, or follow it with `sources add`

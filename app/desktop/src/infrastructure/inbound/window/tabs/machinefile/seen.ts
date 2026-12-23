@@ -27,10 +27,12 @@ export type Origin = {
 
 // value: the verb of a setting: an act asked through the confirmation, the place the owner fixes it himself, the
 // value: Apply or Keep choice of a program that differs.
+// value: `doing` is an act under way, or done and not read again yet.
 // value: `elsewhere` is what Spwn does not do from this window, said in plain words.
 // value: `repair` is one app put right through the only step key of the plan that is about it alone.
 export type Repair = { readonly key: string; readonly name: string; readonly plugin: string };
 export type Verb =
+    | { readonly busy: boolean; readonly kind: 'doing'; readonly said: string }
     | { readonly call: Call; readonly hover: boolean; readonly kind: 'act'; readonly label: string }
     | { readonly kind: 'elsewhere'; readonly said: string }
     | { readonly kind: 'pick'; readonly name: string }
@@ -81,6 +83,7 @@ export type Area = {
     readonly folded: readonly Setting[];
     readonly open: readonly Setting[];
     readonly title: string;
+    readonly update?: Verb;
 };
 
 // value: the ring line: the ring with the passing checks of all, with those not read and the other settings that differ

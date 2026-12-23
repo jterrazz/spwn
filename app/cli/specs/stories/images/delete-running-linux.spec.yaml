@@ -1,0 +1,17 @@
+description: the image of a guest that runs is not deleted, confirmed or not, and is still listed
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/running/]
+
+runs:
+    - command: images delete macos --confirm macos
+      exit: 2
+      stderr: |
+          the image's own guest runs, so it is neither deleted nor replaced: macos
+            repair: stop what runs it, then ask again
+    - command: images list
+      exit: 0
+      stdout: |
+          images
+          macos	macos	ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd	here	2026-12-01T00:00:00Z	doubt:58de409d01bc50e1	unread	
+          macos-xcode	macos	ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317	absent				
+          ubuntu-24.04	linux	ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8	absent				
