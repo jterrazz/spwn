@@ -11,7 +11,7 @@ import {
 import type { Type } from '../kernel/schema/schema.ts';
 
 // value: the manager an app is installed by on a system where nothing of it is there.
-export type Preferred = { readonly linux?: 'mise' };
+export type Preferred = { readonly linux?: 'mise'; readonly macos?: 'brew' };
 
 // value: a manager a plugin brings once its app is installed, by the keys of `install:` it then answers to.
 export type Manager = {
@@ -21,13 +21,15 @@ export type Manager = {
 // value: a key of `install:` a manager plugin may bring.
 export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mas' | 'mise' | 'uv';
 
-const byItself: Type<'mise'> = enumOf({ says: 'mise', value: 'mise' });
+const onLinux: Type<'mise'> = enumOf({ says: 'mise', value: 'mise' });
+const onMac: Type<'brew'> = enumOf({ says: 'the formulae of Homebrew', value: 'brew' });
 
 export const preferred: Type<Preferred> = object(
     'a preference',
     'The manager that installs the app on a system, among those its `install:` names.',
     {
-        linux: optional(byItself, 'The manager that installs it on Linux.', effect),
+        linux: optional(onLinux, 'The manager that installs it on Linux.', effect),
+        macos: optional(onMac, 'The manager that installs it on a Mac.', effect),
     },
 );
 

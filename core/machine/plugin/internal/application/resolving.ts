@@ -226,7 +226,7 @@ async function resolved(
         failing: given.failing,
         held,
         named: [] as readonly string[],
-        prefers: system.os === 'linux' ? app.prefer?.linux : undefined,
+        prefers: app.prefer?.[system.os === 'linux' ? 'linux' : 'macos'],
         system,
     };
     const ruled = { ...given, policy: policyOf(name, given.policies) };

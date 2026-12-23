@@ -138,6 +138,26 @@ describe('oldest', () => {
         ]);
     });
 
+    test('a move is refused beside a Node too old, as an install is', async () => {
+        // Given - a tool by apt, on a Node a person then took back to an older one
+        const both = tool.replace('mise: tool', 'apt: [tool]\n        mise: tool');
+        const dev = inWorld('linux', { beside: new Map([[plugin, both]]), store: true });
+        for (const one of ['mise', 'node:v22.19.0']) {
+            dev.held.add(one);
+        }
+        const [installed] = await dev.command(...installing(plugin));
+        dev.held.delete('node:v22.19.0');
+        dev.held.add('node:v18.0.0');
+
+        // When - it is moved to mise
+        const [exit, , refusal] = await dev.command('plugins', 'move', plugin, '--to', 'mise', '--on', 'dev');
+
+        // Then - it is refused, and stays by apt
+        expect([installed, exit]).toStrictEqual([0, 2]);
+        expect(refusal).toContain('plugins.node-too-old: @fleet/tool needs Node 22.19.0 or newer');
+        expect([dev.held.has('apt:tool'), dev.held.has('mise:tool@24.1.0')]).toStrictEqual([true, false]);
+    });
+
     test('a tool already there is not refused for the Node of its machine', async () => {
         // Given - a tool installed beside a Node a person then took back to an older one
         const dev = linux(['node:v22.19.0']);

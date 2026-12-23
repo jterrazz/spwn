@@ -36,6 +36,7 @@ const silent: Readonly<Record<string, string>> = {
     '/properties/app/properties/install/properties/script/items/type': sole,
     '/properties/app/properties/installed-if/type': sole,
     '/properties/app/properties/prefer/properties/linux/type': listed,
+    '/properties/app/properties/prefer/properties/macos/type': listed,
     '/properties/app/properties/updates/type': listed,
     '/properties/checks/items/properties/values/propertyNames/type': names,
     '/properties/defaults/items/properties/restarts/type': listed,

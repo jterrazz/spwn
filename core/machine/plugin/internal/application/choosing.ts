@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import type { MoveInput, UpdateInput } from '../../contract/inputs.ts';
 import { notInstalled, noWay } from '../../contract/modes.ts';
@@ -7,9 +8,11 @@ import { way } from '../domain/method.ts';
 import { followedPolicies } from './followed.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recordNamed } from './naming.ts';
+import { oldEnough } from './oldest.ts';
 import type { Act } from './planning.ts';
-import { recordsOf } from './reading.ts';
+import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
+import type { Policies } from './resolving.ts';
 import { saidLeft } from './saying.ts';
 import { rightful } from './sharing.ts';
 import type { Moving } from './switching.ts';
@@ -69,6 +72,29 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
     return { acts, here, left, told };
 }
 
+// invariant: a move starts the tool on the Node an install of it would, so it is refused beside one too old for it.
+async function newEnough(
+    context: Context,
+    { handed, machine }: At,
+    given: {
+        readonly manifest: Manifest;
+        readonly plugin: string;
+        readonly policies: Policies | undefined;
+    },
+): Promise<readonly string[]> {
+    const { manifest, plugin, policies } = given;
+    if (manifest.needs === undefined) {
+        return [];
+    }
+    const chosen = await read(context, handed, machine, {
+        policies,
+        requiring: true,
+        wanted: [plugin],
+    });
+    const acts = [{ plugin }];
+    return await oldEnough(context, machine, { acts, chosen, policies, wait: handed.wait });
+}
+
 // value: the plugin a move names, its record, and the way it would go to.
 export async function movingOf(
     context: Context,
@@ -95,6 +121,8 @@ export async function movingOf(
         { ...typed, from: old.way, keys, plugin },
         await systemOf(context, machine, handed.wait),
     );
-    movable(await followedPolicies(context, handed, machine), plugin, way(to));
-    return { app, old, records, runs, source, to };
+    const policies = await followedPolicies(context, handed, machine);
+    movable(policies, plugin, way(to));
+    const says = await newEnough(context, { handed, machine }, { manifest, plugin, policies });
+    return { app, old, records, runs, says, source, to };
 }

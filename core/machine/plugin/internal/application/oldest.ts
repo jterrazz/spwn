@@ -17,7 +17,7 @@ import { probed } from './system.ts';
 import type { Waiting } from './system.ts';
 
 type Given = {
-    readonly acts: readonly Act[];
+    readonly acts: readonly Pick<Act, 'exact' | 'later' | 'plugin'>[];
     readonly chosen: readonly Chosen[];
     readonly policies?: Policies | undefined;
     readonly wait: Waiting;
@@ -87,13 +87,15 @@ async function packageOf(
 
 type Copy = { readonly at: string; readonly owner: string | undefined };
 
-// value: what a person types to have a newer Node where mise or Homebrew put this one for Spwn, none for any other.
-function renewing(name: string, node: Chosen, at: string): string | undefined {
-    const by = node.method === undefined ? '' : way(node.method);
-    if (by === 'mise' && /\/(?:shims|\.local\/bin)\/node$/u.test(at)) {
-        return `${program} plugins update ${node.name}${onMachine(name)}`;
+// value: what a person types to have a newer Node where Homebrew or, for Spwn, mise put this one, none for any other.
+function renewing(name: string, node: Chosen | undefined, at: string): string | undefined {
+    if (at.startsWith('/opt/homebrew/')) {
+        return 'brew upgrade node';
     }
-    return by === 'brew' && at.includes('brew') ? 'brew upgrade node' : undefined;
+    const mise = node?.method !== undefined && way(node.method) === 'mise';
+    return mise && /\/(?:shims|\.local\/bin)\/node$/u.test(at)
+        ? `${program} plugins update ${node.name}${onMachine(name)}`
+        : undefined;
 }
 
 // value: what a person does to have a newer Node, by who put there the one that is found: one of nvm first, since it is
@@ -109,7 +111,7 @@ function wayOut(name: string, node: Chosen | undefined, copy: Copy, { oldest }: 
         const then = own ? `, then ${toMise(name, node)}` : '';
         return `Run \`${removing.repair} ${copy.owner}\`${there}${then}`;
     }
-    const words = node && renewing(name, node, copy.at);
+    const words = renewing(name, node, copy.at);
     return words === undefined
         ? byHand
         : `Run \`${words}\`${words.startsWith(program) ? '' : there}`;
@@ -120,7 +122,7 @@ function refused({ oldest, plugin }: Need, but: string, out: string): Error {
 }
 
 // value: the version of Node an act installs, the pin of one whose manager comes first, none when nothing says it yet.
-function versionOf({ exact, later }: Act): string | undefined {
+function versionOf({ exact, later }: Pick<Act, 'exact' | 'later'>): string | undefined {
     const pin = /@(?<pin>[^@/]+)$/u.exec(later?.name ?? '')?.groups?.pin;
     const version = exact?.version ?? pin;
     return version === unchosen ? undefined : version;

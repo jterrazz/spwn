@@ -27,6 +27,14 @@ async function byItsWord(input: Input): Promise<void> {
     deepStrictEqual([step.at(-1), left], ['clock@24.1.0', ['mise:clock@24.1.0']]);
 }
 
+async function theirs({ machine, text }: Input): Promise<void> {
+    const there = machine(text, { held: ['brew', 'node:v22.19.0'], system: 'bare macos' });
+    deepStrictEqual((await there.install()).steps, []);
+    const none = machine(text, { held: ['brew'], system: 'bare macos' });
+    equal((await none.install()).steps.length, 1);
+    ok(none.dev.held.has('brew:clock'));
+}
+
 async function tooOld({ machine, text }: Input): Promise<void> {
     const { refuse } = machine(text, { held: ['node:v18.0.0'] });
     deepStrictEqual(await refuse(), [
@@ -39,5 +47,6 @@ async function tooOld({ machine, text }: Input): Promise<void> {
 export const chosen: readonly (readonly [string, (input: Input) => Promise<void>])[] = [
     ['Add a global Bun package', byBun],
     ['Install by the manager the app prefers on Linux', byItsWord],
+    ['Leave a copy a Mac has before the manager the app prefers there', theirs],
     ['Refuse a Node older than the command runs on', tooOld],
 ];

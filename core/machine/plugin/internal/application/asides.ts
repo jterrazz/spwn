@@ -73,6 +73,12 @@ function doubt(dry: Dry, way: string, { exit, output }: Ran): Aside | undefined 
     return heard || exit === missing ? undefined : { copies: true, says: doubting(way) };
 }
 
+// value: the sentence of the names asked that bring a Node of their manager's own beside the one of the machine.
+function nodeBeside(way: string, names: readonly string[]): Aside | undefined {
+    const says = `${managerOf(way)} also installs its own Node, which ${names.join(', ')} needs: a terminal may find that one before another`;
+    return names.length === 0 ? undefined : { copies: false, says };
+}
+
 // value: the copies a dry run says it would replace that Spwn did not install.
 async function replacement(
     context: Context,
@@ -87,24 +93,26 @@ async function replacement(
         : { copies: true, says: replacing(way, foreign, at.update) };
 }
 
-// value: what one manager's dry run of the names asked says beside them, none when it says nothing. An update says the
-// copies it would replace alone.
-async function asideOf(
+// value: what one manager's dry run of the names asked says beside them. An update says the copies it would replace
+// alone.
+async function asidesOf(
     context: Context,
     at: Asked,
     asked: readonly Exact[],
     options: readonly string[],
-): Promise<Aside | undefined> {
+): Promise<readonly Aside[]> {
     const { update } = at;
     const way = asked[0]?.way ?? '';
     const dry = providerOf(way)?.dry;
     if (dry === undefined) {
-        return undefined;
+        return [];
     }
     const ran = (await rehearsed(context, at.machine, asked, { options, update })) ?? unasked;
     const unsure = update ? undefined : (obstacle(dry, way, ran) ?? doubt(dry, way, ran));
     const moved = ran.exit === 0 ? dry.moves(ran.output) : undefined;
-    return unsure ?? (await replacement(context, at, asked, moved ?? []));
+    const said = unsure ?? (await replacement(context, at, asked, moved ?? []));
+    const brings = update || ran.exit !== 0 ? undefined : nodeBeside(way, dry.node?.(ran.output) ?? []);
+    return [said, brings].filter((one) => one !== undefined);
 }
 
 // invariant: a copy Spwn did not install can still be replaced, when what a step brings needs it: a person reads its
@@ -125,8 +133,7 @@ export async function saidBeside(
         const plugin = own[0]?.plugin ?? '';
         const options = way === 'apt' ? await at.lists.options(context, plugin) : [];
         const asked = own.map((one) => one.exact);
-        const aside = await asideOf(context, at, asked, options);
-        if (aside !== undefined) {
+        for (const aside of await asidesOf(context, at, asked, options)) {
             const notice = { plugin: at.update ? plugin : '', says: aside.says };
             notices.push(journaled(context, notice));
             if (aside.copies) {

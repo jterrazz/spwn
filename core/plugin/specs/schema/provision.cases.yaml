@@ -34,6 +34,13 @@
       kind: plugin
       summary: A clock.
       app: {prefer: {linux: mise}, install: {apt: clock, mise: clock}}
+- does: Leave a copy a Mac has before the manager the app prefers there
+  proves: [app.prefer.macos effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [node]
+      app: {prefer: {macos: brew}, install: {brew: clock}}
 - does: Refuse a Node older than the command runs on
   proves: [needs effect, needs.node effect]
   given: |

@@ -253,7 +253,7 @@ export const app: Type<App> = object(
         ),
         prefer: optional(
             maybe(preferred),
-            'The manager that installs it where no copy is there and no file names a way: a copy already there, whoever put it, stays.',
+            'The manager that installs it where no copy is there and no file names a way: a copy already there, whoever put it, stays. A Spwn older than this key refuses the plugin.',
             effect,
         ),
         install: optional(
@@ -268,10 +268,11 @@ export const app: Type<App> = object(
             : '',
     ),
     rule('prefers-its-own', 'prefer', (given) => {
-        const { linux } = given.prefer ?? {};
-        return linux === undefined || Object.keys(given.install ?? {}).includes(linux)
+        const named = Object.keys(given.install ?? {});
+        const missing = Object.values(given.prefer ?? {}).find((one) => !named.includes(one));
+        return missing === undefined
             ? ''
-            : `its app prefers ${linux}, which its \`install\` does not name`;
+            : `its app prefers ${missing}, which its \`install\` does not name`;
     }),
     // invariant: an installer package keeps no record a machine can read back, so an app installed by one says how it
     // is seen (`installed-if`): a package drift cannot see would be installed again by every plan, as a script that

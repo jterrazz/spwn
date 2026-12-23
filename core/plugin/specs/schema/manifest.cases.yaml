@@ -1682,22 +1682,24 @@
           '4:52: `defaults[0].value` is a list, where text is expected',
           '4:67: `defaults[0].restarts` is a list, where a word is expected',
       ]
-- does: 'an app installed by the manager it says on Linux, and a command that says the oldest Node it runs on'
+- does: 'an app installed by the manager it says on each system, and a command that says the oldest Node it runs on'
   proves:
       - 'needs accepted'
       - 'needs.node accepted'
       - 'app.prefer accepted'
       - 'app.prefer.linux accepted'
       - 'app.prefer.linux word.mise'
+      - 'app.prefer.macos accepted'
+      - 'app.prefer.macos word.brew'
   given: |
       kind: plugin
       summary: 'A tool.'
       needs: { node: '22.19.0' }
       app:
-          prefer: { linux: mise }
-          install: { mise: tool, apt: tool }
+          prefer: { linux: mise, macos: brew }
+          install: { mise: tool, apt: tool, brew: tool }
 - does: 'a need and a preference that name nothing'
-  proves: ['needs.node absent', 'app.prefer.linux absent']
+  proves: ['needs.node absent', 'app.prefer.linux absent', 'app.prefer.macos absent']
   given: |
       kind: plugin
       summary: 'A tool.'
@@ -1756,9 +1758,9 @@
       kind: plugin
       summary: 'A tool.'
       app:
-          prefer: { macos: mise }
+          prefer: { windows: mise }
           install: { mise: tool }
-  says: ['4:15: `app.prefer.macos` is no key of a preference']
+  says: ['4:15: `app.prefer.windows` is no key of a preference']
 - does: 'a manager no app prefers'
   proves: ['app.prefer.linux no-word']
   given: |
@@ -1768,6 +1770,24 @@
           prefer: { linux: snap }
           install: { mise: tool }
   says: ['4:22: `app.prefer.linux` is `snap`, and it is one of `mise`']
+- does: 'a manager no app prefers on a Mac'
+  proves: ['app.prefer.macos no-word']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: { macos: mise }
+          install: { mise: tool }
+  says: ['4:22: `app.prefer.macos` is `mise`, and it is one of `brew`']
+- does: 'a manager of a Mac written as a list'
+  proves: ['app.prefer.macos wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: { macos: [brew] }
+          install: { brew: tool }
+  says: ['4:22: `app.prefer.macos` is a list, where a word is expected']
 - does: 'a manager written as a list'
   proves: ['app.prefer.linux wrong-type']
   given: |

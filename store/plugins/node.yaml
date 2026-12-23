@@ -1,11 +1,11 @@
 kind: plugin
-summary: 'Node.js, the JavaScript runtime: by mise on Linux, by Homebrew on a Mac. A Node already on a Linux machine stays.'
+summary: 'Node.js, the JavaScript runtime: by mise on Linux, by Homebrew on a Mac. A Node already there stays.'
 provides:
     - node
 requires:
     - '@spwn/node-libraries'
 app:
-    prefer: { linux: mise }
+    prefer: { linux: mise, macos: brew }
     install:
         mise: node
         brew: node
