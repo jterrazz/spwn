@@ -182,6 +182,7 @@ function extensions(machine: string) {
             rebuilt: [
                 { goes: 'derived data', plugin: 'xcode', size: 3100 },
                 { goes: 'npm cache', plugin: 'npm', size: 1400 },
+                { goes: 'the whole .cache', plugin: 'every program', size: 2300 },
             ],
             unread: [],
         },

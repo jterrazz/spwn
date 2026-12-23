@@ -5,10 +5,13 @@ export type StoragePart = { readonly name: string; readonly size: number };
 
 // value: what the disk of a place holds, in GB: its parts, everything else it holds when the source says it, what is
 // value: free, and its whole.
+// value: a folder its tool fills again, or `.cache`, which every program shares and which may hold more than a cache.
+export type Rebuildable = StoragePart & { readonly shared?: true };
+
 export type Storage = {
     // value: what its tools can rebuild, each by what goes when it is freed, the largest first; and the folders whose
     // value: size could not be read.
-    readonly rebuilt?: readonly StoragePart[];
+    readonly rebuilt?: readonly Rebuildable[];
     readonly unsized?: number;
     readonly free: number;
     readonly parts: readonly StoragePart[];

@@ -6,6 +6,8 @@ import { plain, seatName, text } from './viewed.ts';
 const extensionName = (view: View, id: string): string =>
     view.extensions?.find((one) => one.id === id)?.name ?? id;
 
+const UNFETCHED = 'Some programs keep data in .cache that they cannot fetch again.';
+
 // value: a free of what a machine's tools rebuild, the one a need read on this Mac carries: no image, no disk left.
 // invariant: This Mac empties one folder, whose name its owner types.
 export function emptied(call: Call, view: View): Said {
@@ -15,13 +17,13 @@ export function emptied(call: Call, view: View): Said {
     return folder === ''
         ? plain(machine, {
               ...words,
-              body: 'Its caches are emptied; its tools rebuild them at their next run. Nothing of yours is lost.',
+              body: `Its caches are emptied. ${UNFETCHED}`,
           })
         : plain(
               machine,
               {
                   ...words,
-                  body: `Everything in ${folder} is deleted. Every program shares it: close what uses it first.`,
+                  body: `Everything in ${folder} is deleted. ${UNFETCHED} Close what uses it first.`,
               },
               { danger: true, typed: folder },
           );

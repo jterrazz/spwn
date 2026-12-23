@@ -15,7 +15,8 @@ import { Offer } from './offer.tsx';
 
 const SLOTS: readonly Slot[] = ['k1', 'k2', 'k3', 'k4'];
 
-// value: what its tools rebuild by themselves, which is what there is to free, and the act that frees it.
+// invariant: the act stands beside what it empties: a machine's empties every folder listed, and this Mac's `.cache`
+// invariant: alone, on its own row, so no other row there looks as if Spwn emptied it.
 function Rebuilt({
     here,
     rebuilt,
@@ -25,30 +26,41 @@ function Rebuilt({
     readonly rebuilt: NonNullable<Held['rebuilt']>;
     readonly unsized?: number | undefined;
 }): ReactElement {
+    const { id: device, isDevice } = here.spot;
     return (
         <Section
             action={
-                <Offer
-                    call={{
-                        inputs: {
-                            device: here.spot.id,
-                            ...(here.spot.isDevice ? { folder: '.cache' } : {}),
-                        },
-                        name: 'storage.free',
-                    }}
-                    here={here}
-                    row
-                >
-                    {here.spot.isDevice ? 'Empty .cache…' : 'Free space…'}
-                </Offer>
+                isDevice ? undefined : (
+                    <Offer call={{ inputs: { device }, name: 'storage.free' }} here={here} row>
+                        Free space…
+                    </Offer>
+                )
             }
-            description="Its tools make these again when they need them."
-            title="What it can free"
+            description={
+                isDevice
+                    ? 'Their own tools empty these.'
+                    : 'Most tools make these again when they need them.'
+            }
+            title={isDevice ? 'Caches' : 'What it can free'}
         >
             {rebuilt.map((one) => (
                 <div className="row" key={one.name}>
-                    <span className="tx">{capital(one.name)}</span>
+                    <div className="tx">
+                        <span>{one.shared ? '.cache' : capital(one.name)}</span>
+                        {isDevice && one.shared ? (
+                            <span className="t3">Shared by every program</span>
+                        ) : null}
+                    </div>
                     <span className="mono t2">{gb(one.size)}</span>
+                    {isDevice && one.shared ? (
+                        <Offer
+                            call={{ inputs: { device, folder: '.cache' }, name: 'storage.free' }}
+                            here={here}
+                            row
+                        >
+                            Empty…
+                        </Offer>
+                    ) : null}
                 </div>
             ))}
             {unsized === 0 ? null : (

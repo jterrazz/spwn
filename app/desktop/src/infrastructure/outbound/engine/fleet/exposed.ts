@@ -14,6 +14,9 @@ import { boolOf, everyOf, isObject, listOf, numberOf, textOf } from './asked.ts'
 // value: megabytes said in GB, to a tenth.
 const gbOf = (megabytes: number): number => Math.round((megabytes / 1024) * 10) / 10;
 
+// value: what goes with `.cache`, as extensions/storage/internal/domain/disk.ts names it.
+const SHARED = 'the whole .cache';
+
 function rebuiltOf(answer: unknown) {
     const rows = everyOf(listOf(answer, 'rebuilt'), (one) => {
         const [name, size] = [textOf(one, 'goes'), numberOf(one, 'size')];
@@ -22,7 +25,11 @@ function rebuiltOf(answer: unknown) {
     return (rows ?? [])
         .filter(({ size }) => size > 0)
         .toSorted((a, b) => b.size - a.size)
-        .map(({ name, size }) => ({ name, size: gbOf(size) }));
+        .map(({ name, size }) => ({
+            name,
+            size: gbOf(size),
+            ...(name === SHARED ? { shared: true as const } : {}),
+        }));
 }
 
 // value: what a disk holds as storage.show answers it (extensions/storage/contract/storage.ts, `usage`), megabytes

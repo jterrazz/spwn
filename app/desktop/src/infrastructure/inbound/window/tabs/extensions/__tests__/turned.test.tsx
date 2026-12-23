@@ -81,6 +81,82 @@ describe('turned', () => {
         expect(text).toContain('Use the default…');
     });
 
+    test('on this Mac the act stands on the row of .cache alone, and nothing is offered without that row', async () => {
+        // Given - this Mac, with .cache sized, then with no row for it
+        const { Tab } = storage;
+        const cache = { name: 'the whole .cache', shared: true, size: 2.2 } as const;
+        const got = heard();
+        const mac = (rebuilt: readonly object[]) =>
+            fleetOf({
+                devices: fixture('real').devices,
+                extensions: fixture('real').extensions,
+                storage: () => answered({ ...DISK, rebuilt: rebuilt as typeof DISK.rebuilt }),
+            });
+        let row = '';
+
+        // When - each is drawn, and the act of the first pressed
+        const sized = await component.render(
+            drawn(<Tab machine="This Mac" />, mac([...DISK.rebuilt, cache]), got),
+            async (visitor) => {
+                await visitor.see(button('Empty…'));
+                row =
+                    [...document.querySelectorAll('.xtab button')]
+                        .find((one) => one.textContent === 'Empty…')
+                        ?.closest('.row')?.textContent ?? '';
+                await visitor.click(button('Empty…'));
+            },
+        );
+        const unsized = await component.render(
+            drawn(<Tab machine="This Mac" />, mac(DISK.rebuilt), heard()),
+            async (visitor) => {
+                await visitor.see(content('Npm cache'));
+            },
+        );
+
+        // Then - one act, on its own row, that asks the name and says what may not come back
+        expect(row).toContain('.cache');
+        expect(row).not.toContain('Npm cache');
+        expect(sized.content.text).not.toContain('Free space…');
+        expect(got.asked.map((act) => [act.call.inputs, act.typed, act.body])).toStrictEqual([
+            [
+                { device: 'This Mac', folder: '.cache' },
+                '.cache',
+                'Everything in .cache is deleted. Some programs keep data in .cache that they cannot fetch again. Close what uses it first.',
+            ],
+        ]);
+        expect(unsized.content.text).not.toMatch(/Empty…|Free space…/u);
+    });
+
+    test('a signed-in account and a signed-out one are laid out the same on a narrow window', async () => {
+        // Given - one of each
+        const { Tab } = accounts;
+        const fleet = fleetOf({
+            accounts: () =>
+                answered([
+                    { id: 'gh', name: 'GitHub', said: 'Signed in as alex', signedIn: true },
+                    { id: 'npm', name: 'npm', said: 'Signed out', signedIn: false },
+                ]),
+        });
+        let lefts: number[][] = [];
+
+        // When - they are drawn 358 px wide
+        await component.render(
+            <div style={{ width: 358 }}>{drawn(<Tab machine={PLACE} />, fleet, heard())}</div>,
+            async (visitor) => {
+                await visitor.see(content('Signed in as alex'));
+                lefts = [...document.querySelectorAll('.sign-state')].map((one) =>
+                    [...one.querySelectorAll('.tx > *')].map((part) =>
+                        Math.round(part.getBoundingClientRect().left),
+                    ),
+                );
+            },
+        );
+
+        // Then - the name over what it says, at the same place in both rows
+        expect(lefts).toHaveLength(2);
+        expect(new Set(lefts.flat()).size).toBe(1);
+    });
+
     test('one its Machinefile decides has no button', async () => {
         // Given - a file that turns storage on
         const { text } = await draw({ file: 'webdev', from: 'file', state: 'on' });

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import { actsOf } from '../../watched.ts';
@@ -49,6 +50,35 @@ describe('places', () => {
             { extension: 'storage', machine: 'm1' },
             { extension: 'storage', machine: 'm1' },
         ]);
+    });
+
+    test('the row of .cache is told apart by the words the engine gives it', () => {
+        // Given - the table of the engine, and an answer that carries its words
+        const table = readFileSync(
+            new URL(
+                '../../../../../../../../extensions/storage/internal/domain/disk.ts',
+                import.meta.url,
+            ),
+            'utf8',
+        );
+        const goes = /folder: '\.cache', goes: '(?<goes>[^']+)'/u.exec(table)?.groups?.goes;
+        const { engine, fleet } = told();
+        const reads = heard(fleet.storage('m1'));
+        const rebuilt = [
+            { goes, plugin: 'every program', size: 2048 },
+            { goes: 'npm cache', plugin: 'npm', size: 1024 },
+        ];
+        engine.of('storage.show')[0]?.tell(
+            line({ answer: { free: 1024, rebuilt, unread: [], used: 9216 } }),
+        );
+
+        // Then - it alone is shared
+        expect(valueOf(last(reads))).toMatchObject({
+            rebuilt: [
+                { name: goes, shared: true, size: 2 },
+                { name: 'npm cache', size: 1 },
+            ],
+        });
     });
 
     test('a port shared beyond its machine is told with its link, though nothing lists it as listening', () => {

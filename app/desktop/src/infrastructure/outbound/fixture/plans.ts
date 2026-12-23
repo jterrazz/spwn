@@ -14,7 +14,7 @@ const PLANS: Readonly<Record<string, readonly string[]>> = {
     'extensions.unset': ['storage goes back to the default on This Mac: on'],
     'ports.unshare': ['Stop the link of port 3000', 'Leave the program that listens there running'],
     'storage.free': [
-        'Empty ~/.cache on This Mac: 4.4 GB',
+        'Empty ~/.cache on This Mac: 2.2 GB',
         'Keep everything else in the home, and stop nothing',
     ],
     'storage.move': [

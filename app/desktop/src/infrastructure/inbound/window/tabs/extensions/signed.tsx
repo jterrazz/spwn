@@ -23,9 +23,9 @@ function Offered({
         return (
             <>
                 <div className="tx">
-                    <span className="val">{one.name}</span>
+                    <b>{one.name}</b>
+                    <span>{one.said}</span>
                 </div>
-                <span className="t3">{one.said}</span>
                 <Offer
                     call={{
                         inputs: { account: one.id, on: here.spot.id },
