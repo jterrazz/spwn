@@ -18,6 +18,20 @@
     max-width: calc(100cqi - 2 * var(--sp4));
     overflow-wrap: anywhere;
 }
+@media (min-width: 721px) {
+    @container pg (max-width: 760px) {
+        .tbl.imgs td:nth-child(5) {
+            padding-block: var(--sp2);
+            white-space: normal;
+        }
+        .tbl.imgs :is(th, td):not(:first-child) {
+            padding-left: var(--sp2);
+        }
+        .tbl.imgs :is(th, td):not(:last-child) {
+            padding-right: var(--sp2);
+        }
+    }
+}
 .way summary {
     cursor: pointer;
 }

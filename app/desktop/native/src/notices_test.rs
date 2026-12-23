@@ -55,10 +55,12 @@ fn the_app_asks_the_watch_and_posts_each_notice_in_the_engines_words() {
         posted.into_inner().expect("the list holds"),
         [
             Notice {
+                kind: String::from("act-ended"),
                 title: String::from("A long act ended"),
                 body: String::from("machines.create is done, after 4 min")
             },
             Notice {
+                kind: String::from("need"),
                 title: String::from("Spwn needs you"),
                 body: String::from("This Mac: the disk is full")
             },
@@ -105,6 +107,7 @@ fn a_launch_posts_its_own_notice_only_when_its_words_name_one() {
     assert_eq!(
         named,
         Some(Notice {
+            kind: String::new(),
             title: String::from("Spwn Next"),
             body: String::from("a test notice")
         })

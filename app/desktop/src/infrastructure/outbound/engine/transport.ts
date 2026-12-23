@@ -119,6 +119,10 @@ export function acts({ call, input, word }: Request): boolean {
             Object.keys(word ?? {}).length > 0
         );
     }
+    // invariant: a link asked with no word on purpose is its plan, which the door marks so; any other link is an act.
+    if (call === 'devices.link' && word !== undefined) {
+        return Object.keys(word).length > 0;
+    }
     return (
         call === 'permissions.tell' ||
         call === 'setup.init' ||

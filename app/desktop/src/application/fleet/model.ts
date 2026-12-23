@@ -79,6 +79,7 @@ export type Call = {
     readonly shown?: Shown;
     readonly reviewedDisk?: Disk;
     readonly windowDevice?: string;
+    readonly windowHost?: string;
     readonly windowService?: string;
     readonly unproved?: true;
     readonly ruleNeedsYes?: true;

@@ -11,13 +11,15 @@ The native process hosts the Mac window and menu bar and manages the engine that
 | Open at login                   | [Login](src/login.rs)            | [Login tests](src/login_test.rs)        |
 | Update the menu bar             | [Bridge](src/menubar.rs)         | [Swift stories](macos/menubar/stories/) |
 | Deliver a notice                | [Notices](src/notices.rs)        | [Notice tests](src/notices_test.rs)     |
+| Keep the owner's choices        | [Choices](src/chosen.rs)         | [Choice tests](src/chosen_test.rs)      |
 
 ## What keeps the engine running?
 
 Closing the Mac window hides it and removes the app from the Dock until shown
 again. The menu bar and engine can keep running. A normal launch shows the
 window when ready or after a 1.5 second fallback. A launch at login stays
-in the menu bar until you open the window.
+in the menu bar until you open the window. With its icon hidden in Settings the
+app stays in the Dock instead, in both cases.
 
 On Quit, the app [checks for active operations](src/next.rs). If it names work,
 **Wait** defers quitting until the work ends. **Cancel and quit** asks the engine
@@ -117,9 +119,9 @@ letters, digits or dashes and cannot begin with a dash.
   An unknown name, a stopped machine, a missing tool or an existing sign-in
   opens nothing and returns the reason. Success means Terminal opened. Read the
   check again to know whether the sign-in worked.
-- The command adapter passes up to 256 words after `machines exec <machine> --`,
-  with the engine's environment, no local shell and no stdin. An empty command
-  or a word containing NUL is refused. It tries to end the local process
+- The command adapter runs one command, the sample of a job, after
+  `machines exec <machine> --`, with the engine's environment, no local shell
+  and no stdin. Any other command is refused before anything runs. It tries to end the local process
   group after two minutes. It keeps at most 1 MiB **per stream**. Output can
   be truncated, and a local timeout does not establish that remote work stopped.
 
@@ -143,7 +145,8 @@ does not prove a specific machine is reachable.
 or provisional delivery. The permission prompt comes from the owner's
 **Allow** action. While the app runs, [the watch](src/notices.rs) forwards
 recognized notices about a long action ending or a new need. It needs a
-nonempty title. While no engine answers it looks every 250 ms for fifteen
+nonempty title. Each kind can be turned off in Settings: it then posts nothing,
+and the menu bar still refreshes. While no engine answers it looks every 250 ms for fifteen
 seconds, then every five seconds. A watch that ends within five seconds is
 asked again after five. An overlong line (64 KiB limit) ends the watch. Expect no delivery from this watch
 while the app is closed.
@@ -168,6 +171,9 @@ share the outstanding request. The last answer can remain visible with its
 age. An action during a read schedules another read when that one ends.
 The bridge gives connection three seconds and sets a two-minute read
 timeout. A cut or overlong line (4 MiB limit) can lose the answer.
+
+With more than one Mac each machine stands under its own. The engine counts the
+machines of this Mac alone, so another Mac shows only what it reported as a need.
 
 ## What can remain after a run?
 
