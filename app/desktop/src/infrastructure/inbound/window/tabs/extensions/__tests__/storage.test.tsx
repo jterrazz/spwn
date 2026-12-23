@@ -1,53 +1,121 @@
 import { component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Storage } from '../../../../../../application/fleet/exposed.ts';
+import type { Image, Storage } from '../../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module } from '../../storage/tab.tsx';
 import { fixture } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
 
-// value: the Storage tab over what the engine serves, once `title` is drawn.
-async function draw(value: Storage, title: string) {
+const MAC = 'mac-mini';
+const LINUX = 'development-linux';
+
+const image = (size: Image['size'], volume?: string): Image => ({
+    name: typeof size === 'number' ? `image-${size}` : 'unsized',
+    size,
+    state: 'here',
+    system: 'macos',
+    usedBy: [],
+    ...(volume === undefined ? {} : { volume }),
+});
+
+// value: the Storage tab of a place over what the engine serves, once its disk is drawn.
+async function draw(value: Storage, images: readonly Image[], place = MAC) {
     const { Tab } = module;
     const fleet: Fleet = {
         ...fixture('unserved'),
+        images: (told) => {
+            told({ at: 0, kept: false, kind: 'read', value: images });
+            return () => undefined;
+        },
         storage: () => (told) => {
             told({ at: 0, kept: false, kind: 'read', value });
             return () => undefined;
         },
     };
     return await component.render(
-        drawn(<Tab machine="development-linux" />, fleet, heard()),
+        drawn(<Tab machine={place} />, fleet, heard()),
         async (visitor) => {
-            await visitor.see(heading(title));
+            await visitor.see(heading('What its disk holds'));
         },
     );
 }
 
-const DISK = 'What its disk holds';
+// value: a disk of 100 GB, of which so many are used.
+const at = (used: number): Storage => ({
+    free: 100 - used,
+    parts: [],
+    rest: { name: 'Used', size: used },
+    total: 100,
+});
+
+const disk: Storage = {
+    free: 94,
+    parts: [],
+    rest: { name: 'Used', size: 400 },
+    total: 494,
+    volume: '/dev/disk3s5',
+};
 
 describe('storage', () => {
-    test('the System images are a line of their own, out of the total', async () => {
-        // Given - a disk of 494 GB, and 58.2 GB of images beside it; then a machine that keeps none
-        const held: Storage = {
-            free: 94,
-            parts: [],
-            rest: { name: 'Used', size: 400 },
-            total: 494,
-        };
+    test('images on the disk are a part of its bar, taken out of the rest, and the total is the same', async () => {
+        // Given - 58 GB of images on the disk that is read, and one nobody sized
+        const images = [image(50, '/dev/disk3s5'), image(8, '/dev/disk3s5'), image(UNSERVED)];
 
-        // When - each is drawn
-        const [mac, machine] = [
-            await draw({ ...held, images: 58.2 }, DISK),
-            await draw(held, DISK),
+        // When - the Mac is drawn, then a machine, whose disk holds none of them
+        const [mac, machine] = [await draw(disk, images), await draw(disk, images, LINUX)];
+
+        // Then - 58 and 342 make the 400 used of the same 494, and the unsized one is said, never 0
+        expect(mac.content.text).toMatch(
+            /494\sGB in all[\s\S]*System images\s*58\sGB\s*Everything else\s*342\sGB\s*Free\s*94\sGB[\s\S]*1 more System image could not be sized\./u,
+        );
+        expect(machine.content.text).toMatch(/Used\s*400\sGB/u);
+        expect(machine.content.text).not.toContain('System image');
+    });
+
+    test('images that are elsewhere, or that no read places, are a line of their own that says so', async () => {
+        // Given - images on another disk, then on none that is named
+        const [other, unsaid] = [
+            await draw(disk, [image(58, '/dev/disk7s1')]),
+            await draw(disk, [image(58)]),
         ];
 
-        // Then - the total is the disk's, and the images stand once after it, where there are some
-        expect(mac.content.text).toMatch(
-            /494\sGB in all[\s\S]*System images\s*Kept to make new machines\.\s*Not added to the total above\.\s*58\.2\sGB/u,
+        // Then - the bar is as it was, and each line says whether it is counted
+        const line = /Used\s*400\sGB[\s\S]*System images[\s\S]*58\sGB/u;
+        expect(other.content.text).toMatch(line);
+        expect(unsaid.content.text).toMatch(line);
+        expect(other.content.text).toContain('On another disk, not counted above.');
+        expect(unsaid.content.text).toContain('May already be counted above.');
+    });
+
+    test('images that say more than the rest of their own disk stay out of its bar', async () => {
+        // Given - images that share blocks: 450 GB said of the 400 used
+        const result = await draw(disk, [image(450, '/dev/disk3s5')]);
+
+        // Then - the bar is as it was, and their line says what counts them
+        expect(result.content.text).toMatch(
+            /Used\s*400\sGB[\s\S]*Already counted in Used above\.\s*450\sGB/u,
         );
-        expect(mac.html.text.match(/System images/gu)?.length).toBe(1);
-        expect(machine.content.text).not.toContain('System images');
+    });
+
+    test('images nobody sized are absent, never 0', async () => {
+        // Given - an older engine, which sizes none
+        const result = await draw(disk, [image(UNSERVED)]);
+
+        // Then - nothing is said of them
+        expect(result.content.text).not.toMatch(/System image|\b0\sGB/u);
+    });
+
+    test('a disk is amber with one sentence from 85% used, as on the overview', async () => {
+        // Given - the same disk at 84% and at 85%
+        // When - each is drawn
+        const [below, full] = [await draw(at(84), []), await draw(at(85), [])];
+
+        // Then - only the second is amber
+        expect(below.html.text).not.toContain('data-tone="warn"');
+        expect(below.content.text).not.toContain('% used');
+        expect(full.html.text).toContain('data-tone="warn"');
+        expect(full.content.text).toContain('85% used');
     });
 });

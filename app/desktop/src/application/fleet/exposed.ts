@@ -13,12 +13,12 @@ export type Storage = {
     // value: size could not be read.
     readonly rebuilt?: readonly Rebuildable[];
     readonly unsized?: number;
-    // value: the System images kept here, which its source does not say are part of the disk: never in `parts` nor `total`.
-    readonly images?: number;
     readonly free: number;
     readonly parts: readonly StoragePart[];
     readonly rest?: StoragePart;
     readonly total: number;
+    // value: the volume it is, by the name its source gives it.
+    readonly volume?: string;
 };
 
 // value: one port that listens on a place: its number, the program that holds it, who can reach it, and what it is.
@@ -57,8 +57,11 @@ export type Opened = {
     readonly url?: string;
     readonly wide: boolean;
 };
+// value: a port Spwn stopped sharing that its network still serves, until Spwn's next try takes it back.
+export type Owed = Omit<Shared, 'link'>;
 export type Network = {
     readonly open?: readonly Opened[];
+    readonly owed?: readonly Owed[];
     readonly ports: readonly Port[];
     readonly shares?: readonly Shared[];
     readonly signIn: Served<string>;
@@ -148,10 +151,13 @@ export type Image = {
     readonly doubt?: string;
     readonly name: string;
     readonly repair?: string;
+    // value: the GB it takes on the disk, never 0 for one that was not measured.
     readonly size: Served<number>;
     readonly state: ImageState;
     readonly unproved?: true;
     readonly system: string;
     readonly usedBy: Served<readonly string[]>;
+    // value: the volume it is on, by the name its source gives it.
+    readonly volume?: string;
     readonly way?: ImageWay;
 };

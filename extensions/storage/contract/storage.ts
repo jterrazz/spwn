@@ -28,6 +28,8 @@ export const rebuildable = wire.document('', {
 
 // value: what a machine keeps, in megabytes: its own disk, a Mac's the volume its data is on, the images the host
 // keeps, none for a virtual machine, which keeps none of its own, what of its home its tools rebuild, each folder by the plugin it is the cache of, and the folders of those that were not sized, and why.
+// The volume is said of the host alone, as `images.list` names the one each image is on: the two say whether `used`
+// holds them.
 export const usage = wire.document('', {
     machine: wire.text(),
     used: wire.integer(),
@@ -35,6 +37,7 @@ export const usage = wire.document('', {
     images: wire.integer(),
     rebuilt: wire.list(rebuildable),
     unread: wire.list(unread),
+    volume: wire.sometimes(wire.text()),
 });
 
 export const freed = wire.document('', { machine: wire.text(), free: wire.integer() });
@@ -179,6 +182,7 @@ export type Usage = {
     readonly images: number;
     readonly rebuilt: readonly Rebuildable[];
     readonly unread: readonly Unread[];
+    readonly volume?: string;
 };
 
 export type Freed = { readonly machine: string; readonly free: number };

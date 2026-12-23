@@ -5,6 +5,8 @@ import type { Network } from '../../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { EXPOSING } from '../../../../../outbound/engine/fleet/__tests__/exposing.ts';
+import { networkOf } from '../../../../../outbound/engine/fleet/exposed.ts';
 import { module as network } from '../../network/tab.tsx';
 import { fixture } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
@@ -119,5 +121,57 @@ describe('open', () => {
         // Then - what listens alone
         expect(result.content.text).not.toContain('Open to');
         expect(result.content.text).toContain('Nothing listens on it.');
+    });
+
+    test('a public port whose closing failed is still said open, first, and never said closed', async () => {
+        // Given - port 3000, which Spwn stopped sharing and the network still serves
+        const value: Network = {
+            open: [tunnel],
+            owed: [{ port: 8443, reach: 'the internet' }],
+            ports: [{ port: 8443, program: UNSERVED, reach: 'this machine only', what: UNSERVED }],
+            signIn: UNSERVED,
+        };
+
+        // When - its ports are drawn
+        const result = await portsOf(value);
+
+        // Then - it is said open, in amber, and that Spwn is closing it, with no button that would do the same
+        expect(result.content.text).toMatch(
+            /Open to the internet[\s\S]*Still open to the internet\. Spwn keeps trying to close it\.\s*Port 8443\.[\s\S]*What listens\s*No other port listens on it\./u,
+        );
+        expect(result.html.text).toMatch(/data-tone="warn"[\s\S]*Still open to the internet/u);
+        expect(result.content.text).not.toMatch(/Nothing listens|Stop sharing|local port/u);
+    });
+
+    test('a private port whose closing failed stays among the shared', async () => {
+        // Given - port 8080, still served to the tailnet
+        const value: Network = {
+            owed: [{ port: 8080, reach: 'the tailnet' }],
+            ports: [],
+            signIn: UNSERVED,
+        };
+
+        // When - its ports are drawn
+        const result = await portsOf(value);
+
+        // Then - under Shared, and nothing is said of the internet
+        expect(result.content.text).toMatch(
+            /Shared[\s\S]*8080\s*Still open to the tailnet\s*Spwn keeps trying to close it\./u,
+        );
+        expect(result.content.text).not.toContain('internet');
+    });
+
+    test('every list of ports.list that says a port is open has each of its ports drawn', async () => {
+        // Given - an answer with every field of the contract: the reader's own spec holds it to them
+        const ports = [...JSON.stringify(EXPOSING).matchAll(/"port":(?<port>\d+)/gu)].map(
+            (one) => one.groups?.port ?? '',
+        );
+
+        // When - it is drawn
+        const result = await portsOf(networkOf(EXPOSING) ?? { ports: [], signIn: UNSERVED });
+
+        // Then - each of them is on the page
+        expect(ports).toHaveLength(6);
+        expect(ports.filter((one) => !result.content.text.includes(one))).toStrictEqual([]);
     });
 });

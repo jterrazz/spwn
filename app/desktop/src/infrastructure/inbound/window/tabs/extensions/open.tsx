@@ -2,7 +2,7 @@ import { Dot, Section } from '@spwn/components/graphite';
 import type { ReactElement, ReactNode } from 'react';
 
 import { lineAt } from '../../../../../application/fleet/commands.ts';
-import type { Opened, Shared } from '../../../../../application/fleet/exposed.ts';
+import type { Opened, Owed, Shared } from '../../../../../application/fleet/exposed.ts';
 import { CommandLine } from '../../parts/line.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
@@ -29,7 +29,7 @@ function OpenRow({
     stop,
     where,
 }: {
-    readonly children: ReactNode;
+    readonly children?: ReactNode;
     readonly said: string;
     readonly stop?: ReactElement;
     readonly where: string;
@@ -44,33 +44,51 @@ function OpenRow({
                 </div>
                 {stop}
             </div>
-            <div className="row open-more">
-                <details>
-                    <summary className="disc">Details</summary>
-                    {children}
-                </details>
-            </div>
+            {children === undefined ? null : (
+                <div className="row open-more">
+                    <details>
+                        <summary className="disc">Details</summary>
+                        {children}
+                    </details>
+                </div>
+            )}
         </>
     );
 }
+
+// value: what is said of a port Spwn stopped sharing that is not closed yet, by who still reaches it.
+export const STILL = {
+    more: 'Spwn keeps trying to close it.',
+    where: ({ port, through }: Owed): string =>
+        `Port ${port}${through === undefined ? '' : `, through ${through}`}.`,
+} as const;
 
 // invariant: a port anyone may reach stands first, whether or not anything listens on it: Spwn is told of one opened
 // invariant: outside it and does not look, so the page says where to close it and never that it is closed.
 export function Open({
     here,
     open,
+    owed,
     shares,
 }: {
     readonly here: Here;
     readonly open: readonly Opened[];
+    readonly owed: readonly Owed[];
     readonly shares: readonly Shared[];
 }): null | ReactElement {
-    if (open.length + shares.length === 0) {
+    if (open.length + owed.length + shares.length === 0) {
         return null;
     }
-    const wide = shares.length > 0 || open.some((one) => one.wide);
+    const wide = owed.length + shares.length > 0 || open.some((one) => one.wide);
     return (
         <Section title={wide ? 'Open to the internet' : 'Open to other people'}>
+            {owed.map((one) => (
+                <OpenRow
+                    key={`owed ${one.port} ${one.through ?? ''}`}
+                    said={`Still open to the internet. ${STILL.more}`}
+                    where={STILL.where(one)}
+                />
+            ))}
             {shares.map((one) => (
                 <OpenRow
                     key={`share ${one.port}`}

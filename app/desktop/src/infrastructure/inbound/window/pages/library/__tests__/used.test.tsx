@@ -9,9 +9,9 @@ import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { module } from '../page.tsx';
 
-const image = (name: string, usedBy: Image['usedBy']): Image => ({
+const image = (name: string, usedBy: Image['usedBy'], size: Image['size'] = UNSERVED): Image => ({
     name,
-    size: UNSERVED,
+    size,
     state: 'here',
     system: 'macos',
     usedBy,
@@ -65,6 +65,19 @@ describe('used', () => {
         expect(row('ubuntu')).toMatch(/On this device.*Could not be read/su);
         expect(row('ubuntu')).not.toContain('None');
         expect(rows.join(' ')).not.toMatch(/Size|—/u);
+    });
+
+    test('a measured image says its size, and one that was not is left empty, never 0', async () => {
+        // Given - one of 54 GB, and one nobody could size
+        const value = [image('macos', [], 54), image('ubuntu', [])];
+
+        // When - they are listed
+        const result = await listed(value, 'macos');
+
+        // Then - one figure under Size, and no 0 nor dash
+        expect(result.html.text).toContain('<th>Size</th>');
+        expect(result.content.text).toMatch(/54\sGB/u);
+        expect(result.content.text).not.toMatch(/\b0\sGB|—/u);
     });
 
     test('with no image, a sentence stands where the table would be empty', async () => {

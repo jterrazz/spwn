@@ -76,6 +76,9 @@
     .tbl.imgs td:nth-child(3) {
         grid-area: 2 / 2;
     }
+    .tbl.imgs td.size {
+        grid-area: 2 / 3;
+    }
     /* invariant: with no title of a column above them, the machines of an image say what they are, each whole. */
     .tbl.imgs td:nth-child(4) {
         grid-area: 3 / 1 / 4 / 5;

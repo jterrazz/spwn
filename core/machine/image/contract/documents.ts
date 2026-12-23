@@ -28,6 +28,10 @@ export type Image = {
     // be read, so nobody takes an image in use for one that may go.
     readonly machines?: readonly string[];
     readonly name: string;
+    // value: the megabytes it takes on the disk of this Mac, to the gigabyte, and the volume it is on, as `storage.show`
+    // names one; each left out when it was not measured, never zero.
+    readonly size?: number;
+    readonly volume?: string;
     readonly repair?: string;
     readonly source: string;
     readonly state: string;
@@ -52,6 +56,8 @@ export const image = wire.document('Image', {
     doubt: wire.sometimes(wire.text()),
     way: wire.sometimes(way),
     machines: wire.sometimes(names),
+    size: wire.sometimes(wire.integer()),
+    volume: wire.sometimes(wire.text()),
 });
 
 // value: why nothing can tell whose the guest under a name is, and the mark a person is asked about it by; both or none.

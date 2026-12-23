@@ -213,4 +213,25 @@ describe('images', () => {
         // Then - all three unserved
         expect(said).toStrictEqual([UNSERVED, UNSERVED, UNSERVED]);
     });
+
+    test('a size is said in GB with its volume, and one that was not measured is unserved, never 0', () => {
+        // Given - an image of 50 GB, then an older engine, a zero and what is no number
+        const said = [
+            { size: 51_200, volume: '/dev/disk3s5' },
+            {},
+            { size: 0 },
+            { size: '50' },
+        ].map((more) =>
+            imagesIn({ images: [{ name: 'macos', state: 'here', system: '', ...more }] }),
+        );
+
+        // Then - its figure, and none for the three others
+        expect(said.map((one) => one?.[0]?.size)).toStrictEqual([50, UNSERVED, UNSERVED, UNSERVED]);
+        expect(said.map((one) => one?.[0]?.volume)).toStrictEqual([
+            '/dev/disk3s5',
+            undefined,
+            undefined,
+            undefined,
+        ]);
+    });
 });

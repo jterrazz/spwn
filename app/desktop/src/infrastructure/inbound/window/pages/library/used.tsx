@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import type { Image } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { gb } from '../../../../../application/fleet/said.ts';
 
 // invariant: machines that could not be read are said so, never as none.
 export function UsedBy({ image }: { readonly image: Image }): ReactElement {
@@ -15,4 +16,14 @@ export function UsedBy({ image }: { readonly image: Image }): ReactElement {
             {used.length === 0 ? <span className="t3">None</span> : used.join(', ')}
         </td>
     );
+}
+
+// value: whether any image of a list was sized: an older engine sizes none, and there is no column to draw.
+export const isSized = (images: readonly Image[]): boolean =>
+    images.some((one) => servedOf(one.size) !== undefined);
+
+// invariant: a size nobody measured is left out, never said 0.
+export function Sized({ image }: { readonly image: Image }): ReactElement {
+    const size = servedOf(image.size);
+    return size === undefined ? <td data-none /> : <td className="mono size">{gb(size)}</td>;
 }

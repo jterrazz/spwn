@@ -14,6 +14,7 @@ import type { Library, Recipes as Read, Store } from './internal/application/gat
 import { Images } from './internal/application/images.ts';
 import { madeFrom } from './internal/application/made.ts';
 import type { Inventory } from './internal/application/made.ts';
+import { sizedBy } from './internal/application/sized.ts';
 import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
 import { finished, remainsOf, strangersOf } from './internal/infrastructure/own/halves.ts';
 import type { Remains } from './internal/infrastructure/own/interrupted.ts';
@@ -22,6 +23,7 @@ import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
 import type { Builds } from './internal/infrastructure/own/store.ts';
+import { takenBy } from './internal/infrastructure/own/taken.ts';
 
 export type { Builds } from './internal/infrastructure/own/store.ts';
 
@@ -106,7 +108,13 @@ export function own(given: {
         open: given.open,
     });
     const machines = madeFrom(given.inventory, given.shelf);
-    return over(images, given.recipes?.read, given.recipes?.images, machines);
+    const sized = sizedBy(takenBy(given.open));
+    return over(
+        images,
+        given.recipes?.read,
+        given.recipes?.images,
+        async (context, listed) => await sized(context, await machines(context, listed)),
+    );
 }
 
 // invariant: what an image bakes is installed by the plugins key alone, handed exactly the list `vm.image.bake` says:

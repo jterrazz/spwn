@@ -373,16 +373,16 @@ describe('exposed', () => {
         ]);
     });
 
-    test('the images of a Mac are said beside its disk, never in its total', () => {
-        // Given - a disk of 120 GB, with 58 GB of images, with none, and from an engine that says none
+    test('the volume of a disk is kept, and its count of images, which no image of a machine is in, is not', () => {
+        // Given - a disk of 120 GB that names its volume, one that counts images, and an older engine
         const disk = { free: 51_200, rebuilt: [], unread: [], used: 71_680 };
-        const [some, none, unsaid] = [{ images: 59_392 }, { images: 0 }, {}].map((more) =>
-            storageOf({ ...disk, ...more }),
+        const [named, counted, older] = [{ volume: '/dev/disk3s5' }, { images: 59_392 }, {}].map(
+            (more) => storageOf({ ...disk, ...more }),
         );
 
-        // Then - one figure of its own, the disk the same in the three
+        // Then - the volume is said where there is one, and the disk is the same in the three
         const held = { free: 50, parts: [], rest: { name: 'Used', size: 70 }, total: 120 };
-        expect(some).toStrictEqual({ ...held, images: 58 });
-        expect([none, unsaid]).toStrictEqual([held, held]);
+        expect(named).toStrictEqual({ ...held, volume: '/dev/disk3s5' });
+        expect([counted, older]).toStrictEqual([held, held]);
     });
 });

@@ -15,7 +15,7 @@ import { Head } from './head.tsx';
 import { stateOf } from './state.ts';
 import { Stated } from './stated.tsx';
 import { meant, systemOf } from './systems.ts';
-import { UsedBy } from './used.tsx';
+import { isSized, Sized, UsedBy } from './used.tsx';
 
 // value: what a row acts through: the act it asks, the list read once more, and the page's own list asked again.
 type Acting = {
@@ -81,7 +81,7 @@ function Under({
     const command = words === undefined ? undefined : repair?.split('`')[1];
     return said.length === 0 ? null : (
         <tr>
-            <td className="t3 way" colSpan={5}>
+            <td className="t3 way" colSpan={6}>
                 <div className="note">
                     {said.join(' ')}
                     {command === undefined ? null : (
@@ -178,6 +178,7 @@ function ImageRow({
                     </span>
                 </td>
                 <UsedBy image={image} />
+                {isSized(images) ? <Sized image={image} /> : null}
                 <td className="n1 act">
                     {way === undefined ? null : (
                         <button
@@ -226,6 +227,7 @@ function Listed({
                                 <th>System</th>
                                 <th>State</th>
                                 <th>Used by</th>
+                                {isSized(images) ? <th>Size</th> : null}
                                 <th className="n1" />
                             </tr>
                         </thead>

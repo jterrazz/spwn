@@ -3,6 +3,14 @@ import { machines } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Guest, Made, Sized, System } from '../../../contract/hypervisor.ts';
 
+// value: `Size` as `tart` counts it, whole gigabytes of a thousand million bytes, in megabytes. Under one gigabyte it
+// says zero, which is no measure.
+function takenOf(size: unknown): Pick<Guest, 'taken'> {
+    return typeof size === 'number' && size > 0
+        ? { taken: Math.round((size * 1e9) / (1024 * 1024)) }
+        : {};
+}
+
 // invariant: a guest is a local machine of the folder `tart` lists; an image it cached from a registry is no guest.
 export function listed(output: string): readonly Guest[] {
     let parsed: unknown;
@@ -27,6 +35,7 @@ export function listed(output: string): readonly Guest[] {
                 disk: typeof one.Disk === 'number' ? one.Disk : 0,
                 name: typeof one.Name === 'string' ? one.Name : '',
                 running: one.Running,
+                ...takenOf(one.Size),
             };
         })
         .toSorted((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
