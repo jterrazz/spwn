@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { ago, asOf, NB, stamp, stampOf } from '../said.ts';
+import { libraryOf } from '../../../infrastructure/outbound/engine/fleet/documents.ts';
+import { ago, asOf, checkNamed, NB, needsNamed, stamp, stampOf } from '../said.ts';
 import { pinnedToUtc } from './zone.ts';
 
 // value: the proof harness's clock, 2026-12-13 10:00 UTC; the hours are said in UTC, which the suite pins.
@@ -8,6 +9,22 @@ const NOW = Date.parse('2026-12-13T10:00:00Z');
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+
+const TITLED = {
+    sources: [
+        {
+            source: 'spwn',
+            kinds: [
+                {
+                    kind: 'plugin',
+                    files: [
+                        { name: '@spwn/clock-synced', summary: 'The clock.', title: 'Clock check' },
+                    ],
+                },
+            ],
+        },
+    ],
+};
 
 describe('said', () => {
     pinnedToUtc();
@@ -67,5 +84,48 @@ describe('said', () => {
             'as of 09:55',
         );
         expect(stampOf({ kind: 'unread', said: 'no engine answers' }, NOW)).toBeUndefined();
+    });
+
+    test('a need of a check is said by its title, and every other need in the words of the engine', () => {
+        // Given - a check the Library titles, one it does not, and a need that is no check
+        const library = libraryOf(TITLED) ?? [];
+        const told = [
+            'clock-synced is off, and its Machinefile expects on',
+            'browser-ready is no, and its Machinefile expects yes',
+            'clock-synced is a word of this sentence',
+        ].map((text, at) => ({
+            band: 'now' as const,
+            id: String(at),
+            resolution: { kind: 'place' as const, where: '' },
+            sentence: '',
+            text,
+        }));
+
+        // Then - its first word alone changes
+        expect(needsNamed(told, library).map((one) => one.text)).toStrictEqual([
+            'Clock check is off, and its Machinefile expects on',
+            'browser-ready is no, and its Machinefile expects yes',
+            'clock-synced is a word of this sentence',
+        ]);
+    });
+
+    test('two checks that share a title are told apart by their short names, and by nothing else', () => {
+        // Given - two checks of one title, a third of its own, and a job titled as that third
+        const files = [
+            ['clock-synced', 'Clock check'],
+            ['clock-drift', 'Clock check'],
+            ['disk-used', 'Disk check'],
+        ].map(([name = '', title]) => ({ name: `@spwn/${name}`, summary: '', title }));
+        const jobs = [{ name: '@spwn/disk', summary: '', title: 'Disk check' }];
+        const kinds = [
+            { kind: 'plugin', files },
+            { kind: 'machinefile', files: jobs },
+        ];
+        const library = libraryOf({ sources: [{ source: 'spwn', kinds }] }) ?? [];
+
+        // Then - the short name beside the shared title alone
+        expect(
+            ['clock-synced', 'clock-drift', 'disk-used'].map((name) => checkNamed(name, library)),
+        ).toStrictEqual(['Clock check (clock-synced)', 'Clock check (clock-drift)', 'Disk check']);
     });
 });

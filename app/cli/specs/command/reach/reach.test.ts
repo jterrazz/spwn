@@ -107,6 +107,9 @@ describe('reach', () => {
             ran.push([await reachedRun(person, reaching(asked), ...args), person.ran, asked]);
         }
 
+        // Then - the command ends with the words typed, each quoted whole
+        expect(ran[1]?.[1][0]?.endsWith(` ${quoted(words)}`)).toBe(true);
+
         // Then - each ran ssh once, `--` before the machine, exited 7, and the engine was asked the words typed
         expect(ran).toStrictEqual([
             [
@@ -116,7 +119,11 @@ describe('reach', () => {
             ],
             [
                 [7, '', ''],
-                [`/usr/bin/ssh -F|/state/ssh/config|-T|--|build|${quoted(words)}`],
+                [
+                    expect.stringMatching(
+                        /^\/usr\/bin\/ssh -F\|\/state\/ssh\/config\|-T\|--\|build\|'\/bin\/sh' '-c' /u,
+                    ),
+                ],
                 [['machines', 'exec', 'build', '--', ...words]],
             ],
         ]);
@@ -247,7 +254,9 @@ describe('reach', () => {
         expect([exit, named.ran]).toStrictEqual([2, []]);
         expect(err).toContain('-oProxyCommand=x');
         expect(person.ran).toStrictEqual([
-            "/usr/bin/ssh -F|/state/ssh/config|-T|--|build|'-oProxyCommand=x'",
+            expect.stringMatching(
+                /^\/usr\/bin\/ssh -F\|\/state\/ssh\/config\|-T\|--\|build\|'\/bin\/sh' '-c' .* '-oProxyCommand=x'$/u,
+            ),
         ]);
     });
 

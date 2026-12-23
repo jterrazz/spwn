@@ -23,7 +23,7 @@ type Machine = Pick<Handle, 'facts' | 'name' | 'run'>;
 // time ends, which stops the command it runs and kills what it started; a probe that outlasts its time refuses
 // `plugins.silent`, the guest answering no command, never `plugins.no-system`; any other refusal of the run is said as
 // it was, and the wait ends with the probe.
-async function probed(
+export async function probed(
     context: Context,
     machine: Machine,
     command: readonly string[],

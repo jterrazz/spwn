@@ -39,7 +39,7 @@ function shelf(): Shelf {
 }
 
 // value: what the guests of a proof answer now: the version apt holds `tool` at, what they say they are, a path they
-// hold, how apt ends its dry run, what the refresh of its lists prints, and the words of a command root runs that is
+// hold, how apt ends its dry run, what the refresh of its lists prints, what the account's own zsh says of its path (`looks`), and the words of a command root runs that is
 // refused there.
 export type Guest = {
     arch: string;
@@ -47,6 +47,7 @@ export type Guest = {
     fails?: string;
     holds?: string;
     lists?: string;
+    looks?: string;
     release: string;
     version: string;
 };
@@ -69,6 +70,14 @@ function stopped({ fails }: Guest, command: readonly string[]): Ran | undefined 
         : undefined;
 }
 
+// value: what the shells Spwn hands words to print: the refresh of apt's lists, and the account's own zsh.
+function shelled({ lists, looks }: Guest, line: string): Ran | undefined {
+    if (lists !== undefined && /^\/bin\/sh -c [^]*apt-get -q /u.test(line)) {
+        return said(lists);
+    }
+    return looks !== undefined && line.includes('-lic ') ? said(looks) : undefined;
+}
+
 function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['answers']>) {
     return (name: string, command: readonly string[], input: string): Ran | undefined => {
         const line = command.join(' ');
@@ -83,16 +92,13 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         if (guest.dry !== undefined && command[0] === 'apt-get' && command.includes('-s')) {
             return guest.dry;
         }
-        if (guest.lists !== undefined && /^\/bin\/sh -c [^]*apt-get -q /u.test(line)) {
-            return said(guest.lists);
-        }
         if (guest.holds !== undefined && line === `/bin/sh -c test -e "$1" sh ${guest.holds}`) {
             return said('');
         }
         if (command[0] === 'curl') {
             return said('echo installed\n');
         }
-        return stopped(guest, command) ?? before(name, command, input);
+        return shelled(guest, line) ?? stopped(guest, command) ?? before(name, command, input);
     };
 }
 
@@ -183,19 +189,14 @@ async function answered(on: Fleet, ...args: readonly string[]): Promise<unknown>
     return JSON.parse(out);
 }
 
-export async function preview(on: Fleet, of = file): Promise<Previewed> {
-    const read = await answered(
-        on,
-        'machinefile',
-        'preview',
-        of,
-        '--system',
-        'ubuntu',
-        '--release',
-        '24.04',
-        '--arch',
-        'arm64',
-    );
+const ubuntu = ['ubuntu', '--release', '24.04', '--arch', 'arm64'] as const;
+
+export async function preview(
+    on: Fleet,
+    of = file,
+    system: readonly string[] = ubuntu,
+): Promise<Previewed> {
+    const read = await answered(on, 'machinefile', 'preview', of, '--system', ...system);
     if (!isPreviewed(read)) {
         throw new Error('the preview answered another document');
     }

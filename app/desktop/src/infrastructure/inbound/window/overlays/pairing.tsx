@@ -1,21 +1,61 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
-import { Cancel, Sheet } from './sheet.tsx';
+import type { Begin } from '../../../../application/gateway/work.ts';
+import { Cancel, Refused, Sheet } from './sheet.tsx';
 
-export function Pairing({
-    close,
-    perform,
-}: {
+type Given = {
+    readonly aimed: Fleet['aimed'];
+    readonly begin: Begin;
     readonly close: () => void;
     readonly perform: (call: Call) => void;
-}): ReactElement {
-    const [name, setName] = useState('');
-    const next = () => {
-        close();
-        perform({ name: 'devices.link', inputs: { name: name.trim() } });
+};
+
+// invariant: the link is asked only once the host its name leads to is read, so the question names the other Mac; a host
+// invariant: not read is said here and asks nothing, and one read after the sheet closed is dropped.
+function useAim({ aimed, begin, close, perform }: Given) {
+    const [reading, setReading] = useState(false);
+    const [said, setSaid] = useState<string>();
+    const open = useRef(true);
+    useEffect(() => {
+        open.current = true;
+        return () => {
+            open.current = false;
+        };
+    }, []);
+    const ask = (name: string): void => {
+        setReading(true);
+        setSaid(undefined);
+        begin(async () => {
+            const found = await aimed(name);
+            if (!open.current) {
+                return;
+            }
+            setReading(false);
+            if ('said' in found) {
+                setSaid(found.said);
+                return;
+            }
+            close();
+            perform({ inputs: { name }, name: 'devices.link', windowHost: found.host });
+        });
     };
+    return {
+        ask,
+        forget: () => {
+            setSaid(undefined);
+        },
+        reading,
+        said,
+    };
+}
+
+export function Pairing(given: Given): ReactElement {
+    const { close } = given;
+    const [name, setName] = useState('');
+    const { ask, forget, reading, said } = useAim(given);
     return (
         <Sheet
             close={close}
@@ -25,8 +65,10 @@ export function Pairing({
                     <Cancel close={close} />
                     <button
                         className="btn pri"
-                        disabled={!name.trim()}
-                        onClick={next}
+                        disabled={reading || !name.trim()}
+                        onClick={() => {
+                            ask(name.trim());
+                        }}
                         type="button"
                     >
                         Continue →
@@ -43,12 +85,15 @@ export function Pairing({
                 Device name{' '}
                 <input
                     className="inp"
+                    disabled={reading}
                     onChange={(event) => {
                         setName(event.target.value);
+                        forget();
                     }}
                     value={name}
                 />
             </label>
+            <Refused said={said} />
         </Sheet>
     );
 }

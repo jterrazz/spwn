@@ -17,13 +17,21 @@ export async function nextOf(
     return found && kept?.name === name ? kept : undefined;
 }
 
-// value: the refusal of a guest under the name of a copy that is not proved to be that copy.
-export async function unproved(context: Context, at: Naming, name: string): Promise<Error> {
+// value: the refusal of a guest under the name of a copy that is not proved to be that copy, by the record kept of the
+// copy, or by none once that record is to go.
+export async function unproved(
+    context: Context,
+    at: Naming,
+    name: string,
+    kept = true,
+): Promise<Error> {
     const copy = nextGuestOf(name);
     if ((await at.holds?.(context, copy)) === 'machine') {
         return nameHeld.of(`${name} is updated in ${copy}, which is a machine`);
     }
-    const { record, recorded } = await foundAt(context, at, copy);
+    const { record, recorded } = kept
+        ? await foundAt(context, at, copy)
+        : { record: undefined, recorded: false };
     const one = await judged(context, at.opened, copy, { record, recorded });
     return blocked(`${name} is updated in ${copy}`, copy, one);
 }
