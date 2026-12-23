@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
+import { same } from '../domain/record.ts';
 import { names } from '../domain/steps.ts';
 import { heldUnlessAbsent, inventoryOf } from './held.ts';
 import { outranked } from './later.ts';
@@ -42,12 +43,12 @@ async function strange(
 async function sightedOne(
     context: Context,
     machine: Machine,
-    { method, name, source }: Pick<Chosen, 'method' | 'name' | 'source'>,
+    { method, name, runs, source }: Pick<Chosen, 'method' | 'name' | 'runs' | 'source'>,
     records: readonly Install[],
 ): Promise<readonly LeftCopy[]> {
     const by = method === undefined ? '' : way(method);
     const asked = method === undefined ? [] : names(method);
-    const settled = records.some((one) => one.plugin === name && one.source === source);
+    const settled = records.some((one) => one.plugin === name && same(one, { runs, source }));
     if (settled || asked.length === 0 || providerOf(by)?.globals === undefined) {
         return [];
     }

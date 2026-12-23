@@ -27,8 +27,8 @@ import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
-import { markable } from './internal/infrastructure/own/mark.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
+import { trustedOn } from './internal/infrastructure/own/trusted.ts';
 import { looking } from './internal/infrastructure/own/watch.ts';
 
 async function none(): Promise<readonly never[]> {
@@ -176,6 +176,7 @@ export type Owned = {
     readonly root?: Root;
     readonly shelf: Shelf;
     readonly ssh?: SSH;
+    readonly started?: Given['started'];
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
     readonly unplaced?: Parameters<typeof fleetOver>[2]['unplaced'];
     readonly warn?: (title: string, body: string) => void;
@@ -185,12 +186,12 @@ export type Owned = {
 // machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
 // build guest written down as Spwn's, proved by its identity, sealed, and forgotten, with the builds never finished.
 export type OwnFleet = Fleet &
-    ReturnType<typeof claimsOf> & {
+    ReturnType<typeof claimsOf> &
+    ReturnType<typeof trustedOn> & {
         readonly looking: typeof looking;
         readonly wake: () => void;
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
-        readonly markable: (context: Context, name: string, clears: boolean) => Promise<void>;
         readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
         readonly spell: (context: Context) => Promise<void>;
@@ -254,6 +255,7 @@ export function own(given: Owned): OwnFleet {
             pinned,
         },
         made: async (context, name) => await host.made(context, name),
+        started: given.started,
         unplaced: given.unplaced,
         ...(given.home && { home: given.home }),
         ...(given.machinefiles && { machinefiles: given.machinefiles }),
@@ -265,18 +267,21 @@ export function own(given: Owned): OwnFleet {
         ...fleet,
         ...claimsOf(host.book),
         mark: host.mark.bind(host),
-        markable: async (context, name, clears) => {
-            await markable(context, host, await host.open(context), { clears, name });
-        },
         benches: host.benches,
         looking,
         wake: host.changes.wake,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
+        ...trustedOn(host),
         seal: host.seal.bind(host),
         spell: host.spell.bind(host),
         unled: host.unled.bind(host),
         unmark: host.unmark.bind(host),
     };
+}
+
+// value: what the engine asks of the fleet for its own beats, as it asks it.
+export function hosted({ looking: look, proved, rooted, spell, unled, ...rest }: OwnFleet) {
+    return { looking: look, proved, rooted, spell, unled, wake: rest.wake };
 }
 
 // value: the calls that reach a paired Mac, on any fleet: a Mac is the link's, whatever runs the machines.

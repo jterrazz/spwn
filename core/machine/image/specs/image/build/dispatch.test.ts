@@ -6,6 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
+import { neverStarted } from '../../../../hypervisor/specs/__setup__/runner.adapter.ts';
 import { disk } from '../../../../hypervisor/specs/hypervisor/__setup__/disk.adapter.ts';
 import { configured } from '../../../../hypervisor/specs/hypervisor/__setup__/places.ts';
 import {
@@ -39,6 +40,9 @@ async function setup(destination: string, fault: string, cancel: () => void) {
         return { errors: '', exit: 0, output: JSON.stringify(all) };
     }
     function clone(target: string) {
+        if (fault === 'unstarted') {
+            return neverStarted('tart');
+        }
         if (fault === 'collision') {
             return { errors: `VM "${target}" already exists`, exit: 1, output: '' };
         }
@@ -166,23 +170,25 @@ describe('dispatch', () => {
         },
     );
 
-    test.each(['collision', 'preflight'])('no survivor warning for %s', async (fault) => {
-        // Given - the clone collides or executable verification refuses before dispatch
+    test.each([
+        { code: 'hypervisor.taken', fault: 'collision', verbs: ['clone'] },
+        { code: 'hypervisor.tart-untrusted', fault: 'preflight', verbs: [] },
+        { code: 'system.interrupted', fault: 'unstarted', verbs: ['clone'] },
+    ])('no survivor warning for $fault', async ({ code, fault, verbs }) => {
+        // Given - the clone collides, is never started, or executable verification refuses before dispatch
         const { run, runner } = await setup('macos', fault, () => undefined);
 
         // When - the application tries to fetch the image
         const { message } = await run(background());
 
         // Then - the original refusal stands alone and no cleanup is dispatched
-        const verbs = argsOf(runner)
+        const asked = argsOf(runner)
             .map(([verb]) => verb)
             .filter((verb) => verb !== 'list');
-        const collision = fault === 'collision';
-        const code = collision ? 'hypervisor.taken' : 'hypervisor.tart-untrusted';
-        expect([message.includes(code), message.includes('manually'), verbs]).toStrictEqual([
+        expect([message.includes(code), message.includes('manually'), asked]).toStrictEqual([
             true,
             false,
-            collision ? ['clone'] : [],
+            [...verbs],
         ]);
     });
 });

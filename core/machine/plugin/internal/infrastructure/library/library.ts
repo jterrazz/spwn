@@ -5,7 +5,7 @@ import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { serversOf } from '../../../../../plugin/servers.ts';
 import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
-import { source } from '../../application/source.ts';
+import { runs, source } from '../../application/source.ts';
 import { textOf } from '../../domain/filed.ts';
 import { withInstallers } from '../../domain/installers.ts';
 import { itemManifest, itemOf } from '../../domain/item.ts';
@@ -158,16 +158,14 @@ export function files(
         plugin: async (context, name) => {
             const [raw, found] = await rawOf(context, read, name);
             if (!found) {
-                return [undefined, false, ''];
+                return [undefined, false, '', ''];
             }
-            const parsed = document.parse(name, raw);
-            const manifest: Manifest | undefined = parsed[0];
-            const refusals = parsed[2];
+            const [manifest, root, refusals] = document.parse(name, raw);
             const said: readonly string[] =
                 refusals.length > 0 || manifest === undefined
                     ? refusals.sentences()
                     : unreached(manifest);
-            if (said.length > 0 || manifest === undefined) {
+            if (said.length > 0 || manifest === undefined || root === null) {
                 throw unfit.of(`${name}: ${said.join('; ')}`);
             }
             const [given, file, refused] = await served(context, kept, name, manifest);
@@ -180,11 +178,12 @@ export function files(
             }
             const whole: Manifest = held.length === 0 ? given : { ...given, contents: held };
             const scripts = await installers(context, kept, name, whole);
-            const inputs = file === undefined ? held : [...held, file];
+            const inputs = [...held, ...(file === undefined ? [] : [file]), ...scripts.values()];
             return [
                 withInstallers(name, whole, scripts),
                 true,
-                source(raw, [...inputs, ...scripts.values()]),
+                source(raw, inputs),
+                runs(root, inputs),
             ];
         },
         plugins: async (context) => (names === undefined ? [] : await names(context)),

@@ -98,7 +98,7 @@ function next(state: State, code: number): State {
 
 // invariant: the screening copy sees the same words through seven-bit and eight-bit terminal formatting.
 // invariant: string controls end at BEL or ST. A line break never joins two lines into one word.
-function visible(raw: string): string {
+export function visible(raw: string): string {
     let state: State = 'text';
     let copy = '';
     for (const letter of raw.replaceAll('\r\n', '\n')) {

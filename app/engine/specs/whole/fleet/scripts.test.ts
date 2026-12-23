@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
-import { digestOf, edited, openedOver, started } from './__setup__/fleet.ts';
-import { asked, done, followed, refusal, replaced } from './__setup__/repairs.ts';
+import { digestOf, openedOver, started } from './__setup__/fleet.ts';
+import { asked, done, edited, followed, refusal, replaced } from './__setup__/repairs.ts';
 
 afterAll(async () => {
     await unmade();

@@ -1,5 +1,5 @@
 brick: vault
-purpose: 'The secrets this Mac keeps, and the grant of a name to a machine, never of a value.'
+purpose: 'The secrets this Mac keeps, and the machines each is handed to once their owner approved it.'
 status: living
 language: go
 needs:
@@ -68,6 +68,9 @@ publishes:
                 vault.unknown,
                 vault.unknown-machine,
                 vault.bench-denied,
+                vault.unproved-machine,
+                vault.unfit-machine,
+                vault.unreached-machine,
                 vault.already-granted,
                 keychain.locked,
                 keychain.untrusted,
@@ -79,9 +82,9 @@ publishes:
     questions:
         vault.remove:
             title: 'Remove this secret?'
-            detail: 'The secret is removed from the vault.'
+            detail: 'The secret is removed from the vault, and from the memory of each machine that holds it.'
             loses: 'Its value, which is kept nowhere else.'
         vault.revoke:
             title: 'Take back this approval?'
-            detail: 'The machine is no longer approved for this secret.'
+            detail: 'The machine is no longer approved for this secret, and its copy is deleted. What a program already read stays with it.'
             loses: 'Your approval, until you give it again.'

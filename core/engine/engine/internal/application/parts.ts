@@ -17,6 +17,7 @@ import type { Resolved } from './configuration.ts';
 import { linesCheck } from './entries.ts';
 import type { Known } from './facts.ts';
 import type { Sections } from './gateway/configuration.ts';
+import { guestsOf } from './handed.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
@@ -50,6 +51,7 @@ import { turningOf } from './turns.ts';
 // engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
+    readonly guests: ReturnType<typeof guestsOf>;
     readonly looking?: Looking | undefined;
     readonly wake?: (() => void) | undefined;
     // value: the creation of the machine a word names (`Fleet.creation`).
@@ -137,7 +139,7 @@ function switchesOf(given: Holding, held: readonly Extension[], settled: Settled
 }
 
 // invariant: what the spaces give is read once the parts are judged and the configuration resolved: what a machine
-// follows, the machines, composed on the shelf as it is at each use and the vault's delivery, and the name This Mac
+// follows, the machines, composed on the shelf as it is at each use, and the name This Mac
 // has, read from that shelf.
 function settle(
     settled: Settled,
@@ -260,13 +262,11 @@ function judged(parts: readonly Extension[]): readonly Extension[] {
     return parts;
 }
 
-function ledOf({
-    looking,
-    settle: act,
-    unled,
-    wake,
-}: Settled['fleet']): Pick<Parts, 'looking' | 'settle' | 'unled' | 'wake'> {
-    return { looking, settle: act, unled, wake };
+function ledOf(
+    fleet: Settled['fleet'],
+): Pick<Parts, 'guests' | 'looking' | 'settle' | 'unled' | 'wake'> {
+    const { looking, settle: act, unled, wake } = fleet;
+    return { guests: guestsOf(fleet), looking, settle: act, unled, wake };
 }
 
 function targets(

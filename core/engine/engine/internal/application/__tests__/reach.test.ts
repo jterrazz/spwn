@@ -8,7 +8,7 @@ const nothing = async (): Promise<never> => await Promise.reject(new Error('reac
 // value: what one engine reaches with, by the randomness it is handed.
 function engineOf(random?: (count: number) => Uint8Array): ReturnType<typeof reachOf> {
     const clock = { now: () => new Date(0) };
-    return reachOf({ random }, clock, { deliver: nothing, follow: nothing }, {});
+    return reachOf({ random }, clock, { follow: nothing, vault: () => ({ started: nothing }) }, {});
 }
 
 describe('reach', () => {
