@@ -147,6 +147,7 @@ final class Host: NSObject {
         self.asking = asking
         self.doing = doing
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.isVisible = Chosen().on(Chosen.icon)
         panel = Glass(
             contentRect: NSRect(x: 0, y: 0, width: panelWidth, height: 200),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -258,6 +259,14 @@ final class Host: NSObject {
             }
             self?.refresh(owing: true)
         }
+    }
+
+    // invariant: an icon the owner turned off leaves the bar with its panel; the item stays, to come back at a press.
+    func shows(_ on: Bool) {
+        if !on, panel.isVisible {
+            hide()
+        }
+        item.isVisible = on
     }
 
     @objc func pressed() {

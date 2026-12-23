@@ -7,6 +7,22 @@ export const unread = new Set<string>();
 // value: the computers with another check that is not in order.
 export const faulty = new Set<string>();
 
+// value: the computers whose checks end only once `ended` is told so, with what they read when they began.
+export const slow = new Set<string>();
+export const ended: (() => void)[] = [];
+
+type Tell = (data: { readonly answer: unknown }) => void;
+
+export function atEnd(call: string, machine: string, tell: Tell, answer: unknown): void {
+    if (call === 'checks.run' && slow.has(machine)) {
+        ended.push(() => {
+            tell({ answer });
+        });
+    } else {
+        tell({ answer });
+    }
+}
+
 const full = {
     kind: 'check',
     item: 'disk-used',

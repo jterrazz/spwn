@@ -1,5 +1,6 @@
 import { given } from '../../confirmation/confirmation.ts';
 import { background } from '../../confirmation/context.ts';
+import { from } from '../../failure/mode.ts';
 import { wire } from '../../schema/schema.ts';
 import { bind } from '../call.ts';
 import type { Confirms, Handler, Seen } from '../call.ts';
@@ -57,6 +58,29 @@ describe('awaited', () => {
             'confirmation.needed: the folder is emptied',
         ]);
         expect([seeing.did, blind.did]).toStrictEqual([['looked'], ['looked']]);
+    });
+
+    test('a call that sees the mark of what it is about asks with that mark, and with none when it cannot tell it', async () => {
+        // Given - one call that tells what it is about, and one that cannot
+        const [telling, blind] = [emptying({ seen: 'mark' }), emptying({ seen: '' })];
+
+        // When - each is asked with no yes
+        const asked = await Promise.all(
+            [telling.handler, blind.handler].map(async (handler) => {
+                const refused: unknown = await handler
+                    .invoke(background(), '{}')
+                    .catch((error: unknown) => error);
+                const { message, seen } = from(refused);
+                return [message, seen];
+            }),
+        );
+
+        // Then - the question says what it did before, and carries the mark alone beside
+        const question = 'confirmation.needed: the folder is emptied';
+        expect(asked).toStrictEqual([
+            [question, 'mark'],
+            [question, ''],
+        ]);
     });
 
     test('a call that is about to do other than it declares asks its yes to that alone', async () => {

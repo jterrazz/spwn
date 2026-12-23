@@ -97,7 +97,7 @@ export function commandPage(tree: Tree, list: unknown, calls: readonly Handler[]
     text +=
         '- **Link eligibility** describes the protocol. A Yes still depends on the channel, trust and inputs. The shipped app does not open or dial the device-key transport. Its [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route) checks build compatibility only.\n';
     text +=
-        '- [Paired Mac recovery](../../core/machine/machine/README.md#can-i-wake-or-unlock-a-paired-mac) is unavailable. The app supplies no address for `machines unlock` or `machines wake` and cannot notify you of a return.\n';
+        '- [Paired Mac recovery](../../core/machine/machine/README.md#can-i-wake-or-unlock-a-paired-mac) is unavailable. Spwn cannot wake or unlock another Mac, nor tell you that one returned.\n';
     text +=
         '- [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.\n';
     text +=

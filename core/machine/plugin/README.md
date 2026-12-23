@@ -220,7 +220,7 @@ controlling terminal for an interactive password prompt.
 ### Can a probe skip an install?
 
 An [`installed-if` check](internal/application/held.ts) can look for a command
-or path. [Validation](internal/domain/probes.ts) refuses `app.installed-if.script`.
+or path, or for any one of several paths. [Validation](internal/domain/probes.ts) refuses `app.installed-if.script`.
 A script installer nested under `app.install.script` can declare its own
 `installed-if.script`. The reader ignores that check. With only that check and
 no record the installer may run again.
@@ -230,6 +230,10 @@ unrecorded install without starting a record. If the check fails and
 there is no method for this system, planning can fail. A `begun`
 script record can trigger a retry even if the script already left the
 file the probe looks for.
+
+A plugin that others require can say `why`. Its step repeats that sentence. Where
+nothing it names can install it, as apt on a Linux that has none, the plan
+refuses with `plugins.needed-by-hand` and the same sentence.
 
 ## Which package can a step request?
 
@@ -254,6 +258,16 @@ file the probe looks for.
   On a Mac without Apple's developer tools, Spwn uses
   [Homebrew's Git](internal/domain/pathed.ts), or asks you to install the tools
   with `xcode-select --install`. It never opens their install window to find out. An `insteadOf` address is not followed.
+- Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. A
+  [copy an older Spwn placed](internal/domain/older.ts) in `~/.codex/skills`
+  or `~/.gemini/skills` is taken back once the new one stands and holds the
+  very same files. One you changed or of another commit stays, also when the
+  plugin is removed, and the plan says where. Before it takes one back, Spwn
+  looks for links that end there: in `~/.claude/skills`, `~/.agents/skills`,
+  `~/.codex/skills`, `~/.gemini/skills` and every `~/.config/*/skills`, as
+  OpenCode has, at each entry and one level inside it. A link that ends there keeps the copy, and so
+  does a folder or link it cannot read. It looks nowhere else: a link of yours
+  from elsewhere, or deeper, will lead nowhere once the copy is gone.
 
 Names alone cannot rule out manager syntax such as APT patterns.
 [Exact checks](internal/application/exact.ts) ask the configured manager
@@ -333,7 +347,7 @@ fail authorization because its approved words lacked that version.
   A detected owner pin takes precedence and can leave only a notice.
   The check compares Spwn's pins with `mise ls --json` and can accept
   a longer version matching a prefix. The bundled Bun plugin has no
-  mise method. Spwn's search path does not include mise shims.
+  mise method. Its commands are [linked](#where-does-a-terminal-find-a-command).
 - [pkg](internal/domain/providers/pkg.ts) downloads a macOS installer
   over HTTPS into a temporary directory under `/private/tmp` and runs
   it as root. Review the URL and trust its publisher. The step does
@@ -347,6 +361,28 @@ fail authorization because its approved words lacked that version.
   installation. An app `mas list` names is not planned again. If the list
   fails, the plan asks for the app and mas leaves a present one alone. Updates belong to the
   App Store. Neither the plugin updater nor a scheduled update moves it.
+
+### Where does a terminal find a command?
+
+Each command of a tool is [linked](internal/domain/providers/links.ts) in
+`~/.local/bin` to mise's shim, so an update moves no link and a project's
+own version is still honored. The link serves `machines exec`, login shells
+of bash and Spwn itself. Zsh reads that folder with the block `@spwn/zsh`
+keeps in `~/.zprofile`. Plain `ssh machine command` reads no login file and
+does not find it: use `machines exec`.
+
+A name already in the folder stays its owner's, and the plan says so.
+A removal takes back only a link that still points to the shim. A tool
+installed before these links gets them from the next apply by day, as one
+step. Listings do not count that step, and a night leaves it.
+
+When the account's shell is zsh and its terminal does not look in
+`~/.local/bin`, an install by mise or uv [says so](internal/application/terminal.ts)
+in the plan and the answer, with the way out. An install by Bun says it of
+`~/.bun/bin`. Spwn opens that shell once to ask, as a terminal would, so the
+account's own zsh files run. The shell has no input and no terminal, and is
+ended after 5 seconds with what it started. A program those files detach
+into a session of its own stays, as it does when a terminal opens.
 
 ## What does a record prove?
 

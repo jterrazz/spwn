@@ -165,17 +165,22 @@ export class Plans {
             steps: [`Leave ${name} as it is: its Machinefile did not change`],
             writes: [],
         }));
-        const all = recipes.map((recipe) => building(recipe, true));
         if (words.trim() === '') {
+            const all = recipes.map((recipe) => building(recipe, true));
             const plan = joined([...left, ...(await this.#every(context, all, 'built'))]);
             return plan.steps.length > 0
                 ? plan
                 : { steps: ['Build nothing: no image was built on this Mac'], writes: [] };
         }
+        return joined(await this.judged(context, recipes));
+    }
+
+    // invariant: each image named is judged as its build would be, in their order, and the first refusal is thrown.
+    async judged(context: Context, recipes: readonly Recipe[]): Promise<readonly Plan[]> {
         const plans: Plan[] = [];
-        for (const wanted of all) {
-            plans.push(await this.#one(context, wanted));
+        for (const recipe of recipes) {
+            plans.push(await this.#one(context, building(recipe, true)));
         }
-        return joined(plans);
+        return plans;
     }
 }

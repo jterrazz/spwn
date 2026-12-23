@@ -86,6 +86,17 @@ export function usage(program: string, meta: Meta, typed = typedOf(meta)): strin
     return `${program} ${typed}${positional}${flags}${plan}${confirming(meta)} [--json]`;
 }
 
+// value: an option the command does not read, named before its usage.
+export function strayOption(option: string, form: string): string {
+    return `${option} is not an option here. Usage: ${form}`;
+}
+
+// value: what is wrong with an option that ends the words: one the usage names lacks its value.
+export function endingOption(option: string, form: string): string {
+    const known = form.split(/[\s[\]|]+/u).includes(option);
+    return known ? `${option} needs a value. Usage: ${form}` : strayOption(option, form);
+}
+
 function inputHelp(input: Input): string {
     const machine = input.on ? ` <${input.name}>` : '';
     const letter = input.short === '' ? '' : `, -${input.short}`;

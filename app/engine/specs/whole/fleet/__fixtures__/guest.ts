@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs';
 
 // value: what one run of a program of the guest answers: its status and what it printed.
@@ -326,13 +327,18 @@ function mise(state: State, argv: readonly string[]): Ran | undefined {
 
 // value: what Spwn's shells of mise answer: its read of its own file and of what mise holds prints them; its step that
 // asks mise to install a tool into its own file holds the tool at the version asked; with no mise on the guest, the
-// shell finds no program `mise`.
+// shell finds no program `mise`. Its look at the links of mise's commands finds each in
+// its place and no name taken, and the account's own shell looks where they are.
 function miseUse(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, body = '', , asked = ''] = argv;
     const shell = (program === '/bin/sh' || program === 'sh') && flag === '-c';
     const reads = shell && argv.length === 3 && body.endsWith(' exec mise -C / ls --json');
     const uses =
-        shell && argv.length === 5 && body.includes(' use --path "$d/conf.d/spwn.toml" "$1"');
+        shell && argv.length === 5 && body.includes(' use --path "$d/conf.d/spwn.toml" "$1" || exit $?');
+    const looks = ['s=$(mise -C / doctor --json ', 'u=$(/usr/bin/id -un)\ns=$(/usr/bin/dscl '];
+    if (shell && looks.some((one) => body.startsWith(one))) {
+        return done;
+    }
     if (!reads && !uses) {
         return undefined;
     }
@@ -501,9 +507,9 @@ function placing(state: State, argv: readonly string[]): Ran | undefined {
 }
 
 // value: the paths from the root the files of a plugin ask for that a fresh guest holds: a Mac its zsh and its fonts, as
-// macOS ships them, and Homebrew, as the image of the emulated guest does; a Linux none.
+// macOS ships them, and Homebrew, as the image of the emulated guest does; a Linux its apt.
 const shipped: Readonly<Record<State['system'], ReadonlySet<string>>> = {
-    linux: new Set(),
+    linux: new Set(['/usr/bin/apt-get']),
     macos: new Set(['/bin/zsh', '/System/Library/Fonts', '/opt/homebrew/bin/brew']),
 };
 
@@ -534,7 +540,9 @@ function sought(state: State, argv: readonly string[]): Ran | undefined {
     ) {
         return undefined;
     }
-    const there = state.held.includes(name) || shipped[state.system].has(`/opt/homebrew/bin/${name}`);
+    const ships = shipped[state.system];
+    const there =
+        state.held.includes(name) || ships.has(name) || ships.has(`/opt/homebrew/bin/${name}`);
     return { exit: 0, output: there ? '' : 'absent\n' };
 }
 
@@ -600,8 +608,30 @@ function homeSet(held: string[], path: string, text?: string): void {
     }
 }
 
-// invariant: the guest's home keeps a whole file a plugin placed, with its mark, and forgets both once taken back; a
-// block answers as done and keeps nothing, as a server written does.
+// value: a text with no lines between two markers, the markers themselves gone too.
+function unblocked(text: string, begin: string, end: string): string {
+    const [from, to] = [text.indexOf(`${begin}\n`), text.indexOf(`${end}\n`)];
+    return from === -1 || to < from ? text : text.slice(0, from) + text.slice(to + end.length + 1);
+}
+
+// value: the guest's home once a plugin's block is kept at the end of a file of its owner, or taken back from it.
+function blockHome(held: string[], line: string, args: readonly string[]): void {
+    const [rel = '', begin = '', end = ''] = args;
+    const rest = unblocked(textOf(held, rel) ?? '', begin, end);
+    if (line.startsWith('act=file-block\n')) {
+        const [body = '', , , mark = '', plugin = '', sum = ''] = args.slice(3);
+        const holds = createHash('sha256').update(`${body}\n`).digest('hex');
+        homeSet(held, rel, `${rest}${begin}\n${body}\n${end}\n`);
+        homeSet(held, mark, `${plugin} ${sum} ${holds} block ${rel}\n`);
+    }
+    if (line.startsWith('act=file-unblock\n')) {
+        homeSet(held, rel, rest === '' ? undefined : rest);
+        homeSet(held, args[3] ?? '');
+    }
+}
+
+// invariant: the guest's home keeps a whole file a plugin placed and its block in a file of its owner, each with its mark,
+// and forgets both once taken back.
 function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
     const [program, flag, line = '', , ...args] = argv;
     if ((program !== 'sh' && program !== '/bin/sh') || flag !== '-c' || !line.startsWith('act=file-')) {
@@ -617,6 +647,7 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
         homeSet(held, rel);
         homeSet(held, mark);
     }
+    blockHome(held, line, args);
     return { exit: 0, output: '' };
 }
 

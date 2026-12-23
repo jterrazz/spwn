@@ -30,7 +30,7 @@ describe('refused', () => {
         writeFileSync(join(home, '.oh-my-zsh/mine'), 'owner');
         writeFileSync(
             join(home, 'bin/git'),
-            '#!/bin/sh\nmkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh"\n',
+            '#!/bin/sh\ncase " $* " in *" clone "*) mkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh" ;; esac\n',
             { mode: 0o755 },
         );
         runsForReal(place, '/.oh-my-zsh"', { home, path: `${home}/bin:/usr/bin:/bin` });
@@ -50,7 +50,7 @@ describe('refused', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - each form says the path and what to do, the journal what apt unpacked first, and nothing is left to install
+        // Then - the first run began @spwn/zsh and the second left its lines to write; each form says the path and what to do, the journal what apt unpacked first, and nothing is left to install
         const words = `ohmyzsh: ${home}/.oh-my-zsh is there without oh-my-zsh.sh: move it aside, then plan again`;
         const when =
             'a command failed during planning or installation. Check the machine for partial changes';
@@ -68,7 +68,7 @@ describe('refused', () => {
             {
                 exit: 1,
                 stderr: '',
-                stdout: `${JSON.stringify({ error: { code: 'plugins.step-failed', type: 'failed', subject, when, repair, cause: `exit 1: ${words}` } })}\n`,
+                stdout: `${JSON.stringify({ error: { code: 'plugins.step-failed', type: 'failed', subject: `${subject}; not tried: @spwn/zsh`, when, repair, cause: `exit 1: ${words}` } })}\n`,
             },
         ]);
         const unpacked = 'Unpacking git (1.0) ...\n\nUnpacking zsh (1.0) ...';

@@ -89,6 +89,68 @@ describe('show', () => {
     );
 
     test.each([
+        ['no folder of it', (on: Disk) => on, 'not-placed'],
+        ['an empty folder', (on: Disk) => on.folder('tart'), 'not-placed'],
+        [
+            'the file the Finder writes alone',
+            (on: Disk) => on.lay('tart/.DS_Store', 'Bud1', 0o644),
+            'not-placed',
+        ],
+        ['a note', (on: Disk) => on.lay('tart/note', 'mine\n', 0o644), 'untrusted'],
+        [
+            'a file of the release with no sum recorded',
+            (on: Disk) => on.lay('tart/LICENSE', 'theirs\n', 0o644),
+            'untrusted',
+        ],
+        [
+            'a file of the release with no sum, and the file of the Finder',
+            (on: Disk) =>
+                on.lay('tart/LICENSE', 'theirs\n', 0o644).lay('tart/.DS_Store', 'Bud1', 0o644),
+            'untrusted',
+        ],
+        [
+            'a link named as the file of the Finder',
+            (on: Disk) => on.lay('note', 'mine\n', 0o644).link('tart/.DS_Store', '../note'),
+            'untrusted',
+        ],
+        [
+            'a folder named as the file of the Finder',
+            (on: Disk) => on.folder('tart/.DS_Store'),
+            'untrusted',
+        ],
+    ] as const)(
+        'with no program at its place, the folder is judged as a placing would: %s',
+        async (_case, left, trust) => {
+            // Given - a Mac with no program of tart, and what the case leaves in its folder
+            const on = left(await disk());
+            const before = on.names();
+
+            // When - the hypervisor is shown
+            const shown = await shownOn(readingOf(on, new HeldInstalls({})));
+
+            // Then - not placed only where the engine would place one, and nothing was changed
+            expect(shown).toStrictEqual({ name: 'Tart', trust });
+            expect(on.names()).toStrictEqual(before);
+        },
+    );
+
+    test('off a Mac, where none is ever placed, a folder left is not judged', async () => {
+        // Given - Linux, no program of tart, and a note in its folder
+        const on = await disk();
+        on.lay('tart/note', 'mine\n', 0o644);
+        const given = {
+            ...readingOf(on, new HeldInstalls({})),
+            hosting: { ...hosting, on: 'linux' },
+        } as const;
+
+        // When - the hypervisor is shown
+        const shown = await shownOn(given);
+
+        // Then - it is not there, as the engine would say
+        expect(shown).toStrictEqual({ name: 'Tart', trust: 'not-placed' });
+    });
+
+    test.each([
         ['no Info.plist', undefined],
         ['a version that is no version', '2.42.0 /Users/someone'],
         ['an empty version', ''],

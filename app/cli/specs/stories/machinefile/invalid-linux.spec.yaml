@@ -31,7 +31,7 @@ runs:
     - command: machinefile validate unknown.yaml --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.invalid","type":"refused","subject":"$PROJECT/unknown.yaml: setings: nothing in this build owns that key, so the whole file is refused and nothing was planned; the nearest key it owns is `settings`","when":"a file names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused","repair":"write each key named as its owner reads it, then validate again"}}
+          {"error":{"code":"machinefile.invalid","type":"refused","subject":"$PROJECT/unknown.yaml: setings: nothing in this build owns that key, so the whole file is refused and nothing was planned; the nearest key it owns is `settings`","when":"a file cannot be read, names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused","repair":"write each key named as its owner reads it, then validate again"}}
       stderr: ''
     - command: machinefile validate left.yaml --on dev --json
       exit: 0

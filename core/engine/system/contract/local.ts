@@ -12,6 +12,10 @@ export type { Asked, Connection, EnclaveDoor, FieldDoor, Hold, Kept, KeychainDoo
 // value: what a file is, whatever its name: the device it is on and its number there.
 export type Identity = { readonly dev: bigint; readonly ino: bigint };
 
+// value: what a folder is: its number is given again once it went, so also when it was made, 0 where its disk does not
+// say, which tells it from another less surely.
+export type FolderIdentity = Identity & { readonly born: bigint };
+
 // value: what the kernel says of the user the peer of a connection runs as: the user, and the process while the
 // system names it, or the system's number for why it says none.
 export type Peered =

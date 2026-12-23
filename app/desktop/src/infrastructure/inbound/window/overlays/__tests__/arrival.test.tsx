@@ -194,4 +194,29 @@ describe('arrival', () => {
         // Then - under its own name in the path
         expect(seen).toContain('Lab');
     });
+
+    test('a sign-in done in the terminal while another page is open is read on the way back', async () => {
+        // Given - an owner who opens the terminal, then the Library, and signs in there
+        const { shell } = mac();
+        let end = '';
+        await spawn(
+            'sign-in',
+            async (visitor) => {
+                await visitor.click(button('Sign in to Claude'));
+                await visitor.see(button('Check again'));
+                await visitor.click(button('Library'));
+                await visitor.see(content('Build software.'));
+                signedIn.add('lab-2');
+                globalThis.history.back();
+                await visitor.see(content('Signed in'));
+                end = page();
+            },
+            1,
+            shell,
+        );
+        signedIn.clear();
+
+        // Then - nothing waits for its owner any more
+        expect(end).not.toContain('Waiting for you');
+    });
 });
