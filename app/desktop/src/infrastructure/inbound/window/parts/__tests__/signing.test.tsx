@@ -170,4 +170,28 @@ describe('signing', () => {
         expect(end).toContain('Signed in');
         expect(end).not.toContain('Waiting for you');
     });
+
+    test('a look that ends after its owner left the page does not bring it back', async () => {
+        // Given - an owner who comes back twice, then opens the full page before the look has its answer
+        const here = mac();
+        const looks: number[] = [];
+        let end = '';
+        await visited(here, async (visitor, looked) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            looks.push(looked());
+            here.back();
+            here.back();
+            document.querySelector<HTMLButtonElement>('details.quiet button')?.click();
+            await visitor.gone(content('Programs and details'));
+            await visitor.see(button('Open terminal'));
+            looks.push(looked());
+            end = document.querySelector('main')?.textContent ?? '';
+        });
+
+        // Then - the look that ran is the last, and the full page stands
+        const [before = 0, after = 0] = looks;
+        expect(after - before).toBe(1);
+        expect(end).not.toContain('Programs and details');
+    });
 });

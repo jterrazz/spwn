@@ -30,14 +30,15 @@ export type Arrived = {
     readonly step: (value: Setup) => void;
 };
 
-// invariant: one look at a time. A look asked for meanwhile is taken once, after the one that runs.
-function useAgain(props: Arrived): Again {
+// invariant: one look at a time. A look asked for meanwhile is taken once, after the one that runs. Once its owner has
+// invariant: left the page, a late answer writes nothing: it would bring the page back.
+function useAgain(props: Arrived): Again & { readonly leave: () => void } {
     const { begin, fleet } = usePage();
     const [busy, setBusy] = useState(false);
     const [tried, setTried] = useState(false);
     const [lost, setLost] = useState(false);
     const latest = useRef(props);
-    const looks = useRef({ more: false, runs: false });
+    const looks = useRef({ left: false, more: false, runs: false });
     useEffect(() => {
         latest.current = props;
     });
@@ -47,6 +48,9 @@ function useAgain(props: Arrived): Again {
         const ran = old
             ? undefined
             : await fleet.run(checking(id), { kind: 'yes' }, undefined, () => undefined);
+        if (looks.current.left) {
+            return;
+        }
         const { setup, step } = latest.current;
         const next = ran && lookedAgain(ran, id, setup);
         setLost(next === undefined);
@@ -68,14 +72,19 @@ function useAgain(props: Arrived): Again {
                 do {
                     current.more = false;
                     await read();
-                } while (current.more);
+                } while (current.more && !current.left);
             } finally {
                 current.runs = false;
                 setBusy(false);
             }
         });
     };
-    return { busy, lost, run, tried };
+    const leave = (): void => {
+        const { setup, step } = latest.current;
+        looks.current.left = true;
+        step({ ...setup, left: true });
+    };
+    return { busy, leave, lost, run, tried };
 }
 
 // value: what else needs its owner on a ready computer, on one line: its full page says the rest.
@@ -213,16 +222,13 @@ function Accounts({
 
 // value: the first minute in a computer: alive, with its first act, what it can do and what waits for the owner.
 export function Arrival(props: Arrived): ReactElement {
-    const { entry, file, library, machine, more, setup, step } = props;
+    const { entry, file, library, machine, more, setup } = props;
     const about = useAbout(file);
     const trial = useSample(machine.id);
     const again = useAgain(props);
     const opener = useOpeners();
     const terminal = (): void => {
         opener.terminal(machine.id);
-    };
-    const leave = (): void => {
-        step({ ...setup, left: true });
     };
     const lead = leadOf(about, trial, setup);
     return (
@@ -249,7 +255,7 @@ export function Arrival(props: Arrived): ReactElement {
                 title={machine.name}
             />
             {setup.other === undefined ? null : (
-                <Other open={leave} says={needing(setup.other, library)} />
+                <Other open={again.leave} says={needing(setup.other, library)} />
             )}
             {trial.ran === undefined ? null : <Sampled ran={trial.ran} />}
             <div className="two-up">
@@ -267,7 +273,7 @@ export function Arrival(props: Arrived): ReactElement {
                     />
                 </div>
             </div>
-            <Rest installed={setup.installed ?? []} leave={leave} />
+            <Rest installed={setup.installed ?? []} leave={again.leave} />
         </>
     );
 }
