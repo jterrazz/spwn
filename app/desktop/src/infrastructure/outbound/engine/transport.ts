@@ -111,7 +111,13 @@ export function waitsOf() {
     return { ...lossesOf(), dates, update, waiting };
 }
 
+// value: the calls of the engine's acts that only look.
+const LOOKS = new Set(['checks.run', 'devices.reach']);
+
 export function acts({ call, input, word }: Request): boolean {
+    if (word?.planned === true) {
+        return false;
+    }
     if (call === 'machinefile.apply') {
         return (
             input.remove !== 'true' ||
@@ -126,6 +132,6 @@ export function acts({ call, input, word }: Request): boolean {
     return (
         call === 'permissions.tell' ||
         call === 'setup.init' ||
-        (ENGINE_ACTS.has(call) && call !== 'checks.run' && call !== 'devices.reach')
+        (ENGINE_ACTS.has(call) && !LOOKS.has(call))
     );
 }

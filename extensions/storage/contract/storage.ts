@@ -126,6 +126,13 @@ export const homeless = new Mode({
     when: 'the home of the machine could not be opened, so nothing changed',
 });
 
+export const machineOff = new Mode({
+    code: 'storage.machine-off',
+    repair: 'start it with `machines start <machine>`, then run it again',
+    type: refused,
+    when: 'the machine is stopped, so nothing of its home could be read and nothing changed',
+});
+
 export const untold = new Mode({
     code: 'storage.untold',
     repair: 'look at the folder, then erase it by hand',
@@ -238,7 +245,7 @@ export const free = {
     confirm: (input: FolderInput) => ({
         consequence: `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}; close what uses it first`,
     }),
-    errors: [unreadable, notFreed, homeCache],
+    errors: [unreadable, notFreed, homeCache, changed],
     example: 'storage free --on dev --yes',
     here: (input: FolderInput) => input.folder !== '',
     inputs: folderInput,
@@ -252,7 +259,7 @@ export const erase = {
     confirm: (input: PluginInput) => ({
         consequence: `what ${input.plugin} keeps in the home, which nothing rebuilds: ${listed(input.plugin)}`,
     }),
-    errors: [noData, linked, homeless, untold, replaced, notErased, changed],
+    errors: [noData, machineOff, linked, homeless, untold, replaced, notErased, changed],
     example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
     mark: 'plans',
@@ -267,7 +274,7 @@ export const move = {
     confirm: (input: PluginInput) => ({
         consequence: `the folder ${input.plugin} left in the home, each file copied, checked and only then removed: ${moving(input.plugin)}`,
     }),
-    errors: [notLeft, linked, homeless, unsaid, held, notMoved],
+    errors: [notLeft, machineOff, linked, homeless, unsaid, held, notMoved, changed],
     example: 'storage move npm --confirm npm',
     inputs: leftInput,
     mark: 'plans',

@@ -14,6 +14,9 @@ function dev() {
     );
 }
 
+// value: the mark of what a plan was read from.
+const seen: unknown = expect.stringMatching(/^[0-9a-f]{16}$/u);
+
 function words(name: string): readonly string[] {
     return ['accounts', 'sign-out', '--on', 'dev', name];
 }
@@ -40,6 +43,7 @@ describe('plans', () => {
         // Then - the account and the tool's own command are said, only reads ran, and ada is still signed in
         expect(exit).toBe(0);
         expect(JSON.parse(plan)).toStrictEqual({
+            seen,
             steps: [
                 'Sign dev out of GitHub as ada, by `gh auth logout`',
                 'Which files or keychain items go is not known: gh keeps its credentials where it chooses',

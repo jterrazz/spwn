@@ -41,6 +41,7 @@ const calls: Record<string, unknown> = {
     'engine.judge': { compatible: true },
     'engine.status': { pid: 12 },
     'extensions.list': { extensions: [] },
+    'extensions.state': { extensions: [{ name: 'storage', state: 'on' }] },
     'hypervisor.show': { name: 'Tart', trust: 'trusted' },
     'images.list': { images: [] },
     'journal.show': { lines: [] },
@@ -89,6 +90,7 @@ function subscription(fleet: Fleet, call: string): Follow<unknown> | undefined {
     const feeds: Record<string, Follow<unknown> | undefined> = {
         'devices.show': fleet.device,
         'extensions.list': fleet.extensions,
+        'extensions.state': fleet.standing?.('storage', 'm1'),
         'checks.list': fleet.health,
         'images.list': fleet.images,
         'hypervisor.show': fleet.hypervisor,

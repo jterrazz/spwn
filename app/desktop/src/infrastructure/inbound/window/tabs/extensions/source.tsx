@@ -1,11 +1,11 @@
 import { useInsertionEffect, useMemo } from 'react';
 
-import type { Ask } from '../../../../../application/fleet/acts.ts';
-import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, Device, Extension, Operation } from '../../../../../application/fleet/model.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import type { Begin } from '../../../../../application/gateway/work.ts';
+import type { Refuse } from '../../parts/refused.tsx';
+import { usePerform } from '../../parts/review.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 
 import sheet from './extensions.css?inline';
@@ -43,59 +43,44 @@ export type Held = {
     readonly standing: Standing;
 };
 
-type Asking = {
-    readonly ask: Ask;
-    readonly call: Call;
-    readonly clock: () => number;
-    readonly fleet: Fleet;
-    readonly held: Held;
-    readonly say: (said: string) => void;
-};
-
-async function asked({ ask, call, clock, fleet, held, say }: Asking): Promise<void> {
-    const act = actOf(
-        call,
-        {
-            devices: held.devices ?? [],
-            extensions: held.extensions ?? [],
-            library: [],
-            now: clock(),
-            operations: held.operations,
-            usual: fleet.usual,
-        },
-        fleet.built,
-    );
-    const answer = await ask(act);
-    if (answer === undefined || !('line' in act.command)) {
-        return;
-    }
-    const ran = await fleet.run(act.call, answer);
-    say(ran.said);
-}
-
-// invariant: every act of these pages goes through Ask, said from the fleet last read; it runs only on an answer, and
-// only when its call has a line.
-export function useHeld(): Held {
-    const { announce: say, ask, begin, clock, fleet } = usePage();
+// invariant: every act of these pages goes through Ask, said from the fleet last read and from the plan of the act when
+// invariant: the engine says one; it runs only on an answer, and only when its call has a line.
+export function useHeld(refuse?: Refuse): Held {
+    const page = usePage();
+    const { begin, clock, fleet } = page;
     const devicesRead = useRead(fleet.devices);
     const extensionsRead = useRead(fleet.extensions);
-    const operations = valueOf(useRead(fleet.operations)) ?? [];
-    return useMemo(() => {
-        const held: Held = {
+    const operationsRead = useRead(fleet.operations);
+    const view = useMemo(
+        () => ({
+            get current() {
+                return {
+                    view: {
+                        devices: valueOf(devicesRead) ?? [],
+                        extensions: valueOf(extensionsRead) ?? [],
+                        library: [],
+                        now: clock(),
+                        operations: valueOf(operationsRead) ?? [],
+                        usual: fleet.usual,
+                    },
+                };
+            },
+        }),
+        [clock, devicesRead, extensionsRead, fleet, operationsRead],
+    );
+    const run = usePerform(page, view, refuse);
+    return useMemo(
+        () => ({
             begin,
             devices: valueOf(devicesRead),
             extensions: valueOf(extensionsRead),
             fleet,
-            operations,
-            run: (call) => {
-                begin(async () => {
-                    await asked({ ask, call, clock, fleet, held, say });
-                });
-            },
+            operations: valueOf(operationsRead) ?? [],
+            run,
             standing: standingOf([devicesRead, extensionsRead]),
-        };
-        return held;
-    }, [devicesRead, extensionsRead, fleet, operations, ask, begin, clock, say]);
+        }),
+        [begin, devicesRead, extensionsRead, fleet, operationsRead, run],
+    );
 }
 
 // invariant: the sheet of these pages is put in the document's head once, never in the page column, whose text the

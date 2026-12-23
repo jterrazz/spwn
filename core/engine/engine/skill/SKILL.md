@@ -195,6 +195,7 @@ Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--all] [--
 
 When it fails:
 
+- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
 - `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
 - `engine.bad-scope` (refused, exit 2): the choice names one machine and every machine, so which it is for cannot be told. Repair: use --all alone, or --machine for one machine.
@@ -220,6 +221,7 @@ Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--all] [-
 
 When it fails:
 
+- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
 - `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
 - `engine.bad-scope` (refused, exit 2): the choice names one machine and every machine, so which it is for cannot be told. Repair: use --all alone, or --machine for one machine.

@@ -1,0 +1,50 @@
+description: the private link of a machine goes plain and comes back over https, at the same port
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/https/]
+
+runs:
+    - command: ports share 8000 --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          8000	private	https://dev.example:8000/
+          declared
+          none
+          owed
+          none
+          listening
+          none
+    - command: ports https maybe --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the word is neither on nor off: maybe
+            repair: say on for https:// links, or off for plain http://
+    - command: ports https off --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	no
+          shares
+          8000	private	http://dev.example:8000/
+          declared
+          none
+          owed
+          none
+          listening
+          none
+    - command: ports https on --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          8000	private	https://dev.example:8000/
+          declared
+          none
+          owed
+          none
+          listening
+          none

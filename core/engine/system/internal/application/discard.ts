@@ -46,13 +46,20 @@ async function sameDisk(reach: Reach, fd: number, device: bigint, name: string):
 
 // invariant: a folder held open is emptied through its descriptor: a folder under it is opened with no link followed
 // and emptied in turn, anything else, a link included, is unlinked and never followed. The first refusal is answered.
+// With `opening`, each folder, judged its owner's, is first given its owner's rights through its descriptor.
 async function emptied(
     reach: Reach,
     fd: number,
-    device: bigint,
+    within: { readonly device: bigint; readonly opening: boolean },
     name: string,
 ): Promise<Answer<undefined>> {
     const numbers = reach.door.constants;
+    if (within.opening) {
+        const opened = await reach.kernel.boot.fchmod(fd, 0o700);
+        if ('errno' in opened) {
+            return opened;
+        }
+    }
     for (const each of await reach.entries(fd, name)) {
         if (!each.folder) {
             const gone = await reach.door.unlinkat(fd, each.name, 0);
@@ -67,8 +74,8 @@ async function emptied(
         }
         const said = `${name}/${each.name}`;
         try {
-            await sameDisk(reach, child.value, device, said);
-            const inner = await emptied(reach, child.value, device, said);
+            await sameDisk(reach, child.value, within.device, said);
+            const inner = await emptied(reach, child.value, within, said);
             if ('errno' in inner) {
                 return inner;
             }
@@ -116,8 +123,9 @@ export async function discarded(
     reach: Reach,
     context: Context,
     folder: string,
-    identity?: FolderIdentity,
+    how: { readonly identity?: FolderIdentity | undefined; readonly opening?: boolean } = {},
 ): Promise<void> {
+    const { identity, opening = false } = how;
     const { base, dir, fd, stat } = await reach.entered(folder);
     const numbers = reach.door.constants;
     try {
@@ -144,7 +152,7 @@ export async function discarded(
                 throw changed.of(folder);
             }
             try {
-                const empty = await emptied(reach, fd, stat.dev, folder);
+                const empty = await emptied(reach, fd, { device: stat.dev, opening }, folder);
                 if ('errno' in empty) {
                     throw reach.failed(folder, empty.errno);
                 }

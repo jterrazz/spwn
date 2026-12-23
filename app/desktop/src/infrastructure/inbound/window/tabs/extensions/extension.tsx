@@ -6,6 +6,7 @@ import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { EmptyState } from '../../parts/empty.tsx';
+import { Refusal, useRefused } from '../../parts/refused.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
@@ -18,6 +19,7 @@ import { originOf, ownLevel, resolvedAt, spotOf, unsetCall } from './levels.ts';
 import type { Spot } from './levels.ts';
 import { useHeld, useSheet } from './source.tsx';
 import type { Held } from './source.tsx';
+import { Turned } from './turned.tsx';
 import { OriginGlyph } from './why.tsx';
 import type { Why } from './why.tsx';
 
@@ -227,7 +229,8 @@ export function ExtensionTab({
     readonly machine: string;
 }): ReactElement {
     useSheet();
-    const held = useHeld();
+    const { refuse, refused } = useRefused(`${id} ${machine}`);
+    const held = useHeld(refuse);
     const editing = useEditing(held);
     const extension = held.extensions?.find((one) => tabOf(one.id) === id);
     const spot = held.devices === undefined ? undefined : spotOf(held.devices, machine);
@@ -248,7 +251,7 @@ export function ExtensionTab({
         const Body = bodyOf(id);
         const here: Here = { extension, held, resolved, spot };
         const unset = servedOf(extension.levels) !== undefined && resolved === undefined;
-        drawn = unset ? (
+        const body = unset ? (
             <NotSet edit={edit} extension={extension} held={held} spot={spot} />
         ) : (
             <>
@@ -264,9 +267,11 @@ export function ExtensionTab({
                 )}
             </>
         );
+        drawn = <Turned here={here}>{body}</Turned>;
     }
     return (
         <div className="xtab">
+            <Refusal refused={refused} />
             {drawn}
             {editing.sheet}
         </div>

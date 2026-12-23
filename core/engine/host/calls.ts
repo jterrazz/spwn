@@ -2,14 +2,14 @@ import type { Call, Command } from '../../extension/command.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { thisMac } from '../../extension/machine.ts';
 import type { Machine } from '../../extension/machine.ts';
-import { badInput, undeclared } from '../../kernel/call/call.ts';
+import { badInput, isPlanning, undeclared } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import { fold, keys, marshalMap } from '../../kernel/call/json.ts';
 import { held as heldOf } from '../../kernel/call/meta.ts';
 import { nameNeeded, needed, typedOf } from '../../kernel/confirmation/confirmation.ts';
 import { recordTarget, targeting } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { itself, recognised } from '../../kernel/confirmation/known.ts';
+import { itself, markOf, recognised } from '../../kernel/confirmation/known.ts';
 import type { Known } from '../../kernel/confirmation/known.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
 import { badSwitches, noMachine, unreachable } from './modes.ts';
@@ -181,6 +181,13 @@ async function reaching(
     return [asked.judges ? recognised(context, known) : context, ofFleet];
 }
 
+// invariant: the plan of a call confirmed by the name of its machine carries the mark of that machine, the very one the
+// name typed is judged with, so a yes to the plan of one never fits another that took its name.
+function ofMachine(plan: unknown, opened: Opened): unknown {
+    const seen = opened.known?.seen ?? markOf('', opened.name());
+    return typeof plan === 'object' && plan !== null && seen !== '' ? { seen, ...plan } : plan;
+}
+
 function onTarget(context: Context, own: Meta, opened: Opened, raw: string): Context {
     const [selector] = heldOf(raw, machine);
     if (selector === undefined) {
@@ -215,7 +222,8 @@ function onMachine(
             const [asked, opened] = await reaching(context, request);
             try {
                 const on = onTarget(asked, own, opened, raw);
-                return await bound(scoped(e, opened)).invoke(on, rest, each);
+                const answer = await bound(scoped(e, opened)).invoke(on, rest, each);
+                return isPlanning(on) && namesMachine(e, own) ? ofMachine(answer, opened) : answer;
             } catch (error) {
                 const failure = failureOf(error);
                 if (own.erases !== '' && failure?.mode.code === nameNeeded.code) {

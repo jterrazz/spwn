@@ -1,5 +1,6 @@
 import type { InputOf, Plans } from '../../../kernel/call/call.ts';
 import { undoneIn } from '../../../kernel/call/undone.ts';
+import { changed } from '../../../kernel/confirmation/known.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { bool, Document, label, object, required, wire } from '../../../kernel/schema/schema.ts';
@@ -147,7 +148,16 @@ export const notLetGo = new Mode({
     when: 'the extension is off for this machine, but something it kept there may still be held',
 });
 
-const errors = [noExtension, unnamed, badScope, declared, badSwitches, noMachine, unreachable];
+const errors = [
+    changed,
+    noExtension,
+    unnamed,
+    badScope,
+    declared,
+    badSwitches,
+    noMachine,
+    unreachable,
+];
 
 // invariant: a switch changes what the engine keeps of a machine and asks no word; its plan says what would change
 // there, refuses what the switch would refuse, and writes nothing.
@@ -177,7 +187,16 @@ export const off: Plans<typeof turnedInput, Switched> = {
 
 export const unset: Plans<typeof turnedInput, Unset> = {
     answers: unsetAnswer,
-    errors: [noExtension, unnamed, badScope, badSwitches, noMachine, unreachable, notLetGo],
+    errors: [
+        changed,
+        noExtension,
+        unnamed,
+        badScope,
+        badSwitches,
+        noMachine,
+        unreachable,
+        notLetGo,
+    ],
     example: 'extensions unset example --machine linux-dev',
     inputs: turnedInput,
     mark: 'plans',

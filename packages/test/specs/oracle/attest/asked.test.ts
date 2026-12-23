@@ -9,6 +9,7 @@ import type { Host } from '../../../double/src/attesting.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { committed, git } from './__setup__/committed.ts';
 
+const supervised = join(import.meta.dir, '__setup__/supervised.ts');
 const file = 'programs/true/cases/answers.spec.yaml';
 const signed = 'programs/git/cases/include.spec.yaml';
 
@@ -195,13 +196,7 @@ describe('asked', () => {
     test('a run stopped from outside takes its homes away with the program it waits on', async () => {
         // Given - a run whose program says where its homes are, then waits
         const run = Bun.spawn(
-            [
-                process.execPath,
-                join(import.meta.dir, '__setup__/supervised.ts'),
-                'bash',
-                '-c',
-                'echo "$TMPDIR"; sleep 30',
-            ],
+            [process.execPath, supervised, 'bash', '-c', 'echo "$TMPDIR"; sleep 30'],
             { stdout: 'pipe' },
         );
         const { value } = await run.stdout.getReader().read();
@@ -224,15 +219,14 @@ describe('asked', () => {
 
         // When - each is stopped as soon as its homes are seen, before its program said anything
         for (let runs = 0; runs < 20; runs += 1) {
-            const run = Bun.spawn(
-                [process.execPath, join(import.meta.dir, '__setup__/supervised.ts'), 'sleep', '30'],
-                { env: { ...process.env, TMPDIR: at } },
-            );
+            const run = Bun.spawn([process.execPath, supervised, 'sleep', '30'], {
+                env: { ...process.env, TMPDIR: at },
+            });
             while (
                 run.exitCode === null &&
                 !readdirSync(at).some((one) => one.startsWith('attest-'))
             ) {
-                await Bun.sleep(0);
+                await Bun.sleep(1);
             }
             run.kill('SIGTERM');
             ended.push([await run.exited, readdirSync(at)]);
@@ -241,6 +235,33 @@ describe('asked', () => {
 
         // Then - each ended in failure by itself, and nothing is left of any
         expect(ended).toStrictEqual(Array.from({ length: 20 }, () => [1, []]));
+    });
+
+    test('a run stopped again and again until it ends takes its homes away, and says nothing went wrong', async () => {
+        // Given - runs whose homes hold many files, so a stop comes after their program is gone
+        const at = mkdtempSync(join(tmpdir(), 'again-'));
+        const ended: (readonly [number, string, readonly string[]])[] = [];
+        const many = 'cd "$TMPDIR" && seq 2000 | xargs touch && echo ready && sleep 30';
+
+        // When - each is asked to stop until it ended
+        for (let runs = 0; runs < 5; runs += 1) {
+            const run = Bun.spawn([process.execPath, supervised, 'bash', '-c', many], {
+                env: { ...process.env, TMPDIR: at },
+                stderr: 'pipe',
+                stdout: 'pipe',
+            });
+            await run.stdout.getReader().read();
+            while (run.exitCode === null && run.signalCode === null) {
+                run.kill('SIGTERM');
+                await Bun.sleep(1);
+            }
+            const said = await new Response(run.stderr).text();
+            ended.push([await run.exited, said, readdirSync(at)]);
+        }
+        rmSync(at, { force: true, recursive: true });
+
+        // Then - each ended in failure by itself, with no error of its own, and nothing is left of any
+        expect(ended).toStrictEqual(Array.from({ length: 5 }, () => [1, '', []]));
     });
 
     test('everything missing is named at once', () => {

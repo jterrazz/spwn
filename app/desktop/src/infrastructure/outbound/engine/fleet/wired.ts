@@ -6,6 +6,7 @@ import type { Asking } from './asking.ts';
 import { creating } from './creating.ts';
 import { targetsOf, verified } from './placed.ts';
 import type { Known, Mine } from './placed.ts';
+import { isSeated, seatedOf } from './seated.ts';
 import { setting } from './setting.ts';
 
 function direct(
@@ -135,14 +136,6 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                   },
               ]
             : undefined,
-    // value: extensions/servers/contract/servers.ts, `enable` (confirm, by the name of the machine): on a machine.
-    'servers.enable': (call, mine) =>
-        given(call, ['machine']) && mine(text(call, 'machine'))
-            ? on('servers.enable', text(call, 'machine'), 'typed').map((one) => ({
-                  ...one,
-                  whole: `${one.said} is a server`,
-              }))
-            : undefined,
     'settings.set': setting,
     'settings.unset': setting,
     'settings.refresh': (call, mine) =>
@@ -196,6 +189,9 @@ export function wiredOf(call: Call, known: Known): readonly Asking[] | undefined
                 word: 'yes',
             },
         ];
+    }
+    if (isSeated(call)) {
+        return seatedOf(call, known);
     }
     if (call.name === 'machines.create') {
         return creating(call, known, given);

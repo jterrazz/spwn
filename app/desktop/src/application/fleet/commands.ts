@@ -15,12 +15,17 @@ export type Built = (name: string, call: Call) => boolean;
 // value: is drawn closed on the engine source. `needs.fix` is the call a need read on this Mac is met by.
 export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'accounts.sign-in',
+    'accounts.sign-out',
+    'automations.remove',
     'awake.keep',
     'awake.off',
     'checks.run',
     'devices.forget',
     'devices.link',
     'devices.reach',
+    'extensions.off',
+    'extensions.on',
+    'extensions.unset',
     'images.delete',
     'images.update',
     'machinefile.apply',
@@ -33,6 +38,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'machines.stop',
     'needs.fix',
     'operations.cancel',
+    'ports.unshare',
     'rules.choose',
     'rules.disable',
     'rules.enable',
@@ -40,7 +46,22 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'settings.refresh',
     'settings.set',
     'settings.unset',
+    'storage.free',
+    'storage.move',
     'upkeep.set',
+]);
+
+// value: the acts whose plan the engine says before the question of the window.
+export const PLANNED: ReadonlySet<string> = new Set([
+    'accounts.sign-out',
+    'automations.remove',
+    'extensions.off',
+    'extensions.on',
+    'extensions.unset',
+    'ports.unshare',
+    'servers.enable',
+    'storage.free',
+    'storage.move',
 ]);
 
 const many = (value: readonly string[] | string | undefined): readonly string[] =>
@@ -113,6 +134,9 @@ export function followWords(file: string, machine: string): string {
     return `machinefile follow ${shell(file)} --on ${shell(machine)}`;
 }
 
+const turning = (call: Call, word: string): string =>
+    `extensions ${word} ${shell(one(call, 'extension'))}${option(call, 'on', 'machine')}`;
+
 // value: each act's words, as the target command line writes them (cli-target COMMANDS.md, G2: noun, then verb; G6:
 // value: what it acts on is a positional, where it runs is `--on`). An act the engine has no call for keeps the words
 // value: UI-SPEC's confirmations print (demo v9, src/js/main.js `A`): COMMANDS.md names none for it, and it is drawn
@@ -120,6 +144,10 @@ export function followWords(file: string, machine: string): string {
 const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'accounts.sign-in': (call) =>
         `accounts sign-in ${one(call, 'account')} --on ${one(call, 'on')}`,
+    'accounts.sign-out': (call) =>
+        `accounts sign-out ${shell(one(call, 'account'))}${option(call, 'on')} --yes`,
+    'automations.remove': (call) =>
+        `automations remove ${shell(one(call, 'label'))}${option(call, 'on')}${option(call, 'label', 'confirm')}`,
     'awake.keep': (call) =>
         `awake keep ${one(call, 'for').split(' ').map(shell).join(' ')} --on ${shell(one(call, 'device'))}`,
     'awake.off': (call) => `awake off --on ${shell(one(call, 'device'))}`,
@@ -128,6 +156,9 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
         `devices forget ${shell(one(call, 'device'))} --confirm ${shell(one(call, 'device'))}`,
     'devices.link': (call) => `devices link ${shell(one(call, 'name'))}`,
     'devices.reach': (call) => `devices reach ${shell(one(call, 'device'))}`,
+    'extensions.off': (call) => turning(call, 'off'),
+    'extensions.on': (call) => turning(call, 'on'),
+    'extensions.unset': (call) => turning(call, 'unset'),
     'images.delete': (call) => `images delete ${shell(one(call, 'image'))}`,
     'images.update': (call) => `images update ${one(call, 'image')}`,
     'machinefile.apply': applying,
@@ -139,6 +170,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machines.start': (call) => `machines start ${one(call, 'name')}`,
     'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
     'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
+    'ports.unshare': (call) => `ports unshare ${shell(one(call, 'port'))}${option(call, 'on')}`,
     'rules.choose': (call) =>
         `rules choose ${shell(one(call, 'rule'))}${option(call, 'machine')}${option(call, 'choice')} --yes`,
     'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
@@ -152,7 +184,10 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
         `settings refresh ${shell(one(call, 'name'))} --on ${shell(one(call, 'machine'))}`,
     'settings.unset': (call) =>
         `settings unset ${shell(one(call, 'name'))}${place(call)}${option(call, 'seen')} --yes`,
-    'storage.free': (call) => `storage free --on ${one(call, 'device')}`,
+    'storage.free': (call) =>
+        `storage free --on ${shell(one(call, 'device'))}${option(call, 'folder')}${one(call, 'image') === '' && one(call, 'leftovers') === '' ? ' --yes' : ''}`,
+    'storage.move': (call) =>
+        `storage move ${shell(one(call, 'plugin'))}${option(call, 'on')}${option(call, 'plugin', 'confirm')}`,
     'upkeep.set': (call) => `upkeep set --at ${one(call, 'at')}`,
 };
 

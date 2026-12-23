@@ -195,6 +195,23 @@ describe('typed', () => {
         },
     );
 
+    test('the plan of an enable carries the mark its name is judged with', async () => {
+        // Given - the plan of an enable of dev, read as a window reads it
+        const [on, seen] = await ground();
+        const line = { call: 'servers.enable', input: { machine: 'dev' } };
+        const mark = markIn(await asked(on, { ...line, planned: true }));
+
+        // When - its name is typed with that mark, then dev is made again and it is typed once more
+        const enable = { call: 'servers.enable', seen: mark, target: 'dev', typed: 'Build Box' };
+        const first = await asked(on, enable);
+        await recorded(on, { ...box, made: '2026-12-02T00:00:00Z' });
+        const again = await asked(on, enable);
+
+        // Then - it is the mark of the machine, it lets the first go, and the machine of now is asked about anew
+        expect([mark, first.includes('"server":true')]).toStrictEqual([seen, true]);
+        expect(again).toContain('"code":"confirmation.changed"');
+    });
+
     test.each(calls)('%s on one of two machines of one name', async (call) => {
         // Given - dev and lab, both shown as Build Box
         const [on] = await ground();

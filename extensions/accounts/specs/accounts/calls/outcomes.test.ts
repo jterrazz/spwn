@@ -1,7 +1,7 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
-import { failed, Mode, refused, writesUnknown } from '@spwn/core/extension';
+import { changed, failed, Mode, refused, writesUnknown } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
 import { notSignedIn } from '../../../contract/signins.ts';
@@ -196,11 +196,13 @@ function machines(): Readonly<Record<On, Machine>> {
     };
 }
 
-// value: every success and every declared failure of every call of the extension, as `<call> <outcome>`.
+// value: every success and every declared failure of every call of the extension, as `<call> <outcome>`. A command line
+// gives no mark back, so the one that answers a mark is proved on the wire, in `shown`.
 function declared(dev: Machine): readonly string[] {
     return (accounts().calls ?? []).flatMap((bound) => {
         const meta = bound(dev).meta();
-        return [`${meta.name} done`, ...meta.errors.map((mode) => `${meta.name} ${mode.code}`)];
+        const errors = meta.errors.filter((mode) => mode !== changed);
+        return [`${meta.name} done`, ...errors.map((mode) => `${meta.name} ${mode.code}`)];
     });
 }
 

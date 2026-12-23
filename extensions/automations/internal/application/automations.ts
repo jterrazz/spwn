@@ -177,6 +177,15 @@ async function fileOf(
     }
 }
 
+// value: what a removal would do, and the mark of the job it was read from.
+type Plan = {
+    readonly seen?: string;
+    readonly steps: readonly string[];
+    readonly writes: readonly string[];
+};
+
+type Labelled = { readonly label: string };
+
 type Chosen = { readonly held: Uint8Array; readonly name: string; readonly uid: string };
 
 // invariant: a job is removed only when its label is one the job manager lists for the machine's user and is not
@@ -209,15 +218,17 @@ async function chosen(context: Context, machine: Machine, label: string): Promis
 
 // invariant: a removal foretold is refused where the removal is, by the same reads, and stops nothing.
 export async function removal(
+    marks: Marks,
     context: Context,
     machine: Machine,
-    { label }: { readonly label: string },
-): Promise<{ readonly steps: readonly string[]; readonly writes: readonly string[] }> {
+    { label }: Labelled,
+): Promise<Plan> {
     const { held, name, uid } = await chosen(context, machine, label);
     const at = `${folder}/${name}`;
     const runs = program(new TextDecoder().decode(held));
     const what = runs === '' ? '' : `, which runs ${runs}`;
     return {
+        seen: marks.of(machine, label, held),
         steps: [
             `Stop ${label} on ${machine.name()}${what}, by \`launchctl bootout gui/${uid}/${label}\``,
             `Delete its file ~/${at}, so it no longer starts by itself`,
@@ -226,10 +237,9 @@ export async function removal(
     };
 }
 
-type Labelled = { readonly label: string };
-
 // value: the mark of the job a removal would take, which its question carries, or that it cannot be read: once it
-// can be, the label typed for that asks again. A job the removal refuses is refused here, for a label typed would remove nothing.
+// can be, the label typed for that asks again. A job the removal refuses is refused here, for a label typed would
+// remove nothing.
 export function asking(marks: Marks) {
     return async (context: Context, machine: Machine, { label }: Labelled): Promise<Sight> => {
         try {

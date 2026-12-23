@@ -11,10 +11,12 @@ import { replaced, untold } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
 import { clearing } from '../../../internal/domain/clearing.ts';
 import {
+    asleep,
     broken,
     brokenLeaving,
     cleared,
     homed,
+    homedWith,
     laid,
     leaving,
     mac,
@@ -171,7 +173,7 @@ function reads(e: Extension): readonly Outcome[] {
     ];
 }
 
-function erases(e: Extension): readonly Outcome[] {
+function erases(e: Extension, stopped: Machine): readonly Outcome[] {
     return [
         outcome(homed(e, npmHome), erase, [
             0,
@@ -193,6 +195,7 @@ function erases(e: Extension): readonly Outcome[] {
             [2, '', 'storage.no-data: docker'],
         ),
         outcome(linked(e), erase, [2, '', 'storage.linked: .npm: system.link: .npm']),
+        outcome(stopped, erase, [2, '', `storage.machine-off: ${mac}`]),
         outcome(
             newMachine('dev', e),
             ['erase', '--on', 'dev', 'npm', '--confirm', 'npm'],
@@ -202,7 +205,7 @@ function erases(e: Extension): readonly Outcome[] {
     ];
 }
 
-function moves(e: Extension): readonly Outcome[] {
+function moves(e: Extension, stopped: Machine): readonly Outcome[] {
     return [
         outcome(leaving(e, npmHome), move, [
             0,
@@ -224,6 +227,7 @@ function moves(e: Extension): readonly Outcome[] {
             'storage.not-misplaced: .npm: npm keeps it there',
         ]),
         outcome(linked(e), move, [2, '', 'storage.linked: .npm: system.link: .npm']),
+        outcome(stopped, move, [2, '', `storage.machine-off: ${mac}`]),
         outcome(
             newMachine('dev', e),
             ['move', '--on', 'dev', 'npm', '--confirm', 'npm'],
@@ -281,7 +285,9 @@ describe('outcomes', () => {
         process.chdir(scratch());
         const e = storage();
         const lab = newMachine('lab', e);
-        const outcomes = [...reads(e), ...erases(e), ...moves(e)];
+        const opened = await homedWith(e, laid(npmHome), asleep);
+        const stopped = opened.hosted();
+        const outcomes = [...reads(e), ...erases(e, stopped), ...moves(e, stopped)];
 
         // When - each is commanded
         const told: (readonly [string, readonly [number, string, string]])[] = [];
