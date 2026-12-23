@@ -18,8 +18,8 @@ const PLANS: Readonly<Record<string, readonly string[]>> = {
         'Keep everything else in the home, and stop nothing',
     ],
     'storage.move': [
-        'Copy .npm to .local/share/npm in the home of This Mac: 1.2 GB',
-        'Check each file at .local/share/npm, then delete .npm',
+        'Copy .npm to .npm-store in the home of This Mac: 1.2 GB',
+        'Check each file at .npm-store, then delete .npm',
         'Keep everything else in the home, and stop nothing',
     ],
 };
