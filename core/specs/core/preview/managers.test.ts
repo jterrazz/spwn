@@ -67,9 +67,17 @@ describe('managers', () => {
 
     // invariant: a preview asks nothing of a manager that a blank guest has no answer for: one question outside its
     // table, and no plan could be covered, so no machine could be made in one press.
-    test.each(['bun', 'mise', 'uv'])(
-        'a file whose plugin installs by %s is previewed whole, and its plan can be covered',
-        async (manager) => {
+    test.each([
+        {
+            manager: 'bun',
+            more: ['link bun in ~/.local/bin for manager, where a shell finds it'],
+            said: 'Bun',
+        },
+        { manager: 'mise', more: [], said: 'mise' },
+        { manager: 'uv', more: [], said: 'uv' },
+    ])(
+        'a file whose plugin installs by $manager is previewed whole, and its plan can be covered',
+        async ({ manager, more, said: name }) => {
             // Given - a file that names a tool of that manager, and the plugin that brings the manager
             const { on, shelf } = await pressing();
             shelf.plugin.set('manager', brings(manager));
@@ -79,9 +87,13 @@ describe('managers', () => {
             // When - it is previewed
             const said = await preview(on);
 
-            // Then - both steps are shown, and only the version and what the image holds are left to the guest
+            // Then - each step is shown in plain words, and only the version and what the image holds are left to the guest
             expect(said.coverable).toBe(true);
-            expect(said.steps).toHaveLength(2);
+            expect(said.steps.map((one) => one.does.split('\n')[0])).toStrictEqual([
+                'run the install script of manager:',
+                `install tooled with ${manager} for tooled, checked once ${name} is installed`,
+                ...more,
+            ]);
             expect(said.unknown.map((one) => one.kind)).toStrictEqual(['chosen', 'held']);
         },
     );

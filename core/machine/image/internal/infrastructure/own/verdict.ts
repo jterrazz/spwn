@@ -61,6 +61,11 @@ async function markOf(
     return doubtOf('image', name, stamp ?? '', String(disk));
 }
 
+// value: the mark a question is asked with, one of its own when no guest is there, so one made since is another.
+export function seenOf(name: string, one: Verdict): string {
+    return 'seen' in one ? one.seen : doubtOf('image', name, '');
+}
+
 // invariant: the one place that says whose a guest is, for every route that deletes or replaces one. A name written in
 // another case is no guest of Spwn's, and beside such a one nothing is proved. An identity that proves the guest
 // outweighs an older mark.

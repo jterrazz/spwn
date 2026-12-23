@@ -88,7 +88,7 @@ function actions() {
         ['devices.forget', { device: 'dev' }, 'linked:dev', false, 'dev'],
         ['devices.forget', { device: 'dev' }, 'linked:dev', false, 'dev'],
     ]);
-    expect(acts[1]?.body).toContain('outbound route');
+    expect(acts[1]?.body).toBe('This Mac forgets dev. SSH stays as it is.');
     expect(acts[2]?.command).toStrictEqual({ line: 'spwn-next devices forget dev --confirm dev' });
 }
 

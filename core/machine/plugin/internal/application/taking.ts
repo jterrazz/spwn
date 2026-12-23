@@ -1,16 +1,18 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
-import { entries } from '../domain/method.ts';
+import { entries, managersOf } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { removes, removesAsRoot } from '../domain/steps.ts';
+import { unfollowed } from './following.ts';
 import { manifestOf } from './giving.ts';
 import { inventoryOf } from './held.ts';
-import type { Act } from './planning.ts';
+import { unlinked } from './linked.ts';
+import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
 import { copies } from './receipts.ts';
 import type { Left } from './receipts.ts';
-import { simulated } from './simulated.ts';
+import { brought, simulated } from './simulated.ts';
 
 // invariant: a copy that stays because nobody knows who installed it is asked for no longer by Spwn's own file of its
 // manager, once no plugin needs it: that file never decides what the machine runs for a plugin that is gone.
@@ -35,25 +37,48 @@ async function released(
     return acts;
 }
 
-// invariant: only matching receipts for packages nobody else needs can reach simulation.
+// invariant: only matching receipts for packages nobody else needs can reach simulation. What followed the install goes
+// before its package, whose program takes it back.
 export async function takings(
     context: Context,
     at: { readonly handed: Handed; readonly machine: Machine },
     record: Install,
     needed: (name: string) => boolean,
-): Promise<{ readonly acts: readonly Act[]; readonly stays: readonly Left[] }> {
+): Promise<{
+    readonly acts: readonly Act[];
+    readonly notices: readonly Notice[];
+    readonly stays: readonly Left[];
+}> {
     const { handed, machine } = at;
-    const { plugin, way } = record;
+    const { names, plugin, way } = record;
     const { taken, stays } = await copies(context, machine, record, needed);
-    await simulated(context, machine, record, taken);
+    const along = await simulated(
+        context,
+        machine,
+        { record, taken },
+        async (wider) => !wider.some(needed) && (await brought(context, machine, taken, wider)),
+    );
     const manifest = await manifestOf(context, handed.library, plugin);
     const app = manifest?.app;
     const asRoot = app !== undefined && removesAsRoot(app, way, record.names, entries(app));
-    const acts = removes(plugin, way, taken, asRoot).map((step, index) => ({
-        taking: { record, names: way === 'apt' ? taken : taken.slice(index, index + 1) },
+    const acts = removes(plugin, way, taken, { along, asRoot }).map((step, index) => ({
+        taking: {
+            along,
+            names: way === 'apt' ? taken : taken.slice(index, index + 1),
+            record,
+        },
         fetched: false,
         plugin,
         step,
     }));
-    return { acts: [...acts, ...(await released(context, machine, stays))], stays };
+    const asked = { manages: managersOf(manifest), names, way };
+    const follows = names.some(needed)
+        ? { acts: [], notices: [] }
+        : await unfollowed(context, machine, { asked, plugin, wait: handed.wait });
+    const left = await unlinked(context, machine, record, taken);
+    return {
+        acts: [...follows.acts, ...acts, ...(await released(context, machine, stays))],
+        notices: [...follows.notices, ...left],
+        stays,
+    };
 }

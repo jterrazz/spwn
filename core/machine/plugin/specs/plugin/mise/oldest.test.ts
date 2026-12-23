@@ -83,9 +83,10 @@ describe('oldest', () => {
         // When - the tool is planned
         const refusal = await refusalOf(dev);
 
-        // Then - the refusal names what takes it away, then what moves it, which is named again once it is gone
+        // Then - the refusal names what moves it, which is named again once it is gone
         expect(refusal).toContain('has "18.19.1" at "/usr/bin/node"');
-        expect(refusal).toContain(`Run \`sudo apt-get remove nodejs\` on dev, then ${byMoving}`);
+        expect(refusal).toContain(`Run ${byMoving}`);
+        expect(refusal).not.toContain('apt-get');
         dev.held.delete('apt:nodejs');
         const again = await refusalOf(dev);
         expect(again).toContain(`Run ${byMoving}`);
@@ -167,6 +168,28 @@ describe('oldest', () => {
             true,
             false,
         ]);
+    });
+
+    // invariant: where no shell finds a Node and Spwn installed none, the way out is the plugin that gives one.
+    test('a move on a machine with no Node is refused with the plugin that gives one', async () => {
+        // Given - a tool by apt, on a machine whose person took their Node away
+        const both = tool.replace('mise: tool', 'apt: [tool]\n        mise: tool');
+        const dev = inWorld('linux', { beside: new Map([[plugin, both]]), store: true });
+        for (const one of ['mise', 'node:v22.19.0']) {
+            dev.held.add(one);
+        }
+        await dev.command(...installing(plugin));
+        dev.held.delete('node:v22.19.0');
+
+        // When - it is moved to mise
+        const words = ['plugins', 'move', plugin, '--to', 'mise', '--on', 'dev'];
+        const [exit, , refusal] = await dev.command(...words);
+
+        // Then - the refusal names what brings a Node
+        expect(exit).toBe(2);
+        expect(refusal).toContain(
+            `no shell of dev finds one. Run \`${program} plugins install @spwn/node --on dev\``,
+        );
     });
 
     test('a tool already there is not refused for the Node of its machine', async () => {

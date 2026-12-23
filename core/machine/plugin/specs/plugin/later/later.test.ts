@@ -21,11 +21,12 @@ const apter =
 const plain =
     "kind: plugin\nsummary: 'Plain.'\nrequires: ['@fleet/apter']\napp:\n    install:\n        apt: [plain]\n";
 
-// value: the plugin of the store that installs by Bun on Linux, and the step its plan names before Bun is on the
-// machine.
+// value: the plugin of the store that installs by Bun on Linux, the step its plan names before Bun is on the
+// machine, and the one that links Bun itself, last of a plan that brings it.
 const browser = '@spwn/agent-browser';
 const later =
     'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
+const linked = 'link bun in ~/.local/bin for @spwn/bun, where a shell finds it';
 
 // value: what Bun's registry answers of agent-browser when it holds no package of that very name: another package.
 const another = '{"name":"agent-browser-cli","version":"2.0.0"}\n';
@@ -50,7 +51,7 @@ const probed = 'whether .bun/bin/bun is there';
 function bunRan(world: Pick<World, 'ran'>, from = 0): readonly string[] {
     return world.ran
         .slice(from)
-        .filter((line) => !line.includes('/usr/bin/dscl') && !line.includes('echo "missing $p"'))
+        .filter((line) => !/\/usr\/bin\/dscl|echo "missing \$p"| bun-link$/u.test(line))
         .filter(
             (line) =>
                 line.startsWith('bun ') ||
@@ -122,8 +123,8 @@ describe('later', () => {
         // Then - Bun's installer first, then agent-browser checked once Bun is installed; Bun was only looked for
         expect([exit, refused]).toStrictEqual([0, '']);
         const does = doesOf(answered);
-        expect(does.at(-1)).toBe(later);
-        expect(does.slice(0, -1).every((one) => one.includes('@spwn/bun'))).toBe(true);
+        expect(does.slice(-2)).toStrictEqual([later, linked]);
+        expect(does.slice(0, -2).every((one) => one.includes('@spwn/bun'))).toBe(true);
         expect(bunRan(dev)).toStrictEqual(['bun --version', probed]);
     });
 
@@ -150,9 +151,10 @@ describe('later', () => {
             'bun add -g agent-browser@1.0.0',
             'its packages',
         ]);
-        expect(doesOf(answered).at(-1)).toBe(
+        expect(doesOf(answered).slice(-2)).toStrictEqual([
             'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
-        );
+            linked,
+        ]);
     });
 
     // invariant: a name the manager does not hold exactly, once it is installed, stops the apply just before that step,
@@ -276,12 +278,12 @@ describe('later', () => {
         const [, [oddDone, oddFailed]] = await keyed(odd, [browser]);
 
         // Then - the plan named the step as checked later; the first carried it at 1.0.0, the second stopped before it
-        expect(prepared.steps.map((step) => step.does()).at(-1)).toBe(later);
-        expect([failed, done.at(-1)?.does]).toStrictEqual([
+        expect(prepared.steps.map((step) => step.does()).slice(-2)).toStrictEqual([later, linked]);
+        expect([failed, done.at(-2)?.does]).toStrictEqual([
             undefined,
             'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
         ]);
-        expect([oddFailed?.message, oddDone.length]).toStrictEqual([refusal, done.length - 1]);
+        expect([oddFailed?.message, oddDone.length]).toStrictEqual([refusal, done.length - 2]);
         expect([globals(dev), globals(odd)]).toStrictEqual([['bun:agent-browser@1.0.0'], []]);
     });
 
