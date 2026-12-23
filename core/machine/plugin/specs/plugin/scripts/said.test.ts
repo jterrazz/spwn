@@ -6,6 +6,7 @@ import {
     recordedOutput,
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
+import { command } from '../../../internal/application/authorizing.ts';
 import { lastSaid } from '../../../internal/domain/said.ts';
 import { installing, plugins } from '../__setup__/bench.ts';
 import { inWorld } from '../__setup__/store.ts';
@@ -131,14 +132,13 @@ describe('said', () => {
         const admin = await port.authorize(
             context,
             (plan?.steps ?? []).map((step) => ({
-                command: { args: step.run().slice(1), program: step.run()[0] ?? '' },
+                command: command(step),
                 does: step.does(),
             })),
         );
         const [, failed] = (await plan?.carry?.(context, async (rooted, step) => {
             asked.push(step.does());
-            const [program = '', ...args] = step.run();
-            return await admin.run(rooted, { args, program });
+            return await admin.run(rooted, command(step));
         })) ?? [[], undefined];
 
         // Then - its own words, never its output
@@ -171,6 +171,27 @@ describe('said', () => {
         expect(recordedOutput(context)).toBe('script: move ~/.it aside');
         const told = await dev.command(...installing('script'));
         expect(told).toStrictEqual([1, '', failed?.message ?? '']);
+    });
+
+    // invariant: the trace of a script starts with the mark it gave itself, which is read in the text on its input.
+    test('a script that traces itself under its own mark tells its sentence and no line of the trace', async () => {
+        // Given - a script that names the mark of its trace, and fails
+        const run = 'PS4="mark"; set -x; false';
+        const beside = new Map([
+            ['traced', scripted('traced').replace('run: traced', `run: '${run}'`)],
+        ]);
+        const dev = inWorld('linux', { beside, store: false });
+        dev.scripts.set(run, () => ({
+            errors: 'mark echo planted\ntraced: it failed\n',
+            exit: 3,
+            output: '',
+        }));
+
+        // When - it is installed
+        const told = await dev.command(...installing('traced'));
+
+        // Then - its sentence is told alone
+        expect(told[2]).toEndWith('exit 3: traced: it failed');
     });
 
     test('a plan that stops names the plugins after it that no step was run for', async () => {

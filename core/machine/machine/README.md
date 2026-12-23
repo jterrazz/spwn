@@ -220,7 +220,9 @@ Exec needs a command. It rejects NUL and quotes each word separately
 in one shell line. With or without a terminal, the program is found in
 the [folders Spwn installs into](internal/infrastructure/here/local.ts), then
 on the person's own PATH, then in the system's folders. A missing one ends
-127 with one sentence. The engine's [internal pipe](../../../app/engine/piped.ts)
+127 with one sentence. Write no secret in that command: any program of this
+Mac and of the guest can read its words while it runs. Give it on the
+command's input instead. The engine's [internal pipe](../../../app/engine/piped.ts)
 carries traffic to port 22. SSH verifies the host. See the [device
 key and agent](../../engine/link/README.md#how-does-a-guest-login-differ).
 

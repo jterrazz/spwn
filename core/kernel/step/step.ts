@@ -1,4 +1,4 @@
-import { mostInput } from '../secret/value.ts';
+import { known, mostInput } from '../secret/value.ts';
 import type { Value } from '../secret/value.ts';
 
 type Said = {
@@ -44,6 +44,11 @@ export class Step {
     // its words, which other programs of the machine read. A step's words never say it, and no document holds it.
     given(input: Value): Step {
         return new Step({ ...this.#said, input });
+    }
+
+    // value: the same step, its command handed a text a person wrote and can read again, which its words must not hold.
+    handed(text: string): Step {
+        return this.given(known(new TextEncoder().encode(text)));
     }
 
     // value: the same step, said in other words.

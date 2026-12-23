@@ -36,6 +36,16 @@ describe('effecttest', () => {
         expect(check(given, 'vi')).toStrictEqual([]);
     });
 
+    // invariant: a fake system takes no input, so a step that is handed one is never proved as if it had none.
+    test('an effect whose step is handed an input is not proved on a fake system', () => {
+        // Given - the effect proved above, its step handed a text
+        const given = editor([setEditor.handed('vi')], unsetEditor);
+
+        // Then - it says that no fake system takes it
+        const said = check(given, 'vi').filter((one) => one.includes('it is handed an input'));
+        expect(said.length).toBeGreaterThan(0);
+    });
+
     test('testAnEffectThatLeavesAKeyBehindIsRefusedOnEachSystem', () => {
         // Given - an effect that also sets a pager, which its undo leaves
         const setPager = global(

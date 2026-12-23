@@ -2,6 +2,7 @@ import type { Ran } from '../../../../extension/machine.ts';
 import { clean, leaf, roots } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
 import { claimed } from '../../../host/host.ts';
 import { atHome } from '../../../host/told.ts';
 import {
@@ -21,8 +22,9 @@ import {
     twoNames,
 } from '../../../system/contract/errors.ts';
 
-// value: a command run on the guest, its program and its words handed whole, never read by a shell.
-export type Run = (context: Context, command: readonly string[]) => Promise<Ran>;
+// value: a command run on the guest, its program and its words handed whole, never read by a shell, and what it is
+// handed on its input.
+export type Run = (context: Context, command: readonly string[], input?: Value) => Promise<Ran>;
 
 // value: the most bytes a file of a guest is read at, as a file of a home is.
 export const most = 64 * 1024;
@@ -112,9 +114,10 @@ function below(path: string): boolean {
     return path !== '' && !path.includes('\0') && !path.startsWith('/') && clean(`/${path}`);
 }
 
-// value: one act on a guest's home: the words it runs after the ones that walk the home, the paths it is handed, and
-// the other words after them.
+// value: one act on a guest's home: the words it runs after the ones that walk the home, the paths it is handed, the
+// other words after them, and its input.
 type Act = {
+    readonly input?: undefined | Value;
     readonly lines: readonly string[];
     readonly paths: readonly string[];
     readonly words?: readonly string[];
@@ -128,7 +131,8 @@ export async function inHome(machine: string, run: Run, context: Context, act: A
         }
     }
     const script = [opened, ...act.lines].join('\n');
-    return await run(context, ['/bin/sh', '-c', script, said, ...act.paths, ...(act.words ?? [])]);
+    const command = ['/bin/sh', '-c', script, said, ...act.paths, ...(act.words ?? [])];
+    return await run(context, command, act.input);
 }
 
 export function refusedAs(where: string, exit: number): Error {
