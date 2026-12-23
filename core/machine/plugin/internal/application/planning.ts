@@ -24,7 +24,7 @@ import { actsOf, outranked } from './later.ts';
 import { linked } from './linked.ts';
 import { mute } from './mute.ts';
 import { journaled, noted, silences } from './noting.ts';
-import { read } from './reading.ts';
+import { promised, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
 import { requirements } from './requiring.ts';
@@ -187,11 +187,6 @@ async function followed(
         whole: await wholeOf(context, handed, machine, given),
     });
     return { agented, linking: await linked(context, machine, { acts, chosen, records }) };
-}
-
-// value: the commands each plugin of a plan promises, by its name.
-function promised(chosen: Awaited<ReturnType<typeof read>>): NonNullable<Planned['provides']> {
-    return new Map(chosen.map(({ manifest, name }) => [name, manifest.provides ?? []] as const));
 }
 
 export async function installs(

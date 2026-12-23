@@ -4,7 +4,7 @@ import { asMac, Limits } from '../__setup__/mac.adapter.ts';
 import { inWorld } from '../__setup__/store.ts';
 
 const url = 'https://get.example/viewer.pkg';
-const viewer = `kind: plugin\nsummary: 'A viewer.'\napp:\n    bundle: Viewer\n    installed-if: { path: /Applications/Viewer.app }\n    install:\n        pkg: { url: '${url}' }\n`;
+const viewer = `kind: plugin\nsummary: 'A viewer.'\napp:\n    bundle: Viewer\n    installed-if: { path: [/Applications/Older.app, /Applications/Viewer.app] }\n    install:\n        pkg: { url: '${url}' }\n`;
 const both = viewer.replace('install:\n', 'install:\n        cask: viewer\n');
 
 function mac(

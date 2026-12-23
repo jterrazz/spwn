@@ -18,14 +18,15 @@ const broken: Readonly<Record<string, Ran>> = {
 
 function packageAnswers(held: ReadonlySet<string>, argv: readonly string[]): Ran | undefined {
     const [program, , script = ''] = argv;
-    const place = argv[5] ?? '';
+    const places = argv.slice(5);
     if (program !== '/bin/sh' || !script.includes('/usr/sbin/pkgutil --file-info')) {
         return undefined;
     }
     if (held.has('pkgutil-throws')) {
         throw new Error('the guest agent is gone');
     }
-    if (!held.has(`path:${place}`)) {
+    const place = places.find((one) => held.has(`path:${one}`));
+    if (place === undefined) {
         return { exit: 0, output: 'absent\n' };
     }
     const state = Object.keys(broken).find((one) => held.has(one));

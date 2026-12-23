@@ -108,9 +108,10 @@ async function bought(context: Context, at: At, candidates: readonly Candidate[]
     return { apps, missed: [], unread: [] };
 }
 
-function signed({ command, path }: InstalledIf): readonly [string, string] | undefined {
+// value: what a plugin is seen by, as the script that finds its file reads it.
+function signed({ command, path }: InstalledIf): readonly string[] | undefined {
     if (path !== undefined) {
-        return path.startsWith('~/') ? ['home', path.slice('~/'.length)] : ['path', path];
+        return ['path', ...path];
     }
     return command === undefined ? undefined : ['command', command];
 }
