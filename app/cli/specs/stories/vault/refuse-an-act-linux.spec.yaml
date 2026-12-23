@@ -1,0 +1,26 @@
+description: a secret kept twice, granted twice or granted to an unknown machine is refused
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/granted/]
+
+runs:
+    - command: vault add deploy --kind token
+      exit: 2
+      stderr: |
+          the vault already keeps a secret of that name: deploy
+            repair: remove the secret of that name first, or keep this one under another name
+    - command: vault grant deploy --to dev
+      exit: 2
+      stderr: |
+          your approval of that machine for that secret is already recorded: it is handed the value each time Spwn starts it: deploy to dev
+            repair: restart the machine with `spwn-next machines restart <machine>` if `spwn-next vault list` says it does not hold the value
+    - command: vault grant deploy --to nosuch
+      exit: 2
+      stderr: |
+          this Mac runs no machine of that name, and only a machine of this Mac can be approved for its secrets: nosuch
+            repair: run `spwn-next machines list` to read the name of each machine of this Mac
+    - command: vault list
+      exit: 0
+      stdout: |
+          secrets
+          deploy	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy	machine dev; copy given at the next start
+          deploy-two	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy-two	machine dev; copy given at the next start

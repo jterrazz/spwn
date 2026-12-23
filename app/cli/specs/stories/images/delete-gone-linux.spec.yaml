@@ -1,0 +1,26 @@
+description: an image whose guest is already gone is forgotten by its delete, and asks its name first
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/gone/]
+
+runs:
+    - command: images delete macos
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the image macos, until it is fetched or built again
+            repair: read what it does, then run it again with --confirm and that name
+    - command: images delete macos --confirm maco
+      exit: 2
+      stderr: |
+          the name typed after --confirm is not the one the command acts on, so nothing ran: maco
+            repair: type after --confirm the very name the command acts on
+    - command: images delete macos --confirm macos
+      exit: 0
+      stdout: |
+          name	macos
+    - command: memory dump --store machine.images
+      exit: 0
+    - command: images delete macos --confirm macos
+      exit: 2
+      stderr: |
+          this build knows no image of that name, or this Mac does not hold it: macos
+            repair: name an image as `spwn-next images list` names it

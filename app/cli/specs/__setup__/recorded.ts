@@ -7,12 +7,13 @@
 const RECORDED = `const [memory, file, nameIsId] = process.argv.slice(1); const fs = require("node:fs"); const lines = fs.readFileSync(file, "utf8").split("\\n").filter((line) => line.trim() !== ""); const records = lines.map((line) => JSON.parse(line)); if (records.some((one) => one.kind !== "machine-record" || typeof one.id !== "string")) { throw new Error(file + " holds a line that is no machine record"); } const { DatabaseSync } = require("node:sqlite"); const kept = new DatabaseSync(memory); kept.exec("PRAGMA busy_timeout = 5000"); const put = kept.prepare("INSERT OR IGNORE INTO row (store, key, document) VALUES (?, ?, ?)"); for (const [at, one] of records.entries()) { const written = nameIsId === "yes" ? JSON.stringify(Object.fromEntries(Object.entries(one).filter(([key]) => key !== "id"))) : lines[at].trim(); put.run("machine.machines", one.id, Buffer.from(written)); } const found = kept.prepare("SELECT COUNT(*) AS n FROM row WHERE store = ? AND key IN (" + records.map(() => "?").join(", ") + ")").get("machine.machines", ...records.map((one) => one.id)).n; kept.close(); if (Number(found) !== records.length) { throw new Error("the memory holds " + String(found) + " of the " + String(records.length) + " records of " + file); }`;
 
 // invariant: installs, images, followed sources, routes to linked Macs, a night taken and a vault book are metadata
-// alone. Lay them once so a later read in the same story observes any change the command made.
+// alone. Lay them once so a later read in the same story observes any change the command made. Each `{{ground}}` in them is
+// the ground's path from the root, as in `preferred.yaml`.
 const STATE = `const { DatabaseSync } = require("node:sqlite");
 const kept = new DatabaseSync(process.argv[1]);
 kept.exec("PRAGMA busy_timeout = 5000");
 const put = kept.prepare("INSERT INTO row (store, key, document) VALUES (?, ?, ?)");
-for (const line of require("node:fs").readFileSync("own-state", "utf8").trim().split("\\n")) {
+for (const line of require("node:fs").readFileSync("own-state", "utf8").replaceAll("{{ground}}", process.cwd()).trim().split("\\n")) {
     const record = JSON.parse(line);
     if (record.kind === "install") {
         put.run("plugins.installs", record.plugin + " on " + record.machine, Buffer.from(line));
