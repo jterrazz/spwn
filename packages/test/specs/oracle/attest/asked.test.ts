@@ -228,7 +228,10 @@ describe('asked', () => {
                 [process.execPath, join(import.meta.dir, '__setup__/supervised.ts'), 'sleep', '30'],
                 { env: { ...process.env, TMPDIR: at } },
             );
-            while (run.exitCode === null && !readdirSync(at).some((one) => one.startsWith('attest-'))) {
+            while (
+                run.exitCode === null &&
+                !readdirSync(at).some((one) => one.startsWith('attest-'))
+            ) {
                 await Bun.sleep(0);
             }
             run.kill('SIGTERM');

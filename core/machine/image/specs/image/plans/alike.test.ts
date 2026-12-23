@@ -1,15 +1,18 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { base, devFile, from, older, plantAt, tagged } from '../__setup__/images.ts';
-import { acted, empty, planned, whole, words } from '../__setup__/planned.ts';
-import type { Mac } from '../__setup__/planned.ts';
 import { fetchedAt, held } from '../__setup__/replaced.ts';
+import { acted, empty, planned, whole, words } from './__setup__/planned.ts';
+import type { Mac } from './__setup__/planned.ts';
 
 const context = background();
 
 // value: each thing that refuses once what an earlier engine left is settled, or before it can be, laid on a Mac that
 // holds the image at another digest, and the refusal.
 const settledFirst: Readonly<
-    Record<string, { readonly lay: (mac: Mac, name: string) => Promise<void>; readonly said: string }>
+    Record<
+        string,
+        { readonly lay: (mac: Mac, name: string) => Promise<void>; readonly said: string }
+    >
 > = {
     'a finished copy already named, over an image that runs': {
         lay: async (mac, name) => {
@@ -70,9 +73,7 @@ const second: Readonly<
 
 describe('alike', () => {
     test.each(
-        Object.keys(settledFirst).flatMap((why) =>
-            ['macos', 'dev'].map((name) => ({ name, why })),
-        ),
+        Object.keys(settledFirst).flatMap((why) => ['macos', 'dev'].map((name) => ({ name, why }))),
     )('$name is refused by its plan in the words of its call: $why', async ({ name, why }) => {
         // Given - an image this Mac holds, what an earlier engine left of its update, and what stands in the way
         const mac = await held(name);

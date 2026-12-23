@@ -25,9 +25,9 @@ import { inGuest } from './internal/infrastructure/here/local.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
-import { markable } from './internal/infrastructure/own/mark.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
+import { markable } from './internal/infrastructure/own/mark.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 import { looking } from './internal/infrastructure/own/watch.ts';
 

@@ -1,9 +1,9 @@
-import type { Plan } from '../../../../../kernel/call/call.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { base, builder, devFile, from, older, pinned } from './images.ts';
-import type { held } from './replaced.ts';
+import type { Plan } from '../../../../../../kernel/call/call.ts';
+import { background } from '../../../../../../kernel/confirmation/context.ts';
+import { inProcess } from '../../../../../../kernel/record/process.ts';
+import { Technology } from '../../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { base, builder, devFile, from, older, pinned } from '../../__setup__/images.ts';
+import type { held } from '../../__setup__/replaced.ts';
 
 const context = background();
 
@@ -23,7 +23,11 @@ export async function acted({ images }: Pick<Mac, 'images'>, name: string): Prom
 
 // value: all a plan may not change: the records kept, the guests there, what the hypervisor was asked to do, and the
 // builds written down.
-export async function whole({ built, shelf, technology }: Pick<Mac, 'built' | 'shelf' | 'technology'>) {
+export async function whole({
+    built,
+    shelf,
+    technology,
+}: Pick<Mac, 'built' | 'shelf' | 'technology'>) {
     return [
         await shelf.all(context),
         await technology.guests(),

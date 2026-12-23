@@ -18,9 +18,9 @@ import {
     read,
     tagged,
 } from '../__setup__/images.ts';
-import { empty, planned, whole } from '../__setup__/planned.ts';
-import type { Mac } from '../__setup__/planned.ts';
 import { fetchedAt, held, listed } from '../__setup__/replaced.ts';
+import { empty, planned, whole } from './__setup__/planned.ts';
+import type { Mac } from './__setup__/planned.ts';
 
 const context = background();
 

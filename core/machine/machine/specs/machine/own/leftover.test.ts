@@ -3,6 +3,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { taken } from '../../../contract/modes.ts';
 import { proven, unfinished } from '../../../internal/infrastructure/own/holder.ts';
+import { markable } from '../../../internal/infrastructure/own/mark.ts';
 import { code, keep, owned } from '../__setup__/owned.ts';
 
 const context = background();
@@ -34,15 +35,18 @@ describe('leftover', () => {
         await owned(new Technology(), shelf).mark(context, 'build-here', base);
         const host = owned(new Technology({ name: 'build-here' }), shelf);
         await host.mark(context, 'build-dev', base);
+        const opened = await host.open(context);
+        const judge = async (name: string, clears: boolean): Promise<string> =>
+            await code(markable(context, host, opened, { clears, name }).then(() => undefined));
         const before = await shelf.all(context);
 
         // When - each name is judged, the last as if the guest of its build went first
         const judged = [
-            await code(host.markable(context, 'build-dev', false)),
-            await code(host.markable(context, 'build-here', false)),
-            await code(host.markable(context, 'build-kit', false)),
-            await code(host.markable(context, 'build-lab', false)),
-            await code(host.markable(context, 'build-here', true)),
+            await judge('build-dev', false),
+            await judge('build-here', false),
+            await judge('build-kit', false),
+            await judge('build-lab', false),
+            await judge('build-here', true),
         ];
         const after = await shelf.all(context);
 
