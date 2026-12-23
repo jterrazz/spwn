@@ -1,0 +1,17 @@
+description: a throwaway whose guest is already gone is forgotten by its delete, which says so
+
+fixture: [../__fixtures__/open/, ./__fixtures__/departed/]
+
+runs:
+    - command: machines delete tmp --confirm tmp
+      exit: 0
+      stdout: |
+          id	tmp
+          name	tmp
+          note	Its machine is already gone. Spwn forgot it.
+      stderr: ''
+    - command: machines list
+      exit: 0
+      stdout: |
+          dev	running
+      stderr: ''

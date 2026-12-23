@@ -21,7 +21,7 @@ import {
     skilled,
     sumOf,
     writing,
-} from './__setup__/agented.ts';
+} from '../__setup__/agented.ts';
 
 describe('left', () => {
     afterEach(settled);

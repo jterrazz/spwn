@@ -10,7 +10,7 @@ import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { running as active, silent as quiet } from '../../../../hypervisor/contract/modes.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
-import type { Ran, Sized } from '../../application/gateway/host.ts';
+import type { Host as Gateway, Sized } from '../../application/gateway/host.ts';
 import { imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { Benches } from './benches.ts';
@@ -30,6 +30,7 @@ import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
 import { creationHeld, forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
+import { goneOf } from './gone.ts';
 import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
@@ -223,6 +224,8 @@ export class Host {
     readonly previewCreate = previewCreate.bind(undefined, this);
     readonly creation = creationHeld.bind(undefined, this);
     readonly proof = proofOf.bind(undefined, this);
+    readonly gone = goneOf.bind(undefined, this);
+    readonly delete = deleted.bind(undefined, this);
 
     async space(context: Context) {
         const opened = await this.open(context);
@@ -234,20 +237,16 @@ export class Host {
         return await opened.sized(context, name);
     }
 
-    async delete(context: Context, name: string): Promise<void> {
-        await deleted(context, this, name);
-    }
-
     // invariant: a command run as a reading is given the reading's time and no more; a guest whose agent answers
     // nothing is `failure.silent`, never the command's own failure.
-    async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
+    readonly run: Gateway['run'] = async (context, name, command, given = {}) => {
         const opened = await this.open(context);
         return await opened
-            .exec(context, name, command, readingWithin(context))
+            .exec(context, name, command, { input: given.input, within: readingWithin(context) })
             .catch((error: unknown) => {
                 throw is(error, quiet) ? silent.because(name, error) : error;
             });
-    }
+    };
 
     // invariant: only a machine the engine made has its console read: a guest made by hand is no machine here.
     async console(context: Context, name: string, lines: number): Promise<readonly string[]> {

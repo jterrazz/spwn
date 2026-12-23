@@ -3,6 +3,7 @@ import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { skillMark } from './agented.ts';
 import { agents } from './agents.ts';
+import { ownPath } from './pathed.ts';
 
 // value: the copy of a skill an older Spwn placed for one agent, the place its new copy stands or will stand at, and the
 // plugin both are of.
@@ -104,12 +105,13 @@ export const asking = ': spwn-older';
 // value: the line that opens the step that takes an older copy back.
 export const taking = ': spwn-older-back';
 
-const reading = [asking, telling, 'tell "$@" 2> /dev/null'].join('\n');
+const reading = [asking, ownPath, telling, 'tell "$@" 2> /dev/null'].join('\n');
 
 // invariant: what the plan read is told again when the step runs, just before anything is removed: a copy that is no
 // longer the twin of a new one that stands is left there, and the step ends well.
 const takingBack = [
     taking,
+    ownPath,
     telling,
     mounts,
     'if [ "$(tell "$@" 2> /dev/null)" != twin ]; then exit 0; fi',

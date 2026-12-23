@@ -20,8 +20,8 @@ import {
     skilled,
     sumOf,
     writing,
-} from './__setup__/agented.ts';
-import type { Dev } from './__setup__/agented.ts';
+} from '../__setup__/agented.ts';
+import type { Dev } from '../__setup__/agented.ts';
 
 // value: a plugin of the skill and the MCP server `lore`, both as `@fleet/lore` gives them.
 const lore = `${skilled(commit)}${mcp({ lore: npx('lore-mcp@1.2.3') })}`;

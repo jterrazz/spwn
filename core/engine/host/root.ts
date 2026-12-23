@@ -112,7 +112,8 @@ export function homeFolders(e: Extension): string {
 
 function command(step: Step): Command {
     const [program = '', ...args] = step.run();
-    return { args, program };
+    const input = step.input();
+    return { args, ...(input === undefined ? {} : { input }), program };
 }
 
 // invariant: the steps run in order, and the first that could not run, or answered a status other than 0, stops them. Its

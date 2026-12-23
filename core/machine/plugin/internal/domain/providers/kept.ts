@@ -15,7 +15,7 @@ export function globals(output: string): readonly string[] {
 }
 
 // value: the line that reads Bun's global folder from the head of its list.
-const root = String.raw`root=$(printf '%s\n' "$list" | sed -n '1s/ node_modules (.*//p')`;
+const root = String.raw`root=$(printf '%s\n' "$list" | /usr/bin/sed -n '1s/ node_modules (.*//p')`;
 const usual = 'PATH="$PATH:$HOME/.bun/bin"';
 
 // value: Bun's list, then what its global folder holds beside it: its lock, whether it keeps any package, and its
@@ -27,7 +27,7 @@ export const holding = [
     root,
     'if [ -f "$root/bun.lock" ] || [ -f "$root/bun.lockb" ]; then echo "==lock=="; fi',
     'for one in "$root"/node_modules/*; do if [ -d "$one" ]; then echo "==kept=="; break; fi; done',
-    'if [ -f "$root/package.json" ]; then echo "==file=="; cat "$root/package.json"; fi',
+    'if [ -f "$root/package.json" ]; then echo "==file=="; /bin/cat "$root/package.json"; fi',
 ].join('\n');
 
 function askedIn(file: string): readonly string[] | undefined {

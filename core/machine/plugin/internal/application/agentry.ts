@@ -21,6 +21,7 @@ import type { Given, Owner } from '../domain/agented.ts';
 import { agents as known, ledgerOf, readersOf } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
 import type { Standing } from '../domain/older.ts';
+import { ownGit, ownPath } from '../domain/pathed.ts';
 import { heldElsewhere, heldOf } from './holders.ts';
 import type { Held } from './holders.ts';
 import { changedSince, movings, oldersOf } from './older.ts';
@@ -30,13 +31,15 @@ import { serverSteps } from './serving.ts';
 // value: what the home holds at a path asked: a file and its text, a folder, or nothing.
 export type Seen = { readonly kind: 'dir' | 'file' | 'none'; readonly text: string };
 
-// value: what one read of the home answered: each path asked, whether `jq` and `git` are on the PATH, and how each copy
-// of a skill an older Spwn placed elsewhere stands beside the new one, by its place.
+// value: what one read of the home answered: each path asked, whether Spwn finds `jq` and a `git` it can use, whether
+// the only `git` is the stub of a Mac without Apple's developer tools, and how each copy of a skill an older Spwn placed
+// elsewhere stands beside the new one, by its place.
 export type Home = {
     readonly older: ReadonlyMap<string, Standing>;
     readonly at: ReadonlyMap<string, Seen>;
     readonly jq: boolean;
     readonly git: boolean;
+    readonly stub: boolean;
 };
 
 // value: the line each path the home is read for opens with, in the output of that one read.
@@ -56,11 +59,11 @@ const folders = known
 //
 // invariant: the home is read once per plan, as the user and reading only, by the shell named from the root: each
 // path from `$HOME` answered as a file with its text, a folder, or nothing, a path with a `*` as every file it names,
-// and whether `jq` and `git` are on the PATH; each answer opens with its path then its kind, the kind its last word,
-// so a path that holds a space is read whole; on macOS `/usr/bin/git` counts only once the developer tools are there,
-// since without them it is the stub that asks to install them, and it is never run to find out. What it reads stays in
-// the engine: no step and no sentence of the plan carries a byte of the owner's files.
+// and whether `jq` and `git` are where Spwn finds its programs (`ownGit`); each answer opens with its path then its
+// kind, the kind its last word, so a path that holds a space is read whole. What it reads stays in the engine: no step
+// and no sentence of the plan carries a byte of the owner's files.
 const reading = [
+    ownPath,
     `again() { case $1 in */.spwn-skill) if [ -L "\${1%/*}" ]; then case $(cd -P "\${1%/*}/.." && pwd) in ${folders}) return 0 ;; esac; fi ;; esac; return 1; }`,
     'for p; do case $p in',
     `*'*'*) for f in "$HOME"/$p; do if [ -f "$f" ] && ! again "$f"; then printf '\\n==spwn-home== %s file\\n' "\${f#"$HOME"/}"; cat "$f"; fi; done ;;`,
@@ -70,8 +73,8 @@ const reading = [
     `else printf '\\n==spwn-home== %s none\\n' "$p"; fi ;;`,
     'esac; done',
     `if command -v jq >/dev/null 2>&1; then printf '\\n==spwn-home== jq file\\n'; fi`,
-    'g=$(command -v git 2>/dev/null || true)',
-    `if [ -n "$g" ] && { [ "$g" != /usr/bin/git ] || [ "$(uname -s)" != Darwin ] || xcode-select -p >/dev/null 2>&1; }; then printf '\\n==spwn-home== git file\\n'; fi`,
+    ...ownGit,
+    `if [ -n "$git" ]; then printf '\\n==spwn-home== git file\\n'; elif [ -n "$stub" ]; then printf '\\n==spwn-home== git stub\\n'; fi`,
 ].join('\n');
 
 export async function homeOf(
@@ -80,7 +83,7 @@ export async function homeOf(
     paths: readonly string[],
 ): Promise<Home> {
     if (paths.length === 0) {
-        return { at: new Map(), git: false, jq: false, older: new Map() };
+        return { at: new Map(), git: false, jq: false, older: new Map(), stub: false };
     }
     const ran = await machine.run(context, '/bin/sh', '-c', reading, 'sh', ...new Set(paths));
     if (ran.exit !== 0) {
@@ -98,13 +101,14 @@ export async function homeOf(
             last === -1 ? [head, 'none'] : [head.slice(0, last), head.slice(last + 1)];
         const text = line === -1 ? '' : part.slice(line + 1);
         if (tools.some((tool) => tool === path) && !paths.includes(path)) {
-            found.add(path);
+            found.add(kind === 'stub' ? kind : path);
         } else {
             at.set(path, { kind: kind === 'file' || kind === 'dir' ? kind : 'none', text });
         }
     }
     const older = await oldersOf(context, machine, at);
-    return { at, git: found.has('git'), jq: found.has('jq'), older };
+    const [git, jq, stub] = [found.has('git'), found.has('jq'), found.has('stub')];
+    return { at, git, jq, older, stub };
 }
 
 // value: what the one read of the home answers on a machine whose home holds nothing yet, `jq` and `git` on its PATH;
@@ -191,7 +195,9 @@ function skillSteps(owner: Owner, agent: Agent, skill: Skill, home: Home): reado
                   plain(
                       says(
                           plugin,
-                          `the machine has no \`git\`, which fetches the skill ${skill.name} for ${agent.command}: a plugin that provides \`git\` brings it`,
+                          home.stub
+                              ? `this Mac has no Git that Spwn can use, so the skill ${skill.name} is not placed for ${agent.command}. Install Apple's developer tools with \`xcode-select --install\`, then plan again`
+                              : `the machine has no \`git\`, which fetches the skill ${skill.name} for ${agent.command}: a plugin that provides \`git\` brings it`,
                       ),
                   ),
               ];

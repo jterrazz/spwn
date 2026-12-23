@@ -4,6 +4,7 @@ import type { InstalledIf } from '../../../../plugin/manifest.ts';
 import { heldForbidden, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
+import { dpkgQuery } from '../domain/pathed.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { listedAsGlobal, listing } from './listed.ts';
 import type { Inventory } from './listed.ts';
@@ -89,7 +90,7 @@ export async function inventoryOf(
     given: string,
 ): Promise<Inventory> {
     if (given === 'apt') {
-        return packages(await listing(context, machine, 'dpkg-query', '--show', format));
+        return packages(await listing(context, machine, dpkgQuery, '--show', format));
     }
     if (providerOf(given)?.globals !== undefined) {
         return await listedAsGlobal(context, machine, given);
@@ -145,12 +146,12 @@ type Kept = {
 };
 
 // value: the words that ask, as the user and reading only, whether a path is on the machine, a file or a folder
-// (`-e`): one written from the home (`~/`) is read under the user's `$HOME`, by the shell
-// named from the root (plan amendment 204); `places.ts` refuses every other path that is not absolute.
+// (`-e`), by the shell named from the root (plan amendment 204), which tests by itself: one written from the home
+// (`~/`) is read under the user's `$HOME`; `places.ts` refuses every other path that is not absolute.
 export function pathProbe(path: string): readonly string[] {
     return path.startsWith('~/')
         ? ['/bin/sh', '-c', 'test -e "$HOME/$1"', 'sh', path.slice('~/'.length)]
-        : ['test', '-e', path];
+        : ['/bin/sh', '-c', 'test -e "$1"', 'sh', path];
 }
 
 // value: the words that ask whether the sign of an app or a script is on the machine; none for a sign nothing asks.

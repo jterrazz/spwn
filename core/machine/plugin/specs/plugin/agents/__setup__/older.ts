@@ -15,7 +15,7 @@ import { agentSteps, homeOf, pathsOf } from '../../../../internal/application/ag
 import { isSaid, markLine } from '../../../../internal/domain/agented.ts';
 import type { Given } from '../../../../internal/domain/agented.ts';
 import { agents } from '../../../../internal/domain/agents.ts';
-import { owner, programs, ran, shell, world } from '../../__setup__/shell.ts';
+import { owner, ran, shell, world } from '../../__setup__/shell.ts';
 
 export const commit = '0123456789abcdef0123456789abcdef01234567';
 export const shared = '.agents/skills/lore';
@@ -37,8 +37,7 @@ export function mark(plugin = owner.plugin, at = commit): string {
 
 // value: a home of this computer's own whose folders of the skill `lore` are written, linked and read by the real shell.
 export function lair() {
-    const { home, root } = world();
-    const bin = programs(root, ['cat', 'uname', 'git', 'jq', 'find', 'dirname', 'readlink', 'cmp']);
+    const { home } = world();
     const at = (path: string): string => join(home, path);
     return {
         at,
@@ -61,7 +60,11 @@ export function lair() {
             held?: Parameters<typeof agentSteps>[2]['held'],
         ) => {
             const found = agents.filter((one) => commands.includes(one.command));
-            const seen = await homeOf(background(), shell(home, bin), pathsOf([manifest], found));
+            const seen = await homeOf(
+                background(),
+                shell(home, '/usr/bin:/bin'),
+                pathsOf([manifest], found),
+            );
             const given: readonly Given[] = agentSteps(owner, manifest, {
                 accounts: new Set(),
                 agents: found,

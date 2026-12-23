@@ -15,6 +15,7 @@ import type { homeOf } from '../../../internal/application/agentry.ts';
 import { ownerLine, placesSkill } from '../../../internal/domain/agented.ts';
 import { agents } from '../../../internal/domain/agents.ts';
 import type { Agent } from '../../../internal/domain/agents.ts';
+import { ownPath } from '../../../internal/domain/pathed.ts';
 
 const path = '/usr/bin:/bin';
 
@@ -47,6 +48,15 @@ export function ran(home: string, words: readonly string[]): number {
         stdout: 'pipe',
     });
     return done.exitCode;
+}
+
+// value: the words of a script of Spwn's own, which finds its programs in the folders given in place of the system's; one
+// that names no folders of its own is refused, so a proof never runs the system's programs believing it stands for them.
+export function finding(words: readonly string[], folders: string): readonly string[] {
+    if (!words.some((word) => word.includes(ownPath))) {
+        throw new Error('the script names no folders of its own');
+    }
+    return words.map((word) => word.replace(ownPath, () => `PATH=${folders}; export PATH`));
 }
 
 // value: a machine whose one run is this computer's own, from `/`, with the home and the PATH given.

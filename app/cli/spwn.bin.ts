@@ -30,6 +30,7 @@ import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { engineAt } from './infrastructure/outbound/engine/composed.ts';
 import { dialBound } from './infrastructure/outbound/engine/engine.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
+import { awaiting } from './infrastructure/outbound/terminal/awaiting.ts';
 import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { Header, hour, screened } from './infrastructure/outbound/terminal/header.ts';
@@ -203,6 +204,17 @@ function waitingLine(line: string): void {
     err.write(`\r\u001B[2K${line}`);
 }
 
+// value: what the command line says when the engine is not there, or when a command cannot run as it was typed.
+function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
+    return {
+        needsTerminal: said['needs-terminal'],
+        noRecovery: said['no-recovery'],
+        notOpen: said['not-open'],
+        notOpened: said['not-opened'],
+        opening: said.opening,
+    };
+}
+
 // value: the command line's run, over the program composed and the seat of this terminal, read once.
 async function runOf(): Promise<Run> {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
@@ -230,6 +242,7 @@ async function runOf(): Promise<Run> {
                 await answering.ask(context, words, each);
             },
         },
+        awaiting: async (asked) => await awaiting(program, asked),
         closed: closedCommands,
         data,
         drawn: drawnWith(said, answers, reader),
@@ -240,13 +253,9 @@ async function runOf(): Promise<Run> {
         named: (asked) => program.named(asked),
         ...(sitting ? { importing: announceImport } : {}),
         waiting: { on: listDownloading, says: waitingLine },
-        needsTerminal: said['needs-terminal'],
-        noRecovery: said['no-recovery'],
-        notOpen: said['not-open'],
-        notOpened: said['not-opened'],
+        ...sentencesOf(said),
         on: (words) => program.on(words),
         placed: (words) => program.placed(words, placing(here, home(), libraryName)),
-        opening: said.opening,
         ...(searched === undefined ? {} : { path: searched }),
         reaches: reached,
         seat: new Terminal({

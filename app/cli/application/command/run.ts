@@ -10,7 +10,9 @@ import type { Message, Output } from '../gateway/output.ts';
 import type { Header, Opening, Question, Seat, Shells, Waiting } from '../gateway/terminal.ts';
 import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
-import { asked, asksHelp, local, waited } from './local.ts';
+import { asksHelp, local, waited } from './local.ts';
+import { answeredFor } from './questions.ts';
+import type { Again } from './questions.ts';
 import { reached } from './reach.ts';
 import { answered, interrupted, refuse, say } from './refused.ts';
 import { signing } from './signing.ts';
@@ -19,7 +21,7 @@ import { chosenAt, followed, opened, use } from './use.ts';
 
 // value: what the command line is composed of. `name` is the name the program answers to; `notOpen`, `opening` and
 // `notOpened` what it says when the engine is not there, and when the desktop app was asked to start or could not be;
-// `alone` what answers a command declared `closed` when the engine is not there, and `closed` those commands, by their
+// `awaiting` the text a command waits for after `--confirm`; `alone` what answers a command declared `closed` when the engine is not there, and `closed` those commands, by their
 // words; `named` the call the words reach by every call the program declares, and `path` the folders this terminal
 // searches for a program; `terminal` the name of the terminal it runs in, empty outside one, `uses` where its choice is
 // kept, `on` whether the words name a call that acts on a machine and whether they give `--on`, `header` what a command
@@ -32,6 +34,7 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // `strayed` whether the folder the command is typed in names a program under a key.
 export type Composed = {
     readonly alone?: Engine;
+    readonly awaiting?: (words: readonly string[]) => Promise<string>;
     readonly closed?: readonly string[];
     readonly data: Output;
     readonly desktop?: Desktop;
@@ -155,31 +158,17 @@ export class Run {
             }
             await engine?.ask(context, sent, answer);
         });
-        const again =
-            error === undefined
-                ? undefined
-                : await asked(this, context, out, { args: sent, refusal: error });
-        if (again !== undefined && engine !== undefined) {
-            error = await attempted(async () => {
-                await engine.ask(again.context, again.args, answer);
+        const through = (asked: Engine | undefined) => async (one: Again) =>
+            await attempted(async () => {
+                await asked?.ask(one.context, one.args, answer);
             });
-        }
-        const last = again ?? { args: sent, context };
-        if (engine !== undefined) {
-            error = await waited(
-                this,
-                context,
-                error,
-                async () =>
-                    await attempted(async () => {
-                        await engine.ask(last.context, last.args, answer);
-                    }),
-            );
-        }
+        const first: Again = { args: sent, context };
+        let last = first;
+        [last, error] = await answeredFor(this, out, [first, error], through(engine));
+        error = await waited(this, context, error, async () => await through(engine)(last));
         if (error === closedError && alone !== undefined && this.closed(sent)) {
-            error = await attempted(async () => {
-                await alone.ask(context, sent, answer);
-            });
+            const beside = through(alone);
+            [, error] = await answeredFor(this, out, [first, await beside(first)], beside);
         }
         return this.ended(context, out, error);
     }

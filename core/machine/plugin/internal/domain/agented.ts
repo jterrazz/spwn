@@ -5,6 +5,7 @@ import type { Skill, Source } from '../../../../plugin/manifest.ts';
 import { ledgerOf, markersOf } from './agents.ts';
 import type { Agent } from './agents.ts';
 import { fetchingSkill, signingIn } from './cloned.ts';
+import { ownGit, ownPath } from './pathed.ts';
 
 // value: the file a skill Spwn placed holds beside its `SKILL.md`: the repository, the folder and the commit it was
 // taken at, then the plugin that gave it and that plugin's sum. A folder without it is the owner's, never written over
@@ -69,8 +70,11 @@ const unmounted = [
 // are the very bytes the id names; it holds a `SKILL.md` whose `name:` is the skill's. It lands whole by a rename in its
 // parent folder, over a folder only when that one holds Spwn's mark, so a skill of the owner's is never written over.
 const placing = [
+    ownPath,
     'set -eu',
     ...unmounted,
+    ...ownGit,
+    '[ -n "$git" ] || { echo "this machine has no Git that Spwn can use. On a Mac, xcode-select --install brings one" >&2; exit 1; }',
     'url=$1 commit=$2 path=$3 name=$4 dest="$HOME/$5" plugin=$6 sum=$7',
     'parent=$(dirname "$dest")',
     'mkdir -p "$parent"',
@@ -80,10 +84,10 @@ const placing = [
     'export GIT_CEILING_DIRECTORIES="$parent" GIT_TERMINAL_PROMPT=0',
     ...signingIn,
     'export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$tmp/gitconfig"',
-    'git init -q --template= "$tmp/repo"',
+    '"$git" init -q --template= "$tmp/repo"',
     ...fetchingSkill,
-    'test "$(git -C "$tmp/repo" rev-parse FETCH_HEAD)" = "$commit"',
-    'git -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
+    'test "$("$git" -C "$tmp/repo" rev-parse FETCH_HEAD)" = "$commit"',
+    '"$git" -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
     'test -f "$tmp/$path/SKILL.md"',
     `grep -Eq "^name:[[:space:]]*[\\"']?$name[\\"']?[[:space:]]*$" "$tmp/$path/SKILL.md"`,
     `printf '%s %s %s %s %s\\n' "$url" "$path" "$commit" "$plugin" "$sum" > "$tmp/$path/${skillMark}"`,
@@ -94,6 +98,7 @@ const placing = [
 // invariant: a skill is taken back only where its folder holds Spwn's mark and that mark, read when the step runs,
 // names the plugin it is taken back for: a skill another plugin placed there since the plan was read stays.
 const unplacing = [
+    ownPath,
     ...unmounted,
     'd="$HOME/$1" p=$2 o=',
     `if [ -f "$d/${skillMark}" ]; then read -r _u _f _c o _s < "$d/${skillMark}" || :; fi`,
@@ -149,6 +154,7 @@ const inPlace = [
 // The ledger is written first, the entry with the plugin and sum it came from and the entry it replaces (`was`) until
 // the file holds the new one, so a step cut short leaves an entry Spwn knows, never one it would take for his.
 const entering = [
+    ownPath,
     'set -eu',
     ...inPlace,
     'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 v=$5 old=$6 p=$7 s=$8',
@@ -165,6 +171,7 @@ const entering = [
 // for wrote it, and only while it is the entry Spwn wrote; then the ledger forgets it. An entry another plugin wrote
 // under that name since the plan was read stays, and so does its ledger entry.
 const unentering = [
+    ownPath,
     'set -eu',
     ...inPlace,
     'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 v=$5 p=$6',
@@ -230,6 +237,7 @@ export function unentersServer(plugin: string, agent: Agent, name: string, writt
 // lines to write, is cut only when its first line, read when the step runs, says the plugin it is taken back for: a
 // block another plugin wrote there since the plan was read stays.
 const blocking = [
+    ownPath,
     'set -eu',
     ...inPlace,
     'f="$HOME/$1" b=$2 e=$3 body=$4 p=$5',

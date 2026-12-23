@@ -1,5 +1,6 @@
 import type { Plan } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Detail, Leftover, Ran, Standing } from '../../../contract/documents.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 
@@ -32,6 +33,18 @@ export type Machinefiles = {
         press: { readonly preview: string; readonly word: string },
     ) => Promise<undefined | Untied>;
 };
+
+// value: a machine whose guest no list holds any more, and whether that guest is known to be gone: a mark of it was kept
+// and no folder holds it. With no mark kept, the guest may stand under another name.
+export type Gone = { readonly known: boolean; readonly machine: Machine };
+
+// value: a command run on a machine by its name, and what it reads on its standard input, none when it reads nothing.
+export type Running = (
+    context: Context,
+    name: string,
+    command: readonly string[],
+    input?: Value,
+) => Promise<Ran>;
 
 // value: what runs the machines of this host, whatever the technology. Every machine is asked for by its id.
 export type Host = {
@@ -74,6 +87,9 @@ export type Host = {
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     // invariant: a running machine is refused, `machine.running`, and never stopped for it.
     readonly delete: (context: Context, name: string) => Promise<void>;
+    // value: a finished machine a word names whose guest no list holds any more, which `delete` then forgets; none for
+    // any other word. One whose guest has another name now is `machine.renamed-outside`.
+    readonly gone?: (context: Context, name: string) => Promise<Gone | undefined>;
     // value: whether the guest of a machine is proved to be the one Spwn made, read without changing it.
     readonly proof?: (context: Context, machine: Machine) => Promise<Judged>;
     // invariant: a machine, running or stopped, takes the new name and keeps its id and everything the host keeps of
@@ -88,12 +104,12 @@ export type Host = {
         since?: AbortSignal,
     ) => Promise<void>;
     // invariant: a command that ran and failed is an answer, with its exit status; a throw is a command that could not
-    // run.
+    // run. It is handed its input on its standard input, or is refused.
     readonly run: (
         context: Context,
         name: string,
         command: readonly string[],
-        system?: string,
+        given?: { readonly input?: undefined | Value; readonly system?: string | undefined },
     ) => Promise<Ran>;
     // invariant: the console of a machine is what its last run wrote on it, then what ran it said of that run, each at
     // most lines long, zero being all; it changes nothing. A machine that never ran has none.

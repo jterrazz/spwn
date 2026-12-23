@@ -312,4 +312,42 @@ describe('child', () => {
         // Then - it says so, and gave the rights back
         expect([told, ran.includes('/usr/bin/sudo -k')]).toStrictEqual([interrupted.code, true]);
     });
+
+    test('a step crosses with its input, which no word of its sudo nor of the question holds, and another input is another step', async () => {
+        // Given - a plan of one step handed an input, then the step with it, with another, and with none
+        const { mac } = host(0, 0);
+        const secret = ['orchid', 'lantern'].join('-');
+        const [input, other] = [secret, 'other'].map((one) => Buffer.from(one).toString('base64'));
+        const run = ['fetch', '-K', '-'];
+        const asked = [
+            { askpass: '/opt/spwn/ask', steps: [{ does: 'fetch it', input, run }] },
+            { input, run },
+            { input: other, run },
+            { run },
+        ];
+        const answered = collected();
+
+        // When - the child reads them to their end
+        await serveRoot(
+            { context, guard: guarded(), programs: mac },
+            {
+                input: heldOpen(
+                    `${asked.map((one) => JSON.stringify(one)).join('\n')}\n`,
+                    answered,
+                ),
+                output: answered.writer,
+            },
+            undefined,
+        );
+
+        // Then - the first alone ran, fed by its input, and nothing the process list shows holds it
+        expect(answered.said()).toBe('{}\n{"output":"done"}\n{"refused":true}\n{"refused":true}\n');
+        const fed = mac.asked().filter((command) => command.input !== undefined);
+        expect(
+            fed.map((command) => new TextDecoder().decode(command.input?.reveal())),
+        ).toStrictEqual([secret]);
+        const listed = JSON.stringify(mac.asked().map((command) => [command.args, command.env]));
+        expect(listed).not.toContain(secret);
+        expect(listed).toContain('its input given privately');
+    });
 });

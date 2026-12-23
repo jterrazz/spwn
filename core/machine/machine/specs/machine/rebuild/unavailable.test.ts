@@ -5,7 +5,7 @@ import { written } from '../../../internal/infrastructure/own/record.ts';
 import { another, code, owned } from '../__setup__/owned.ts';
 import { rebuilding } from '../__setup__/rebuilding.ts';
 
-const reason = 'rebuild is not available yet: it needs identity-bound hypervisor ports';
+const reason = 'Rebuild is not available yet';
 const unavailable = 'machine.rebuild-unavailable';
 
 describe('unavailable', () => {
