@@ -1,6 +1,5 @@
 import { channels } from '../../../../core/kernel/program/channels.ts';
-import { folder } from '../../../../core/kernel/program/typed.ts';
-import { table } from '../channels.ts';
+import { table, unmarked } from '../channels.ts';
 import { listOf, parsed, textOf } from '../fields.ts';
 import { extensions, kernel, zoneOf } from '../place.ts';
 import type { Rule } from '../rule.ts';
@@ -85,11 +84,8 @@ function owned(file: string, owner: string): boolean {
     return file.startsWith(`${owner}/`);
 }
 
-// invariant: a sentence of a contract shows the folder of the state as the release has it, a mark `typed` fills with the
-// one of the program that is running, so it is a word shown and never a path opened.
 function namedFolders(file: string, text: string, leaf: string): readonly string[] {
-    const named = file.includes('/contract/') ? text.replaceAll(folder, '') : text;
-    return [...named.matchAll(rootedPath)]
+    return [...unmarked(file, text).matchAll(rootedPath)]
         .filter((found) => {
             const name = found.groups?.name ?? '';
             return name !== leaf && !name.startsWith(systemsOwn);

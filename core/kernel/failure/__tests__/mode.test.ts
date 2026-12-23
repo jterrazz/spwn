@@ -1,5 +1,3 @@
-import { describe, expect, test } from 'bun:test';
-
 import { baked, channels } from '../../program/channels.ts';
 import { refused } from '../failure.ts';
 import { Mode } from '../mode.ts';

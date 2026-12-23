@@ -278,7 +278,10 @@ describe('carried', () => {
         // Given - a refusal that crossed from a program of another name
         const heard = failureOf({
             code: 'specimen.heard',
+            holds: undefined,
             repair: 'run `spwn doctor`',
+            said: undefined,
+            subject: undefined,
             type: refused,
             when: 'said by `spwn engine status`',
         });

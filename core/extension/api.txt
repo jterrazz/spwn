@@ -1537,10 +1537,6 @@ export declare class Mode {
         readonly type: Type;
         readonly when: string;
     });
-    restated(words: {
-        readonly repair?: string;
-        readonly when?: string;
-    }): Mode;
     of(subject: string, suggestion?: string): FailureError;
     asking(subject: string, seen: string): FailureError;
     because(subject: string, cause: unknown): FailureError;

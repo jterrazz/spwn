@@ -342,6 +342,14 @@ describe('channels', () => {
             ['app/x/specs/bench/build-x.sh: names a channel'],
         ],
         [
+            'a folder a contract may show, and code may not name',
+            {
+                'core/x/contract/x.ts': "export const x = 'move ~/.local/state/spwn/memory.db';\n",
+                'core/x/x.ts': "export const x = '~/.local/state/spwn/memory.db';\n",
+            },
+            ['core/x/x.ts: names a channel'],
+        ],
+        [
             'a listed file that names none any more',
             { 'core/x/x.ts': "export const x = 'spwn';\n", [owedFile]: 'core/x/x.ts SPACES-2\n' },
             [`${owedFile}: core/x/x.ts names no channel any more`],
