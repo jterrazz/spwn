@@ -1,9 +1,9 @@
 [
   {
     "argv": [
-      "env",
+      "/usr/bin/env",
       "LC_ALL=C",
-      "dpkg-query",
+      "/usr/bin/dpkg-query",
       "--show",
       "--showformat=${Package}\\t${Status}\\n"
     ],
@@ -14,7 +14,7 @@
     "argv": [
       "/bin/sh",
       "-c",
-      "g=$(command -v git 2>/dev/null || true)",
+      "git=$(command -v git 2>/dev/null || :) stub=",
       "sh",
       ".claude/skills/*/.spwn-skill",
       ".claude.json",
@@ -52,9 +52,9 @@
   },
   {
     "argv": [
-      "env",
+      "/usr/bin/env",
       "LC_ALL=C",
-      "apt-cache",
+      "/usr/bin/apt-cache",
       "-o",
       "Dir::State::Lists=/home/dev/.cache/spwn-next/apt/lists",
       "-o",

@@ -24,6 +24,11 @@ export function asUser(handed: Pick<Handed, 'escalates'>, acts: readonly Act[]):
     }
 }
 
+// value: whether a step runs confined on a Mac: a script, whose writes are not declared, that is no admin step.
+export function confined(act: Act): boolean {
+    return act.step.unknown()[1] && !act.step.root();
+}
+
 // value: a step as a failure names it: the first line of its words, without the lines of a file it shows.
 export function titleOf(step: Step): string {
     const [title = ''] = step.does().split('\n');

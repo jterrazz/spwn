@@ -200,6 +200,7 @@ export function composeParts(given: Holding): Parts {
     const { known, open, opened } = openers(given, settled, switches);
     const keys: Given = {
         ...targets(open, settled),
+        mark: given.reach.mark,
         now: given.reach.now,
         briefs: briefsOf(held, opened, switches),
         effects: heldEffects(given.effects),
