@@ -1,3 +1,4 @@
+import type { LibraryEntry } from './model.ts';
 import type { Read } from './read.ts';
 
 // value: the narrow no-break space between a number and its unit.
@@ -5,6 +6,10 @@ export const NB = ' ';
 
 // value: a share as every page writes it.
 export const percent = (value: number): string => `${String(Math.round(value))}%`;
+
+// value: a check by its title in the Library, or by its own short name without one.
+export const checkNamed = (name: string, library: readonly LibraryEntry[]): string =>
+    library.find((one) => one.id === `@spwn/${name}`)?.title ?? name;
 
 export function plural(count: number, word: string, many?: string): string {
     return `${count} ${count === 1 ? word : (many ?? `${word}s`)}`;
