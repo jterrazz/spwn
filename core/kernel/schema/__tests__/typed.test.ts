@@ -37,7 +37,7 @@ function ring(said: Carried<typeof shown>): string {
     return said.kind === 'bell' ? String(said.loud) : String(said.lit);
 }
 
-describe('types', () => {
+describe('typed', () => {
     test('a declaration and what reads it cannot disagree', () => {
         // Given - a recipe read whole, handed to a handler typed by its declaration alone
         const [read] = recipes.parse(

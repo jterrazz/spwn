@@ -1,5 +1,5 @@
 import { named } from './places.ts';
-import { tooled } from './tools.ts';
+import { tooled } from './tooled.ts';
 
 // value: the managers an item of `plugins:` may name a package by, with no plugin file (N1, REPO-PROPOSAL v6): each a
 // key of `app.install` whose value is the one package's name.

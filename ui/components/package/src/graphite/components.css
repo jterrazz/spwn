@@ -320,6 +320,8 @@ button.row {
     flex: 1 1 auto;
     overflow-x: auto;
     overflow-y: hidden;
+    /* value: the arrows' places, so that a tab the keyboard reaches stops beside them. */
+    scroll-padding: 0 40px 0 calc(40px + var(--sp2));
     scrollbar-width: none;
 }
 .tabs::-webkit-scrollbar {

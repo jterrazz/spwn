@@ -21,7 +21,7 @@ export { always, effect, fallback, label, link, sometimes, wireShape } from './s
 export { largest } from './tree.ts';
 export type { Plain } from './values.ts';
 export { plain } from './values.ts';
-export type { Type } from './types.ts';
+export type { Type } from './typed.ts';
 export {
     arm,
     atLeast,
@@ -39,4 +39,4 @@ export {
     required,
     string,
     unique,
-} from './types.ts';
+} from './typed.ts';

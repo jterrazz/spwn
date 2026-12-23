@@ -165,13 +165,12 @@ describe('keychain.guest', () => {
 
         // Then - each value read whole, a locked keychain kept and opened nothing yet let the items go, others whole
         const long = Uint8Array.from({ length: 1500 }, (_, at) => (at * 89 + 7) % 256);
+        const shut = 'proof-0.keychain-db';
+        const refusal = `keychain.locked: ${join(keychains, shut)}`;
         const wanted = mac
             ? [
                   ['again', long],
-                  [
-                      `keychain.locked: ${join(keychains, 'proof-0.keychain-db')}`,
-                      `keychain.locked: ${join(keychains, 'proof-0.keychain-db')}`,
-                  ],
+                  [refusal, refusal],
                   [1, 0],
                   others.map((service) => `kept by ${service}\n`),
               ]

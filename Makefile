@@ -347,7 +347,7 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
 	$(ROUTE) test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
 
-guest-adapters: bun ## In tmp-bench4 or tmp-desktop1-build alone: the device's fingerprints against the real ssh-keygen, and the vault's keychain against the real keychain
+guest-adapters: bun ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: the device's fingerprints against the real ssh-keygen, and the vault's keychain against the real keychain
 	bun test $(GUEST_TESTS)
 
 # invariant: the cell tier on Linux: every suite of a cell specification and the cell's own rules, each test in a cell
@@ -362,7 +362,7 @@ real: bun door ## On a marked Linux guest alone: every test of a cell specificat
 mac-real: mac-host bun door ## In a macOS VM only: every contract suite, each chain with a folder, a keychain file and a launchd label of its own under the run's token
 	bash packages/test/cell/src/macos/mac-real.sh
 
-kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case and the system brick's tests on the real kernel, the door built here
+kernel-cases: bun door ## In tmp-bench3, tmp-bench4, tmp-desktop1-build or tour-mac alone: every kernel case and the system brick's tests on the real kernel, the door built here
 	$(ROUTE) test $(KERNEL_CASES)
 
 kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)
@@ -382,7 +382,7 @@ library-target: bun door ## On demand: the Library's five launch jobs validated 
 # invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's answers as its
 # last recording froze them into the fixture: the port in a world of its own, in a marked guest alone, asked the lines
 # the oracle was asked.
-port-differential: bun door ## In tmp-bench4 or tmp-desktop1-build alone: the port's engine asked the lines the oracle answered, held to its frozen answers
+port-differential: bun door ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: the port's engine asked the lines the oracle answered, held to its frozen answers
 	mkdir -p .artifacts/port
 	$(STRIKE) host .artifacts/port/runtime
 	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
@@ -409,7 +409,7 @@ attest-linux: bun ## On any Linux with Docker: ask the real programs of an Ubunt
 	bun packages/test/specs/oracle/attest/__setup__/image.ts
 	bun test ./packages/test/specs/oracle/attest/linux.guest.test.ts
 
-port-ssh: bun ## In tmp-bench4 or tmp-desktop1-build alone: ssh2 on Bun as the link's guest dial and agent against a real sshd, and its door and dial against ssh2's peers
+port-ssh: bun ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: ssh2 on Bun as the link's guest dial and agent against a real sshd, and its door and dial against ssh2's peers
 	mkdir -p .artifacts/port/ssh-settle
 	bash specs/port/ssh-settle/run.sh $(CURDIR)/.artifacts/port/ssh-settle/world.json bun test ./specs/port/ssh-settle
 

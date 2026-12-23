@@ -234,7 +234,7 @@ export type Shape = {
     readonly words: readonly Meaning[];
 };
 
-file core/kernel/schema/types.ts
+file core/kernel/schema/typed.ts
 export declare const missing: unique symbol;
 export declare const reads: unique symbol;
 export type Read<T> = T | typeof missing;

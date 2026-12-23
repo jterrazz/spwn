@@ -1,0 +1,5 @@
+{
+    "extends": "../../../core/tsconfig.json",
+    "include": ["../../../core/**/__fixtures__/**/*.ts"],
+    "exclude": ["../../../core/node_modules"]
+}

@@ -26,6 +26,7 @@ import {
     unopened,
     unproved,
 } from '../../contract/link.ts';
+import type { Composed, Greeted } from './composed.ts';
 import { decoder, encoder, keyOf, nothing, readable, refusal, refusedWhole } from './peer.ts';
 import type { Peers } from './peers.ts';
 import { unprovedGreeting } from './proof.ts';
@@ -34,7 +35,6 @@ import type { Session } from './session.ts';
 import { running, stoppedOn, stopping } from './stopping.ts';
 import type { Running } from './stopping.ts';
 import { Turns } from './turns.ts';
-import type { Composed, Greeted } from './types.ts';
 
 // value: a frame the door took: the session it came on, what it asks, and the call it begins, none for a word of the
 // link's own.

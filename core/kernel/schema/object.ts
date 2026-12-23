@@ -6,8 +6,8 @@ import type { Reading } from './reading.ts';
 import type { Refusals } from './refusals.ts';
 import { always, fallback, fielded, joined, shaped } from './shape.ts';
 import type { Across, Choice, Field, oneOf, Presence, Shape, sometimes } from './shape.ts';
-import { missing, reads, typeOf } from './types.ts';
-import type { Bound, Read, Type } from './types.ts';
+import { missing, reads, typeOf } from './typed.ts';
+import type { Bound, Read, Type } from './typed.ts';
 import { nearest, subject, wrong } from './wording.ts';
 
 // value: the keys an object declares, each bound to what it holds, in the order a document lists them.

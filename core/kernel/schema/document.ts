@@ -8,8 +8,8 @@ import { Reading } from './reading.ts';
 import type { Refusals } from './refusals.ts';
 import type { Shape } from './shape.ts';
 import { tree } from './tree.ts';
-import { missing, reads } from './types.ts';
-import type { Type } from './types.ts';
+import { missing, reads } from './typed.ts';
+import type { Type } from './typed.ts';
 
 // value: one kind of document: the word its file opens with, the page that lists its keys, its root, and its own
 // sentence for a refusal it keeps words for, or nothing, for the reading's own.

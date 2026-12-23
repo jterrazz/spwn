@@ -2,7 +2,7 @@ import { sentence } from '../../../../kernel/channel/channel.ts';
 import type { Frame, Hello, Verdict } from '../../../../kernel/channel/channel.ts';
 import type { Row } from '../../../device/contract/device.ts';
 import { replayed } from '../../contract/link.ts';
-import type { Composed } from './types.ts';
+import type { Composed } from './composed.ts';
 
 // value: one link, as one side holds it: the device by the name this Mac's book gave it, the two hellos and their
 // verdict, the challenge the hello answered, the count of the last frame received on it, and what stops each call that

@@ -1,3 +1,5 @@
+import process from 'node:process';
+
 // invariant: this program loads the door the way Bun loads an embedded addon by itself, which the engine never does:
 // it is how a test learns the name Bun gives the door in a temporary folder, to plant another file under it.
 const embedded: unknown =
