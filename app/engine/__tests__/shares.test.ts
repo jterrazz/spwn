@@ -1,5 +1,5 @@
-import type { Peer } from '@spwn/core/engine/system/contract';
 import { statusOf } from '@spwn/core/engine/engine/contract';
+import type { Peer } from '@spwn/core/engine/system/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { connect } from 'node:net';

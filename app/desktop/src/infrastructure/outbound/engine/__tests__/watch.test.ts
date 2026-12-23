@@ -173,7 +173,7 @@ describe('watch', () => {
         });
         engine.of('engine.status')[0]?.tell(refused);
         engine.of('engine.judge')[0]?.tell(refused);
-        const before = last(lines)?.kind;
+        const before = valueOf(last(lines)).state;
 
         // When - the next poll comes, with nobody pressing anything
         timer.pass(30_000);
@@ -181,8 +181,7 @@ describe('watch', () => {
         engine.of('engine.judge')[1]?.tell(line({ answer: { compatible: true } }));
 
         // Then - it was not ready, and is
-        expect(before).not.toBe('read');
-        expect(valueOf(last(lines)).state).toBe('running');
+        expect([before, valueOf(last(lines)).state]).toStrictEqual(['unread', 'running']);
     });
 
     test.each(['removal', 'picked', 'batch'])(
