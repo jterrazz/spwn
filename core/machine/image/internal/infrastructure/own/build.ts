@@ -8,7 +8,7 @@ import { imagePath } from '../../../../machinefile/contract/machinefile.ts';
 import { buildFailed, unpinned } from '../../../contract/modes.ts';
 import type { Recipe } from '../../domain/image.ts';
 import type { Underway } from './interrupted.ts';
-import { reserve, stamped, written } from './record.ts';
+import { dropped, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { attempt, is, joined, uncancelled } from './undo.ts';
 
@@ -59,19 +59,21 @@ type Active = Building & {
 async function unmade(building: Active, undo: Context, why: unknown): Promise<unknown> {
     const { at, book, image, opened, recipe } = building;
     let said = why;
+    let stands: string | undefined;
     if (image) {
         const left = await attempt(opened.delete(undo, at, image));
         if (left !== undefined) {
+            stands = image.identity;
             said = buildFailed.because(
                 `${recipe.name}: check the image guest manually`,
                 joined(why, left),
             );
         }
     }
-    return joined(said, await attempt(book.delete(undo, at)));
+    return joined(said, await attempt(dropped(undo, book, at, stands)));
 }
 
-async function dropped(building: Active, undo: Context): Promise<void> {
+async function benchDropped(building: Active, undo: Context): Promise<void> {
     const { guest, opened, recipe } = building;
     const name = recipe.guest();
     if (!guest || building.removed) {
@@ -101,7 +103,7 @@ async function undone(
     if (building.recorded) {
         why = await unmade(building, undo, why);
     }
-    const gone = await attempt(dropped(building, undo));
+    const gone = await attempt(benchDropped(building, undo));
     if (gone !== undefined) {
         handed.underway?.stuck.add(guest);
         return buildFailed.because(

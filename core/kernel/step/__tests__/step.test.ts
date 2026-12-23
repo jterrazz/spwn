@@ -1,3 +1,4 @@
+import { hold, mostInput } from '../../secret/value.ts';
 import { Step, writes, writesUnknown } from '../step.ts';
 
 describe('step', () => {
@@ -59,5 +60,23 @@ describe('step', () => {
         ]);
         expect(writesUnknown('run', ['x'], 'a script').unknown()).toStrictEqual(['a script', true]);
         expect(built.unknown()[1]).toBe(false);
+    });
+
+    test('a step handed an input keeps it apart from what it says, and one past the bound is not sound', () => {
+        // Given - a step given an input, then said in other words
+        const input = hold('', new TextEncoder().encode('orchid'));
+        const long = hold('', new Uint8Array(mostInput + 1));
+        const built = writes('fetch it', ['curl', '-K', '-'], 'x').given(input).saying('get it');
+
+        // Then - its words hold none of it, and it is refused past the bound
+        expect([built.does(), built.run(), built.input()]).toStrictEqual([
+            'get it',
+            ['curl', '-K', '-'],
+            input,
+        ]);
+        expect(built.sound()).toBeUndefined();
+        expect(built.given(long).sound()?.message).toBe(
+            'its input is past the 65536 bytes a command is handed',
+        );
     });
 });

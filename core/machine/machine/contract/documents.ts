@@ -42,10 +42,13 @@ const space = wire.document('Space', {
     change: wire.integer(),
 });
 
+// value: a throwaway that stays, by its id, and why in a sentence.
+export type Left = { readonly machine: string; readonly why: string };
+
 export type Cleaned = {
-    // value: the throwaways that stay, by their ids, because their guest is not proved to be the one Spwn made. A delete
-    // of one asks its name when nothing can tell, and refuses when the guest is known to be another.
-    readonly left?: readonly string[];
+    // value: the throwaways that stay because their guest is not proved to be the one Spwn made. A delete of one asks its
+    // name when nothing can tell, and refuses when the guest is known to be another.
+    readonly left?: readonly Left[];
     readonly space?: readonly Space[];
     readonly deleted: readonly string[];
     readonly running: readonly string[];
@@ -53,10 +56,13 @@ export type Cleaned = {
 
 const ids = wire.list(wire.text());
 
+const left = wire.document('LeftMachine', { machine: wire.text(), why: wire.text() });
+const lefts = wire.list(left);
+
 export const cleaned = wire.document('Cleaned', {
     deleted: ids,
     running: ids,
-    left: wire.sometimes(ids),
+    left: wire.sometimes(lefts),
     space: wire.sometimes(wire.list(space)),
 });
 

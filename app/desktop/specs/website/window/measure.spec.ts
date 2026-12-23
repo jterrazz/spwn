@@ -3,7 +3,8 @@ import { afterAll, describe, expect, test } from 'vitest';
 import { website } from '../website.specification.ts';
 import { differing } from './__setup__/compared.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
-import { builtAt, measured, opened, recorded } from './__setup__/measure.ts';
+import { opened, outlined } from './__setup__/kept.ts';
+import { builtAt, measured, recorded } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
 
 const CASES = STATES.flatMap((state) =>
@@ -38,9 +39,12 @@ describe('measure', () => {
         const { page } = await opened(await browserOf(engine), width);
         await builtAt(page, await originOf(website), state);
         const drawn = await measured(page, state.parts, 'built', state.over);
+        const reference = recorded(state, engine, width);
+        const rows = differing(state, reference, drawn);
+        await outlined(page, rows, { drawn, reference });
         await page.context().close();
 
         // Then - no part of it differs from the reference but by a difference that was decided
-        expect(differing(state, recorded(state, engine, width), drawn)).toStrictEqual([]);
+        expect(rows).toStrictEqual([]);
     });
 });

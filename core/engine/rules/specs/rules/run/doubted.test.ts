@@ -3,11 +3,12 @@ import { background, recordedTarget } from '../../../../../kernel/confirmation/c
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { compose } from '../../../composition.ts';
+import { strange, unproved } from '../../../contract/rules.ts';
 
 const context = background();
 
 // value: a throwaway the night looks at: old enough to go when it is proved, left when it is not.
-function bench(id: string, name: string, manual: boolean) {
+function bench(id: string, name: string, manual: boolean, other = false) {
     return {
         completed: '2020-01-01T00:00:00.001Z',
         eligible: !manual,
@@ -17,6 +18,7 @@ function bench(id: string, name: string, manual: boolean) {
         made: '2020-01-01T00:00:00Z',
         manual,
         name,
+        other,
         stopped: !manual,
     };
 }
@@ -25,10 +27,13 @@ function bench(id: string, name: string, manual: boolean) {
 async function night(machines: readonly ReturnType<typeof bench>[]) {
     const lines: object[] = [];
     const gone: string[] = [];
+    const said: string[] = [];
     const { actions, calls } = compose(inProcess(), {
         keep: async (on, call, ended) => {
-            const { mode, subject } = from(ended);
-            const failure = ended === undefined ? {} : { code: mode.code, subject };
+            const told = from(ended);
+            const failure =
+                ended === undefined ? {} : { code: told.mode.code, subject: told.subject };
+            said.push(told.said());
             lines.push({ call, target: recordedTarget(on), ...failure });
         },
         lines: async () => await Promise.resolve([]),
@@ -52,7 +57,7 @@ async function night(machines: readonly ReturnType<typeof bench>[]) {
             security: async () => undefined,
         })
         .catch(() => undefined);
-    return { gone, lines };
+    return { gone, lines, said };
 }
 
 describe('doubted', () => {
@@ -105,5 +110,27 @@ describe('doubted', () => {
         // Then - one name is never taken for the only one, and the line stays within what the journal keeps
         expect(lines).toMatchObject([{ subject: names.join(', '), target: says }]);
         expect(Array.from(says).length).toBeLessThanOrEqual(64);
+    });
+
+    test('one whose guest is another is never told to be deleted, alone or beside a doubtful one', async () => {
+        // Given - Lab, whose name another machine has, and Build Box, which nothing proves
+        const lab = bench('lab', 'Lab', true, true);
+        const box = bench('box', 'Build Box', true);
+
+        // When - the night cleans up over Lab alone, then over both
+        const [alone, both] = [await night([lab]), await night([lab, box])];
+
+        // Then - each case has its own failure, and both together name the doubtful one first and say each with why
+        expect(alone.lines).toMatchObject([
+            { code: 'rules.machine-not-ours', subject: 'Lab', target: 'Lab' },
+        ]);
+        expect(both.lines).toMatchObject([
+            {
+                code: 'rules.machine-unproved',
+                subject: 'Build Box, Lab',
+                target: 'Build Box and 1 other',
+            },
+        ]);
+        expect(both.said).toStrictEqual([`${unproved.when}: Build Box; ${strange.when}: Lab`]);
     });
 });

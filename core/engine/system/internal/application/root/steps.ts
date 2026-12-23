@@ -1,4 +1,5 @@
 import { shownWords } from '../../../../../kernel/secret/address.ts';
+import { givenPrivately, mostInput, sameInput } from '../../../../../kernel/secret/value.ts';
 import { rootRefused } from '../../../contract/errors.ts';
 import type { Command } from '../../../contract/local.ts';
 import type { Admin } from '../../../contract/root.ts';
@@ -84,10 +85,16 @@ export function supervised(guard: string, named: string, command: Command): read
     return ['-n', '--', guard, '--', named, ...(command.args ?? [])];
 }
 
-// invariant: every admin step of a plan is a sound name before any is asked for: one that is not refuses the plan.
+// invariant: every admin step of a plan is a sound name, and is handed no input past the bound, before any is asked for:
+// one that is not refuses the plan.
 export function sound(steps: readonly Admin[]): void {
-    for (const step of steps) {
-        argv(step.command);
+    for (const { command } of steps) {
+        argv(command);
+        if ((command.input?.size() ?? 0) > mostInput) {
+            throw rootRefused.of(
+                `${command.program}: its input is past the ${String(mostInput)} bytes a command is handed`,
+            );
+        }
     }
 }
 
@@ -96,12 +103,13 @@ function same(one: readonly string[], other: readonly string[]): boolean {
 }
 
 // invariant: a command is one of the plan's admin steps when its program and its words are those of one, word for
-// word.
+// word, and it is handed the same input.
 export function authorized(steps: readonly Admin[], command: Command): boolean {
     return steps.some(
         (step) =>
             step.command.program === command.program &&
-            same(step.command.args ?? [], command.args ?? []),
+            same(step.command.args ?? [], command.args ?? []) &&
+            sameInput(step.command.input, command.input),
     );
 }
 
@@ -158,11 +166,12 @@ export function quote(word: string): string {
     return `${quoted}"`;
 }
 
-// value: the exact command of an admin step, word by word, as the question shows it.
+// value: the exact command of an admin step, word by word, as the question shows it, its input said and never shown.
 function shown(command: Command): string {
-    return shownWords([command.program, ...(command.args ?? [])])
+    const words = shownWords([command.program, ...(command.args ?? [])])
         .map((word) => (plain.test(word) ? word : quote(word)))
         .join(' ');
+    return givenPrivately(words, command.input);
 }
 
 // value: what a plan is refused with where no face draws the question: that none draws it, then every admin step of

@@ -4,6 +4,8 @@ export type Candidate = { readonly name: string; readonly guest: string };
 export type Bench = {
     readonly guest?: string;
     readonly manual?: boolean;
+    // value: one left whose guest is known to be another, not only one nothing can tell.
+    readonly other?: boolean;
     readonly id: string;
     // value: the name a person knows it by, its id when none is said.
     readonly name?: string;

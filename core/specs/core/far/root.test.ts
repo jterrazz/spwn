@@ -152,7 +152,7 @@ describe('root', () => {
             '',
             [
                 'dev: apt-get update -qq',
-                'dev: env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
+                'dev: /usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
             ],
         ]);
     });
@@ -279,7 +279,7 @@ describe('root', () => {
         // Then - the far apply refused by root's port with nothing run as root; the owner's ran the step, on no host root
         expect(plan).toContain('"run":"apt-get update -qq","root":true');
         expect(plan).toContain(
-            '"run":"env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0","root":true',
+            '"run":"/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0","root":true',
         );
         expect(applied).toContain(refused.replace('%s', 'dev'));
         expect([between, exit, told, rooted, on.spied.kernel.includes('spawn')]).toStrictEqual([
@@ -288,7 +288,7 @@ describe('root', () => {
             '',
             [
                 'dev: apt-get update -qq',
-                'dev: env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
+                'dev: /usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
             ],
             false,
         ]);
@@ -315,7 +315,7 @@ describe('root', () => {
             '',
         ]);
         expect(rooted).toContain(
-            'build-kit: env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
+            'build-kit: /usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
         );
     });
 
@@ -363,11 +363,11 @@ describe('root', () => {
         const ended = on.asked[at]?.slice(-8).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
-            'env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
+            '/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
             [
                 1,
                 '',
-                'machinefile.root-unsupervised: dev: plugins.root-unsupervised: dev: system.too-long: dev: env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0, past 30 minutes',
+                'machinefile.root-unsupervised: dev: plugins.root-unsupervised: dev: system.too-long: dev: /usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0, past 30 minutes',
             ],
             ['dev: apt-get update -qq'],
             [],
@@ -386,11 +386,11 @@ describe('root', () => {
         const ended = on.asked[at]?.slice(-8).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
-            'env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
+            '/usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
             [
                 1,
                 '',
-                'plugins.root-unsupervised: dev: system.too-long: dev: env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0, past 30 minutes',
+                'plugins.root-unsupervised: dev: system.too-long: dev: /usr/bin/env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0, past 30 minutes',
             ],
             ['dev: apt-get update -qq'],
             [],

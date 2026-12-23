@@ -4,9 +4,24 @@ import { wire } from '../../../kernel/schema/schema.ts';
 // could not be compared now.
 export type Doubt = 'unkept' | 'unread';
 
+// value: what repairs a row, as an act on one exact name: `finish` a whole copy or make the image `again`, by
+// `images.update`, or by `images.build` when a Machinefile is said, or `delete` the guest of that name alone.
+export type Way = {
+    readonly act: 'again' | 'delete' | 'finish';
+    readonly image: string;
+    readonly machinefile?: string;
+};
+
+const way = wire.document('ImageWay', {
+    act: wire.words('finish', 'again', 'delete'),
+    image: wire.text(),
+    machinefile: wire.sometimes(wire.text()),
+});
+
 // value: one image this build knows, as this Mac holds it: its name, the system its machines run, where it is fetched
 // from, pinned by its digest, and whether it is here; when it was fetched, in UTC, left out when it is not here; and what
-// to run when an interrupted build or update left it unfinished.
+// to run when an interrupted build or update left it unfinished, as a sentence and as the act it says. A guest that is
+// not Spwn's has a sentence and no act.
 export type Image = {
     readonly fetched?: string;
     readonly name: string;
@@ -14,7 +29,11 @@ export type Image = {
     readonly source: string;
     readonly state: string;
     readonly system: string;
+    // value: the mark of the doubt about the guest of that name, the one the refusal of its delete or of its update carries:
+    // sent back as `seen` with the name typed, it counts for that very guest alone.
+    readonly doubt?: string;
     readonly unproved?: Doubt;
+    readonly way?: Way;
 };
 
 export const image = wire.document('Image', {
@@ -25,7 +44,12 @@ export const image = wire.document('Image', {
     fetched: wire.sometimes(wire.text()),
     repair: wire.sometimes(wire.text()),
     unproved: wire.sometimes(wire.words('unkept', 'unread')),
+    doubt: wire.sometimes(wire.text()),
+    way: wire.sometimes(way),
 });
+
+// value: why nothing can tell whose the guest under a name is, and the mark a person is asked about it by; both or none.
+export type Doubted = Pick<Image, 'doubt' | 'unproved'>;
 
 export type Images = { readonly images: readonly Image[] };
 

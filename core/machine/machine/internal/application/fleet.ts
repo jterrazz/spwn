@@ -2,7 +2,7 @@ import { bind, bindPlan, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Known } from '../../../../kernel/confirmation/known.ts';
-import type { Program as Kept, Page, Ran, Fleet as Snapshot } from '../../contract/documents.ts';
+import type { Program as Kept, Page, Fleet as Snapshot } from '../../contract/documents.ts';
 import {
     copy,
     exec as executing,
@@ -19,7 +19,7 @@ import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
 import { copying } from './copying.ts';
 import type { Guests } from './gateway/guest.ts';
-import type { Host } from './gateway/host.ts';
+import type { Host, Running } from './gateway/host.ts';
 import { knowing, knownBy } from './known.ts';
 import { Machines } from './machines.ts';
 import { changing } from './planned.ts';
@@ -76,7 +76,7 @@ export type Fleet = {
     readonly made: (context: Context, name: string) => Promise<boolean>;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly reaching: (project: string) => Fleet;
-    readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
+    readonly run: Running;
     // value: whether the machine ran and is stopped now, its disk kept; one that does not run is left as it is.
     readonly stop: (context: Context, name: string) => Promise<boolean>;
     // value: the system the machine runs, `linux` or `macos`, as its record holds it; empty where it holds none.
@@ -201,7 +201,7 @@ function fleetOf(
             return fleet.machines.filter((one) => !absent.has(one.state)).map((one) => one.id);
         },
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
-        run: async (context, name, command) => await machines.run(context, name, command),
+        run: machines.run,
         stop: async (context, name) => await machines.stop(context, name),
         system: async (context, name) => {
             const record = await machines.machine(context, name, true);

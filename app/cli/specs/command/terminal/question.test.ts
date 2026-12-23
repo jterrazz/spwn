@@ -54,7 +54,7 @@ describe('question', () => {
             exit,
             asks
                 ? [
-                      'dev: it may not be the one Spwn made, name: Type its name to go on, or nothing to leave it as it is.',
+                      'dev: it may not be the one Spwn made, name: Type dev to confirm, or nothing to leave it as it is.',
                   ]
                 : [],
             exit === 0 ? [[...command, 'dev', 'doubt:1']] : [],
