@@ -1,5 +1,5 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
-import type { Identity } from './local.ts';
+import type { FolderIdentity, Identity } from './local.ts';
 
 // value: a file as it was read: whether it was there, and the sum of its bytes, which a write and a removal hold
 // against what is there when they act.
@@ -43,7 +43,8 @@ export type HeldFile = {
 // - `make`, `private`: the folder is made with every folder on its way that is not there, each made or opened with no
 //   link followed, closed to others (`private`: to everyone but the owner, mode 0700); one there is kept as it is.
 // - `unpack`: the archive lands whole at `into`, a name nothing holds, or nothing lands.
-// - `erase`: a discard, so a folder goes by one path under one rule.
+// - `erase`: a discard, so a folder goes by one path under one rule; with an identity, a folder of another one is
+//   `changed` and nothing goes.
 // - `move`: no file is lost: every file is copied beside `to`, read back and held to its sum, landed in one rename
 //   that never replaces, and only then taken from `from`, each file only while its bytes still sum to what landed;
 //   `from` is reached only by the name it has, never by another case or form of it.
@@ -54,7 +55,7 @@ export type HeldFile = {
 //   one rename before the first file goes; a link under it is removed and never followed.
 // - `under`: a name is under one of the folders when the deepest folder of its way that is there, or any folder above
 //   it up to the system's root, is one of them, each known by its device and its number.
-// - `identity`: the device and the number of a folder, reached as `list` reaches it.
+// - `identity`: the device and the number of a folder, and when it was made, reached as `list` reaches it.
 // - `tighten`: a file of the owner's of one name keeps no permission past 0600, a folder of the owner's none past 0700;
 //   a mode is only ever lowered, and nothing is written when there is nothing to lower. The name is reached as `read`
 //   reaches it, judged with no link followed, opened with no link followed and held to what was judged by its device
@@ -64,13 +65,13 @@ export type Files = {
     // invariant: the same path and size checks as read, without retaining the contents.
     readonly digest?: (context: Context, name: string, most: number) => Promise<string>;
     readonly discard: (context: Context, folder: string) => Promise<void>;
-    readonly erase: (context: Context, folder: string) => Promise<void>;
+    readonly erase: (context: Context, folder: string, identity?: FolderIdentity) => Promise<void>;
     readonly exchange: (context: Context, one: string, other: string) => Promise<void>;
     readonly nonce?: () => Uint8Array;
     readonly holdFile?: (context: Context, root: string, name: string) => Promise<HeldFile>;
     readonly fileStamp?: (context: Context, name: string) => Promise<string>;
     readonly fileIdentity?: (context: Context, name: string) => Promise<Identity>;
-    readonly identity: (context: Context, folder: string) => Promise<Identity>;
+    readonly identity: (context: Context, folder: string) => Promise<FolderIdentity>;
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;
     readonly make: (context: Context, folder: string) => Promise<void>;
     readonly move: (context: Context, from: string, to: string) => Promise<void>;

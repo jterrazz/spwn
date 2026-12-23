@@ -39,6 +39,9 @@ const inputs: Readonly<Record<string, object>> = {
 // value: what a refusal that only waits is said by: for a name, for a word, or for a name because of a doubt.
 const waits = new Set(['confirmation.name-needed', 'confirmation.word-needed', 'machine.unproved']);
 
+// value: what a call that must read a thing before it asks is refused by when it cannot, as an erase on a stopped machine.
+const unasked: Readonly<Record<string, string>> = { 'storage.erase': 'storage.linked' };
+
 // value: the commands of `tart` that change a guest.
 const changing = new Set(['clone', 'create', 'delete', 'exec', 'rename', 'run', 'set', 'stop']);
 
@@ -98,10 +101,13 @@ describe('nameless', () => {
             await told(on, { call, confirmed: true, input, seen }),
         ];
 
-        // Then - each time it is refused by what it waits for, and nothing changed
+        // Then - each time it is refused by what it waits for, or by what it could not read, and nothing changed
         const after = await on.rows();
         const codes = said.map((one) => /"code":"(?<code>[^"]+)"/u.exec(one)?.groups?.code ?? one);
-        expect(codes.filter((code) => !waits.has(code))).toStrictEqual([]);
+        const unread = unasked[call];
+        expect(
+            codes.filter((code) => (unread === undefined ? !waits.has(code) : code !== unread)),
+        ).toStrictEqual([]);
         expect(after).toStrictEqual(before);
         expect(on.asked.flat().filter((word) => changing.has(word))).toStrictEqual([]);
     });

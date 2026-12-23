@@ -5,9 +5,10 @@ export type FileKind = 'fifo' | 'file' | 'folder' | 'link' | 'socket';
 
 // value: one file of the machine, whatever names lead to it: its kind, its twelve bits of mode, its owner and group,
 // how many names it has, what it holds (its bytes, its names, or the text a link names), the folder above a folder, when
-// it last changed on the machine's clock, whether a folder was taken away while a descriptor still held it, and the
+// it was made and last changed on the machine's clock, whether a folder was taken away while a descriptor still held it, and the
 // name the kernel last gave it, which Darwin resolves a path to.
 export interface Inode {
+    born: number;
     bytes: number[];
     called: string;
     entries: Record<string, number>;
