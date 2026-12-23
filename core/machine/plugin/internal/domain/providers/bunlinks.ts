@@ -45,13 +45,14 @@ export const dropped = [
 ].join('\n');
 
 // value: the words that print, for each command before `--`, whether another file has its name in the folder, and for
-// each package after it whether a command of it has no link.
+// each package after it whether a command of it has no link. A link into Bun's own packages is one a program made of
+// Spwn's at its first run, as agent-browser 0.45.1 does: no other program has the name, and it is left as it is.
 const looking = [
     bin,
     '[ -n "$b" ] || exit 0',
     'while [ "$#" -gt 0 ] && [ "$1" != -- ]; do',
-    `n=$1; shift; l="${folder}/$n"`,
-    '{ [ ! -e "$l" ] && [ ! -L "$l" ]; } || [ "$(/usr/bin/readlink "$l")" = "$b/$n" ] || echo "taken $n"',
+    `n=$1; shift; l="${folder}/$n"; [ -e "$l" ] || [ -L "$l" ] || continue`,
+    'case $(/usr/bin/readlink "$l") in "$b/$n"|*/.bun/install/global/node_modules/*) ;; *) echo "taken $n" ;; esac',
     'done',
     'shift',
     'for p in "$@"; do',

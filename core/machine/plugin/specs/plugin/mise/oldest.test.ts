@@ -33,7 +33,7 @@ async function refusalOf(dev: ReturnType<typeof linux>): Promise<string> {
     return answer[2];
 }
 
-const byApt = `Run \`${program} plugins install @spwn/node @spwn/mise --on dev && ${program} plugins move @spwn/node --to mise --on dev\``;
+const byMoving = `\`${program} plugins install @spwn/mise --on dev && ${program} plugins move @spwn/node --to mise --on dev\``;
 
 describe('oldest', () => {
     afterEach(settled);
@@ -83,9 +83,11 @@ describe('oldest', () => {
         // When - the tool is planned
         const refusal = await refusalOf(dev);
 
-        // Then - the refusal names the two commands that move it
+        // Then - the refusal names what takes it away, then what moves it, which is named again once it is gone
         expect(refusal).toContain('has "18.19.1" at "/usr/bin/node"');
-        expect(refusal).toContain(byApt);
+        expect(refusal).toContain(`Run \`sudo apt-get remove nodejs\` on dev, then ${byMoving}`);
+        dev.held.delete('apt:nodejs');
+        expect(await refusalOf(dev)).toContain(`Run ${byMoving}`);
     });
 
     test('a Node that says no version, or an odd one, is refused as a doubt', async () => {

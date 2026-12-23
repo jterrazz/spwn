@@ -138,6 +138,22 @@ describe('bunlinks', () => {
         ]);
     });
 
+    test('a link its own program led elsewhere in its package is no other file, and stays', () => {
+        // Given - a tool whose program put its own link in the place of Spwn's, as agent-browser does
+        const { at, carry, folder, run } = ground();
+        carry(installs('tool'));
+        const its = '../../.bun/install/global/node_modules/tool/cli.js';
+        rmSync(join(folder, 'tool-run'));
+        symlinkSync(its, join(folder, 'tool-run'));
+
+        // When - Spwn looks for that name, and the tool is removed
+        const { output } = run(bun.links?.asks([], ['tool-run']) ?? []);
+        const removed = carry(removes('tool'));
+
+        // Then - the name is not said taken, and the link, no longer Spwn's, is left
+        expect([output, removed, at('tool-run')]).toStrictEqual(['', 0, its]);
+    });
+
     test('an install that fails fails its step, and links nothing', () => {
         // Given - a machine with no Bun
         const { at, carry, folder } = ground();
