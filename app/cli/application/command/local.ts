@@ -2,7 +2,9 @@ import { completionOf, noShell } from '@spwn/core/engine/engine/contract/complet
 import { editOf, editorKey, homeless } from '@spwn/core/engine/engine/contract/preferences';
 import { bind } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
+import { typed as typedAs } from '@spwn/core/kernel/confirmation/confirmation';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { shownAs } from '@spwn/core/kernel/confirmation/known';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { kept } from '@spwn/core/kernel/secret/screen';
 
@@ -173,34 +175,51 @@ function questioned(run: Run, args: readonly string[], refusal: unknown) {
         : inputs?.(call).find((one) => one.name === question.input);
 }
 
+// value: a command asked again: its words, and the context that holds what the person typed.
+type Again = { readonly args: readonly string[]; readonly context: Context };
+
+const itsName = {
+    help: 'Type its name to go on, or nothing to leave it as it is.',
+    name: 'name',
+    switch: false,
+};
+
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
 // input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as
 // `init` on a Mac with no name asks its name. This is the one place of the program a question is asked from, and only for
 // words a person reads: with `--json`, which a program reads though it sits at a terminal, for a `--plan`, with no
-// person here, nothing typed, or any other refusal, the refusal stands, and it names the option. A switch is asked
-// nothing: that a person is here to be asked is its answer, as a sign-in held at a terminal needs.
+// person here, nothing typed, or any other refusal, the refusal stands, and it names the option. A refusal that carries
+// a mark is a question about the very thing it names: the name typed goes back with that mark, as no option of the
+// command, so a script has no words for it. A switch is asked nothing: that a person is here to be asked is its answer,
+// as a sign-in held at a terminal needs.
 export async function asked(
     run: Run,
     context: Context,
     out: Output,
     { args, refusal }: { readonly args: readonly string[]; readonly refusal: unknown },
-): Promise<readonly string[] | undefined> {
+): Promise<Again | undefined> {
     const { seat } = run.composed;
     if (out !== run.composed.drawn || given(args, 'plan') || seat?.here() !== true) {
         return undefined;
     }
-    const input = questioned(run, args, refusal);
+    const { seen, subject } = from(refusal);
+    const input = seen === '' ? questioned(run, args, refusal) : itsName;
     if (input === undefined) {
         return undefined;
     }
     if (input.switch) {
-        return [...args, `--${input.name}`];
+        return { args: [...args, `--${input.name}`], context };
     }
     let typed = '';
     try {
-        typed = await seat.ask(context, input, from(refusal).subject);
+        typed = await seat.ask(context, input, subject);
     } catch {
         return undefined;
     }
-    return typed === '' ? undefined : [...args, `--${input.name}`, typed];
+    if (typed === '') {
+        return undefined;
+    }
+    return seen === ''
+        ? { args: [...args, `--${input.name}`, typed], context }
+        : { args, context: shownAs(typedAs(context, typed), seen) };
 }

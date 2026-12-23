@@ -7,7 +7,7 @@ import { decode, inputsOf } from './inputs.ts';
 import type { InputOf, Inputs } from './inputs.ts';
 import { marshal } from './json.ts';
 import { badInput, metaOf, undeclared, unknown } from './meta.ts';
-import type { Handler, Meta, Plan } from './meta.ts';
+import type { Handler, Marked, Meta, Plan } from './meta.ts';
 import { isPanic } from './panic.ts';
 import { isPlanning } from './planning.ts';
 
@@ -15,7 +15,7 @@ export { asksFor } from './awaited.ts';
 export type { Acts, Confirms, Declaration, Plans, Reads } from './declaration.ts';
 export type { How, Input, InputOf, Inputs } from './inputs.ts';
 export { told } from './inputs.ts';
-export type { Handler, Meta, Plan } from './meta.ts';
+export type { Handler, Marked, Meta, Plan } from './meta.ts';
 export { isPanic } from './panic.ts';
 export { isPlanning, planning, reading } from './planning.ts';
 export { badInput, brick, field, undeclared, unknown, verb, worded, writtenOnce } from './meta.ts';
@@ -64,23 +64,26 @@ function declared(meta: Meta, thrown: unknown): unknown {
     return undeclared.because(meta.name, thrown);
 }
 
-// value: what a call sees as it asks its word: words said after what it is about to do, or the action itself where what
-// it is about to do is other than its declaration says.
-export type Seen = Action | string;
+// value: what a call sees as it asks its word: words said after what it is about to do, with their mark where it holds
+// the word to them, or the action itself where what it is about to do is other than its declaration says.
+export type Seen = Action | Marked | string;
 
 // invariant: a call asks the word its input requires before it runs, with what it sees at that moment, which it reads
 // only to ask: a word given runs the call whatever it would have seen, at once, so calls run in the order they came.
+// The mark of what it sees goes with the question, for the call to hold the word to it.
 async function unanswered(
     bound: Bound,
     { context, document, raw }: { context: Context; document: Document; raw: string },
     [mode, consequence]: NonNullable<ReturnType<typeof awaited>>,
 ): Promise<unknown> {
-    const now = (await bound.sees?.(context, document)) ?? '';
-    if (typeof now === 'string') {
-        return mode.of(now === '' ? consequence : `${consequence}; ${now}`);
+    const found = (await bound.sees?.(context, document)) ?? '';
+    if (typeof found !== 'string' && 'consequence' in found) {
+        const [, instead] =
+            awaited({ ...bound, confirm: () => found }, context, raw, document) ?? [];
+        return mode.of(instead ?? consequence);
     }
-    const [, instead] = awaited({ ...bound, confirm: () => now }, context, raw, document) ?? [];
-    return mode.of(instead ?? consequence);
+    const { now, seen } = typeof found === 'string' ? { now: found, seen: '' } : found;
+    return mode.asking(now === '' ? consequence : `${consequence}; ${now}`, seen);
 }
 
 async function invoked(
