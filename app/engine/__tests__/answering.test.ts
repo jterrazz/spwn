@@ -1,3 +1,4 @@
+import { UnstartedError } from '@spwn/core/engine/system/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -51,6 +52,22 @@ function asking(run: (context: Context) => Promise<unknown>): Handler {
 // value: the words of a line of the log after its time and the part it is about, which are tab apart.
 function says(line: string | undefined): string {
     return (line ?? '').split('\t').slice(2).join('\t').trim();
+}
+
+// value: what the log says of a call whose one program fails, 40 milliseconds after it was asked.
+async function failing(failure: Error): Promise<string> {
+    const seen = recorded([0, 0, 40, 50, 50]);
+    const run = async (): Promise<never> => {
+        await Promise.resolve();
+        throw failure;
+    };
+    const runner = timing({ run }, seen.now);
+    const read = logging(
+        asking(async (context) => await runner.run(context, { program: 'tart' })),
+        { log: seen.log, now: seen.now },
+    );
+    await settled(read.invoke(background(), '{"on":"dev"}'));
+    return says(seen.lines[0]);
 }
 
 describe('answering', () => {
@@ -121,6 +138,19 @@ describe('answering', () => {
             1,
             'specimen.look answered on dev in 50 ms, slowest child tart exec 40 ms',
         ]);
+    });
+
+    test('a program that was never started is not named, and one that failed is', async () => {
+        // Given - a call that runs one program, which fails in the 40 milliseconds of the clock
+        // When - one run fails before its start, and one once started
+        const never = await failing(new UnstartedError(leaked, 'tart'));
+        const started = await failing(leaked.of('tart'));
+
+        // Then - only the one that ran is the slowest child
+        expect([
+            never.includes('tart'),
+            started.includes('slowest child tart 40 ms'),
+        ]).toStrictEqual([false, true]);
     });
 
     test('a program run outside a call is run and told to none', async () => {

@@ -1,18 +1,18 @@
 import { changed, noFile, notOwner, twoNames } from '../../contract/errors.ts';
 import type { HeldFile } from '../../contract/files.ts';
-import type { Identity } from '../../contract/local.ts';
+import type { FolderIdentity, Identity } from '../../contract/local.ts';
 import { openedFile } from './named.ts';
 import type { Reach } from './reach.ts';
 
-function same(left: Identity, right: Identity): boolean {
+export function same(left: Identity, right: Identity): boolean {
     return left.dev === right.dev && left.ino === right.ino;
 }
 
-export async function folderIdentity(reach: Reach, folder: string): Promise<Identity> {
+export async function folderIdentity(reach: Reach, folder: string): Promise<FolderIdentity> {
     const fd = await reach.listed(folder);
     try {
-        const { dev, ino } = await reach.fstat(fd, folder);
-        return { dev, ino };
+        const { born, dev, ino } = await reach.fstat(fd, folder);
+        return { born, dev, ino };
     } finally {
         await reach.close(fd);
     }

@@ -299,20 +299,17 @@ describe('attended', () => {
         ]);
     });
 
-    test.each(['machines ssh dev', 'machines unlock studio'])(
-        '`%s` at a terminal with Spwn closed says it is not open, and opens no session',
-        async (words) => {
-            // Given - a terminal of a home with Spwn closed
-            const seat = seatIn(homeOf());
+    test('`machines ssh` at a terminal with Spwn closed says it is not open, and opens no session', async () => {
+        // Given - a terminal of a home with Spwn closed
+        const seat = seatIn(homeOf());
 
-            // When - the session is asked for with every stream at the terminal
-            const { exit } = await seat.typed(words, '');
+        // When - the session is asked for with every stream at the terminal
+        const { exit } = await seat.typed('machines ssh dev', '');
 
-            // Then - it is refused before any ssh, by the sentence of a closed app
-            expect(exit).toBe(3);
-            await expect(seat.showing('is not open')).resolves.toContain('is not open');
-        },
-    );
+        // Then - it is refused before any ssh, by the sentence of a closed app
+        expect(exit).toBe(3);
+        await expect(seat.showing('is not open')).resolves.toContain('is not open');
+    });
 
     test('a person reads tones on each stream that is a terminal, and a pipe, a file and --json read none', async () => {
         // Given - a terminal of a home with Spwn closed

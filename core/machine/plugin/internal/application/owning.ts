@@ -9,9 +9,9 @@ import {
     unentersServer,
     unplacesSkill,
 } from '../domain/agented.ts';
-import type { Owner } from '../domain/agented.ts';
+import type { Owner, Placed } from '../domain/agented.ts';
 import { blockIn, blockNames, ledgerOf, unpaired } from '../domain/agents.ts';
-import type { Agent } from '../domain/agents.ts';
+import type { Agent, Reader } from '../domain/agents.ts';
 import type { Home } from './agentry.ts';
 import { ledgered, parsed } from './serving.ts';
 
@@ -44,44 +44,60 @@ function serversOf(agent: Agent, home: Home): ReadonlyMap<string, Owner> {
     return found;
 }
 
-// value: one item Spwn placed for an agent, found on the machine: a skill by its folder's name, or an MCP server by its
-// name, and the plugin and sum it was placed from.
+// value: one item Spwn placed for an agent, found on the machine: a skill by its folder's name, and the folder of skills
+// that holds it, or an MCP server by its name, and the plugin and sum it was placed from.
 export type Found = {
-    readonly agent: Agent;
-    readonly kind: 'server' | 'skill';
+    readonly agent: string;
     readonly name: string;
     readonly owner: Owner;
-};
+} & (
+    | { readonly folder: string; readonly former: boolean; readonly kind: 'skill' }
+    | { readonly kind: 'server' }
+);
 
 // invariant: a skill's name read back from a mark of the home is a name a manifest may give, a lowercase word of
 // letters, digits and dashes, before any step takes it back: a mark found elsewhere, `..` or a dotted folder, is
 // nobody's, and nothing is removed by it.
 const skillName = /^[a-z][a-z0-9-]*$/u;
 
+// value: every skill of one folder whose mark names a plugin, by its name, and the plugin and sum it was placed from.
+export function skillsIn(folder: string, at: Home['at']): readonly [string, Owner][] {
+    const prefix = `${folder}/`;
+    const suffix = `/${skillMark}`;
+    return [...at].flatMap(([path, seen]): [string, Owner][] => {
+        const name = path.slice(prefix.length, -suffix.length);
+        if (
+            seen.kind !== 'file' ||
+            !path.startsWith(prefix) ||
+            !path.endsWith(suffix) ||
+            !skillName.test(name)
+        ) {
+            return [];
+        }
+        const { owner } = markRead(seen.text);
+        return owner === undefined ? [] : [[name, owner]];
+    });
+}
+
 // value: every item Spwn placed for these agents that says it came from the plugin given: each skill whose mark names
-// it, each JSON entry its ledger gives it, each TOML block that says it.
-export function ownedOf(plugin: string, agents: readonly Agent[], home: Home): readonly Found[] {
+// it, in the folder its agent reads or one an older Spwn placed it in, each JSON entry its ledger gives it, each TOML
+// block that says it.
+export function ownedOf(plugin: string, agents: readonly Reader[], home: Home): readonly Found[] {
     const found: Found[] = [];
     for (const agent of agents) {
-        const prefix = `${agent.skills}/`;
-        const suffix = `/${skillMark}`;
-        for (const [path, seen] of home.at) {
-            const name = path.slice(prefix.length, -suffix.length);
-            if (
-                seen.kind === 'file' &&
-                path.startsWith(prefix) &&
-                path.endsWith(suffix) &&
-                skillName.test(name)
-            ) {
-                const { owner } = markRead(seen.text);
-                if (owner?.plugin === plugin) {
-                    found.push({ agent, kind: 'skill', name, owner });
+        const { command } = agent;
+        const folders = [...(agent.readers.length === 0 ? [] : [agent.skills]), ...agent.former];
+        for (const folder of folders) {
+            const former = folder !== agent.skills;
+            for (const [name, owner] of skillsIn(folder, home.at)) {
+                if (owner.plugin === plugin) {
+                    found.push({ agent: command, folder, former, kind: 'skill', name, owner });
                 }
             }
         }
         for (const [name, owner] of serversOf(agent, home)) {
             if (owner.plugin === plugin) {
-                found.push({ agent, kind: 'server', name, owner });
+                found.push({ agent: command, kind: 'server', name, owner });
             }
         }
     }
@@ -123,30 +139,42 @@ export function takesServer(
 export function leftBehind(
     plugin: string,
     agent: Agent,
-    gone: { readonly skills: readonly string[]; readonly servers: readonly string[] },
+    gone: { readonly skills: readonly Placed[]; readonly servers: readonly string[] },
     home: Home,
 ): readonly Step[] {
     return [
-        ...gone.skills.map((name) => unplacesSkill(plugin, agent, name)),
+        ...gone.skills.map((one) => unplacesSkill(plugin, one)),
         ...gone.servers.flatMap((name) => takesServer(plugin, agent, name, home)),
     ];
 }
 
-// value: what Spwn placed of the plugin, found on the machine, that its file no longer gives, for one agent.
+// value: a skill found, as a step takes it back: a folder several agents read names none of them.
+function placedAt(agent: Reader, one: { readonly folder: string; readonly name: string }): Placed {
+    const shared = one.folder === agent.skills && agent.readers.length > 1;
+    return {
+        command: shared ? '' : agent.command,
+        name: one.name,
+        place: `${one.folder}/${one.name}`,
+    };
+}
+
+// value: what Spwn placed of the plugin, found on the machine, that its file no longer gives, for one agent; the copies an
+// older Spwn placed elsewhere go by a rule of their own (`olderGone`).
 export function goneOf(
     found: readonly Found[],
-    agent: Agent,
+    agent: Reader,
     manifest: Pick<Manifest, 'servers' | 'skills'>,
-): { readonly skills: readonly string[]; readonly servers: readonly string[] } {
+): { readonly skills: readonly Placed[]; readonly servers: readonly string[] } {
     const skills = new Set((manifest.skills ?? []).map((one) => one.name));
     const servers = new Set((manifest.servers ?? []).map((one) => one.name));
-    const mine = found.filter((one) => one.agent === agent);
+    const mine = found.filter((one) => one.agent === agent.command);
     return {
         servers: mine
             .filter((one) => one.kind === 'server' && !servers.has(one.name))
             .map((one) => one.name),
         skills: mine
-            .filter((one) => one.kind === 'skill' && !skills.has(one.name))
-            .map((one) => one.name),
+            .filter((one) => one.kind === 'skill')
+            .filter((one) => !one.former && !skills.has(one.name))
+            .map((one) => placedAt(agent, one)),
     };
 }

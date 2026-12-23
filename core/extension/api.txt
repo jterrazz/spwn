@@ -93,6 +93,7 @@ face core/extension/index.ts
     Setting  core/kernel/page/form.ts
     Share  core/kernel/page/facts.ts
     Shares  core/kernel/page/facts.ts
+    Sight  core/kernel/call/awaited.ts
     Sketch  core/kernel/page/cards.ts
     Sought  core/kernel/page/tree.ts
     Space  core/extension/extension.ts
@@ -144,6 +145,7 @@ face core/extension/index.ts
     card  core/kernel/page/cards.ts
     cards  core/kernel/page/cards.ts
     chainOf  core/extension/adapter.ts
+    changed  core/kernel/confirmation/known.ts
     checklistIcon  core/extension/page.ts
     chip  core/kernel/page/files.ts
     choice  core/kernel/page/form.ts
@@ -193,6 +195,7 @@ face core/extension/index.ts
     listing  core/extension/page.ts
     machinePlace  core/kernel/page/navigation.ts
     machineSpace  core/extension/extension.ts
+    marked  core/kernel/confirmation/known.ts
     measured  core/kernel/page/tile.ts
     megabytes  core/extension/page.ts
     megabytesASec  core/extension/page.ts
@@ -269,6 +272,7 @@ face core/extension/index.ts
     tiles  core/kernel/page/blocks.ts
     trend  core/kernel/page/cards.ts
     twig  core/kernel/page/tree.ts
+    unchanged  core/kernel/confirmation/known.ts
     waits  core/kernel/page/tree.ts
     warn  core/extension/page.ts
     wire  core/kernel/schema/described.ts
@@ -375,7 +379,7 @@ export declare function remember(context: Context, machine: Machine, history: st
 type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
     readonly command?: Omit<Command, 'call'>;
-    readonly sees?: (context: Context, machine: Machine, input: InputOf<I>) => Promise<string>;
+    readonly sees?: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Sight>;
 };
 type CallDefinition<I extends Inputs, Out> = (Answers<I, Out> & {
     readonly declaration: Unplanned<I, Out>;
@@ -939,7 +943,11 @@ export type Entry = {
 export type Home = {
     readonly holds: (context: Context, folder: string) => Promise<boolean>;
     readonly make: (context: Context, folder: string) => Promise<void>;
-    readonly erase: (context: Context, folder: string) => Promise<void>;
+    readonly erase: (context: Context, folder: string, identity?: string) => Promise<void>;
+    readonly identity: (context: Context, folder: string) => Promise<{
+        readonly is: string;
+        readonly sure: boolean;
+    }>;
     readonly move: (context: Context, from: string, to: string) => Promise<void>;
     readonly read: (context: Context, file: string) => Promise<readonly [
         Uint8Array,
@@ -1280,6 +1288,9 @@ export type Tile = {
 export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
 
+file core/kernel/call/awaited.ts
+export type Sight = (Partial<Marked> & Pick<Marked, 'seen'>) | string;
+
 file core/kernel/call/declaration.ts
 export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
     readonly mark: 'acts';
@@ -1413,6 +1424,10 @@ export type Meta = {
 };
 
 file core/kernel/call/plan.ts
+export type Marked = {
+    readonly now: string;
+    readonly seen: string;
+};
 export type Plan = {
     readonly seen?: string;
     readonly steps: readonly string[];
@@ -1472,6 +1487,11 @@ export type Context = {
     readonly signal: AbortSignal;
     readonly values: ReadonlyMap<symbol, unknown>;
 };
+
+file core/kernel/confirmation/known.ts
+export declare const changed: Mode;
+export declare function marked(parts: readonly string[]): string;
+export declare function unchanged(context: Context, subject: string, seen: string): void;
 
 file core/kernel/failure/failure.ts
 export declare class FailureError extends Error {

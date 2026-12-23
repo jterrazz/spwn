@@ -18,6 +18,12 @@ messages:
           says: 'this needs a person at a terminal, and none is here: run it in a terminal of your own',
       }
     - {
+          id: no-recovery,
+          exit: 2,
+          says: 'Spwn cannot wake or unlock another Mac yet',
+          repair: 'wake it by hand, and type its password at the Mac itself',
+      }
+    - {
           id: needs-confirmation,
           exit: 2,
           owed: 'what would be lost, and the option that confirms it',

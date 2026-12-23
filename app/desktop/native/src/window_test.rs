@@ -70,8 +70,8 @@ fn the_mac_hands_the_page_the_name_macos_says_of_it_and_no_name_where_it_says_no
     assert_eq!(said(unnamed).get("name"), None);
 }
 
-#[cfg(target_os = "macos")]
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "runs on a Mac alone, by make mac-native")]
 fn this_mac_is_said_by_the_name_macos_gives_it() {
     // Given - the name the panel reads of this Mac
     let name = super::computer_name();
@@ -80,8 +80,8 @@ fn this_mac_is_said_by_the_name_macos_gives_it() {
     assert!(name.as_deref().is_some_and(|one| !one.is_empty() && one.trim() == one), "{name:?}");
 }
 
-#[cfg(target_os = "macos")]
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "runs on a Mac alone, by make mac-native")]
 fn a_mac_on_apple_silicon_is_read_as_one() {
     assert_eq!(super::arm64(), std::env::consts::ARCH == "aarch64");
 }
@@ -117,8 +117,8 @@ fn touch_id_is_said_by_the_code_local_authentication_answers_and_no_sensor_is_ne
     assert_eq!(touch_id("granted"), "unread");
 }
 
-#[cfg(target_os = "macos")]
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "runs on a Mac alone, by make mac-native")]
 fn the_permissions_of_this_mac_are_read_in_the_words_the_window_knows_and_local_network_is_none() {
     // Given - the permissions as the panel reads them of this Mac
     let read = super::permissions().expect("the panel answers the permissions");
@@ -127,6 +127,7 @@ fn the_permissions_of_this_mac_are_read_in_the_words_the_window_knows_and_local_
     // Then - Touch ID is a word the window knows, and a virtual Mac, which has no sensor, can neither confirm nor
     // refuse; Local Network is no read of macOS
     assert!(matches!(touch, Some("granted" | "denied" | "not-asked" | "unavailable")), "{touch:?}");
+    #[cfg(target_os = "macos")]
     if virtual_mac() {
         assert!(matches!(touch, Some("not-asked" | "unavailable")), "{touch:?}");
     }
@@ -294,8 +295,8 @@ fn the_read_of_this_mac_runs_off_the_main_thread_and_asks_no_name_server() {
     assert!(!swift.contains("Host.current()"));
 }
 
-#[cfg(target_os = "macos")]
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "runs on a Mac alone, by make mac-native")]
 fn the_name_of_this_mac_is_read_within_a_second() {
     // Given - the clock
     let began = std::time::Instant::now();

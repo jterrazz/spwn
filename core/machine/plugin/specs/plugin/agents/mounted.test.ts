@@ -3,7 +3,17 @@ import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { placesSkill, unplacesSkill } from '../../../internal/domain/agented.ts';
-import { claude, local, owner, place, ran, roots, skill, world } from '../__setup__/shell.ts';
+import {
+    claude,
+    local,
+    loreOfClaude,
+    owner,
+    place,
+    ran,
+    roots,
+    skill,
+    world,
+} from '../__setup__/shell.ts';
 
 describe('mounted', () => {
     afterEach(settled);
@@ -25,7 +35,7 @@ describe('mounted', () => {
             step.map((word) => word.replaceAll('/proc/self/mountinfo', () => list));
         const one = skill('lore', at.commit);
         const again = words(local(placesSkill(owner, claude, one.skill, one.from), at.url));
-        const back = words(unplacesSkill(owner.plugin, claude, 'lore').run());
+        const back = words(unplacesSkill(owner.plugin, loreOfClaude).run());
         writeFileSync(join(dest, 'mine'), 'mine');
         writeFileSync(list, line);
 

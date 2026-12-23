@@ -1,3 +1,4 @@
+import { UnstartedError } from '../../../../../engine/system/contract/errors.ts';
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { identityOf, provedBy, review, verified } from '../../../contract/hypervisor.ts';
@@ -10,7 +11,8 @@ import { joined, quoted, refusal, thrown, withoutCancel } from './said.ts';
 
 type Request = { readonly name: string; readonly from: Cloned; readonly image: boolean };
 
-// value: why a clone failed, none when it made its guest. A collision bypasses cleanup.
+// value: why a clone failed, none when it made its guest. A collision bypasses cleanup, and so does an image's clone
+// that was never started: no guest of it can remain.
 async function cloning(context: Context, runs: Runs, request: Request): Promise<Error | undefined> {
     const { name, from, image } = request;
     let dispatched = false;
@@ -27,7 +29,7 @@ async function cloning(context: Context, runs: Runs, request: Request): Promise<
             image ? dispatch : undefined,
         );
     } catch (error) {
-        if (image && !dispatched) {
+        if (image && (!dispatched || error instanceof UnstartedError)) {
             throw error;
         }
         return thrown(error);
