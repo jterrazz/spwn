@@ -14,6 +14,7 @@ import { join } from 'node:path';
 
 import type { Home } from '../../../../../../extension/machine.ts';
 import { FailureError } from '../../../../../../kernel/failure/failure.ts';
+import { from as failure } from '../../../../../../kernel/failure/mode.ts';
 import { guestHome } from '../../../../internal/application/door.ts';
 import type { Run } from '../../../../internal/application/walk.ts';
 import { guestFiles } from '../../../../internal/application/written.ts';
@@ -24,7 +25,7 @@ import type { HomeFiles } from '../../../../internal/application/written.ts';
 // user's own `~/.local/bin` first in its PATH, in the home as its folder.
 export function shell(home: string | undefined, ran: string[][], hostile = false): Run {
     const mine = hostile && home !== undefined;
-    return async (_context, command) => {
+    return async (_context, command, input) => {
         ran.push([...command]);
         const done = Bun.spawnSync([...command], {
             ...(mine ? { cwd: home } : {}),
@@ -33,6 +34,7 @@ export function shell(home: string | undefined, ran: string[][], hostile = false
                 ...(home === undefined ? {} : { HOME: home }),
             },
             stderr: 'pipe',
+            stdin: input?.reveal() ?? 'ignore',
             stdout: 'pipe',
         });
         return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
@@ -56,10 +58,40 @@ export function swapped(home: string, other = '/bin/mkdir -- "$f"; echo other > 
     const swap = `/bin/mv -- "$f" "$f.first"; ${other}`;
     return guestHome(
         'dev',
-        async (context, command) =>
+        async (context, command, input) =>
             await run(
                 context,
                 command.map((word) => word.replace(renamed, () => `{ ${swap}; ${renamed}; }`)),
+                input,
+            ),
+    );
+}
+
+// value: the moments of a move a program can write in the folder it carries: once its copy is made, right before its
+// place is seen free, right before its copy lands there, and right after; or make a folder at that place itself.
+const copied = '/bin/cp -Rp -- "$f" "$n"';
+const freed = 'if [ -e "$t" ] ||';
+const landed = '/bin/mv -- "$n" "$t"';
+const write = 'echo late > "$f/late"';
+const moments = {
+    copied: [copied, `${copied} && ${write}`],
+    free: [freed, `${write}; ${freed}`],
+    landed: [landed, `{ ${landed} && ${write}; }`],
+    landing: [landed, `{ ${write}; ${landed}; }`],
+    taken: [landed, `{ /bin/mkdir -- "$t"; echo theirs > "$t/w"; ${landed}; }`],
+} as const;
+
+// value: the same home, where a program writes at one moment of a move.
+export function written(home: string, when: keyof typeof moments): Home {
+    const run = shell(home, []);
+    const [at, both] = moments[when];
+    return guestHome(
+        'dev',
+        async (context, command, input) =>
+            await run(
+                context,
+                command.map((word) => word.replace(at, () => both)),
+                input,
             ),
     );
 }
@@ -140,6 +172,19 @@ export async function ended(asked: Promise<unknown>): Promise<string> {
         throw error;
     }
 }
+
+export async function refusal(asked: Promise<unknown>): Promise<string> {
+    try {
+        await asked;
+        return 'kept';
+    } catch (error) {
+        return failure(error).message;
+    }
+}
+
+// value: what a move says that kept both its folder and the copy.
+export const bothKept = (from: string, to: string): string =>
+    `system.failed: dev: ${from}: it changed as it was moved, so it is whole there still, and ~/${to} is a copy without that change; move ~/${to} aside, then move ~/${from} again`;
 
 // value: the homes the proofs made, each removed once its test ends.
 export const homes: string[] = [];

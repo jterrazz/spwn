@@ -193,8 +193,8 @@ would break it, or that holds a marker line of its own, gives
 `machinefile diff --files` shows the changed managed lines up to
 2,048 bytes per setting, including the description. Larger or unsafe
 edits give an unknown reason. No field of the plan, its JSON or its
-history then carries the text, and the command shows a SHA-256 in its
-place. The record of the file keeps only the names of managed settings.
+history then carries the text, and the command shows a mark in its
+place: the same for the same text, until the engine starts again. The record of the file keeps only the names of managed settings.
 Plugin JSON merges belong to the
 [plugin installer](../plugin/README.md#where-can-plugin-files-land).
 
@@ -202,8 +202,8 @@ The program hands the [composition](composition.ts) the home of a guest,
 read and written by [the guest's own commands](../../engine/engine/internal/application/written.ts)
 as its user. A file there holds at most 64 KiB. Links, second names and
 folders others can write are refused, by the plan already. The bytes pass
-as words of a command, so the door takes `.ssh/authorized_keys` alone and
-no file that may hold a secret. This Mac's home is not handed.
+on the input of a command, never as its words. The door still takes
+`.ssh/authorized_keys` alone and no file that may hold a secret. This Mac's home is not handed.
 
 The [block specs](specs/setting/blocks/) exercise a supplied adapter.
 All blocks are checked before placement.

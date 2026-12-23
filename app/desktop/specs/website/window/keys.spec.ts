@@ -39,7 +39,7 @@ describe('keys', () => {
             // Given - the menu on a reachable machine
             const { page } = await opened(await browserOf(engine), width);
             await builtAt(page, await originOf(website), state);
-            const reason = 'rebuild is not available yet: it needs identity-bound hypervisor ports';
+            const reason = 'Not available yet.';
             const item = page.getByRole('menuitem', { name: /Rebuild from its Machinefile/u });
             const disabled = await item.isDisabled();
             const text = await item.textContent();

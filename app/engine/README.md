@@ -108,7 +108,30 @@ a log entry. The [SSH agent](agent.ts), when present, checks peers too.
 [Buffered writes](../../core/engine/system/internal/infrastructure/local/listened.ts)
 are limited to 8 MiB **per connection**. A slow reader can lose its connection.
 A closing connection with pending bytes can be cut after five seconds.
-This limit does not bound the combined memory of every reader.
+
+### How much can one program hold?
+
+[Each program](shares.ts), known by its process, is held to three limits:
+
+- **256 connections**, each counted until its answer is written or it is cut.
+  One more is answered `engine.busy` with that program's pid, and never runs.
+- **64 MiB of requests**, each counted until its call ends. Past it, the
+  heaviest one still being sent gets the same `engine.busy` and never runs.
+- **64 MiB of answers not read yet**, also after their calls ended. Past it,
+  the connection that leaves the most unread is cut without a word. What its
+  call did stays done.
+
+These limits do not cover everything the engine can use:
+
+- the work of the calls themselves, and an answer while it is made
+- up to 256 KiB a connection sends after its request
+- up to 256 refused connections still being read out, whose bytes are dropped;
+  one more is closed without a word
+- many programs together, since there is no total
+
+No program is refused for what another holds. The log names a refused program
+once, until it holds nothing. The SSH agent closes a program's connections
+past 256 with no answer.
 
 Reads and watches can run beside changes. Changes can wait for shared or
 exclusive [locks](locks.ts). The default [60-second wait](bounded.ts) for
@@ -135,7 +158,9 @@ cancellation can keep working.
 Closing the child's stdin, `SIGTERM` or `SIGINT` starts shutdown. Watches
 end. The [service](serve.ts) allows five seconds by default for outstanding
 calls and logs a count if they overrun. Agent connections have a similar
-grace. Other shutdown steps have their own waits. A second [signal](signalled.ts)
+grace. Work cut by the stop starts no new program through the
+[runner](../../core/engine/system/internal/application/runner.ts).
+Other shutdown steps have their own waits. A second [signal](signalled.ts)
 or four grace periods after the first can force immediate exit.
 Do not assume every caller received a final answer.
 

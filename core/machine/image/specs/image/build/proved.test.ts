@@ -2,7 +2,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { bookOn, code, devFile, older, pinned, plant, plantAt } from '../__setup__/images.ts';
-import { answering, engine, fetchedAt, held, listed, names } from './__setup__/replaced.ts';
+import { answering, engine, fetchedAt, held, listed, names } from '../__setup__/replaced.ts';
 
 const context = background();
 

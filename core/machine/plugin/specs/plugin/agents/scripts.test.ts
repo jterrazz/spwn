@@ -105,16 +105,13 @@ describe('scripts', () => {
         const now = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
 
         // When - Spwn's server is written, then taken back, then written over his own `lore`
-        const entered = ran(
-            at.home,
-            entersServer(owner, claude, 'lore', { before: null, now }).run(),
-        );
+        const entered = ran(at.home, entersServer(owner, claude, 'lore', { before: null, now }));
         const written = text(file);
         const ledger: unknown = JSON.parse(text(join(at.home, '.claude', 'spwn-mcp.json')));
-        const taken = ran(at.home, unentersServer('@fleet/lore', claude, 'lore', now).run());
+        const taken = ran(at.home, unentersServer('@fleet/lore', claude, 'lore', now));
         const after = text(file);
         writeFileSync(file, '{"mcpServers":{"lore":{"command":"his"}}}\n');
-        const over = ran(at.home, entersServer(owner, claude, 'lore', { before: null, now }).run());
+        const over = ran(at.home, entersServer(owner, claude, 'lore', { before: null, now }));
 
         // Then - his keys stay through both, in their order, the big number as he wrote it; his `lore` refuses the step
         expect([entered, written, ledger, taken, after, over !== 0, text(file)]).toStrictEqual([
@@ -139,7 +136,7 @@ describe('scripts', () => {
         const before = { args: ['-y', 'other-mcp@2.0.0'], command: 'npx', type: 'stdio' };
 
         // When - Spwn's server is written
-        const entered = ran(at.home, entersServer(owner, claude, 'lore', { before, now }).run());
+        const entered = ran(at.home, entersServer(owner, claude, 'lore', { before, now }));
         const ledger = text(join(at.home, '.claude', 'spwn-mcp.json'));
 
         // Then - the entry is written beside his theme, and the ledger names the plugin
@@ -177,7 +174,7 @@ describe('scripts', () => {
         const [start, end] = markersOf('lore');
 
         // When - Spwn's block is written
-        const exit = ran(at.home, blocksServer('@fleet/lore', codex, 'lore', 'new').run());
+        const exit = ran(at.home, blocksServer('@fleet/lore', codex, 'lore', 'new'));
 
         // Then - his lines all stay, and the block is at the end
         expect([exit, text(file)]).toStrictEqual([0, `${kept}${start}\nnew\n${end}\n`]);
@@ -194,9 +191,9 @@ describe('scripts', () => {
         const over = ran(at.home, local(placesSkill(twin, claude, one.skill, one.from), at.url));
 
         // When - @fleet/lore's take-back runs after, then @fleet/twin's
-        const taken = ran(at.home, unplacesSkill(owner.plugin, loreOfClaude).run());
+        const taken = ran(at.home, unplacesSkill(owner.plugin, loreOfClaude));
         const kept = text(join(dest, '.spwn-skill'));
-        const theirs = ran(at.home, unplacesSkill(twin.plugin, loreOfClaude).run());
+        const theirs = ran(at.home, unplacesSkill(twin.plugin, loreOfClaude));
 
         // Then - @fleet/twin's skill stays with its mark through @fleet/lore's take-back, and goes by its own
         expect([[first, over, taken, theirs], kept, existsSync(dest)]).toStrictEqual([
@@ -214,16 +211,13 @@ describe('scripts', () => {
         const file = join(at.home, '.claude.json');
         const ledger = join(at.home, '.claude', 'spwn-mcp.json');
         const now = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
-        const first = ran(
-            at.home,
-            entersServer(owner, claude, 'lore', { before: null, now }).run(),
-        );
-        const over = ran(at.home, entersServer(twin, claude, 'lore', { before: now, now }).run());
+        const first = ran(at.home, entersServer(owner, claude, 'lore', { before: null, now }));
+        const over = ran(at.home, entersServer(twin, claude, 'lore', { before: now, now }));
 
         // When - @fleet/lore's take-back runs after, then @fleet/twin's
-        const taken = ran(at.home, unentersServer(owner.plugin, claude, 'lore', now).run());
+        const taken = ran(at.home, unentersServer(owner.plugin, claude, 'lore', now));
         const kept = [JSON.parse(text(file)), JSON.parse(text(ledger))];
-        const theirs = ran(at.home, unentersServer(twin.plugin, claude, 'lore', now).run());
+        const theirs = ran(at.home, unentersServer(twin.plugin, claude, 'lore', now));
 
         // Then - @fleet/twin's entry and ledger entry stay through @fleet/lore's take-back, and go by its own
         expect([
@@ -251,13 +245,13 @@ describe('scripts', () => {
         mkdirSync(join(at.home, '.codex'));
         writeFileSync(file, 'model = "o9"\n');
         const [start, end] = markersOf('lore');
-        const first = ran(at.home, blocksServer(owner.plugin, codex, 'lore', body(owner)).run());
-        const over = ran(at.home, blocksServer(twin.plugin, codex, 'lore', body(twin)).run());
+        const first = ran(at.home, blocksServer(owner.plugin, codex, 'lore', body(owner)));
+        const over = ran(at.home, blocksServer(twin.plugin, codex, 'lore', body(twin)));
 
         // When - @fleet/lore's take-back runs after, then @fleet/twin's
-        const taken = ran(at.home, blocksServer(owner.plugin, codex, 'lore', '').run());
+        const taken = ran(at.home, blocksServer(owner.plugin, codex, 'lore', ''));
         const kept = text(file);
-        const theirs = ran(at.home, blocksServer(twin.plugin, codex, 'lore', '').run());
+        const theirs = ran(at.home, blocksServer(twin.plugin, codex, 'lore', ''));
 
         // Then - @fleet/twin's block stays through @fleet/lore's take-back, and goes by its own
         expect([[first, over, taken, theirs], kept, text(file)]).toStrictEqual([
@@ -287,7 +281,7 @@ describe('scripts', () => {
             format === 'JSON'
                 ? entersServer(owner, claude, 'lore', { before: null, now })
                 : blocksServer('@fleet/lore', codex, 'lore', 'new');
-        const exit = ran(at.home, step.run());
+        const exit = ran(at.home, step);
 
         // Then - still a link, the file behind it written, its mode as it was
         expect([

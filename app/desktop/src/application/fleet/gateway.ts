@@ -32,6 +32,7 @@ import type {
     ThisDevice,
 } from './model.ts';
 import type { Attempt, Follow, Hearing, Served, Waiting } from './read.ts';
+import type { Proof, Shown } from './shown.ts';
 
 // value: an account a computer is ready to use and nobody signed in to yet: the key of its service where the engine can
 // value: open its sign-in, the command its own check gives, and whether the last look could not say.
@@ -88,8 +89,8 @@ export type Ran =
           readonly completed?: number;
           readonly unfollowed?: true;
           readonly offer?: Offer;
-          // value: the line to run in a terminal, when no button of the window does it.
-          readonly command?: string;
+          // value: nothing was done, and the same question is asked again for what is there now.
+          readonly again?: Omit<Shown, 'name'>;
           // value: nothing was made: what the owner was shown is not what the engine holds, and is read again.
           readonly stale?: true;
           // value: refused before it was sent, on a list not read again: the same act may pass once it is.
@@ -154,7 +155,12 @@ export type Covered = {
     readonly plan: Preview;
 };
 export type Progress = (operation: Operation, index: number) => void;
+// value: a machine as the engine knows it now, with the mark that goes back with the word when it has one.
+export type Known = { readonly mark?: string; readonly name?: string; readonly proof?: Proof };
 export type Fleet = {
+    // value: what an act is about, a machine of this device or an image, read again for its question; none when nothing
+    // value: answered.
+    readonly known?: (call: Call) => Promise<Known | undefined>;
     readonly job?: (file: string) => Promise<Job | undefined>;
     readonly verify?: (job: Job, guest: Guest, claim: Operation) => Promise<boolean>;
     readonly covered?: (

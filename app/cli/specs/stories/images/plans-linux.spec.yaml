@@ -1,0 +1,36 @@
+description: a build and an update say what they would make before anything is fetched
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/pinned/]
+
+runs:
+    - command: images build machines/lab.yaml --plan
+      exit: 0
+      stdout: |
+          steps
+          Build lab from machines/lab.yaml, in build-lab, starting from example.test/base@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          writes
+          machine.images/lab
+          vms/vms/lab
+          machine.machines/build-lab
+          vms/vms/build-lab
+      stderr: ''
+    - command: images update macos --plan
+      exit: 0
+      stdout: |
+          steps
+          Fetch macos from ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd, up to 50 GB
+          writes
+          machine.images/macos
+          vms/vms/macos
+      stderr: ''
+    - command: images build absent --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn could not read an image recipe from this Machinefile: absent: the project holds no file of that name: absent
+            repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest
+    - command: memory dump --store machine.images --json
+      exit: 0
+      stdout: |
+          {"data":{"rows":[]},"citation":null,"machine":null}
+      stderr: ''

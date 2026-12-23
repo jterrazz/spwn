@@ -9,6 +9,8 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
+import { share, Shares } from './shares.ts';
+import type { Share } from './shares.ts';
 import { stamped } from './stamped.ts';
 
 // value: what the engine writes its log to, a line at a time.
@@ -24,20 +26,21 @@ export function unreadable(errno: number): string {
 export const unreadAll = 'a connection was closed unanswered: this engine reads no peer';
 
 // invariant: a connection is answered only when the kernel says its peer runs as `user`; any other is refused with
-// invariant: the one line of its cause, so an unreadable peer is never logged as another user.
-export async function refusedPeer(
+// invariant: the one line of its cause, so an unreadable peer is never logged as another user. One answered is known by
+// invariant: its process, when the kernel still names it.
+export async function peerOf(
     peer: Peer | undefined,
     connection: object,
     user: number,
-): Promise<string | undefined> {
+): Promise<{ readonly pid?: number | undefined } | { readonly refused: string }> {
     if (peer === undefined) {
-        return unreadAll;
+        return { refused: unreadAll };
     }
     const told = await peer(connection);
     if ('errno' in told) {
-        return unreadable(told.errno);
+        return { refused: unreadable(told.errno) };
     }
-    return told.value === user ? undefined : unanswered;
+    return told.value === user ? { pid: told.pid } : { refused: unanswered };
 }
 
 // value: one line of the log: the time it is written at, to the second, the part of the program it is about, and what
@@ -136,10 +139,26 @@ async function answered(
     }
 }
 
+// value: a refused connection read out, closed at once when the engine ends.
+export async function leaving(
+    context: Context,
+    connection: Accepted,
+    gone: Promise<void>,
+): Promise<void> {
+    const unwatch = closedOn(context, () => {
+        connection.close();
+    });
+    try {
+        await gone;
+    } finally {
+        unwatch();
+    }
+}
+
 // invariant: beside the socket's mode, a connection is answered only when the kernel says its peer runs as the
 // engine's own user: a peer of another user, one whose user cannot be read, or any peer when no reader of a peer is
 // handed, is closed unanswered, and the log says so in one line. Each connection answers one call of those handed, as
-// `guarded` guards them, and is closed when it has answered or when the engine ends; this ends once the socket is let
+// `guarded` guards them, within the share of the program that asks (`shares.ts`), and is closed when it has answered or when the engine ends; this ends once the socket is let
 // go and every connection taken answered, or once the grace it is handed has passed since.
 export async function serve(
     context: Context,
@@ -150,30 +169,48 @@ export async function serve(
         readonly bound?: Bound | undefined;
         readonly calls: readonly Handler[];
         readonly peer: Peer | undefined;
+        readonly share?: Share | undefined;
         readonly user: number;
     },
 ): Promise<void> {
     const handlers = asked.calls;
+    const shares = new Shares(asked.share ?? share, (says) => {
+        write(asked.log, asked.now(), { about: 'engine', says });
+    });
     const unwatch = closedOn(context, () => {
         listener.stop();
     });
     const taken = new Set<Promise<void>>();
+    // value: the connections whose call ended or never was, counted until they settle; no end of the engine waits for them.
+    const lingering = new Set<Promise<void>>();
     for (
         let connection = await listener.accept();
         connection !== undefined;
         connection = await listener.accept()
     ) {
-        const refusal = await refusedPeer(asked.peer, connection.raw, asked.user);
-        if (refusal === undefined) {
-            const one = connection;
-            tracked(taken, async () => {
-                await answered(context, one, handlers);
-                asked.answered?.();
-            });
-        } else {
+        const peer = await peerOf(asked.peer, connection.raw, asked.user);
+        if ('refused' in peer) {
             connection.close();
-            write(asked.log, asked.now(), { about: 'engine', says: refusal });
+            write(asked.log, asked.now(), { about: 'engine', says: peer.refused });
+            continue;
         }
+        const one = shares.let(peer.pid, connection);
+        if ('gone' in one) {
+            tracked(lingering, async () => {
+                await leaving(context, connection, one.gone);
+            });
+            continue;
+        }
+        tracked(taken, async () => {
+            try {
+                await answered(context, one.connection, handlers);
+                asked.answered?.();
+            } finally {
+                tracked(lingering, async () => {
+                    await leaving(context, connection, one.left());
+                });
+            }
+        });
     }
     unwatch();
     await drained(taken, asked, 'call');

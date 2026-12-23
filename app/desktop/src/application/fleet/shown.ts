@@ -1,0 +1,14 @@
+// value: whether Spwn made a machine, as the engine can tell: nothing proves it, or another made it.
+export type Proof = 'other' | 'unproved';
+
+// value: a machine as its question showed it: the name typed, the engine's mark of it, and why it is asked again: it
+// value: changed since, perhaps in its name, or nothing proves that Spwn made it, with the size
+// value: of its disk when it was read.
+export type Shown = {
+    readonly changed?: true;
+    readonly disk?: number;
+    readonly doubt?: true;
+    readonly mark?: string;
+    readonly name: string;
+    readonly renamed?: true;
+};

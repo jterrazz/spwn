@@ -115,11 +115,11 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 | Command                           | Call            | Link eligibility | Takes              | Options             |
 | --------------------------------- | --------------- | ---------------- | ------------------ | ------------------- |
-| `spwn images build`               | `images.build`  | Yes              | `<machinefile...>` |                     |
+| `spwn images build`               | `images.build`  | Yes              | `<machinefile...>` | `--plan`            |
 | `spwn images delete`              | `images.delete` | Yes              | `<image>`          | `--confirm <image>` |
 | `spwn images list`, `spwn images` | `images.list`   | Yes              |                    |                     |
 | `spwn images show`                | `images.show`   | Yes              | `<image>`          |                     |
-| `spwn images update`              | `images.update` | Yes              | `[<image>]`        |                     |
+| `spwn images update`              | `images.update` | Yes              | `[<image>]`        | `--plan`            |
 
 ## journal
 
