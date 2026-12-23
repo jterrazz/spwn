@@ -14,7 +14,9 @@ function foretold(act: Act, view: View, plan: readonly string[]): Act {
     const id = text(act.call, act.call.name === 'storage.free' ? 'device' : 'on');
     const name = seatName(view, id);
     const steps = plan.map((step) =>
-        step.replaceAll(/(?<![\w.-])(?:This Mac|[\w.-]*\w)/gu, (word) => (word === id ? name : word)),
+        step.replaceAll(/(?<![\w.-])(?:This Mac|[\w.-]*\w)/gu, (word) =>
+            word === id ? name : word,
+        ),
     );
     const plain = act.typed === undefined && act.call.name !== 'storage.free';
     return plain
