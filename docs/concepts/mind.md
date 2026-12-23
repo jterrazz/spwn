@@ -1,30 +1,24 @@
 # The Mind
 
-This draft explores how an agent could keep what it learns while retaining its identity.
+This is a draft: how an agent could learn from its work and still be the same agent.
+[Agents](../../product.yaml) are not in the program yet, so no [command](../reference/commands.md) does
+what this page says. The [agent outline](../../__drafts__/outline/core/agent/agent/README.md) gives the
+wider design.
 
-| Question                           | Part of the design                           |
-| ---------------------------------- | -------------------------------------------- |
-| What stays the same across tasks?  | [Soul and Mind](#what-stays-the-same)        |
-| How does experience become useful? | [Dream and Sleep](#how-would-an-agent-learn) |
-| Can an experiment be undone?       | [Versions](#what-would-a-fork-share)         |
+## An agent deploys a service twice
 
-[Agents are a draft](../../product.yaml). The [agent outline](../../__drafts__/outline/core/agent/agent/README.md)
-gives the context. The operations below are design choices to evaluate.
-There are no corresponding commands in [the running program](../reference/commands.md).
-The proposed layout pairs `agents/<name>.yaml` with a folder for
-`SOUL.md` and the layers. The runtime would read ordinary Markdown
-without a separate loader.
+On Monday, an agent deploys a service and the deployment fails. It finds that the old process still held the
+port, stops it, and tries again. On Friday it deploys once more. Today it would have to find that out again.
 
-## What stays the same?
+In this design, Monday leaves something behind: a line in its journal, then a playbook that says "check the
+port first". What it learned changes. Who it is does not.
 
-The Soul holds an agent's purpose, values, bonds, role and voice. Changing it is deliberate.
-The Mind holds skills and memory. It can change after each task. Neither grants permission
-to use a machine. Access would still depend on the machine and its
-[permissions](../../core/engine/permissions/README.md).
+## The Soul stays, the Mind changes
 
-Purpose sets scope. Values and role guide judgment without enforcing
-behavior. Bonds record trusted operators and peers and their levels of
-trust. A fork would keep these ties. Sleep would leave the Soul alone.
+The **Soul** holds an agent's purpose, values, bonds, role and voice. You change it on purpose, or not at
+all. Bonds name the people and agents it trusts, and how much.
+
+The **Mind** holds skills and memory. It can change after each task.
 
 | Part of the Mind | What it records                                        | Example                               |
 | ---------------- | ------------------------------------------------------ | ------------------------------------- |
@@ -33,44 +27,50 @@ trust. A fork would keep these ties. Sleep would leave the Soul alone.
 | Playbook         | What to do in a particular situation                   | How to respond to a failed deployment |
 | Journal          | What happened during one session                       | Which step failed and what fixed it   |
 
-A person would write and version a skill. A request or event could
-trigger it. Knowledge would remain editable and searchable. Playbooks
-could start as written procedures with a condition and ordered steps.
-Only the system would append to a session's journal, one file per
-session, with no edits to past entries.
-An agent can also infer a playbook from experience and mark it `auto-discovered: true`.
+- A person writes and versions a skill. A request or an event triggers it.
+- Knowledge can be edited and searched.
+- A playbook is a condition and ordered steps. A person writes it, or the agent infers it and marks
+  it `auto-discovered: true`.
+- Only the system adds to a journal, one file per session, and nobody edits past entries.
 
-## How would an agent learn?
+Everything would be ordinary Markdown, read with no special loader: `agents/<name>.yaml`, and beside it a
+folder with `SOUL.md` and the layers.
 
-**Dream** is a review after a task. The agent records what happened, looks for a pattern
-and proposes a playbook or a fact for later use. Only a result the agent
-trusts would become guidance for the next task. The agent would do that
-review using the versioning operations below.
+**Neither one grants access.** Values guide judgment and enforce nothing. What an agent may touch would still
+depend on the machine and its [permissions](../../core/engine/permissions/README.md).
 
-**Sleep** reviews accumulated experience. The design separates two kinds of work.
+## Dream: look back after a task
 
-- An age-based pass would archive playbooks untouched for 30 days, remove journal
-  entries untouched for 90 days and record both counts in a file. It
-  would use only age, without reading the contents or running a model.
-  Even useful entries could age out.
-- A review of meaning would reconcile conflicting facts, combine related playbooks
-  and retire advice that has lost its value.
+The agent records what happened, looks for a pattern, and proposes a playbook or a fact. Only a result it
+trusts guides the next task. A bad lesson could be undone, because each review would make a new version.
 
-It remains open which work belongs inside the agent's runtime and which a process
-over the files could perform. Running inside the sandbox could be slow
-and expensive. A separate process could work quickly but miss meaning.
-The leading proposal has the program compress and deduplicate, then
-the agent resolve contradictions. A separate layer of implicit patterns
-is deferred. Discovered patterns would remain in playbooks.
+## Sleep: tidy up from time to time
 
-## What would a fork share?
+A memory that only grows stops helping. Two kinds of work would keep it useful, and neither touches the Soul:
 
-A snapshot would freeze one agent's Mind and exclude the Soul. A fork
-would leave the original intact, start from its own copy and share the
-same current Soul. Merging one branch into another would never merge
-identity. A rollback would discard that agent's changes since the
-snapshot, leaving its Soul and peers untouched.
+- **By age.** Archive playbooks untouched for 30 days, remove journal entries untouched for 90, and write
+  down both counts. It reads no content and runs no model, so a useful entry can age out too.
+- **By meaning.** Settle facts that disagree, join playbooks that say the same, and retire advice that no
+  longer helps.
 
-Merging raises a separate question for each kind of memory. Journals can be appended.
-Two playbooks can remain alternatives. Conflicting knowledge needs a choice between
-recency and a review by the agent. The default conflict policy remains open.
+Who does which is open. Inside the agent's sandbox, the work could be slow and costly. A program over the
+files is fast, but can miss the meaning. The leading idea is to share it: the program compresses and
+removes duplicates, then the agent settles contradictions. A separate layer for unspoken patterns is put
+off. Until then they stay in playbooks.
+
+## Fork: try something without risk
+
+- **A snapshot** freezes one agent's Mind. The Soul is not in it.
+- **A fork** starts from a copy of the Mind and leaves the original alone. Both share the same current Soul,
+  bonds included.
+- **A merge** brings one branch into another, and never merges identity.
+- **A rollback** drops that agent's changes since the snapshot. Its Soul and other agents are untouched.
+
+Merging is the hard part. Two journals can be joined end to end. Two playbooks can stay as alternatives. Two
+facts that disagree need a choice, between the newer one and a review by the agent. Which one is the default
+is still open.
+
+## Next
+
+- [Architecture](architecture.md#what-belongs-in-the-core) shows where agents would sit beside machines.
+- [The words of Spwn](words.md) covers what exists today.

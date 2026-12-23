@@ -1,129 +1,146 @@
 # Architecture
 
-The command line and desktop ask one engine to manage machines through the same calls.
+One engine manages the machines. The app and the terminal ask it the same questions. This page
+follows one command to the machine, then shows where each part of the code lives.
 
-| To understand                        | Start with                                                                      |
-| ------------------------------------ | ------------------------------------------------------------------------------- |
-| The path from a request to an answer | [The three faces](#how-does-a-call-reach-a-machine)                             |
-| The units that can change together   | [The core](#what-belongs-in-the-core) and [repository map](../reference/map.md) |
-| Where to add a capability            | [Extensions and plugins](#is-it-an-extension-or-a-plugin)                       |
-| Where a value comes from             | [Documents](#where-is-a-file-described) and [configuration](#whose-value-is-it) |
-| An import refused by a check         | [The borders](#what-breaks-if-you-cross-a-border)                               |
+New to words such as Machinefile or plugin? Read [the words of Spwn](words.md) first.
 
 ## How does a call reach a machine?
 
-Take `spwn machinefile plan --on dev`. The terminal needs to know how to ask,
-and the machine needs to know how to plan. They share the description of the call.
+You type `spwn machinefile plan --on dev`.
 
-1. The [command line](../../app/cli/README.md) derives the words and inputs from the
-   [declared calls](../../app/engine/declared.ts) and its [command names](../../app/cli/commands.yaml).
-   Reading help requires no running engine.
-2. The [desktop](../../app/desktop/README.md) starts the engine. A local request reaches it
-   through the engine socket. The shipped app does not open or dial the
-   [device-key transport](../../core/engine/link/README.md). Its separate
-   [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route)
-   checks build compatibility without admitting a key or forwarding calls.
-3. The [program](../../app/engine/program.ts) supplies the Library and journal.
-   The [composition of the core](../../core/core.ts) joins the engine to the machine bricks.
-4. [Machinefile](../../core/machine/machinefile/README.md) asks each key's owner for its
-   steps. For a manual apply, review the plan and supply its digest in a separate call.
-   A [scheduled run](../guides/approve-a-change.md#check-the-schedule) computes its own
-   digest for the current file, including work omitted from a manual selection.
+```text
+ terminal          window, menu bar
+ app/cli           app/desktop
+     │                  │
+     └── the same call ─┘
+              │ a local socket
+              ▼
+          the engine
+          app/engine
+              │
+              ▼
+          the core
+   machines, files, plugins
+              │ plus what each
+              ▼ extension adds
+          the machine
+```
 
-The [command reference](../reference/commands.md) shows eligibility under the link protocol.
-Some commands end in the terminal itself. For instance, `spwn open` asks macOS to launch
-the app. [Check the current directory first](../reference/configuration.md).
-Its configuration can select the program that runs.
+1. **The terminal knows the words.** The [command line](../../app/cli/README.md) builds its commands from
+   the [declared calls](../../app/engine/declared.ts) and a [table of names](../../app/cli/commands.yaml).
+   That is why `--help` works with the app closed.
+2. **The app owns the engine.** The [desktop](../../app/desktop/README.md) starts it, and the terminal
+   reaches it through a local socket. With no app open, the command says so and stops.
+3. **The program is put together in one place.** [`program.ts`](../../app/engine/program.ts) gives the engine
+   the Library, the journal and the extensions. [`core.ts`](../../core/core.ts) joins the engine to
+   what knows about machines.
+4. **Each key of the file has an owner.** The [Machinefile brick](../../core/machine/machinefile/README.md)
+   reads the file and asks the owner of each key for its steps. It changes nothing.
+5. **The plan comes back with a digest.** `apply` is a second call, and it carries that digest.
+   A [nightly run](../guides/approve-a-change.md#check-the-schedule) computes its own.
+
+A few commands end in the terminal itself. `spwn open` asks macOS to launch the app, for example. The
+[command reference](../reference/commands.md) lists every call, and says which ones the link
+protocol would let another Mac ask.
+
+**Another Mac cannot send calls today.** The [device-key transport](../../core/engine/link/README.md)
+is written, but the app you install does not open it. What works is an
+[SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route): it checks that two
+builds are compatible, trusts no key and forwards no call.
 
 ### What if the window and engine disagree?
 
-`make generate` writes the [extension surface](../../core/extension/api.txt)
-and [its SHA-256 mark](../../core/extension/mark.generated.ts). A stale
-copy fails the surface check. The [window](../../app/desktop/src/infrastructure/outbound/engine/engine.ts)
-asks `engine.judge` about its mark alongside the status request. It
-waits for compatibility before showing the engine as running. An empty
-or different mark fails that comparison. This check does not prevent
-all reads or authenticate the peer.
+They could come from two builds, for example in the middle of an update. So each carries a mark: a hash
+of the [extension surface](../../core/extension/api.txt) it was built with, written by `make generate`
+in [`mark.generated.ts`](../../core/extension/mark.generated.ts).
 
-For two engines, the [link protocol](../../core/kernel/channel/README.md)
-compares separate marks. A guard mismatch refuses the link. Other
-differences can disable a channel and those that depend on it. The
-[database](../../core/engine/memory/README.md) has its own stamp.
-It can migrate a known older shape but refuses an unknown one.
+The [window](../../app/desktop/src/infrastructure/outbound/engine/engine.ts) sends its mark with
+the status request, as `engine.judge`. It shows the engine as running only when the marks agree. An
+empty mark fails too. This is a check of compatibility: it does not stop every read, and does not
+prove who answers.
+
+Two engines compare [one mark per family of calls](../../core/kernel/channel/README.md). A mismatch on
+a guard refuses the link. Any other mismatch turns off that family and those that need it. The
+[database](../../core/engine/memory/README.md) has a stamp of its own: a known older shape is
+migrated, an unknown one is refused.
 
 ## What belongs in the core?
 
-A brick is a unit with a declaration, a README and a public boundary.
-Its zone groups it with units that follow the same dependency rules.
+The core is what Spwn is with every extension removed.
 
-| Part                                                                                       | Responsibility                                                                                 |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| [Kernel](../../core/kernel/README.md)                                                      | Describe a call, read its inputs, represent its result and report a failure.                   |
-| [Engine](../../core/engine/README.md)                                                      | Run calls, hold state, compare channels and give the rest of the program access to the system. |
-| [Machines](../../core/machine/README.md)                                                   | Know what a machine is, how to reach it, what its file means and how to change it.             |
-| [Extension](../../core/extension/README.md) and [plugin](../../core/plugin/README.md) APIs | Define what others can add.                                                                    |
+| Part                                                                                       | What it does                                                                        |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| [Kernel](../../core/kernel/README.md)                                                      | Describes a call, reads its inputs, carries its result and reports a failure.       |
+| [Engine](../../core/engine/README.md)                                                      | Runs calls, keeps state, compares channels and gives the rest access to the system. |
+| [Machines](../../core/machine/README.md)                                                   | Knows what a machine is, how to reach it, what its file means and how to change it. |
+| [Extension](../../core/extension/README.md) and [plugin](../../core/plugin/README.md) APIs | Say what others can add.                                                            |
 
-[Primitives](../../primitives/README.md) such as the journal stand on their own.
-Their only core dependency is the kernel. The program supplies them at composition.
-The engine names no brick of a space and no individual extension. [Product declarations](../../product.yaml)
-mark Machines as running. The Agent and OS spaces are drafts, covering Agents,
-Specs, Design and Workflows. Keep dependencies pointing from OS to
-Agent or Machine and from Agent to Machine. Machine must stand alone.
-[The Mind](mind.md) describes the design of one of those drafts.
+A **brick** is one unit of this code, with a declaration, a README and a public boundary. A **zone**
+groups bricks that may depend on the same things. [Primitives](../../primitives/README.md), such as the
+journal, need only the kernel, so the program hands them to the engine.
+
+Machines are the only **space** that runs. [The product declaration](../../product.yaml) names two more
+as drafts, Agent and OS, for Agents, Specs, Design and Workflows. OS may depend on Agent and
+Machine, Agent on Machine, and Machine on neither, so it keeps working if the others never ship.
+The engine names no brick of a space and no particular extension.
+[The Mind](mind.md) describes one of the drafts.
 
 ## Is it an extension or a plugin?
+
+Ask who gets something new. If it is Spwn, write an extension. If it is a machine, write a plugin.
 
 | If you want to                                 | Write                                                                                                 | Example                                              |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | Give the program a capability                  | An [extension](../../extensions/README.md) against the [extension API](../reference/extension-api.md) | [List accounts](../../extensions/accounts/README.md) |
 | Give a machine something it can install or set | A [manifest](../reference/plugin-manifest.md) in the [store](../../store/README.md)                   | [Set the Dock](../../store/plugins/dock.yaml)        |
 
-An extension returns one value through `defineExtension`. The
-[program's list](../../app/engine/extensions.ts) selects what ships.
-The core reads the value without importing its author. Only the Machine
-space can be named in an extension today. Core bricks can contribute
-through the same API without specifying a space. Keep the
-[manifest](../../specs/extensions/manifest/manifest.test.ts) in
-`extension.yaml` identical to what the value produces.
+### An extension is one value
 
-Product code can import its own files and the two public faces of the API.
-The [host exception](../../specs/architecture/__setup__/rules/extensions.ts)
-allows `node:fs`, `node:fs/promises`, `node:path` and `node:os` only
-in infrastructure with the `host-files` grant. Tests have additional
-imports. Check the [host rules](../../core/extension/README.md#what-does-the-host-accept)
-before adding a grant, a clock job or a bounded history. A
-[page](../../core/kernel/page/README.md) can supply blocks or code and
-an optional brief for a machine.
+It calls `defineExtension` and returns what it adds: calls, pages, checks, Machinefile keys.
+[One list](../../app/engine/extensions.ts) selects what ships. The core reads the value without
+knowing who wrote it, and core bricks contribute through the same API.
 
-An extension can ship entries for its own kinds. It cannot take a
-[built-in plugin name](../../extensions/README.md#which-boundary-applies)
-or import another extension. Removing a shipped extension includes
-removing its registration. Review persistent effects first, including
-[network shares](../../extensions/ports/README.md#what-if-a-change-fails).
+- **It may import its own files and the two public faces of the API.** The
+  [one exception](../../specs/architecture/__setup__/rules/extensions.ts) is `node:fs`,
+  `node:fs/promises`, `node:path` and `node:os`, in infrastructure, with the `host-files` grant.
+  Tests may import more.
+- **It never imports another extension.** Two that need the same idea share it through the core.
+- **Its `extension.yaml` says what its value produces**, and a
+  [test](../../specs/extensions/manifest/manifest.test.ts) compares the two.
+- **It names no space but Machine** today, and cannot take the
+  [name of a built-in plugin](../../extensions/README.md#which-boundary-applies).
+- **Removing one starts with what it left behind**, such as
+  [network shares](../../extensions/ports/README.md#what-if-a-change-fails). Then drop its line
+  from the list.
 
-A manifest imports no code. A setting that needs a procedure uses
-`effect.ts` beside the manifest. The plugin API is
-the only other zone the [store](../../store/zone.yaml) may import.
-[Register it in the store](../../store/README.md#how-do-i-add-an-item).
+The [host's rules](../../core/extension/README.md#what-does-the-host-accept) cover grants, clock jobs and
+bounded histories. A [page](../../core/kernel/page/README.md) can hold blocks or code, and a brief
+for a machine.
+
+### A plugin is data
+
+A manifest imports no code. When a setting needs a procedure, `effect.ts` sits beside the
+manifest, and the plugin API is the only other zone the [store](../../store/zone.yaml) may
+import. [Register it in the store](../../store/README.md#how-do-i-add-an-item).
 
 ## Where is a file described?
 
-The [schema](../../core/kernel/schema/README.md) describes fields and how to read them.
-For example, the same description of a plugin feeds the reader, its diagnostics, the manifest page
-and the JSON Schema. [Schema coverage](../reference/schema-coverage.md) ties the fields to cases.
-[API coverage](../reference/api-coverage.md) records use in the tree.
+Once. The description of a plugin's file feeds its reader, its error messages, its manual page and its
+JSON Schema, so the four cannot tell different stories. It is written with the
+[schema brick](../../core/kernel/schema/README.md).
 
-A described document names its kind and has one current shape. Fix
-an unknown key by hand. A refusal can suggest a nearby spelling.
-A syntax error can prevent further checks. [Machinefiles](../../core/machine/machinefile/README.md)
-use their own reader and key owners.
+A described file names its kind and has one current shape. An unknown key is refused, sometimes with a
+close spelling, and you fix it by hand. A syntax error can hide later mistakes.
+[Machinefiles](../../core/machine/machinefile/README.md) have their own reader, because each key has
+its own owner.
 
-Each required proof needs a case or a pending entry under the
-[ceiling](../../specs/architecture/ceilings.txt). Remove a pending entry
-when its case passes. An effect case uses fake systems. The
-[regeneration test](../../specs/architecture/surface/documents.test.ts)
-compares the JSON Schema and manual with generated copies. It does
-not prove that an editor and the reader accept the same files.
+Every field owes a proof: a case, or a line that says it is pending, under a
+[limit](../../specs/architecture/ceilings.txt) that only falls.
+[Schema coverage](../reference/schema-coverage.md) shows which is which, and
+[API coverage](../reference/api-coverage.md) shows what is used. A
+[test](../../specs/architecture/surface/documents.test.ts) compares the generated copies with their
+source. It does not prove that your editor and the reader accept the same files.
 
 ## Whose value is it?
 
@@ -133,22 +150,19 @@ not prove that an editor and the reader accept the same files.
 | Changes a machine and can be read back        | A [setting](../../core/machine/setting/README.md)                           |
 | Describes desired work under a name in a file | A [Machinefile key](../../core/machine/machinefile/README.md) and its owner |
 
-At composition the [engine](../../core/engine/engine/internal/application/configuration.ts)
-resolves each section once, from defaults then `configuration.yaml`
-when supplied. It reads no environment overrides. An extension gets its
-own section. `spwn configuration show` reports a nonempty secret as `(set)`
-and leaves an empty one blank.
+The [engine](../../core/engine/engine/internal/application/configuration.ts) reads configuration once, when
+it starts: defaults, then `configuration.yaml` if there is one. Environment variables change nothing.
+Each extension gets its own section. `spwn configuration show` prints a secret as `(set)` and an
+empty one as blank.
 
-Settings belong to plugins. The [name check](../../specs/architecture/__setup__/rules/configured.ts)
-rejects an extension configuration key that matches a setting it finds
-in the store or a Machinefile key declared by an extension. The
-[host](../../core/engine/host/host.ts) also checks for key collisions
-when composing parts.
+Settings belong to plugins. A [name check](../../specs/architecture/__setup__/rules/configured.ts)
+refuses an extension whose configuration key matches a setting of the store or a Machinefile key of
+an extension, and the [host](../../core/engine/host/host.ts) checks again when it joins the parts.
 
 ## What breaks if you cross a border
 
-An inward dependency on a concrete system makes the rule impossible to exercise on its own.
-[The layer checks](../../specs/architecture/__setup__/layers.ts) keep the following order.
+Say a rule about names calls the disk directly. You can no longer test the rule without a disk. So a
+brick is cut in layers, and [a check](../../specs/architecture/__setup__/layers.ts) keeps their order.
 
 | Layer                              | What belongs here                                       |
 | ---------------------------------- | ------------------------------------------------------- |
@@ -158,29 +172,31 @@ An inward dependency on a concrete system makes the rule impossible to exercise 
 | `internal/infrastructure/`         | An adapter for a gateway, independent of other adapters |
 | `composition.ts` or `extension.ts` | The choice of adapters and what the unit exposes        |
 
-When a rule needs the system, describe the operation at the application boundary.
-Supply the real adapter at composition and a fake in a spec.
-A test beside a layer keeps that layer's limits.
-Use [the architecture specs](../../specs/architecture/README.md) for the enforced borders
-and [Test](../guides/test.md) for a proof that crosses them. The
-[fixtures](../../specs/architecture/bites/) check exact diagnostics.
-Run both the [extension contract](../../core/engine/specs/extensiontest/)
-and [assembly](../../app/engine/specs/whole/) suites. Neither proves
-that the program still builds after removing an extension or effect.
-Check that change separately.
+When a rule needs the system, describe the operation as a gateway in `application/`. Give it the real
+adapter at composition and a fake in a spec. A test beside a layer keeps that layer's limits.
 
-## Which design questions remain for the owner?
+The [architecture specs](../../specs/architecture/README.md) list every border, and their
+[fixtures](../../specs/architecture/bites/) show each refusal word for word. Changing how parts join?
+Run the [extension contract](../../core/engine/specs/extensiontest/) and the
+[assembly](../../app/engine/specs/whole/) suites. Neither proves that Spwn still builds with an
+extension or effect removed, so check that by hand.
 
-These questions record the choices under review. Check the
-[decision index](../reference/decisions.md) for accepted records.
+## What the maintainer has not settled
 
-- Keep typed contributions and their derived manifests, or register
-  through a host function?
-- Keep settings, app support and permissions in the core? Keep image
-  location in storage until a second user needs that contract?
-- Keep the kernel and machine names and the extension API below the
-  machine zone so core bricks can contribute through it?
-- Keep typed configuration per unit? One central type would force a
-  core edit to add or remove a section.
-- Require the machine first on every extension command? Follow each
-  command's [declared inputs](../reference/commands.md) today.
+The [decision index](../reference/decisions.md) says which records are accepted. These choices are open:
+
+- Should an extension stay a typed value with a derived manifest, or register through a host function?
+- Should settings, app support and permissions stay in the core? Should the place of images stay in
+  storage until a second user needs it?
+- Should the kernel and machine names, and an extension API below the machine zone, stay as they are, so
+  core bricks can contribute through it?
+- Should each unit keep its own typed configuration? One central type would mean a core edit for each
+  new section.
+- Should every extension command take the machine first? Today each follows its
+  [declared inputs](../reference/commands.md).
+
+## Next
+
+- [Develop](../guides/develop.md) sets up a checkout and takes you to a first change.
+- [The map](../reference/map.md) lists every unit and what it owns.
+- [What Spwn trusts](trust.md) says what the engine takes for granted on your Mac.
