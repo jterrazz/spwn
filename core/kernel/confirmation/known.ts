@@ -4,9 +4,9 @@ import { needsConfirmation, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
 import { isNamed, mismatch, named, namedOf, typedOf } from './confirmation.ts';
 import type { Context } from './context.ts';
-import { shownAs, shownOf } from './shown.ts';
+import { shownOf } from './shown.ts';
 
-export { shownAs, shownOf } from './shown.ts';
+export { asksPerson, personAsked, shownAs, shownOf } from './shown.ts';
 
 export const shared = new Mode({
     code: 'confirmation.name-shared',
@@ -33,18 +33,6 @@ export type Known = {
 
 // value: a thing found by its id, and what more its fleet says of it.
 export type Found = Partial<Known> & Pick<Known, 'id'>;
-
-const person = 'asking';
-
-// value: the mark a terminal sends with no name, before it asks a person one, so a doubt is said in that question.
-export function personAsked(context: Context): Context {
-    return shownAs(context, person);
-}
-
-// value: whether a call that waits for its name is asked by a terminal about to ask a person for it.
-export function asksPerson(context: Context): boolean {
-    return shownOf(context) === person;
-}
 
 function digest(parts: readonly string[]): string {
     return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
