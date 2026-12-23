@@ -1,12 +1,13 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { changed, mountedIn } from '@spwn/core/extension';
-import type { Extension } from '@spwn/core/extension';
+import type { Extension, Mode } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { rebuilt } from '../../../contract/acts.ts';
+import { replaced, untold } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
 import { clearing } from '../../../internal/domain/clearing.ts';
 import {
@@ -14,18 +15,13 @@ import {
     brokenLeaving,
     cleared,
     homed,
-    homedWith,
     laid,
     leaving,
     mac,
     npmHome,
     scratch,
     set,
-    swapping,
-    unsure,
 } from '../__setup__/homes.ts';
-import { outcome } from './__setup__/outcome.ts';
-import type { Outcome } from './__setup__/outcome.ts';
 
 const npm = '.npm/_cacache';
 const xcode = 'Library/Developer/Xcode/DerivedData';
@@ -39,6 +35,36 @@ function linked(e: Extension): Machine {
     const root = laid({ '.npmrc': 'registry=https://registry.npmjs.org/\n' });
     symlinkSync(outside, join(root, '.npm'));
     return newMachine(mac, e).homed(root);
+}
+
+type Outcome = {
+    readonly outcome: string;
+    readonly on: Machine;
+    readonly args: readonly string[];
+    readonly said: readonly [number, string, string];
+};
+
+// invariant: an outcome is named by the call and how it ended: done when it answered, `confirmation.needed` for any
+// word asked, and the code of its refusal otherwise.
+function outcome(
+    on: Machine,
+    words: readonly string[],
+    said: readonly [number, string, string],
+): Outcome {
+    const [verb = ''] = words;
+    return { args: ['storage', ...words], on, outcome: `storage.${verb} ${ended(said)}`, said };
+}
+
+function ended(said: readonly [number, string, string]): string {
+    const [exit, , refused] = said;
+    if (exit === 0) {
+        return 'done';
+    }
+    if (refused.startsWith('confirmation.')) {
+        return 'confirmation.needed';
+    }
+    const [code = ''] = refused.split(':');
+    return code;
 }
 
 const erase = ['erase', '--on', mac, 'npm', '--confirm', 'npm'];
@@ -145,8 +171,7 @@ function reads(e: Extension): readonly Outcome[] {
     ];
 }
 
-async function erases(e: Extension): Promise<readonly Outcome[]> {
-    const swapped = laid(npmHome);
+function erases(e: Extension): readonly Outcome[] {
     return [
         outcome(homed(e, npmHome), erase, [
             0,
@@ -173,16 +198,6 @@ async function erases(e: Extension): Promise<readonly Outcome[]> {
             ['erase', '--on', 'dev', 'npm', '--confirm', 'npm'],
             [2, '', 'storage.no-home: dev: extension.no-home: dev'],
         ),
-        outcome(
-            await homedWith(e, laid(npmHome), unsure),
-            ['erase', '--on', mac, 'npm'],
-            [2, '', 'storage.untold: .npm'],
-        ),
-        outcome(await homedWith(e, swapped, swapping(swapped)), erase, [
-            2,
-            '',
-            'storage.replaced: .npm: system.changed: .npm',
-        ]),
         outcome(broken(e, npmHome), erase, [1, '', 'storage.not-erased: .npm: the disk is gone']),
     ];
 }
@@ -233,8 +248,10 @@ function moves(e: Extension): readonly Outcome[] {
 }
 
 // value: what of a call's declared outcomes no outcome proves: its success, its question when it asks one, and each
-// failure of its own it declares. A command line gives no mark back, so the one that answers a mark is proved on the
-// wire, in `shown`.
+// failure of its own it declares, but for those `shown` proves on the wire: the one that answers a mark, which a command
+// line never gives back, and the two of a folder no mark tells or another took the place of.
+const provedOnTheWire: readonly Mode[] = [changed, replaced, untold];
+
 function unproven(e: Extension, on: Machine, proven: ReadonlySet<string>): readonly string[] {
     return (e.calls ?? []).flatMap((call) => {
         const meta = call(on).meta();
@@ -242,7 +259,7 @@ function unproven(e: Extension, on: Machine, proven: ReadonlySet<string>): reado
             `${meta.name} done`,
             ...(meta.confirms ? [`${meta.name} confirmation.needed`] : []),
             ...meta.errors
-                .filter((mode) => mode !== changed)
+                .filter((mode) => !provedOnTheWire.includes(mode))
                 .map((mode) => `${meta.name} ${mode.code}`),
         ];
         return owed.filter((named) => !proven.has(named));
@@ -264,7 +281,7 @@ describe('outcomes', () => {
         process.chdir(scratch());
         const e = storage();
         const lab = newMachine('lab', e);
-        const outcomes = [...reads(e), ...(await erases(e)), ...moves(e)];
+        const outcomes = [...reads(e), ...erases(e), ...moves(e)];
 
         // When - each is commanded
         const told: (readonly [string, readonly [number, string, string]])[] = [];

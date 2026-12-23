@@ -186,12 +186,19 @@ function asideOf(machine: string, folder: string, { exit, output: told }: Ran): 
     );
 }
 
-// invariant: a guest that tells a folder by anything but its three words tells none, and that is an error.
-function identityIn(where: string, { output }: Ran): string {
+// invariant: a guest that tells a folder by anything but its three words tells none, and that is an error. One that says
+// no moment it was made is not sure.
+function identityIn(
+    [made, where]: readonly [string, string],
+    { exit, output }: Ran,
+): Awaited<ReturnType<Home['identity']>> {
+    if (exit !== 0) {
+        return { is: '', sure: true };
+    }
     if (!/^\d+:\d+:\S+$/u.test(output)) {
         throw failed.of(`${where} answered no identity`);
     }
-    return output;
+    return { is: `${made}${output}`, sure: !/:(?:0|-)$/u.test(output) };
 }
 
 // value: a move whose source changed as its copy landed, with where both are and the way out: neither is removed, since
@@ -245,11 +252,7 @@ export function guestHome(machine: string, run: Run, creation = ''): Home {
         },
         identity: async (context, folder) => {
             const ran = await act(context, 'identity', [folder]);
-            if (ran.exit !== 0) {
-                return { is: '', sure: true };
-            }
-            const found = identityIn(`${machine}: ${folder}`, ran);
-            return { is: `${made}${found}`, sure: !/:(?:0|-)$/u.test(found) };
+            return identityIn([made, `${machine}: ${folder}`], ran);
         },
         make: async (context, folder) => {
             await act(context, 'make', [folder]);
