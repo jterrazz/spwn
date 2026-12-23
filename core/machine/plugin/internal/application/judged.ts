@@ -24,7 +24,7 @@ export type Held = {
 export type Judged = { readonly plans: boolean; readonly changed?: string };
 
 // value: the command that names a plugin again on a machine, which a refusal of the key says as its repair.
-function confirming(plugin: string, machine: string): string {
+export function confirming(plugin: string, machine: string): string {
     return `; run \`${program} plugins install ${plugin} --on ${machine} --confirm ${plugin}\``;
 }
 
