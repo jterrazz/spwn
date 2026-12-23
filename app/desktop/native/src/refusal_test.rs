@@ -1,14 +1,11 @@
 use std::os::fd::AsRawFd;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use super::{marked, refusal, set_aside, stamped, told, Marked, Refusal, LOCK, MEMORY, OTHER_SHAPE, UNMIGRATED};
 use crate::engine_child::{start, Engine};
-
-static NEXT: AtomicU32 = AtomicU32::new(0);
+use crate::scratch::{folder, program};
 
 // value: the words of the memory's refusal of its shape, as the engine declares them (`core/engine/memory`).
 const WHEN: &str =
@@ -19,47 +16,39 @@ const REPAIR: &str =
 // value: a time the proofs set the memory aside at: 2025-12-06 10:15:00 UTC.
 const AT: u64 = 1_765_016_100;
 
-fn folder(name: &str) -> PathBuf {
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let folder = std::env::temp_dir().join(format!("refusal-{name}-{}-{n}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700)).unwrap();
-    folder
-}
-
 // value: a stand-in for the engine in a folder of state of its own: a script that writes, as the engine does when it
 // value: refuses its start once it holds its lock, one line of JSON with its own pid and the refusal of `code` in the
 // value: lock, then the lines given on its stream of errors, then ends with status 2.
 fn refusing(name: &str, code: &str, errors: &str) -> (PathBuf, PathBuf) {
     let state = folder(name);
-    let program = state.join("spwn-next");
+    let engine = state.join("spwn-next");
     let mark = format!(
         "{{\"pid\":%d,\"refused\":{{\"code\":\"{code}\",\"repair\":\"{REPAIR}\",\"subject\":\"memory.db: shape 7, and this build reads 9\",\"when\":\"{}\"}}}}\\n",
         WHEN.replace('\'', "'\\''")
     );
-    std::fs::write(
-        &program,
-        format!(
+    program(
+        &engine,
+        &format!(
             "#!/bin/sh\nprintf '{mark}' $$ > '{}'\n{errors}\nexit 2\n",
             state.join(LOCK).display()
         ),
-    )
-    .unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-    (state, program)
+    );
+    (state, engine)
 }
 
-fn refused_within(engine: &Engine, state: &Path) -> Option<Refusal> {
+// value: the refusal of an engine once it has ended and its `words` are all read, none for one that wrote none, or as it
+// value: stands after 5 s: the thread that reads the words may still hold some when the engine has already ended.
+fn refused_within(engine: &Engine, state: &Path, words: Option<&str>) -> Option<Refusal> {
     let until = Instant::now() + Duration::from_secs(5);
-    while Instant::now() < until {
-        if engine.ended_alone().is_some() {
-            thread::sleep(Duration::from_millis(100));
-            return refusal(engine, state);
-        }
+    while Instant::now() < until && (engine.ended_alone().is_none() || engine.refused().as_deref() != words) {
         thread::sleep(Duration::from_millis(20));
     }
-    None
+    refusal(engine, state)
+}
+
+// value: the words of the memory's refusal of its shape, as an engine that refuses says them in two lines.
+fn shape_words() -> String {
+    format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}")
 }
 
 // invariant: a child that refuses its memory's shape is said in its own words, with the code it left in its lock, which
@@ -76,14 +65,14 @@ fn a_child_that_refuses_its_memory_shape_is_said_in_its_words_with_its_code() {
 
     // When - the app starts it, and it ends on its own
     engine.hold(start(&program).unwrap());
-    let said = refused_within(&engine, &state);
+    let said = refused_within(&engine, &state, Some(&shape_words()));
     engine.end();
 
     // Then - its two lines, and the code of its refusal
     assert_eq!(
         said,
         Some(Refusal {
-            said: format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}"),
+            said: shape_words(),
             code: Some(String::from("memory.other-shape")),
             fresh: true,
         })
@@ -99,14 +88,14 @@ fn a_child_that_wrote_no_words_is_said_by_the_refusal_it_left() {
 
     // When - the app starts it, and it ends on its own
     engine.hold(start(&program).unwrap());
-    let said = refused_within(&engine, &state);
+    let said = refused_within(&engine, &state, None);
     engine.end();
 
     // Then - the refusal as the engine tells one, and its code
     assert_eq!(
         said,
         Some(Refusal {
-            said: format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}"),
+            said: shape_words(),
             code: Some(String::from(OTHER_SHAPE)),
             fresh: true,
         })
@@ -123,7 +112,7 @@ fn a_child_that_could_not_bring_its_memory_forward_offers_a_fresh_memory() {
 
     // When - the app starts it, and it ends on its own
     engine.hold(start(&program).unwrap());
-    let said = refused_within(&engine, &state);
+    let said = refused_within(&engine, &state, Some("the memory could not be brought forward"));
     engine.end();
 
     // Then - its words, its code, and the fresh memory offered
@@ -146,7 +135,7 @@ fn a_child_that_refuses_otherwise_is_said_with_its_own_code() {
 
     // When - the app starts it, and it ends on its own
     engine.hold(start(&program).unwrap());
-    let said = refused_within(&engine, &state);
+    let said = refused_within(&engine, &state, Some("a folder the engine works in is not its own"));
     engine.end();
 
     // Then - its words, and a code that is not the memory's
@@ -220,7 +209,7 @@ fn after_a_later_engine(name: &str, left: &str, held: bool) -> Option<Refusal> {
     );
     let engine = Engine::default();
     engine.hold(start(&program).unwrap());
-    let _ = refused_within(&engine, &state);
+    let _ = refused_within(&engine, &state, Some(&shape_words()));
     std::fs::write(state.join(LOCK), left).unwrap();
     let holder = std::fs::File::open(state.join(LOCK)).unwrap();
     if held {
@@ -245,7 +234,7 @@ fn a_refusal_left_in_a_lock_nobody_holds_is_read_for_the_same_words_of_another_p
     assert_eq!(
         said,
         Some(Refusal {
-            said: format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}"),
+            said: shape_words(),
             code: Some(String::from(OTHER_SHAPE)),
             fresh: true,
         })
@@ -261,7 +250,7 @@ fn a_refusal_of_another_pid_is_not_read_while_held_nor_for_other_words() {
     let other = after_a_later_engine("later-other", &left_by(1, "engine.foreign").replace(WHEN, "w"), false);
 
     // Then - the words, never the code
-    let words = format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}");
+    let words = shape_words();
     assert_eq!(held, Some(Refusal { said: words.clone(), code: None, fresh: false }));
     assert_eq!(other, Some(Refusal { said: words, code: None, fresh: false }));
 }

@@ -158,4 +158,21 @@ describe('home', () => {
             'extension.claimed: tool/x',
         ]);
     });
+
+    test('a folder made again under the same number is another, and one whose disk does not say when is not sure', async () => {
+        // Given - one number of one disk, made at two moments, then at none the disk says
+        const told: { readonly is: string; readonly sure: boolean }[] = [];
+
+        // When - the home tells each
+        for (const born of [7n, 8n, 0n]) {
+            const files = door({
+                identity: async () => await Promise.resolve({ born, dev: 1n, ino: 2n }),
+            });
+            told.push(await home('/h', files).identity(background(), '.npm'));
+        }
+
+        // Then - each is told apart, and the last is not sure
+        expect(new Set(told.map(({ is }) => is)).size).toBe(3);
+        expect(told.map(({ sure }) => sure)).toStrictEqual([true, true, false]);
+    });
 });

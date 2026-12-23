@@ -68,6 +68,39 @@ jobs:
                   path: .artifacts/turbo
                   key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
 
+    native:
+        name: Native
+        runs-on: ubuntu-24.04-arm
+        env:
+            CARGO_INCREMENTAL: 0
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/packages.sh
+            - run: pnpm install --frozen-lockfile
+            # value: the webview Tauri links against on Linux, with the GTK it brings
+            - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libwebkit2gtk-4.1-dev
+            # value: the crates of the lock, fetched and compiled; the sources of the checkout are newer than any entry, so the desktop's own crate is compiled at every run. No release restores a cache
+            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+              id: cargo
+              with:
+                  path: |
+                      ~/.cargo/registry/cache
+                      ~/.cargo/registry/index
+                      .artifacts/desktop/target
+                  key: cargo-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/desktop/native/Cargo.lock', 'app/desktop/native/Cargo.toml', '.github/release/setup.sh') }}
+            - run: make native-test
+            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+              if: steps.cargo.outputs.cache-hit != 'true'
+              with:
+                  path: |
+                      ~/.cargo/registry/cache
+                      ~/.cargo/registry/index
+                      .artifacts/desktop/target
+                  key: ${{ steps.cargo.outputs.cache-primary-key }}
+
     stories:
         name: Stories
         runs-on: ubuntu-24.04-arm

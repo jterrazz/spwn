@@ -56,7 +56,8 @@ export class Foretold {
         machine: Machine,
         input: PluginInput,
     ): Promise<Plan> => {
-        const { folders } = await erasable(context, machine, input);
+        const found = await erasable(context, machine, input);
+        const folders = found.folders.map((one) => one.folder);
         const steps: string[] = [];
         for (const folder of folders) {
             const size = sizeSaid(await this.#sized(context, machine, folder));

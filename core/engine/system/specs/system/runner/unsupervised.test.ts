@@ -19,6 +19,7 @@ async function nothing(): Promise<undefined> {
 function endingAs(end: Exit): Kernel {
     const base = realKernel(ending);
     const file = {
+        born: 0n,
         dev: 0n,
         ino: 0n,
         kind: 'file',
