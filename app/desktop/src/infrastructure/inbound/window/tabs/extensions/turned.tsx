@@ -108,6 +108,9 @@ function Switch({
     );
 }
 
+// value: the extensions whose own page asks what turning them on means, so a bare « Turn on » never stands in its place.
+const ASKS_ITSELF: ReadonlySet<string> = new Set(['servers']);
+
 function Read({
     children,
     follow,
@@ -127,7 +130,9 @@ function Read({
             : isUnserved(read.value)
               ? undefined
               : read.value;
-    if (standing === undefined || standing.state === 'absent') {
+    const asks =
+        standing?.state === 'off' && standing.from !== 'file' && ASKS_ITSELF.has(here.extension.id);
+    if (standing === undefined || standing.state === 'absent' || asks) {
         return children;
     }
     return (

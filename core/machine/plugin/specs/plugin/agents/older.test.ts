@@ -55,6 +55,26 @@ describe('older', () => {
         expect([again.does, again.says]).toStrictEqual([[], []]);
     });
 
+    test('a copy the Finder wrote its file in is still what Spwn placed', async () => {
+        // Given - the two copies, that file in the older one, then in the new one too
+        const home = lair();
+        home.copy(shared);
+        home.copy(codexs);
+        writeFileSync(home.at(`${codexs}/.DS_Store`), 'icons');
+        writeFileSync(home.at(`${shared}/scripts/.DS_Store`), 'others');
+
+        // When - the plugin is planned and its step runs
+        const plan = await home.plan(['codex']);
+        const exits = plan.run();
+
+        // Then - the older one goes
+        expect([plan.does, exits, home.stands(codexs)]).toStrictEqual([
+            [back('codex')],
+            [0],
+            false,
+        ]);
+    });
+
     // value: what a person did to a copy, by its path in the home, and how the plan reads it.
     const edits: readonly [string, (home: Lair) => void][] = [
         [

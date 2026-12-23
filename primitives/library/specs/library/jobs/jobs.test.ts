@@ -105,8 +105,31 @@ describe('jobs', () => {
         ]);
     });
 
+    test('the checks of a plugin that ships have the names the store gives them, and those of an owner none', async () => {
+        // Given - one plugin in both sources, whose check the store names
+        const files = new Mapped({ 'plugins/gh.yaml': 'kind: plugin\nsummary: GitHub.' });
+        const sources = sourcesOf(files, 'checks: {gh: {github-auth: GitHub sign-in}}');
+
+        // When - the tree is listed
+        const tree = await listed(sources, background(), { kind: '', source: '' });
+
+        // Then - each check that ships is named beside its plugin, by its short name
+        expect(tree.sources.map((source) => source.kinds[0]?.files)).toStrictEqual([
+            [{ name: 'gh', summary: 'GitHub.' }],
+            [
+                {
+                    name: '@spwn/gh',
+                    summary: 'GitHub.',
+                    checks: { 'github-auth': 'GitHub sign-in' },
+                },
+            ],
+        ]);
+    });
+
     test.each([
         '[gh]',
+        'checks: {gh: GitHub sign-in}',
+        'checks: {gh: {github-auth: 7}}',
         'tools: {gh: GitHub}',
         'plugins: [gh]',
         'plugins: {gh: 7}',

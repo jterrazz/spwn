@@ -1,5 +1,5 @@
 import type { System } from '@spwn/core/engine/extensiontest';
-import { chmodSync, closeSync, existsSync, openSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { cleared, laid } from './homes.ts';
@@ -129,16 +129,34 @@ export function alone(): string {
     });
 }
 
+// value: a tool that writes a word in the file `told` beside it.
+const tell = (word: string): string => `echo "${word}" >> "\${0%/*}/told"`;
+
+// value: a `sleep` that says how long it was asked and ends at once, so a proof of a pause waits for none.
+const pausing = { sleep: tell('pause $1') };
+
 // value: the ways a look is cut short: an `id` that fails, and each of its two listings ended by a signal once it wrote.
 export function cut(): readonly string[] {
     return [
         { id: 'exit 1' },
         { grep: '/usr/bin/grep "$@"\nkill -9 $$' },
         { ls: '/bin/ls "$@"\nkill -9 $$' },
-    ].map((one) => tools(one));
+    ].map((one) => tools({ ...one, ...pausing }));
 }
 
-// value: where a shell finds, before the ones of this computer, tools of a look that show nothing and end well.
+// value: where a shell finds, before the ones of this computer, tools of a look that show nothing, each told.
 export function blinded(): string {
-    return tools({ ls: '', perl: '' });
+    return tools({ ls: `[ "$1" != -l ] || ${tell('look')}`, perl: tell('look'), ...pausing });
+}
+
+// value: what the tools at the head of that path told, in order.
+export function toldBy(path: string): readonly string[] {
+    const [folder = ''] = path.split(':');
+    return readFileSync(join(folder, 'told'), 'utf8').trim().split('\n');
+}
+
+// value: what the looks at so many folders tell when none can: on Linux each is made again after a second, on a Mac once.
+export function looks(folders: number): readonly string[] {
+    const each = existsSync('/proc/self/fd') ? ['look', 'pause 1', 'look'] : ['look'];
+    return Array.from({ length: folders }, () => each).flat();
 }

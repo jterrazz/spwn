@@ -2,13 +2,18 @@ import { Mode, refused, wire } from '@spwn/core/extension';
 
 // value: one machine as the extension sees it: whether it is a server, the check Spwn asks of it, whether it answers,
 // and what its check answered, one of `answers`, `silent`, `unset`, `unreached`. A check that is a URL is said by its
-// scheme, its host, its port and its path, never its query nor its fragment.
+// scheme, its host, its port and its path, never its query nor its fragment. Then whether it runs, how it is kept
+// running, and while it is down, when it is tried next, in ISO 8601, UTC, and why it is not up, each empty when none.
 export const server = wire.document('', {
     machine: wire.text(),
     server: wire.bool(),
     check: wire.text(),
     up: wire.bool(),
     health: wire.text(),
+    runs: wire.bool(),
+    kept: wire.text(),
+    next: wire.text(),
+    why: wire.text(),
 });
 
 // value: the check answered healthy.
@@ -19,6 +24,17 @@ export const silent = 'silent';
 export const unset = 'unset';
 // value: the machine does not answer, so its check was not asked.
 export const unreached = 'unreached';
+
+// value: how a server is kept running: it is started again whenever it stops by itself; it is not, since its owner
+// stopped it; since its owner did not ask it to run yet; since nobody said yes to it for that machine, which only
+// `servers.enable` asks, whatever marks it: its switch, its file or a choice for every machine; since it is this Mac; or
+// since it is a server no longer.
+export const keptUp = 'kept';
+export const stopped = 'stopped';
+export const unasked = 'unasked';
+export const unapproved = 'unapproved';
+export const never = 'never';
+export const off = 'off';
 
 // value: the servers among the machines a call answers for: the machine it is asked of when it is one, none else.
 export const servers = wire.document('', { servers: wire.list(server) });
@@ -33,9 +49,9 @@ export const badCheck = new Mode({
 
 export const declared = new Mode({
     code: 'servers.declared',
-    repair: 'set `servers` to `on` or `off` under `extensions` in the followed file, then check `spwn servers list --on <machine>`',
+    repair: 'set `servers` to `on` under `extensions` in the followed file, then check `spwn servers list --on <machine>`',
     type: refused,
-    when: 'the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed',
+    when: 'the Machinefile the machine follows says under `extensions:` that it is no server, and the file wins, which Spwn never rewrites, so nothing changed',
 });
 
 export const notAServer = new Mode({
@@ -54,14 +70,14 @@ export const list = {
     mark: 'reads',
     name: 'servers.list',
     summary:
-        'List the machines marked as servers: whether each answers, and whether its health check does.',
+        'List the machines marked as servers: whether each answers, whether its health check does, and whether it is kept running.',
 } as const;
 
 export const enable = {
     answers: server,
     confirm: () => ({
         consequence:
-            'the machine is marked as a server: Spwn asks its check each time its servers are listed, and neither starts it, brings it back nor protects it from a stop. The mark does not keep it: a cleanup, or the rule `old-benches` when it is on, can still delete a stopped throwaway, until `machines keep` keeps it',
+            'the machine is marked as a server: while Spwn is open, it asks its check every minute, and starts the machine again when it stops by itself and when Spwn opens, until you stop it from Spwn. A shutdown from inside the machine counts as stopping by itself. The mark does not keep its disk: a cleanup, or the rule `old-benches` when it is on, can still delete a stopped throwaway, until `machines keep` keeps it',
     }),
     errors: [badCheck, declared],
     example: 'servers enable --on mini-web --check https://web.example/health --confirm mini-web',
@@ -75,16 +91,16 @@ export const enable = {
     mark: 'plans',
     name: 'servers.enable',
     summary:
-        'Mark a machine as a server, with the check asked each time its servers are listed. Spwn does not bring it back when it stops.',
+        'Mark a machine as a server: Spwn starts it when Spwn opens and when it stops by itself, until you stop it, and asks its check every minute.',
 } as const;
 
 export const disable = {
     answers: server,
     confirm: () => ({
         consequence:
-            'the machine is no longer marked as a server; it keeps running, and its check and its data are kept',
+            'nothing starts the machine again when it stops, whatever its Machinefile says, until a person enables it again; it is no longer marked as a server, unless its Machinefile marks it; it keeps running, and its check and its data are kept',
     }),
-    errors: [notAServer, declared],
+    errors: [notAServer],
     example: 'servers disable --on mini-web --yes',
     far: true,
     inputs: {},

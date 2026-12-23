@@ -62,6 +62,7 @@ function flaky(machine: Machine): Flaky {
         turn: machine.turn,
         fileNaming: machine.fileNaming,
         turnedHere: machine.turnedHere,
+        upheld: machine.upheld,
         turnedOn: machine.turnedOn,
     };
     return { down, handle, machine };

@@ -1,5 +1,11 @@
 import type { Grant } from '../../../../extension/extension.ts';
-import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../../extension/extension.ts';
+import {
+    homeFiles,
+    hostFiles,
+    keepRunning,
+    runAsRoot,
+    runOnMachine,
+} from '../../../../extension/extension.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 
 // value: a machine that answers nothing and notes which grant each reach would need.
@@ -54,6 +60,10 @@ export function probe(): { readonly machine: Machine; readonly reached: Grant[] 
         fileNaming: async () => await Promise.resolve(''),
         turnedHere: async () => await Promise.resolve(true),
         turnedOn: async () => await Promise.resolve(true),
+        upheld: async () => {
+            reached.push(keepRunning);
+            return await Promise.resolve({ asked: true, next: '', runs: true, why: '', word: '' });
+        },
     };
     return { machine, reached };
 }

@@ -8,7 +8,7 @@ import {
     notAFile,
     notOwner,
 } from '../../contract/errors.ts';
-import type { Bounds, Files as Door, Put, Read, Seen } from '../../contract/files.ts';
+import type { Bounds, Files as Door, Opening, Put, Read, Seen } from '../../contract/files.ts';
 import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
 import type { FolderIdentity, Identity } from '../../contract/local.ts';
 import { clean, kept } from '../domain/name.ts';
@@ -154,15 +154,15 @@ export class Files implements Door {
     }
 
     async erase(context: Context, folder: string, identity?: FolderIdentity): Promise<void> {
-        await discarded(this.#reach, context, folder, identity);
+        await discarded(this.#reach, context, folder, { identity });
     }
 
     async move(context: Context, from: string, to: string): Promise<void> {
         await moved(this.#reach, context, from, to);
     }
 
-    async discard(context: Context, folder: string): Promise<void> {
-        await discarded(this.#reach, context, folder);
+    async discard(context: Context, folder: string, how?: Opening): Promise<void> {
+        await discarded(this.#reach, context, folder, how);
     }
 
     // invariant: the two names are judged by their letters, then reached from one folder opened with no link followed;

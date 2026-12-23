@@ -177,7 +177,8 @@ const openOf =
         variant === 'unserved'
             ? ENGINE_ACTS.has(call) &&
               (call !== 'storage.free' || asked?.inputs.leftovers === undefined)
-            : call === 'storage.free' ||
+            : call === 'servers.enable' ||
+              call === 'storage.free' ||
               call.startsWith('devices.') ||
               (call !== 'machines.rebuild' && !PLANNED.has(call));
 

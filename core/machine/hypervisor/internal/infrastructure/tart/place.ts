@@ -47,6 +47,17 @@ const sized =
 export const stagingPrefix = `${placeName}.placing-`;
 const landingPrefix = `.${placeName}.spwn-`;
 
+// value: the hidden name the door gives a folder a placing replaced, or left, once it took it away and could not empty
+// it, whole: any other name of that look is somebody's own.
+const asideName = new RegExp(
+    String.raw`^\.+${placeName}(?:\.placing-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?(?:\.spwn-[\da-f]{16})+$`,
+    'u',
+);
+
+// value: how a folder of a placing is discarded: its own folders are closed to nobody but others, so one whose mode
+// keeps its owner from writing is opened to them first.
+const ours = { opening: true } as const;
+
 // value: the failures of a placing that say by themselves why it stopped.
 const settled: ReadonlySet<string> = new Set([tartHeld.code, tartUntrusted.code, unplaced.code]);
 
@@ -165,15 +176,18 @@ async function placed(
 // invariant: a folder a placing was killed in, which no engine finishes, never stays: every folder of the engine's data
 // whose name is a staging one of a placing, or the folder the door leaves beside a landing it was interrupted in, is
 // discarded whole before the engine's own `tart` is read. One the door will not discard, a link among them, is
-// `unplaced`, naming it, and nothing it points at is followed.
+// `unplaced`, naming it, and nothing it points at is followed. The hidden rest of a folder replaced before goes too; it
+// stands in nobody's way, so one that will not go waits for the next open and stops nothing.
 export async function swept(context: Context, files: Files): Promise<void> {
     for (const name of await files.list(context, '.')) {
         if (name.startsWith(stagingPrefix) || name.startsWith(landingPrefix)) {
             try {
-                await files.discard(context, name);
+                await files.discard(context, name, ours);
             } catch (error) {
                 throw unplaced.because(name, error);
             }
+        } else if (asideName.test(name)) {
+            await files.discard(context, name, ours).catch(() => undefined);
         }
     }
 }
@@ -191,7 +205,7 @@ async function landed(context: Context, files: Files, staging: string, still?: S
     }
     await still(context);
     await files.exchange(context, staging, placeName);
-    await files.discard(context, staging).catch(() => undefined);
+    await files.discard(context, staging, ours).catch(() => undefined);
 }
 
 // invariant: the engine's own `tart` is placed only where nothing is, or over the folder its caller judged its own
@@ -223,7 +237,7 @@ export async function install(
         await placed(context, placing, release, staging);
         await landed(context, files, staging, still);
     } catch (error) {
-        await files.discard(context, staging);
+        await files.discard(context, staging, ours);
         throw settled.has(held(error)?.mode.code ?? '')
             ? error
             : unplaced.because(release.url, error);

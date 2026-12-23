@@ -41,14 +41,20 @@ async function job(
     }
 }
 
-// value: the human name of an entry: the one its own file says, or the one the store this build carries gives it.
-function titled(sources: Sources, one: Read, entry: ListedEntry): { readonly title?: string } {
-    const given =
-        one.name === shipped
-            ? sources.titles?.get(`${entry.kind.folder}/${entry.base}`)
-            : undefined;
-    const title = entry.title === '' ? given : entry.title;
-    return title === undefined ? {} : { title };
+// value: the human name of an entry: the one its own file says, or the one the store this build carries gives it; and
+// those the store gives the checks of a plugin.
+function titled(
+    sources: Sources,
+    one: Read,
+    { base, kind, title }: ListedEntry,
+): Pick<File, 'checks' | 'title'> {
+    const given = one.name === shipped ? sources.titles : undefined;
+    const name = title === '' ? given?.entries.get(`${kind.folder}/${base}`) : title;
+    const checks = kind.folder === 'plugins' ? given?.checks.get(base) : undefined;
+    return {
+        ...(name === undefined ? {} : { title: name }),
+        ...(checks === undefined ? {} : { checks }),
+    };
 }
 
 async function kindsOf(

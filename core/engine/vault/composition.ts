@@ -15,6 +15,7 @@ import type {
 } from './internal/application/gateway/gateway.ts';
 import { noGuests } from './internal/application/gateway/guests.ts';
 import type { Guests } from './internal/application/gateway/guests.ts';
+import type { Limit } from './internal/application/handing.ts';
 import { openBook } from './internal/application/store.ts';
 import { Vault as Secrets } from './internal/application/vault.ts';
 import {
@@ -79,12 +80,14 @@ export function sheet(programs: Runner): Presence {
 }
 
 // value: what the engine hands the vault: the shelf of its memory, its clock, the machines of this Mac, and the doors
-// to this Mac; a door left out is the one of a Mac that reaches none.
+// to this Mac; a door left out is the one of a Mac that reaches none. The limit of a list is this computer's own time
+// unless one is given.
 export type Given = Machines & {
     readonly clock: Clock;
     readonly field?: Field;
     readonly guests?: Guests;
     readonly keychain?: Keychain;
+    readonly limit?: (time: number) => Limit;
     readonly presence?: Presence;
     readonly shelf: Shelf;
     readonly signIns?: SignIns;
@@ -111,6 +114,7 @@ export function compose(given: Given): Vault {
         field: given.field ?? noField,
         guests: given.guests ?? noGuests,
         keychain: given.keychain ?? noKeychain,
+        limit: given.limit,
         denied: given.denied,
         machines: given.machines,
         presence: given.presence ?? noPresence,

@@ -140,8 +140,7 @@ const addresses: readonly (readonly [string, string])[] = [
 export function signedInMac(): Mac {
     const machine = newMachine('This Mac', declared({ bound: unbounded, drawn }), 'macos');
     const served = new Map<number, Served>();
-    const listening = new Set<number>();
-    const guests = new Map(addresses);
+    const [listening, guests] = [new Set<number>(), new Map(addresses)];
     const ran: string[] = [];
     let [out, bare] = [false, false];
     const run: Handle['run'] = async (_context, ...command) => {
@@ -181,6 +180,7 @@ export function signedInMac(): Mac {
         turn: machine.turn,
         fileNaming: machine.fileNaming,
         turnedHere: machine.turnedHere,
+        upheld: machine.upheld,
         turnedOn: machine.turnedOn,
     };
     return {

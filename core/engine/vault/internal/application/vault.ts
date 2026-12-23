@@ -21,13 +21,12 @@ import type {
 } from '../../contract/vault.ts';
 import { Book, fromDocument, kind, named } from '../domain/book.ts';
 import { approved, askable, grantedNow, living } from './access.ts';
-import type { Machines } from './access.ts';
 import { here, local, noted } from './bounds.ts';
 import { unnamed } from './carried.ts';
 import { entered, supportedInput } from './entry.ts';
 import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gateway.ts';
-import type { Guests } from './gateway/guests.ts';
 import { Handing, waiting } from './handing.ts';
+import type { Road } from './handing.ts';
 import { Items } from './items.ts';
 import { bookKey, rfc3339, rowOf, written } from './store.ts';
 import {
@@ -43,11 +42,10 @@ import {
 
 // value: what the vault is handed: its book, its clock, the doors to this Mac, and the machines of this Mac, the one
 // fleet a secret of this Mac may reach.
-export type Given = Machines & {
+export type Given = Road & {
     readonly book: Stored<BookDocument>;
     readonly clock: Clock;
     readonly field: Field;
-    readonly guests: Guests;
     readonly keychain: Keychain;
     readonly presence: Presence;
     readonly shelf: Shelf;
@@ -102,13 +100,17 @@ export class Vault {
     async list(context: Context): Promise<Listing> {
         here(context, 'the secrets');
         const book = await this.#read(context);
-        const secrets: Row[] = [];
-        for (const entry of book.secrets) {
-            const granted = await grantedNow(this.#given, context, entry.granted);
-            const held = await this.#handing.held(context, entry.name, granted);
-            secrets.push({ ...rowOf(entry), granted, ...held });
-        }
-        return { secrets };
+        const rows = await Promise.all(
+            book.secrets.map(async (entry) => ({
+                ...rowOf(entry),
+                granted: await grantedNow(this.#given, context, entry.granted),
+            })),
+        );
+        const held = await this.#handing.held(
+            context,
+            rows.map(({ granted, name }) => ({ machines: granted, secret: name })),
+        );
+        return { secrets: rows.map((row, at) => ({ ...row, ...held[at] })) };
     }
 
     async #adding(context: Context, input: AddInput): Promise<string> {

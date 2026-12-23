@@ -166,6 +166,30 @@ describe('resolve', () => {
         expect([resolution.method.manager, resolution.moves]).toStrictEqual(['bun', 'brew']);
     });
 
+    // invariant: the manager an app says it is installed by moves nothing: what it installed is as the file asks, and what
+    // another manager installed stays there, as wanted, unless a file rules otherwise.
+    test.each([
+        ['mise', [], 'stays'],
+        ['apt', [], 'stays'],
+        ['mise', ['apt'], 'apt'],
+    ])(
+        'an app that prefers mise, held by %s, stays with it under prefer %j',
+        (held, prefer, moves) => {
+            // Given - an Ubuntu that holds both managers, and an app both can install
+            const app: App = { install: { apt: ['tool'], mise: 'tool' } };
+            const facts = on({ ...ubuntu, ways: ['apt', 'mise'] }, { held, prefers: 'mise' });
+
+            // When - it is resolved
+            const resolution = resolve('tool', app, facts, { deny: [], prefer });
+
+            // Then - its manager keeps it, and only the file names another
+            expect([resolution.method.manager, resolution.moves ?? 'stays']).toStrictEqual([
+                held,
+                moves,
+            ]);
+        },
+    );
+
     // invariant: Bun on the machine and preferred wins over Homebrew; with no policy Homebrew wins by rank; Bun
     // present is never brought (ADR-022: the present managers first).
     test.each([

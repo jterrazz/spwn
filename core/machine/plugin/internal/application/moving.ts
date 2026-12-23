@@ -1,4 +1,4 @@
-import type { AsRoot, Carried as Done, Prepared } from '../../../../extension/key.ts';
+import type { AsRoot, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -17,7 +17,7 @@ import { refreshed } from './refreshed.ts';
 import { asked, carry, onMac } from './running.ts';
 import type { Carried } from './running.ts';
 import { saidLeft } from './saying.ts';
-import { settled } from './settling.ts';
+import { ranOf, settled } from './settling.ts';
 import { rightful } from './sharing.ts';
 import { sightedOf } from './sighted.ts';
 import { goneOf, updatedAll } from './updating.ts';
@@ -107,14 +107,6 @@ function behind(records: readonly Install[], act: Act): boolean {
     return newer(exact.way, held, exact.version);
 }
 
-// value: the steps a carry answered, each with what it printed.
-function done(carried: Awaited<ReturnType<typeof carry>>): readonly Done[] {
-    return carried.changed.steps.map((step, at) => ({
-        does: step.does,
-        output: carried.outputs[at] ?? '',
-    }));
-}
-
 // value: the updates left to run: those a record is behind of, whose copies are still Spwn's, and at night those of no
 // plugin with an admin step, each such plugin kept in `rooted`.
 function sifting(
@@ -187,7 +179,7 @@ export async function prepareUpdate(
                     () => undefined,
                     errorOf,
                 );
-                return [done(carried), failed, await late(carrying, carried)];
+                return [ranOf(carried), failed, await late(carrying, carried)];
             } catch (error) {
                 return [[], errorOf(error)];
             }

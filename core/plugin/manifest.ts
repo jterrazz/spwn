@@ -13,20 +13,25 @@ import {
     rule,
 } from '../kernel/schema/schema.ts';
 import type { Fault, Type } from '../kernel/schema/schema.ts';
-import { app, manager } from './app.ts';
-import type { App, Manager } from './app.ts';
+import { app } from './app.ts';
+import type { App } from './app.ts';
 import { check } from './check.ts';
 import type { Check } from './check.ts';
 import { files, mcp, service, setting, skill } from './contents.ts';
 import type { File, Mcp, Server, Service, Setting, Skill } from './contents.ts';
 import { defaults } from './defaults.ts';
 import type { Default } from './defaults.ts';
+import { manager } from './manager.ts';
+import type { Manager } from './manager.ts';
+import { needs } from './needs.ts';
+import type { Needs } from './needs.ts';
 import { quoted } from './quote.ts';
 import { filled, names, permissions, references } from './words.ts';
 import type { Permission } from './words.ts';
 
-export type { App, Install, InstalledIf, Manager, Pkg, Script, Scripted } from './app.ts';
+export type { App, Install, InstalledIf, Pkg, Script, Scripted } from './app.ts';
 export type { Check } from './check.ts';
+export type { Manager } from './manager.ts';
 export type {
     Cookies,
     File,
@@ -75,6 +80,7 @@ function sentences(fault: Fault): string {
 export type Manifest = {
     readonly provides?: readonly string[];
     readonly requires?: readonly string[];
+    readonly needs?: Needs;
     readonly permissions?: readonly Permission[];
     readonly app?: App;
     readonly manager?: Manager;
@@ -123,6 +129,11 @@ const plugin: Type<Manifest> = object(
             references,
             "The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn.",
             link,
+        ),
+        needs: optional(
+            maybe(needs),
+            'The oldest version it runs on of what another plugin gives, as its makers say it: the plan is refused before anything is installed on a machine that has an older one. A Spwn older than this key refuses the plugin.',
+            effect,
         ),
         permissions: optional(
             permissions,

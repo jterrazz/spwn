@@ -1,19 +1,31 @@
 import { settled } from '@spwn/test/double';
 
 import { asMac, Limits } from '../__setup__/mac.adapter.ts';
-import { inWorld } from '../__setup__/store.ts';
+import { recordedAs } from '../__setup__/recorded.ts';
+import { following, inWorld } from '../__setup__/store.ts';
 
 const url = 'https://get.example/viewer.pkg';
 const viewer = `kind: plugin\nsummary: 'A viewer.'\napp:\n    bundle: Viewer\n    installed-if: { path: [/Applications/Older.app, /Applications/Viewer.app] }\n    install:\n        pkg: { url: '${url}' }\n`;
+// value: a plugin that asks for an app of the App Store.
+const editing =
+    "kind: plugin\nsummary: 'Editing.'\nrequires: ['@spwn/final-cut-pro']\napp:\n    install:\n        apt: [editing]\n";
 const both = viewer.replace('install:\n', 'install:\n        cask: viewer\n');
 
 function mac(
     holds: readonly string[],
     file = viewer,
     limits = new Limits(),
+    declares?: Readonly<Record<string, string>>,
 ): ReturnType<typeof inWorld> {
-    const beside = new Map([['@fleet/viewer', file]]);
-    const dev = asMac(inWorld('macos', { beside, store: true, wait: limits.wait }), '27.2.1', {
+    const beside = new Map([
+        ['@fleet/viewer', file],
+        ['@fleet/editing', editing],
+    ]);
+    const library = { beside, store: true, wait: limits.wait };
+    const packs = new Map([
+        ['@fleet/films', "summary: 'Films.'\nplugins: ['@spwn/final-cut-pro']\n"],
+    ]);
+    const dev = asMac(inWorld('macos', library, packs, following(declares)), '27.2.1', {
         limits,
     });
     for (const one of holds) {
@@ -79,7 +91,6 @@ describe('apart', () => {
     const store = 'Not read: the apps of the App Store: ';
 
     test.each([
-        ['no mas', [], `${store}mas, which lists them, is not installed`],
         [
             'a mas that never answers',
             ['mas', 'hangs:mas list'],
@@ -114,6 +125,49 @@ describe('apart', () => {
 
         // Then - one line names the list and why
         expect(list).toStrictEqual({ machine: 'This Mac', notices: [says], plugins: [] });
+    });
+
+    test.each([
+        ['follows no file', undefined],
+        ['follows one that names no app of the App Store', { plugins: '["@fleet/viewer"]' }],
+    ])('a Mac with no mas that %s says nothing of the App Store', async (_what, declares) => {
+        // Given - that Mac
+        const dev = mac([], viewer, new Limits(), declares);
+
+        // When - its plugins are listed
+        const list = await listed(dev);
+
+        // Then - no line speaks of a list nobody needs
+        expect(JSON.stringify(list)).not.toContain('App Store');
+    });
+
+    test.each([
+        ['its Machinefile names an app of the App Store', { plugins: '["@spwn/final-cut-pro"]' }],
+        ['a pack of its Machinefile holds one', { packs: '["@fleet/films"]' }],
+        ['its Machinefile names one by its short name', { plugins: '["final-cut-pro"]' }],
+    ])('a Mac with no mas says so when %s', async (_what, declares) => {
+        // Given - that Mac
+        const dev = mac([], viewer, new Limits(), declares);
+
+        // When - its plugins are listed
+        const list = await listed(dev);
+
+        // Then - the list that was not read is named
+        expect(JSON.stringify(list)).toContain(`${store}mas, which lists them, is not installed`);
+    });
+
+    test('a Mac with no mas says so when a plugin installed on it asks for an app of the App Store', async () => {
+        // Given - that plugin, as its record keeps it
+        const dev = mac([]);
+        const record = recordedAs('@fleet/editing', editing, { names: ['editing'], way: 'apt' });
+        const here = record.replace('"machine":"dev"', '"machine":"This Mac"');
+        dev.shelf.lay('@fleet/editing on This Mac', here);
+
+        // When - its plugins are listed
+        const list = await listed(dev);
+
+        // Then - the list that was not read is named
+        expect(JSON.stringify(list)).toContain(`${store}mas, which lists them, is not installed`);
     });
 
     test('mas and pkgutil are asked at once, never one after the other', async () => {

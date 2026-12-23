@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { providerOf } from '../../../internal/domain/providers/registry.ts';
+import { heard } from './bun.adapter.ts';
 
 const asks = providerOf('bun')?.globals?.asks ?? [];
 const holding =
@@ -10,7 +11,8 @@ const holding =
 export function withEmptyBun(machine: Machine): Machine {
     const { run } = machine;
     Object.defineProperty(machine, 'run', {
-        value: async (...[context, ...words]: Parameters<typeof run>) => {
+        value: async (...[context, ...given]: Parameters<typeof run>) => {
+            const words = heard(given).argv;
             const answer = await run(context, ...words);
             if (words.join(' ').endsWith('bun add -g tool@3.1.0')) {
                 machine.answer(holding, 0, ...asks);

@@ -94,9 +94,12 @@ class Standing {
             : undefined;
     }
 
+    // invariant: the plan of a call confirmed by the name of its machine carries the mark of that very machine, which the
+    // call judges itself: it stays as it is, once the creation it holds is told.
     async #folded({ context, raw }: Asked, seen: string): Promise<string> {
-        const machine = aimed(this.#handler.meta(), raw);
-        return marked([await this.#made(context, machine), seen]);
+        const meta = this.#handler.meta();
+        const made = await this.#made(context, aimed(meta, raw));
+        return meta.names === 'machine' ? seen : marked([made, seen]);
     }
 
     // value: the question the call asks a person now, or its answer where it asks none.
@@ -171,6 +174,9 @@ class Standing {
         }
         const [plan, own] = found;
         const seen = await this.#folded({ context, raw }, own);
+        if (this.#handler.meta().names === 'machine') {
+            return context;
+        }
         if (shownOf(context) !== seen) {
             throw changed.asking(plan.steps.join('; '), seen);
         }

@@ -61,6 +61,7 @@ export const PLANNED: ReadonlySet<string> = new Set([
     'extensions.on',
     'extensions.unset',
     'ports.unshare',
+    'servers.enable',
     'storage.free',
     'storage.move',
 ]);

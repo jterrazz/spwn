@@ -66,6 +66,7 @@ function hungOn(hung: string): { readonly handle: Handle; readonly machine: Mach
         turn: machine.turn,
         fileNaming: machine.fileNaming,
         turnedHere: machine.turnedHere,
+        upheld: machine.upheld,
         turnedOn: machine.turnedOn,
     };
     return { handle, machine };

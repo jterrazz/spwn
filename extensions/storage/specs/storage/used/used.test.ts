@@ -16,8 +16,10 @@ import {
     cut,
     hiding,
     holding,
+    looks,
     released,
     shellOf,
+    toldBy,
     unlocked,
     working,
 } from '../__setup__/shell.adapter.ts';
@@ -87,13 +89,15 @@ describe('used', () => {
     test('a look that shows nothing is never read as nothing open: a night leaves the folder, a question says it', async () => {
         // Given - a home on a machine whose tools show no open file at all
         const home = cachesHome();
-        const blind = on(home, 'dev', blinded());
+        const path = blinded();
+        const blind = on(home, 'dev', path);
 
         // When - it is asked by day, then the night runs its step
         const question = await asked(blind);
         const left = await nightly(blind);
 
-        // Then - both say that it is not known, and the folder is whole
+        // Then - both say that it is not known, each folder looked at again where a second look may tell, and it is whole
+        expect(toldBy(path)).toStrictEqual(looks(4));
         expect(question).toBe(
             '; Spwn cannot tell whether a program is using Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache',
         );

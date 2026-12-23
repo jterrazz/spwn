@@ -99,6 +99,24 @@ export const unknown = new Mode({
     when: 'the rule id is unknown',
     repair: 'choose an id from rules list',
 });
+export const noGuest = new Mode({
+    code: 'rules.no-machine',
+    type: refused,
+    when: 'this host has no machine of that name with rules of its own',
+    repair: 'run `machines list`, then name one that is not This Mac',
+});
+export const badChoice = new Mode({
+    code: 'rules.bad-choice',
+    type: refused,
+    when: 'the choice is neither on, off nor inherit',
+    repair: 'give --choice on, off or inherit',
+});
+export const fleetOnly = new Mode({
+    code: 'rules.fleet-only',
+    type: refused,
+    when: 'the rule acts for all machines at once, so no machine has a choice of its own',
+    repair: 'run `rules enable <rule>` or `rules disable <rule>`, for all machines',
+});
 export const badHour = new Mode({
     code: 'upkeep.bad-hour',
     type: refused,
@@ -126,7 +144,7 @@ export function named(id: string): (typeof catalogue)[number] {
 }
 export const list: Reads<typeof scope, Rules> = {
     answers: wire.document('Rules', { rules: wire.list(rule), upkeep: wire.text() }),
-    errors: [unknown],
+    errors: [noGuest],
     example: 'rules list',
     far: true,
     inputs: scope,
@@ -170,7 +188,7 @@ export const disable: Confirms<typeof input, Rule> = {
 
 export const choose: Confirms<typeof selected, Rule> = {
     answers: rule,
-    errors: [unknown],
+    errors: [unknown, noGuest, badChoice, fleetOnly],
     example: 'rules choose difference --machine dev --choice inherit --yes',
     inputs: selected,
     mark: 'confirm',

@@ -1,18 +1,19 @@
 import { settled } from '@spwn/test/double';
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import {
-    bothKept,
     cleared,
     laid,
     listing,
     madeHome,
     mountedAt,
+    mountedSince,
     refusal,
     swapped,
     textOf,
+    unreadSince,
 } from './__setup__/guest.ts';
 
 const context = background();
@@ -106,9 +107,9 @@ describe('mounted', () => {
         writeFileSync(list, root + mountedAt(join(at, '.npm/mnt')));
         const copy = '/bin/cp -Rp -- "$f" "$n"';
         const copying = listing(at, list, [copy, `echo copied > "$h/copied"; ${copy}`]);
-        const landed = '&& n "$f" || exit 90';
+        const landed = '|| exit 90';
         const mount = mountedAt('$f/mnt').trim();
-        const late = listing(at, list, [landed, `&& echo "${mount}" >> '${list}' ${landed}`]);
+        const late = listing(at, list, [landed, `${landed}; echo "${mount}" >> '${list}'`]);
 
         // When - it is moved under each
         const first = await refusal(copying.move(context, '.npm', 'moved'));
@@ -119,8 +120,31 @@ describe('mounted', () => {
         // Then - nothing was copied under the first, and the second kept the source whole
         expect([first, copied]).toStrictEqual([inMoved, false]);
         expect([second, textOf(at, '.npm/mnt/theirs')]).toStrictEqual([
-            bothKept('.npm', 'moved'),
+            mountedSince('.npm', 'moved'),
             'theirs',
+        ]);
+    });
+
+    test('a move whose mounts cannot be read once its copy landed keeps both, and moves once it did what it says', async () => {
+        // Given - a list of mounts that goes away once the copy landed
+        const { at, list } = home();
+        writeFileSync(list, root);
+        const landed = '|| exit 90';
+        const late = listing(at, list, [landed, `${landed}; /bin/rm -- '${list}'`]);
+
+        // When - it is moved, then its copy is moved aside and it is moved again with the list back
+        const said = await refusal(late.move(context, '.npm', 'moved'));
+        const both = [textOf(at, '.npm/a'), textOf(at, 'moved/a'), hidden(at)];
+        writeFileSync(list, root);
+        renameSync(join(at, 'moved'), join(at, 'aside'));
+        const again = await refusal(listing(at, list).move(context, '.npm', 'moved'));
+
+        // Then - it says the mounts, never a change nobody made, and its way out works
+        expect([said, both]).toStrictEqual([unreadSince('.npm', 'moved'), ['x', 'x', []]]);
+        expect([again, textOf(at, 'moved/a'), existsSync(join(at, '.npm'))]).toStrictEqual([
+            'kept',
+            'x',
+            false,
         ]);
     });
 

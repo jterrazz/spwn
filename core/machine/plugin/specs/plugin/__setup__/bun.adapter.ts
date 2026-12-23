@@ -1,3 +1,4 @@
+import { spoken } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 
 // value: what Bun's answers read of a machine of the world: the programs and packages on it, what its registry answers
@@ -7,6 +8,36 @@ type Bunned = {
     readonly registry: ReadonlyMap<string, string>;
     readonly listExit: number;
 };
+
+// value: the command of Bun that Spwn's step runs in a shell which then puts or takes back the links of its commands, in
+// the place of that shell's words, whatever confines it.
+function bunWords(argv: readonly string[]): readonly string[] {
+    const at = argv.length - 5;
+    const [shell, , body = '', , asked = ''] = argv.slice(Math.max(at, 0));
+    const verb = /^bun (?<verb>add|remove) -g "\$1" \|\| exit \$\?$/mu.exec(body)?.groups?.verb;
+    return shell === '/bin/sh' && verb !== undefined
+        ? [...argv.slice(0, at), 'bun', verb, '-g', asked]
+        : argv;
+}
+
+// value: the words a machine of the world answers, in the language they are asked in.
+export function heard(words: readonly string[]): ReturnType<typeof spoken> {
+    const { argv, english } = spoken(words);
+    return { argv: bunWords(argv), english };
+}
+
+// value: what Spwn's look at the links of Bun's commands prints: a name another file has (`taken:<name>`), and a package
+// whose commands have no link (`bun-unlinked:<name>`).
+function linksOf(held: ReadonlySet<string>, words: readonly string[]): Ran {
+    const at = words.indexOf('--');
+    const taken = words.slice(0, at).filter((name) => held.has(`taken:${name}`));
+    const missing = words.slice(at + 1).filter((name) => held.has(`bun-unlinked:${name}`));
+    const lines = [
+        ...taken.map((one) => `taken ${one}\n`),
+        ...missing.map((one) => `missing ${one}\n`),
+    ];
+    return { exit: 0, output: lines.join('') };
+}
 
 // value: what `bun pm ls -g` prints of the global packages given, as Bun 1.4.4 printed it on a bench (2026-12-07):
 // the folder they are kept in and their count, then each `name@version` after the branch of a tree.
@@ -25,6 +56,9 @@ function listed(held: ReadonlySet<string>): readonly string[] {
 // asks for a package more (`bun-asks:<name>`); and the commands named that something else holds (`bun-command:<name>`).
 function folders(state: Bunned, body: string, named: readonly string[]): Ran {
     const { held } = state;
+    if (body.includes('echo "missing $p"')) {
+        return linksOf(held, named);
+    }
     if (body.includes('taken/')) {
         const taken = named.slice(1).filter((one) => held.has(`bun-command:${one}`));
         const shut = held.has('bun-closed') ? ['closed//usr/local/bin\n'] : [];
@@ -67,12 +101,17 @@ function changing({ held }: Bunned, verb: string, asked: string): Ran {
 // finds no program `bun`.
 export function bunAnswers(state: Bunned, argv: readonly string[]): Ran | undefined {
     const [program, , body = '', first, ...named] = argv;
-    const shell = program === '/bin/sh' && first === 'bun';
+    const linking = program === '/bin/sh' && body.startsWith('p=$1\n');
+    const shell = (program === '/bin/sh' && first === 'bun') || linking;
     if (program !== 'bun' && !shell) {
         return undefined;
     }
     if (!state.held.has('bun')) {
         return { exit: 127, output: 'bun: command not found\n' };
+    }
+    if (linking) {
+        state.held.delete(`bun-unlinked:${argv.at(-1) ?? ''}`);
+        return { exit: 0, output: '' };
     }
     if (shell) {
         return folders(state, body, named);

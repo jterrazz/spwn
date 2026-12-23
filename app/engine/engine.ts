@@ -211,7 +211,7 @@ export class Process {
         const ending = signalledEnd(local, lived.letGo, grace.grace);
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
-        const jobs = maintenance(lived.watching, lived.one);
+        const jobs = maintenance(lived.watching, lived.one, now);
         const beaten = beating(jobs, this.fields.beats, local, log);
         try {
             await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });

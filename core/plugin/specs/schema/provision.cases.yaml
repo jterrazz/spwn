@@ -28,6 +28,26 @@
       kind: plugin
       summary: A clock.
       app: {install: {cask: clock, bun: clock}}
+- does: Install by the manager the app prefers on Linux
+  proves: [app.prefer effect, app.prefer.linux effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {prefer: {linux: mise}, install: {apt: clock, mise: clock}}
+- does: Leave a copy a Mac has before the manager the app prefers there
+  proves: [app.prefer.macos effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [node]
+      app: {prefer: {macos: brew}, install: {brew: clock}}
+- does: Refuse a Node older than the command runs on
+  proves: [needs effect, needs.node effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      needs: {node: '22.19.0'}
+      app: {install: {apt: clock}}
 - does: Install a Python tool
   proves: [app.install.uv effect]
   given: |

@@ -17,6 +17,7 @@ const PLANNED: readonly Call[] = [
     call('extensions.on', { extension: 'storage', on: ON }),
     call('extensions.unset', { extension: 'storage', on: ON }),
     call('ports.unshare', { on: ON, port: '3000' }),
+    call('servers.enable', { machine: ON }),
     call('storage.free', { device: ON }),
     call('storage.move', { on: ON, plugin: 'npm' }),
 ];
