@@ -1,6 +1,6 @@
 description: one machine takes a rule of its own, and a name or a choice that is none changes nothing
 
-fixture: [../__fixtures__/open/, ../machines/__fixtures__/fleet/]
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
 runs:
     - command: rules choose security --machine ghost --choice on --yes

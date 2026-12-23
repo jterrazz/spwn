@@ -135,6 +135,7 @@ app/cli/specs/stories/plugins/import-not-open.spec.yaml
 app/cli/specs/stories/plugins/import-unknown-machine.spec.yaml
 app/cli/specs/stories/plugins/inline-linux.spec.yaml
 app/cli/specs/stories/plugins/missing-library-entry-linux.spec.yaml
+app/cli/specs/stories/plugins/mistyped-linux.spec.yaml
 app/cli/specs/stories/plugins/plans-linux.spec.yaml
 app/cli/specs/stories/plugins/unavailable-linux.spec.yaml
 app/cli/specs/stories/plugins/update-manager-linux.spec.yaml
@@ -158,6 +159,7 @@ app/cli/specs/stories/rules/turned-off.spec.yaml
 app/cli/specs/stories/settings/closed-timezone.spec.yaml
 app/cli/specs/stories/settings/damaged-linux.spec.yaml
 app/cli/specs/stories/settings/inaccessible-linux.spec.yaml
+app/cli/specs/stories/settings/mistyped-linux.spec.yaml
 app/cli/specs/stories/settings/not-open.spec.yaml
 app/cli/specs/stories/settings/plans-linux.spec.yaml
 app/cli/specs/stories/settings/target-linux.spec.yaml

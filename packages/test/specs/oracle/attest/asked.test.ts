@@ -196,13 +196,7 @@ describe('asked', () => {
     test('a run stopped from outside takes its homes away with the program it waits on', async () => {
         // Given - a run whose program says where its homes are, then waits
         const run = Bun.spawn(
-            [
-                process.execPath,
-                supervised,
-                'bash',
-                '-c',
-                'echo "$TMPDIR"; sleep 30',
-            ],
+            [process.execPath, supervised, 'bash', '-c', 'echo "$TMPDIR"; sleep 30'],
             { stdout: 'pipe' },
         );
         const { value } = await run.stdout.getReader().read();
@@ -225,10 +219,9 @@ describe('asked', () => {
 
         // When - each is stopped as soon as its homes are seen, before its program said anything
         for (let runs = 0; runs < 20; runs += 1) {
-            const run = Bun.spawn(
-                [process.execPath, supervised, 'sleep', '30'],
-                { env: { ...process.env, TMPDIR: at } },
-            );
+            const run = Bun.spawn([process.execPath, supervised, 'sleep', '30'], {
+                env: { ...process.env, TMPDIR: at },
+            });
             while (
                 run.exitCode === null &&
                 !readdirSync(at).some((one) => one.startsWith('attest-'))
@@ -252,16 +245,18 @@ describe('asked', () => {
 
         // When - each is asked to stop until it ended
         for (let runs = 0; runs < 5; runs += 1) {
-            const run = Bun.spawn(
-                [process.execPath, supervised, 'bash', '-c', many],
-                { env: { ...process.env, TMPDIR: at }, stderr: 'pipe', stdout: 'pipe' },
-            );
+            const run = Bun.spawn([process.execPath, supervised, 'bash', '-c', many], {
+                env: { ...process.env, TMPDIR: at },
+                stderr: 'pipe',
+                stdout: 'pipe',
+            });
             await run.stdout.getReader().read();
             while (run.exitCode === null && run.signalCode === null) {
                 run.kill('SIGTERM');
                 await Bun.sleep(1);
             }
-            ended.push([await run.exited, await run.stderr.text(), readdirSync(at)]);
+            const said = await new Response(run.stderr).text();
+            ended.push([await run.exited, said, readdirSync(at)]);
         }
         rmSync(at, { force: true, recursive: true });
 

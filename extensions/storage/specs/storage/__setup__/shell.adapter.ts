@@ -144,8 +144,7 @@ export function cut(): readonly string[] {
     ].map((one) => tools({ ...one, ...pausing }));
 }
 
-// value: where a shell finds, before the ones of this computer, tools of a look that show nothing and end well, each
-// look and each pause told.
+// value: where a shell finds, before the ones of this computer, tools of a look that show nothing, each told.
 export function blinded(): string {
     return tools({ ls: `[ "$1" != -l ] || ${tell('look')}`, perl: tell('look'), ...pausing });
 }

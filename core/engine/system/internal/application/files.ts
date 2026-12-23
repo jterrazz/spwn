@@ -8,7 +8,7 @@ import {
     notAFile,
     notOwner,
 } from '../../contract/errors.ts';
-import type { Bounds, Files as Door, Put, Read, Seen } from '../../contract/files.ts';
+import type { Bounds, Files as Door, Opening, Put, Read, Seen } from '../../contract/files.ts';
 import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
 import type { FolderIdentity, Identity } from '../../contract/local.ts';
 import { clean, kept } from '../domain/name.ts';
@@ -161,11 +161,7 @@ export class Files implements Door {
         await moved(this.#reach, context, from, to);
     }
 
-    async discard(
-        context: Context,
-        folder: string,
-        how?: { readonly opening: boolean },
-    ): Promise<void> {
+    async discard(context: Context, folder: string, how?: Opening): Promise<void> {
         await discarded(this.#reach, context, folder, how);
     }
 

@@ -44,7 +44,7 @@ describe('released', () => {
         expect(before).toMatch(
             /install .*libwebkit2gtk-4\.1-dev\n[^]*dpkg-query [^\n]*libwebkit2gtk-4\.1-dev\)" >> "\$GITHUB_OUTPUT"\n +id: webkit\n/u,
         );
-        expect(key).toContain('${{ steps.webkit.outputs.version }}');
+        expect(key).toMatch(/\$\{\{ steps\.webkit\.outputs\.version \}\}/u);
         expect(key).toContain("hashFiles('app/desktop/native/Cargo.lock'");
     });
 

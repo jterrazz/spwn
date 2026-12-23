@@ -19,11 +19,11 @@ machines ssh | core/machine/machine/specs/machine/machines/machines.test.ts | a 
 machines start | core/machine/machine/specs/machine/machines/machines.test.ts | a machine boots: the row done starts it
 needs fix | core/engine/findings/specs/findings/far/far.test.ts | the call a need carries opens System Settings: this Mac's own is run, another's never
 plugins import | core/machine/plugin/specs/plugin/imported/imported.test.ts | the managers of a real machine are read: a draft is made, and nothing else is written
-plugins install | core/machine/plugin/specs/plugin/install/install.test.ts | a manager runs: the record is begun before it and read again after
+plugins install | core/machine/plugin/specs/plugin/install/install.test.ts | its script goes in by the input of the machine, which the tart of the stories does not take: the record is begun before it and read again after
 plugins move | core/machine/plugin/specs/plugin/ownership/move.test.ts | two managers run: the new copy stands before the old one goes
-plugins remove | core/machine/plugin/specs/plugin/install/install.test.ts | a manager runs: what the record added goes, and what the owner held stays
+plugins remove | core/machine/plugin/specs/plugin/install/install.test.ts | an install must stand first, which no story can make: what the record added goes, and what the owner held stays
 plugins update | core/machine/plugin/specs/plugin/moving/moving.test.ts | a manager must name a newer version: the plugin moves to it, and the record keeps it
-settings refresh | core/machine/setting/specs/setting/levels/recovery.test.ts | a level must be pending: the machine takes it, and one that is off is said
+settings refresh | core/machine/setting/specs/setting/levels/recovery.test.ts | only a value for all machines leaves one pending, and it would change the machine that runs the stories: the machine takes it, and one that is off is said
 sources add | primitives/library/specs/library/outcomes/outcomes.test.ts | a repository must answer: the row done follows it at its commit
 sources update | primitives/library/specs/library/outcomes/outcomes.test.ts | a repository must move: the row done says from which commit to which
 storage erase | extensions/storage/specs/storage/acts/acts.test.ts | a folder of a plugin goes: the name is typed again, and --yes erases nothing
