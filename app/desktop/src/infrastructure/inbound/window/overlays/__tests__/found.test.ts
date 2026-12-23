@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import { foundIn, verbOn } from '../found.ts';
 import { menuOf } from '../items.ts';
 import { aroundIn, fleetOf } from './world.ts';
@@ -50,6 +51,27 @@ function ambiguous() {
 }
 
 describe('found', () => {
+    test.each([
+        ['its host cannot read', { power: 'unread' }],
+        ['another made', { proof: 'other' as const }],
+    ])('a machine %s is offered no question of deletion, in the menu or the palette', (_, is) => {
+        // Given - a stopped guest of the demo that no word deletes
+        const devices = view.devices.map((device) => ({
+            ...device,
+            machines: (servedOf(device.machines) ?? []).map((one) =>
+                one.id === 'tmp-bench4' ? { ...one, ...is } : one,
+            ),
+        }));
+        const unread = { ...view, devices };
+        const doings = [
+            ...menuOf(unread, 'tmp-bench4').filter(({ label }) => label === 'Delete…'),
+            ...foundIn(unread, [], 'delete tmp-bench4'),
+        ].map(({ doing }) => doing.kind);
+
+        // Then - each says why instead
+        expect(doings).toStrictEqual(['unavailable', 'unavailable']);
+    });
+
     test('an admission and a route of the same name both block unlink', ambiguous);
 
     test('a running machine offers Restart, Stop, Rebuild, its history and Delete', () => {
@@ -145,7 +167,7 @@ describe('found', () => {
         const options = foundIn(view, [], 'rebuild development-linux', 'development-linux');
         const closed = {
             kind: 'unavailable',
-            reason: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+            reason: 'Not available yet.',
         };
         // Then - neither menu nor palette carries a command to dispatch
         const rows = [menu, fixture].map((items) =>

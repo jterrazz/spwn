@@ -1,4 +1,5 @@
 import type { Disk } from '../../../../application/fleet/model.ts';
+import type { Proof } from '../../../../application/fleet/shown.ts';
 import type { Told } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 
@@ -14,7 +15,12 @@ export type Listed = {
 };
 
 // value: what machines.show adds to a machine (`Detail`): its processors and its memory in megabytes.
-export type Shown = { readonly leftover?: Disk; readonly cpus?: number; readonly memory?: number };
+export type Shown = {
+    readonly cpus?: number;
+    readonly leftover?: Disk;
+    readonly memory?: number;
+    readonly proof?: Proof;
+};
 
 // value: the kind the engine gives the Mac it runs on, which the window draws as this device.
 export const THIS_DEVICE = 'this-mac';
@@ -106,6 +112,12 @@ function diskOf(id: string, disk: Readonly<Record<string, unknown>>): Disk | und
     return undefined;
 }
 
+// value: what changes the question of a deletion; any other word, or none, leaves the question as it is.
+export function proofOf(answer: unknown): { readonly proof?: Proof } {
+    const proof = textOf(answer, 'proof');
+    return proof === 'other' || proof === 'unproved' ? { proof } : {};
+}
+
 export function shownOf(told: Told, id?: string): Shown | undefined {
     if (told.kind !== 'answer' || !isObject(told.answer)) {
         return undefined;
@@ -114,6 +126,7 @@ export function shownOf(told: Told, id?: string): Shown | undefined {
     const leftover = reviewed(id, told.answer);
     return {
         ...(leftover ? { leftover } : {}),
+        ...proofOf(told.answer),
         ...(cpus === undefined ? {} : { cpus }),
         ...(memory === undefined ? {} : { memory }),
     };

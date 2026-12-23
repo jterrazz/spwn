@@ -11,41 +11,50 @@ export const SIGNS: ReadonlySet<string> = new Set([
     'needs.fix',
 ]);
 
-// invariant: while a value is read again its last answer stays, as old as it is. A failure replaces it. An answer to one
-// invariant: reader is drawn by every other that had its own: at once when it is a value, else what they had, as old.
+// value: a reader that had its own answer: how it hears the answer to another, and whether it draws a value.
+type Other<T> = { readonly draws: () => boolean; readonly hears: (read: Read<T>) => void };
+
+// invariant: while a value is read again its last answer stays, as old as it is. A failure replaces it, unless another
+// invariant: reader still draws it. An answer to one reader is drawn by every other that had its own: at once when it is
+// invariant: a value, else what they had, as old.
 export function keeping<T>(follow: Follow<T>): Follow<T> {
     let last: Read<T> | undefined;
-    const answered = new Set<(read: Read<T>) => void>();
+    const others = new Set<Other<T>>();
     return (heard) => {
         let mine: Read<T> | undefined;
         let over = false;
-        const other = (read: Read<T>): void => {
-            if (read.kind === 'read') {
-                mine = read;
-                heard(read);
-            } else if (mine?.kind === 'read') {
-                heard({ ...mine, kept: true });
-            }
+        const own: Other<T> = {
+            draws: () => mine?.kind === 'read',
+            hears: (read) => {
+                if (read.kind === 'read') {
+                    mine = read;
+                    heard(read);
+                } else if (mine?.kind === 'read') {
+                    heard({ ...mine, kept: true });
+                }
+            },
         };
         const stop = follow((read) => {
-            const kept = read.kind === 'waiting' ? last : undefined;
-            last = kept ?? read;
-            heard(kept?.kind === 'read' ? { ...kept, kept: true } : read);
             if (read.kind === 'waiting') {
+                heard(last?.kind === 'read' ? { ...last, kept: true } : read);
                 return;
             }
+            others.delete(own);
+            if (read.kind === 'read' || ![...others].some((one) => one.draws())) {
+                last = read;
+            }
             mine = read;
-            answered.delete(other);
-            for (const each of answered) {
-                each(read);
+            heard(read);
+            for (const one of others) {
+                one.hears(read);
             }
             if (!over) {
-                answered.add(other);
+                others.add(own);
             }
         });
         return () => {
             over = true;
-            answered.delete(other);
+            others.delete(own);
             stop();
         };
     };

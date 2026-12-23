@@ -1,28 +1,46 @@
 import { describe, expect, test } from 'vitest';
 
+import type { Answer } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { requestOf } from '../requested.ts';
 
-// value: what is sent for a call about the image macos, whose question was answered by that name.
-const sent = (name: string) => {
-    const call: Call = { inputs: { image: 'macos' }, name, unproved: true };
+const MARK = 'doubt:0123456789abcdef';
+
+// value: what is sent for an act on the image macos whose question showed that mark.
+function sent(name: string, answer: Answer) {
+    const shown = { doubt: true, mark: MARK, name: 'macos' } as const;
+    const call: Call = { inputs: { image: 'macos' }, name, shown, unproved: true };
     const asking = {
         call: name,
-        input: {},
+        input: { image: 'macos' },
         said: 'macos',
         target: 'macos',
         word: 'typed',
     } as const;
-    const answer = { kind: 'typed', name: 'macos' } as const;
-    return requestOf(call, asking, { answer, away: undefined, shown: undefined }).input;
-};
+    return requestOf(call, asking, { answer, away: undefined, shown: undefined });
+}
 
 describe('requested', () => {
-    test('the answer to a doubt leaves with the two acts on an image, and with no other', () => {
-        // Given - the same answer under three acts
-        const inputs = ['images.delete', 'images.update', 'machines.create'].map(sent);
+    test.each(['images.delete', 'images.update'])(
+        '%s answers a doubt by the name typed and the mark shown, never by an input',
+        (name) => {
+            // Given - the name typed under the doubt
+            const request = sent(name, { kind: 'typed', name: 'macos' });
 
-        // Then - the third one never carries it
-        expect(inputs).toStrictEqual([{ unproved: 'macos' }, { unproved: 'macos' }, {}]);
+            // Then - the word holds the answer, and the input nothing of it
+            expect(request).toMatchObject({
+                input: { image: 'macos' },
+                word: { seen: MARK, target: 'macos', typed: 'macos' },
+            });
+            expect(request.input).not.toHaveProperty('unproved');
+        },
+    );
+
+    test('a plain yes carries no mark', () => {
+        // Given - an answer with no name typed
+        const { word } = sent('images.update', { kind: 'yes' });
+
+        // Then - nothing says a doubt was answered
+        expect(word).not.toHaveProperty('seen');
     });
 });

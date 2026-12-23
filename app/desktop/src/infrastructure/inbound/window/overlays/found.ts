@@ -5,7 +5,7 @@ import { plural } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { driftOf, placed } from '../../../../application/fleet/viewed.ts';
 import type { Doing } from './items.ts';
-import { acting, closedRebuild, unlinkOf } from './items.ts';
+import { acting, closedRebuild, deleting, unlinkOf } from './items.ts';
 import { machinesOf, runningOn } from './read.ts';
 import { jobName, spawnable, targetOf } from './spawning.ts';
 
@@ -83,7 +83,7 @@ function machineActs(view: View, id: string): readonly Row[] {
         ...poweredActs(key, id),
         ...apply,
         { doing: closedRebuild, label: `Rebuild ${id}…` },
-        { doing: acting('machines.delete', { name: id }), label: `Delete ${id}…` },
+        { doing: deleting(machine), label: `Delete ${id}…` },
     ];
 }
 
