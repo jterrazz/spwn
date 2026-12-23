@@ -9,6 +9,11 @@ import type { Checked, Row } from './rows.ts';
 
 const DASH = <span className="none nil">—</span>;
 
+const NOTHING = 'Load, memory and disk: unknown';
+
+const nothing = ({ cpu, disk, memory }: Load): boolean =>
+    cpu === undefined && disk === undefined && memory === undefined;
+
 const width = (share: number): string => `${String(Math.min(1, share) * 100)}%`;
 
 // invariant: in a fleet what is normal is silent (F1 A), and a machine alone says it: a lone dot answers nothing.
@@ -20,7 +25,8 @@ export function StateCell({
     readonly alone?: boolean;
     readonly row: Row;
 }): ReactElement {
-    const word = row.state.key === 'away' ? 'Unreachable' : row.state.label;
+    // invariant: a machine of a Mac that is away stands under it: the date is on that Mac's own row, said once.
+    const word = row.state.key === 'away' && !row.head ? 'Away' : row.state.label;
     if (row.spawned) {
         return (
             <span aria-label={word} className="st" role="img" title={word}>
@@ -37,6 +43,7 @@ export function StateCell({
         <StateWord
             normal={!alone && row.state.key === 'running'}
             tone={row.state.tone}
+            why={row.why}
             word={word}
         />
     );
@@ -86,7 +93,9 @@ function Bare({
 }): ReactElement {
     if (gauge === undefined) {
         return (
-            <span aria-label={`${label}: unknown`} className="bm off" title={`${label}: unknown`} />
+            <span className="none nil" title={`${label}: unknown`}>
+                —
+            </span>
         );
     }
     const said = `${label} ${gauge.text}`;
@@ -147,6 +156,14 @@ export function LoadCell({
     readonly alone: boolean;
     readonly load: Load;
 }): ReactElement {
+    // invariant: a row nothing is measured on says so once, under the first of its three figures.
+    if (nothing(load)) {
+        return (
+            <span className="load" title={NOTHING}>
+                <CpuPart cpu={undefined} />
+            </span>
+        );
+    }
     return (
         <span className="load">
             <CpuPart cpu={load.cpu} />
@@ -205,6 +222,16 @@ export function PhoneCell({
     readonly load: Load;
     readonly shown: boolean;
 }): ReactElement {
+    // invariant: the first row keeps its three marks even with nothing measured: their names head the rows under it.
+    if (nothing(load) && !shown) {
+        return (
+            <td className="pm">
+                <span className="pmt off all" title={NOTHING}>
+                    {DASH}
+                </span>
+            </td>
+        );
+    }
     return (
         <td className="pm">
             <Phone gauge={cpuGauge(load.cpu)} label="Load" shown={shown} />

@@ -87,7 +87,7 @@ export const tartMissing = new Mode({
 
 export const tartUntrusted = new Mode({
     code: 'hypervisor.tart-untrusted',
-    repair: "move the folder `tart` of Spwn's own data elsewhere, then ask again: on a Mac, Spwn places its own there; the folder of its machines stays where it is",
+    repair: "move the `tart` folder out of Spwn's data folder, then ask again: on a Mac, Spwn places its own there; the folder of its machines stays where it is",
     type: refused,
     when: "the engine's own tart is not a program of this system that only the engine's account can change, or not the file the engine read, so it is never run",
 });

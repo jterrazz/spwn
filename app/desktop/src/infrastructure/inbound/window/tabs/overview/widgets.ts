@@ -3,11 +3,12 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
 import { resolvedOn } from '../../pages/machine/machine.ts';
 import { tabOf } from '../../shell/modules.ts';
+import { isUnknown } from './body.ts';
 import type { Around, Body } from './body.ts';
 import { spansOf } from './grid.ts';
 import type { Size, Spans } from './grid.ts';
 import { accountsOf, awakeOf, roomOf } from './levelled.ts';
-import { cpuOf, diskOf, lastSeen, memoryOf } from './vitals.ts';
+import { cpuOf, diskOf, memoryOf } from './vitals.ts';
 
 export type { Around, Body } from './body.ts';
 
@@ -15,6 +16,8 @@ export type Widget = Spans & {
     readonly aged?: string;
     readonly body: Body;
     readonly by?: string;
+    // value: what a place that is away last said, drawn as known and not as its present state.
+    readonly dim?: true;
     readonly figure: boolean;
     readonly key: string;
     readonly tab: string;
@@ -158,29 +161,38 @@ function measured(key: string, around: Around): Body | undefined {
 
     return extraOf(key, around);
 }
-// invariant: what an unreachable place last said is never shown as its present state.
-function dated(body: Body, around: Around): Body {
-    const line = lastSeen(around);
-    return line === undefined || body.kind !== 'said' ? body : { ...body, line, tone: 'off' };
-}
+// invariant: what a place that is away last said is never shown as its present state.
+const quieted = (body: Body, { seat }: Around): Body =>
+    seat.device.reach === 'away' && body.kind === 'said' ? { ...body, tone: 'off' } : body;
 
 function extraOf(key: string, around: Around): Body | undefined {
     const { accounts, network, awake } = around;
     if (key === 'accounts' && accounts) {
-        return dated(accountsBody(accounts), around);
+        return quieted(accountsBody(accounts), around);
     }
     if (key === 'ports' && network) {
-        return dated(networkBody(network), around);
+        return quieted(networkBody(network), around);
     }
     if (key === 'awake' && awake) {
-        return awakeBody(awake);
+        return quieted(awakeBody(awake), around);
     }
     return undefined;
 }
 
+// invariant: on a place that is away what is known comes first, and the cards with nothing known close the grid.
+function knownFirst<T extends { readonly body: Body }>(
+    shown: readonly T[],
+    away: boolean,
+): readonly T[] {
+    return away
+        ? shown.toSorted((a, b) => Number(isUnknown(a.body)) - Number(isUnknown(b.body)))
+        : shown;
+}
+
 // invariant: the measurement belongs to the read. Settings can describe a policy even without a reading.
 export function widgetsOf(around: Around): readonly Widget[] {
-    const shown = ORDER[around.seat.kind].flatMap((key) => {
+    const away = around.seat.device.reach === 'away';
+    const listed = ORDER[around.seat.kind].flatMap((key) => {
         const kind = KINDS[key];
         const extension = around.extensions.find((one) => tabOf(one.id) === kind?.extension);
         if (
@@ -196,10 +208,12 @@ export function widgetsOf(around: Around): readonly Widget[] {
         const aged = read && around.aged?.[key];
         return body ? [{ aged, extension, key, kind, body }] : [];
     });
+    const shown = knownFirst(listed, away);
     const spans = spansOf(shown.map(({ kind }) => kind));
     return shown.map(({ aged, extension, key, kind, body }, at) => ({
         ...(aged === undefined ? {} : { aged }),
         body,
+        ...(away ? { dim: true } : {}),
         ...(extension.name === kind.title ? {} : { by: extension.name }),
         figure: kind.figure,
         key,

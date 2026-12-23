@@ -98,7 +98,12 @@ type Keyed = {
 
 // value: a key's plan, and the plugins handed to take back that it no longer keeps: the ones it takes back, the ones
 // the other key's record takes back, and the ones no record of the machine holds anymore.
-type Answered = { readonly plan: Prepared; readonly dropped: readonly string[] };
+type Answered = {
+    readonly plan: Prepared;
+    readonly dropped: readonly string[];
+    // value: the plugins to take back that stay, since their managers cannot say what they hold now.
+    readonly mute: readonly string[];
+};
 
 // value: the removals of a plan, each plugin taken back with its steps, none for a plugin with no step.
 function removesOf(left: readonly string[], acts: readonly Act[]): Prepared['removes'] {
@@ -216,5 +221,6 @@ export async function prepare(
         steps: [...asking.acts, ...plan.installs].map((act) => act.step),
         notices,
     };
-    return { dropped, plan: prepared };
+    const mute = (taking.mute ?? []).map((one) => one.plugin);
+    return { dropped: dropped.filter((name) => !mute.includes(name)), mute, plan: prepared };
 }

@@ -29,10 +29,10 @@ async function stopped() {
     );
     engine
         .of('settings.refresh')[0]
-        ?.tell(line({ answer: { machines: [{ machine: 'tmp-bench4', status: 'not reached' }] } }));
+        ?.tell(line({ answer: { machines: [{ machine: 'tmp-bench4', status: 'stopped' }] } }));
     await expect(run).resolves.toStrictEqual({
         kind: 'refused',
-        said: 'timezone · tmp-bench4 pending (not reached)',
+        said: 'timezone · tmp-bench4 pending (stopped)',
     });
 }
 
@@ -50,8 +50,8 @@ async function mixed(name: string) {
                 machines: [
                     { machine: 'dev', status: 'set' },
                     { machine: 'lab', status: 'unchanged' },
-                    { machine: 'off', status: 'not reached' },
-                    { machine: 'busy', status: 'not reached', code: 'setting.denied' },
+                    { machine: 'off', status: 'stopped' },
+                    { machine: 'busy', status: 'failed' },
                     { machine: 'bad', status: 'failed', code: 'plugin.failed' },
                 ],
             },
@@ -59,7 +59,7 @@ async function mixed(name: string) {
     );
     await expect(run).resolves.toStrictEqual({
         kind: 'refused',
-        said: `Shared timezone choice ${set ? 'saved' : 'removed'} · dev applied · lab unchanged · off pending (not reached) · busy failed (setting.denied) · bad failed (plugin.failed)`,
+        said: `Shared timezone choice ${set ? 'saved' : 'removed'} · dev applied · lab unchanged · off pending (stopped) · busy failed · bad failed (plugin.failed)`,
     });
 }
 

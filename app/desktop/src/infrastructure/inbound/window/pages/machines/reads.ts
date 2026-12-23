@@ -18,7 +18,7 @@ import { useRefused } from '../../parts/refused.tsx';
 import type { Refused } from '../../parts/refused.tsx';
 import { usePerform } from '../../parts/review.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
-import type { Seen } from './rows.ts';
+import type { Seen } from './seen.ts';
 
 const METRICS: readonly Metric[] = ['cpu', 'memory'];
 

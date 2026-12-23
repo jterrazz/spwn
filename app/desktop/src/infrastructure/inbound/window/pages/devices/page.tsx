@@ -5,7 +5,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Call, Device, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { freeMemory } from '../../../../../application/fleet/rules.ts';
+import { awayOf, freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Pairing } from '../../overlays/pairing.tsx';
 import { useNow } from '../../parts/aged.ts';
@@ -46,7 +46,7 @@ function Reach({ device }: { readonly device: Device }): ReactElement {
     return (
         <span className="st">
             <Dot tone={reach === 'ok' ? 'ok' : 'off'} />
-            {reach === 'ok' ? (device.local ? 'Local' : 'Remote') : 'Unreachable'}
+            {reach === 'ok' ? (device.local ? 'Local' : 'Remote') : awayOf(device)}
         </span>
     );
 }

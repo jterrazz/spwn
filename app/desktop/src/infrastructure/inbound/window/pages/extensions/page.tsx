@@ -5,17 +5,18 @@ import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { extensionIcon, Icon } from '../../parts/icons.tsx';
+import type { IconName } from '../../parts/icons.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
-import { bodyOf } from '../../tabs/extensions/bodies.tsx';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
-import { resolvedAt, spotsOf, treeOf } from '../../tabs/extensions/levels.ts';
+import { spotsOf, treeOf } from '../../tabs/extensions/levels.ts';
 import type { Spot, TreeRow } from '../../tabs/extensions/levels.ts';
-import type { Held } from '../../tabs/extensions/source.tsx';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
+import { Answers } from './answers.tsx';
 import { Choices } from './choices.tsx';
+import { useMachineIcons } from './icons.ts';
 
 const sentenceOf = (extension: Extension): string =>
     `${extension.summary}${servedOf(extension.deviceOnly) === true ? ' · devices only' : ''}`;
@@ -29,8 +30,10 @@ function openOf(extensions: readonly Extension[], route: Route): Extension | und
 
 function Level({
     edit,
+    icon,
     row,
 }: {
+    readonly icon: IconName;
     readonly edit: (level: string, opener: HTMLElement) => void;
     readonly row: TreeRow;
 }): ReactElement {
@@ -43,7 +46,7 @@ function Level({
     return (
         <div className={row.set ? 'trow set' : 'trow'} style={depth}>
             <span className="tn2">
-                <Icon name={row.icon} />
+                <Icon name={icon} />
                 {row.name}
             </span>
             <span className="tv">{row.value}</span>
@@ -92,62 +95,6 @@ function Cards({
                     <span className="vh-only">{sentenceOf(one)}</span>
                 </button>
             ))}
-        </div>
-    );
-}
-
-function Answers({
-    held,
-    extension,
-}: {
-    readonly held: Held;
-    readonly extension: Extension;
-}): ReactElement {
-    const { open, tabs } = usePage();
-    const id = tabOf(extension.id);
-    const Body = bodyOf(id);
-    const registered = tabs.find((tab) => tab.id === id);
-    const spots = spotsOf(held.devices ?? []).filter(
-        (spot) =>
-            (spot.isDevice || servedOf(extension.deviceOnly) !== true) &&
-            (registered?.applies({ id: spot.id, device: spot.isDevice }) ?? true),
-    );
-    if (!spots.length) {
-        return <p className="empty">No matching machines.</p>;
-    }
-    return (
-        <div className="answers">
-            {spots.map((spot) => {
-                const resolved = resolvedAt(extension, spot);
-                const unset = servedOf(extension.levels) !== undefined && resolved === undefined;
-                return (
-                    <article className="answer" key={spot.id}>
-                        {extension.tab ? (
-                            <button
-                                aria-label={`Open ${extension.name} on ${spot.name}`}
-                                className="open-place"
-                                onClick={() => {
-                                    open({ page: 'machine', machine: spot.id, tab: id });
-                                }}
-                                type="button"
-                            >
-                                <Icon name={spot.isDevice ? 'host' : 'cube'} />
-                                {spot.name}
-                                <Icon name="chev" />
-                            </button>
-                        ) : (
-                            <b>{spot.name}</b>
-                        )}
-                        {unset ? (
-                            <span className="t3">Not set here</span>
-                        ) : Body ? (
-                            <Body here={{ held, spot, extension, resolved, within: true }} />
-                        ) : (
-                            <p className="t2">{resolved?.value ?? 'No reading available.'}</p>
-                        )}
-                    </article>
-                );
-            })}
         </div>
     );
 }
@@ -219,12 +166,13 @@ function Fleetwide({
     readonly open: Extension | undefined;
 }): ReactElement {
     const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
+    const icons = useMachineIcons(held.devices ?? []);
     return (
         <>
             <Cards extensions={held.extensions ?? []} open={open} />
             {open === undefined ? null : (
                 <Section bare description={sentenceOf(open)} id="ext-detail" title={open.name}>
-                    <Answers extension={open} held={held} key={open.id} />
+                    <Answers extension={open} held={held} icons={icons} key={open.id} />
                     {rows.length === 0 ? null : (
                         <div className="tree">
                             {rows.map((row) => (
@@ -232,6 +180,7 @@ function Fleetwide({
                                     edit={(level, opener) => {
                                         editing.open({ extension: open, level }, opener);
                                     }}
+                                    icon={icons.get(row.level) ?? row.icon}
                                     key={row.level}
                                     row={row}
                                 />

@@ -14,7 +14,7 @@ export const TRUSTS: Readonly<Record<string, Seen>> = {
     },
     trusted: { tone: 'ok', word: 'Trusted' },
     untrusted: {
-        does: "Machines cannot run. Move the folder tart of Spwn's own data elsewhere, then ask again.",
+        does: "Machines cannot run. Move the tart folder out of Spwn's data folder, then ask again.",
         tone: 'bad',
         word: 'Not trusted',
     },

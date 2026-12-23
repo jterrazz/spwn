@@ -127,7 +127,7 @@ describe('switches', () => {
         [{ name: 'Tart', trust: 'trusted', version: '2.42.0' }, 'Tart 2.42.0 Trusted'],
         [
             { name: 'Tart', trust: 'untrusted' },
-            "Tart Machines cannot run. Move the folder tart of Spwn's own data elsewhere, then ask again. Not trusted",
+            "Tart Machines cannot run. Move the tart folder out of Spwn's data folder, then ask again. Not trusted",
         ],
         [
             { name: 'Tart', trust: 'not-placed' },

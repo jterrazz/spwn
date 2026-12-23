@@ -240,6 +240,7 @@ describe('receipts', () => {
                 one.replace('tool');
             }
             one.dev.archive.set('tool', '2.0');
+            await one.dev.shelf.aged(context);
             const [upgraded] = await one.dev.command(...updating(tool));
             expect(upgraded).toBe(0);
             const after = await recordOf(one.dev.shelf, context, tool);
