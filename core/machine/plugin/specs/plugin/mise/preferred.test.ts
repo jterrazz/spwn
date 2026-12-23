@@ -1,7 +1,6 @@
+import { settled } from '@spwn/test/double';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -127,40 +126,48 @@ describe('preferred', () => {
         ['nvm:v22.19.0', false, ''],
         ['nvm:v18.20.0', false, 'plugins.node-too-old: '],
         ['no Node', true, ''],
-    ])('agent-browser on a Mac with %s brings the Node of Homebrew: %s', async (held, brings, refused) => {
-        // Given - a Mac with Bun and what is given
-        const mac = holding('macos', ['bun', held]);
+    ])(
+        'agent-browser on a Mac with %s brings the Node of Homebrew: %s',
+        async (held, brings, refused) => {
+            // Given - a Mac with Bun and what is given
+            const mac = holding('macos', ['bun', held]);
 
-        // When - it is planned
-        const [, answer, refusal] = await planOf(mac, '@spwn/agent-browser');
+            // When - it is planned
+            const [, answer, refusal] = await planOf(mac, '@spwn/agent-browser');
 
-        // Then - Homebrew is asked for Node only where no shell finds one
-        expect(answer.includes('install the formula node ')).toBe(brings);
-        expect(refusal.startsWith(refused)).toBe(true);
-        expect(refusal === '').toBe(refused === '');
-    });
+            // Then - Homebrew is asked for Node only where no shell finds one
+            expect(answer.includes('install the formula node ')).toBe(brings);
+            expect(refusal.startsWith(refused)).toBe(true);
+            expect(refusal === '').toBe(refused === '');
+        },
+    );
 
     // invariant: what an app prefers chooses a manager where nothing holds the app, so the key alone changes no install.
     test.each([
-        ['linux', 'apt', 'apt:nodejs'],
-        ['macos', 'brew', 'brew:node'],
-    ] as const)('on %s, the Node a Spwn without the preference installed by %s is not asked again', async (os, _way, copy) => {
-        // Given - Node installed from its file as it was, which then says what it prefers
-        const now = readFileSync(join(folder, 'node.yaml'), 'utf8');
-        const beside = new Map([[node, now.replace(/^ {4}prefer: .*\n/mu, '')]]);
-        const dev = inWorld(os, { beside, store: true });
-        dev.held.add('path:/usr/lib/aarch64-linux-gnu/libatomic.so.1');
-        const [installed] = await dev.command(...installing(node));
-        beside.set(node, now);
+        ['linux', 'apt', 'apt:nodejs', ['path:/usr/lib/aarch64-linux-gnu/libatomic.so.1']],
+        ['bare macos', 'brew', 'formula:node', ['brew', 'path:/System/Library/Fonts']],
+    ] as const)(
+        'on %s, the Node a Spwn without the preference installed by %s is not asked again',
+        async (os, _way, copy, held) => {
+            // Given - Node installed from its file as it was, which then says what it prefers
+            const now = readFileSync(join(folder, 'node.yaml'), 'utf8');
+            const beside = new Map([[node, now.replace(/^ {4}prefer: .*\n/mu, '')]]);
+            const dev = inWorld(os, { beside, store: true });
+            for (const one of held) {
+                dev.held.add(one);
+            }
+            const [installed] = await dev.command(...installing(node));
+            beside.set(node, now);
 
-        // When - the file of the machine that names it is planned
-        const key = dev.part.keys?.find((one) => one.name === 'plugins');
-        const plan = await key?.prepare?.(background(), dev, JSON.stringify([node]), []);
+            // When - the file of the machine that names it is planned
+            const key = dev.part.keys?.find((one) => one.name === 'plugins');
+            const plan = await key?.prepare?.(background(), dev, JSON.stringify([node]), []);
 
-        // Then - it is there by its manager, and the plan is empty
-        expect([installed, dev.held.has(copy)]).toStrictEqual([0, true]);
-        expect(plan?.steps).toStrictEqual([]);
-    });
+            // Then - it is there by its manager, and the plan is empty
+            expect([installed, dev.held.has(copy)]).toStrictEqual([0, true]);
+            expect(plan?.steps).toStrictEqual([]);
+        },
+    );
 
     test('a shell that does not answer refuses the plan, and says how to go on', async () => {
         // Given - a Linux whose account's own shell never answers

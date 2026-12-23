@@ -74,7 +74,8 @@ function doubt(dry: Dry, way: string, { exit, output }: Ran): Aside | undefined 
 }
 
 // value: the sentence of the names asked that bring a Node of their manager's own beside the one of the machine.
-function nodeBeside(way: string, names: readonly string[]): Aside | undefined {
+function nodeBeside(dry: Dry, way: string, { exit, output }: Ran): Aside | undefined {
+    const names = exit === 0 ? (dry.node?.(output) ?? []) : [];
     const says = `${managerOf(way)} also installs its own Node, which ${names.join(', ')} needs: a terminal may find that one before another`;
     return names.length === 0 ? undefined : { copies: false, says };
 }
@@ -111,7 +112,7 @@ async function asidesOf(
     const unsure = update ? undefined : (obstacle(dry, way, ran) ?? doubt(dry, way, ran));
     const moved = ran.exit === 0 ? dry.moves(ran.output) : undefined;
     const said = unsure ?? (await replacement(context, at, asked, moved ?? []));
-    const brings = update || ran.exit !== 0 ? undefined : nodeBeside(way, dry.node?.(ran.output) ?? []);
+    const brings = update ? undefined : nodeBeside(dry, way, ran);
     return [said, brings].filter((one) => one !== undefined);
 }
 

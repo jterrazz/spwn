@@ -42,7 +42,8 @@ describe('beside', () => {
         const [brings, not] = await Promise.all(needs.map(planned));
 
         // Then - only the first is said
-        const says = 'also installs its own Node, which jupyterlab needs: a terminal may find that one before another';
+        const says =
+            'also installs its own Node, which jupyterlab needs: a terminal may find that one before another';
         expect(brings).toContain(says);
         expect(not).not.toContain('its own Node');
     });

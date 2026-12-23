@@ -150,12 +150,23 @@ describe('oldest', () => {
         dev.held.add('node:v18.0.0');
 
         // When - it is moved to mise
-        const [exit, , refusal] = await dev.command('plugins', 'move', plugin, '--to', 'mise', '--on', 'dev');
+        const [exit, , refusal] = await dev.command(
+            'plugins',
+            'move',
+            plugin,
+            '--to',
+            'mise',
+            '--on',
+            'dev',
+        );
 
         // Then - it is refused, and stays by apt
         expect([installed, exit]).toStrictEqual([0, 2]);
         expect(refusal).toContain('plugins.node-too-old: @fleet/tool needs Node 22.19.0 or newer');
-        expect([dev.held.has('apt:tool'), dev.held.has('mise:tool@24.1.0')]).toStrictEqual([true, false]);
+        expect([dev.held.has('apt:tool'), dev.held.has('mise:tool@24.1.0')]).toStrictEqual([
+            true,
+            false,
+        ]);
     });
 
     test('a tool already there is not refused for the Node of its machine', async () => {

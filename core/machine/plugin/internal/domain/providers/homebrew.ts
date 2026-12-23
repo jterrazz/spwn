@@ -169,8 +169,12 @@ function moves(output: string): readonly Moved[] {
 function bringNode(output: string): readonly string[] {
     return output.split(/^==> /mu).flatMap((part) => {
         const [heading = '', ...below] = part.split('\n');
-        const name = /^Would install \d+ dependenc(?:y|ies) for (?<name>\S+):/u.exec(heading)?.groups?.name;
-        const node = below.join(' ').split(/\s+/u).some((one) => /^node(?:@\d+)?$/u.test(one));
+        const name = /^Would install \d+ dependenc(?:y|ies) for (?<name>\S+):/u.exec(heading)
+            ?.groups?.name;
+        const node = below
+            .join(' ')
+            .split(/\s+/u)
+            .some((one) => /^node(?:@\d+)?$/u.test(one));
         return name !== undefined && node ? [name] : [];
     });
 }

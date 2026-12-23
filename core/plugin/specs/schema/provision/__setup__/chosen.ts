@@ -29,10 +29,12 @@ async function byItsWord(input: Input): Promise<void> {
 
 async function theirs({ machine, text }: Input): Promise<void> {
     const there = machine(text, { held: ['brew', 'node:v22.19.0'], system: 'bare macos' });
-    deepStrictEqual((await there.install()).steps, []);
+    const kept = await there.install();
+    deepStrictEqual(kept.steps, []);
     const none = machine(text, { held: ['brew'], system: 'bare macos' });
-    equal((await none.install()).steps.length, 1);
-    ok(none.dev.held.has('brew:clock'));
+    const brought = await none.install();
+    equal(brought.steps.length, 1);
+    ok(none.dev.held.has('formula:clock'));
 }
 
 async function tooOld({ machine, text }: Input): Promise<void> {
