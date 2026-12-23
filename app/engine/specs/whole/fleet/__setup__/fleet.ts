@@ -99,10 +99,14 @@ export function cloned(home: string, from: string = fleet): string {
 }
 
 // value: a plugin of the fleet's clone changed by a commit of its owner, as he edits a role in his clone: `added`
-// written at its end.
-export function edited(clone: string, plugin: string, added: string): void {
+// written at its end, or in the place of the words named.
+export function edited(clone: string, plugin: string, added: string, place = ''): void {
     const file = join(clone, 'plugins', `${plugin}.yaml`);
-    writeFileSync(file, `${readFileSync(file, 'utf8')}${added}`);
+    const text = readFileSync(file, 'utf8');
+    if (!text.includes(place)) {
+        throw new Error(`${plugin} does not say ${place}`);
+    }
+    writeFileSync(file, place === '' ? `${text}${added}` : text.replace(place, () => added));
     for (const args of [
         ['add', '-A'],
         ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', `edit ${plugin}`],

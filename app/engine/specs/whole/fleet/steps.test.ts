@@ -68,7 +68,7 @@ describe('steps', () => {
 
         // When - one is moved to a manager it does not name, and updated after its file changed, before that change is taken, once it is, and after an install
         const moved = asked(place, 'plugins', 'move', '@fleet/tool', '--to', 'bun', ...on);
-        edited(clone, 'tool', '# more\n');
+        edited(clone, 'tool', 'apt: [tool, more]', 'apt: tool');
         const update = () =>
             asked(place, 'plugins', 'update', '@fleet/tool', ...on, '--confirm', '@fleet/tool');
         const unread = update();

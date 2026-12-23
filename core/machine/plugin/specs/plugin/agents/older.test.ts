@@ -1,0 +1,29 @@
+import { settled } from '@spwn/test/double';
+
+import { commit, dev, loreSteps, skilled, sourceOf } from '../__setup__/agented.ts';
+
+// invariant: an engine before this one marked what it placed with the sum of every byte of the plugin. A home it marked is
+// read by that sum, so a new engine places nothing again for the mark alone.
+describe('older', () => {
+    afterEach(settled);
+
+    test('a skill an older engine marked is placed again only once its plugin changes', async () => {
+        // Given - a skill in the folder of an agent, its mark as an older engine wrote it
+        const lore = skilled(commit);
+        const machine = dev(lore, ['claude']);
+        const documents = { plugins: '["@fleet/claude","@fleet/lore"]' };
+        machine.homeFiles.set('.claude/skills/lore', null);
+        machine.homeFiles.set(
+            '.claude/skills/lore/.spwn-skill',
+            `https://github.com/someone/lore.git skills/lore ${commit} @fleet/lore ${sourceOf(lore)}\n`,
+        );
+
+        // When - the same file is planned, then one with a comment more
+        const same = await loreSteps(machine, documents);
+        machine.library.set('@fleet/lore', `# what it is for\n${lore}`);
+        const changed = await loreSteps(machine, documents);
+
+        // Then - the same file plans nothing, and any byte is a change to a mark that knows no better
+        expect([same, changed.length]).toStrictEqual([[], 1]);
+    });
+});
