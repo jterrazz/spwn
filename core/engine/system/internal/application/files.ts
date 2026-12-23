@@ -154,15 +154,19 @@ export class Files implements Door {
     }
 
     async erase(context: Context, folder: string, identity?: FolderIdentity): Promise<void> {
-        await discarded(this.#reach, context, folder, identity);
+        await discarded(this.#reach, context, folder, { identity });
     }
 
     async move(context: Context, from: string, to: string): Promise<void> {
         await moved(this.#reach, context, from, to);
     }
 
-    async discard(context: Context, folder: string): Promise<void> {
-        await discarded(this.#reach, context, folder);
+    async discard(
+        context: Context,
+        folder: string,
+        how?: { readonly opening: boolean },
+    ): Promise<void> {
+        await discarded(this.#reach, context, folder, how);
     }
 
     // invariant: the two names are judged by their letters, then reached from one folder opened with no link followed;

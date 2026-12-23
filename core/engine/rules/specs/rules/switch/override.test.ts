@@ -59,7 +59,23 @@ describe('override', () => {
             expect(listed).toMatchObject({
                 rules: [{}, {}, { id: 'old-benches', ...off }, {}, {}, { id: 'images', ...off }],
             });
-            expect(refused).toBe('rules.unknown');
+            expect(refused).toBe('rules.fleet-only');
         },
     );
+
+    test.each([
+        ['ghost', 'on', 'rules.no-machine'],
+        ['lab', 'maybe', 'rules.bad-choice'],
+    ])('a choice for %s that says %s is refused by what is wrong in it', async (machine, choice, code) => {
+        // Given - one guest, and a rule it may choose for itself
+        const { call } = setup(
+            undefined,
+            async (_context, name) => await Promise.resolve(name === 'lab' ? 'lab@1' : ''),
+        );
+        const refused = await call('rules.choose', { rule: 'security', machine, choice }, true);
+        const listed = await call('rules.list', { machine: 'lab' });
+        // Then - the refusal names what to change, and the guest keeps the fleet's rule
+        expect(refused).toBe(code);
+        expect(listed).toMatchObject({ rules: [{}, { id: 'security', inherited: true }, {}, {}, {}, {}] });
+    });
 });

@@ -182,7 +182,12 @@ export async function refusal(asked: Promise<unknown>): Promise<string> {
     }
 }
 
-// value: what a move says that kept both its folder and the copy.
+// value: what a move says that kept both its folder and the copy, since the folder changed, then since something was
+// mounted in it, or since what is could not be read.
+export const mountedSince = (from: string, to: string): string =>
+    `system.failed: dev: ${from}: something was mounted in it as it was moved, so it is whole there still, and ~/${to} is its copy; unmount that, move ~/${to} aside, then move ~/${from} again`;
+export const unreadSince = (from: string, to: string): string =>
+    `system.failed: dev: ${from}: what is mounted in it could not be read once it was copied, so it is whole there still, and ~/${to} is its copy; move ~/${to} aside, then move ~/${from} again`;
 export const bothKept = (from: string, to: string): string =>
     `system.failed: dev: ${from}: it changed as it was moved, so it is whole there still, and ~/${to} is a copy without that change; move ~/${to} aside, then move ~/${from} again`;
 

@@ -30,6 +30,7 @@ const fixtures = [
     'ports/asleep',
     'ports/declared',
     'ports/full',
+    'ports/https',
     'ports/missing',
     'ports/offline',
     'ports/retained',

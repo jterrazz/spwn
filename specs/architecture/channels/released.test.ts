@@ -33,6 +33,21 @@ describe('released', () => {
         checkedPackages,
     );
 
+    test('the crates kept for the native proofs are of the webview they were compiled against', () => {
+        // Given - the steps of the native job up to the ones it reads its crates from
+        const workflow = filesOnDisk(root).read('.github/workflows/check.yaml') ?? '';
+        const [, job = ''] = workflow.split('\n    native:\n');
+        const [before = '', after = ''] = job.split('id: cargo\n');
+        const [, key = ''] = /^ +key: (?<key>.*)$/mu.exec(after) ?? [];
+
+        // Then - the version installed is read once it is there, and is a part of the key
+        expect(before).toMatch(
+            /install .*libwebkit2gtk-4\.1-dev\n[^]*dpkg-query [^\n]*libwebkit2gtk-4\.1-dev\)" >> "\$GITHUB_OUTPUT"\n +id: webkit\n/u,
+        );
+        expect(key).toContain('${{ steps.webkit.outputs.version }}');
+        expect(key).toContain("hashFiles('app/desktop/native/Cargo.lock'");
+    });
+
     test("the leaf the rules judge the sources under is next's, a folder name that is not the program's", () => {
         // Given - the table, and a table whose next has no folder name, or the program's
         const said = [

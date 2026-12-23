@@ -53,6 +53,7 @@ export type HeldFile = {
 // - `unlink`: a name is taken away as a link only when it is a link that holds the target, written as it is said.
 // - `discard`: a folder is removed whole, or nothing of it is, judged before anything goes, and it leaves its name in
 //   one rename before the first file goes; a link under it is removed and never followed.
+//   With `opening`, for a folder Spwn made alone, a folder its owner may not write in is opened to them as it is emptied.
 // - `under`: a name is under one of the folders when the deepest folder of its way that is there, or any folder above
 //   it up to the system's root, is one of them, each known by its device and its number.
 // - `identity`: the device and the number of a folder, and when it was made, reached as `list` reaches it.
@@ -64,7 +65,11 @@ export type HeldFile = {
 export type Files = {
     // invariant: the same path and size checks as read, without retaining the contents.
     readonly digest?: (context: Context, name: string, most: number) => Promise<string>;
-    readonly discard: (context: Context, folder: string) => Promise<void>;
+    readonly discard: (
+        context: Context,
+        folder: string,
+        how?: { readonly opening: boolean },
+    ) => Promise<void>;
     readonly erase: (context: Context, folder: string, identity?: FolderIdentity) => Promise<void>;
     readonly exchange: (context: Context, one: string, other: string) => Promise<void>;
     readonly nonce?: () => Uint8Array;
