@@ -14,11 +14,10 @@ const unanswered =
     /^(?:5\d\d|Cannot initiate the connection|Connection (?:failed|timed out)|Could not (?:connect|resolve)|Something wicked happened resolving|System error resolving|Temporary failure resolving|Unable to connect)\b/u;
 
 // value: those of them that say apt never had a connection to the server, in the words awk reads too: a server that
-// connected and went quiet is slow, not dead, and a name that could not be looked up for now says nothing of its server.
+// connected and went quiet is slow, not dead, and a name that was not found is said at once, or for now.
 export const unreached = [
     'Cannot initiate the connection',
     'Could not connect',
-    'Could not resolve',
     'Unable to connect',
 ] as const;
 

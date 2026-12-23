@@ -140,6 +140,7 @@ describe('together', () => {
         await dev.command(...installing(two));
         await dev.command(...removal(one));
         const rows = await dev.shelf.rows(background());
+        await dev.shelf.aged(background());
         dev.held.add('uv-behind:ruff');
         dev.ran.splice(0);
 
