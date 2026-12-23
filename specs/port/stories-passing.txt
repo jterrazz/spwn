@@ -121,6 +121,8 @@ app/cli/specs/stories/open/starts-the-app.spec.yaml
 app/cli/specs/stories/overview/closed-reads.spec.yaml
 app/cli/specs/stories/overview/disk-warning-linux.spec.yaml
 app/cli/specs/stories/permissions/unknown-name-linux.spec.yaml
+app/cli/specs/stories/plugins/allow-guest-linux.spec.yaml
+app/cli/specs/stories/plugins/allow-linux.spec.yaml
 app/cli/specs/stories/plugins/archive-linux.spec.yaml
 app/cli/specs/stories/plugins/change-record-linux.spec.yaml
 app/cli/specs/stories/plugins/closed-plugin-reads.spec.yaml
@@ -217,7 +219,7 @@ extensions/servers/specs/stories/unsupported.spec.yaml
 extensions/storage/specs/stories/cache.spec.yaml
 extensions/storage/specs/stories/changed-linux.spec.yaml
 extensions/storage/specs/stories/closed.spec.yaml
-extensions/storage/specs/stories/elsewhere.spec.yaml
+extensions/storage/specs/stories/elsewhere-linux.spec.yaml
 extensions/storage/specs/stories/not-open.spec.yaml
 extensions/storage/specs/stories/occupied-linux.spec.yaml
 extensions/storage/specs/stories/path.spec.yaml

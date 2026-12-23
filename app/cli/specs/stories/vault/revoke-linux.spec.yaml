@@ -7,8 +7,8 @@ runs:
       exit: 0
       stdout: |
           secrets
-          deploy	token	dev	2026-12-01T00:00:00Z
-          deploy-two	token	dev	2026-12-01T00:00:00Z
+          deploy	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy	machine dev; copy given at the next start
+          deploy-two	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy-two	machine dev; copy given at the next start
     - command: vault revoke deploy --from dev
       exit: 2
       stderr: |
@@ -17,14 +17,16 @@ runs:
     - command: vault revoke deploy --from dev --yes
       exit: 0
       stdout: |
-          secret	deploy
           from	dev
+          note	dev no longer holds it. What a program already read stays with it: change the secret at its service to end that
+          secret	deploy
+      stderr: ''
     - command: vault list
       exit: 0
       stdout: |
           secrets
-          deploy	token		2026-12-01T00:00:00Z
-          deploy-two	token	dev	2026-12-01T00:00:00Z
+          deploy	token		2026-12-01T00:00:00Z		
+          deploy-two	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy-two	machine dev; copy given at the next start
     - command: vault revoke deploy --from dev --yes
       exit: 2
       stderr: |

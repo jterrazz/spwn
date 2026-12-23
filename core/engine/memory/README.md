@@ -33,6 +33,20 @@ the prior committed state. [Interruption tests](internal/infrastructure/sqlite/_
 kill a writer between and during writes. On reopening, completed writes
 survive and the interrupted transaction leaves no partial change.
 
+### Why has the close no limit?
+
+Each change is on the disk, in the write-ahead log, before its call is
+answered. Closing copies that log into `memory.db`, flushes both and removes
+the log. The [close](internal/infrastructure/sqlite/sqlite.ts) is one call of
+SQLite that holds the process until it ends, so no timer can stop it. The time
+is the disk's: the copy is small, since SQLite folds the log in by itself
+about every 1,000 pages.
+
+Leaving the log behind would be faster and lose nothing, since the next
+opening reads it. The [offline reader](#can-i-inspect-rows-with-the-engine-closed)
+refuses a memory with a log in it, so `spwn memory dump` would answer
+`memory.closed` after such a stop. A close cut by a kill has that same effect.
+
 ## What must a change to stored data prove?
 
 [Kept stores](internal/domain/shape.ts), including `journal.lines`,

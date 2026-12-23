@@ -5,9 +5,11 @@ import type { App, Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { managersOf } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
+import type { Needing } from '../domain/permitted.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
 import { fetchedFrom } from '../domain/steps.ts';
+import { foretoldOf, needing } from './allowing.ts';
 import { takenUp, worded } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
@@ -22,7 +24,7 @@ import { actsOf, outranked } from './later.ts';
 import { linked } from './linked.ts';
 import { mute } from './mute.ts';
 import { journaled, noted, silences } from './noting.ts';
-import { read } from './reading.ts';
+import { promised, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
 import { requirements } from './requiring.ts';
@@ -64,6 +66,8 @@ export type Planned = {
     readonly besides?: readonly Notice[] | undefined;
     // value: the tools already there that no record names, which the plan leaves.
     readonly seen?: readonly LeftCopy[];
+    // value: the plugins it installs whose app needs what only a person allows.
+    readonly allows?: readonly Needing[];
     // value: the commands each plugin of the plan gives, by its name.
     readonly provides?: ReadonlyMap<string, readonly string[]>;
     // value: the plugins a removal leaves whole, with their records, since their managers cannot say what they hold.
@@ -186,11 +190,6 @@ async function followed(
     return { agented, linking: await linked(context, machine, { acts, chosen, records }) };
 }
 
-// value: the commands each plugin of a plan promises, by its name.
-function promised(chosen: Awaited<ReturnType<typeof read>>): NonNullable<Planned['provides']> {
-    return new Map(chosen.map(({ manifest, name }) => [name, manifest.provides ?? []] as const));
-}
-
 export async function installs(
     context: Context,
     handed: Handed,
@@ -242,10 +241,12 @@ export async function installs(
         besides.push(...replaced);
         notices.push(...replaced, ...agented.notices);
         acts.push(...agented.acts);
-        notices.push(...silences(context, await archive.stale()));
+        const allows = await needing(context, { handed, machine: reads.machine }, chosen, acts);
+        notices.push(...foretoldOf(allows), ...silences(context, await archive.stale()));
         noted(context, chosen, acts);
         const needed = chosen.map(({ name }) => name);
-        return { acts, besides, needed, notices, provides: promised(chosen), records, seen };
+        const provides = promised(chosen);
+        return { acts, allows, besides, needed, notices, provides, records, seen };
     });
 }
 

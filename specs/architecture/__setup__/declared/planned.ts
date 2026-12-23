@@ -31,6 +31,8 @@ export const unplanned: Readonly<Record<string, string>> = {
     'operations.cancel':
         'its sentence says the operation it stops; what the operation had left to do is in its own steps',
     'permissions.tell': 'the window asks it, and no person: it keeps what macOS said',
+    'plugins.allow':
+        'it opens one page of System Settings for a person at this Mac, and changes nothing: that person does each thing there',
     'plugins.import':
         'it writes a draft in a folder the person names, applies nothing, and refuses a folder that holds one',
     'ports.declare':

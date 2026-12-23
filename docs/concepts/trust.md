@@ -21,14 +21,15 @@ Separate names give no protection from other programs running as that user.
 The [vault](../../core/engine/vault/internal/application/vault.ts) keeps a value in the
 Mac keychain. You type it in a hidden field on this Mac. Its book records the entry and
 grants. Granting access asks for the owner's presence on this Mac and names one creation
-of a machine, never a later one under the same id. The delivery path checks the caller,
-the machine and the saved grant before asking for the value. The [engine](../../core/engine/engine/composition.ts)
-makes delivery available internally. No shipped call currently asks for it.
+of a machine, never a later one under the same id. The [hand-over](../../core/engine/vault/internal/application/handing.ts)
+checks the machine, its proof and the saved grant, then puts the value in the machine's
+memory. It does so once you approve and after each start Spwn makes. Every program of
+that machine's user can read it there.
 
 `HOME` selects the [state directory and login keychain path](../../app/engine/shipped.ts).
 **Treat every saved value as readable by any program running as you.** No signed helper
 guards the items yet. Such a program can also change records, including grants in `memory.db`.
-The delivery check trusts those records and cannot tell who wrote them.
+The hand-over trusts those records and cannot tell who wrote them.
 Read [the vault's limits](../../core/engine/vault/README.md) before adding a
 value.
 

@@ -14,6 +14,8 @@ import {
     wire,
 } from '../../../kernel/schema/schema.ts';
 import type { Type } from '../../../kernel/schema/schema.ts';
+import { apart } from './apart.ts';
+import type { Apart } from './apart.ts';
 
 const digest = string(pattern('^sha256:[0-9a-f]{64}$', 'a sha256 digest'));
 
@@ -168,11 +170,13 @@ const carried = wire.document('Carried', {
 
 export type Carries = Pick<Changed, 'machine' | 'notices'> & {
     readonly plugins: readonly Carried[];
+    readonly apps?: readonly Apart[];
 };
 
 export const carries = wire.document('Carries', {
     machine: wire.text(),
     plugins: wire.list(carried),
+    apps: wire.sometimes(wire.list(apart)),
     notices: wire.sometimes(texts),
 });
 
@@ -247,54 +251,3 @@ export const planned = wire.document('PluginsPlanned', {
 
 // value: the plugins a document of the key `plugins` lists, by their Library names.
 export const listed = texts;
-
-// value: one plugin of the Library a machine already holds, as an import read it: the manager that holds it, the
-// packages its app names for that manager, and whether a plan brings it by itself, so the draft leaves it out.
-export type Known = {
-    readonly plugin: string;
-    readonly manager: string;
-    readonly packages: readonly string[];
-    readonly brought: boolean;
-};
-
-const known = wire.document('PluginKnown', {
-    plugin: wire.text(),
-    manager: wire.text(),
-    packages: texts,
-    brought: wire.bool(),
-});
-
-// value: one package a manager of the machine holds that no plugin of the Library names: to sort.
-export type Unsorted = {
-    readonly manager: string;
-    readonly package: string;
-    readonly version?: string;
-};
-
-const unsorted = wire.document('PluginUnsorted', {
-    manager: wire.text(),
-    package: wire.text(),
-    version: wire.sometimes(wire.text()),
-});
-
-// value: what an import read and wrote: the machine, the managers that answered and those it lacks, the plugins of the
-// Library it holds, the packages to sort, the folder it wrote in, from `~/`, and the only two files it wrote there.
-export type Imported = {
-    readonly machine: string;
-    readonly managers: readonly string[];
-    readonly absent: readonly string[];
-    readonly plugins: readonly Known[];
-    readonly unsorted: readonly Unsorted[];
-    readonly folder: string;
-    readonly files: readonly string[];
-};
-
-export const imported = wire.document('PluginsImported', {
-    machine: wire.text(),
-    managers: texts,
-    absent: texts,
-    plugins: wire.list(known),
-    unsorted: wire.list(unsorted),
-    folder: wire.text(),
-    files: texts,
-});

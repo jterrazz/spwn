@@ -35,6 +35,7 @@ import {
     creationOf,
     keys as defaultKeys,
     homeOf,
+    hosted,
     inventory,
     listedFirst,
     macCalls,
@@ -251,6 +252,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         ...(given.root === undefined ? {} : { root: given.root }),
         shelf: reach.shelf,
         ...spelled(grounds, reach),
+        started: reach.started,
         thisMac: here(reach.shelf),
         unplaced,
         warn: reach.tell,
@@ -271,8 +273,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
-        looking: owned.looking,
-        wake: owned.wake,
+        ...hosted(owned),
+        rooted: hereAlone(owned.rooted),
         ...standing(tartOf(grounds), open),
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>
@@ -288,10 +290,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         ...shownBy(fleet.calls),
         run: async (...asked) => await said(asked[1], ranOn(...asked)),
         ...disks.opening,
-        spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         system: async (context, name) => await fleet.system(context, name),
-        unled: owned.unled,
     });
 }
 

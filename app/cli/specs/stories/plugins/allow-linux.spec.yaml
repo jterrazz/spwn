@@ -1,0 +1,11 @@
+description: a permission is allowed on a Mac alone, so a Linux machine opens nothing and says why
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: plugins allow @spwn/agent-desktop --on dev --permission accessibility
+      exit: 2
+      stdout: ''
+      stderr: |
+          the plugin needs no such permission on that machine: only an app of a Mac does, and only what its plugin names: @spwn/agent-desktop on dev
+            repair: run `spwn-next plugins show` on the plugin to read what it needs

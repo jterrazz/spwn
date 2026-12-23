@@ -1,4 +1,9 @@
-import { failed as failedType, notFound, refused } from '../../../kernel/failure/failure.ts';
+import {
+    failed as failedType,
+    FailureError,
+    notFound,
+    refused,
+} from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 
 export const outside = new Mode({
@@ -203,6 +208,15 @@ export const failed = new Mode({
     type: failedType,
     when: 'the computer did not answer as expected',
 });
+
+// value: the failure of a program that was never started: none was found, its context had ended, or the system refused
+// the start. It crosses as any failure of its mode; whoever ran the program tells by it that nothing ran.
+export class UnstartedError extends FailureError {
+    constructor(mode: Mode, subject: string, cause?: unknown) {
+        super(mode, subject, cause);
+        this.name = 'UnstartedError';
+    }
+}
 
 export const unsigned = new Mode({
     code: 'system.unsigned',

@@ -38,6 +38,7 @@ import type { Reaching } from './reaching.ts';
 import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import type { Editing } from './shown.ts';
 import { unkept } from './unkept.ts';
+import type { Keep } from './unkept.ts';
 import { listed } from './unplaced.ts';
 import type { Unplaced } from './unplaced.ts';
 
@@ -47,8 +48,7 @@ export class Machines {
     readonly pages: readonly Page[];
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];
-    // value: bring a new guest to this build by name and system, only on hosts Spwn manages.
-    readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
+    readonly keep: Keep | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
     readonly #unplaced: Unplaced;
@@ -56,7 +56,7 @@ export class Machines {
 
     constructor(given: {
         readonly host: Host;
-        readonly keep?: (context: Context, name: string, system: string) => Promise<void>;
+        readonly keep?: Keep;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
         readonly unplaced?: undefined | Unplaced;
@@ -190,14 +190,16 @@ export class Machines {
     async start(context: Context, input: NameInput): Promise<Shown> {
         const started = await this.starting(context, input);
         await hosting(started.name, this.host.start(context, started.id));
+        let note: string | undefined;
         if (this.keep !== undefined) {
             try {
-                await this.keep(context, started.id, started.system ?? '');
+                note = await this.keep(context, started.id, started.system ?? '');
             } catch (error) {
                 throw await unkept(context, this.host, started, error);
             }
         }
-        return shown({ id: started.id, name: started.name, state: started.state });
+        const answer = shown({ id: started.id, name: started.name, state: started.state });
+        return note === undefined ? answer : { ...answer, note };
     }
 
     // invariant: a machine that runs is stopped, its disk kept; one that does not run is left as it is, and says so,

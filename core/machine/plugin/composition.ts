@@ -10,9 +10,11 @@ import { refusal, strict } from '../../extension/strict.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
+import { allow } from './contract/allow.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import type { Standing } from './contract/documents.ts';
 import { importOf, installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
+import { allowing } from './internal/application/allowing.ts';
 import { blank, unchosen } from './internal/application/blank.ts';
 import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
@@ -262,6 +264,11 @@ export function composed(given: Given): { readonly part: Extension; readonly sta
                 declaration: importOf,
                 run: async (context, machine, input) =>
                     await importing(context, drafted, machine, input),
+            }),
+            defineCall({
+                declaration: allow,
+                run: async (context, machine, input) =>
+                    await allowing(context, handed, machine, input),
             }),
         ],
         pages: [page],

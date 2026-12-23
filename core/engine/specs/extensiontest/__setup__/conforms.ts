@@ -4,6 +4,7 @@ import { brick, verb } from '../../../../kernel/call/meta.ts';
 import type { Handler } from '../../../../kernel/call/meta.ts';
 import { given } from '../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
+import { changed } from '../../../../kernel/confirmation/known.ts';
 import { fits, sound } from '../../../../kernel/page/document.ts';
 import type { Document } from '../../../../kernel/page/document.ts';
 import { section, validate } from '../../../host/host.ts';
@@ -33,6 +34,8 @@ const held: Refusals = async (e) => {
     return await Promise.resolve(refusal === undefined ? [] : [refusal.message]);
 };
 
+// invariant: a failure a call declares is its extension's own, but for the one of the core a call answers when what it
+// would take is no longer what its question showed.
 const called: Refusals = async (e) => {
     const refused: string[] = [];
     for (const handler of bound(e, probe().machine)) {
@@ -43,7 +46,11 @@ const called: Refusals = async (e) => {
             );
         }
         for (const mode of meta.errors) {
-            if (!mode.code.startsWith(`${e.name}.`) || mode.when === '' || mode.repair === '') {
+            if (
+                !(mode === changed || mode.code.startsWith(`${e.name}.`)) ||
+                mode.when === '' ||
+                mode.repair === ''
+            ) {
                 refused.push(
                     `${meta.name}: the failure ${mode.code} is not the extension's own, or has no repair`,
                 );
