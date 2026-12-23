@@ -12,8 +12,9 @@ const unmounted = [
 
 // invariant: the mark of an older Spwn names a commit and no sum, so the folder is compared with that very commit, fetched
 // again: the same goes, as it always did; one that changed, or whose commit cannot be had, stays, and the step ends well and
-// says so. One that changed is then marked with the sum of what was placed, and one whose commit cannot be had, though its
-// repository just answered, that nothing can be told of it, so the next plan says it stays, with no step.
+// says so. One that changed is then marked with the sum of what was placed. One is marked as one nothing can be told of, so
+// the next plan says it stays with no step, only when git itself says that its commit or its repository is not there: a
+// network, a sign-in or a time limit may answer the next time, so the mark stays as it was and the update is offered again.
 // invariant: the words of a mark are a person's to change, so only a public address, a folder of a repository and a full
 // commit are ever handed to git.
 const untold = [
@@ -28,14 +29,17 @@ const untold = [
     `    printf '%s %s %s %s %s %s\\n' "$u" "$f" "$c" "\${o:-$plugin}" "\${s:--}" "$1" > "$tmp/mark"`,
     `    mv -f "$tmp/mark" "$dest/${skillMark}" 2> /dev/null || :`,
     '}',
+    'gone() { grep -q -e "not our ref $c" -e "^fatal: repository .* not found" "$tmp/said"; }',
     'older() {',
     '    u= f= c= o= s= made=',
+    '    : > "$tmp/said"',
     `    read -r u f c o s _r < "$dest/${skillMark}" || :`,
     '    if [ "$u $f $c" = "$url $path $commit" ]; then made=$held',
-    '    elif known "$u" "$f" "$c" && fetched "$u" "$c" 2> /dev/null && extracted was "$f" && [ -d "$tmp/was/$f" ]; then made=$(digest "$tmp/was/$f") || made=; fi',
+    '    elif known "$u" "$f" "$c" && fetched "$u" "$c" 2> "$tmp/said" && extracted was "$f" && [ -d "$tmp/was/$f" ]; then made=$(digest "$tmp/was/$f") || made=; fi',
     '    if [ -z "$made" ]; then',
-    `        if [ -n "$c" ] && { [ "$u" = "$url" ] || ! known "$u" "$f" "$c"; }; then remarks ${untellable}; fi`,
-    '        echo "~/$at stays: the version Spwn placed there cannot be fetched any more, so Spwn cannot tell whether you changed it"; exit 0',
+    `        why="could not be fetched, so Spwn cannot tell whether you changed it: update again to retry, or delete that folder first to get the new one"`,
+    `        if gone; then remarks ${untellable}; why="no longer exists, so Spwn cannot tell whether you changed it: to get the new one, delete that folder, then update again"; fi`,
+    '        echo "~/$at stays: the version Spwn placed there $why"; exit 0',
     '    fi',
     '    if kept "$dest" "$made"; then return; fi',
     '    remarks "$made"',

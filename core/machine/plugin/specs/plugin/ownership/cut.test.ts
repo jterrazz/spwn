@@ -199,6 +199,62 @@ describe('cut', () => {
         expect(existsSync(join(one.home, '.rustup'))).toBe(false);
     });
 
+    // invariant: a step killed once its toolchain stands leaves the folders of its fetch: the one that ends it takes them
+    // back, only those Spwn made for a step that no longer runs, and with nothing of a person's in them.
+    test.each([
+        ['nothing else', []],
+        ['a file of a person', ['notes.md']],
+    ])('the folders of a fetch cut before the default go, with %s in them', (_what, left) => {
+        // Given - a step killed right after the rename of its toolchain
+        const one = ground();
+        const last = join(one.home, 'last');
+        writeFileSync(last, '#!/bin/sh\nmv "$1" "$2"; kill -9 $PPID\n', { mode: 0o755 });
+        const put = one.run(
+            rusted
+                .put(plugin)
+                .run()
+                .map((word) => word.replace('/bin/mv "$by/', () => `${last} "$by/`)),
+        );
+        const own = join(one.home, '.rustup/.spwn');
+        const [cut = 'none'] = readdirSync(own);
+        for (const file of left) {
+            writeFileSync(join(own, cut, file), 'mine');
+        }
+        const before = [
+            one.run(rusted.asks),
+            readdirSync(join(one.home, '.rustup/toolchains')).length,
+        ];
+
+        // When - the step runs again
+        const again = one.carry(rusted.put(plugin));
+
+        // Then - the toolchain is the default, and what is left is the person's alone
+        expect([put, again, one.run(rusted.asks)]).toStrictEqual(['failed', '', 'placed']);
+        expect(before).toStrictEqual(['cut', 2]);
+        expect(readdirSync(join(one.home, '.rustup/toolchains'))).toStrictEqual([chosen]);
+        expect(existsSync(own) ? readdirSync(join(own, cut)) : []).toStrictEqual(left);
+    });
+
+    test('the folder of a fetch that still runs stays, and one Spwn did not name', () => {
+        // Given - a toolchain whole and not the default, beside both
+        const one = ground();
+        one.carry(rusted.put(plugin));
+        one.run(['rustup', 'default', 'none']);
+        const living = `kept.${process.pid}`;
+        for (const name of [living, 'mine']) {
+            mkdirSync(join(one.home, '.rustup/.spwn', name), { recursive: true });
+        }
+
+        // When - the step runs again
+        const again = one.carry(rusted.put(plugin));
+
+        // Then - both are there
+        expect([again, readdirSync(join(one.home, '.rustup/.spwn')).toSorted()]).toStrictEqual([
+            '',
+            [living, 'mine'],
+        ]);
+    });
+
     test('a default that is not there is said as one that cannot answer', () => {
         // Given - a default whose toolchain is gone
         const one = ground();

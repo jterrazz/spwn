@@ -8,7 +8,7 @@ export const companions = [`${file}-wal`, `${file}-shm`, `${file}-journal`] as c
 
 // value: whether a file is a regular file of the process's user alone, with one name: no bit of its mode for its
 // group or for others.
-function ownFile(place: Place, found: Found): boolean {
+export function ownFile(place: Place, found: Found): boolean {
     return (
         found.kind === 'file' &&
         found.uid === place.uid &&

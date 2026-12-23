@@ -227,6 +227,7 @@ extensions/storage/specs/stories/cache.spec.yaml
 extensions/storage/specs/stories/changed-linux.spec.yaml
 extensions/storage/specs/stories/closed.spec.yaml
 extensions/storage/specs/stories/elsewhere-linux.spec.yaml
+extensions/storage/specs/stories/folder-refused-linux.spec.yaml
 extensions/storage/specs/stories/not-open.spec.yaml
 extensions/storage/specs/stories/occupied-linux.spec.yaml
 extensions/storage/specs/stories/path.spec.yaml

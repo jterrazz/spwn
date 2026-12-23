@@ -37,6 +37,19 @@ const found = `command -v ${rustup} >/dev/null 2>&1`;
 const word =
     'w=kept; [ -e "$h" ] || w=made; for o in "$h"/.spwn/made.*; do [ ! -e "$o" ] || w=made; done';
 
+// invariant: a step killed once its toolchain stands leaves the folders of its fetch, which the step that ends it takes
+// back: only one named by Spwn for a process that is gone, of what a fetch writes there alone, then the folder if it is
+// empty. Anything else in it keeps it, and none of this ever fails the step.
+const swept = [
+    'swept() {',
+    'for o in "$h"/.spwn/made.* "$h"/.spwn/kept.* "$h"/toolchains/.spwn.*; do',
+    `case \${o##*.} in ''|*[!0-9]*) continue ;; esac`,
+    `if [ -L "$o" ] || [ ! -d "$o" ] || [ ! -O "$o" ] || kill -0 "\${o##*.}" 2>/dev/null; then continue; fi`,
+    'case $o in "$h"/.spwn/*) /bin/rm -rf "$o/downloads" "$o/tmp" "$o/update-hashes" "$o/settings.toml"; /bin/rmdir "$o/toolchains" 2>/dev/null ;; esac',
+    '/bin/rmdir "$o" 2>/dev/null; done',
+    '/bin/rmdir "$h/.spwn" 2>/dev/null; :; }',
+].join('\n');
+
 // value: a toolchain for rustup, whose package answers `cargo` with an error until one is chosen. It joins the others
 // whole, in one rename, and only if none was chosen while it was fetched. The toolchains may be on another disk, where a
 // move is a copy, so it is first moved beside them under a hidden name of Spwn's, which no look counts. A fetch that fails clears its own folder; the
@@ -76,7 +89,8 @@ export const rusted: Follow = {
             script(
                 '[ "$s" != cut ] || s=lacks',
                 '[ "$s" = lacks ] || exit 0',
-                `if [ "$n" = 1 ]; then ${rustup} default "\${t##*/}"; exit; fi`,
+                swept,
+                `if [ "$n" = 1 ]; then ${rustup} default "\${t##*/}" || exit $?; swept; exit 0; fi`,
                 word,
                 `for o in "$h"/.spwn/* "$h"/toolchains/.spwn.*; do kill -0 "\${o##*.}" 2>/dev/null || /bin/rm -rf "$o"; done`,
                 'own=$h/.spwn/$w.$$ by=$h/toolchains/.spwn.$$',

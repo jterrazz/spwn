@@ -26,10 +26,10 @@ export const signingIn = [
 const unwatched = '{ kill -KILL "$watch" && wait "$watch"; } 2> /dev/null || :';
 
 // invariant: a fetch of a skill ends within five minutes and 512 MiB, watched beside it since git has no such limits, and
-// ends well only once it holds the very commit asked.
+// ends well only once it holds the very commit asked. Git says why it failed in its own words, never in a language's.
 export const fetchingSkill = [
     'fetched() {',
-    '    "$git" -C "$tmp/repo" fetch -q --depth 1 "$1" "$2" & pid=$!',
+    '    LC_ALL=C "$git" -C "$tmp/repo" fetch -q --depth 1 "$1" "$2" & pid=$!',
     '    (',
     '        left=300',
     `        while [ "$left" -gt 0 ] && size=$(du -sk "$tmp/repo" | cut -f1) && [ "\${size:-0}" -le 524288 ]; do`,
@@ -66,7 +66,7 @@ const sweeping = [
     '        case $by in *[!0-9]*) by= ;; esac',
     '        if [ -z "$by" ] || kill -0 "$by"; then [ -n "$(find "$old" -prune -mmin +60)" ] || continue; fi',
     '        mounted "$old" || continue',
-    '        for one in gitconfig pid mark over repo new was; do rm -rf "$old/$one"; done',
+    '        for one in gitconfig pid mark over repo new said was; do rm -rf "$old/$one"; done',
     '        rmdir "$old"',
     '    done',
     ') > /dev/null 2>&1',

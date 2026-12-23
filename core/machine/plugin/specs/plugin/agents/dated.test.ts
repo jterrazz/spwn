@@ -75,6 +75,13 @@ function dated() {
 }
 
 const stays = '~/.claude/skills/lore stays: ';
+const gone = `${stays}the version Spwn placed there no longer exists, so Spwn cannot tell whether you changed it: to get the new one, delete that folder, then update again\n`;
+const later = `${stays}the version Spwn placed there could not be fetched, so Spwn cannot tell whether you changed it: update again to retry, or delete that folder first to get the new one\n`;
+
+// value: what a home does in the fetch of a commit the first time it is asked, and never after.
+const once = (commit: string, does: string): string =>
+    `case "$*" in *${commit}*) if [ ! -e "$HOME/once" ]; then : > "$HOME/once"; ${does}; fi ;; esac\n`;
+const fails = (words: string): string => `echo "${words}" >&2; exit 128`;
 
 // value: whether a program still runs.
 function runs(pid: number): boolean {
@@ -159,12 +166,12 @@ describe('dated', () => {
     });
 
     test.each([
-        ['is gone', 'e'.repeat(40), 'unknown'],
-        ['is no commit', '--upload-pack=x', 'unknown'],
-        ['is not named', '', undefined],
+        ['is gone', 'e'.repeat(40), gone, 'unknown'],
+        ['is no commit', '--upload-pack=x', later, undefined],
+        ['is not named', '', later, undefined],
     ])(
         'a skill of an older Spwn whose version %s stays, and the update names it',
-        (_what, named, word) => {
+        (_what, named, says, word) => {
             // Given - the first version, untouched, its mark naming what cannot be fetched
             const at = dated();
             at.older(named);
@@ -174,11 +181,10 @@ describe('dated', () => {
             const done = [at.places(), at.places()];
 
             // Then - it is doubted, not written over, and its mark says no more than that nothing can be told
-            const doubt = {
-                exit: 0,
-                says: `${stays}the version Spwn placed there cannot be fetched any more, so Spwn cannot tell whether you changed it\n`,
-            };
-            expect(done).toStrictEqual([doubt, doubt]);
+            expect(done).toStrictEqual([
+                { exit: 0, says },
+                { exit: 0, says },
+            ]);
             const after = readFileSync(join(at.place, '.spwn-skill'), 'utf8');
             expect([
                 readFileSync(join(at.place, 'SKILL.md'), 'utf8'),
@@ -187,6 +193,59 @@ describe('dated', () => {
             ]).toStrictEqual(['---\nname: lore\n---\nLore.\n', true, word]);
         },
     );
+
+    // invariant: only git's own word that the version is not there is kept: any other failure may pass, so the update is
+    // still offered, and the next one ends it.
+    test.each([
+        ['no network', fails("fatal: unable to access 'x': Could not resolve host: github.com")],
+        [
+            'a sign-in refused',
+            fails("fatal: Authentication failed for 'https://github.com/a/b.git/'"),
+        ],
+        ['no sign-in', fails("fatal: could not read Username for 'https://github.com'")],
+        ['a server that hung up', fails('fatal: the remote end hung up unexpectedly')],
+        ['the time limit', 'exec sleep 60'],
+    ])('a fetch of the older version that fails once for %s is tried again', (_what, does) => {
+        // Given - an untouched older skill, whose version cannot be fetched this time
+        const at = dated();
+        at.older();
+        const before = readFileSync(join(at.place, '.spwn-skill'), 'utf8');
+        writeFileSync(join(at.home, 'during'), once(at.commit, does));
+
+        // When - the next version is placed, then again once git answers
+        const first = at.places(at.latest, (word) => word.replace('left=300', 'left=2'));
+        const kept = readFileSync(join(at.place, '.spwn-skill'), 'utf8');
+        const second = at.places();
+
+        // Then - the first left the mark as it was and said the way out, and the second updated the skill
+        expect([first, kept]).toStrictEqual([{ exit: 0, says: later }, before]);
+        expect(second).toStrictEqual({ exit: 0, says: '' });
+        expect(readFileSync(join(at.place, 'SKILL.md'), 'utf8')).toContain('More.');
+    });
+
+    // invariant: another repository that is gone is doubted once, not at every plan, by the same rule.
+    test.each([
+        ['not found', "fatal: repository 'https://github.com/a/b.git/' not found", gone, 'unknown'],
+        ['not reached', 'fatal: Could not resolve host: github.com', later, undefined],
+    ])('a mark that names another repository, %s, is kept so', (_what, words, says, word) => {
+        // Given - an older skill placed from a repository that is no longer the plugin's
+        const at = dated();
+        at.older();
+        const commit = 'c'.repeat(40);
+        const mark = `https://github.com/a/b.git skills/lore ${commit}`;
+        writeFileSync(join(at.place, '.spwn-skill'), `${mark}\n`);
+        writeFileSync(join(at.home, 'during'), once(commit, fails(words)));
+
+        // When - the next version is placed
+        const done = at.places();
+
+        // Then - it stays, and only git's word that it is gone is written in the mark
+        expect([done, at.mark().slice(0, 3).join(' '), at.mark()[5]]).toStrictEqual([
+            { exit: 0, says },
+            mark,
+            word,
+        ]);
+    });
 
     // invariant: the words of a mark are a person's to change, so git is handed none that is not a public address, a folder
     // of a repository and a full commit.

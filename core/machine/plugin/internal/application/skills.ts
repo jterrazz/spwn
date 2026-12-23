@@ -43,7 +43,7 @@ function whyStays(holds: string, kept: Kept): string | undefined {
         return `its ${skillMark} no longer says what Spwn placed there`;
     }
     if (kept === untellable) {
-        return 'the version Spwn placed there cannot be fetched any more, so Spwn cannot tell whether you changed it';
+        return 'the version Spwn placed there no longer exists, so Spwn cannot tell whether you changed it (to get the new one, delete that folder, then update again)';
     }
     return kept === 'changed' ? 'it changed after Spwn placed it' : undefined;
 }

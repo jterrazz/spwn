@@ -288,7 +288,7 @@ describe('older', () => {
         // Then - neither has a step, and neither says that the person changed it
         expect([plan.does, removal.does]).toStrictEqual([[], []]);
         expect(plan.says).toStrictEqual([
-            `@fleet/lore: ~/${shared} stays, since the version Spwn placed there cannot be fetched any more, so Spwn cannot tell whether you changed it: the skill lore is not placed again for codex`,
+            `@fleet/lore: ~/${shared} stays, since the version Spwn placed there no longer exists, so Spwn cannot tell whether you changed it (to get the new one, delete that folder, then update again): the skill lore is not placed again for codex`,
         ]);
         expect(removal.says.join('\n')).toContain('Spwn kept no record of what it placed there');
     });
