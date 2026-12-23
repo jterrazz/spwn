@@ -40,7 +40,6 @@ ubuntu-24.04: cat /proc/net/dev
 ubuntu-24.04: df -Pk /
 ubuntu-24.04: gh api user --jq .login
 ubuntu-24.04: npm whoami --logs-max=0
-ubuntu-24.04: ss -Hltn
 ubuntu-24.04: tailscale funnel --bg --https <port> <target>
 ubuntu-24.04: tailscale funnel --https <port> off
 ubuntu-24.04: tailscale funnel status --json

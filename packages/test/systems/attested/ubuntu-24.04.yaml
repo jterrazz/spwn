@@ -398,3 +398,17 @@
   host: container
   runner: e323a4625773c3b9a5124ea41a84defa449ee17b
   at: '2026-12-22T20:23:07Z'
+- case: programs/ss/cases/every-interface.spec.yaml
+  hash: sha256:42903822ecf832d3135e30a872e6b21d07d8cbb3eea4e5af90ae1ba236ae398d
+  image: sha256:d0e96162b3dd126cbf5c8e346da1d9bb85c4a2ff445db2140b53eed6f45de36e
+  release: Ubuntu 24.04.5 LTS
+  host: container
+  runner: c48891b2198c616b377374c5a5a07db9500ffd69
+  at: '2026-12-23T13:24:12Z'
+- case: programs/ss/cases/loopback.spec.yaml
+  hash: sha256:52cdc360969c6b40ec4cda0d74e3d4d682c26f010fb6aab91cda94394d02b617
+  image: sha256:d0e96162b3dd126cbf5c8e346da1d9bb85c4a2ff445db2140b53eed6f45de36e
+  release: Ubuntu 24.04.5 LTS
+  host: container
+  runner: c48891b2198c616b377374c5a5a07db9500ffd69
+  at: '2026-12-23T13:24:12Z'
