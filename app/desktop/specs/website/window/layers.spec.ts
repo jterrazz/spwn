@@ -3,7 +3,8 @@ import { afterAll, describe, expect, test } from 'vitest';
 import { website } from '../website.specification.ts';
 import { words } from './__setup__/checks.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
-import { builtAt, opened } from './__setup__/measure.ts';
+import { opened } from './__setup__/kept.ts';
+import { builtAt } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
 
 // invariant: a state that counts the words of a layer drawn beside the frame (a confirmation, a sheet) opens it by its
