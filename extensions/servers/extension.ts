@@ -3,6 +3,7 @@ import {
     defineCall,
     defineExtension,
     freeGrammar,
+    keepRunning,
     machineSpace,
     onMachine,
     runOnMachine,
@@ -21,6 +22,7 @@ import {
     enabling as foretold,
     list as listing,
 } from './internal/application/servers.ts';
+import { silences, unanswered, watch, watched } from './internal/application/watched.ts';
 
 function calls(): readonly Call[] {
     return [
@@ -37,7 +39,7 @@ function calls(): readonly Call[] {
                 on: onMachine,
                 plans: true,
                 question: {
-                    detail: 'Spwn marks it, and asks its check each time its servers are listed. It neither starts it, brings it back nor protects it from a stop.',
+                    detail: 'While Spwn is open, it starts this machine when Spwn opens and when it stops by itself, and asks its check every minute. To leave it stopped, press Stop in Spwn: a shutdown from inside the machine counts as stopping by itself.',
                     loses: 'Nothing: `servers disable` takes the mark back. The mark does not keep the machine: a stopped throwaway can still be deleted, until `machines keep` keeps it.',
                     title: 'Make this machine a server?',
                 },
@@ -54,11 +56,11 @@ function calls(): readonly Call[] {
                 on: onMachine,
                 plans: true,
                 question: {
-                    detail: 'The machine keeps running and nothing is deleted; its check is no longer asked.',
-                    loses: 'Its mark as a server; its check is kept for the next enable.',
+                    detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it when it stops, whatever its Machinefile says.',
+                    loses: 'Your yes to keep it running, and its mark as a server unless its Machinefile marks it; its check is kept for the next enable.',
                     title: 'Disable this server?',
                 },
-                refuses: ['servers.not-a-server', 'servers.declared'],
+                refuses: ['servers.not-a-server'],
             },
             declaration: disable,
             run: disabling,
@@ -69,14 +71,21 @@ function calls(): readonly Call[] {
 export function servers(): Extension {
     return defineExtension({
         calls: calls(),
-        grants: [runOnMachine],
+        checks: [{ name: 'server', read: unanswered }],
+        grants: [runOnMachine, keepRunning],
         histories: [
             {
                 description: 'The check Spwn asks of the server, its last word alone.',
                 keeps: 1,
                 name: checks,
             },
+            {
+                description: 'What the last checks of the server answered, the newest last.',
+                keeps: silences,
+                name: watched,
+            },
         ],
+        jobs: [{ name: 'check', run: watch }],
         name: 'servers',
         opt: true,
         pages: [
@@ -91,7 +100,6 @@ export function servers(): Extension {
             },
         ],
         space: machineSpace,
-        summary:
-            'Mark a machine as a server, and check that it answers each time its servers are listed.',
+        summary: 'Keep a machine running as a server, and check that it answers.',
     });
 }

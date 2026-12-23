@@ -31,14 +31,14 @@ export function letSleep(call: Call, view: View): Said {
     });
 }
 
-// invariant: the words promise what the extension does today, a mark and a check, and nothing it only plans.
+// invariant: the words promise what the extension does today, and say the one way to leave the machine stopped.
 export function madeServer(call: Call, view: View): Said {
     const id = text(call, 'machine');
     const name = placed(view, id).machine?.name ?? deviceName(view, id);
     return plain(
         id,
         {
-            body: 'Spwn marks it as a server and says here whether it answers. It does not start it, restart it or open it to anyone.',
+            body: 'While Spwn is open, it starts this machine when Spwn opens and when it stops by itself. To leave it stopped, press Stop here: a shutdown from inside the machine counts as stopping by itself. It opens it to no one.',
             title: `Make ${name} a server?`,
             verb: 'Make it a server',
         },

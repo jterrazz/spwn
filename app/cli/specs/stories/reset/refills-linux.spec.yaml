@@ -27,6 +27,7 @@ runs:
           engine.facts
           engine.operations
           rules.nights
+          servers.watched
     - command: memory dump
       exit: 0
       stdout: |

@@ -2,17 +2,20 @@ import type { ReactElement, ReactNode } from 'react';
 
 import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { working } from '../../../../../../application/gateway/work.ts';
 import type { Route } from '../../../../../../application/routes/route.ts';
 import { Waiting } from '../../../parts/wait.tsx';
 import { PageGiven } from '../../../shell/context.tsx';
 
-// value: what a drawing heard: the acts asked, the routes opened or filtered, the sentences said, the works that failed.
+// value: what a drawing heard: the acts asked, the routes opened or filtered, the sentences said, the works that failed;
+// value: and the shell of the app it is drawn in, none in a page alone.
 export type Heard = {
     readonly asked: Act[];
     readonly failed: unknown[];
     readonly opened: Route[];
     readonly said: string[];
+    readonly shell?: Shell;
 };
 
 export function heard(): Heard {
@@ -46,6 +49,7 @@ export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Rou
                 open: routed,
                 route: route ?? { page: 'extensions' },
                 tabs: [],
+                ...(got.shell === undefined ? {} : { shell: got.shell }),
             }}
         >
             <Waiting />

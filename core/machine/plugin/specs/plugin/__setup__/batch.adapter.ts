@@ -1,5 +1,10 @@
 import type { Ran } from '../../../../../extension/machine.ts';
 
+// value: the version Homebrew holds a formula at: 1.0, but Node, whose real one plugins count from (2026-12-23).
+export function stable(name: string): string {
+    return name === 'node' ? '26.3.1' : '1.0';
+}
+
 // value: the probes a plan asks in one run of the shell, each in the words it asks it alone; none for any other run.
 export function probesIn(argv: readonly string[]): readonly (readonly string[])[] | undefined {
     const [program, flag, line = '', , ...asked] = argv;
@@ -46,7 +51,7 @@ export function batchAnswers(
     const listed = names.map((name) =>
         brew?.groups?.kind === 'cask'
             ? `{"token":"${name}","full_token":"${name}","version":"2.0"}`
-            : `{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}`,
+            : `{"name":"${name}","full_name":"${name}","versions":{"stable":"${stable(name)}"}}`,
     );
     return brew?.groups?.kind === 'cask'
         ? { exit: 0, output: `{"formulae":[],"casks":[${listed.join(',')}]}\n` }

@@ -71,32 +71,92 @@ fn a_folder_of_a_proof_is_gone_once_its_thread_ends() {
     assert!(!laid.join().unwrap().exists());
 }
 
+// value: each item of a text a mark stands on, trimmed, with its marks, each mark on one line, comments aside.
+fn marked(text: &str) -> Vec<(Vec<String>, String)> {
+    let mut items = Vec::new();
+    let mut marks: Vec<String> = Vec::new();
+    let mut open = false;
+    for line in text.lines().map(str::trim) {
+        if open {
+            marks.last_mut().unwrap().push_str(line);
+        } else if line.starts_with("#[") {
+            marks.push(line.to_string());
+        } else if !line.starts_with("//") {
+            let on = std::mem::take(&mut marks);
+            if !on.is_empty() {
+                items.push((on, line.to_string()));
+            }
+            continue;
+        } else {
+            continue;
+        }
+        open = !marks.last().unwrap().ends_with(']');
+    }
+    items
+}
+
+// value: what a system could compile a proof away by, in files each a name and its text: a condition other than
+// value: `test` on a proof, on a module of its own file, on any module among the proofs, or on a whole file of them; and
+// value: a proof outside a file of proofs, where none of this is read.
+fn hidden(files: &[(String, String)]) -> Vec<String> {
+    let mut found = Vec::new();
+    for (path, text) in files {
+        let proofs = path.ends_with("_test.rs");
+        if proofs && text.lines().any(|line| line.trim().starts_with("#![cfg(")) {
+            found.push(format!("{path}: the whole file"));
+        }
+        for (marks, item) in marked(text) {
+            let proof = marks.iter().any(|mark| mark == "#[test]");
+            let module = item.split_whitespace().any(|word| word == "mod") && (proofs || item.ends_with(';'));
+            let kept = marks.iter().any(|mark| mark.starts_with("#[cfg(") && mark != "#[cfg(test)]");
+            if (proof && !proofs) || ((proof || module) && kept) {
+                found.push(format!("{path}: {} {item}", marks.join(" ")));
+            }
+        }
+    }
+    found
+}
+
 // invariant: a proof only a Mac can run is still named on any other system, as ignored with its reason, never compiled
 // invariant: away: a run on Linux says what it did not prove.
 #[test]
 fn a_proof_only_a_mac_runs_is_named_as_not_run_elsewhere() {
-    // Given - every proof of the crate
-    let proofs: Vec<(String, String)> = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))
+    // Given - every file of the crate
+    let files: Vec<(String, String)> = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
-        .filter(|path| path.to_string_lossy().ends_with("_test.rs"))
+        .filter(|path| path.to_string_lossy().ends_with(".rs"))
         .map(|path| (path.display().to_string(), std::fs::read_to_string(&path).unwrap()))
         .collect();
 
-    // When - the lines about each `#[test]` are read for a condition on the system
-    let hidden: Vec<String> = proofs
-        .iter()
-        .flat_map(|(path, text)| {
-            let lines: Vec<&str> = text.lines().map(str::trim).collect();
-            lines
-                .split(|line| !line.starts_with("#["))
-                .filter(|marks| marks.contains(&"#[test]") && marks.iter().any(|mark| mark.starts_with("#[cfg(")))
-                .map(|marks| format!("{path}: {}", marks.join(" ")))
-                .collect::<Vec<String>>()
-        })
-        .collect();
+    // Then - no proof is compiled away, alone or with its module
+    let proofs = files.iter().filter(|(path, _)| path.ends_with("_test.rs")).count();
+    assert!(proofs > 10, "{proofs}");
+    assert_eq!(hidden(&files), Vec::<String>::new());
+}
 
-    // Then - none is compiled away
-    assert!(proofs.len() > 10, "{}", proofs.len());
-    assert_eq!(hidden, Vec::<String>::new());
+#[test]
+fn a_condition_on_a_proof_or_on_what_holds_it_is_found() {
+    // Given - a proof hidden each way, then the same with no condition but `test`, and a module of a Mac with no proof
+    let mac = "#[cfg(target_os = \"macos\")]";
+    let ways = [
+        ("a_test.rs", format!("{mac}\n#[test]\nfn a() {{}}\n")),
+        ("a_test.rs", format!("#[test]\n// why\n{mac}\nfn a() {{}}\n")),
+        ("a_test.rs", "#![cfg(target_os = \"macos\")]\n#[test]\nfn a() {}\n".to_string()),
+        ("a_test.rs", format!("{mac}\nmod on_mac {{\n    #[test]\n    fn a() {{}}\n}}\n")),
+        ("a.rs", format!("#[cfg(test)]\n{mac}\n#[path = \"a_test.rs\"]\nmod tests;\n")),
+        ("a.rs", "#[cfg(all(\n    test,\n    target_os = \"macos\"\n))]\nmod tests;\n".to_string()),
+        ("main.rs", format!("{mac}\npub mod a;\n")),
+        ("a.rs", format!("{mac}\nmod mac {{\n    #[test]\n    fn a() {{}}\n}}\n")),
+    ];
+    let plain = [
+        ("a_test.rs", "#[test]\n#[cfg_attr(not(target_os = \"macos\"), ignore = \"a Mac\")]\nfn a() {}\n".to_string()),
+        ("a.rs", "#[cfg(test)]\n#[path = \"a_test.rs\"]\nmod tests;\n".to_string()),
+        ("a.rs", format!("{mac}\nmod mac {{\n    fn a() {{}}\n}}\n")),
+    ];
+    let found = |(path, text): &(&str, String)| hidden(&[((*path).to_string(), text.clone())]).len();
+
+    // Then - each of the first is found once, and none of the others
+    assert_eq!(ways.iter().map(found).collect::<Vec<usize>>(), vec![1; 8]);
+    assert_eq!(plain.iter().map(found).collect::<Vec<usize>>(), vec![0; 3]);
 }

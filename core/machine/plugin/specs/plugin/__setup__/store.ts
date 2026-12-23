@@ -193,3 +193,10 @@ export async function convert(given: Conversion) {
         steps: planData(next[1]).steps,
     };
 }
+
+// value: an Ubuntu with a Node of the person, which agent-browser needs, so its plan brings Bun alone.
+export function ubuntu(): ReturnType<typeof inWorld> {
+    const dev = inWorld('linux');
+    dev.held.add('node:v22.19.0');
+    return dev;
+}

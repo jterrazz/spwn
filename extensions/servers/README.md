@@ -1,9 +1,9 @@
 # servers
 
-Mark a machine as a server, and check that it answers each time its servers are listed.
+Keep a machine running as a server, and check that it answers.
 
-In this build, server mode records a switch and an optional check run from the machine.
-It does not start the machine, bring it back when it stops, expose it to others or keep it from deletion.
+In this build, a server is started when Spwn opens and when it stops by itself, and its check is asked every minute.
+Spwn must be open, and a server its owner stopped stays stopped. It is not exposed to others or kept from deletion.
 
 A stopped throwaway can still qualify for [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).
 To keep `dev`, run `spwn machines keep dev` and check its status.
@@ -11,8 +11,8 @@ To keep `dev`, run `spwn machines keep dev` and check its status.
 ## Owns
 
 - The [server switch and optional check](contract/servers.ts) for a machine.
-- [Reading the server](internal/application/servers.ts) and
-  [presenting the result](internal/application/page.ts).
+- [Reading the server](internal/application/servers.ts), [watching its check](internal/application/watched.ts)
+  and [presenting the result](internal/application/page.ts).
 
 ## Never
 
@@ -25,22 +25,49 @@ These are three separate facts.
 
 | Fact                             | Where to read it     | What the server mark changes |
 | -------------------------------- | -------------------- | ---------------------------- |
-| The machine runs                 | `spwn machines list` | Nothing                      |
+| The machine runs                 | `spwn machines list` | It is started when it stops  |
 | The machine and its check answer | `spwn servers list`  | The check is asked and shown |
 | Its disk is kept from upkeep     | `spwn machines keep` | Nothing                      |
 
 A throwaway marked as a server stays a throwaway: an upkeep rule can delete it
 once it is stopped, until `spwn machines keep` keeps it.
 
+## When does Spwn start it?
+
+[The engine](../../core/machine/machine/README.md#what-keeps-a-machine-running) looks
+once a minute, and as it opens. It starts a server that is stopped when its
+owner's last word was to run: a Start, a Restart, or an enable while it ran.
+Stop, in the window or with `spwn machines stop`, is the word that keeps it
+stopped, across restarts of Spwn and of the Mac. Spwn cannot tell a shutdown
+from inside the machine from a crash, so it starts that machine again.
+
+A server that does not stay up is tried at once, then after 1, 5, 15 and 30 minutes.
+Its owner is then told once, and it is tried every hour. A choice made for every
+machine marks servers but starts none: enable each one.
+Spwn starts nothing while it is closed. To have servers back after the Mac
+restarts, set Spwn to open at login.
+
 ## Which switch wins?
 
 A followed Machinefile takes precedence over the saved switch. Under `extensions`,
-`servers: off` blocks enable. With `servers: on`, enable can replace the check
-but disable refuses. Change the declaration in the file to change that choice.
+`servers: off` blocks enable, and `servers: on` marks the machine and asks its check.
 Without a declaration or a saved choice, the switch is off. There is no
-server flag on `machines create`. Enable asks for `--confirm dev` for a machine
-named `dev`. Disable asks for bare `--yes`. Neither changes the Machinefile,
+server flag on `machines create`. Neither command changes the Machinefile,
 needs admin rights or runs a command to change the machine.
+
+## Who can have a machine started?
+
+Only a person's yes to `spwn servers enable`, for that one machine: enable asks for
+`--confirm dev` for a machine named `dev`. It can be given on this Mac or on a Mac
+paired with it. A Machinefile, a repository, a choice for every machine or a plain
+`extensions on` can mark the machine but never have it started. `servers list` then
+says `unapproved`. An agent needs your yes before it answers the question. Spwn
+cannot tell its answer from yours when it uses your shell.
+
+`spwn servers disable` takes the yes back, whatever the file says. It asks for a bare
+`--yes`. When the file still says `on`, the answer says so, and the machine stays marked.
+The yes also ends when Spwn sees `servers` off on the machine, at its look each minute,
+and when the machine is deleted. Turning it on again needs a new yes.
 
 ## What does a check tell me?
 
@@ -50,7 +77,8 @@ An HTTP or HTTPS URL or a host and port are checked **from that machine**.
 The probe allows five seconds and follows no redirects. A missing `curl`
 or `nc` can give the same `silent` result as a failed check. Success says
 nothing about reachability from outside. The list covers one selected
-machine at a time. Spwn keeps the last check, with no uptime history.
+machine at a time. While the server runs the check is asked every minute, and three
+silent answers in a row are listed by `spwn needs list`. A silent check restarts nothing.
 Give the check on enable. The Machinefile controls only the switch. Disabling keeps the
 saved check, and so does a [normal reset](../../core/engine/memory/README.md#what-does-reset-erase).
 

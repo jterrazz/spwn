@@ -74,8 +74,9 @@ function installedBy(body: string): string | undefined {
 const done: Ran = { exit: 0, output: '' };
 
 // value: what a manager answers of the names it is asked for, one or several in one read: the one package of each very
-// name, at a version, as Homebrew prints them.
+// name, at a version, as Homebrew prints them, and nothing it would replace for Node: Node's is a real one (2026-12-23), which plugins count from.
 const managed: readonly (readonly [RegExp, (names: readonly string[]) => string])[] = [
+    [/^env HOMEBREW_NO_AUTO_UPDATE=1 .*brew install --dry-run --formula (?<names>node)$/u, () => ''],
     [
         /^brew info --cask --json=v2 (?<names>\S+(?: \S+)*)$/u,
         (names) =>
@@ -84,7 +85,7 @@ const managed: readonly (readonly [RegExp, (names: readonly string[]) => string]
     [
         /^brew info --formula --json=v2 (?<names>\S+(?: \S+)*)$/u,
         (names) =>
-            `{"formulae":[${names.map((name) => `{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}`).join(',')}],"casks":[]}\n`,
+            `{"formulae":[${names.map((name) => `{"name":"${name}","full_name":"${name}","versions":{"stable":"${name === 'node' ? '26.3.1' : '1.0'}"}}`).join(',')}],"casks":[]}\n`,
     ],
 ];
 
@@ -150,6 +151,9 @@ function bunList(packages: readonly string[]): string {
 // value: what Spwn's reads of Bun's folders answer: its list with the lock and the `package.json` beside it, no command
 // taken by something else, and the folder of a copy, new at each install (`bun-copy`).
 function bunFolders(state: State, body: string, named: readonly string[]): Ran {
+    if (body.includes('echo "missing $p"')) {
+        return done;
+    }
     const listed = state.held.filter((one) => one.startsWith('bun:')).map((one) => one.slice(4));
     if (body.includes('taken/')) {
         return done;
@@ -173,7 +177,7 @@ function bunFolders(state: State, body: string, named: readonly string[]): Ran {
 function bun(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, body = '', , ...named] = argv;
     const shell =
-        program === '/bin/sh' &&
+        (program === '/bin/sh' || program === 'sh') &&
         ((flag === '-c' && argv[3] === 'bun') || (flag === '-ec' && named[0] === 'bun'));
     if (program !== 'bun' && !shell) {
         return undefined;
@@ -306,8 +310,14 @@ function miseRead(state: State): string {
     return `${pins.size === 0 ? '' : `[tools]\n${written}`}%% mise ls --json\n${JSON.stringify(listed)}\n`;
 }
 
+// value: the versions mise resolves Node to, as on a bench (2026-12-23).
+const resolved = new Map([
+    ['node', '26.15.1'],
+    ['node@22', '22.24.0'],
+]);
+
 // value: what mise answers once it is on the guest, every read asked from the root: its version, the version it
-// resolves a tool to (`22.24.0` for `node@22`, as on a bench, else 1.0.0); with no mise, a shell finds no program
+// resolves a tool to (`resolved`, else 1.0.0); with no mise, a shell finds no program
 // `mise`.
 function mise(state: State, argv: readonly string[]): Ran | undefined {
     if (argv[0] !== 'mise') {
@@ -323,17 +333,37 @@ function mise(state: State, argv: readonly string[]): Ran | undefined {
     const spec = /^-C \/ latest (?<spec>\S+)$/u.exec(line)?.groups?.spec;
     return spec === undefined
         ? undefined
-        : { exit: 0, output: spec === 'node@22' ? '22.24.0\n' : '1.0.0\n' };
+        : { exit: 0, output: `${resolved.get(spec) ?? '1.0.0'}\n` };
+}
+
+// value: where the shells of the guest, Spwn's and the account's own, find a program: nowhere, but for the Node mise put
+// there.
+function found(state: State, argv: readonly string[]): Ran | undefined {
+    if (argv[2]?.includes('echo "%% found"') !== true) {
+        return undefined;
+    }
+    const node = state.held.findLast((one) => one.startsWith('mise:node@'));
+    const version = node?.slice('mise:node@'.length);
+    const copy =
+        version === undefined || argv.at(-1) !== 'node'
+            ? ''
+            : `/home/me/.local/bin/node\nv${version}\n`;
+    return { exit: 0, output: `%% found\n${copy}%% end\n`.repeat(2) };
 }
 
 // value: what Spwn's shells of mise answer: its read of its own file and of what mise holds prints them; its step that
 // asks mise to install a tool into its own file holds the tool at the version asked; with no mise on the guest, the
-// shell finds no program `mise`. Its look at the links of mise's commands finds each in
-// its place and no name taken, and the account's own shell looks where they are.
+// shell finds no program `mise`. Its look at the links of mise's commands finds each in its place and no name taken, the
+// account's own shell looks where they are, and the folder of a tool held is one that never changes.
 function miseUse(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, body = '', , asked = ''] = argv;
+    if (flag === '-ec' && asked === 'mise' && body.includes('dir=$(mise -C / where ')) {
+        const held = state.held.findLast((one) => one.startsWith(`mise:${argv[5] ?? ''}@`));
+        const version = held?.slice(held.lastIndexOf('@') + 1) ?? '';
+        return held === undefined ? { exit: 1, output: '' } : { exit: 0, output: `${version}\n7:7.000000000\n` };
+    }
     const shell = (program === '/bin/sh' || program === 'sh') && flag === '-c';
-    const reads = shell && argv.length === 3 && body.endsWith(' exec mise -C / ls --json');
+    const reads = shell && [3, 4].includes(argv.length) && body.endsWith(' exec mise -C / ls --json');
     const uses =
         shell && argv.length === 5 && body.includes(' use --path "$d/conf.d/spwn.toml" "$1" || exit $?');
     const looks = ['s=$(mise -C / doctor --json ', 'u=$(/usr/bin/id -un)\ns=$(/usr/bin/dscl '];
@@ -682,6 +712,15 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
     return { exit: 0, output: exits.map((exit) => `${String(exit)}\n`).join('') };
 }
 
+// value: the command of Bun that Spwn's step runs in a shell, which then puts or takes back the links of its commands.
+function ofBun(argv: readonly string[]): readonly string[] {
+    const [program, , body = '', , asked = ''] = argv;
+    const verb = /^bun (?<verb>add|remove) -g "\$1" \|\| exit \$\?$/mu.exec(body)?.groups?.verb;
+    return (program === '/bin/sh' || program === 'sh') && argv.length === 5 && verb !== undefined
+        ? ['bun', verb, '-g', asked]
+        : argv;
+}
+
 // value: how `env` asks a read, and an install as root, for messages in English.
 const inEnglish = ['env LC_ALL=C ', 'env LANGUAGE=C '];
 
@@ -721,6 +760,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         uv(state, argv) ??
         mise(state, argv) ??
         miseUse(state, argv) ??
+        found(state, argv) ??
         aptRemoved(state, argv) ??
         apt(state, argv) ??
         mkdir(where, argv) ??
@@ -774,7 +814,7 @@ const homed =
     asked[1] === '-c' &&
     asked[2] === atHome &&
     asked[3] === 'sh';
-const argv = homed ? asked.slice(4) : asked;
+const argv = ofBun(homed ? asked.slice(4) : asked);
 const where: Where = homed ? '~' : '/';
 const words = argv.join(' ');
 state.ran.push(`${root ? 'root: ' : ''}${homed ? 'home: ' : ''}${words}`);

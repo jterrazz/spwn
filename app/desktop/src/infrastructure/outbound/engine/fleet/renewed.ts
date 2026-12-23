@@ -23,6 +23,7 @@ export const TURNS: ReadonlySet<string> = new Set([
     'machinefile.apply',
     'machinefile.follow',
     'machines.start',
+    'servers.enable',
 ]);
 
 // value: a reader that had its own answer: how it hears the answer to another, and whether it draws a value.

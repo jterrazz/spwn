@@ -14,9 +14,10 @@ import {
     required,
     rule,
     string,
-    unique,
 } from '../kernel/schema/schema.ts';
 import type { Type } from '../kernel/schema/schema.ts';
+import { preferred } from './manager.ts';
+import type { Preferred } from './manager.ts';
 import { filled } from './words.ts';
 
 // value: the installer comes from a URL, a file in the plugin or an inline command.
@@ -71,16 +72,9 @@ export type App = {
     readonly updates?: 'self' | undefined;
     readonly sudo?: boolean;
     readonly 'installed-if'?: InstalledIf;
+    readonly prefer?: Preferred;
     readonly install?: Install;
 };
-
-// value: a manager a plugin brings once its app is installed, by the keys of `install:` it then answers to.
-export type Manager = {
-    readonly keys: readonly Managed[];
-};
-
-// value: a key of `install:` a manager plugin may bring.
-export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mas' | 'mise' | 'uv';
 
 const source = exactlyOne('source', 'uses a `url`, a file `from` the plugin or an inline `run`');
 const installer = string(
@@ -257,6 +251,11 @@ export const app: Type<App> = object(
             'How Spwn sees that the app is already on the machine when nothing of Spwn installed it. An app-level `installed-if: { script }` is refused until L5.',
             effect,
         ),
+        prefer: optional(
+            maybe(preferred),
+            'The manager that installs it where no copy is there and no file names a way: a copy already there, whoever put it, stays. A Spwn older than this key refuses the plugin.',
+            effect,
+        ),
         install: optional(
             maybe(install),
             'The app named once per manager that can install it.',
@@ -268,6 +267,13 @@ export const app: Type<App> = object(
             ? 'its app says neither `install`, the managers that install it, nor `installed-if`, how it is seen'
             : '',
     ),
+    rule('prefers-its-own', 'prefer', (given) => {
+        const named = Object.keys(given.install ?? {});
+        const missing = Object.values(given.prefer ?? {}).find((one) => !named.includes(one));
+        return missing === undefined
+            ? ''
+            : `its app prefers ${missing}, which its \`install\` does not name`;
+    }),
     // invariant: an installer package keeps no record a machine can read back, so an app installed by one says how it
     // is seen (`installed-if`): a package drift cannot see would be installed again by every plan, as a script that
     // says no `installed-if` is refused.
@@ -276,24 +282,4 @@ export const app: Type<App> = object(
             ? 'its app is installed by an installer package and says no `installed-if`, how it is seen once installed'
             : '',
     ),
-);
-
-const managed: Type<Managed> = enumOf(
-    { says: 'apt', value: 'apt' },
-    { says: 'the formulae of Homebrew', value: 'brew' },
-    { says: 'the casks of Homebrew', value: 'cask' },
-    { says: 'the App Store, through mas', value: 'mas' },
-    { says: 'Bun', value: 'bun' },
-    { says: 'uv', value: 'uv' },
-    { says: 'mise', value: 'mise' },
-);
-
-const keys: Type<readonly Managed[]> = list(managed, atLeast(1), unique());
-
-export const manager: Type<Manager> = object(
-    'a manager',
-    'The manager a plugin brings: the keys of `install:` the machine answers to once its app is installed.',
-    {
-        keys: required(keys, 'The keys of `install:` it answers to.', effect),
-    },
 );

@@ -136,6 +136,9 @@ export function serversOf(state: Mutable, place: string, now: number): Served<Se
         answersIn: server ? 12 : UNSERVED,
         checked: now - 20_000,
         health: server ? 'its check answers' : 'no check is set',
+        keeps: server
+            ? { says: 'Spwn starts it again when it stops by itself.', tone: 'ok' }
+            : UNSERVED,
         server,
         uptime: server ? 99.98 : UNSERVED,
     };

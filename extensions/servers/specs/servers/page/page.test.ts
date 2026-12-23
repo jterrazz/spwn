@@ -18,7 +18,12 @@ describe('page', () => {
         // When - it is read for a machine that is a server, then for one that is none
         const server = JSON.stringify(
             drawn(
-                '{"servers":[{"machine":"web","server":true,"check":"web:443","up":true,"health":"answers"}]}',
+                '{"servers":[{"machine":"web","server":true,"check":"web:443","up":true,"health":"answers","runs":true,"kept":"kept","next":"","why":""}]}',
+            ),
+        );
+        const down = JSON.stringify(
+            drawn(
+                '{"servers":[{"machine":"web","server":true,"check":"","up":false,"health":"unreached","runs":false,"kept":"kept","next":"2026-12-22T14:05:00.000Z","why":"its last start failed"}]}',
             ),
         );
         const none = drawn('{"servers":[]}');
@@ -30,7 +35,10 @@ describe('page', () => {
             [],
         ]);
         expect(server).toContain(
-            '{"kind":"named","label":"web","mark":"server","nested":false},{"kind":"text","quiet":true,"text":"web:443"},{"kind":"text","quiet":true,"text":"yes"},{"kind":"badge","text":"Healthy","tone":"ok"}',
+            '{"kind":"named","label":"web","mark":"server","nested":false},{"kind":"text","quiet":true,"text":"web:443"},{"kind":"text","quiet":true,"text":"yes"},{"kind":"badge","text":"Healthy","tone":"ok"},{"kind":"text","quiet":true,"text":"yes"}',
+        );
+        expect(down).toContain(
+            '{"kind":"text","quiet":true,"text":"its last start failed"},{"kind":"instant","at":"2026-12-22T14:05:00.000Z"}',
         );
         expect(none.blocks[0]?.kind === 'table' ? none.blocks[0].rows : undefined).toStrictEqual(
             [],

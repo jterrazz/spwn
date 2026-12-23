@@ -97,6 +97,7 @@
       - 'why absent'
       - 'internal default'
       - 'requires absent'
+      - 'needs absent'
       - 'permissions absent'
   given: |
       kind: plugin
@@ -245,6 +246,7 @@
       - 'app.updates absent'
       - 'app.sudo absent'
       - 'app.installed-if absent'
+      - 'app.prefer absent'
       - 'provides absent'
   given: |
       kind: plugin
@@ -1680,3 +1682,127 @@
           '4:52: `defaults[0].value` is a list, where text is expected',
           '4:67: `defaults[0].restarts` is a list, where a word is expected',
       ]
+- does: 'an app installed by the manager it says on each system, and a command that says the oldest Node it runs on'
+  proves:
+      - 'needs accepted'
+      - 'needs.node accepted'
+      - 'app.prefer accepted'
+      - 'app.prefer.linux accepted'
+      - 'app.prefer.linux word.mise'
+      - 'app.prefer.macos accepted'
+      - 'app.prefer.macos word.brew'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs: { node: '22.19.0' }
+      app:
+          prefer: { linux: mise, macos: brew }
+          install: { mise: tool, apt: tool, brew: tool }
+- does: 'a need and a preference that name nothing'
+  proves: ['needs.node absent', 'app.prefer.linux absent', 'app.prefer.macos absent']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs: {}
+      app:
+          prefer: {}
+          install: { apt: tool }
+- does: 'a need written as text'
+  proves: ['needs wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs: node
+      app:
+          install: { apt: tool }
+  says: ['3:8: `needs` is text, where a map of keys is expected']
+- does: 'a need of what no plugin counts'
+  proves: ['needs unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs: { python: '3.12.0' }
+      app:
+          install: { apt: tool }
+  says: ['3:10: `needs.python` is no key of a need']
+- does: 'an oldest Node written as a list'
+  proves: ['needs.node wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs: { node: ['22.19.0'] }
+      app:
+          install: { apt: tool }
+  says: ['3:16: `needs.node` is a list, where text is expected']
+- does: 'an oldest Node that is no whole version'
+  proves: ['needs.node does-not-fit']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs: { node: '>=22' }
+      app:
+          install: { apt: tool }
+  says: ['3:16: `needs.node` is not a whole version, three numbers such as `22.19.0`']
+- does: 'a preference written as text'
+  proves: ['app.prefer wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: mise
+          install: { mise: tool }
+  says: ['4:13: `app.prefer` is text, where a map of keys is expected']
+- does: 'a preference on a system it does not have'
+  proves: ['app.prefer unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: { windows: mise }
+          install: { mise: tool }
+  says: ['4:15: `app.prefer.windows` is no key of a preference']
+- does: 'a manager no app prefers'
+  proves: ['app.prefer.linux no-word']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: { linux: snap }
+          install: { mise: tool }
+  says: ['4:22: `app.prefer.linux` is `snap`, and it is one of `mise`']
+- does: 'a manager no app prefers on a Mac'
+  proves: ['app.prefer.macos no-word']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: { macos: mise }
+          install: { mise: tool }
+  says: ['4:22: `app.prefer.macos` is `mise`, and it is one of `brew`']
+- does: 'a manager of a Mac written as a list'
+  proves: ['app.prefer.macos wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: { macos: [brew] }
+          install: { brew: tool }
+  says: ['4:22: `app.prefer.macos` is a list, where a word is expected']
+- does: 'a manager written as a list'
+  proves: ['app.prefer.linux wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: { linux: [mise] }
+          install: { mise: tool }
+  says: ['4:22: `app.prefer.linux` is a list, where a word is expected']
+- does: 'a preference its app does not name'
+  proves: ['app rule.prefers-its-own']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          prefer: { linux: mise }
+          install: { apt: tool }
+  says: ['4:5: its app prefers mise, which its `install` does not name']

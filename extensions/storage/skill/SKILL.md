@@ -69,6 +69,7 @@ Usage: `spwn-next storage erase <plugin> [--on <machine>] [--plan] [--confirm <p
 When it fails:
 
 - `storage.no-data` (not-found, exit 2): the plugin keeps nothing in the home that an erase takes. Repair: name a plugin whose data the Storage page shows.
+- `storage.machine-off` (refused, exit 2): the machine is stopped, so nothing of its home could be read and nothing changed. Repair: start it with `machines start <machine>`, then run it again.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
 - `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.untold` (refused, exit 2): the disk does not say when the folder was made, so Spwn cannot tell it from another put at its place, and nothing was erased. Repair: look at the folder, then erase it by hand.
@@ -96,6 +97,7 @@ Usage: `spwn-next storage move <plugin> [--on <machine>] [--plan] [--confirm <pl
 When it fails:
 
 - `storage.not-misplaced` (not-found, exit 2): Spwn found no folder it can move for this plugin. Repair: only npm supports moving data. Check that .npm exists and that .npmrc sets cache to a separate folder under the home.
+- `storage.machine-off` (refused, exit 2): the machine is stopped, so nothing of its home could be read and nothing changed. Repair: start it with `machines start <machine>`, then run it again.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
 - `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.unsaid` (failed, exit 1): the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved. Repair: set the place in the tool's settings as a path below the home, then run it again.

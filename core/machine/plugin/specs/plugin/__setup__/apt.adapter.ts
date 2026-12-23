@@ -47,6 +47,28 @@ function changed(state: Apt, args: readonly string[]): Ran | undefined {
     return undefined;
 }
 
+// value: what dpkg-query answers: the status of each package held, the package of Node's file, and the version of one.
+function queried(state: Apt, args: readonly string[]): Ran | undefined {
+    if (args[0] === '--show' && args[1] === format) {
+        const output = [...state.held]
+            .filter((one) => one.startsWith('apt:'))
+            .map((one) => `${one.slice(4)}\tinstall ok installed\n`)
+            .join('');
+        return { exit: 0, output };
+    }
+    if (args[0] === '-S') {
+        return args[1] === '/usr/bin/node' && state.held.has('apt:nodejs')
+            ? { exit: 0, output: 'nodejs: /usr/bin/node\n' }
+            : { exit: 1, output: '' };
+    }
+    if (args[1]?.includes('Version') === true && args[2] !== undefined) {
+        return state.held.has(`apt:${args[2]}`)
+            ? { exit: 0, output: '1.0\n' }
+            : { exit: 1, output: '' };
+    }
+    return undefined;
+}
+
 // value: what apt and dpkg answer of the packages the machine holds: an install at a version puts the package on it,
 // a removal takes it off, its simulation says the names given alone, and dpkg-query answers the status of each package
 // it holds.
@@ -59,21 +81,5 @@ export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined
     if (program === 'apt-get') {
         return changed(state, args);
     }
-    if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
-        const output = [...state.held]
-            .filter((one) => one.startsWith('apt:'))
-            .map((one) => `${one.slice(4)}\tinstall ok installed\n`)
-            .join('');
-        return { exit: 0, output };
-    }
-    if (
-        program === 'dpkg-query' &&
-        args[1]?.includes('Version') === true &&
-        args[2] !== undefined
-    ) {
-        return state.held.has(`apt:${args[2]}`)
-            ? { exit: 0, output: '1.0\n' }
-            : { exit: 1, output: '' };
-    }
-    return archived(state, argv);
+    return (program === 'dpkg-query' ? queried(state, args) : undefined) ?? archived(state, argv);
 }

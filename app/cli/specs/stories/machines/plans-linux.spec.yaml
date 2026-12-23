@@ -9,14 +9,14 @@ runs:
           steps
           Stop dev (dev), its disk kept; what runs on it and was not saved is lost
           writes
-          none
+          machine.machines/dev
     - command: machines stop rest --plan
       exit: 0
       stdout: |
           steps
           Leave rest (rest) stopped, and settle what an interrupted start left on it
           writes
-          none
+          machine.machines/rest
     - command: machines edit rest --name night --cpus 2 --plan
       exit: 0
       stdout: |

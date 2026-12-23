@@ -39,6 +39,13 @@ const ACTS: readonly (readonly [Call, Answer, object, object, string])[] = [
         'Moved what npm left on development-linux',
     ],
     [
+        { inputs: { machine: 'm1' }, name: 'servers.enable' },
+        typed('m1'),
+        {},
+        { target: 'm1', typed: 'm1' },
+        'development-linux is a server',
+    ],
+    [
         { inputs: { device: 'm1' }, name: 'storage.free' },
         yes,
         {},

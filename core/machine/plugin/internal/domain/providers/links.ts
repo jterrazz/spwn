@@ -1,6 +1,7 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Links } from '../../../contract/provider.ts';
 import { pinning, toolOf } from './misefile.ts';
+import { said } from './read.ts';
 
 // invariant: mise gives each command of its tools a shim, in a folder that is on no PATH, a person's or Spwn's. A tool
 // Spwn installs has a link to each of its shims in `~/.local/bin`, which is on both. The link is to the shim and not to
@@ -9,7 +10,7 @@ import { pinning, toolOf } from './misefile.ts';
 const folder = '$HOME/.local/bin';
 
 // value: mise's folder of shims, as mise names it, in the shell's `s`.
-const shims = String.raw`s=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"shims": "\([^"]*\)".*/\1/p')`;
+export const shims = String.raw`s=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"shims": "\([^"]*\)".*/\1/p')`;
 
 // value: the commands a tool gives, as mise names them, one a line; none from a mise that cannot say them.
 function commands(asked: string): string {
@@ -63,13 +64,6 @@ const looking = [
     'done',
     ':',
 ].join('\n');
-
-function said(output: string, word: string): readonly string[] {
-    return output
-        .split('\n')
-        .filter((line) => line.startsWith(`${word} `))
-        .map((line) => line.slice(word.length + 1));
-}
 
 export const links: Links = {
     asks: (held, coming) => [

@@ -5,7 +5,7 @@ import type { Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { recordOf } from '../__setup__/bench.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
+import { inWorld, planOf, ubuntu } from '../__setup__/store.ts';
 import { brewInstaller, bunPlaced, served } from '../__setup__/world.adapter.ts';
 import type { World } from '../__setup__/world.adapter.ts';
 
@@ -42,15 +42,15 @@ function digestOf(answered: string): string {
     return /"digest":"(?<digest>[^"]*)"/u.exec(answered)?.groups?.digest ?? '';
 }
 
-// value: the read, as the user, of the path the store's script of Bun creates, which no record holds yet.
-const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
+// value: the read, as the user, of the paths the store's scripts create, Bun's among them, which no record holds yet.
+const probed = 'whether .bun/bin/bun is there';
 
 // value: what the machine ran of Bun, of its installer and of the fetch of a script, in order, without the one read of
-// the account's own shell.
+// the account's own shell nor the looks at the links of its commands, which `links` and `bunlinks` prove.
 function bunRan(world: Pick<World, 'ran'>, from = 0): readonly string[] {
     return world.ran
         .slice(from)
-        .filter((line) => !line.includes('/usr/bin/dscl'))
+        .filter((line) => !line.includes('/usr/bin/dscl') && !line.includes('echo "missing $p"'))
         .filter(
             (line) =>
                 line.startsWith('bun ') ||
@@ -60,7 +60,9 @@ function bunRan(world: Pick<World, 'ran'>, from = 0): readonly string[] {
         )
         .map((line) => {
             const read = line.includes('==lock==') ? 'its packages' : 'the commands there';
-            return line.endsWith(bunPlaced) || !line.includes('bun pm ls -g') ? line : read;
+            return line.endsWith(bunPlaced) || !line.includes('bun pm ls -g')
+                ? line.replace(/^.* home \.bun\/bin\/bun.*$/su, probed)
+                : read;
         });
 }
 
@@ -112,7 +114,7 @@ describe('later', () => {
     // amendment 199, EXACT-LATER).
     test('a plugin by Bun plans on a fresh Ubuntu with no Bun: its exact name is checked once Bun is installed', async () => {
         // Given - a fresh Ubuntu of the world, which holds no Bun
-        const dev = inWorld('linux');
+        const dev = ubuntu();
 
         // When - agent-browser is planned on it
         const [exit, answered, refused] = await planOf(dev, browser);
@@ -129,7 +131,7 @@ describe('later', () => {
     // installs the package at the version the manager answered then; the digest of the plan binds the steps shown.
     test('the apply installs Bun, then asks it for the exact name, then installs agent-browser at the version it answered', async () => {
         // Given - the plan of agent-browser on a fresh Ubuntu, and its digest
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         const [, planned] = await planOf(dev, browser);
         const ran = dev.ran.length;
 
@@ -157,7 +159,7 @@ describe('later', () => {
     // with the words and the mode a plan refuses it with: nothing of that step runs, what ran before is kept.
     test('a name Bun does not hold exactly stops the apply before its step, Bun installed and its record kept', async () => {
         // Given - a fresh Ubuntu whose Bun, once installed, answers another package for agent-browser, and its plan
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         dev.registry.set('agent-browser', another);
         const [planExit, planned] = await planOf(dev, browser);
         const ran = dev.ran.length;
@@ -183,7 +185,7 @@ describe('later', () => {
     // names the package at the version it answers, and a name it does not hold exactly refuses the plan.
     test('with Bun installed before, agent-browser is asked of Bun at plan time, and a name it does not hold refuses the plan', async () => {
         // Given - a fresh Ubuntu on which Bun alone was installed
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         await withBun(dev);
         const ran = dev.ran.length;
 
@@ -207,7 +209,7 @@ describe('later', () => {
     // amendment 204 (c), MF day M1); only a successful list can show it absent.
     test('once agent-browser is installed, Bun lists it among its global packages and a plan of it holds no step (plan amendment 204)', async () => {
         // Given - a fresh Ubuntu on which agent-browser, and so Bun, was installed
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         const [, first] = await planOf(dev, browser);
         await dev.command(...installOf(digestOf(first)));
         const ran = dev.ran.length;
@@ -228,7 +230,7 @@ describe('later', () => {
 
     test('a failed global listing cannot authorize another install', async () => {
         // Given - the tool is installed but Bun cannot list it
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         await withBun(dev);
         dev.held.add('bun:agent-browser@1.0.0');
         dev.listExit = 1;
@@ -246,7 +248,7 @@ describe('later', () => {
         ['a scoped package of the same last name', 'bun:@vercel/agent-browser@1.0.0', 0],
     ])('a plugin by Bun is planned when Bun lists %s', async (_what, listed, exit) => {
         // Given - a fresh Ubuntu with Bun, whose global list holds the package given, read with the exit given
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         await withBun(dev);
         dev.held.add(listed);
         dev.listExit = exit;
@@ -265,8 +267,8 @@ describe('later', () => {
     // the step, and a refusal stops the carry there, saying what ran.
     test('the key of a Machinefile checks the exact name just before the step, and a refusal says what ran', async () => {
         // Given - two fresh Ubuntus, the second one's Bun answering another package for agent-browser
-        const dev = inWorld('linux');
-        const odd = inWorld('linux');
+        const dev = ubuntu();
+        const odd = ubuntu();
         odd.registry.set('agent-browser', another);
 
         // When - the key `plugins` of a file naming agent-browser is prepared and carried on each

@@ -15,7 +15,7 @@ import { installDocument, listed as wanted } from './contract/documents.ts';
 import type { Standing } from './contract/documents.ts';
 import { importOf, installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
 import { allowing } from './internal/application/allowing.ts';
-import { blank, unchosen } from './internal/application/blank.ts';
+import { blank } from './internal/application/blank.ts';
 import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import { importing } from './internal/application/importing.ts';
@@ -37,6 +37,7 @@ import {
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
 import { standings } from './internal/application/standing.ts';
+import { unchosen } from './internal/domain/versioned.ts';
 import { drafts } from './internal/infrastructure/drafts/drafts.ts';
 import type { Home } from './internal/infrastructure/drafts/drafts.ts';
 import { files } from './internal/infrastructure/library/library.ts';

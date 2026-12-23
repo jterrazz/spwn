@@ -13,8 +13,8 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed: $PROJECT/guest.yaml: servers: off
-            repair: set `servers` to `on` or `off` under `extensions` in the followed file, then check `spwn-next servers list --on <machine>`
+          the Machinefile the machine follows says under `extensions:` that it is no server, and the file wins, which Spwn never rewrites, so nothing changed: $PROJECT/guest.yaml: servers: off
+            repair: set `servers` to `on` under `extensions` in the followed file, then check `spwn-next servers list --on <machine>`
     - command: servers list --on dev
       exit: 0
       stdout: |

@@ -40,7 +40,7 @@ const inputs: Readonly<Record<string, object>> = {
 const waits = new Set(['confirmation.name-needed', 'confirmation.word-needed', 'machine.unproved']);
 
 // value: what a call that must read a thing before it asks is refused by when it cannot, as an erase on a stopped machine.
-const unasked: Readonly<Record<string, string>> = { 'storage.erase': 'storage.linked' };
+const unasked: Readonly<Record<string, string>> = { 'storage.erase': 'storage.machine-off' };
 
 // value: the commands of `tart` that change a guest.
 const changing = new Set(['clone', 'create', 'delete', 'exec', 'rename', 'run', 'set', 'stop']);

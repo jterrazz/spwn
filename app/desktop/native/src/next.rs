@@ -104,13 +104,14 @@ pub const WINDOW_ACTS: [&str; 10] = [
 
 // value: the acts whose plan the window reads before its question, and what each must say: the plan changes nothing and
 // carries no word.
-pub const PLANNED: [(&str, &[&str]); 8] = [
+pub const PLANNED: [(&str, &[&str]); 9] = [
     ("accounts.sign-out", &["machine", "service"]),
     ("automations.remove", &["label", "machine"]),
     ("extensions.off", &["extension", "machine"]),
     ("extensions.on", &["extension", "machine"]),
     ("extensions.unset", &["extension", "machine"]),
     ("ports.unshare", &["machine", "port"]),
+    ("servers.enable", &["machine"]),
     ("storage.free", &["machine"]),
     ("storage.move", &["machine", "plugin"]),
 ];

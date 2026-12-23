@@ -390,7 +390,7 @@ describe('guards', () => {
         expect([
             exit,
             mac.ran.includes('bun add -g tool@3.1.0'),
-            answered.includes('"writes":[".bun"]'),
+            answered.includes('"writes":[".bun",".local/bin"]'),
         ]).toStrictEqual([0, true, true]);
     });
 });

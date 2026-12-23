@@ -1,3 +1,4 @@
+import { servers } from '@spwn/extensions/servers';
 import { settled } from '@spwn/test/double';
 
 import { defineCall } from '../../../extension/bind.ts';
@@ -103,7 +104,7 @@ async function answered(on: Fleet, line: Line): Promise<string> {
 // value: dev under the name Build Box beside lab, both stopped, and the mark a window was served of dev.
 async function ground(): Promise<readonly [Fleet, string]> {
     const laid = ['dev', 'lab'].map((name) => ({ name, running: false }));
-    const on = await fleet(laid, { extensions: [aimed()] });
+    const on = await fleet(laid, { extensions: [aimed(), servers()] });
     await recorded(on, box);
     const [, shown] = await on.run('machines', 'show', 'dev');
     return [on, markIn(shown)];
@@ -112,6 +113,9 @@ async function ground(): Promise<readonly [Fleet, string]> {
 const struck = { answer: { id: 'dev' } };
 const deleted = { answer: { id: 'dev', name: 'Build Box' } };
 const calls = ['machines.delete', 'aimed.strike'] as const;
+
+// value: every call held to the mark of its question here: a machine is marked as a server by its name too.
+const marked = [...calls, 'servers.enable'] as const;
 
 // value: what a person or a script types, and what the refusal says of it; nothing when it is a word.
 const typings = [
@@ -163,27 +167,49 @@ describe('typed', () => {
         expect(listed.includes('"id":"dev"')).toBe(!(goes && call === 'machines.delete'));
     });
 
-    test.each(both(since))('%s on a machine %s since the question', async (call, _what, now) => {
-        // Given - dev, shown as Build Box, then changed
+    test.each(marked.flatMap((call) => since.map((row) => [call, ...row] as const)))(
+        '%s on a machine %s since the question',
+        async (call, _what, now) => {
+            // Given - dev, shown as Build Box, then changed
+            const [on, seen] = await ground();
+            await recorded(on, now);
+
+            // When - the window sends the name it showed, the id, then the name it has now, with the mark it was served
+            const told = [];
+            for (const typed of ['Build Box', 'dev', now.name]) {
+                told.push(await asked(on, { call, seen, target: 'dev', typed }));
+            }
+            const [, listed] = await on.run('machines', 'list');
+            const [, kept] = await on.run('servers', 'list', '--on', 'dev');
+
+            // Then - each is asked again by the name it has now, and the machine stands, no server
+            expect([
+                told.map(
+                    (one) =>
+                        one.includes('"code":"confirmation.changed"') &&
+                        one.includes(`${now.name}, whose id is dev`),
+                ),
+                listed.includes('"id":"dev"'),
+                JSON.parse(kept),
+            ]).toStrictEqual([[true, true, true], true, { servers: [] }]);
+        },
+    );
+
+    test('the plan of an enable carries the mark its name is judged with', async () => {
+        // Given - the plan of an enable of dev, read as a window reads it
         const [on, seen] = await ground();
-        await recorded(on, now);
+        const line = { call: 'servers.enable', input: { machine: 'dev' } };
+        const mark = markIn(await asked(on, { ...line, planned: true }));
 
-        // When - the window sends the name it showed, the id, then the name it has now, with the mark it was served
-        const told = [];
-        for (const typed of ['Build Box', 'dev', now.name]) {
-            told.push(await asked(on, { call, seen, target: 'dev', typed }));
-        }
-        const [, listed] = await on.run('machines', 'list');
+        // When - its name is typed with that mark, then dev is made again and it is typed once more
+        const enable = { call: 'servers.enable', seen: mark, target: 'dev', typed: 'Build Box' };
+        const first = await asked(on, enable);
+        await recorded(on, { ...box, made: '2026-12-02T00:00:00Z' });
+        const again = await asked(on, enable);
 
-        // Then - each is asked again by the name it has now, and the machine stands
-        expect([
-            told.map(
-                (one) =>
-                    one.includes('"code":"confirmation.changed"') &&
-                    one.includes(`${now.name}, whose id is dev`),
-            ),
-            listed.includes('"id":"dev"'),
-        ]).toStrictEqual([[true, true, true], true]);
+        // Then - it is the mark of the machine, it lets the first go, and the machine of now is asked about anew
+        expect([mark, first.includes('"server":true')]).toStrictEqual([seen, true]);
+        expect(again).toContain('"code":"confirmation.changed"');
     });
 
     test.each(calls)('%s on one of two machines of one name', async (call) => {

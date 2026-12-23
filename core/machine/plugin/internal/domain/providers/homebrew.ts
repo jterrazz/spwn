@@ -163,6 +163,22 @@ function moves(output: string): readonly Moved[] {
     });
 }
 
+// value: the formulae asked that bring Homebrew's own Node: a heading names each beside how many it needs, and the lines
+// below it name them, one or several a line, each with its version or without (Homebrew 5.0.0 and 7.0.22, read
+// 2026-12-23).
+function bringNode(output: string): readonly string[] {
+    return output.split(/^==> /mu).flatMap((part) => {
+        const [heading = '', ...below] = part.split('\n');
+        const name = /^Would install \d+ dependenc(?:y|ies) for (?<name>\S+):/u.exec(heading)
+            ?.groups?.name;
+        const node = below
+            .join(' ')
+            .split(/\s+/u)
+            .some((one) => /^node(?:@\d+)?$/u.test(one));
+        return name !== undefined && node ? [name] : [];
+    });
+}
+
 function dryOf(one: string): Dry {
     return {
         asks: (asked, { update }) => [
@@ -174,6 +190,7 @@ function dryOf(one: string): Dry {
             ...asked.map((each) => each.name),
         ],
         moves,
+        node: bringNode,
     };
 }
 

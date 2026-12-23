@@ -62,8 +62,44 @@ export function shellAnswers(state: State, argv: readonly string[]): Ran | undef
           };
 }
 
-// value: what a zsh that looks in neither folder of the home prints when it is asked.
-export const elsewhere = '\n%% not looked in .local/bin\n\n%% not looked in .bun/bin\n';
+// value: what a zsh that does not look in that folder of the home prints when it is asked.
+export const elsewhere = '\n%% not looked in .local/bin\n';
+
+// value: where a Linux of the world finds Node, by what put it there: apt, mise, or a person, by the version it says
+// (`node:<version>`), in the account's own shell alone (`nvm:<version>`). `shell-silent` is a shell that does not answer.
+function nodesOf(held: ReadonlySet<string>): readonly (readonly [string, string])[] {
+    const by = (start: string) =>
+        [...held].filter((one) => one.startsWith(start)).map((one) => one.slice(start.length));
+    return [
+        ...by('mise:node@').map((one) => ['/home/me/.local/bin/node', `v${one}`] as const),
+        ...by('node:').map((one) => ['/usr/local/bin/node', one] as const),
+        ...(held.has('apt:nodejs')
+            ? [['/usr/bin/node', by('apt-node:')[0] ?? 'v18.19.1'] as const]
+            : []),
+    ];
+}
+
+// value: one copy of a program as a shell of the machine says it, or none.
+function block(one: readonly string[] | undefined): string {
+    return ['%% found', ...(one ?? []), '%% end', ''].join('\n');
+}
+
+function foundAnswers(held: ReadonlySet<string>, argv: readonly string[]): Ran | undefined {
+    if (argv[2]?.includes('echo "%% found"') !== true) {
+        return undefined;
+    }
+    const [first] = nodesOf(held);
+    const nvm = [...held].find((one) => one.startsWith('nvm:'))?.slice('nvm:'.length);
+    const own = nvm === undefined ? first : [`/home/me/.nvm/versions/node/${nvm}/bin/node`, nvm];
+    const name = argv.at(-1) === 'node';
+    return {
+        exit: held.has('shell-silent') ? 1 : 0,
+        output: [
+            block(name ? first : []),
+            held.has('shell-silent') ? '' : block(name ? own : []),
+        ].join(''),
+    };
+}
 
 // value: what the account's own shell says of its path: a zsh that does not look in `~/.local/bin` (`zsh-elsewhere`), or
 // nothing.
@@ -71,6 +107,10 @@ export function terminalAnswers(
     held: ReadonlySet<string>,
     argv: readonly string[],
 ): Ran | undefined {
+    const found = foundAnswers(held, argv);
+    if (found !== undefined) {
+        return found;
+    }
     if (argv[2]?.startsWith('u=$(/usr/bin/id -un)\ns=$(/usr/bin/dscl ') !== true) {
         return undefined;
     }
