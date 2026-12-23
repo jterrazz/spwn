@@ -373,10 +373,21 @@ of bash and Spwn itself. Zsh reads that folder with the block `@spwn/zsh`
 keeps in `~/.zprofile`. Plain `ssh machine command` reads no login file and
 does not find it: use `machines exec`.
 
+A command Bun installed has [a small file](internal/domain/providers/bunlinks.ts)
+there that runs it, since a program can lead a link it was started by
+elsewhere. Bun itself has [a link](internal/domain/bunned.ts) to
+`~/.bun/bin/bun` on Linux.
+
 A name already in the folder stays its owner's, and the plan says so.
-A removal takes back only a link that still points to the shim. A tool
+A removal takes back only what is still as Spwn placed it, and names
+what it leaves. A tool
 installed before these links gets them from the next apply by day, as one
 step. Listings do not count that step, and a night leaves it.
+
+On Linux `cargo` and `rustc` answer only once rustup has a toolchain.
+Where none is chosen, `@spwn/rustup` [fetches the stable one](internal/domain/rusted.ts)
+as a step of its plan. Any choice already made is left alone. A removal
+takes that toolchain back while it is still the only one and the default.
 
 When the account's shell is zsh and its terminal does not look in
 `~/.local/bin`, an install by mise or uv [says so](internal/application/terminal.ts)
@@ -574,7 +585,9 @@ names it.
   `brew uninstall --formula jq` or `brew uninstall --cask zed`.
 - [Simulation](internal/application/simulated.ts) can refuse an APT removal
   that names extra packages. It runs while planning and again just before
-  the command. Removing one formula asks `brew uses --installed`
+  the command. Extra packages [go with it](internal/domain/brought.ts) when
+  APT marks each automatic and its history says the plugin's own install
+  brought them. The plan then names each. Removing one formula asks `brew uses --installed`
   first. A listed dependent blocks it. A build-only dependency can escape
   this check and the uninstall can still fail.
 - Homebrew install, upgrade and removal steps set `HOMEBREW_NO_AUTO_UPDATE=1`

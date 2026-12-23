@@ -46,6 +46,8 @@ export type Act = {
     readonly taking?: {
         readonly record: Install;
         readonly names: readonly string[];
+        // value: the packages apt takes with them, which their install brought.
+        readonly along?: readonly string[];
         // value: the copy that takes its place, which has to stand when this one goes.
         readonly instead?: { readonly way: string; readonly names: readonly string[] };
     };
@@ -244,6 +246,7 @@ export async function removals(
     const removing: Install[] = [];
     const left: Left[] = [];
     const kept: Notice[] = [];
+    const besides: Notice[] = [];
     const others = [
         ...given.records.filter((one) => !given.names.includes(one.plugin)),
         ...(given.incoming ?? []),
@@ -261,6 +264,7 @@ export async function removals(
         }
         left.push(...took.stays);
         own.push(...took.acts);
+        besides.push(...took.notices);
         const receipts = (record.receipts ?? []).filter((one) => needed(one.name));
         removing.push(withReceipts(record, receipts));
     }
@@ -272,7 +276,7 @@ export async function removals(
         acts,
         mute: kept,
         needed: [],
-        notices: [...kept, ...taking.notices, ...says],
+        notices: [...kept, ...taking.notices, ...besides, ...says],
         records: removing,
     };
 }

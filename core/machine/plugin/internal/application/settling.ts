@@ -79,7 +79,10 @@ export async function before(
 ): Promise<(one: Act) => boolean> {
     if (act.taking) {
         if (act.taking.record.way === 'apt') {
-            await simulated(context, machine, act.taking.record, act.taking.names).catch(
+            const { along = [], names, record: held } = act.taking;
+            const planned = async (wider: readonly string[]) =>
+                await Promise.resolve(wider.every((one) => along.includes(one)));
+            await simulated(context, machine, { record: held, taken: names }, planned).catch(
                 (error: unknown) => {
                     throw stepFailed.because(
                         `${act.plugin}: left the packages of this step`,

@@ -80,9 +80,10 @@ async function newEnough(
         readonly manifest: Manifest;
         readonly plugin: string;
         readonly policies: Policies | undefined;
+        readonly records: readonly Install[];
     },
 ): Promise<readonly string[]> {
-    const { manifest, plugin, policies } = given;
+    const { manifest, plugin, policies, records } = given;
     if (manifest.needs === undefined) {
         return [];
     }
@@ -92,7 +93,13 @@ async function newEnough(
         wanted: [plugin],
     });
     const acts = [{ plugin }];
-    return await oldEnough(context, machine, { acts, chosen, policies, wait: handed.wait });
+    return await oldEnough(context, machine, {
+        acts,
+        chosen,
+        policies,
+        records,
+        wait: handed.wait,
+    });
 }
 
 // value: the plugin a move names, its record, and the way it would go to.
@@ -123,6 +130,15 @@ export async function movingOf(
     );
     const policies = await followedPolicies(context, handed, machine);
     movable(policies, plugin, way(to));
-    const says = await newEnough(context, { handed, machine }, { manifest, plugin, policies });
+    const says = await newEnough(
+        context,
+        { handed, machine },
+        {
+            manifest,
+            plugin,
+            policies,
+            records,
+        },
+    );
     return { app, old, records, runs, says, source, to };
 }
