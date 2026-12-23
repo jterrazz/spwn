@@ -90,6 +90,13 @@ const divergent: readonly {
             step.error !== '',
         row: 'launchctl bootout on a Mac',
     },
+    {
+        applies: (system, step) =>
+            system === 'ubuntu-24.04' &&
+            step.argv?.[0] === 'ss' &&
+            step.stdout.startsWith('LISTEN '),
+        row: 'the columns of ss on Ubuntu',
+    },
 ];
 
 function excusedBy(
@@ -148,8 +155,8 @@ function replay(text: string): {
 describe('fuzz', () => {
     afterEach(settled);
 
-    test('only a Mac df the Go kit printed in its GNU head, and a bootout it left refused, are excused', () => {
-        // Given - a Mac df the Go kit printed otherwise, one it printed in its head, and a bootout it answered
+    test('only a Mac df the Go kit printed in its GNU head, a bootout it left refused, and a listing of ss, are excused', () => {
+        // Given - a Mac df the Go kit printed otherwise, one it printed in its head, a bootout it answered, and a listing
         const gnu = {
             argv: ['df', '-Pk', '/'],
             error: '',
@@ -158,20 +165,25 @@ describe('fuzz', () => {
         const other = { argv: ['df', '-Pk', '/'], error: '', stdout: 'Filesystem Size\n' };
         const answered = { argv: ['launchctl', 'bootout', 'gui/501/x'], error: '', stdout: '' };
         const refused = { ...answered, error: 'refused' };
+        const listing = { argv: ['ss', '-Hltn'], error: '', stdout: 'LISTEN 0 4096 *:80 *:*\n' };
 
-        // Then - only the GNU head on a Mac, and the refused bootout, are rows
+        // Then - only the GNU head on a Mac, the refused bootout, and the listing of Ubuntu, are rows
         expect([
             excusedBy('macos', gnu),
             excusedBy('macos', other),
             excusedBy('ubuntu-24.04', gnu),
             excusedBy('macos', answered),
             excusedBy('macos', refused),
+            excusedBy('macos', listing),
+            excusedBy('ubuntu-24.04', listing),
         ]).toStrictEqual([
             'df on a Mac',
             undefined,
             undefined,
             undefined,
             'launchctl bootout on a Mac',
+            undefined,
+            'the columns of ss on Ubuntu',
         ]);
     });
 
@@ -182,7 +194,10 @@ describe('fuzz', () => {
 
         // Then - the TypeScript system says the same, step by step, and differs by the rows of divergences.md alone
         expect(replayed.differences.slice(0, 10)).toStrictEqual([]);
-        expect(replayed.divergences).toStrictEqual({ 'df on a Mac': 55 });
+        expect(replayed.divergences).toStrictEqual({
+            'df on a Mac': 55,
+            'the columns of ss on Ubuntu': 7,
+        });
         expect(replayed.sequences).toBe(2000);
     }, 300_000);
 });
