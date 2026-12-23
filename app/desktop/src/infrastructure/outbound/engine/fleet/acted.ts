@@ -240,7 +240,11 @@ function answerOf(call: Call, asking: Asking, answer: unknown): Ran | undefined 
         }
     }
     if (asking.call === 'devices.reach' && isObject(answer) && answer.answers === false) {
-        return { kind: 'refused', said: textOf(answer, 'says') ?? 'No answer' };
+        return {
+            kind: 'refused',
+            said: textOf(answer, 'says') ?? 'No answer',
+            unanswered: true,
+        };
     }
     if (asking.call === 'accounts.sign-in') {
         return { kind: 'done', said: signInOf(serviceOf(call), asking.said, answer) };

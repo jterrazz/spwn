@@ -16,6 +16,7 @@
     "noRoom": "image.no-room",
     "readTimeout": "engine.read-timeout",
     "strange": "machine.not-ours",
+    "unknownCall": "call.unknown",
     "unproved": "image.unproved",
     "unseen": "machinefile.unseen"
 }

@@ -80,6 +80,26 @@ describe('page', () => {
         expect(result.html.text.match(/<h2>Keep awake<\/h2>/gu)).toHaveLength(1);
     });
 
+    test('a Spwn too old for the activity is said once above the cards, and no card as a failure', async () => {
+        // Given - the Usage of the fleet on an engine that does not know the call
+        const route = { id: 'usage', page: 'extension' } as const;
+        const result = await component.render(
+            drawn(<Page route={route} />, fixture('unserved'), heard(), route),
+            async (visitor) => {
+                await visitor.see(
+                    content(
+                        'This Spwn is older and does not give this. Install the latest Spwn to see it.',
+                    ),
+                );
+            },
+        );
+
+        // Then - one sentence, a dash on each card that would have measured, and no red dot
+        expect(result.content.text.match(/Spwn is older/gu)).toHaveLength(1);
+        expect(result.content.text).toContain('—');
+        expect(result.html.text).not.toContain('role="status"');
+    });
+
     test('an extensions list not read yet counts a dash, never zero installed', async () => {
         // Given - a fleet whose extensions never answer
         const got = heard();

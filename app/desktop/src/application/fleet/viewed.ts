@@ -54,6 +54,8 @@ export type Diagram = {
 // value: to type, whether something blocks it, its short sentence and its body, what it changes, the exact steps behind
 // value: it and their file when those are said plainly, its drawing, and how long it usually takes.
 export type Said = {
+    // value: an act that changes nothing runs on its press, with no question.
+    readonly asks?: false;
     readonly blocked: boolean;
     readonly body: string;
     readonly consequences: readonly Consequence[];

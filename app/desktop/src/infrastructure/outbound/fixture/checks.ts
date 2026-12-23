@@ -96,7 +96,7 @@ const DEVICE: readonly Row[] = [
         'pmset -g assertions',
         { tab: 'awake', where: 'its Keep awake tab' },
     ],
-    ['System', 'diskfree', 'Free disk', 'At least 15 %', 'df -h /', { verb: 'Free space' }],
+    ['System', 'diskfree', 'Free disk', 'At least 15%', 'df -h /', { verb: 'Free space' }],
 ];
 
 const programOf = ([name, version]: readonly [string, string]): Row => [

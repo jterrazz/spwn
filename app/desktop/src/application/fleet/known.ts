@@ -2,6 +2,7 @@ import { actOf } from './acts.ts';
 import type { Ask } from './acts.ts';
 import type { Answer, Fleet, Known, Ran } from './gateway.ts';
 import type { Call } from './model.ts';
+import { unreadAgain } from './read.ts';
 import type { Shown } from './shown.ts';
 import { machineName, placed, text } from './viewed.ts';
 import type { View } from './viewed.ts';
@@ -22,8 +23,8 @@ const ABOUT_ONE = new Set(['images.delete', 'images.update', 'machines.delete'])
 
 const unread = ({ name }: Call): string =>
     name === 'machines.delete'
-        ? 'The machine could not be read again. Nothing was deleted.'
-        : 'The image could not be read again. Nothing changed.';
+        ? unreadAgain('machine', 'was deleted')
+        : unreadAgain('image', 'changed');
 
 // value: what an act is about, by the name it is shown by, and whether its question says the doubt.
 const nameIn = (call: Call, view: View): string =>

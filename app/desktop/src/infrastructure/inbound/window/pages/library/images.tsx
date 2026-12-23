@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 
 import { leftName } from '../../../../../application/fleet/erased.ts';
 import type { Call, Image } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
+import { servedOf, unreadAgain } from '../../../../../application/fleet/read.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
@@ -96,7 +96,7 @@ function Under({
     );
 }
 
-const UNREAD = 'The images could not be read again. Nothing was deleted.';
+const UNREAD = unreadAgain('images', 'was deleted');
 
 // value: why the press asked nothing: the row is gone, or is not what it was; and what is left to do.
 const becameOf = ({ name }: Image, now: Image | undefined): Refused =>

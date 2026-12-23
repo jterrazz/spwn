@@ -21,7 +21,7 @@ export const RULES: readonly RawRule[] = [
         last: { t: ['night', 36 * 60e3], n: 2 },
     },
     {
-        s: 'A device under 15 % of free disk blocks a spawn.',
+        s: 'A device under 15% of free disk blocks a spawn.',
         k: 'Blocks',
         on: 1,
         last: { t: ['now', -(48 * 60e3)], n: 1 },

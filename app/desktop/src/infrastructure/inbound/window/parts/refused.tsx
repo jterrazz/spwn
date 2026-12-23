@@ -2,17 +2,20 @@ import { Button, Dot } from '@spwn/components/graphite';
 import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { unreadAgain } from '../../../../application/fleet/read.ts';
 import type { PageContext } from '../shell/context.tsx';
 
 // value: why the last act was refused, and how to ask it again when the list it was judged on was old.
 // value: `idle` is an act that had nothing left to do, which is no failure.
 export type Refused = {
     readonly again: (() => void) | undefined;
+    // value: the page already says it in its header.
+    readonly carried?: boolean;
     readonly idle?: boolean;
     readonly said: string;
 };
 
-export type Refuse = (said?: string, again?: () => void) => void;
+export type Refuse = (said?: string, again?: () => void, carried?: boolean) => void;
 
 // invariant: a refusal belongs to the place it was asked from, and the next act that passes takes it away.
 export function useRefused(place = ''): {
@@ -21,8 +24,8 @@ export function useRefused(place = ''): {
 } {
     const [last, setLast] = useState<Refused & { readonly place: string }>();
     const refuse = useCallback<Refuse>(
-        (said, again) => {
-            setLast(said === undefined ? undefined : { again, place, said });
+        (said, again, carried = false) => {
+            setLast(said === undefined ? undefined : { again, carried, place, said });
         },
         [place],
     );
@@ -38,7 +41,7 @@ export function onceRead(
     return () => {
         begin(async () => {
             if ((await fleet.fresh?.()) === false) {
-                refuse('The machines could not be read again. Nothing was done.');
+                refuse(unreadAgain('machines', 'was done'));
             } else {
                 act();
             }
@@ -61,7 +64,7 @@ export function Refusal({
             withdraw(refused.said);
         }
     }, [refused, withdraw]);
-    if (refused === undefined) {
+    if (refused === undefined || refused.carried === true) {
         return null;
     }
     return (

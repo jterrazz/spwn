@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { leftName } from '../../../../application/fleet/erased.ts';
 import type { Fleet, Offer } from '../../../../application/fleet/gateway.ts';
 import type { Call, Image } from '../../../../application/fleet/model.ts';
+import { unreadAgain } from '../../../../application/fleet/read.ts';
 import type { Read } from '../../../../application/fleet/read.ts';
 import { parsed } from '../../../../application/routes/route.ts';
 import { fresh } from '../parts/fresh.ts';
@@ -21,7 +22,7 @@ const elsewhere = (): boolean => parsed(globalThis.location.hash).route.page !==
 // value: the act as the row read now lets it be asked, with the doubt that row has; or why it is not.
 function askedOn(call: Call, was: Image | undefined, read: Read<readonly Image[]>): Call | string {
     if (read.kind !== 'read') {
-        return 'The images could not be read again. Nothing changed.';
+        return unreadAgain('images', 'changed');
     }
     const image = String(call.inputs.image);
     const now = read.value.find((one) => one.name === image);

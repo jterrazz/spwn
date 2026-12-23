@@ -2,7 +2,6 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../../application/fleet/model.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
-import { text } from '../../../../application/fleet/viewed.ts';
 import { engineLine } from '../engine.ts';
 import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
@@ -11,18 +10,19 @@ import { shared } from '../visible.ts';
 import type { Acts, Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { answered, askedOnce, heardAt, takenAt, textOf } from './asked.ts';
+import { causeRead } from './cause.ts';
 import { choicesOf } from './choices.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
 import { plansOf } from './foreseen.ts';
 import { gateOf } from './gate.ts';
-import { imageKnownOf, knownOf } from './identified.ts';
+import { knownNow } from './identified.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { lingering } from './lingering.ts';
 import { healthOf, rulesOf } from './observed.ts';
-import { goneOf, placedOf, shownAs, targetsOf } from './placed.ts';
+import { goneOf, placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import { keeping, renewed, SIGNS } from './renewed.ts';
@@ -205,6 +205,7 @@ export function engineFleet(source: Link): Fleet {
         waiting: waits.waiting,
         ...exposed(link, known, left.acts),
         ...reports(link),
+        cause: causeRead(link, known),
         choices: renewed(
             link,
             askedOnce(link, { call: 'settings.levels', what: 'plugin settings', read: choicesOf }),
@@ -225,17 +226,7 @@ export function engineFleet(source: Link): Fleet {
             what: 'the hypervisor',
         }),
         journal: journalOf(link),
-        known: async (call) => {
-            if (call.inputs.image !== undefined) {
-                return await imageKnownOf(link, text(call, 'image'));
-            }
-            const machine = text(call, 'name');
-            const now = await knownOf(link, machine);
-            if (now?.name !== undefined && now.name !== shownAs(known, machine)) {
-                link.acts?.answered('machines.delete');
-            }
-            return now;
-        },
+        known: async (call) => await knownNow(link, known, call),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
