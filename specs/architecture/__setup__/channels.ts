@@ -1,7 +1,7 @@
 import { placeOf } from '../../../core/kernel/configuration/place.ts';
 import { channelOf, channels } from '../../../core/kernel/program/channels.ts';
 import type { Channel } from '../../../core/kernel/program/channels.ts';
-import { folder } from '../../../core/kernel/program/typed.ts';
+import { folder as mark } from '../../../core/kernel/program/typed.ts';
 import type { Files } from '../../__setup__/files.ts';
 
 // value: the file of the files that still name a channel outside its table, one line `<path> <lot>` each, the lot the
@@ -82,10 +82,9 @@ function walked(files: Files, folder: string): readonly string[] {
     });
 }
 
-// invariant: a sentence of a contract shows the folder of the state as the release has it, a mark `typed` fills with the
-// one of the program that is running: a word shown, never a path opened, so it names no channel there and nowhere else.
+// invariant: in a contract the state folder is a mark `typed` fills, a word shown, never a path opened.
 export function unmarked(path: string, text: string): string {
-    return path.includes('/contract/') ? text.replaceAll(folder, '') : text;
+    return path.includes('/contract/') ? text.replaceAll(mark, '') : text;
 }
 
 // value: the files of the tree that name a channel outside its table: every file the suite reads but the table, the
