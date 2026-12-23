@@ -29,6 +29,7 @@ const operation = {
 const plan = { digest: 'abcdeffedcba1234', steps: [{ does: 'Install', key: 'apps' }] };
 const calls: Record<string, unknown> = {
     'accounts.list': { signins: [] },
+    'activity.cause': { cause: 'programs', programs: [{ name: 'Xcode', processes: 3, share: 62 }] },
     'activity.show': { samples: [{ busy: 53 }] },
     'automations.list': { automations: [], folded: [] },
     'awake.show': { battery: false, 'on-battery': false, percent: 0 },
@@ -105,6 +106,7 @@ function subscription(fleet: Fleet, call: string): Follow<unknown> | undefined {
         'upkeep.show': fleet.upkeep,
         'engine.status': fleet.engine,
         'engine.judge': fleet.engine,
+        'activity.cause': fleet.cause?.('m1'),
         'activity.show': fleet.usage('m1', 'cpu', '1h'),
         'accounts.list': fleet.accounts('m1'),
         'automations.list': fleet.automations('m1'),

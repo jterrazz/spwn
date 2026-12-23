@@ -78,4 +78,13 @@ describe('installed', () => {
         expect(alone?.waits).toBeUndefined();
         expect(beside?.unread).toBeUndefined();
     });
+
+    test('what is wrong is named, and an account is never among it', () => {
+        // Given - a check that differs, beside an account signed out and one nobody could read
+        const disk = { ...claude, item: 'disk-used', have: 'over-90', want: 'under-80' };
+        const lost = { kind: 'check', item: 'gh-auth', state: 'unknown', want: 'signed-in' };
+
+        // Then - the check alone
+        expect(checked([program, claude, disk, lost], 2)?.wrong).toStrictEqual(['disk-used']);
+    });
 });

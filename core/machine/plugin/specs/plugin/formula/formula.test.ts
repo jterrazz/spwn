@@ -214,9 +214,10 @@ describe('formula', () => {
     });
 
     test('the update of a formula upgrades it by Homebrew with its auto-update off', async () => {
-        // Given - jq installed on a Mac
-        const [mac] = aMac();
+        // Given - jq installed on a Mac, behind Homebrew
+        const [mac, shelf] = aMac();
         await mac.command(...on('install'));
+        await shelf.aged(background());
 
         // When - jq is updated
         const [exit, , told] = await mac.command(...on('update'));

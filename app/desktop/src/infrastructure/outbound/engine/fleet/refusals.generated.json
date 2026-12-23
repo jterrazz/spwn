@@ -10,6 +10,7 @@
     "noRoom": "image.no-room",
     "notLeft": "storage.not-misplaced",
     "readTimeout": "engine.read-timeout",
+    "unknownCall": "call.unknown",
     "unproved": "image.unproved",
     "unseen": "machinefile.unseen"
 }

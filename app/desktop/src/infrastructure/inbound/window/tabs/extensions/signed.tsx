@@ -1,4 +1,5 @@
 import { Button, Dot, Section } from '@spwn/components/graphite';
+import { useEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Account } from '../../../../../application/fleet/exposed.ts';
@@ -61,11 +62,33 @@ function Offered({
     );
 }
 
+// invariant: one read at a time. A read asked for meanwhile is taken once, after the one that runs.
+function useTurns({ busy, lost, run }: Again): Again {
+    const more = useRef(false);
+    useEffect(() => {
+        if (!busy && more.current) {
+            more.current = false;
+            run();
+        }
+    });
+    return {
+        busy,
+        lost,
+        run: () => {
+            if (busy) {
+                more.current = true;
+            } else {
+                run();
+            }
+        },
+    };
+}
+
 // invariant: a sign-in that asks its questions in Terminal is opened there by the same button as on the page of a new
 // invariant: computer. Every other one runs through Ask.
 export function SignedIn({
     accounts,
-    again,
+    again: read,
     here,
 }: {
     readonly accounts: readonly Account[];
@@ -73,6 +96,7 @@ export function SignedIn({
     readonly here: Here;
 }): ReactElement {
     const open = usePage().shell?.signIn;
+    const again = useTurns(read);
     return (
         <Section title="Sign-ins">
             {accounts.length === 0 ? (

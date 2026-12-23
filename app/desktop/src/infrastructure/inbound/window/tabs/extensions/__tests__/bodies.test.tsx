@@ -1,7 +1,7 @@
 import { component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { isUnserved, UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module } from '../../../pages/extensions/page.tsx';
 import { hosted } from '../../../pages/journal/__tests__/hosted.tsx';
 import { ExtensionTab } from '../extension.tsx';
@@ -30,6 +30,53 @@ describe('bodies', () => {
         // Then - no second retry in the page, and no stale or guessed load
         expect(result.content.text).not.toContain('Try again');
         expect(result.content.text).not.toContain('Overloaded');
+    });
+
+    test.each([
+        { place: 'mac-mini', whose: 'Mac mini' },
+        { place: 'development-linux', whose: 'this machine' },
+    ])('the load of $place is measured against what $whose can handle', async (given) => {
+        // Given - the Activity of a place whose cores are known
+        const base = fixture();
+        const Page = () => <ExtensionTab id="usage" machine={given.place} />;
+        const result = await component.render(
+            hosted({ Page, routes: ['machine'] }, `#/machine/${given.place}/usage`, {
+                fleet: {
+                    ...base,
+                    extensions: (receive) =>
+                        base.extensions((read) => {
+                            receive(
+                                read.kind === 'read'
+                                    ? {
+                                          ...read,
+                                          value: read.value.map((one) =>
+                                              one.id === 'usage' ? { ...one, id: 'activity' } : one,
+                                          ),
+                                      }
+                                    : read,
+                            );
+                        }),
+                    usage: (id, metric, span) => (receive) =>
+                        base.usage(
+                            id,
+                            metric,
+                            span,
+                        )((read) => {
+                            receive(
+                                read.kind === 'read' && !isUnserved(read.value)
+                                    ? { ...read, value: { ...read.value, cores: 8 } }
+                                    : read,
+                            );
+                        }),
+                },
+            }),
+            async (visitor) => {
+                await visitor.see(heading('Load'));
+            },
+        );
+
+        // Then - the sentence names the place it is on
+        expect(result.content.text).toContain(`more work than ${given.whose} can handle at once`);
     });
 
     test('an extension without a tab offers no navigation or promise of a tab', async () => {

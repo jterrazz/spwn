@@ -29,6 +29,7 @@ export const IDLE = {
     'machinefile.list': { files: [] },
     'needs.list': { needs: [] },
     'operations.list': { operations: [] },
+    'settings.levels': { settings: [] },
 } as const;
 
 // value: the plan of an act of this Mac, or how one of its extensions stands: on, by default.

@@ -185,12 +185,14 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'Link',
             'Spwn connects over SSH to device-target in preferences.yaml and saves the outbound route here.',
         ]),
-    'devices.reach': (call, view) =>
-        simple(call.windowDevice ?? text(call, 'device'), [
-            `Try to reach ${deviceName(view, call.windowDevice ?? text(call, 'device'))} now?`,
-            'Try now',
+    'devices.reach': (call, view) => ({
+        ...simple(call.windowDevice ?? text(call, 'device'), [
+            `Try ${deviceName(view, call.windowDevice ?? text(call, 'device'))} again?`,
+            'Try again',
             'Spwn calls it over SSH once more. Nothing on it changes.',
         ]),
+        asks: false,
+    }),
     'extensions.off': (call, view) => turned(call, view, 'off'),
     'extensions.on': (call, view) => turned(call, view, 'on'),
     'extensions.unset': (call, view) => turned(call, view, 'unset'),

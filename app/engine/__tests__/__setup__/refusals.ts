@@ -1,5 +1,6 @@
 import { listDownloading } from '@spwn/core';
 import { readTimeout } from '@spwn/core/engine/engine/contract';
+import { unknown } from '@spwn/core/kernel/call/call';
 import { needed } from '@spwn/core/kernel/confirmation/confirmation';
 import type { Doubt } from '@spwn/core/machine/image/contract/documents';
 import { noRoom, unproved } from '@spwn/core/machine/image/contract/modes';
@@ -29,6 +30,7 @@ export function emitRefusals(): string {
         noRoom: noRoom.code,
         notLeft: notLeft.code,
         readTimeout: readTimeout.code,
+        unknownCall: unknown.code,
         unproved: unproved.code,
         unseen: unseen.code,
     };

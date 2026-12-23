@@ -6,7 +6,7 @@ import { latest, sparkOf, strainOf } from '../../parts/activity.ts';
 import type { Bar, Strain } from '../../parts/activity.ts';
 
 // value: a meter of the Load column: the share it fills, whether it is past its threshold, and the value its tooltip
-// value: says; none when the value is unmeasured, drawn as an empty track.
+// value: says; none when the value is unmeasured, drawn as a dash.
 export type Gauge = { readonly high: boolean; readonly share: number; readonly text: string };
 
 export type Cpu = {
@@ -22,7 +22,7 @@ export type Load = {
     readonly memory: Gauge | undefined;
 };
 
-// value: the thresholds a meter turns amber past (UI-SPEC §5 meter; the disk at the need "its disk is 86 % full").
+// value: the thresholds a meter turns amber past (UI-SPEC §5 meter; the disk at the need "its disk is 86% full").
 
 export const MEMORY_HIGH = 0.9;
 const DISK_HIGH = 0.85;

@@ -1,12 +1,12 @@
 import { Button } from '@spwn/components/graphite';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { About } from '../../../../application/fleet/gateway.ts';
 import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { serviceOf } from '../../../../application/fleet/service.ts';
 import { unreadAgain } from '../../../../application/fleet/setup.ts';
-import { checkedSetup } from '../../../../application/fleet/stage.ts';
+import { lookedAgain } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
 import { Can, useAbout } from '../pages/library/offer.tsx';
 import { Sign } from '../pages/library/sign.tsx';
@@ -14,7 +14,7 @@ import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer, Vitals } from '../parts/computer.tsx';
 import { Icon } from '../parts/icons.tsx';
 import { usePage } from '../shell/context.tsx';
-import { checking } from './next.ts';
+import { checking, needing } from './next.ts';
 import { Sampled, useSample } from './sample.tsx';
 import type { Trial } from './sample.tsx';
 import { SignIns } from './signins.tsx';
@@ -30,34 +30,92 @@ export type Arrived = {
     readonly step: (value: Setup) => void;
 };
 
-function useAgain({ machine, setup, step }: Arrived): Again {
+// invariant: one look at a time. A look asked for meanwhile is taken once, after the one that runs. Once its owner has
+// invariant: left the page, a late answer writes nothing: it would bring the page back.
+function useAgain(props: Arrived): Again & { readonly leave: () => void } {
     const { begin, fleet } = usePage();
     const [busy, setBusy] = useState(false);
     const [tried, setTried] = useState(false);
     const [lost, setLost] = useState(false);
+    const latest = useRef(props);
+    const looks = useRef({ left: false, more: false, runs: false });
+    useEffect(() => {
+        latest.current = props;
+    });
     const read = async (): Promise<void> => {
+        const { id } = latest.current.machine;
         const old = await unreadAgain(fleet);
         const ran = old
             ? undefined
-            : await fleet.run(checking(machine.id), { kind: 'yes' }, undefined, () => undefined);
-        const next = ran && checkedSetup(ran, machine.id, setup);
-        setLost(ran?.kind !== 'done');
-        setTried(next?.ready === true);
-        if (next?.ready === true || ran?.kind === 'done') {
-            step(next ?? setup);
+            : await fleet.run(checking(id), { kind: 'yes' }, undefined, () => undefined);
+        if (looks.current.left) {
+            return;
+        }
+        const { setup, step } = latest.current;
+        const next = ran && lookedAgain(ran, id, setup);
+        setLost(next === undefined);
+        setTried(next !== undefined);
+        if (next !== undefined) {
+            step(next);
         }
     };
     const run = (): void => {
+        const { current } = looks;
+        current.more = current.runs;
+        if (current.runs) {
+            return;
+        }
+        current.runs = true;
         setBusy(true);
         begin(async () => {
             try {
-                await read();
+                do {
+                    current.more = false;
+                    await read();
+                } while (current.more && !current.left);
             } finally {
+                current.runs = false;
                 setBusy(false);
             }
         });
     };
-    return { busy, lost, run, tried };
+    // invariant: a page opened again with a need on it looks once, for its owner may have seen to it meanwhile.
+    const reopened = useRef(props.setup.other === undefined ? undefined : run);
+    useEffect(() => {
+        reopened.current?.();
+    }, []);
+    const leave = (): void => {
+        const { setup, step } = latest.current;
+        looks.current.left = true;
+        step({ ...setup, left: true });
+    };
+    return { busy, leave, lost, run, tried };
+}
+
+// value: what else needs its owner on a ready computer, on one line. Its checks are one press away,
+// value: and the computer is still ready on the way back.
+function Other({
+    machine,
+    says,
+}: {
+    readonly machine: string;
+    readonly says: string;
+}): ReactElement {
+    const { open } = usePage();
+    return (
+        <p className="t3">
+            <span role="status">{says}</span>{' '}
+            <button
+                className="lnk"
+                onClick={() => {
+                    open({ machine, page: 'machine', tab: 'machinefile' });
+                }}
+                type="button"
+            >
+                See the checks
+            </button>
+        </p>
+    );
 }
 
 // invariant: one act leads. The sample first, for it needs no account; then the sign-in; the terminal when neither.
@@ -106,8 +164,13 @@ function Acts({
     );
 }
 
-function Rest({ setup, step }: Pick<Arrived, 'setup' | 'step'>): ReactElement {
-    const programs = setup.installed ?? [];
+function Rest({
+    installed: programs,
+    leave,
+}: {
+    readonly installed: readonly string[];
+    readonly leave: () => void;
+}): ReactElement {
     return (
         <details className="quiet">
             <summary>
@@ -123,13 +186,7 @@ function Rest({ setup, step }: Pick<Arrived, 'setup' | 'step'>): ReactElement {
                 )}
                 <dt>Everything else</dt>
                 <dd>
-                    <button
-                        className="lnk"
-                        onClick={() => {
-                            step({ ...setup, left: true });
-                        }}
-                        type="button"
-                    >
+                    <button className="lnk" onClick={leave} type="button">
                         Open its full page
                     </button>
                 </dd>
@@ -154,9 +211,37 @@ function Ready({
     );
 }
 
+// value: the accounts of a ready computer, the ones its own work needs first; nothing when it has none.
+function Accounts({
+    about,
+    again,
+    first,
+    machine,
+    setup: { signed = [], waits = [] },
+    terminal,
+}: Pick<Parameters<typeof SignIns>[0], 'again' | 'first' | 'machine' | 'terminal'> & {
+    readonly about: About | undefined;
+    readonly setup: Setup;
+}): null | ReactElement {
+    if (waits.length + signed.length === 0) {
+        return null;
+    }
+    return (
+        <SignIns
+            again={again}
+            first={first}
+            machine={machine}
+            needs={(about?.waits ?? []).map((key) => serviceOf(key))}
+            signed={signed}
+            terminal={terminal}
+            waits={waits}
+        />
+    );
+}
+
 // value: the first minute in a computer: alive, with its first act, what it can do and what waits for the owner.
 export function Arrival(props: Arrived): ReactElement {
-    const { entry, file, library, machine, more, setup, step } = props;
+    const { entry, file, library, machine, more, setup } = props;
     const about = useAbout(file);
     const trial = useSample(machine.id);
     const again = useAgain(props);
@@ -165,7 +250,6 @@ export function Arrival(props: Arrived): ReactElement {
         opener.terminal(machine.id);
     };
     const lead = leadOf(about, trial, setup);
-    const { signed = [], waits = [] } = setup;
     return (
         <>
             <Computer
@@ -183,32 +267,32 @@ export function Arrival(props: Arrived): ReactElement {
                 mark={<Sign entry={entry} />}
                 says={
                     <Ready
-                        free={lead === 'sample' && waits.length > 0}
+                        free={lead === 'sample' && (setup.waits ?? []).length > 0}
                         sentence={about?.sample ?? entry?.sentence}
                     />
                 }
                 title={machine.name}
             />
+            {setup.other === undefined ? null : (
+                <Other machine={machine.id} says={needing(setup.other, library)} />
+            )}
             {trial.ran === undefined ? null : <Sampled ran={trial.ran} />}
             <div className="two-up">
                 <div>
                     <Can about={about} library={library} stage="ready" />
                 </div>
                 <div>
-                    {waits.length + signed.length === 0 ? null : (
-                        <SignIns
-                            again={again}
-                            first={lead === 'sign-in'}
-                            machine={machine.id}
-                            needs={(about?.waits ?? []).map((key) => serviceOf(key))}
-                            signed={signed}
-                            terminal={terminal}
-                            waits={waits}
-                        />
-                    )}
+                    <Accounts
+                        about={about}
+                        again={again}
+                        first={lead === 'sign-in'}
+                        machine={machine.id}
+                        setup={setup}
+                        terminal={terminal}
+                    />
                 </div>
             </div>
-            <Rest setup={setup} step={step} />
+            <Rest installed={setup.installed ?? []} leave={again.leave} />
         </>
     );
 }
