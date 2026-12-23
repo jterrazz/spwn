@@ -30,18 +30,16 @@ function takenNotice(plugin: string, name: string): Notice {
     return { plugin, says };
 }
 
-// invariant: a tool a manager holds for Spwn from before its commands were linked is not installed again: one step by
-// day puts its links. The machine is no less in order without them, so a listing does not count that step (`compares`)
-// and the night, with the word withheld, leaves it. A manager that does not answer says nothing here, since the plan of
-// its plugins already does.
-export async function linked(context: Context, machine: Machine, given: Given): Promise<Linked> {
-    const mine = given.chosen.filter((one) => linksOf(one) !== undefined);
-    const [links] = mine.flatMap((one) => linksOf(one) ?? []);
-    if (links === undefined || compares(context) || isWithheld(context)) {
-        return nothing;
-    }
-    const planned = new Set(given.acts.map((act) => act.plugin));
-    const held = given.records.filter(
+type Asked = Given & { readonly links: Links; readonly planned: ReadonlySet<string> };
+
+// value: the steps and the sentences of the links of one manager, by the plugins that install by it.
+async function linkedBy(
+    context: Context,
+    machine: Machine,
+    { chosen, links, planned, records }: Asked,
+): Promise<Linked> {
+    const mine = chosen.filter((one) => linksOf(one) === links);
+    const held = records.filter(
         (record) =>
             !planned.has(record.plugin) &&
             providerOf(record.way)?.links === links &&
@@ -66,5 +64,25 @@ export async function linked(context: Context, machine: Machine, given: Given): 
                 .filter((command) => links.taken(output, command))
                 .map((command) => takenNotice(name, command)),
         ),
+    };
+}
+
+// invariant: a tool a manager holds for Spwn from before its commands were linked is not installed again: one step by
+// day puts its links. The machine is no less in order without them, so a listing does not count that step (`compares`)
+// and the night, with the word withheld, leaves it. A manager that does not answer says nothing here, since the plan of
+// its plugins already does.
+export async function linked(context: Context, machine: Machine, given: Given): Promise<Linked> {
+    if (compares(context) || isWithheld(context)) {
+        return nothing;
+    }
+    const planned = new Set(given.acts.map((act) => act.plugin));
+    const managers = new Set(given.chosen.flatMap((one) => linksOf(one) ?? []));
+    const all: Linked[] = [];
+    for (const links of managers) {
+        all.push(await linkedBy(context, machine, { ...given, links, planned }));
+    }
+    return {
+        acts: all.flatMap((one) => one.acts),
+        notices: all.flatMap((one) => one.notices),
     };
 }

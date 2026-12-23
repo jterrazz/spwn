@@ -7,15 +7,13 @@ import { addressIn } from '../domain/bounded.ts';
 import { aptCache, aptGet, curl, dpkgQuery } from '../domain/pathed.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
+import { unchosen } from '../domain/versioned.ts';
 import { emptyHome } from './agentry.ts';
 import { refreshing, refreshingAnew } from './archive.ts';
+import { lookingFor, nowhere as unfound } from './finding.ts';
 import { probing } from './foreseeing.ts';
 import { lookup } from './held.ts';
 import { looking } from './terminal.ts';
-
-// value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
-// the words of a step for the one the real guest's manager answers.
-export const unchosen = 'chosen-at-install';
 
 // value: a read only the guest could answer: what a script holds, what a command says, or whether its home takes a file.
 type Unanswered = { readonly kind: 'command' | 'home' | 'script'; readonly says: string };
@@ -156,6 +154,7 @@ function tabled(command: readonly string[], mac: boolean): Ran | undefined {
         rehearsal(command) ??
         presence(command, mac) ??
         emptyHome(command) ??
+        (command[2] === lookingFor(command[4] ?? '') ? { exit: 0, output: unfound } : undefined) ??
         (detected.has(spelt(command)) ? missing : undefined) ??
         (listings.has(spelt(command)) || looked.has(command[2] ?? '') ? done : undefined)
     );

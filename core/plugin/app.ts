@@ -71,8 +71,12 @@ export type App = {
     readonly updates?: 'self' | undefined;
     readonly sudo?: boolean;
     readonly 'installed-if'?: InstalledIf;
+    readonly prefer?: Preferred;
     readonly install?: Install;
 };
+
+// value: the manager an app is installed by on a system where nothing of it is there.
+export type Preferred = { readonly linux?: 'mise' };
 
 // value: a manager a plugin brings once its app is installed, by the keys of `install:` it then answers to.
 export type Manager = {
@@ -237,6 +241,16 @@ const install: Type<Install> = object(
 
 const updates: Type<'self'> = enumOf({ says: 'the app brings itself up to date', value: 'self' });
 
+const byItself: Type<'mise'> = enumOf({ says: 'mise', value: 'mise' });
+
+const preferred: Type<Preferred> = object(
+    'a preference',
+    'The manager that installs the app on a system, among those its `install:` names.',
+    {
+        linux: optional(byItself, 'The manager that installs it on Linux.', effect),
+    },
+);
+
 export const app: Type<App> = object(
     'an app',
     'The one app a plugin installs.',
@@ -257,6 +271,11 @@ export const app: Type<App> = object(
             'How Spwn sees that the app is already on the machine when nothing of Spwn installed it. An app-level `installed-if: { script }` is refused until L5.',
             effect,
         ),
+        prefer: optional(
+            maybe(preferred),
+            'The manager that installs it where no copy is there and no file names a way: a copy already there, whoever put it, stays.',
+            effect,
+        ),
         install: optional(
             maybe(install),
             'The app named once per manager that can install it.',
@@ -268,6 +287,12 @@ export const app: Type<App> = object(
             ? 'its app says neither `install`, the managers that install it, nor `installed-if`, how it is seen'
             : '',
     ),
+    rule('prefers-its-own', 'prefer', (given) => {
+        const { linux } = given.prefer ?? {};
+        return linux === undefined || Object.keys(given.install ?? {}).includes(linux)
+            ? ''
+            : `its app prefers ${linux}, which its \`install\` does not name`;
+    }),
     // invariant: an installer package keeps no record a machine can read back, so an app installed by one says how it
     // is seen (`installed-if`): a package drift cannot see would be installed again by every plan, as a script that
     // says no `installed-if` is refused.

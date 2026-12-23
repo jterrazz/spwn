@@ -4,6 +4,7 @@ import type { Provider } from '../../contract/provider.ts';
 import { always, entries, fits } from './method.ts';
 import type { Method, System } from './method.ts';
 import { providerOf } from './providers/registry.ts';
+import { before, coverer, covers, exact, preferred } from './ranking.ts';
 import { aliased } from './tools.ts';
 
 // value: the chain's policy over managers, merged from its files and nothing else: its order (`prefer`), the managers
@@ -26,6 +27,8 @@ export type Facts = {
     readonly held?: string | undefined;
     readonly failing?: ReadonlySet<string> | undefined;
     readonly bringers?: Bringers | undefined;
+    // value: the manager the app says it is installed by on this system, where nothing of it is there.
+    readonly prefers?: string | undefined;
 };
 
 // value: the plugin of the Library that brings a manager, empty when none does, and none when it cannot be told.
@@ -44,54 +47,9 @@ export type Resolution = {
     readonly candidates: readonly Candidate[];
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
+    // value: whether the app's own word chose its manager, which stands only where the machine has no other copy.
+    readonly alone?: true;
 };
-// invariant: a word of a policy names a manager whole, every key it answers to, as `--manager` does (R3): `brew`
-// covers casks and formulae, `cask` the casks alone.
-export function coverer(words: readonly string[], key: string): string | undefined {
-    const answers = providerOf(key)?.answers;
-    return words.find((word) => word === key || word === answers);
-}
-
-export function covers(words: readonly string[], key: string): boolean {
-    return coverer(words, key) !== undefined;
-}
-
-// value: whether a way's manager installs the very version it is asked for.
-function exact(one: Method): boolean {
-    return providerOf(one.manager)?.can.versions === 'exact';
-}
-
-// value: where a way stands: `managers.prefer`'s order, a manager of exact versions last where nothing pins, rank, key.
-function rankOf(
-    key: string,
-    prefer: readonly string[],
-    pinned: boolean,
-): readonly [number, number, number, string] {
-    const at = prefer.findIndex((word) => covers([word], key));
-    const unasked = !pinned && providerOf(key)?.can.versions === 'exact' ? 1 : 0;
-    return [at === -1 ? prefer.length : at, unasked, providerOf(key)?.rank ?? 100, key];
-}
-
-// invariant: a manager of exact versions, mise, is the way of an item a file pins a version or a manager to; asked
-// for neither, it brings no version of its own, so it ranks after every other way the item names, a script
-// included, unless `managers.prefer` orders it: Bun is installed by its maker's script, and by mise only where a file
-// pins it there.
-function before(policy: Policy): (a: Method, b: Method) => number {
-    const pinned = policy.version !== undefined || policy.via !== undefined;
-    return (a, b) => {
-        const [one, other] = [
-            rankOf(a.manager, policy.prefer, pinned),
-            rankOf(b.manager, policy.prefer, pinned),
-        ];
-        return (
-            one[0] - other[0] ||
-            one[1] - other[1] ||
-            one[2] - other[2] ||
-            (one[3] < other[3] ? -1 : one[3] > other[3] ? 1 : 0)
-        );
-    };
-}
-
 function runsOn(provider: Provider | undefined, system: System): boolean {
     return (
         provider !== undefined &&
@@ -179,6 +137,12 @@ function chosen(
         }
     }
     const ordered = left.toSorted(before(policy));
+    const first = preferred(ordered, facts, policy);
+    if (first !== undefined) {
+        const there = system.ways.includes(first.manager);
+        const why = there ? 'it is on the machine' : 'the plan installs it first';
+        return { ...fell.won(first, why, !there), alone: true };
+    }
     const present = ordered.find((one) => always(one.manager) || system.ways.includes(one.manager));
     if (present !== undefined) {
         return fell.won(present, 'it is on the machine', false);
@@ -249,7 +213,7 @@ function resolved(name: string, app: App, facts: Facts, policy: Policy): Resolut
     }
     let picks: string;
     try {
-        picks = chosen(name, fitting, { ...facts, held: undefined }, policy).method.manager;
+        picks = chosen(name, fitting, { ...facts, held: undefined, prefers: undefined }, policy).method.manager;
     } catch {
         picks = '';
     }

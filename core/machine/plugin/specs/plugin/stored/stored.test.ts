@@ -17,7 +17,8 @@ import { osOf, systemOf } from '../../../internal/application/system.ts';
 import type { Waiting } from '../../../internal/application/system.ts';
 import { brings, way } from '../../../internal/domain/method.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
-import { covers, resolve, unruled } from '../../../internal/domain/resolution.ts';
+import { covers } from '../../../internal/domain/ranking.ts';
+import { resolve, unruled } from '../../../internal/domain/resolution.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
 const store = join(import.meta.dir, '../../../../../../store/plugins');

@@ -1,16 +1,18 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as declared } from '../../../../kernel/failure/failure.ts';
-import type { App, InstalledIf, Manifest } from '../../../../plugin/manifest.ts';
-import { noManager, noMethod } from '../../contract/modes.ts';
+import type { App, Manifest } from '../../../../plugin/manifest.ts';
+import { noManager, noMethod, shellUnanswered } from '../../contract/modes.ts';
 import { always, entries, fits } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
-import { listsName, providerOf } from '../domain/providers/registry.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
 import type { Bringers, Facts, Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
-import { handHeld, installable, installedOn, seenBy } from './held.ts';
-import { listing } from './listed.ts';
+import { finding } from './finding.ts';
+import { handHeld, installable, installedOn } from './held.ts';
+import { heldBy, once } from './keeping.ts';
+import type { Waiting } from './system.ts';
 
 function failureOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));
@@ -49,22 +51,12 @@ export type Resolving = {
     readonly seen: Map<string, Promise<boolean>>;
     readonly failing: Set<string>;
     readonly globals: Map<string, Promise<readonly string[]>>;
+    readonly wait: Waiting;
 };
 
 // value: what a plan keeps of the managers it asks, empty at its start.
 export function unasked(): Pick<Resolving, 'failing' | 'globals' | 'seen'> {
     return { failing: new Set(), globals: new Map(), seen: new Map() };
-}
-
-// value: what was read once per plan, kept by its key.
-async function once<T>(
-    kept: Map<string, Promise<T>>,
-    key: string,
-    read: () => Promise<T>,
-): Promise<T> {
-    const held = kept.get(key) ?? read();
-    kept.set(key, held);
-    return await held;
 }
 
 // invariant: before an item is resolved, every candidate manager of it that the system does not give (Bun, uv) is
@@ -100,49 +92,6 @@ async function detected(
         }
     }
     return found;
-}
-
-// invariant: an item no record holds is held by a manager that keeps no record (Bun, uv) when that manager, on the
-// machine, lists its name among its globals, read once per plan as the user and compared as that manager compares
-// names (`listsName`): it then stays there as a recorded one does, and a policy never installs a second copy beside it.
-async function globallyHeld(
-    context: Context,
-    ways: readonly Method[],
-    present: readonly string[],
-    given: Resolving,
-): Promise<string | undefined> {
-    for (const one of ways) {
-        const globals = providerOf(one.manager)?.globals;
-        if (globals === undefined || !present.includes(one.manager)) {
-            continue;
-        }
-        const names = await once(given.globals, one.manager, async () =>
-            globals.names(await listing(context, given.machine, ...globals.asks)),
-        );
-        if (one.names.some((name) => listsName(globals, names, name))) {
-            return one.manager;
-        }
-    }
-    return undefined;
-}
-
-// value: the manager an item is held by: its record's, else that of a manager present whose globals hold it; seen
-// for an app neither holds that is seen where it says.
-async function heldBy(
-    context: Context,
-    item: {
-        readonly recorded: string | undefined;
-        readonly ways: readonly Method[];
-        readonly found: readonly string[];
-        readonly sign: InstalledIf | undefined;
-    },
-    given: Resolving,
-): Promise<{ readonly held?: string | undefined; readonly seen: boolean }> {
-    const held = item.recorded ?? (await globallyHeld(context, item.ways, item.found, given));
-    return {
-        held,
-        seen: held === undefined && (await seenBy(context, item.sign, given.machine)),
-    };
 }
 
 // value: the resolution of one item by the facts given, the plugins its plan names read only when it would bring a
@@ -182,6 +131,7 @@ export type Resolved = {
     readonly seen: boolean;
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
+    readonly theirs?: boolean;
 };
 
 // invariant: an item neither a record nor a manager's globals hold is resolved once by the policy, then, where the
@@ -219,6 +169,26 @@ async function sticky(
     return first;
 }
 
+// invariant: a copy the person put there themselves, whatever by, is never replaced nor put behind a second one, so an app
+// that is installed by its own word is installed only where no shell of the machine finds its command. A shell that does
+// not answer leaves that unknown, and the plan refuses.
+async function stays(
+    context: Context,
+    name: string,
+    { provides = [] }: Manifest,
+    { machine, wait }: Resolving,
+): Promise<boolean> {
+    const [command] = provides;
+    if (command === undefined) {
+        return false;
+    }
+    const { answered, found } = await finding(context, machine, command, wait);
+    if (!answered && found.length === 0) {
+        throw shellUnanswered.of(`${name} on ${machine.name()}: ${command}`);
+    }
+    return found.length > 0;
+}
+
 // invariant: the managers of an item are read off the machine before it is resolved, and the plugins its plan names are
 // read for the managers they bring only when the resolution would bring one or refuse, so the verdict never depends on
 // the order the plugins are read in. An app that says how it is seen (`installed-if:`) and that no record and no manager's
@@ -251,9 +221,22 @@ async function resolved(
         return { method: undefined, seen: true };
     }
     await installable(context, given.machine, held === undefined ? manifest.why : undefined, ways);
-    const facts = { failing: given.failing, held, named: [] as readonly string[], system };
+    const facts = {
+        failing: given.failing,
+        held,
+        named: [] as readonly string[],
+        prefers: system.os === 'linux' ? app.prefer?.linux : undefined,
+        system,
+    };
     const ruled = { ...given, policy: policyOf(name, given.policies) };
-    const { forbidden, method, moves } = await sticky(context, { app, facts, name, ways }, ruled);
+    const { alone, forbidden, method, moves } = await sticky(
+        context,
+        { app, facts, name, ways },
+        ruled,
+    );
+    if (alone && (await stays(context, name, manifest, given))) {
+        return { method: undefined, seen: true, theirs: true };
+    }
     return { forbidden, method, moves, seen: found.includes(method.manager) };
 }
 
@@ -268,6 +251,7 @@ export type Loaded =
           readonly seen?: boolean;
           readonly moves?: string | undefined;
           readonly forbidden?: string | undefined;
+          readonly theirs?: boolean;
           readonly source: string;
       };
 
@@ -291,8 +275,7 @@ export async function loaded(
         return { manifest, method: undefined, source };
     }
     try {
-        const { forbidden, method, moves, seen } = await resolved(context, name, manifest, given);
-        return { forbidden, manifest, method, moves, seen, source };
+        return { ...(await resolved(context, name, manifest, given)), manifest, source };
     } catch (error) {
         return { failure: failureOf(error), held: true };
     }

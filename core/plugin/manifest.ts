@@ -22,6 +22,8 @@ import type { File, Mcp, Server, Service, Setting, Skill } from './contents.ts';
 import { defaults } from './defaults.ts';
 import type { Default } from './defaults.ts';
 import { quoted } from './quote.ts';
+import { needs } from './needs.ts';
+import type { Needs } from './needs.ts';
 import { filled, names, permissions, references } from './words.ts';
 
 export type { App, Install, InstalledIf, Manager, Pkg, Script, Scripted } from './app.ts';
@@ -73,6 +75,7 @@ function sentences(fault: Fault): string {
 export type Manifest = {
     readonly provides?: readonly string[];
     readonly requires?: readonly string[];
+    readonly needs?: Needs;
     readonly permissions?: readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[];
     readonly app?: App;
     readonly manager?: Manager;
@@ -121,6 +124,11 @@ const plugin: Type<Manifest> = object(
             references,
             "The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn.",
             link,
+        ),
+        needs: optional(
+            maybe(needs),
+            'The oldest version it runs on of what another plugin gives, as its makers say it: the plan is refused before anything is installed on a machine that has an older one.',
+            effect,
         ),
         permissions: optional(
             permissions,

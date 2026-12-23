@@ -44,7 +44,7 @@ function runs(pid: number): boolean {
     return true;
 }
 
-const both = '\n%% not looked in .local/bin\n\n%% not looked in .bun/bin\n';
+const missed = '\n%% not looked in .local/bin\n';
 
 describe('opening', () => {
     afterEach(() => {
@@ -53,19 +53,19 @@ describe('opening', () => {
         }
     });
 
-    test('each folder the files of the shell do not add is named, whatever the files print', () => {
-        // Given - files that say something and add neither folder, one, or both
+    test('the folder is named when the files of the shell do not add it, whatever they print', () => {
+        // Given - files that say something, and files that add the folder, written with or without its last slash
         const files = [
             'echo welcome',
             'PATH="$HOME/.local/bin:$PATH"',
-            'PATH="$HOME/.bun/bin/:$HOME/.local/bin:$PATH"',
+            'PATH="$PATH:$HOME/.local/bin/"',
         ];
 
         // When - the shell is opened with each
         const said = files.map((file) => opened(file).output);
 
-        // Then - what is missing is named, and nothing once both are there
-        expect(said).toStrictEqual([`welcome\n${both}`, '\n%% not looked in .bun/bin\n', '']);
+        // Then - it is named while it is missing, and never once it is there
+        expect(said).toStrictEqual([`welcome\n${missed}`, '', '']);
     });
 
     // invariant: a question of the person's own file never waits for an answer: there is no input and no terminal.
@@ -77,7 +77,7 @@ describe('opening', () => {
         const { exit, output } = opened(file);
 
         // Then - neither is there, and the shell went on to answer
-        expect([exit, output]).toStrictEqual([0, `no input\nno terminal\n${both}`]);
+        expect([exit, output]).toStrictEqual([0, `no input\nno terminal\n${missed}`]);
     });
 
     test('a shell that never ends is stopped at the limit with the program it started', () => {
@@ -99,6 +99,6 @@ describe('opening', () => {
         const { exit, output, pid } = opened(file);
 
         // Then - the answer is whole, and the program is gone
-        expect([exit, output, pid > 1, runs(pid)]).toStrictEqual([0, both, true, false]);
+        expect([exit, output, pid > 1, runs(pid)]).toStrictEqual([0, missed, true, false]);
     });
 });

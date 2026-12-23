@@ -43,3 +43,11 @@ export function lines(output: string): readonly string[] {
         .map((line) => line.trim())
         .filter((line) => line !== '');
 }
+
+// value: what follows a word on each line that starts with it, of what Spwn's own shell printed.
+export function said(output: string, word: string): readonly string[] {
+    return output
+        .split('\n')
+        .filter((line) => line.startsWith(`${word} `))
+        .map((line) => line.slice(word.length + 1));
+}

@@ -1,10 +1,11 @@
 import type { Ran } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Provider } from '../../../contract/provider.ts';
+import { bin, dropped, linking, links } from './bunlinks.ts';
 import { brings, closed, globals, holding, packages, refuses, taken, there } from './kept.ts';
 import { exactly, printed, text } from './read.ts';
 
-const written = ['.bun'];
+const written = ['.bun', '.local/bin'];
 
 // value: the version Bun's registry holds a package at, when the package it answers is named that very name.
 function holds(name: string, output: string): string {
@@ -27,6 +28,17 @@ function unheard(name: string, { errors = '', exit, output }: Ran): string | und
         : `Bun could not read ${name} from its registry`;
 }
 
+// value: the words that ask Bun for a package, then link its commands where every shell looks.
+function adding(asked: string): readonly string[] {
+    return ['/bin/sh', '-c', `bun add -g "$1" || exit $?\np=$1\n${linking}`, 'sh', asked];
+}
+
+// value: the words that take a package back, then the links that led to it.
+function removing(pkg: string): readonly string[] {
+    const body = `${bin}\nbun remove -g "$1" || exit $?\n[ -n "$b" ] || exit 0\n${dropped}`;
+    return ['/bin/sh', '-c', body, 'sh', pkg];
+}
+
 // value: Bun, which installs a command written for it into the user's home, at the very version the plan named. It
 // links the commands of a package over those of another, so it is asked first what is there.
 export const bun: Provider = {
@@ -45,14 +57,15 @@ export const bun: Provider = {
     install: ({ pkg, plugin, version }) =>
         writes(
             `install ${exactly(pkg, version)} with bun for ${plugin}`,
-            ['bun', 'add', '-g', `${pkg}@${version}`],
+            adding(`${pkg}@${version}`),
             ...written,
         ),
     key: 'bun',
+    links,
     later: (pkg, plugin, checked) =>
         writes(
             `install ${pkg} with bun for ${plugin}${checked}`,
-            ['bun', 'add', '-g', pkg],
+            adding(pkg),
             ...written,
         ),
     one: 'package',
@@ -62,7 +75,7 @@ export const bun: Provider = {
         pkgs.map((pkg) =>
             writes(
                 `remove ${pkg} with bun for ${plugin}`,
-                ['bun', 'remove', '-g', pkg],
+                removing(pkg),
                 ...written,
             ),
         ),
@@ -71,7 +84,7 @@ export const bun: Provider = {
     update: ({ pkg, plugin, version }) =>
         writes(
             `update ${exactly(pkg, version)} with bun for ${plugin}`,
-            ['bun', 'add', '-g', `${pkg}@${version}`],
+            adding(`${pkg}@${version}`),
             ...written,
         ),
     writes: written,

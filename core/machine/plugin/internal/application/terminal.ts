@@ -10,18 +10,15 @@ import type { Planned } from './planning.ts';
 import { probed } from './system.ts';
 import type { Waiting } from './system.ts';
 
-// value: the folder each manager puts its commands in, of those a terminal may not look in, and the plugin that has zsh
-// look in both.
-const folders = new Map([
-    ['bun', '.bun/bin'],
-    ['mise', '.local/bin'],
-    ['uv', '.local/bin'],
-]);
+// value: the managers whose commands are in `~/.local/bin`, where a terminal may not look, and the plugin that has zsh
+// look there.
+const homed = new Set(['bun', 'mise', 'uv']);
+const folder = '.local/bin';
 const zsh = '@spwn/zsh';
-const missed = '%% not looked in ';
+const missed = `%% not looked in ${folder}`;
 
-// value: what zsh prints once it read its files: each of the folders that is not on its path.
-const asked = `for d in .local/bin .bun/bin; do case ":$PATH:" in *":$HOME/$d:"*|*":$HOME/$d/:"*) ;; *) printf "\\n%s%s\\n" "${missed}" "$d" ;; esac; done`;
+// value: what zsh prints once it read its files, when the folder is not on its path.
+const asked = `case ":$PATH:" in *":$HOME/${folder}:"*|*":$HOME/${folder}/:"*) ;; *) printf "\\n%s\\n" "${missed}" ;; esac`;
 
 // invariant: a file of the person's zsh can ask something, never end, or start a program: the shell has no input, a
 // session of its own and so no terminal, and it ends with every program of that session's first group, at the limit or
@@ -41,18 +38,23 @@ const watching = [
 ].join(' ');
 
 // value: how long the shell is given, in seconds, under the time of a probe.
-const limit = 5;
+export const limit = 5;
 
 // invariant: `$s` is asked as a terminal opens it, login and interactive, and is given none of the folders Spwn adds.
-export function opening(seconds: number): string {
-    return `exec /usr/bin/env -i HOME="$HOME" USER="$u" LOGNAME="$u" SHELL="$s" TERM=dumb PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/perl -e '${watching}' ${String(seconds)} "$s" -lic '${asked}' </dev/null 2>/dev/null`;
+export function opening(seconds: number, words: string = asked): string {
+    return `exec /usr/bin/env -i HOME="$HOME" USER="$u" LOGNAME="$u" SHELL="$s" TERM=dumb PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/perl -e '${watching}' ${String(seconds)} "$s" -lic '${words}' </dev/null 2>/dev/null`;
 }
 
-// value: the account's own shell, from the system and not from what started Spwn; any other than zsh is asked nothing.
-export const looking = [
+// value: the account's own shell, in the shell's `s`, from the system and not from what started Spwn.
+export const account = [
     'u=$(/usr/bin/id -un)',
     's=$(/usr/bin/dscl . -read "/Users/$u" UserShell 2>/dev/null) || s=$(/usr/bin/getent passwd "$u" 2>/dev/null)',
     `s=\${s##*[: ]}`,
+].join('\n');
+
+// value: what is asked of the account's own shell; any other than zsh is asked nothing.
+export const looking = [
+    account,
     'case "$s" in */zsh) ;; *) exit 0 ;; esac',
     opening(limit),
 ].join('\n');
@@ -68,7 +70,7 @@ function wayOf(records: readonly Install[], plugin: string): string {
     return records.find((record) => record.plugin === plugin)?.way ?? '';
 }
 
-function wayOut(machine: string, folder: string, command: string): string {
+function wayOut(machine: string, command: string): string {
     const run =
         machine === thisMac
             ? `run ~/${folder}/${command}`
@@ -76,17 +78,12 @@ function wayOut(machine: string, folder: string, command: string): string {
     return `Your terminal does not look in ~/${folder} yet. Add ${zsh}, or ${run}.`;
 }
 
-// value: the first command each folder a terminal may not look in gets from a plan.
-function firstIn({ acts, provides, records }: Given['planned']): ReadonlyMap<string, string> {
-    const commands = new Map<string, string>();
-    for (const { plugin } of acts) {
-        const folder = folders.get(wayOf(records, plugin));
-        const [command] = provides?.get(plugin) ?? [];
-        if (folder !== undefined && command !== undefined && !commands.has(folder)) {
-            commands.set(folder, command);
-        }
-    }
-    return commands;
+// value: the first command a plan puts where a terminal may not look.
+function firstIn({ acts, provides, records }: Given['planned']): string | undefined {
+    return acts
+        .filter(({ plugin }) => homed.has(wayOf(records, plugin)))
+        .flatMap(({ plugin }) => provides?.get(plugin) ?? [])
+        .at(0);
 }
 
 // invariant: a command that installs and that a terminal does not find is said with its way out, in the plan and in its
@@ -96,20 +93,18 @@ export async function unlooked(
     machine: Machine,
     given: Given,
 ): Promise<readonly string[]> {
-    const commands = firstIn(given.planned);
+    const command = firstIn(given.planned);
     const quiet = compares(context) || isWithheld(context) || given.names.includes(zsh);
-    if (commands.size === 0 || quiet) {
+    if (command === undefined || quiet) {
         return [];
     }
     const ran = await probed(context, machine, ['/bin/sh', '-c', looking], given.wait).catch(
         () => undefined,
     );
-    const lines = ran?.exit === 0 ? ran.output.split('\n') : [];
-    const says = [...commands]
-        .filter(([folder]) => lines.includes(`${missed}${folder}`))
-        .map(([folder, command]) => wayOut(machine.name(), folder, command));
-    for (const one of says) {
-        witnessOf(context)?.unlooked(one);
+    if (ran?.exit !== 0 || !ran.output.split('\n').includes(missed)) {
+        return [];
     }
-    return says;
+    const says = wayOut(machine.name(), command);
+    witnessOf(context)?.unlooked(says);
+    return [says];
 }

@@ -8,7 +8,7 @@ import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
 import { batchAnswers, probesIn } from './batch.adapter.ts';
 import { archiveRead, cask } from './bench.ts';
-import { bunAnswers } from './bun.adapter.ts';
+import { bunAnswers, bunWords } from './bun.adapter.ts';
 import { Copies, poured } from './copies.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
@@ -287,7 +287,8 @@ export class World extends Machine {
         Object.defineProperty(this, 'run', {
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
                 const [, ...words] = given;
-                const { argv, english } = spoken(words);
+                const { argv: asked, english } = spoken(words);
+                const argv = bunWords(asked);
                 this.ran.push(argv.join(' '));
                 const ran =
                     this.held.receipt(argv) ??

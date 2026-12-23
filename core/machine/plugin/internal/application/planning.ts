@@ -21,6 +21,7 @@ import { fetchable, judged } from './judged.ts';
 import { actsOf, outranked } from './later.ts';
 import { linked } from './linked.ts';
 import { journaled, noted, silences } from './noting.ts';
+import { oldEnough } from './oldest.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
@@ -229,7 +230,8 @@ export async function installs(
                 }
             }
         }
-        const after = { ...given, acts, chosen };
+        const after = { ...given, acts, chosen, wait: handed.wait };
+        notices.push(...told('', await oldEnough(context, reads.machine, after)));
         const { agented, linking } = await followed(context, handed, reads.machine, after);
         acts.push(...linking.acts);
         notices.push(...linking.notices);
