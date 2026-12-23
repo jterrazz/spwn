@@ -1,4 +1,12 @@
-import { defineConfiguration, failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
+import {
+    changed,
+    defineConfiguration,
+    failed,
+    Mode,
+    notFound,
+    refused,
+    wire,
+} from '@spwn/core/extension';
 
 import { cacheFolder, emptied, listed, moving } from './acts.ts';
 
@@ -118,6 +126,20 @@ export const homeless = new Mode({
     when: 'the home of the machine could not be opened, so nothing changed',
 });
 
+export const untold = new Mode({
+    code: 'storage.untold',
+    repair: 'look at the folder, then erase it by hand',
+    type: refused,
+    when: 'the disk does not say when the folder was made, so Spwn cannot tell it from another put at its place, and nothing was erased',
+});
+
+export const replaced = new Mode({
+    code: 'storage.replaced',
+    repair: 'look at what is there now, then run it again',
+    type: refused,
+    when: 'another folder took the place of the one Spwn was about to erase, so it was left there',
+});
+
 export const notErased = new Mode({
     code: 'storage.not-erased',
     repair: 'check what holds it, then run it again',
@@ -230,7 +252,7 @@ export const erase = {
     confirm: (input: PluginInput) => ({
         consequence: `what ${input.plugin} keeps in the home, which nothing rebuilds: ${listed(input.plugin)}`,
     }),
-    errors: [noData, linked, homeless, notErased],
+    errors: [noData, linked, homeless, untold, replaced, notErased, changed],
     example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
     mark: 'plans',

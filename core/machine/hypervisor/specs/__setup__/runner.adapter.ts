@@ -1,4 +1,9 @@
-import { interrupted, noProgram, tooLoud } from '../../../../engine/system/contract/errors.ts';
+import {
+    interrupted,
+    noProgram,
+    tooLoud,
+    UnstartedError,
+} from '../../../../engine/system/contract/errors.ts';
 import type { Command, Ran } from '../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 
@@ -24,6 +29,11 @@ function heardBy(command: Command, said: Said): Ran {
     return ran;
 }
 
+// value: how a program ends whose context ended before it was started.
+export function neverStarted(program: string): never {
+    throw new UnstartedError(interrupted, program);
+}
+
 // value: a runner held in memory: each program by its absolute path, and every command it was asked, in order. A
 // program it does not hold is `system.no-program`, a run past its bound `system.too-much-output`, and a run asked on a
 // context already ended `system.interrupted`, as the door answers them. What a program says on its output is told to
@@ -46,7 +56,7 @@ export class Runner {
             ? this.programs[command.program]
             : undefined;
         if (program === undefined) {
-            throw noProgram.of(command.program);
+            throw new UnstartedError(noProgram, command.program);
         }
         const ran = heardBy(
             command,

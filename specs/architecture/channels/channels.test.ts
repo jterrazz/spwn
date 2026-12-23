@@ -161,6 +161,7 @@ describe('channels', () => {
                     'door',
                     'door-test',
                     'darwin',
+                    'native-test',
                     'mac-native',
                     'GUESTS=',
                     `CHANNEL=${channel}`,

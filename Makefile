@@ -67,7 +67,7 @@ KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-differential attest attest-linux port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-differential attest attest-linux port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -445,9 +445,11 @@ mac-stories: mac-host ## On a Mac: the stories of the command line
 	rm -f .artifacts/port/stories-build
 	pnpm --filter @spwn/cli run test
 
-mac-native: mac-host door-test ## On a Mac: cargo test of the door, then of the desktop's native part, the menu bar's Swift built with it
+native-test: bun ## cargo test of the desktop's native part, the gate that decides what a page may ask of the engine: on Linux the tests only a Mac runs are named as ignored
 	pnpm --filter @spwn/desktop run build:next
-	$(NAMED) && cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo test; ran=$$?; rm -rf gen; exit $$ran
+	$(NAMED) && cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo test --locked; ran=$$?; rm -rf gen; exit $$ran
+
+mac-native: mac-host door-test native-test ## On a Mac: cargo test of the door, then of the desktop's native part, the menu bar's Swift built with it
 	$(RELEASED_DEV)
 
 # invariant: a release never carries the features of development, proved by a run and not by its words: the desktop's
