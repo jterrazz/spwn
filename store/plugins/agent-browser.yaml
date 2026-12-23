@@ -6,9 +6,6 @@ requires:
     - '@spwn/bun'
     - '@spwn/node'
 needs: { node: '22.0.0' }
-permissions:
-    - accessibility
-    - screen-recording
 app:
     install:
         bun: agent-browser

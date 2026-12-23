@@ -1,13 +1,13 @@
 # vault
 
-The secrets this Mac keeps, and the grant of a name to a machine, never of a value.
+The secrets this Mac keeps, and the machines each is handed to once their owner approved it.
 
 ## Owns
 
 - A [book](internal/domain/book.ts) of names and grants and a
   [keychain adapter](internal/infrastructure/keychain/keychain.ts) for the values.
-- [Adding, granting, revoking, removing and delivering](internal/application/vault.ts)
-  under the vault's checks.
+- [Adding, granting, revoking and removing](internal/application/vault.ts) under the
+  vault's checks, and [handing a value](internal/application/handing.ts) to a machine.
 
 ## Never
 
@@ -22,19 +22,55 @@ On the Mac that runs Spwn, with the app open:
    value and choose Save. The field hides it. Nothing is typed in the terminal.
 2. `spwn vault list` names it. No command shows a value.
 3. `spwn vault grant deploy-token --to build` asks for Touch ID or the account
-   password, then records your approval for the machine `build` that exists now.
-4. `spwn vault revoke deploy-token --from build --yes` ends it.
+   password, then puts the value in the memory of the machine `build` that exists now.
+4. In `build`, a program reads it from its file. The answer of the grant gives this line:
+   `DEPLOY_TOKEN="$(cat /run/spwn/deploy-token)" your-program`. In Spwn Next the
+   folder is `/run/spwn-next`.
+5. `spwn vault revoke deploy-token --from build --yes` deletes the copy and ends the
+   approval.
 
-**No build of Spwn hands the value to a machine yet.** A grant records your
-approval and nothing uses it at start. The help, the plan, the prompt and the
-answer say so. Check [what this leaves open](#what-does-the-vault-not-protect-against)
+To change a value, remove the secret, add it and approve each machine again.
+Check [what this leaves open](#what-does-the-vault-not-protect-against)
 before you keep a real value.
+
+## How does a machine hold a value?
+
+| Question           | Answer                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| When is it handed? | Once you approve, if the machine runs. Then after every start or restart Spwn makes, at night too, with nobody asked.                                                          |
+| By which road?     | The [input](../../extension/machine.ts) of one [fixed command](internal/domain/placing.ts). The value is never a word of it, nor a variable. The secret's name is a word.      |
+| Where is it?       | In a file only the machine's user can read, in a folder of `/run` that Spwn makes as root for that user alone. Its administrator can read it too.                              |
+| For how long?      | Until you revoke it, remove the secret or stop the machine. Logging out of the machine leaves it there. A machine restarted from inside loses it until Spwn restarts it.       |
+| Is it there now?   | `spwn vault list` asks each machine that runs whether the file is there, and never opens it.                                                                                   |
+| Is it on a disk?   | Spwn writes it in memory and refuses a machine whose swap is on. Swap turned on later, a `tart suspend` you run yourself, or the swap of this Mac can put that memory on disk. |
+| Which machine?     | A Linux machine of this Mac that is [proved to be Spwn's own](../../machine/machine/README.md). The proof is read again just before the value goes.                            |
+| And a paired Mac?  | Nothing leaves this Mac. A start asked from another device hands nothing and tells whoever asked it. Restart the machine here.                                                 |
+
+The folder is not in `/dev/shm`. There, systemd deletes the files of a user once their last
+login ends, and Spwn opens and ends a login at every start. The one step run as root is
+fixed and holds no name of a secret. Anything an earlier build left in `/dev/shm` is
+deleted with the next copy of that secret, handed or taken back.
+
+`spwn vault list` says one of four things of each copy: `ready on the machine`,
+`lost, given again at the next start`, `given at the next start` for a stopped
+machine, or `not read` when it did not answer or could not be proved. Spwn does not
+hand a lost copy again by itself. Run `spwn machines restart <machine>`.
+
+A value that could not be handed never stops a machine from starting. A locked
+keychain is one reason: macOS is asked with its prompts off, so nobody has to be
+there. The start says so, and the open app shows a notice with the machine and the reason. Solve it, then run
+`spwn machines restart <machine>`.
+
+`vault.unproved-machine`, `vault.unfit-machine` and `vault.unreached-machine` refuse
+an approval before you are asked. A macOS machine is unfit: it has no folder of its
+user in memory.
 
 ## Where can a value go?
 
 Vault calls are local. Each refuses a caller of the link with `vault.far`,
 planned or run. The value is never an argument, an answer, a row of the
-memory or a line of the log. It goes from the field to the keychain.
+memory or a line of the log. It goes from the field to the keychain, and from there to
+the machines you approved.
 
 ### What does the journal say?
 
@@ -81,7 +117,8 @@ A grant is of **one creation** of a machine, its id and when it was made. A
 machine deleted and made again under the same id is another one. It holds
 no grant, even if the cleanup of the first failed. The listing shows only the
 grants of machines that still exist. Granting again asks you and replaces what
-the earlier machine left.
+the earlier machine left. An approval recorded by a build that handed no value hands
+none now. Approve that machine again.
 
 Every new grant needs a known local machine and a fresh approval here.
 A duplicate is refused. The [presence prompt](internal/infrastructure/presence/presence.ts)
@@ -93,23 +130,23 @@ authentication can decline the grant. An unavailable or unrecognised
 answer can cause `vault.no-presence`. So does a machine replaced while you
 were asked. A machine deleted meanwhile gives `vault.unknown-machine`.
 
-The internal [delivery](internal/application/vault.ts) checks the caller, the
-machine, the [accounts rule](../rules/README.md), the grant and the creation,
-and the creation again once the value is read. A revoke asked first is written
-first. It cannot take back a copy already delivered. No build hands the
-value to a machine yet; the first must hand it as the
-[private input](../../extension/machine.ts) of a command, never as one of its words
-or its environment. A grant an older build
-wrote without a creation reaches no machine. Grant it again.
+The [hand-over](internal/application/handing.ts) checks the caller, the machine, the
+[accounts rule](../rules/README.md), the grant and the creation, then the creation and
+the proof again once the value is read. A revoke asked first is done first.
+
+A revoke deletes the machine's copy, then ends the approval. If the machine does
+not answer, the approval ends all the same, the command ends 1 and says to stop the
+machine: the copy goes with its memory. **What a program already read stays with it.**
+Change the secret at its service to end that.
 
 ## What survives a change?
 
-| Successful change          | Result                                                            |
-| -------------------------- | ----------------------------------------------------------------- |
-| Revoke one grant           | Keep the value and the other grants.                              |
-| Remove an entry            | Remove the keychain item and then the book entry with its grants. |
-| Rename a machine           | Keep grants under the stable machine id.                          |
-| Clean up a deleted machine | Drop grants for its unused machine id.                            |
+| Successful change          | Result                                                           |
+| -------------------------- | ---------------------------------------------------------------- |
+| Revoke one grant           | Delete that machine's copy. Keep the value and the other grants. |
+| Remove an entry            | Delete the copies, the keychain item, then the book entry.       |
+| Rename a machine           | Keep grants under the stable machine id.                         |
+| Clean up a deleted machine | Drop grants for its unused machine id.                           |
 
 A [rename](../../machine/machine/internal/infrastructure/own/host.ts) changes
 the display name. The [fleet](../../machine/machine/internal/application/fleet.ts)
@@ -129,7 +166,7 @@ book write fails, the name can be absent from the listing. Retrying gives
 cannot receive a new grant or supply a value.
 
 Removal first marks the name in `vault.book` with an empty document
-under `removing.<name>`. It drops that item, writes the remaining
+under `removing.<name>`. It deletes the machines' copies, drops that item, writes the remaining
 entries and clears the marker last. Until then, grants still in the
 listing cannot release the item, even if it reappears. A failed
 operation can leave a change behind. Check the listing after a failure.
@@ -203,7 +240,8 @@ The vault does not protect either:
 - a value you pasted, which stays on the clipboard;
 - the [copies left in memory](#what-stays-in-memory);
 - anything from an administrator of the Mac;
-- a value a machine was given, which it can keep or send on.
+- a value a machine holds: every program of its user and its administrator can read,
+  keep or send it.
 
 ## What stays in memory?
 
@@ -214,8 +252,8 @@ door. It does the same with the bytes it reads from the keychain.
 It cannot overwrite the rest. The runtime may move or copy a buffer and leaves
 the old bytes until it reuses them. macOS holds the text of the field and the
 data of the keychain in objects Spwn can only release. Memory can also reach
-swap or a crash dump of the engine. A value delivered is for its receiver to
-overwrite.
+swap or a crash dump of the engine. Uninstalling Spwn takes no copy back from a machine
+that runs: stop your machines first.
 
 [Contract](specs/vault/contract/), [entry](specs/vault/entry/), [creation](specs/vault/living/)
 and [screening](specs/vault/secrets/) tests use doubles. The [adapter case](../../../specs/adapters/security/keychain.guest.test.ts)

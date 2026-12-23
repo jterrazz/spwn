@@ -205,10 +205,10 @@ function consumers(
 const sample = 'core/plugin/consumer.ts';
 const example = `import type { Manifest, Service, Setting, Cookies, InstalledIf } from './manifest.ts';
 export function consume(plugin: Manifest, service: Service, cookies: Cookies, probe: InstalledIf, one: Setting) {
-    const { permissions: needed } = plugin;
+    const { service: needed } = plugin;
     const app = plugin.app;
     const key = 'updates';
-    return [needed, app?.[key], app?.bundle, plugin.service, service.entry,
+    return [needed, app?.[key], service.entry,
         service['cookies'], cookies.domains, cookies.names, probe.script, one.effect];
 }
 export const unrelated = (item: { service: string }) => item.service;
@@ -216,10 +216,10 @@ export const unrelated = (item: { service: string }) => item.service;
 
 const aside = 'core/plugin/aside.ts';
 const hidden = `import type { Manifest, Setting } from './manifest.ts';
-type Mine = { readonly permissions?: readonly string[] };
+type Mine = { readonly service?: object };
 export function asked(manifest: Manifest) {
     const mine: Mine = manifest;
-    return mine.permissions;
+    return mine.service;
 }
 export const listed = (one: Setting) => Object.entries(one).filter(([key]) => key === 'effect');
 export const told = (manifest: Manifest) => JSON.stringify(manifest.service);
@@ -251,7 +251,7 @@ describe('consumers', () => {
         // Then - each line that takes the field out of sight is named
         expect(found.map(({ claim, line }) => `${String(line)} ${claim}`).toSorted()).toStrictEqual(
             [
-                '4 permissions effect',
+                '4 service effect',
                 '7 settings.effect effect',
                 '8 service effect',
                 '8 service.cookies effect',

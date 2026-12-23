@@ -252,6 +252,7 @@ export type Loaded =
           readonly seen?: boolean;
           readonly moves?: string | undefined;
           readonly forbidden?: string | undefined;
+          readonly runs: string;
           readonly theirs?: boolean;
           readonly source: string;
       };
@@ -268,15 +269,15 @@ export async function loaded(
     } catch (error) {
         return { failure: failureOf(error), held: false };
     }
-    const [manifest, found, source] = got;
+    const [manifest, found, source, runs] = got;
     if (!found || manifest === undefined) {
         return { found: false };
     }
     if (manifest.app === undefined) {
-        return { manifest, method: undefined, source };
+        return { manifest, method: undefined, runs, source };
     }
     try {
-        return { ...(await resolved(context, name, manifest, given)), manifest, source };
+        return { ...(await resolved(context, name, manifest, given)), manifest, runs, source };
     } catch (error) {
         return { failure: failureOf(error), held: true };
     }

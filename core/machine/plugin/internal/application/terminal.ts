@@ -96,7 +96,7 @@ export async function unlooked(
     if (command === undefined || quiet) {
         return [];
     }
-    const ran = await probed(context, machine, ['/bin/sh', '-c', looking], given.wait).catch(
+    const ran = await probed(context, machine, ['/bin/sh', '-c', looking], given).catch(
         () => undefined,
     );
     if (ran?.exit !== 0 || !ran.output.split('\n').includes(missed)) {

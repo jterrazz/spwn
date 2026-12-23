@@ -87,6 +87,7 @@ export function promised(
             await Promise.resolve(native.renameat(dir, from, to, flags)),
         symlinkat: async (dir, name, target) =>
             await Promise.resolve(native.symlinkat(dir, name, target)),
+        tcflush: async (fd) => await Promise.resolve(native.tcflush(fd)),
         unlinkat: async (dir, name, flags) =>
             await Promise.resolve(native.unlinkat(dir, name, flags)),
     };

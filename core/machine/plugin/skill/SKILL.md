@@ -77,11 +77,12 @@ Install plugins on a machine, with what each requires, saying each step and each
 spwn-next plugins install @spwn/git --confirm @spwn/git
 ```
 
-Usage: `spwn-next plugins install <plugin...> [--on <machine>] [--seen <seen>] [--plan] [--confirm <plugin>] [--json]`
+Usage: `spwn-next plugins install <plugin...> [--on <machine>] [--seen <seen>] [--attended] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
 - `--seen`: the digest of the plan you read; only that plan runs, and the install is refused when the plan is no longer that one
+- `--attended`: a person is at this terminal, which the command line says by itself; System Settings opens for them alone
 - `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
@@ -317,6 +318,35 @@ When it fails:
 - `plugins.no-system` (failed, exit 1): the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin. Repair: check that `machines list` shows it running and that `machines exec` reaches it, then run it again.
 - `plugins.silent` (failed, exit 1): the machine answered no command in its time, so what it runs and carries could not be read and nothing was planned. Repair: open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again.
 - `plugins.step-failed` (failed, exit 1): a command failed during planning or installation. Check the machine for partial changes. Repair: check the failed command and its permissions on the machine, fix the reported problem and review the plan again before retrying.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## plugins allow
+
+Say what to turn on in System Settings for a plugin's app, and open the place for a person at this Mac.
+
+```sh
+spwn-next plugins allow @spwn/jump-desktop-connect
+```
+
+Usage: `spwn-next plugins allow <plugin> [--on <machine>] [--permission <permission>] [--attended] [--json]`
+
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `<plugin>`: a Library name
+- `--permission`: the one to open, by the name its plugin gives it; the first it needs otherwise
+- `--attended`: a person is at this terminal, which the command line says by itself; System Settings opens for them alone
+
+When it fails:
+
+- `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
+- `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: correct the reported problem in the plugin manifest, then run `plugins plan <plugin> --on <machine>` again on the same machine.
+- `plugins.no-system` (failed, exit 1): the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin. Repair: check that `machines list` shows it running and that `machines exec` reaches it, then run it again.
+- `plugins.silent` (failed, exit 1): the machine answered no command in its time, so what it runs and carries could not be read and nothing was planned. Repair: open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again.
+- `plugins.no-permission` (refused, exit 2): the plugin needs no such permission on that machine: only an app of a Mac does, and only what its plugin names. Repair: run `spwn plugins show` on the plugin to read what it needs.
 - `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.

@@ -20,6 +20,15 @@ export function asksHelp(words: readonly string[]): boolean {
     );
 }
 
+// value: the words of a command before a lone `--`, where its flags are, and the rest from that `--` on, words the
+// command line never reads as a flag.
+export function flagged(
+    args: readonly string[],
+): readonly [flags: readonly string[], words: readonly string[]] {
+    const at = args.indexOf('--');
+    return at === -1 ? [args, []] : [args.slice(0, at), args.slice(at)];
+}
+
 // value: whether the words give an option, as two words or as one.
 export function given(args: readonly string[], option: string): boolean {
     return args.some((word) => word === `--${option}` || word.startsWith(`--${option}=`));

@@ -25,3 +25,10 @@ export type Sessions = {
     readonly here: () => Promise<Session | undefined>;
     readonly numbers: () => Promise<Omit<Session, 'booted'> | undefined>;
 };
+
+// value: what a person types at the terminal of this process: the letting go of all that was typed and not read yet, a
+// line not ended among it, and the next line typed, empty when the input ends before the line does.
+export type Keys = {
+    readonly dropped: () => Promise<void>;
+    readonly line: () => Promise<string>;
+};

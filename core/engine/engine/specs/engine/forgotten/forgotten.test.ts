@@ -6,6 +6,7 @@ import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import { over } from '../../../composition.ts';
 import type { Reach } from '../../../composition.ts';
+import { memories } from '../__setup__/memories.ts';
 import { opened } from '../__setup__/opened.ts';
 
 const started = { pid: 0, since: '', socket: '' };
@@ -49,11 +50,13 @@ async function engine(): Promise<{
     readonly grant: (to: string) => Promise<void>;
     readonly machines: string[];
     readonly made: Map<string, string>;
+    readonly memory: ReturnType<typeof memories>;
     readonly reach: Reach;
     readonly refuseNext: () => void;
 }> {
     const machines = ['dev', 'lab'];
     const made = new Map<string, string>();
+    const memory = memories();
     const refusing = { next: false };
     const holder: { reach?: Reach } = {};
     const core = over(
@@ -66,6 +69,7 @@ async function engine(): Promise<{
             fleet: (handed) => {
                 holder.reach = handed;
                 return {
+                    ...memory.fleet,
                     creation: async (_context, machine) =>
                         await Promise.resolve(
                             `${machine}@${made.get(machine) ?? '20261130T000000Z'}`,
@@ -108,21 +112,12 @@ async function engine(): Promise<{
         },
         machines,
         made,
+        memory,
         reach,
         refuseNext: () => {
             refusing.next = true;
         },
     };
-}
-
-// value: the words a delivery was refused in, or what it delivered.
-async function delivered(reach: Reach, machine: string): Promise<string> {
-    try {
-        const value = await reach.deliver(background(), machine, 'token');
-        return decoder.decode(value.reveal());
-    } catch (error) {
-        return (error instanceof Error ? error.message : String(error)).split(':')[0] ?? '';
-    }
 }
 
 // value: the rows of the stores that name machines, each `<store>: <document>`.
@@ -138,22 +133,22 @@ async function named(reach: Reach): Promise<readonly string[]> {
 describe('forgotten', () => {
     test('a machine made again under the id of one deleted is refused the delivery of a secret the first was granted; lab is delivered it', async () => {
         // Given - the engine, token granted to dev and lab at this Mac, both delivered it
-        const { grant, machines, reach } = await engine();
+        const { grant, machines, memory, reach } = await engine();
         await grant('dev');
         await grant('lab');
-        const before = [await delivered(reach, 'dev'), await delivered(reach, 'lab')];
+        const before = [await memory.started(reach, 'dev'), await memory.started(reach, 'lab')];
 
         // When - dev is deleted and forgotten, then a dev is made again under its id
         machines.splice(machines.indexOf('dev'), 1);
         const count = await reach.forget(background(), firstDev);
         machines.push('dev');
-        const after = [await delivered(reach, 'dev'), await delivered(reach, 'lab')];
+        const after = [await memory.started(reach, 'dev'), await memory.started(reach, 'lab')];
 
         // Then - the grant and the clear went; the new dev is refused, lab still delivered
         expect([before, count, after]).toStrictEqual([
             ['s3cr3t', 's3cr3t'],
             2,
-            ['vault.not-granted', 's3cr3t'],
+            ['nothing', 's3cr3t'],
         ]);
     });
 
@@ -175,22 +170,22 @@ describe('forgotten', () => {
         expect([thrown, await named(reach)]).toStrictEqual([
             'the machines could not be listed',
             [
-                'vault.book: {"kind":"vault-book","secrets":[{"name":"token","kind":"token","added":"2026-11-30T00:00:00Z","granted":["dev@20261130T000000Z","lab@20261130T000000Z"]}]}',
+                'vault.book: {"kind":"vault-book","secrets":[{"name":"token","kind":"token","added":"2026-11-30T00:00:00Z","granted":["dev@20261130T000000Z+value","lab@20261130T000000Z+value"]}]}',
             ],
         ]);
     });
 
     test('a machine made again under the id of one whose cleanup failed is refused through the engine, and lab is delivered', async () => {
         // Given - the engine, token granted to dev and lab, dev made again with nothing forgotten of the first
-        const { grant, made, reach } = await engine();
+        const { grant, made, memory, reach } = await engine();
         await grant('dev');
         await grant('lab');
         made.set('dev', '20261201T000000Z');
 
         // When - both are delivered
-        const after = [await delivered(reach, 'dev'), await delivered(reach, 'lab')];
+        const after = [await memory.started(reach, 'dev'), await memory.started(reach, 'lab')];
 
         // Then - the grant left in the book reaches the first dev alone
-        expect(after).toStrictEqual(['vault.not-granted', 's3cr3t']);
+        expect(after).toStrictEqual(['nothing', 's3cr3t']);
     });
 });

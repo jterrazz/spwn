@@ -1,12 +1,15 @@
 import { documentsOf, recording, recordOf } from '../../../../extension/filed.ts';
 import type { Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
+import { program } from '../../../../kernel/configuration/place.ts';
+import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { noPack } from '../../contract/modes.ts';
 import { prepare } from './key.ts';
 import type { Asked } from './key.ts';
 import { entriesIn, policiesOf } from './pins.ts';
 import type { Handed } from './reading.ts';
+import type { Policies } from './resolving.ts';
 
 // value: the two keys of a Machinefile this brick gives, by their names.
 export const pluginsKey = 'plugins';
@@ -45,41 +48,96 @@ export async function packed(
     return plugins;
 }
 
-// value: the entries of a document of `plugins`, as the file writes them; none for none.
-function listed(raw: string | undefined): readonly unknown[] {
+// value: the entries of a document of `plugins`, as the file writes them, each by its plugin; none for none.
+function listed(raw: string | undefined): readonly (readonly [name: string, entry: unknown])[] {
     const read: unknown = raw === undefined || raw === '' ? [] : JSON.parse(raw);
-    return Array.isArray(read) ? read : [];
+    const entries: readonly unknown[] = Array.isArray(read) ? read : [];
+    return entriesIn(raw).map(({ name }, at) => [name, entries[at]]);
+}
+
+// value: what a key of this brick left on the machine: the plugins its record keeps and the file names no longer, those
+// the file still names under either key, those the other key's record takes back, and the policy of the file.
+type Leaving = {
+    readonly named: () => Promise<readonly string[]>;
+    readonly policies: Policies;
+    readonly stays: readonly string[];
+    readonly theirs?: readonly string[];
+};
+
+// invariant: what stays once its line left the file is said in one quiet sentence, of the plugins an apply asked to take
+// back would take now and of no other. It is no need: the night says nothing of it, and where it cannot be read nothing
+// is said and the plan stands.
+async function staying(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    { named, policies, stays, theirs = [] }: Leaving,
+): Promise<readonly string[]> {
+    if (stays.length === 0 || isWithheld(context)) {
+        return [];
+    }
+    let left: readonly string[];
+    try {
+        const after = await named();
+        const asked = { after, gone: stays, policies, theirs, wanted: undefined };
+        const { plan } = await prepare(context, handed, machine, asked);
+        left = plan.removes.map((one) => one.item);
+    } catch {
+        return [];
+    }
+    if (left.length === 0) {
+        return [];
+    }
+    const [verb, them] = left.length > 1 ? ['stay', 'them'] : ['stays', 'it'];
+    return [
+        `${left.join(', ')} ${verb} installed, though the file no longer names ${them}: \`${program} machinefile apply --on ${machine.name()} --remove\` shows what taking ${them} back does`,
+    ];
+}
+
+function saying(plan: Prepared, says: readonly string[]): Prepared {
+    return says.length === 0 ? plan : { ...plan, notices: [...(plan.notices ?? []), ...says] };
 }
 
 // invariant: the key `plugins` plans the plugins it lists, and, asked to take back, keeps every plugin the packs of
 // the file still name; the packs are read only then, or when a plugin's manager is one the plan would bring, to learn
-// whether a plugin the file names brings it. A plugin whose manager cannot say what it holds stays in the record of the
-// file, so the next apply asked to take back tries it again.
+// whether a plugin the file names brings it. Its record keeps the entries of the file, and every plugin it kept before
+// that no apply took back: one whose line left the file, and one whose manager cannot say what it holds, so the next
+// apply asked to take back finds it.
 export async function preparePlugins(
     context: Context,
     handed: Handed,
     machine: Machine,
     told: Asked,
 ): Promise<Prepared> {
-    const after =
-        told.gone.length > 0 ? await packed(context, handed, namesUnder(context, packsKey)) : [];
-    const { mute, plan } = await prepare(context, handed, machine, {
-        after,
+    const inPacks = async () => await packed(context, handed, namesUnder(context, packsKey));
+    const policies = { ...policiesOf(context), files: inPacks };
+    const { dropped, plan } = await prepare(context, handed, machine, {
+        after: told.gone.length > 0 ? await inPacks() : [],
         beside: async () => ({
-            after: await packed(context, handed, namesUnder(context, packsKey)).catch(
-                (): readonly string[] => [],
-            ),
+            after: await inPacks().catch((): readonly string[] => []),
             before: [],
         }),
         gone: told.gone,
-        policies: {
-            ...policiesOf(context),
-            files: async () => await packed(context, handed, namesUnder(context, packsKey)),
-        },
+        policies,
         wanted: told.wanted,
     });
-    const filed = listed(documentsOf(context).get(pluginsKey));
-    return mute.length === 0 ? plan : recording(plan, JSON.stringify([...filed, ...mute]));
+    const now = told.wanted ?? [];
+    const before = listed(recordOf(context).get(pluginsKey)).filter(
+        ([name]) => !dropped.includes(name) && !now.includes(name),
+    );
+    const said = await staying(context, handed, machine, {
+        named: async () => [...now, ...(await inPacks())],
+        policies,
+        stays: told.gone.length > 0 ? [] : before.map(([name]) => name),
+    });
+    const filed = documentsOf(context).get(pluginsKey) ?? JSON.stringify(now);
+    const kept = [...listed(filed), ...before];
+    return recording(
+        saying(plan, said),
+        told.wanted === undefined && kept.length === 0
+            ? ''
+            : JSON.stringify(kept.map(([, entry]) => entry)),
+    );
 }
 
 // invariant: the key `packs` plans the plugins of its packs after the plugins the key `plugins` lists, and leaves
@@ -97,16 +155,18 @@ export async function preparePacks(
     const wanted =
         told.wanted === undefined ? undefined : await packed(context, handed, told.wanted);
     const record = recordOf(context);
+    const listing = namesUnder(context, pluginsKey);
+    const theirs = recordedPlugins(record.get(pluginsKey));
+    const policies = {
+        ...policiesOf(context),
+        files: async () => await Promise.resolve(listing),
+    };
     const { dropped, plan } = await prepare(context, handed, machine, {
-        before: namesUnder(context, pluginsKey),
-        beside: async () =>
-            await Promise.resolve({ after: [], before: namesUnder(context, pluginsKey) }),
+        before: listing,
+        beside: async () => await Promise.resolve({ after: [], before: listing }),
         gone: told.gone,
-        policies: {
-            ...policiesOf(context),
-            files: async () => await Promise.resolve(namesUnder(context, pluginsKey)),
-        },
-        theirs: recordedPlugins(record.get(pluginsKey)),
+        policies,
+        theirs,
         wanted,
     });
     const now = wanted ?? [];
@@ -114,5 +174,14 @@ export async function preparePacks(
         (name) => !dropped.includes(name) && !now.includes(name),
     );
     const kept = [...now, ...before];
-    return recording(plan, wanted === undefined && kept.length === 0 ? '' : JSON.stringify(kept));
+    const said = await staying(context, handed, machine, {
+        named: async () => await Promise.resolve([...listing, ...now]),
+        policies,
+        stays: told.gone.length > 0 ? [] : before,
+        theirs,
+    });
+    return recording(
+        saying(plan, said),
+        wanted === undefined && kept.length === 0 ? '' : JSON.stringify(kept),
+    );
 }

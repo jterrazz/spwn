@@ -5,7 +5,6 @@ import {
     cloned,
     digestOf,
     doesOf,
-    edited,
     keptBy,
     openedOver,
     outcome,
@@ -14,6 +13,7 @@ import {
     started,
 } from './__setup__/fleet.ts';
 import type { Said } from './__setup__/fleet.ts';
+import { edited } from './__setup__/repairs.ts';
 
 afterAll(async () => {
     await unmade();
@@ -28,9 +28,10 @@ const changedStep =
 const rtkServed = 'https://raw.githubusercontent.com/rtk-ai/rtk/develop/install.sh';
 
 // value: a step of the fleet's plugin `@fleet/rtk` as a plan shows it once its file changed since its install: the
-// script fetched from its address, of the plugin at its sum, then the mark and the plugin's sum now.
+// script fetched from its address, the shell that runs it now, of the plugin at its sum, then the mark and the plugin's
+// sum now.
 const changedRtk =
-    /^run the install script of @fleet\/rtk, fetched from \S+ as the install runs, of the plugin sha256:[0-9a-f]{64}; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
+    /^run the install script of @fleet\/rtk, fetched from \S+ as the install runs and run by bash, of the plugin sha256:[0-9a-f]{64}; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
 
 // value: a machine's plan of the file it follows, then its apply on a person's word by the digest that plan answered.
 function appliedOn(place: Place, machine: string): readonly [Said, Said] {
@@ -52,7 +53,8 @@ describe('consent', () => {
     // invariant: a plugin the owner changes in his clone of the fleet is consented to per machine by the day's apply of
     // the plan that shows it (DECISIONS of 2026-12-10, FLEET-CONSENT: the day's apply --seen is the consent): after
     // `sources update`, each machine's plan marks its steps "changed since its install" with its new sum, the digest
-    // read before the update no longer applies, and the new one carries it, with no `plugins install --confirm`.
+    // read before the update no longer applies, and the new one carries it, with no `plugins install --confirm`. Words
+    // that run nothing are planned by none, though a digest read before them names another commit and is refused.
     test("a plugin of the fleet changed in the owner's clone is planned again on two machines, marked, and applied by each machine's apply --seen; the digest read before the change runs nothing", async () => {
         // Given - two fresh Ubuntu machines that follow @fleet/linux-dev, each applied once
         const { engine, place } = await openedOver('linux');
@@ -65,8 +67,12 @@ describe('consent', () => {
         });
         const old = digestOf(said(place, ['machinefile', 'plan', '--on', 'dev', '--json']).stdout);
 
-        // When - the owner edits a plugin in his clone and updates the source, then each machine plans and applies
+        // When - the owner commits a comment in a plugin of his clone, then another package, each taken and applied
         edited(clone, 'dev-apt', '# a byte more\n');
+        const commented = said(place, ['sources', 'update', 'fleet']);
+        const passed = said(place, ['machinefile', 'apply', '--on', 'dev', '--seen', old, '--yes']);
+        const [same, nothing] = appliedOn(place, 'dev');
+        edited(clone, 'dev-apt', '- zip\n', '- unzip\n');
         const updated = said(place, ['sources', 'update', 'fleet']);
         const stale = said(place, ['machinefile', 'apply', '--on', 'dev', '--seen', old, '--yes']);
         const second = ['dev', 'ci'].map((machine) => appliedOn(place, machine));
@@ -75,6 +81,21 @@ describe('consent', () => {
         );
         await engine.stdin.end();
         const ended = await endedWithin(engine);
+
+        // Then - the comment planned nothing; the digest read before it, which names another commit, ran nothing
+        expect([
+            outcome(commented),
+            outcome(passed),
+            doesOf(same.stdout),
+            outcome(nothing),
+            doesOf(nothing.stdout),
+        ]).toStrictEqual([
+            [0, ''],
+            [2, expect.stringContaining('the plan is no longer the one you read')],
+            [],
+            [0, ''],
+            [],
+        ]);
 
         // Then - each answered; the old digest refused, each plan marked, each apply ran it, and nothing is left
         expect([
@@ -143,7 +164,7 @@ describe('consent', () => {
         ]);
         const [, first] = appliedOn(place, 'dev');
         said(place, ['engine', 'beat', 'dev']);
-        edited(clone, 'rtk', '# a byte more\n');
+        edited(clone, 'rtk', 'shell: bash', 'shell: sh');
         const updated = said(place, ['sources', 'update', 'fleet']);
         await engine.stdin.end();
         const closed = await endedWithin(engine);

@@ -138,7 +138,9 @@ function handing(
         releasing: [],
         reach: {
             carries: [],
-            deliver: async () => await Promise.reject(new Error('no vault in this proof')),
+            started: async () => {
+                await Promise.resolve();
+            },
             follow: async () => {
                 await Promise.resolve();
             },

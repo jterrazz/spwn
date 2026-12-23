@@ -44,6 +44,9 @@ A public share says it when it asks for `--confirm public`, before anything
 changes. A private share asks nothing, so its answer is the first to say it.
 With `--confirm public` given at once, only the answer says it.
 
+The question carries a mark of the port, the machine that serves it and who
+reaches it. If one changed when you answer, nothing opens and you are asked again.
+
 Unsharing takes back the entry recorded for that guest from the Mac, even when
 the guest is stopped. The Mac's own beat takes back the entries of a deleted one.
 

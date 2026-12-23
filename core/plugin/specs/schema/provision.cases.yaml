@@ -219,3 +219,10 @@
       summary: A clock.
       app: {install: {apt: clock}}
       settings: [{name: zone, summary: The zone., values: [local, utc]}]
+- does: Say what a person allows the app on a Mac
+  proves: [permissions effect, app.bundle effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      permissions: [accessibility]
+      app: {bundle: Clock, install: {cask: clock}}

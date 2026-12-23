@@ -29,6 +29,7 @@ export type Moving = {
     readonly app: App;
     readonly old: Install;
     readonly records: readonly Install[];
+    readonly runs: string;
     readonly source: string;
     readonly to: Method;
 };
@@ -87,7 +88,7 @@ type Installed = {
 
 // value: the record of the copy to come, before any of its steps ran.
 function startedOf(
-    { old, source, to }: Moving,
+    { old, runs, source, to }: Moving,
     given: {
         readonly before: readonly string[];
         readonly behind: Copies;
@@ -102,6 +103,7 @@ function startedOf(
         before: given.before,
         begun: true,
         names: names(to),
+        runs,
         source,
         way: by,
         ...(old.elsewhere === undefined ? {} : { elsewhere: old.elsewhere }),

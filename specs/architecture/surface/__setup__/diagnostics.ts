@@ -176,7 +176,7 @@ const guidance = new Map(
         'system.two-names':
             'A second hard link could lead outside the folder. The operation refuses the file.',
         'vault.already-granted':
-            'The vault already records your approval for this machine. No build of Spwn hands the value to a machine yet.',
+            'The vault already records your approval for this machine, which holds the value from its next start by Spwn.',
         'vault.no-field':
             'No input field could be shown. It needs macOS and the account at the console of this Mac.',
         'vault.no-keychain':
@@ -184,8 +184,14 @@ const guidance = new Map(
         'vault.no-sign-in': 'No build of Spwn reads a sign-in for the vault yet.',
         'vault.not-granted':
             'No grant matches this secret and this creation of the machine. After a rename use the original id shown by `vault list`.',
+        'vault.unfit-machine':
+            'A secret is kept in memory alone. The machine is no Linux guest, its swap is on, or its folder of secrets is not its own.',
         'vault.unknown-machine':
             'Spwn could not find a matching local machine. After a rename use its stable id for revocation.',
+        'vault.unproved-machine':
+            'The guest there may not be the one Spwn made, so it is handed no secret.',
+        'vault.unreached-machine':
+            'The guest runs and did not answer the vault within ten seconds, or ended its command otherwise.',
     }),
 );
 

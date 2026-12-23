@@ -57,6 +57,7 @@ export function selfOf(
         signalled: (_among: readonly string[], _handler: (signal: never) => void) => () =>
             undefined,
         standard: () => unheld('the standard streams of a process'),
+        typed: () => unheld('what is typed at the terminal of a process'),
         uid: actor.uid,
     };
 }
