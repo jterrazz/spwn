@@ -63,7 +63,7 @@ const disk: Asked = (state) => {
             verb: 'Free space…',
         },
         sentence: '41 GB can be freed: an unused system image and a leftover disk.',
-        text: 'its disk is 86 % full',
+        text: 'its disk is 86% full',
     };
 };
 

@@ -1,47 +1,21 @@
 import { Button } from '@spwn/components/graphite';
+import { useContext } from 'react';
 import type { ReactElement } from 'react';
 
 import type { LibraryEntry, Operation } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { StateWord as Word } from '../../../../../application/fleet/rules.ts';
+import { stamp } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
-import type { IconName } from '../../parts/icons.tsx';
+import { machineIcon } from '../../parts/machine-icon.ts';
 import { StateWord } from '../../parts/state.tsx';
+import { TriesGiven } from '../../parts/tries.ts';
+import type { Tried } from '../../parts/tries.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { Differ } from '../../tabs/machinefile/picked.ts';
 import type { Acting } from './acting.ts';
 import { capital, factsOf, idOf, isRunning, nameOf, primaryOf } from './machine.ts';
 import type { Fact, Primary, Seat } from './machine.ts';
 import { useOpeners } from './openers.tsx';
-
-// value: the icons a Machinefile may name for its tile; one the parts do not draw is the plain cube.
-const TILES: readonly IconName[] = [
-    'bug',
-    'calc',
-    'chart',
-    'code',
-    'film',
-    'headset',
-    'host',
-    'pen',
-    'scale',
-    'search',
-    'server',
-    'servercog',
-    'telescope',
-    'term',
-    'usersearch',
-    'wrench',
-];
-
-function tileOf(seat: Seat, library: readonly LibraryEntry[]): IconName {
-    if (seat.kind === 'device') {
-        return 'host';
-    }
-    const file = servedOf(seat.machine.machinefile);
-    const icon = servedOf(library.find((one) => one.id === file)?.icon ?? 'cube');
-    return TILES.find((one) => one === icon) ?? 'cube';
-}
 
 function FactOf({ fact }: { readonly fact: Fact }): ReactElement {
     const { open } = usePage();
@@ -67,17 +41,20 @@ function PrimaryVerb({
     busy,
     place,
     primary,
+    trying,
 }: {
     readonly acting: Acting;
     readonly busy: boolean;
     readonly place: string;
     readonly primary: Primary;
+    readonly trying: boolean;
 }): ReactElement {
     const openers = useOpeners();
     return (
         <Button
             disabled={
                 busy ||
+                trying ||
                 (primary.kind === 'act' && (primary.none === true || acting.closed(primary.call)))
             }
             {...(primary.icon === undefined ? {} : { icon: <Icon name={primary.icon} /> })}
@@ -88,9 +65,9 @@ function PrimaryVerb({
                     acting.run(primary.call);
                 }
             }}
-            weight="primary"
+            weight={trying ? 'secondary' : 'primary'}
         >
-            {` ${primary.label}`}
+            {trying ? ' Trying…' : ` ${primary.label}`}
         </Button>
     );
 }
@@ -101,12 +78,14 @@ function Verbs({
     operation,
     seat,
     state,
+    trying,
 }: {
     readonly acting: Acting;
     readonly differ: Differ;
     readonly operation: Operation | undefined;
     readonly seat: Seat;
     readonly state: Word;
+    readonly trying: boolean;
 }): ReactElement {
     const openers = useOpeners();
     const id = idOf(seat);
@@ -116,7 +95,13 @@ function Verbs({
     return (
         <div className="acts">
             {primary === undefined ? null : (
-                <PrimaryVerb acting={acting} busy={busy} place={id} primary={primary} />
+                <PrimaryVerb
+                    acting={acting}
+                    busy={busy}
+                    place={id}
+                    primary={primary}
+                    trying={trying}
+                />
             )}
             {away ? null : (
                 <Button
@@ -145,6 +130,39 @@ function Verbs({
     );
 }
 
+// value: what to do about a place, and when its Mac was last tried in vain.
+// invariant: no answer is said here alone, and to who listens, in place of what the title already says.
+function Next({
+    device,
+    state,
+    tried,
+}: {
+    readonly device: string;
+    readonly state: Word;
+    readonly tried: Tried | undefined;
+}): null | ReactElement {
+    const { clock } = usePage();
+    if (state.sub === undefined) {
+        return null;
+    }
+    const at =
+        state.key === 'away' && tried?.failed !== undefined
+            ? stamp(tried.failed, clock())
+            : undefined;
+    if (at !== undefined && tried?.unanswered === true) {
+        return (
+            <div className="away2" key="unanswered" role="alert">
+                {`No answer at ${at}. Check that ${device} is on, awake and connected to the network, with Spwn open.`}
+            </div>
+        );
+    }
+    return (
+        <div className="away2" key="next">
+            {`${capital(state.sub)}${at === undefined ? '' : ` Last tried ${at}.`}`}
+        </div>
+    );
+}
+
 export function Head({
     acting,
     differ,
@@ -161,11 +179,14 @@ export function Head({
     readonly state: Word;
 }): ReactElement {
     const facts = factsOf(seat, state, library);
+    const tried = useContext(TriesGiven)[seat.device.id];
     return (
         <header className="mh">
             <div className="ph">
                 <span className="htile">
-                    <Icon name={tileOf(seat, library)} />
+                    <Icon
+                        name={seat.kind === 'device' ? 'host' : machineIcon(seat.machine, library)}
+                    />
                 </span>
                 <div style={{ minWidth: 0 }}>
                     <div className="nm">
@@ -180,9 +201,7 @@ export function Head({
                             />
                         ))}
                     </div>
-                    {state.sub === undefined ? null : (
-                        <div className="away2">{capital(state.sub)}</div>
-                    )}
+                    <Next device={seat.device.name} state={state} tried={tried} />
                 </div>
                 <Verbs
                     acting={acting}
@@ -190,6 +209,7 @@ export function Head({
                     operation={operation}
                     seat={seat}
                     state={state}
+                    trying={state.key === 'away' && tried?.trying === true}
                 />
             </div>
         </header>
