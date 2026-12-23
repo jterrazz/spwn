@@ -1,7 +1,7 @@
 import { button, content } from '@jterrazz/test';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { ended, faulty, signedIn, slow, unread } from '../../overlays/__tests__/accounts.ts';
+import { faulty, signedIn, unread } from '../../overlays/__tests__/accounts.ts';
 import { spawn } from '../../overlays/__tests__/pressed.tsx';
 import type { Visitor } from '../../overlays/__tests__/pressed.tsx';
 import { mac } from './mac.ts';

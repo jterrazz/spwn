@@ -11,11 +11,15 @@ export const faulty = new Set<string>();
 export const slow = new Set<string>();
 export const ended: (() => void)[] = [];
 
-export function atEnd(call: string, machine: string, tell: () => void): void {
+type Tell = (data: { readonly answer: unknown }) => void;
+
+export function atEnd(call: string, machine: string, tell: Tell, answer: unknown): void {
     if (call === 'checks.run' && slow.has(machine)) {
-        ended.push(tell);
+        ended.push(() => {
+            tell({ answer });
+        });
     } else {
-        tell();
+        tell({ answer });
     }
 }
 

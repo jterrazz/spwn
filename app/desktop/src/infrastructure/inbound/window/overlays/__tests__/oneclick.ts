@@ -265,9 +265,7 @@ export function workstation(fault = '', seed = 1) {
                 act(call, tell);
             } else if (refusal === undefined) {
                 const answer = reply(call, String(input.key));
-                atEnd(call, guest.id, () => {
-                    tell({ answer });
-                });
+                atEnd(call, guest.id, tell, answer);
             } else {
                 tell({ failure: { code: refusal, when: 'not yet' } });
             }
