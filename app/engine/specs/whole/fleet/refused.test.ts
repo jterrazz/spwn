@@ -30,7 +30,7 @@ describe('refused', () => {
         writeFileSync(join(home, '.oh-my-zsh/mine'), 'owner');
         writeFileSync(
             join(home, 'bin/git'),
-            '#!/bin/sh\nmkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh"\n',
+            '#!/bin/sh\ncase " $* " in *" clone "*) mkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh" ;; esac\n',
             { mode: 0o755 },
         );
         runsForReal(place, '/.oh-my-zsh"', { home, path: `${home}/bin:/usr/bin:/bin` });

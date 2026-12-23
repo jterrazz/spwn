@@ -106,8 +106,6 @@ commands:
     - { name: machines exec, group: machine }
     - { name: machines cp, group: machine }
     - { name: machines logs, group: machine }
-    - { name: machines unlock, group: machine }
-    - { name: machines wake, group: machine }
     - { name: checks run, group: machine }
     - { name: checks list, group: machine }
     - { name: machinefile list, group: machine, bare: true }
@@ -267,6 +265,14 @@ hidden:
     - {
           call: memory.dump,
           because: 'a developer prints the memory with it, to read what the program keeps',
+      }
+    - {
+          call: machines.unlock,
+          because: 'no pairing gives the address it needs, so the command line refuses it in one sentence',
+      }
+    - {
+          call: machines.wake,
+          because: 'no pairing gives the address nor the sender it needs, so the command line refuses it in one sentence',
       }
     - { call: navigation.read, because: 'the desktop app draws its trees from it' }
     - {

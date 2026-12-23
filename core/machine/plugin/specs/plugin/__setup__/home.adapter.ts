@@ -1,6 +1,7 @@
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { fileAnswers } from './files.adapter.ts';
+import { olderAnswers } from './older.adapter.ts';
 
 // value: the home of a machine of the world: each path from `$HOME` it holds, a file by its text or a folder (`null`).
 export type Home = Map<string, null | string>;
@@ -201,7 +202,7 @@ export function homeAnswers(
     if (line.includes(' init -q --template=')) {
         return placed(home, args);
     }
-    if (line.includes('.spwn-skill" ]; then read')) {
+    if (line.includes('p=$2 o=')) {
         return unplaced(home, args);
     }
     if (line.includes('{was: $old}')) {
@@ -213,7 +214,7 @@ export function homeAnswers(
     if (line.includes('awk -v b=')) {
         return blocked(home, args);
     }
-    return line === ':' ? { exit: 0, output: '' } : undefined;
+    return line === ':' ? { exit: 0, output: '' } : olderAnswers(home, line, args);
 }
 
 // value: a machine of the proofs whose home holds no agent's file and no `jq` or `git` beside it: the one read of the
