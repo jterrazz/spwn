@@ -50,10 +50,11 @@ function carried(context: Context, said: Word, matched: string): Context {
     return typed === matched && matched !== '' ? named(carrying, typed) : carrying;
 }
 
-// value: the word of a call that asks no name: the yes, and a name typed with it as it was typed.
+// value: the word of a call that asks no name: the yes, with the mark of what it answers, and a name typed with it as it
+// was typed.
 function nameless(context: Context, said: Word): Context {
-    const yes = said.yes ? given(context) : context;
-    return said.named ? typedAs(shownAs(yes, said.seen ?? ''), said.typed) : yes;
+    const yes = shownAs(said.yes ? given(context) : context, said.seen ?? '');
+    return said.named ? typedAs(yes, said.typed) : yes;
 }
 
 // value: whether the call itself judges the name typed: it knows its thing by a name, or no face knows the machine.

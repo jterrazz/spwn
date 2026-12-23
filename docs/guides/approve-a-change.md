@@ -23,9 +23,10 @@ Read `--help` on the full command name and check the target. A command may need 
 **When asked for `--yes`, only a bare flag counts.** `--yes=true`, `--yes=false` and `--yes=` all cause a
 refusal, even alongside a bare `--yes`. Put options before `--`. Words after it are arguments.
 
-**At a terminal, a missing name or word is asked for once.** The command says what
-goes, then waits for you to type it. Anything else changes nothing. A script gets
-exit 2 and gives `--confirm`.
+**At a terminal, a missing name, word or yes is asked for once.** The command says what
+goes, then waits for you to type it. A missing `--yes` is asked for the same way:
+type `yes`. Anything else changes nothing. A script gets exit 2 and gives
+`--confirm` or `--yes`.
 
 ### Install a plugin
 
