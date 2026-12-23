@@ -2,6 +2,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held, refused as refusal } from '../../../../../kernel/failure/failure.ts';
 import { nameHeld, occupied, running } from '../../../contract/modes.ts';
 import { buildGuestOf } from '../../domain/image.ts';
+import { deleteOf } from '../../domain/way.ts';
 import { copies, copyRemoved, nextOf, nextRemoved } from './copy.ts';
 import { fixed, folded, foundAt, removed } from './found.ts';
 import type { Claims, Naming } from './found.ts';
@@ -9,7 +10,7 @@ import { leftOf, taken } from './interrupted.ts';
 import type { Leaving } from './interrupted.ts';
 import { withdraw } from './reclaim.ts';
 import { attempt } from './undo.ts';
-import { allowed, blocked, doubtfulOut, judged } from './verdict.ts';
+import { allowed, blocked, judged, known } from './verdict.ts';
 import type { Kept, Verdict } from './verdict.ts';
 
 function leavingOf(at: Naming): Leaving {
@@ -50,10 +51,8 @@ export async function freed(context: Context, at: Naming, name: string): Promise
         throw nameHeld.of(`${name} is a guest Spwn did not make`);
     }
     const one = await judged(context, at.opened, name, { record, recorded });
-    allowed(name, one, true);
-    const run =
-        one.is === 'doubtful' ? doubtfulOut(name) : `spwn images delete ${name} --confirm ${name}`;
-    throw occupied.of(name, `\`${run}\``);
+    known(name, one);
+    throw occupied.of(name, `\`${deleteOf(name)}\``);
 }
 
 // invariant: the guest an interrupted build left is taken away when its identity proves it, so an update asked before
@@ -97,17 +96,16 @@ async function benchRemoved(
         readonly alone: boolean;
         readonly image: string;
         readonly named: boolean;
-        readonly typed: boolean;
     },
 ): Promise<boolean> {
-    const { alone, image, named, typed } = asked;
+    const { alone, image, named } = asked;
     const bench = named ? image : buildGuestOf(image);
     if ((await at.holds?.(context, bench)) !== 'build' || at.unmark === undefined) {
         return false;
     }
     const one = await benchJudged(context, at, bench);
     if (named) {
-        allowed(bench, one, typed);
+        allowed(context, bench, one);
     } else if (one.is === 'doubtful' || one.is === 'strange') {
         if (alone) {
             throw blocked(`${image} is built in ${bench}`, bench, one);
@@ -153,24 +151,19 @@ async function imageJudged(context: Context, at: Naming, name: string, kept: Kep
 }
 
 // value: a guest that is not Spwn's is said so, running or not. Any other that runs is refused before its doubt is asked.
-function deletable(name: string, one: Verdict, typed: boolean): void {
+function deletable(context: Context, name: string, one: Verdict): void {
     if (one.is !== 'absent' && one.is !== 'strange' && one.guest.running) {
         throw running.of(name);
     }
-    allowed(name, one, typed);
+    allowed(context, name, one);
 }
 
 // invariant: an image deleted loses its record only once its guest is gone; one that runs is refused, never stopped
 // for it. Whose the guest is, is judged before anything is removed. It answers whether there was anything to delete.
-async function imageCleared(
-    context: Context,
-    at: Naming,
-    name: string,
-    typed: boolean,
-): Promise<boolean> {
+async function imageCleared(context: Context, at: Naming, name: string): Promise<boolean> {
     const { record, recorded } = await foundAt(context, at, name);
     const one = await imageJudged(context, at, name, { record, recorded });
-    deletable(name, one, typed);
+    deletable(context, name, one);
     const next = await nextOf(context, at.book, name);
     await nextRemoved(context, at, name);
     if (one.is === 'ours' || one.is === 'doubtful') {
@@ -183,21 +176,16 @@ async function imageCleared(
         await at.book.delete(context, name);
     }
     const found = recorded || next !== undefined;
-    const asked = { alone: !found, image: name, named: false, typed: false };
+    const asked = { alone: !found, image: name, named: false };
     return (await benchRemoved(context, at, asked)) || found;
 }
 
 // invariant: the guest an interrupted build or update left goes with its image, or alone when it is named itself.
-export async function cleared(
-    context: Context,
-    at: Naming,
-    name: string,
-    typed: boolean,
-): Promise<boolean> {
-    const asked = { alone: true, image: name, named: true, typed };
+export async function cleared(context: Context, at: Naming, name: string): Promise<boolean> {
+    const asked = { alone: true, image: name, named: true };
     return (
         (await benchRemoved(context, at, asked)) ||
-        (await copyRemoved(context, at, name, typed)) ||
-        (await imageCleared(context, at, name, typed))
+        (await copyRemoved(context, at, name)) ||
+        (await imageCleared(context, at, name))
     );
 }

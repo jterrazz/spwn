@@ -8,7 +8,7 @@ import { over } from '../../../composition.ts';
 import { noImage, noMachine, taken } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { image, imageDisk, suite } from '../__setup__/gateway.ts';
-import { code, keep, owned } from '../__setup__/owned.ts';
+import { code, keep, keepOwn, owned } from '../__setup__/owned.ts';
 
 const context = background();
 
@@ -24,12 +24,13 @@ const ordered = (id: string, from: string): Order => ({
 
 const cases = suite((...fleet) => {
     const shelf = inProcess();
-    const laid: { disk: number; name: string; running?: boolean }[] = [
+    const laid: { disk: number; identity?: string; name: string; running?: boolean }[] = [
         { disk: imageDisk, name: image },
     ];
     for (const machine of fleet) {
-        laid.push({ disk: 0, name: machine.id, running: machine.state === 'running' });
-        keep(shelf, machine.id, 'linux', machine.name);
+        const identity = `${machine.id}-guest`;
+        laid.push({ disk: 0, identity, name: machine.id, running: machine.state === 'running' });
+        keepOwn(shelf, machine.id, identity, machine.name);
     }
     const technology = new Technology(...laid).answers('sh', { exit: 3, output: 'up\n' });
     return owned(technology, shelf);
@@ -82,7 +83,8 @@ describe('own', () => {
     test('testAMachineTheEngineMadeIsRecordedAsSpwns', async () => {
         // Given - an image running macOS
         const shelf = inProcess();
-        const host = owned(new Technology({ name: 'sequoia' }).mac('sequoia'), shelf);
+        const technology = new Technology({ name: 'sequoia' }).mac('sequoia');
+        const host = owned(technology, shelf);
 
         // When - a machine is made from it, and another from an image that is not there
         await host.create(context, { ...ordered('dev', 'sequoia'), name: 'Dev Box' });
@@ -91,10 +93,11 @@ describe('own', () => {
         const gone = await code(host.create(context, ordered('lab', 'gone')));
         const lab = await host.made(context, 'lab');
 
-        // Then - the first is recorded as Spwn's by its id and name, with the system read; the failed make leaves none
+        // Then - the first is recorded as Spwn's by its id and name, with its guest and the system read; the failed make leaves none
         expect([spwns, kept, gone, lab]).toStrictEqual([
             true,
             {
+                guest: await technology.identity(context, 'dev'),
                 id: 'dev',
                 image: 'sequoia',
                 made: '2026-11-30T09:00:00Z',
@@ -109,7 +112,8 @@ describe('own', () => {
 
     test('a machine holds the size its hypervisor holds now, read at each asking, and its record never keeps one', async () => {
         // Given - an image running macOS, a machine made of a size and another made of none
-        const host = owned(new Technology({ name: 'sequoia' }).mac('sequoia'), inProcess());
+        const technology = new Technology({ name: 'sequoia' }).mac('sequoia');
+        const host = owned(technology, inProcess());
         await host.create(context, {
             ...ordered('dev', 'sequoia'),
             size: { cpus: 4, disk: 0, memory: 8192 },
@@ -131,6 +135,7 @@ describe('own', () => {
             [{ cpus: 4, memory: 8192 }, {}],
             [{ cpus: 4, memory: 16_384 }, {}],
             {
+                guest: await technology.identity(context, 'dev'),
                 id: 'dev',
                 image: 'sequoia',
                 made: '2026-11-30T09:00:00Z',

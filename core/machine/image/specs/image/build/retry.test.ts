@@ -322,7 +322,7 @@ describe('retry', () => {
                 true,
                 baseLeft ? guest : '',
                 baseLeft ? '' : guest,
-                false,
+                phase === 'unmark',
                 phase !== 'bake',
                 phase === devGuest ? '' : name,
             ]);
