@@ -62,6 +62,18 @@ describe('given', () => {
         expect(givenOf(mac([dev]), [])).not.toHaveProperty('over');
     });
 
+    test('says no more than the Mac has where both figures read the same', () => {
+        // Given - 64.04 GB given on a Mac of 64, then 64.1
+        const [same, more] = [64.04, 64.1].map((memory) =>
+            givenOf(mac([machine('dev', { memory })], { memory: 64 }), []),
+        );
+
+        // Then - only what reads as more is said to be more
+        expect(same).toMatchObject({ sum: { figure: '64', unit: `GB given of 64${NB}GB` } });
+        expect(same).not.toHaveProperty('over');
+        expect(more).toMatchObject({ over: true, sum: { figure: '64.1' } });
+    });
+
     test('says no sum while the memory of a running machine is unread', () => {
         // Given - one machine read and one not yet
         const device = mac([machine('dev', {}), machine('new', { memory: UNSERVED })]);

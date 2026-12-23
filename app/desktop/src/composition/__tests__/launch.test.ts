@@ -92,7 +92,12 @@ describe('launch', () => {
         const coloured = colouring(moved, { books: '--k1', dev: '--k2' });
         const after = keeping(walking(coloured), '#/devices');
 
-        // Then - all three are read back, and colours that are no words are not
+        // Then - all three are read back, at once and after the next move, and colours that are no words are not
+        expect(keptOf(coloured)).toStrictEqual({
+            colours: { books: '--k1', dev: '--k2' },
+            guide: 'walked',
+            route: '#/machines',
+        });
         expect(keptOf(after)).toStrictEqual({
             colours: { books: '--k1', dev: '--k2' },
             guide: 'walked',

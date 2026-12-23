@@ -17,7 +17,7 @@ export type Given = {
     // value: the machines are read and none of them runs, which is not the same as nothing read.
     readonly idle?: true;
     readonly kept?: { readonly share: number; readonly size: number };
-    // value: the machines that run were given more than the Mac has.
+    // value: the machines that run were given more than the Mac has, by the figures a person reads.
     readonly over?: true;
     readonly parts: readonly Part[];
     // value: what the machines were given, once at least one runs and the memory of each that runs is known. Nobody
@@ -77,7 +77,7 @@ export function givenOf(device: Device, operations: readonly Operation[]): Given
     return {
         ...(machines !== undefined && running.length === 0 ? { idle: true } : {}),
         ...(kept === undefined ? {} : { kept: { share: kept / room, size: kept } }),
-        ...(total > memory ? { over: true } : {}),
+        ...(total > memory && gb(total) !== gb(memory) ? { over: true } : {}),
         parts: apart(sized.map((one) => ({ ...one, share: one.size / room }))),
         ...(sums ? { sum: sumOf(total, 'given', memory) } : {}),
     };
