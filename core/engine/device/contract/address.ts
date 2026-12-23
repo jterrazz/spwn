@@ -1,4 +1,5 @@
 import type { Plans, Reads } from '../../../kernel/call/call.ts';
+import { mismatch } from '../../../kernel/confirmation/confirmation.ts';
 import {
     Document,
     label,
@@ -11,6 +12,7 @@ import {
 import {
     badName,
     badTarget,
+    changed,
     doorClosed,
     duplicate,
     rolledBack,
@@ -44,7 +46,20 @@ const linkInput = {
 const reachInput = { device: { how: 'argument', help: 'the name of a linked Mac' } } as const;
 export const link: Plans<typeof linkInput, Address> = {
     answers: address,
-    errors: [badName, duplicate, doorClosed, badTarget, unattended, unreached, rolledBack],
+    confirm: ({ name }) => ({
+        consequence: `connect to the other Mac over SSH and remember ${name} here as the way to it`,
+    }),
+    errors: [
+        badName,
+        duplicate,
+        doorClosed,
+        badTarget,
+        changed,
+        mismatch,
+        unattended,
+        unreached,
+        rolledBack,
+    ],
     example: 'devices link mini',
     inputs: linkInput,
     lasts: 'operation',
