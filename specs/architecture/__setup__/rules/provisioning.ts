@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 import { filesAt } from '../../../../core/engine/specs/extensiontest/__setup__/home.ts';
 import { newMachine } from '../../../../core/engine/specs/extensiontest/__setup__/machine.adapter.ts';
@@ -20,7 +20,7 @@ import {
 } from '../../../../core/machine/plugin/specs/plugin/__setup__/bench.ts';
 import { shell } from '../../../../core/machine/plugin/specs/plugin/__setup__/shell.ts';
 import { inWorld } from '../../../../core/machine/plugin/specs/plugin/__setup__/store.ts';
-import { roots, run } from '../../../../core/machine/plugin/specs/plugin/files/__setup__/home.ts';
+import { run } from '../../../../core/machine/plugin/specs/plugin/files/__setup__/home.ts';
 import {
     mac as fakeMac,
     held,
@@ -41,6 +41,7 @@ import type {
     Machine,
     Setting,
 } from '../../../../core/plugin/specs/schema/provision/__setup__/machine.ts';
+import { opened, removed } from '../../../../packages/test/run/folder.ts';
 
 // value: the file the ledger runs its provisioning cases by, in a process of its own.
 export const machineFile: string = import.meta.path;
@@ -194,12 +195,14 @@ const machine: Machine = (text, ground = {}) => {
     };
 };
 
+// invariant: this process is started with the environment its parent began with, so it never stands in the folder of
+// its parent's run: it opens one of its own, and removes it with all the cases made there.
 if (import.meta.main) {
+    const own = opened(tmpdir());
+    process.env.TMPDIR = own;
     try {
         await worker(machine);
     } finally {
-        for (const root of roots) {
-            rmSync(root, { force: true, recursive: true });
-        }
+        removed(own);
     }
 }

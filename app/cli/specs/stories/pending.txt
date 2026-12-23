@@ -3,7 +3,6 @@ option needs fix --plan
 option machines create --ephemeral
 option machines cp --plan
 option machines cp --overwrite
-option plugins list --all
 option images update --plan
 option images build --plan
 option vault add --plan
@@ -89,20 +88,16 @@ failure settings.not-here-yet
 failure setup.no-home
 failure system.apart
 failure system.archive-too-large
-failure system.changed
 failure system.elsewhere
 failure system.escalates
-failure system.failed
 failure system.hostile-archive
 failure system.interrupted
 failure system.link
 failure system.moved
 failure system.no-door
-failure system.no-file
 failure system.no-folder
 failure system.no-program
 failure system.not-a-file
-failure system.other-disk
 failure system.not-admin
 failure system.not-made
 failure system.not-owner
