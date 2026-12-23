@@ -73,7 +73,7 @@ async function agented(
             try {
                 await answered(context, connection, asked.agent);
             } finally {
-                one.left();
+                await one.left();
             }
         });
     }

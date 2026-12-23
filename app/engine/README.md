@@ -114,9 +114,11 @@ A closing connection with pending bytes can be cut after five seconds.
 Each program, known by its process, holds at most [256 connections and
 64 MiB](shares.ts) of what it asked or has not read. A connection past the
 first is answered `engine.busy` with that program's pid and closed. Past the
-second its heaviest connection goes: told the same, or cut when it does not
-read. What it asked may still run. Other programs, the window and the command
-line keep theirs. There is no total, so many programs together can hold more.
+second, a request still being sent is refused the same way: it never runs,
+and what came of it is dropped. A call already running is never told so. It
+keeps its answer, or its connection is cut when nobody reads it, and what it
+did stays done. Other programs, the window and the command line keep theirs.
+Up to 256 KiB a connection sends after its call wait uncounted. There is no total, so many programs together can hold more.
 The log names a refused program once, until it holds nothing. The SSH agent
 closes a program's connections past 256 with no answer.
 

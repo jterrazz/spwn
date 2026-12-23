@@ -203,7 +203,7 @@ export async function serve(
             try {
                 await answered(context, one.connection, handlers);
             } finally {
-                one.left();
+                await leaving(context, connection, one.left());
             }
             asked.answered?.();
         });
