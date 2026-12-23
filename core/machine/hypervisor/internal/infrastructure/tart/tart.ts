@@ -1,6 +1,7 @@
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Value } from '../../../../../kernel/secret/value.ts';
 import { bridged, verified } from '../../../contract/hypervisor.ts';
 import type {
     Expected,
@@ -247,8 +248,13 @@ export class Tart implements Technology {
         await this.keep(context, name, undefined);
     }
 
-    async exec(context: Context, name: string, command: readonly string[]): Promise<Ran> {
-        return await execIn(context, this.#runs, name, command);
+    async exec(
+        context: Context,
+        name: string,
+        command: readonly string[],
+        input?: Value,
+    ): Promise<Ran> {
+        return await execIn(context, this.#runs, name, { command, input });
     }
 
     async neighbours(context: Context, name: string, onto: string): Promise<readonly Neighbour[]> {

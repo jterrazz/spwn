@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { carried, dev, loreNotices, loreSteps, served } from './__setup__/agented.ts';
+import { carried, dev, loreNotices, loreSteps, served } from '../__setup__/agented.ts';
 
 const owners =
     "@fleet/lore: ~/.codex/config.toml holds an MCP server lore of the owner's: it is left, and Spwn's is not written for codex";

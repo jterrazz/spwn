@@ -21,7 +21,7 @@ import {
     served,
     skilled,
     sumOf,
-} from './__setup__/agented.ts';
+} from '../__setup__/agented.ts';
 
 describe('agents', () => {
     afterEach(settled);

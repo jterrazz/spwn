@@ -1,4 +1,5 @@
 import type { Context } from '../kernel/confirmation/context.ts';
+import type { Value as Secret } from '../kernel/secret/value.ts';
 import type { Step, Values } from './vocabulary.ts';
 
 // value: the id of the computer the program runs on, listed first among the machines it runs. No machine can take
@@ -91,6 +92,17 @@ export type Machine = {
     // invariant: a command that ran and failed is an answer, with its exit status; a rejection is a command that
     // could not run.
     readonly run: (context: Context, ...command: readonly string[]) => Promise<Ran>;
+    // invariant: a command handed an input reads it on its standard input, whole and then ended, and nothing says it:
+    // no word of a command, no answer, no failure and no journal. A machine that cannot hand it over refuses the
+    // command, which then never runs with the input given in another way.
+    readonly runGiven: (
+        context: Context,
+        input: Secret,
+        ...command: readonly string[]
+    ) => Promise<Ran>;
+    // invariant: the word the engine names an input by in what a person is shown: the same for the same bytes, and no
+    // help to guess them, as it is taken with a key the engine drew and keeps nowhere, which ends with it.
+    readonly mark: (input: Secret) => string;
     // invariant: the entries of a kind this extension declares, the project's own before the ones it ships.
     readonly entries: (context: Context, kind: string) => Promise<readonly Entry[]>;
     // invariant: the values of the section this extension declares, and of no other.

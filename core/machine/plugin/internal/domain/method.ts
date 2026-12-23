@@ -8,6 +8,7 @@ import type {
     Script,
     Scripted,
 } from '../../../../plugin/manifest.ts';
+import { restGiven } from './bounded.ts';
 import { changeOf } from './lined.ts';
 import { providerOf, providers } from './providers/registry.ts';
 
@@ -161,5 +162,5 @@ export function scriptedStep(name: string, method: Method, source: string): stri
               `inline command from plugin ${source}:`,
               ...changeOf('', `${(run ?? '').replace(/\n$/u, '')}\n`),
           ].join('\n')
-        : `run the install script of ${name}, fetched from ${shownAddress(url)} as the install runs${by}, of the plugin ${source}`;
+        : `run the install script of ${name}, fetched from ${shownAddress(url)} as the install runs${by}, of the plugin ${source}${restGiven(url)}`;
 }

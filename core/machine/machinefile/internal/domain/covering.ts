@@ -97,6 +97,7 @@ const parts: readonly (readonly [string, (one: Held) => unknown])[] = [
     ['whether it runs as administrator', (one) => one.root === true],
     ['whether it takes something back', (one) => one.removes === true],
     ['its command', (one) => one.run],
+    ['what it is handed', (one) => one.input ?? ''],
     ['the files it writes', (one) => one.files ?? []],
     ['what it cannot say it writes', (one) => one.unknown ?? ''],
     ['what it asks its manager for', (one) => one.asked ?? null],

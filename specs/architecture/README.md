@@ -69,7 +69,8 @@ and I-08. A repository check alone does not run the toolchain's checks.
 - [I-35 and I-36](__setup__/rules/guard.ts) reserve `spwn-supervise` in
   non-test zone scripts for [the plan child](../../core/engine/system/internal/application/root/steps.ts).
   Its request and step types have an allowed field list with no guard
-  path. The native door has a 2,460-line Rust budget, excluding `target`,
+  path. Their `input` is [bounded bytes](../../core/engine/system/specs/root/child/input.test.ts)
+  for the step's standard input. Nothing is resolved from it. The native door has a 2,460-line Rust budget, excluding `target`,
   `tests` and `*_test.rs` in the rule's scan.
 
 ### What must a call declare?

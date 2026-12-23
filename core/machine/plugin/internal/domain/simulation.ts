@@ -1,6 +1,8 @@
+import { aptGet } from './pathed.ts';
+
 // value: what the manager says a removal would take, read as the user first; none for a way that simulates nothing.
 export function simulation(given: string, taken: readonly string[]): readonly string[] {
-    return given === 'apt' && taken.length > 0 ? ['apt-get', '-s', 'remove', ...taken] : [];
+    return given === 'apt' && taken.length > 0 ? [aptGet, '-s', 'remove', ...taken] : [];
 }
 
 // value: what a formula's removal asks Homebrew first, as the user: what needs it (`brew uses --installed`).

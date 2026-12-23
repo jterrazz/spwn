@@ -86,7 +86,7 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         if (guest.lists !== undefined && /^\/bin\/sh -c [^]*apt-get -q /u.test(line)) {
             return said(guest.lists);
         }
-        if (guest.holds !== undefined && line === `test -e ${guest.holds}`) {
+        if (guest.holds !== undefined && line === `/bin/sh -c test -e "$1" sh ${guest.holds}`) {
             return said('');
         }
         if (command[0] === 'curl') {

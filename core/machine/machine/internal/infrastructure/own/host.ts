@@ -10,7 +10,7 @@ import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { running as active, silent as quiet } from '../../../../hypervisor/contract/modes.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
-import type { Ran, Sized } from '../../application/gateway/host.ts';
+import type { Host as Gateway, Sized } from '../../application/gateway/host.ts';
 import { imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { Benches } from './benches.ts';
@@ -239,14 +239,14 @@ export class Host {
 
     // invariant: a command run as a reading is given the reading's time and no more; a guest whose agent answers
     // nothing is `failure.silent`, never the command's own failure.
-    async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
+    readonly run: Gateway['run'] = async (context, name, command, given = {}) => {
         const opened = await this.open(context);
         return await opened
-            .exec(context, name, command, readingWithin(context))
+            .exec(context, name, command, { input: given.input, within: readingWithin(context) })
             .catch((error: unknown) => {
                 throw is(error, quiet) ? silent.because(name, error) : error;
             });
-    }
+    };
 
     // invariant: only a machine the engine made has its console read: a guest made by hand is no machine here.
     async console(context: Context, name: string, lines: number): Promise<readonly string[]> {
