@@ -3,14 +3,14 @@ import { Mode } from '../../kernel/failure/mode.ts';
 
 export const refused = new Mode({
     code: 'extension.refused',
-    repair: 'fix what the message names, in the `extension.go` of that extension',
+    repair: 'correct what the message names in `extensions/<name>/extension.ts`, where <name> is the extension it names first',
     type: failed,
     when: 'an extension of this build declares what the core cannot hold',
 });
 
 export const notGranted = new Mode({
     code: 'extension.not-granted',
-    repair: 'add the grant to its `extension.go`, or remove the reach',
+    repair: 'write what the message names in `extensions/<name>/extension.ts`, where <name> is the extension it names first: a grant under `grants`, a folder under `home`, a history under `histories`, a kind under `kinds`, a plan under `admin`; or take that reach out of the extension',
     type: failed,
     when: 'an extension reached for what its grants do not declare',
 });

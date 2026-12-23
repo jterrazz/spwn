@@ -1,5 +1,5 @@
 import type { Context } from '../confirmation/context.ts';
-import { planned } from './record.ts';
+import { planned } from './planned.ts';
 import type { Move, Row, Shelf } from './record.ts';
 
 // value: two names in the order of their UTF-8 bytes, as Go's `strings.Compare` orders them.

@@ -1,0 +1,9 @@
+description: on a computer that is no Mac, open says so and names what to do
+
+runs:
+    - command: open
+      exit: 1
+      stdout: ''
+      stderr: |
+          Spwn{{any}} could not be opened: Spwn's app runs on a Mac, and this computer is none
+            repair: run `open` on your Mac, or name in ~/.config/spwn-next/preferences.yaml the program that opens it from here: `desktop: /whole/path/of/the/program`

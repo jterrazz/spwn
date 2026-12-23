@@ -177,7 +177,10 @@ const here = process.cwd();
 const system = createSystem(kernel);
 const opener = new Opener({
     env: atTerminal,
-    program: openerOf({ home: home() ?? '', kernel, uid: kernel.self.uid }),
+    program: openerOf(
+        { home: home() ?? '', kernel, uid: kernel.self.uid },
+        process.platform === 'darwin',
+    ),
     runner: system.programs,
 });
 

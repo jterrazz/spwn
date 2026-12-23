@@ -48,7 +48,7 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
         ...lifeCalls(world.life, {
             extensions: held.parts.map((part) => part.name),
             jobs: held.jobs,
-            machines: { ...held.reached, names: held.machines },
+            machines: { ...held.reached, damaged: remembered.damaged, names: held.machines },
         }),
         ...notices.calls,
         ...uninstallCalls(world, secrets.forget, held.unled),

@@ -1,6 +1,15 @@
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 
+// value: the book of the vault that cannot be read. Its subject is the record alone: a sentence of what is wrong in it
+// could quote it.
+export const bookUnread = new Mode({
+    code: 'vault.book-unread',
+    repair: '`spwn memory dump --store vault.book` prints the names it holds, never a value. Then `spwn memory reset --record vault.book/book` sets it aside alone: the values stay in the keychain, so remove each name with `spwn vault remove <name> --yes` and add it again',
+    type: failed,
+    when: 'the book of the vault, which names each secret and the machines it is granted to, cannot be read, so nothing was listed, given or changed',
+});
+
 export const badName = new Mode({
     code: 'vault.bad-name',
     repair: 'name the secret again, as `deploy-token`',

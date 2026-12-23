@@ -1,9 +1,12 @@
 import { desktopKey } from '@spwn/core/engine/engine/contract/preferences';
 import type { Runner } from '@spwn/core/engine/system/contract';
-import { id } from '@spwn/core/kernel/configuration/place';
+import { noProgram } from '@spwn/core/engine/system/contract/errors';
+import { id, preferences } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { held } from '@spwn/core/kernel/failure/failure';
 import { isAbsolute } from 'node:path';
 
+import { UnopenedError } from '../../../application/gateway/engine.ts';
 import type { Desktop } from '../../../application/gateway/engine.ts';
 import { preferred } from './preferred.ts';
 import type { Own } from './preferred.ts';
@@ -20,12 +23,29 @@ export function wordsOf(background: boolean): readonly string[] {
 const standing = '/usr/bin/open';
 
 // invariant: the program `open` runs is the one the owner's preferences name as `desktop`, else macOS's own: never one
-// the folder it is typed in names, nor the environment, the window or the wire.
-export function openerOf(own: Own): () => Promise<string> {
+// the folder it is typed in names, nor the environment, the window or the wire. macOS's own is looked for on a Mac
+// alone: elsewhere a program of that path opens files, and no app of Spwn stands there to be opened.
+export function openerOf(own: Own, mac: boolean): () => Promise<string> {
     return async () => {
         const named = await preferred(own, desktopKey);
+        if (named === '' && !mac) {
+            throw new UnopenedError(
+                "Spwn's app runs on a Mac, and this computer is none",
+                `run \`open\` on your Mac, or name in ~/${preferences()} the program that opens it from here: \`desktop: /whole/path/of/the/program\``,
+            );
+        }
         return named === '' ? standing : named;
     };
+}
+
+// value: why the program did not run: one that is not there is said with the file that names it, anything else as it is.
+function unstarted(program: string, error: unknown): unknown {
+    return held(error)?.mode.code === noProgram.code
+        ? new UnopenedError(
+              `${program} is no program that can be run`,
+              `write in ~/${preferences()} the whole path of a program that is there, \`desktop: /whole/path/of/the/program\`, or take the line \`desktop\` away on a Mac`,
+          )
+        : error;
 }
 
 // invariant: the desktop app is started by one program, named by its path from the root, run with the words above as
@@ -54,10 +74,9 @@ export class Opener implements Desktop {
                 `\`desktop\` in your preferences names "${program}", which is no path from the root: name the program by its whole path`,
             );
         }
-        const ran = await this.#runner.run(context, {
-            args: wordsOf(background),
-            env: this.#env,
-            program,
+        const command = { args: wordsOf(background), env: this.#env, program };
+        const ran = await this.#runner.run(context, command).catch((error: unknown) => {
+            throw unstarted(program, error);
         });
         if (ran.exit === 0) {
             return;

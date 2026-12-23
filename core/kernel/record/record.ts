@@ -33,8 +33,10 @@ export type Row = {
 };
 
 // value: one store's part in a rekey: for each row the store keeps, the key and the document the row takes, or moved
-// false for a row left as it is; a move that fails throws.
+// false for a row left as it is; a move that fails throws. The rows moved stay in the store, or go into the other one
+// it names.
 export type Move = {
+    readonly into?: string;
     readonly row: (
         key: string,
         document: Uint8Array,
@@ -254,47 +256,4 @@ export type Carry = (from: string, to: string) => Move;
 // value: the carry of a store keyed by the name alone: its row at from moves to to, its document as it is.
 export function keyed(store: string): Carry {
     return (from, to) => ({ row: (key, document) => [to, document, key === from], store });
-}
-
-// invariant: a rekey is planned before any row is written: every row of every store named is offered to its move once,
-// and a move that fails refuses the whole step. A row moved off its key leaves it, and a row that lands on a key a row
-// left in place keeps, or that another moved row lands on too, refuses the whole step, `held`. A store is named once.
-// The plan answers the rows to delete, then the rows to write, which an adapter applies in one step.
-export function planned(
-    moves: readonly Move[],
-    list: (store: string) => readonly Row[],
-): readonly [gone: Row[], written: Row[]] {
-    const stores = new Set<string>();
-    const gone: Row[] = [];
-    const written: Row[] = [];
-    for (const move of moves) {
-        if (stores.has(move.store)) {
-            throw new Error(`a rekey names the store ${move.store} twice`);
-        }
-        stores.add(move.store);
-        const left = new Set<string>();
-        const landing = new Set<string>();
-        const into: Row[] = [];
-        for (const row of list(move.store)) {
-            const [to, next, moved] = move.row(row.key, row.document.slice());
-            if (!moved) {
-                left.add(row.key);
-                continue;
-            }
-            if (landing.has(to)) {
-                throw held.of(`${move.store}/${to}`);
-            }
-            landing.add(to);
-            if (to !== row.key) {
-                gone.push({ document: new Uint8Array(), key: row.key, store: move.store });
-            }
-            into.push({ document: next, key: to, store: move.store });
-        }
-        const stays = into.find((row) => left.has(row.key));
-        if (stays !== undefined) {
-            throw held.of(`${move.store}/${stays.key}`);
-        }
-        written.push(...into);
-    }
-    return [gone, written];
 }

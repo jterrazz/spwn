@@ -7,12 +7,12 @@ runs:
       exit: 2
       stderr: |
           --fresh and --record are two different resets, so nothing was emptied: x
-            repair: ask for one: `--record <record>` drops that record alone, `--fresh` empties everything
+            repair: ask for one: `--record <record>` sets that record alone aside, `--fresh` empties everything
     - command: reset --record nosuch --confirm reset
       exit: 2
       stderr: |
-          no record that can be dropped alone is kept under that name, so nothing was dropped: nosuch
-            repair: write the record as the refusal that names it does, `<store>/<key>`; one that no reset drops alone stays, so report it
+          no record that can be set aside alone is kept under that name, so nothing was changed: nosuch
+            repair: write the record as the refusal that names it does, `<store>/<key>`; one that no reset sets aside alone stays, so report it
     - command: machines list
       exit: 0
       stdout: |

@@ -22,12 +22,14 @@ import { asksFirst, written } from './ending.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
 import { logs } from './logs.ts';
+import type { Damaged } from './unread.ts';
 
 // value: the machines as the calls of the engine's life ask them: their names, the id of the one a word names, and one
-// stopped, its disk kept, answering whether it ran; what an interrupted build or update of an image left; and why what
-// runs them cannot.
+// stopped, its disk kept, answering whether it ran; what an interrupted build or update of an image left; why what runs
+// them cannot; and the records of the memory that cannot be read.
 export type Machines = {
     readonly broken?: Broken;
+    readonly damaged?: Damaged;
     readonly left?: Left;
     readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly names: (context: Context) => Promise<readonly string[]>;

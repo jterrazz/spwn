@@ -133,6 +133,14 @@ documents and is unsuitable for sharing unreviewed.
   can leave records for values already removed. Preferences and machine
   disks stay in place.
 
+## When one record cannot be read
+
+`spwn doctor` names each one, says what still works and what to do. It changes
+nothing. A last word, a plugin's install, a followed source and the vault's book
+can each be [set aside alone](internal/application/aside.ts). The row leaves its
+store and keeps its bytes under `memory.aside`, which no part of Spwn reads.
+`spwn memory dump --store memory.aside` prints it. A fresh start erases it.
+
 ## Before a fresh start
 
 A fresh start empties those last words too. An extension can say what its
@@ -144,10 +152,10 @@ keychain is asked anything. A record that cannot be read counts as one.
 - `spwn reset --fresh --plan` names every store it would empty and what each
   keeps, or what must be taken back first. It asks no word.
 - Take back what the refusal names, then start fresh again.
-- For a record that cannot be read, `spwn reset --record <store>/<key>` drops
-  that one alone. Spwn then no longer knows what it set outside for it, such
-  as a share in Tailscale or a lid kept awake. Take that back by hand. A
-  record that can be read is refused with `memory.readable`.
+- For a record that cannot be read, `spwn reset --record <store>/<key>` sets
+  that one alone aside, once you confirm. Spwn then no longer knows what it set
+  outside for it, such as a share in Tailscale or a lid kept awake. Take that
+  back by hand. A record that can be read is refused with `memory.readable`.
 - `memory.two-resets` means `--fresh` and `--record` were asked together.
 - `memory.half-fresh` means the keychain items are gone and the rows are
   not. The same command finishes the work.

@@ -1,4 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held as failureIn } from '../../../../kernel/failure/failure.ts';
+import { bookUnread } from '../../contract/modes.ts';
 import type { Copy, Listing, Unfinished } from '../../contract/vault.ts';
 import type { Book } from '../domain/book.ts';
 import { grantedNow } from './access.ts';
@@ -23,6 +25,19 @@ function unfinished(name: string, copies: readonly Copy[]): Unfinished {
     const left = copies.filter(({ copy }) => copy !== takenBack && copy !== stoppedWith);
     const next = unfinishedNext(name, left);
     return left.length === 0 ? { name, next } : { copies: left, name, next };
+}
+
+// invariant: a book that cannot be read hides no removal cut short: the refusal of its listing names each one too, and
+// the listing says how to finish it once the book is set aside.
+export async function unlisted(items: Items, context: Context, error: unknown): Promise<unknown> {
+    const refusal = failureIn(error);
+    if (refusal?.mode !== bookUnread) {
+        return error;
+    }
+    const cut = await items.unfinished(context);
+    return cut.length === 0
+        ? refusal
+        : refusal.adding(`a removal is not finished either: ${cut.join(', ')}`);
 }
 
 // invariant: a removal cut short is said by its name whatever is left of it: its mark alone once the book let it go, or

@@ -1,4 +1,4 @@
-description: a record of an install this build cannot read holds every act on it, and says how to read it
+description: an install record that cannot be read holds every act, until it alone is set aside
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/record-unread/]
 
@@ -8,11 +8,41 @@ runs:
       stdout: ''
       stderr: |
           what an earlier install added could not be read, so nothing is installed or removed over it: @spwn/git on dev@20261201T000000Z
-            repair: run `spwn-next memory dump` to read the record, then report it: until a release reads it, only `reset --fresh`, which forgets every machine and choice too, goes on without it
+            repair: run `spwn-next memory reset --record 'plugins.installs/<record>' --plan`, <record> being the one named above, to read what is lost with it, then the same with `--confirm reset`: that record alone is set aside as it is, and every other one is kept
 
     - command: plugins remove git --on dev --plan
       exit: 1
       stdout: ''
       stderr: |
           what an earlier install added could not be read, so nothing is installed or removed over it: @spwn/git on dev@20261201T000000Z
-            repair: run `spwn-next memory dump` to read the record, then report it: until a release reads it, only `reset --fresh`, which forgets every machine and choice too, goes on without it
+            repair: run `spwn-next memory reset --record 'plugins.installs/<record>' --plan`, <record> being the one named above, to read what is lost with it, then the same with `--confirm reset`: that record alone is set aside as it is, and every other one is kept
+
+    - command: doctor
+      exit: 0
+      stdout: |
+          findings
+          {{any}}records	one record of the memory cannot be read: plugins.installs/@spwn/git on dev@20261201T000000Z. Only what needs that record is refused, and every other record is read as before	run `spwn-next memory reset --record 'plugins.installs/@spwn/git on dev@20261201T000000Z' --plan` to read what is lost with it, then the same with `--confirm reset`, which sets that one aside as it is and touches no other{{any}}
+
+    - command: reset --record 'plugins.installs/@spwn/git on dev@20261201T000000Z'
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its word typed after --confirm, to do what follows: reset: the one record plugins.installs/@spwn/git on dev@20261201T000000Z, which could not be read: it is set aside as it is, and nothing reads it again.{{any}}
+            repair: read what it does, then run it again with --confirm and the word its usage writes after it
+
+    - command: reset --record 'plugins.installs/@spwn/git on dev@20261201T000000Z' --confirm reset
+      exit: 0
+      stdout: |
+          emptied
+          plugins.installs/@spwn/git on dev@20261201T000000Z
+
+    - command: memory dump --store plugins.installs
+      exit: 0
+      stdout: ''
+
+    - command: plugins list --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          plugins
+          none
