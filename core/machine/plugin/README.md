@@ -252,8 +252,13 @@ file the probe looks for.
 - Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. A
   [copy an older Spwn placed](internal/domain/older.ts) in `~/.codex/skills`
   or `~/.gemini/skills` is taken back once the new one stands and holds the
-  very same files. One you changed, one of another commit and one another
-  agent reads through a link stay, and the plan says where.
+  very same files. One you changed or of another commit stays, also when the
+  plugin is removed, and the plan says where. Before it takes one back, Spwn
+  looks for links that end there: in `~/.claude/skills`, `~/.agents/skills`,
+  `~/.codex/skills`, `~/.gemini/skills` and every `~/.config/*/skills`, as
+  OpenCode has, at each entry and one level inside it. A link that ends there keeps the copy, and so
+  does a folder or link it cannot read. It looks nowhere else: a link of yours
+  from elsewhere, or deeper, will lead nowhere once the copy is gone.
 
 Names alone cannot rule out manager syntax such as APT patterns.
 [Exact checks](internal/application/exact.ts) ask the configured manager

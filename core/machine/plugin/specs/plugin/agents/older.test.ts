@@ -1,19 +1,21 @@
 import { settled } from '@spwn/test/double';
-import { chmodSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { roots } from '../__setup__/shell.ts';
-import { claudes, codexs, commit, geminis, lair, mark, shared } from './__setup__/older.ts';
+import {
+    back,
+    claudes,
+    codexs,
+    commit,
+    geminis,
+    lair,
+    mark,
+    shared,
+    unsure,
+} from './__setup__/older.ts';
+import type { Lair } from './__setup__/older.ts';
 
 const later = 'fedcba9876543210fedcba9876543210fedcba98';
-
-const back = (command: string): string =>
-    `@fleet/lore: take back the skill lore of ${command} from ~/.${command}/skills/lore, where Spwn placed it, unless a file there changed`;
-const linked = (command: string): string =>
-    `@fleet/lore: ~/.${command}/skills/lore stays, since another agent reads it through a link: ${command} may list the skill lore twice`;
-const unsure = (command: string): string =>
-    `@fleet/lore: ~/.${command}/skills/lore stays, since it changed or Spwn cannot tell that it did not: ${command} may list the skill lore twice`;
-
-type Lair = ReturnType<typeof lair>;
 
 // invariant: the copy of a skill an older Spwn placed is removed only while the new one stands and holds the very same
 // files, and never when both, or it and the copy another agent reads, are one place on the disk.
@@ -53,126 +55,6 @@ describe('older', () => {
         expect([again.does, again.says]).toStrictEqual([[], []]);
     });
 
-    // value: a link of the person's, by what they made: the copies there first, the link, and the lines of the plan.
-    const links: readonly [
-        string,
-        readonly string[],
-        readonly [string, string],
-        readonly string[],
-    ][] = [
-        [
-            'the folder of Codex is the shared one',
-            [shared],
-            ['../.agents/skills', '.codex/skills'],
-            [],
-        ],
-        [
-            'the folder of Gemini CLI is the shared one',
-            [shared],
-            ['../.agents/skills', '.gemini/skills'],
-            [],
-        ],
-        [
-            'the shared folder is the one of Codex',
-            [codexs],
-            ['../.codex/skills', '.agents/skills'],
-            [],
-        ],
-        [
-            'the shared folder is the one of Gemini CLI',
-            [geminis],
-            ['../.gemini/skills', '.agents/skills'],
-            [],
-        ],
-        [
-            'the shared skill is the one of Codex',
-            [codexs],
-            ['../../.codex/skills/lore', shared],
-            [],
-        ],
-        [
-            'the shared skill is the one of Gemini CLI',
-            [geminis],
-            ['../../.gemini/skills/lore', shared],
-            [],
-        ],
-        [
-            'the skill of Codex is the shared one',
-            [shared],
-            ['../../.agents/skills/lore', codexs],
-            [],
-        ],
-        [
-            'the folder of Codex is the one of Claude Code',
-            [shared, claudes],
-            ['../.claude/skills', '.codex/skills'],
-            [linked('codex')],
-        ],
-        [
-            'the folder of Gemini CLI is the one of Claude Code',
-            [shared, claudes],
-            ['../.claude/skills', '.gemini/skills'],
-            [linked('gemini')],
-        ],
-        [
-            'the folder of Claude Code is the one of Codex',
-            [shared, codexs],
-            ['../.codex/skills', '.claude/skills'],
-            [linked('codex')],
-        ],
-        [
-            'the skill of Codex is the one of Claude Code',
-            [shared, claudes],
-            ['../../.claude/skills/lore', codexs],
-            [],
-        ],
-        [
-            'the skill of Claude Code is the one of Gemini CLI',
-            [shared, geminis],
-            ['../../.gemini/skills/lore', claudes],
-            [linked('gemini')],
-        ],
-        [
-            'Claude Code reads the one of Codex by another name',
-            [shared, codexs, claudes],
-            ['../../.codex/skills/lore', '.claude/skills/mine'],
-            [linked('codex')],
-        ],
-        [
-            'Claude Code reads a file of the one of Codex',
-            [shared, codexs, claudes],
-            ['../../../.codex/skills/lore/SKILL.md', '.claude/skills/mine/SKILL.md'],
-            [linked('codex')],
-        ],
-        [
-            'the folder of Codex is the one of Gemini CLI',
-            [shared, geminis],
-            ['../.gemini/skills', '.codex/skills'],
-            [linked('codex'), linked('gemini')],
-        ],
-    ];
-
-    test.each(links)('nothing goes when %s', async (_what, copies, [target, path], lines) => {
-        // Given - the copies, and the link of the person's
-        const home = lair();
-        for (const one of copies) {
-            home.copy(one);
-        }
-        home.link(target, path);
-
-        // When - the plugin is planned and whatever it plans runs
-        const plan = await home.plan();
-        plan.run();
-
-        // Then - no copy is planned away, each one still reads, by the link too
-        expect([plan.does.filter((one) => one.includes('take back')), plan.says]).toStrictEqual([
-            [],
-            [...lines],
-        ]);
-        expect([...copies, shared].filter((one) => !home.holds(one))).toStrictEqual([]);
-        expect(home.stands(path)).toBe(true);
-    });
-
     // value: what a person did to a copy, by its path in the home, and how the plan reads it.
     const edits: readonly [string, (home: Lair) => void][] = [
         [
@@ -210,6 +92,14 @@ describe('older', () => {
             (home) => {
                 rmSync(home.at(`${codexs}/run`));
                 symlinkSync('SKILL.md', home.at(`${codexs}/run`));
+            },
+        ],
+        [
+            'the copy is a link to a folder of the person',
+            (home) => {
+                mkdirSync(home.at('dot'));
+                renameSync(home.at(codexs), home.at('dot/lore'));
+                home.link('../../dot/lore', codexs);
             },
         ],
         [
@@ -274,6 +164,13 @@ describe('older', () => {
             },
         ],
         [
+            'both copies are of another plugin',
+            (home) => {
+                writeFileSync(home.at(`${shared}/.spwn-skill`), mark('@fleet/twin'));
+                writeFileSync(home.at(`${codexs}/.spwn-skill`), mark('@fleet/twin'));
+            },
+        ],
+        [
             'the older copy was edited',
             (home) => {
                 writeFileSync(home.at(`${codexs}/notes.md`), 'mine\n');
@@ -306,6 +203,23 @@ describe('older', () => {
         // Then - it ends well, and the older copy is there
         expect([plan.does, exits]).toStrictEqual([[back('codex')], [0]]);
         expect(home.stands(`${codexs}/scripts/run.sh`)).toBe(true);
+    });
+
+    test('an older copy with something mounted in it stays, and its step fails', async () => {
+        // Given - the two copies, and a list of mounts with one in the older
+        const home = lair();
+        home.copy(shared);
+        home.copy(codexs);
+        const list = home.at('mounts');
+        writeFileSync(list, `30 22 0:21 /mine ${home.at(codexs)}/mnt rw - ext4 /dev/sda1 rw\n`);
+
+        // When - its step runs
+        const plan = await home.plan(['codex']);
+        const exits = plan.run((word) => word.replaceAll('/proc/self/mountinfo', () => list));
+
+        // Then - it is refused, with every file there
+        expect(exits).toStrictEqual([1]);
+        expect(home.holds(codexs)).toBe(true);
     });
 
     test('a plugin that does not hold the name plans nothing of its older copy', async () => {

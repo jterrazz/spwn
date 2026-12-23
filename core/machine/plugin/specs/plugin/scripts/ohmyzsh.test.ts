@@ -27,7 +27,7 @@ function fixture(config: string, clone: string, shortened = (body: string) => bo
     const git = Bun.which('git', { PATH: '/usr/bin:/bin' }) ?? 'git';
     writeFileSync(
         join(home, 'bin/git'),
-        `#!/bin/sh\ncase " $* " in\n*" clone "*)\n${clone.replaceAll('GIT', git)}\n;;\n*) exec ${git} "$@" ;;\nesac\n`,
+        `#!/bin/sh\ncase " $* " in\n*" clone "*)\n${clone.replaceAll('GIT ', `${git} `)}\n;;\n*) exec ${git} "$@" ;;\nesac\n`,
         { mode: 0o755 },
     );
     const run = (env: Readonly<Record<string, string>> = {}) => {
@@ -144,6 +144,79 @@ describe('ohmyzsh', () => {
         expect(existsSync(join(home, '.oh-my-zsh/oh-my-zsh.sh'))).toBe(true);
     });
 
+    // invariant: an address read instead may hold a token, and git gives that address to a program of its own as a word.
+    test.each([
+        ['a name and a password', 'me:hidden@', 'username=me\npassword=hidden'],
+        ['a token alone', 'hidden@', 'username=hidden\npassword='],
+    ])('%s of the address read instead is a word of no command', (_what, sign, signed) => {
+        // Given - the address, a helper told to forget the ones before it, and a git that notes every word it is given
+        const { home, run } = fixture(
+            `[url "https://${sign}mirror.example/"]\n\tinsteadOf = https://github.com/\n[credential]\n\thelper = ""\n`,
+            `{ GIT ls-remote --get-url ${address}; printf 'protocol=https\\nhost=mirror.example\\n\\n' | GIT credential fill; ls -l "$TMPDIR"/*/credentials | cut -c1-10; } > "$HOME/seen"`,
+        );
+        const git = readFileSync(join(home, 'bin/git'), 'utf8');
+        writeFileSync(
+            join(home, 'bin/git'),
+            git.replace('#!/bin/sh\n', '#!/bin/sh\necho "$*" >> "$HOME/words"\n'),
+        );
+
+        // When - it is installed
+        const { exit, says } = run();
+
+        // Then - git signs in by a file only the person reads, and the address and the words hold no token
+        expect([exit, says]).toStrictEqual([0, '']);
+        expect(readFileSync(join(home, 'seen'), 'utf8')).toBe(
+            `https://mirror.example/ohmyzsh/ohmyzsh.git\nprotocol=https\nhost=mirror.example\n${signed}\n-rw-------\n`,
+        );
+        expect(readFileSync(join(home, 'words'), 'utf8')).not.toContain('hidden');
+    });
+
+    test.each([
+        [
+            'the ssh of the person',
+            '[core]\n\tsshCommand = ssh -i /key\n[ssh]\n\tvariant = plink\n',
+            {},
+            'ssh -i /key\nplink',
+        ],
+        ['an ssh that asks nothing', '', {}, 'ssh -o BatchMode=yes\nnone'],
+        [
+            'the ssh of the environment',
+            '[core]\n\tsshCommand = x\n',
+            { GIT_SSH_COMMAND: 'y' },
+            'y\nnone',
+        ],
+    ])('an address read by SSH is reached with %s', (_what, config, env, ssh) => {
+        // Given - an SSH address read instead
+        const { home, run } = fixture(
+            `${config}[url "git@github.com:"]\n\tinsteadOf = https://github.com/\n`,
+            `{ GIT ls-remote --get-url ${address}; echo "$GIT_SSH_COMMAND"; GIT config --get ssh.variant || echo none; } > "$HOME/seen"`,
+        );
+
+        // When - it is installed
+        const { exit } = run(env);
+
+        // Then - both reach the clone
+        expect(exit).toBe(0);
+        expect(readFileSync(join(home, 'seen'), 'utf8')).toBe(
+            `git@github.com:ohmyzsh/ohmyzsh.git\n${ssh}\n`,
+        );
+    });
+
+    test('a value keeps its line breaks, its quotes and its backslashes', () => {
+        // Given - a helper of two lines
+        const helper = String.raw`"!f() {\n echo \"a\\b\"; }; f"`;
+        const { home, run } = fixture(
+            `[credential]\n\thelper = ${helper}\n`,
+            'GIT -C / config --get credential.helper > "$HOME/seen"',
+        );
+
+        // When - it is installed
+        run();
+
+        // Then - git reads the same helper
+        expect(readFileSync(join(home, 'seen'), 'utf8')).toBe('!f() {\n echo "a\\b"; }; f\n');
+    });
+
     test('a clone that fails says what to check, and never the proxy nor the address read instead', () => {
         // Given - a proxy and an address with a password, and a git that says them as it fails
         const { run } = fixture(
@@ -157,7 +230,7 @@ describe('ohmyzsh', () => {
         // Then - one sentence, with nothing of theirs
         expect([exit, says]).toStrictEqual([
             128,
-            `ohmyzsh: git could not clone it from github.com. Nothing was installed. Run \`git ls-remote ${address}\` to see why: the network, or the proxy, certificates or insteadOf address of your git configuration. Then plan again\n`,
+            `ohmyzsh: git could not clone it from github.com. Nothing was installed. Run \`git ls-remote ${address}\` to see why: the network, or the proxy, certificates, insteadOf address or ssh of your git configuration. Then plan again\n`,
         ]);
     });
 

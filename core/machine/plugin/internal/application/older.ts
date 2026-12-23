@@ -1,12 +1,13 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Step } from '../../../../kernel/step/step.ts';
 import { sourceOf } from '../../../../plugin/contents.ts';
 import type { Manifest, Skill } from '../../../../plugin/manifest.ts';
 import { markOf, markRead, placeOf, plain, says, skillMark } from '../domain/agented.ts';
 import type { Given } from '../domain/agented.ts';
 import { agents } from '../domain/agents.ts';
 import type { Agent, Reader } from '../domain/agents.ts';
-import { asksOlder, standingRead, takesOlder } from '../domain/older.ts';
+import { asksOlder, standingRead, takesOlder, unsure } from '../domain/older.ts';
 import type { Older, Standing } from '../domain/older.ts';
 import type { Home, Seen } from './agentry.ts';
 import { skillsIn } from './owning.ts';
@@ -37,7 +38,7 @@ export async function oldersOf(
     const told = new Map<string, Standing>();
     for (const older of oldersIn(at)) {
         const ran = await machine.run(context, ...asksOlder(older));
-        told.set(older.place, ran.exit === 0 ? standingRead(ran.output) : 'unsure');
+        told.set(older.place, ran.exit === 0 ? standingRead(ran.output) : unsure);
     }
     return told;
 }
@@ -57,50 +58,39 @@ function stands(plugin: string, agent: Agent, skill: Skill, home: Home): boolean
 // value: how an older copy stands for the plan: one whose new copy the plan places is told apart when the step runs, but
 // one of another commit than that new copy never can be.
 function planned(older: Older, skill: Skill, home: Home): Standing {
-    const told = home.older.get(older.place) ?? 'unsure';
+    const told = home.older.get(older.place) ?? unsure;
     const from = sourceOf(skill);
     const mark = home.at.get(`${older.place}/${skillMark}`)?.text ?? '';
     const other = from === undefined || markRead(mark).holds !== markOf(from);
-    return told === 'early' && other ? 'unsure' : told;
+    return told.is === 'early' && other ? unsure : told;
+}
+
+// value: why an older copy stays, as the plan says it.
+function reason({ by, is }: Standing): string {
+    if (by !== '' && is === 'linked') {
+        return `~/${by} leads to it`;
+    }
+    return by !== '' && is === 'doubted'
+        ? `Spwn cannot read ~/${by}, which may lead to it`
+        : 'it changed or Spwn cannot tell that it did not';
+}
+
+function stays({ place, plugin }: Older, standing: Standing, then: string): Given {
+    return plain(says(plugin, `~/${place} stays, since ${reason(standing)}: ${then}`));
 }
 
 function moving(older: Older, standing: Standing): readonly Given[] {
-    const { command, name, place, plugin } = older;
-    const twice = `${command} may list the skill ${name} twice`;
-    switch (standing) {
-        case 'same': {
-            return [];
-        }
-        case 'early':
-        case 'twin': {
-            return [plain(takesOlder(older))];
-        }
-        case 'linked': {
-            return [
-                plain(
-                    says(
-                        plugin,
-                        `~/${place} stays, since another agent reads it through a link: ${twice}`,
-                    ),
-                ),
-            ];
-        }
-        case 'unsure': {
-            return [
-                plain(
-                    says(
-                        plugin,
-                        `~/${place} stays, since it changed or Spwn cannot tell that it did not: ${twice}`,
-                    ),
-                ),
-            ];
-        }
+    if (standing.is === 'same') {
+        return [];
     }
+    return standing.is === 'early' || standing.is === 'twin'
+        ? [plain(takesOlder(older))]
+        : [stays(older, standing, `${older.command} may list the skill ${older.name} twice`)];
 }
 
 // invariant: a skill an older Spwn placed where an agent's makers no longer say it is read moves: the copy there goes
 // once the plugin's copy stands where the agent reads it now, only while it is exactly what Spwn placed, and never when
-// it is, by its real place, the new copy or one another agent reads. Else it stays, and the plan says where. A folder
+// it is, by its real place, the new copy or where another path of a folder of skills ends. Else it stays, and the plan says where. A folder
 // without Spwn's mark is the owner's, never looked at.
 export function movings(
     plugin: string,
@@ -119,6 +109,32 @@ export function movings(
                     .flatMap((skill) => moving(older, planned(older, skill, home))),
             ),
     );
+}
+
+// invariant: a skill the plugin no longer gives, or a plugin taken back, takes its older copies back by the same rule, before
+// the new copy they are compared with goes: one a person changed stays there too, and the plan says so. An older copy that
+// is the new one goes with it, unless the person's own link is all that makes them one.
+export function olderGone(
+    plugin: string,
+    manifest: Pick<Manifest, 'skills'>,
+    home: Home,
+): readonly Step[] {
+    const kept = new Set((manifest.skills ?? []).map((one) => one.name));
+    return oldersIn(home.at)
+        .filter((older) => older.plugin === plugin && !kept.has(older.name))
+        .flatMap((older): readonly Step[] => {
+            const { command, name, shared } = older;
+            const told = home.older.get(older.place) ?? unsure;
+            if (told.is === 'twin') {
+                return [takesOlder(older)];
+            }
+            const mark = home.at.get(`${shared}/${skillMark}`);
+            if (told.is === 'same' && mark?.kind === 'file') {
+                return [];
+            }
+            const standing: Standing = told.is === 'same' ? { by: shared, is: 'linked' } : told;
+            return [stays(older, standing, `${command} still reads the skill ${name} there`).step];
+        });
 }
 
 // invariant: a plugin changed when an item of it on the machine says another sum. An older copy that stays beside the new

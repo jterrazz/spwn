@@ -21,7 +21,7 @@ function marked(plugin = '@fleet/lore', at = commit): string {
 const documents = { plugins: '["@fleet/codex","@fleet/gemini","@fleet/lore"]' };
 const placed = `@fleet/lore: place the skill lore for codex and gemini in ~/.agents/skills/lore, from someone/lore skills/lore at ${commit}`;
 const back = (command: string): string =>
-    `@fleet/lore: take back the skill lore of ${command} from ~/.${command}/skills/lore, where Spwn placed it, unless a file there changed`;
+    `@fleet/lore: take back the skill lore of ${command} from ~/.${command}/skills/lore, where Spwn placed it, unless a file there changed; a link of yours to it from elsewhere will lead nowhere`;
 
 function both(): ReturnType<typeof dev> {
     return dev(lore, ['codex', 'gemini']);

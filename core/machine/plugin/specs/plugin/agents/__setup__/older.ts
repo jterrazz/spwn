@@ -1,5 +1,4 @@
 import {
-    cpSync,
     existsSync,
     lstatSync,
     mkdirSync,
@@ -11,7 +10,12 @@ import { dirname, join } from 'node:path';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import type { Manifest } from '../../../../../../plugin/manifest.ts';
-import { agentSteps, homeOf, pathsOf } from '../../../../internal/application/agentry.ts';
+import {
+    agentRemovals,
+    agentSteps,
+    homeOf,
+    pathsOf,
+} from '../../../../internal/application/agentry.ts';
 import { isSaid, markLine } from '../../../../internal/domain/agented.ts';
 import type { Given } from '../../../../internal/domain/agented.ts';
 import { agents } from '../../../../internal/domain/agents.ts';
@@ -24,11 +28,24 @@ export const geminis = '.gemini/skills/lore';
 export const claudes = '.claude/skills/lore';
 
 const from = { path: 'skills/lore', ref: commit, repo: 'someone/lore' };
+// value: the file of the plugin once it gives no skill.
+export const bare: Manifest = { internal: false, summary: 'Lore.' };
+
 const manifest: Manifest = {
     internal: false,
     skills: [{ ...from, name: 'lore', summary: 'Lore.' }],
     summary: 'Lore.',
 };
+
+// value: the sentences of a plan about an older copy, taken back or kept.
+export const back = (command: string): string =>
+    `@fleet/lore: take back the skill lore of ${command} from ~/.${command}/skills/lore, where Spwn placed it, unless a file there changed; a link of yours to it from elsewhere will lead nowhere`;
+export const linked = (command: string, by: string): string =>
+    `@fleet/lore: ~/.${command}/skills/lore stays, since ~/${by} leads to it: ${command} may list the skill lore twice`;
+export const doubted = (by: string): string =>
+    `@fleet/lore: ~/${codexs} stays, since Spwn cannot read ~/${by}, which may lead to it: codex may list the skill lore twice`;
+export const unsure = (command: string): string =>
+    `@fleet/lore: ~/.${command}/skills/lore stays, since it changed or Spwn cannot tell that it did not: ${command} may list the skill lore twice`;
 
 // value: the mark of the skill `lore` as the plugin given placed it, at the commit given.
 export function mark(plugin = owner.plugin, at = commit): string {
@@ -39,6 +56,17 @@ export function mark(plugin = owner.plugin, at = commit): string {
 export function lair() {
     const { home } = world();
     const at = (path: string): string => join(home, path);
+    const machine = shell(home, '/usr/bin:/bin');
+    const planned = (given: readonly Given[]) => {
+        const acts = given.filter((one) => !isSaid(one.step));
+        return {
+            acts,
+            does: acts.map((one) => one.step.does()),
+            run: (told: (word: string) => string = (word) => word): readonly number[] =>
+                acts.map((one) => ran(home, one.step.run().map(told))),
+            says: given.filter((one) => isSaid(one.step)).map((one) => one.step.does()),
+        };
+    };
     return {
         at,
         // value: the skill as Spwn places it: two files, one that runs, a link between them, and the mark.
@@ -58,33 +86,30 @@ export function lair() {
         plan: async (
             commands: readonly string[] = ['codex', 'gemini', 'claude'],
             held?: Parameters<typeof agentSteps>[2]['held'],
+            file: Manifest = manifest,
         ) => {
             const found = agents.filter((one) => commands.includes(one.command));
-            const seen = await homeOf(
-                background(),
-                shell(home, '/usr/bin:/bin'),
-                pathsOf([manifest], found),
+            const seen = await homeOf(background(), machine, pathsOf([file], found));
+            return planned(
+                agentSteps(owner, file, {
+                    accounts: new Set(),
+                    agents: found,
+                    home: seen,
+                    unserved: [],
+                    ...(held === undefined ? {} : { held }),
+                }),
             );
-            const given: readonly Given[] = agentSteps(owner, manifest, {
-                accounts: new Set(),
-                agents: found,
-                home: seen,
-                unserved: [],
-                ...(held === undefined ? {} : { held }),
-            });
-            const acts = given.filter((one) => !isSaid(one.step));
-            return {
-                acts,
-                does: acts.map((one) => one.step.does()),
-                run: (): readonly number[] => acts.map((one) => ran(home, one.step.run())),
-                says: given.filter((one) => isSaid(one.step)).map((one) => one.step.does()),
-            };
+        },
+        // value: what the plugin taken back holds, by what the home says alone.
+        removal: async () => {
+            const seen = await homeOf(background(), machine, pathsOf([{}], agents));
+            const gone = agentRemovals(owner.plugin, { agents, home: seen });
+            return planned(gone.map((step) => ({ step })));
         },
         stands: (path: string): boolean =>
             lstatSync(at(path), { throwIfNoEntry: false }) !== undefined,
         text: (path: string): string => readFileSync(at(path), 'utf8'),
-        twin: (one: string, other: string): void => {
-            cpSync(at(one), at(other), { recursive: true, verbatimSymlinks: true });
-        },
     };
 }
+
+export type Lair = ReturnType<typeof lair>;

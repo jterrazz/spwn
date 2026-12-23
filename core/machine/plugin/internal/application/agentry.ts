@@ -18,13 +18,13 @@ import {
     skillMark,
 } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
-import { agents as known, ledgerOf, readersOf } from '../domain/agents.ts';
+import { agentFolders, ledgerOf, readersOf } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
 import type { Standing } from '../domain/older.ts';
 import { ownGit, ownPath } from '../domain/pathed.ts';
 import { heldElsewhere, heldOf } from './holders.ts';
 import type { Held } from './holders.ts';
-import { changedSince, movings, oldersOf } from './older.ts';
+import { changedSince, movings, olderGone, oldersOf } from './older.ts';
 import { goneOf, leftBehind, ownedOf } from './owning.ts';
 import { serverSteps } from './serving.ts';
 
@@ -49,10 +49,7 @@ const record = '\n==spwn-home== ';
 const tools = ['jq', 'git'] as const;
 
 // value: every folder of skills an agent reads or an older Spwn used, as a pattern of the shell.
-const folders = known
-    .flatMap((agent) => [agent.skills, ...agent.former])
-    .map((folder) => `*/${folder}`)
-    .join('|');
+const folders = agentFolders.map((folder) => `*/${folder}`).join('|');
 
 // invariant: a skill the person linked to a copy in another folder of skills is not a second copy: the one it leads to
 // answers for both, so no step takes the link back.
@@ -259,11 +256,12 @@ export function agentSteps(
         ...servers
             .filter((server) => mine(held.servers, server.name))
             .flatMap((server) => serverSteps(owner, server, to)),
-        ...agents.flatMap((agent) =>
-            leftBehind(plugin, agent, goneOf(found, agent, manifest), to.home).map(
-                (step): Given => ({ changed: owner.sum, step }),
+        ...[
+            ...olderGone(plugin, manifest, to.home),
+            ...agents.flatMap((agent) =>
+                leftBehind(plugin, agent, goneOf(found, agent, manifest), to.home),
             ),
-        ),
+        ].map((step): Given => ({ changed: owner.sum, step })),
         ...to.unserved.map((command) =>
             plain(
                 says(
@@ -291,7 +289,10 @@ export function agentRemovals(
 ): readonly Step[] {
     const agents = readersOf(given.agents);
     const found = ownedOf(plugin, agents, given.home);
-    return agents.flatMap((agent) =>
-        leftBehind(plugin, agent, goneOf(found, agent, {}), given.home),
-    );
+    return [
+        ...olderGone(plugin, {}, given.home),
+        ...agents.flatMap((agent) =>
+            leftBehind(plugin, agent, goneOf(found, agent, {}), given.home),
+        ),
+    ];
 }

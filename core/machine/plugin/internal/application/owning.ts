@@ -158,7 +158,8 @@ function placedAt(agent: Reader, one: { readonly folder: string; readonly name: 
     };
 }
 
-// value: what Spwn placed of the plugin, found on the machine, that its file no longer gives, for one agent.
+// value: what Spwn placed of the plugin, found on the machine, that its file no longer gives, for one agent; the copies an
+// older Spwn placed elsewhere go by a rule of their own (`olderGone`).
 export function goneOf(
     found: readonly Found[],
     agent: Reader,
@@ -173,7 +174,7 @@ export function goneOf(
             .map((one) => one.name),
         skills: mine
             .filter((one) => one.kind === 'skill')
-            .filter((one) => !skills.has(one.name))
+            .filter((one) => !one.former && !skills.has(one.name))
             .map((one) => placedAt(agent, one)),
     };
 }
