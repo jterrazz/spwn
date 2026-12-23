@@ -126,10 +126,6 @@ describe('said', () => {
         // Then - the short name beside the shared title alone
         expect(
             ['clock-synced', 'clock-drift', 'disk-used'].map((name) => checkNamed(name, library)),
-        ).toStrictEqual([
-            'Clock check (clock-synced)',
-            'Clock check (clock-drift)',
-            'Disk check',
-        ]);
+        ).toStrictEqual(['Clock check (clock-synced)', 'Clock check (clock-drift)', 'Disk check']);
     });
 });

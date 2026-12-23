@@ -14,9 +14,7 @@ export function checkNamed(name: string, library: readonly LibraryEntry[]): stri
     if (title === undefined) {
         return name;
     }
-    const shared = library.some(
-        (one) => one.id !== id && one.kind === kind && one.title === title,
-    );
+    const shared = library.some((one) => one.id !== id && one.kind === kind && one.title === title);
     return shared ? `${title} (${name})` : title;
 }
 

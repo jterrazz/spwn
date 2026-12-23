@@ -38,6 +38,7 @@ describe('viewed', () => {
             machinefiles: { [LAB]: { ...unservedFile(LAB), checks } },
         };
         const asked = checks.map(({ id }) => call('checks.run', { machine: LAB, only: id }));
+        const command = commandOf(asked[0] ?? call('', {}), () => true);
 
         // Then - in the question alone: the command keeps the id
         expect(asked.map((one) => checked(one, view).title)).toStrictEqual([
@@ -45,8 +46,6 @@ describe('viewed', () => {
             'Check node again?',
             'Check browser-ready again?',
         ]);
-        expect(JSON.stringify(commandOf(asked[0] ?? call('', {}), () => true))).toContain(
-            '--only clock-synced',
-        );
+        expect(JSON.stringify(command)).toContain('--only clock-synced');
     });
 });
