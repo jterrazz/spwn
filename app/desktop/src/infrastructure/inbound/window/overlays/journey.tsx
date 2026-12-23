@@ -69,6 +69,15 @@ function creations(view: View, submitted: readonly Creation[]) {
     return jobs;
 }
 
+// invariant: a computer made again under the same name inherits nothing: what ends late on the one before is dropped.
+function recorded(before: readonly Creation[], creation: Creation): readonly Creation[] {
+    const { started, target } = creation.operation;
+    const held = before.find((one) => one.operation.target === target);
+    return held !== undefined && held.operation.started > started
+        ? before
+        : [...before.filter((one) => one !== held), creation];
+}
+
 // invariant: a restored operation is information only. No approval or call is restored.
 export function useJourneys(
     pages: readonly PageModule[],
@@ -86,10 +95,7 @@ export function useJourneys(
     const [submitted, set] = useState<readonly Creation[]>([]);
     const jobs = creations(view, submitted);
     const record = (creation: Creation): void => {
-        set((before) => [
-            ...before.filter((one) => one.operation.target !== creation.operation.target),
-            creation,
-        ]);
+        set((before) => recorded(before, creation));
     };
     const wrapped = useMemo(
         () =>

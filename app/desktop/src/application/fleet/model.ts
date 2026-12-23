@@ -75,6 +75,7 @@ export type Band = 'now' | 'wait' | 'will';
 // value: a call as the engine names it, with its inputs by name.
 export type Call = {
     readonly reviewedDisk?: Disk;
+    readonly windowCheck?: string;
     readonly windowDevice?: string;
     readonly windowService?: string;
     readonly unproved?: true;

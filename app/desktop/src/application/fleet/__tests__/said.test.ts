@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { libraryOf } from '../../../infrastructure/outbound/engine/fleet/documents.ts';
-import { ago, asOf, NB, needsNamed, stamp, stampOf } from '../said.ts';
+import { ago, asOf, checkNamed, NB, needsNamed, stamp, stampOf } from '../said.ts';
 import { pinnedToUtc } from './zone.ts';
 
 // value: the proof harness's clock, 2026-12-13 10:00 UTC; the hours are said in UTC, which the suite pins.
@@ -106,6 +106,30 @@ describe('said', () => {
             'Clock check is off, and its Machinefile expects on',
             'browser-ready is no, and its Machinefile expects yes',
             'clock-synced is a word of this sentence',
+        ]);
+    });
+
+    test('two checks that share a title are told apart by their short names, and by nothing else', () => {
+        // Given - two checks of one title, a third of its own, and a job titled as that third
+        const files = [
+            ['clock-synced', 'Clock check'],
+            ['clock-drift', 'Clock check'],
+            ['disk-used', 'Disk check'],
+        ].map(([name = '', title]) => ({ name: `@spwn/${name}`, summary: '', title }));
+        const jobs = [{ name: '@spwn/disk', summary: '', title: 'Disk check' }];
+        const kinds = [
+            { kind: 'plugin', files },
+            { kind: 'machinefile', files: jobs },
+        ];
+        const library = libraryOf({ sources: [{ source: 'spwn', kinds }] }) ?? [];
+
+        // Then - the short name beside the shared title alone
+        expect(
+            ['clock-synced', 'clock-drift', 'disk-used'].map((name) => checkNamed(name, library)),
+        ).toStrictEqual([
+            'Clock check (clock-synced)',
+            'Clock check (clock-drift)',
+            'Disk check',
         ]);
     });
 });

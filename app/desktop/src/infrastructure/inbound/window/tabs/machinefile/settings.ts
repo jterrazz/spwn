@@ -47,6 +47,7 @@ const nameOf = (row: Row, library: readonly LibraryEntry[]): string =>
 function settingOf(row: Row, formed: Formed): Setting {
     const { drift, entry, joinedIn, lines, place } = formed;
     const { library, machine, now } = joinedIn;
+    const name = nameOf(row, library);
     const verb = rowVerb(row, place, joinedIn);
     const unread = row.state === 'unread';
     const detailVerb =
@@ -56,7 +57,7 @@ function settingOf(row: Row, formed: Formed): Setting {
     return {
         check: saidOf(row, now),
         detail: {
-            again: { inputs: { machine, only: row.id }, name: 'checks.run' },
+            again: { inputs: { machine, only: row.id }, name: 'checks.run', windowCheck: name },
             againOff: unread && !formed.canRetry,
             declared: declaredAt(entry, lines, row) ?? '—',
             expected: row.want,
@@ -67,7 +68,7 @@ function settingOf(row: Row, formed: Formed): Setting {
         },
         id: row.id,
         key: `${machine}:${row.extension?.id ?? row.id}`,
-        name: nameOf(row, library),
+        name,
         origin: originOf(row, place),
         value: valueOf(row, drift),
         ...(verb === undefined ? {} : { verb }),

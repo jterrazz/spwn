@@ -1,10 +1,11 @@
-import { button, content } from '@jterrazz/test';
+import { button, content, field } from '@jterrazz/test';
 import { afterEach, describe, expect, test } from 'vitest';
 
+import { line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { mac } from '../../parts/__tests__/mac.ts';
 import { ended, faulty, signedIn, slow } from './accounts.ts';
 import { spawn } from './pressed.tsx';
-import type { Visitor } from './pressed.tsx';
+import type { Simulated, Visitor } from './pressed.tsx';
 import { refusing } from './refusing.ts';
 
 const LAB = 'lab-2';
@@ -13,13 +14,13 @@ const accounts = (): string => document.querySelector('.signins')?.textContent ?
 
 async function visited(
     { shell }: ReturnType<typeof mac>,
-    visit: (visitor: Visitor, looks: () => number) => Promise<void>,
+    visit: (visitor: Visitor, looks: () => number, engine: Simulated['engine']) => Promise<void>,
 ): Promise<void> {
     await spawn(
         'sign-in here',
         async (visitor, { engine }) => {
             await visitor.see(button('Sign in to Claude'));
-            await visit(visitor, () => engine.of('checks.run').length);
+            await visit(visitor, () => engine.of('checks.run').length, engine);
         },
         1,
         shell,
@@ -32,6 +33,24 @@ async function elsewhere(visitor: Visitor): Promise<void> {
     await visitor.see(content('Waiting for you to finish in Terminal.'));
     await visitor.click(button('Library'));
     await visitor.see(content('Build software.'));
+}
+
+// value: the same name spawned again, once the computer that had it is gone.
+async function remade(visitor: Visitor, engine: Simulated['engine']): Promise<void> {
+    for (const one of engine.of('machines.watch')) {
+        one.tell(line({ each: { machines: [] } }));
+    }
+    await visitor.hover(content('Build software.'));
+    await visitor.click(button('Spawn'));
+    await visitor.fill(field('Name', { exact: false }), 'Lab');
+    await visitor.click(button('Spawn it', { exact: false }));
+    await visitor.see(button('Sign in to Claude'));
+}
+
+// value: the page has heard all it was told once it answers a press.
+async function settled(visitor: Visitor): Promise<void> {
+    await visitor.click(content('Programs and details'));
+    await visitor.see(button('Open its full page'));
 }
 
 // value: the ready page alone, without what the window says of its own reads.
@@ -116,13 +135,82 @@ describe('again', () => {
             await visitor.see(content('Signed in'));
             newer = page();
             ended.shift()?.();
-            await visitor.click(content('Programs and details'));
-            await visitor.see(button('Open its full page'));
+            await settled(visitor);
             end = page();
         });
 
         // Then - the page is as the newer one left it
         expect(newer).not.toContain('needs a look');
         expect(end).toBe(newer);
+    });
+
+    test('a page opened again with nothing awaited does not look', async () => {
+        // Given - a ready computer whose owner opened no sign-in, and has seen another page
+        const here = mac();
+        const looks: number[] = [];
+        await visited(here, async (visitor, looked) => {
+            looks.push(looked());
+            await visitor.click(button('Library'));
+            await visitor.see(content('Build software.'));
+            globalThis.history.back();
+            await visitor.see(button('Sign in to Claude'));
+            await settled(visitor);
+            looks.push(looked());
+        });
+
+        // Then - it neither asks nor listens
+        expect(looks[1]).toBe(looks[0]);
+        expect(here.heard.size).toBe(0);
+    });
+
+    test('a page left while Terminal opens does not look when the opening is refused', async () => {
+        // Given - an owner on another page when Terminal answers that it did not open
+        const here = mac('slow');
+        const looks: number[] = [];
+        let end = '';
+        await visited(here, async (visitor, looked) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Opening Terminal.'));
+            looks.push(looked());
+            await visitor.click(button('Library'));
+            await visitor.see(content('Build software.'));
+            here.answer({ state: 'refused', why: 'Terminal did not open' });
+            await visitor.see(content('Build software.'));
+            globalThis.history.back();
+            await visitor.see(button('Sign in to Claude'));
+            await settled(visitor);
+            looks.push(looked());
+            end = accounts();
+        });
+
+        // Then - no look, then or on the way back, for no sign-in is open
+        expect(looks[1]).toBe(looks[0]);
+        expect(end).toContain('Spwn never sees your password.');
+        expect(here.heard.size).toBe(0);
+    });
+
+    test('a computer made again under the same name inherits no open sign-in', async () => {
+        // Given - a sign-in awaited and a look still running on a computer that is then deleted and made again
+        const here = mac();
+        let [fresh, end, heard] = ['', '', -1];
+        await visited(here, async (visitor, _, engine) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            slow.add(LAB);
+            here.back();
+            await visitor.see(content('Checking whether', { exact: false }));
+            slow.clear();
+            await visitor.click(button('Library'));
+            await remade(visitor, engine);
+            fresh = page();
+            ended.shift()?.();
+            await settled(visitor);
+            [end, heard] = [page(), here.heard.size];
+        });
+
+        // Then - its own page, which the look at the one before does not change
+        expect(fresh).toContain('Spwn never sees your password.');
+        expect(end).toBe(fresh);
+        expect(heard).toBe(0);
     });
 });

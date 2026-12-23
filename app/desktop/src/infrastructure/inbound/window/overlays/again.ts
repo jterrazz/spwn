@@ -89,7 +89,7 @@ function writesOf(latest: { readonly current: Looking }) {
 }
 
 // invariant: a page looks once at a time. A look asked for meanwhile is taken once, after the one that runs, unless the
-// invariant: page is closed by then.
+// invariant: page is closed by then. A closed page asks for none.
 export function useAgain(props: Looking): Again & { readonly leave: () => void } {
     const { begin, fleet } = usePage();
     const [busy, setBusy] = useState(false);
@@ -120,6 +120,9 @@ export function useAgain(props: Looking): Again & { readonly leave: () => void }
     };
     const run = (): void => {
         const { current } = looks;
+        if (current.closed) {
+            return;
+        }
         current.more = current.runs;
         if (current.runs) {
             return;

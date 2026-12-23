@@ -113,6 +113,7 @@ describe('seen', () => {
         expect(free?.detail.again).toStrictEqual({
             inputs: { machine: 'mac-mini', only: 'diskfree' },
             name: 'checks.run',
+            windowCheck: free?.name,
         });
     });
 
@@ -197,10 +198,15 @@ describe('seen', () => {
         };
         const { areas } = seenOf({ ...view, library: libraryOf({ sources }) ?? [], machinefile });
 
-        // Then - the title on its row, and the short name twice for the one without
+        // Then - the title on its row, the short name twice for the one without, and each asked again by its id
         expect(areas[0]?.open.map((one) => [one.name, one.detail.how])).toStrictEqual([
             ['Clock check', 'clock-synced'],
             ['browser-ready', 'browser-ready'],
         ]);
+        expect(areas[0]?.open[0]?.detail.again).toStrictEqual({
+            inputs: { machine: 'mac-mini', only: 'clock-synced' },
+            name: 'checks.run',
+            windowCheck: 'Clock check',
+        });
     });
 });

@@ -110,7 +110,7 @@ const kinds = [{ kind: 'machinefile', files: [item] }];
 
 function replyTo(fault: string) {
     const guest = { name: 'Lab', id: 'lab-2', state: 'stopped' };
-    const op = { ...claim, state: 'done', ended: 3 };
+    const op = { ...claim, state: 'done', ended: 3, made: 0 };
     const plan = { ...planOf(guest.id, fault), ...stepsOf(fault) };
     let created = false;
     let applied = false;
@@ -147,6 +147,7 @@ function replyTo(fault: string) {
             }
             case 'machines.create': {
                 created = true;
+                guest.state = 'stopped';
                 if (fault === 'host') {
                     return { ...guest, id: 'This Mac', kind: 'this-mac' };
                 }
@@ -169,6 +170,14 @@ function replyTo(fault: string) {
 }
 
 type Tell = (data: unknown) => void;
+
+// value: a computer made again under the same name is another operation, begun later.
+function claimed(op: { id: string; made: number; started: number }) {
+    op.made += 1;
+    op.started = op.made;
+    op.id = op.made === 1 ? claim.id : `${claim.id}-${String(op.made)}`;
+    return { ...claim, id: op.id, started: op.started };
+}
 
 // value: two computers of one press: both made and the first start held, or the second creation refused.
 function pairOf(fault: string) {
@@ -231,7 +240,7 @@ export function workstation(fault = '', seed = 1) {
             return;
         }
         if (call === 'machines.create') {
-            tell({ operation: claim });
+            tell({ operation: claimed(op) });
         }
         if (call === 'machines.start' && fault === 'held') {
             return;
