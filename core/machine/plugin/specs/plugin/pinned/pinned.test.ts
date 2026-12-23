@@ -88,8 +88,9 @@ describe('pinned', () => {
 
     test('an update names each package at the version apt answers, and its root step upgrades to that very version', async () => {
         // Given - tool and all it needs installed by Spwn
-        const { dev, root } = bare();
+        const { dev, root, shelf } = bare();
         await dev.command(...installing('tool'));
+        await shelf.aged(context);
 
         // When - it is updated
         const [exit, answered] = await dev.command(...updating('tool'));
@@ -119,8 +120,9 @@ describe('pinned', () => {
 
     test('an update named by no plugin, as its usage writes it, updates every plugin the machine holds', async () => {
         // Given - tool installed
-        const { dev, root } = bench();
+        const { dev, root, shelf } = bench();
         await dev.command(...installing('tool'));
+        await shelf.aged(context);
 
         // When - the update is asked bare
         const [exit] = await dev.command(...updating());
@@ -149,8 +151,9 @@ describe('pinned', () => {
 
     test('an update asks apt again for every name its record holds once its lists are refreshed, before an upgrade runs', async () => {
         // Given - tool and all it needs installed by Spwn, then apt's lists moved tool-data to 2.0 when they are refreshed for the update
-        const { dev, root } = bare();
+        const { dev, root, shelf } = bare();
         await dev.command(...installing('tool'));
+        await shelf.aged(context);
         root.ran.splice(0);
         root.refreshing = () => {
             dev.answer(
@@ -287,8 +290,9 @@ describe('pinned', () => {
 
     test('an update and a move refresh the lists of apt as the first step they carry, and ask apt again after it', async () => {
         // Given - tool installed
-        const { dev, root } = bench();
+        const { dev, root, shelf } = bench();
         await dev.command(...installing('tool'));
+        await shelf.aged(context);
         simulates(dev, 'tool');
 
         const refreshedFirst = async (

@@ -45,6 +45,7 @@ function flaky(machine: Machine): Flaky {
         home: machine.home,
         installed: machine.installed,
         name: machine.name,
+        mark: machine.mark,
         now: machine.now,
         read: machine.read,
         remember: machine.remember,
@@ -57,6 +58,7 @@ function flaky(machine: Machine): Flaky {
             }
             return await machine.run(context, ...command);
         },
+        runGiven: machine.runGiven,
         turn: machine.turn,
         fileNaming: machine.fileNaming,
         turnedHere: machine.turnedHere,

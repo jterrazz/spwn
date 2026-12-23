@@ -1,4 +1,6 @@
 import { shownAddress } from '../../../../kernel/secret/address.ts';
+import { hold, known } from '../../../../kernel/secret/value.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
 
 // value: what a fetch may take: its seconds from the first to the last byte, and its bytes.
 export type Bound = { readonly bytes: number; readonly seconds: number };
@@ -13,6 +15,39 @@ export function within({ bytes, seconds }: Bound): readonly string[] {
         '--max-filesize',
         String(bytes),
     ];
+}
+
+const escapes = new Map([
+    ['\\', String.raw`\\`],
+    ['"', String.raw`\"`],
+    ['\n', String.raw`\n`],
+    ['\r', String.raw`\r`],
+    ['\t', String.raw`\t`],
+    ['\v', String.raw`\v`],
+]);
+
+// invariant: an address may hold a secret, so curl reads it on its standard input (`-K -`) and never among its words, as
+// one quoted value of its configuration, so nothing in it is read as another option. One that hides nothing is
+// shown whole in its plan, so its plan is the same once the engine started again.
+export function addressed(address: string): Value {
+    const quoted = address.replaceAll(/[\\"\n\r\t\v]/gu, (one) => escapes.get(one) ?? one);
+    const said = new TextEncoder().encode(`url = "${quoted}"\n`);
+    return shownAddress(address) === address ? known(said) : hold('', said);
+}
+
+// value: the address an input of curl holds, as a guest that does not exist reads it; none for any other input.
+export function addressIn(input: Value): string {
+    const said = new TextDecoder().decode(input.reveal());
+    const quoted = /^url = "(?<quoted>.*)"\n$/su.exec(said)?.groups?.quoted ?? '';
+    return quoted.replaceAll(
+        /\\./gu,
+        (pair) => [...escapes].find(([, written]) => written === pair)?.[0] ?? pair,
+    );
+}
+
+// value: what a plan adds to an address it shows in part: nothing for one it shows whole.
+export function restGiven(address: string): string {
+    return shownAddress(address) === address ? '' : ', the rest of its address given privately';
 }
 
 const none = 'gave no answer';

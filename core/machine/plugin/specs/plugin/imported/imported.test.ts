@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { spoken } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { bind } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { importOf } from '../../../contract/plugins.ts';
@@ -69,7 +70,7 @@ describe('imported', () => {
         const said = Object.fromEntries(
             [...providers.values()]
                 .filter((one) => one.dump !== undefined)
-                .map((one) => [one.key, one.dump?.asks.join(' ')]),
+                .map((one) => [one.key, spoken(one.dump?.asks ?? []).argv.join(' ')]),
         );
 
         // Then - they are the reading words of each, and a script and an installer package say nothing
@@ -200,7 +201,7 @@ describe('imported', () => {
         expect(exit).not.toBe(0);
         expect(answered).toBeUndefined();
         expect(refused).toContain('plugins.dump-unread');
-        expect(refused).toContain(`cask: ${asks.cask} (exit 1)`);
+        expect(refused).toContain(`cask: /usr/bin/${asks.cask} (exit 1)`);
         expect(tree(at)).toStrictEqual(before);
     });
 

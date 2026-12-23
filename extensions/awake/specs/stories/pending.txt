@@ -1,10 +1,8 @@
 command awake show
 command awake keep
-option awake keep --plan
 option awake keep --lid
 option awake keep --battery
 command awake off
-option awake off --plan
 failure awake.battery-low
 failure awake.follows-its-mac
 failure awake.lid-not-held

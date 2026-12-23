@@ -1,4 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Value } from '../../../../../kernel/secret/value.ts';
 import type {
     Expected,
     Guest,
@@ -55,7 +56,8 @@ export type Pending = {
 // - `resize`: gives a stopped guest the size it is told, what is zero left as it is; one that runs is refused.
 // - `sized`: the processors and the memory in megabytes a guest holds now, read at each asking; a guest that is not
 //   there, or whose size cannot be read, is a failure.
-// - `exec`: runs a command in a running guest; a guest that is not there is `missing`.
+// - `exec`: runs a command in a running guest, handed its input on its standard input, or refused, `noInput`; a guest
+//   that is not there is `missing`.
 // - `interface`: the Mac's default network interface, empty when it has none.
 // - `wireless`: whether the interface given is the Mac's Wi-Fi; one that cannot be read is no Wi-Fi.
 // - `neighbours`: the entries of the Mac's table of neighbours on the interface given for the guest's own hardware
@@ -90,7 +92,12 @@ export type Technology = {
         purpose?: 'image',
     ) => Promise<Made>;
     readonly delete: (context: Context, name: string, expected?: Expected) => Promise<void>;
-    readonly exec: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
+    readonly exec: (
+        context: Context,
+        name: string,
+        command: readonly string[],
+        input?: Value,
+    ) => Promise<Ran>;
     readonly fetch: (
         context: Context,
         name: string,
@@ -98,6 +105,9 @@ export type Technology = {
         purpose?: 'image',
     ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
+    // value: the name a guest gone from its name stands under now, by the identity kept of it; empty when none does, and
+    // a failure when that cannot be told.
+    readonly bearer?: (context: Context, name: string, kept: string) => Promise<string>;
     readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;

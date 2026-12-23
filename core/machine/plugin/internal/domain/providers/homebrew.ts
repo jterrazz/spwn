@@ -1,6 +1,7 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
 import type { Asking, Dry, Dumped, Exact, Moved, Provider } from '../../../contract/provider.ts';
+import { env } from '../pathed.ts';
 import { saidInC } from '../spoken.ts';
 import { exactly, held, lines, printed, text } from './read.ts';
 
@@ -11,7 +12,7 @@ import { exactly, held, lines, printed, text } from './read.ts';
 // once it is due read (Homebrew 7.0.19, `cmd/uninstall.rb:168`, `install.rb:351`, `cleanup.rb:466`): a step takes the
 // name its record holds and never a keg Homebrew poured for another that no formula needs any more, as apt's removal
 // never removes what its packages pulled in.
-const unrefreshed = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1'];
+const unrefreshed = [env, 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1'];
 
 // value: one step that asks Homebrew to install or upgrade one cask or formula, its own refresh off.
 function brewing(does: string, verb: string, kind: Kind, pkg: string): Step {
@@ -185,7 +186,7 @@ function homebrew(kind: Kind): Provider {
         dry: dryOf(one),
         dump: {
             asks: [
-                'env',
+                env,
                 'HOMEBREW_NO_AUTO_UPDATE=1',
                 'brew',
                 'bundle',
