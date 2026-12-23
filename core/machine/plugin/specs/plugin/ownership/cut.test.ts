@@ -1,5 +1,5 @@
 import { settled } from '@spwn/test/double';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { strict } from '../../../../../extension/strict.ts';
@@ -253,6 +253,33 @@ describe('cut', () => {
             '',
             [living, 'mine'],
         ]);
+    });
+
+    // invariant: a link may lead to a person's folder, whose files have the names a fetch writes: nothing behind it goes.
+    test('what a link named as the folder of a fetch leads to stays whole', () => {
+        // Given - a toolchain not yet the default, and such links to a folder of the person, for a process that is gone
+        const one = ground();
+        one.carry(rusted.put(plugin));
+        one.run(['rustup', 'default', 'none']);
+        const { pid } = Bun.spawnSync(['/bin/sh', '-c', ':']);
+        const theirs = join(one.home, 'theirs');
+        for (const name of ['downloads', 'tmp', 'update-hashes']) {
+            mkdirSync(join(theirs, name), { recursive: true });
+            writeFileSync(join(theirs, name, 'notes.md'), 'mine');
+        }
+        writeFileSync(join(theirs, 'settings.toml'), 'mine');
+        mkdirSync(join(one.home, '.rustup/.spwn'));
+        for (const name of [`.spwn/made.${pid}`, `.spwn/kept.${pid}`, `toolchains/.spwn.${pid}`]) {
+            symlinkSync(theirs, join(one.home, '.rustup', name));
+        }
+        const tree = () => one.run(['/usr/bin/find', theirs]);
+        const before = tree();
+
+        // When - the step runs again
+        const again = one.carry(rusted.put(plugin));
+
+        // Then - the toolchain is the default, and every file of the person is there
+        expect([again, one.run(rusted.asks), tree()]).toStrictEqual(['', 'placed', before]);
     });
 
     test('a default that is not there is said as one that cannot answer', () => {

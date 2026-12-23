@@ -81,7 +81,9 @@ const later = `${stays}the version Spwn placed there could not be fetched, so Sp
 // value: what a home does in the fetch of a commit the first time it is asked, and never after.
 const once = (commit: string, does: string): string =>
     `case "$*" in *${commit}*) if [ ! -e "$HOME/once" ]; then : > "$HOME/once"; ${does}; fi ;; esac\n`;
-const fails = (words: string): string => `echo "${words}" >&2; exit 128`;
+// value: a git that fails with those words, and with a language's own where it is not asked for its plain ones.
+const fails = (words: string): string =>
+    `if [ "$LC_ALL" = C ]; then echo "${words}" >&2; else echo 'fatal : en français' >&2; fi; exit 128`;
 
 // value: whether a program still runs.
 function runs(pid: number): boolean {

@@ -138,6 +138,29 @@ describe('swept', () => {
         expect(cuts(dir)).toStrictEqual([`${text}`, `${open644}`, `${twice}`]);
     });
 
+    test('a copy of another user stays', async () => {
+        // Given - a memory, and a cut copy the system says is another user's
+        const { dir, place } = held();
+        await made(place, ours);
+        const name = fillingOf(earlier, keptAt);
+        database(join(dir, name), rows, stamped);
+        const shared = {
+            ...place,
+            at: async (one: string) => {
+                const found = await place.at(one);
+                return found !== undefined && one === name
+                    ? { ...found, uid: place.uid + 1 }
+                    : found;
+            },
+        };
+
+        // When - the folder is swept
+        await swept(disk, shared);
+
+        // Then - it is there
+        expect(cuts(dir)).toStrictEqual([name]);
+    });
+
     test('a folder that cannot be listed keeps no memory from opening', async () => {
         // Given - a memory in a place that refuses to say its names
         const { dir, place } = held();

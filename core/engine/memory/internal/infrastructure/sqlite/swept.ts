@@ -9,17 +9,10 @@ const filling = new RegExp(
     'u',
 );
 
-// value: a file of the memory's own taken away at a name of the folder, nothing when another stands there.
-async function removed(place: Place, name: string): Promise<void> {
-    const found = await place.at(name);
-    if (found !== undefined && ownFile(place, found)) {
-        await place.remove(name);
-    }
-}
-
 // invariant: a cut copy goes only while this process holds the database's own lock on it, which a process that fills
 // it holds too, and only when it holds what a copy does: nothing yet, or the table of rows alone at the stamp of its
 // name. The lock refused, or a file that is no database, throws, and it is left.
+// The database clears its own journal as the lock is taken.
 async function sweptOne(driver: Driver, place: Place, name: string, stamp: number): Promise<void> {
     const found = await place.at(name);
     if (found === undefined || !ownFile(place, found)) {
@@ -31,8 +24,7 @@ async function sweptOne(driver: Driver, place: Place, name: string, stamp: numbe
         database.run('BEGIN EXCLUSIVE');
         const { formed, number, objects } = shapeOf(database);
         if ((objects === 0 && number === 0) || (formed && number === stamp)) {
-            await removed(place, name);
-            await removed(place, `${name}-journal`);
+            await place.remove(name);
         }
     } finally {
         database.close(false);
