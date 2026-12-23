@@ -103,16 +103,24 @@ function holding(home: string): { readonly ran: string[][]; readonly stop: () =>
         },
         async () => await Promise.resolve({ steps: ['Reset it'], writes: [] }),
     );
-    const update = bind(updateImage, async (context, input) => {
-        imageDoubted(input.image ?? '', shownOf(context));
-        ran.push([input.image ?? '', wordOf(context), shownOf(context)]);
-        return await Promise.resolve({ current: [], fetched: [] });
-    });
-    const build = bind(buildImage, async (context, input) => {
-        imageDoubted('build-lab', shownOf(context));
-        ran.push([basename(input.machinefile), wordOf(context), shownOf(context)]);
-        return await Promise.resolve({ built: [], current: [] });
-    });
+    const update = bindPlan(
+        updateImage,
+        async (context, input) => {
+            imageDoubted(input.image ?? '', shownOf(context));
+            ran.push([input.image ?? '', wordOf(context), shownOf(context)]);
+            return await Promise.resolve({ current: [], fetched: [] });
+        },
+        async () => await Promise.resolve({ steps: ['Make it'], writes: [] }),
+    );
+    const build = bindPlan(
+        buildImage,
+        async (context, input) => {
+            imageDoubted('build-lab', shownOf(context));
+            ran.push([basename(input.machinefile), wordOf(context), shownOf(context)]);
+            return await Promise.resolve({ built: [], current: [] });
+        },
+        async () => await Promise.resolve({ steps: ['Make it'], writes: [] }),
+    );
     return { ran, stop: answering(home, [known, image, update, build, reset]) };
 }
 

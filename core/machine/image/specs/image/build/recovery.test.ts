@@ -18,7 +18,7 @@ import {
     plant,
     plantAt,
 } from '../__setup__/images.ts';
-import { answering } from './__setup__/replaced.ts';
+import { answering } from '../__setup__/replaced.ts';
 
 const context = background();
 const fetched = '2026-10-01T09:00:00Z';
