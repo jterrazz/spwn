@@ -3,12 +3,7 @@ import { Mode } from '../../../kernel/failure/mode.ts';
 import { Restated } from '../../../kernel/failure/restated.ts';
 import { CpuCount } from './count.ts';
 
-export const notRunning = new Mode({
-    code: 'machine.not-running',
-    repair: 'start it with `spwn machines start <machine>`, then run it again',
-    type: refused,
-    when: 'the machine is stopped, and only a running machine runs a command',
-});
+export { notRunning, unmade } from './resting.ts';
 
 export const badPath = new Mode({
     code: 'machine.bad-path',

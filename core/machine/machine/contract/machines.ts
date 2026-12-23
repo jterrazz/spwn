@@ -54,7 +54,6 @@ import {
     noImage,
     noKey,
     noMachine,
-    notRunning,
     pressNeeded,
     previewUncoverable,
     previewUnread,
@@ -70,6 +69,7 @@ import {
     unpinned,
     unreached,
 } from './modes.ts';
+import { idle } from './resting.ts';
 
 export const read: Reads<typeof nameInput, Detail> = {
     answers: detail,
@@ -246,7 +246,7 @@ export const logs: Reads<typeof logsInput, Console> = {
 
 export const copy: Plans<typeof copyInput, Copied> = {
     answers: copied,
-    errors: [badPath, badName, noMachine, notRunning, exists, unpinned, unreached, hostFailed],
+    errors: [badPath, badName, noMachine, ...idle, exists, unpinned, unreached, hostFailed],
     example: 'machines cp ./report.pdf build:~/Documents/',
     far: true,
     here: (input) => ofThisMac(input.source) || ofThisMac(input.destination),
@@ -259,7 +259,7 @@ export const copy: Plans<typeof copyInput, Copied> = {
 
 export const ssh: Acts<typeof machineInput, Reached> = {
     answers: reached,
-    errors: [badName, noMachine, elsewhere, notRunning, unpinned, hostFailed],
+    errors: [badName, noMachine, elsewhere, ...idle, unpinned, hostFailed],
     example: 'machines ssh dev',
     inputs: machineInput,
     mark: 'acts',
@@ -270,7 +270,7 @@ export const ssh: Acts<typeof machineInput, Reached> = {
 
 export const exec: Acts<typeof execInput, Reached> = {
     answers: reached,
-    errors: [badName, badCommand, noMachine, elsewhere, notRunning, unpinned, hostFailed],
+    errors: [badName, badCommand, noMachine, elsewhere, ...idle, unpinned, hostFailed],
     example: 'machines exec dev -- uname -a',
     inputs: execInput,
     mark: 'acts',

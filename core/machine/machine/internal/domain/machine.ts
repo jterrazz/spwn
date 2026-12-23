@@ -13,6 +13,7 @@ import {
     running as runningMode,
     smallDisk,
     twoMacs,
+    unmade,
 } from '../../contract/modes.ts';
 import { called, guestNamed } from './name.ts';
 import type { Networking } from './network.ts';
@@ -291,9 +292,9 @@ export function deletable(machine: Machine): void {
     }
 }
 
-// invariant: only a running machine runs a command.
+// invariant: only a running machine runs a command, and one never made is not said stopped.
 export function runs(machine: Machine): void {
     if (machine.state !== 'running') {
-        throw notRunning.of(machine.name);
+        throw (machine.state === 'not-made' ? unmade : notRunning).of(machine.name);
     }
 }

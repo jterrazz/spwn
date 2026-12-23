@@ -85,7 +85,7 @@ export type View = {
     readonly now: number;
     readonly operations: readonly Operation[];
     readonly rules?: Rules;
-    readonly usual?: (call: Call) => Served<number>;
+    readonly usual?: (call: Call, part?: string) => Served<number>;
 };
 
 export type Words = { readonly body: string; readonly title: string; readonly verb: string };

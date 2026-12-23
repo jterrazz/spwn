@@ -195,6 +195,22 @@ describe('images', () => {
         },
     );
 
+    test('an image says what it was made from, and one whose source is empty says none', () => {
+        // Given - an image made from another, and what an unfinished build left
+        const image = { machines: [], name: 'dev', state: 'here', system: 'macos' };
+
+        // When - each is read
+        const read = imagesIn({
+            images: [
+                { ...image, source: 'macos' },
+                { ...image, source: '' },
+            ],
+        });
+
+        // Then - the first alone names its source
+        expect(read?.map(({ source }) => source)).toStrictEqual(['macos', undefined]);
+    });
+
     test('an image is used by the machines the engine names, or by none', () => {
         // Given - an image three machines were made from, then one no machine was
         const said = [

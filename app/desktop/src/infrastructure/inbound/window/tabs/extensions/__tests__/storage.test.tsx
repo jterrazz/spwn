@@ -109,6 +109,27 @@ describe('storage', () => {
         );
     });
 
+    test.each([
+        ['one source', ['ghcr.io/base@sha256:1', 'ghcr.io/base@sha256:1'], true],
+        ['one made from the other', ['ghcr.io/base@sha256:1', 'image-50'], true],
+        ['two sources', ['ghcr.io/base@sha256:1', 'ghcr.io/base@sha256:2'], false],
+    ])('images of %s are said shared only when they are', async (_, sources, shared) => {
+        // Given - two images on the disk that is read, 58 GB counted each on its own
+        const images = [50, 8].map((size, one) => ({
+            ...image(size, '/dev/disk3s5'),
+            source: sources[one] ?? '',
+        }));
+
+        // When - the Mac is drawn
+        const result = await draw(disk, images);
+        const { text } = result.content;
+
+        // Then - a sum that counts a base twice is no part of the bar, and is said to be the most they take
+        expect(text.includes('Some share a base, counted in each.')).toBe(shared);
+        expect(/up to 58\sGB/u.test(text)).toBe(shared);
+        expect(/Everything else\s*342\sGB/u.test(text)).toBe(!shared);
+    });
+
     test('images nobody sized are absent, never 0', async () => {
         // Given - an older engine, which sizes none
         const result = await draw(disk, [image(UNSERVED)]);

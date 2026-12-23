@@ -53,7 +53,10 @@ function standing(one: Follow, plugin: string, state: State, coming: boolean): F
     const lacks = state === 'lacks' || state === 'cut' || (coming && ['', 'soon'].includes(state));
     return {
         acts: lacks ? [{ fetched: false, plugin, step: one.put(plugin) }] : [],
-        notices: coming || state === 'mute' ? told(plugin, one.met(plugin, state)) : [],
+        notices:
+            coming || state === 'mute' || state === 'untold'
+                ? told(plugin, one.met(plugin, state))
+                : [],
     };
 }
 
@@ -102,7 +105,7 @@ export async function unfollowed(
         return { acts: [], notices: [] };
     }
     const state = await stateFor(context, machine, one);
-    const ours = state === 'placed' || state === 'cut';
+    const ours = ['placed', 'cut', 'unset', 'untold'].includes(state);
     return {
         acts: ours ? [{ fetched: false, plugin, step: one.back(plugin) }] : [],
         notices: told(plugin, one.stays(plugin, state)),

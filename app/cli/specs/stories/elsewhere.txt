@@ -9,12 +9,12 @@ images build | core/specs/core/build/build.test.ts | a whole system is made in a
 images update | core/specs/core/build/build.test.ts | a whole system is fetched or made: the image is then here and current
 machinefile apply | core/machine/machinefile/specs/machinefile/outcomes/outcomes.test.ts | the machine takes several steps: each of them runs, and is run once
 machinefile update | core/machine/machinefile/specs/machinefile/updating/updating.test.ts | a manager must hold a newer version: the steps shown are the steps run
-machines cp | core/machine/machine/specs/machine/machines/machines.test.ts | the file crosses SSH: the row done copies it to the machine
+machines cp | core/machine/machine/specs/machine/machines/__setup__/reached.ts | the file crosses SSH: the row done copies it to the machine
 machines create | core/machine/machine/specs/machine/machines/machines.test.ts | a disk is made: the row done makes the machine and records it
-machines exec | core/machine/machine/specs/machine/machines/machines.test.ts | the command crosses SSH: the row done runs it in the machine
+machines exec | core/machine/machine/specs/machine/machines/__setup__/reached.ts | the command crosses SSH: the row done runs it in the machine
 machines rebuild | core/machine/machine/specs/machine/rebuild/unavailable.test.ts | this build refuses every rebuild, before the host is touched
 machines restart | core/machine/machine/specs/machine/machines/machines.test.ts | a machine stops and starts: the row done restarts it
-machines ssh | core/machine/machine/specs/machine/machines/machines.test.ts | a person types in it: the row done opens the terminal
+machines ssh | core/machine/machine/specs/machine/machines/__setup__/reached.ts | a person types in it: the row done opens the terminal
 machines start | core/machine/machine/specs/machine/machines/machines.test.ts | a machine boots: the row done starts it
 needs fix | core/engine/findings/specs/findings/far/far.test.ts | the call a need carries opens System Settings: this Mac's own is run, another's never
 plugins import | core/machine/plugin/specs/plugin/imported/imported.test.ts | the managers of a real machine are read: a draft is made, and nothing else is written

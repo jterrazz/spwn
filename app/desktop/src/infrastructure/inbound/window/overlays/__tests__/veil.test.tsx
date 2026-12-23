@@ -45,6 +45,7 @@ describe('veil', () => {
     test.each([
         ["the window's words", undefined],
         ["the engine's question", `endpoint=${VALUE}: this reaches 3 machines`],
+        ["the engine's question, quoted", `Set endpoint to ${JSON.stringify(VALUE)}?`],
     ])('a secret is veiled in %s and copied exact, until its owner looks', async (_, question) => {
         // Given - a set of a value nobody should read over a shoulder
         globalThis.history.replaceState(null, '', '#/machines');

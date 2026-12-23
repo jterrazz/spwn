@@ -31,6 +31,7 @@ async function fed(engine: Engine, ...listed: readonly object[]): Promise<void> 
     engine.of('operations.list')[0]?.tell(line({ answer: { operations: listed } }));
     await engine.came('operations.watch', 0);
 }
+const timesSaid = (word: string) => (document.body.textContent?.split(word).length ?? 0) - 1;
 const states = (label: string) => buttons(label).map(({ disabled }) => disabled);
 
 describe('underway', () => {
@@ -69,6 +70,51 @@ describe('underway', () => {
                 // Then - the Machinefile is read again by itself
                 await visitor.see(content('2 installed'));
                 expect(states('Update…')).toStrictEqual([false]);
+            });
+        },
+    );
+
+    test('an update that still prepares is on the row of its own app alone', async () => {
+        // Given - three old apps, and an update of the second that reads the lists first
+        const rows = [GIT, NODE, PYTHON];
+        await opened({ ...FED, rows }, async (visitor, engine) => {
+            const one = running('m1', [], undefined, '@spwn/node');
+            const steps = [{ name: 'refresh the lists of apt', state: 'running' }];
+            await fed(engine, { ...one, steps });
+            await visitor.see(content('Updating…'));
+
+            // Then - its row says so, and the two others say only that they wait
+            const said = buttons('Update…').map(({ disabled, title }) => [disabled, title]);
+            const waits = [true, 'One update at a time'];
+            expect(said).toStrictEqual([waits, waits]);
+            expect(document.body.textContent?.split('Updating…')).toHaveLength(2);
+        });
+    });
+
+    test.each([
+        ['at the second', [], [1, 1, 1]],
+        ['between two steps', [{ name: 'refresh the lists of apt', state: 'running' }], [1, 2, 0]],
+    ])(
+        'an update of every app, %s, is on the rows it is at, and what it moved stays updated',
+        async (_where, before, rowed) => {
+            // Given - three old apps, and one update of them all that has moved the first
+            const steps = [
+                ['@spwn/git', 'done'],
+                ['@spwn/node', 'running'],
+            ] as const;
+            const one = running('m1', steps, undefined, '@spwn/git,@spwn/node,@spwn/python');
+            const [first, ...rest] = one.steps;
+            const now = before.length > 0 ? [first, ...before] : [first, ...rest];
+            await opened({ ...FED, rows: [GIT, NODE, PYTHON] }, async (visitor, engine) => {
+                await fed(engine, { ...one, steps: now });
+                await visitor.see(content('Updated'));
+
+                // Then - the rows updated, under way and waiting
+                expect([
+                    timesSaid('Updated'),
+                    timesSaid('Updating…'),
+                    states('Update…').length,
+                ]).toStrictEqual(rowed);
             });
         },
     );

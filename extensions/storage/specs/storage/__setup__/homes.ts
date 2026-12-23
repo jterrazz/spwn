@@ -102,16 +102,19 @@ export function unsure(home: Home): Partial<Home> {
     };
 }
 
-// value: a home of a stopped machine, as the engine says it: nothing was asked of it, since a stopped one runs nothing.
-export function asleep(): Partial<Home> {
+function unasked(resting: 'stopped' | 'unmade'): Partial<Home> {
     const look = { repair: 'look', when: 'it ran nothing' };
-    const stopped = new Mode({ ...look, code: 'machine.asleep', type: refused });
-    const unasked = new Mode({ ...look, code: 'machine.unasked', type: failed });
+    const reason = new Mode({ ...look, code: 'machine.resting', resting, type: refused });
+    const mode = new Mode({ ...look, code: 'machine.unasked', type: failed });
     return {
-        identity: async () =>
-            await Promise.reject(unasked.because('stopped', stopped.of('stopped'))),
+        identity: async () => await Promise.reject(mode.because('dev', reason.of('dev'))),
     };
 }
+
+// value: a home of a stopped machine and one of a machine not made yet, as the engine says each: nothing was asked of it.
+export const asleep = (): Partial<Home> => unasked('stopped');
+
+export const unborn = (): Partial<Home> => unasked('unmade');
 
 // value: another folder at the place of npm's, as a tool that made it again leaves it.
 export function replacedIn(root: string): void {

@@ -130,6 +130,7 @@ export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copyi
         { name: 'raw', state: 'running' },
         { name: 'far', state: 'running' },
         { name: 'off', state: 'stopped' },
+        { name: 'half', state: 'not-made' },
     );
     const dialed: string[] = [];
     const shells: Copying['shells'] = [];
