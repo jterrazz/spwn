@@ -37,6 +37,20 @@ export const neededByHand = new Mode({
     when: 'the machine lacks something the plugins asked for need to run, and no manager Spwn installs it with runs there',
 });
 
+export const shellUnanswered = new Mode({
+    code: 'plugins.shell-unanswered',
+    repair: 'name the way under `plugins:` in the Machinefile, as `{ name: "@spwn/node", via: mise }`, then ask again',
+    type: refused,
+    when: "the account's own shell did not answer, so Spwn cannot tell whether a copy is already there, which it would leave",
+});
+
+export const nodeTooOld = new Mode({
+    code: 'plugins.node-too-old',
+    repair: 'put a newer Node on the machine, then ask again',
+    type: refused,
+    when: 'a plugin needs a newer Node than the machine has, or than the plan would install',
+});
+
 export const noManager = new Mode({
     code: 'plugins.no-manager',
     repair: 'install one of the managers the refusal lists, or name one in the Machinefile under `managers: { prefer }` so the plan installs it',

@@ -159,7 +159,7 @@ function requiresOf(
         }
         const { method } = one;
         const needs = [
-            ...(one.manifest.requires ?? []),
+            ...(one.theirs === true ? [] : (one.manifest.requires ?? [])),
             ...(method === undefined
                 ? []
                 : bringing({ method, name, seen: one.seen ?? false }, walk, walking)),
@@ -258,6 +258,7 @@ export async function read(
                     policies: asked.policies,
                     recorded,
                     system,
+                    wait: handed.wait,
                 }),
             );
         }

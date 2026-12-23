@@ -7,15 +7,13 @@ import { addressIn } from '../domain/bounded.ts';
 import { aptCache, aptGet, curl, dpkgQuery } from '../domain/pathed.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
+import { unchosen } from '../domain/versioned.ts';
 import { emptyHome } from './agentry.ts';
 import { refreshing, refreshingAnew } from './archive.ts';
+import { lookingFor, nowhere as unfound } from './finding.ts';
 import { probing } from './foreseeing.ts';
 import { lookup } from './held.ts';
 import { looking } from './terminal.ts';
-
-// value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
-// the words of a step for the one the real guest's manager answers.
-export const unchosen = 'chosen-at-install';
 
 // value: a read only the guest could answer: what a script holds, what a command says, or whether its home takes a file.
 type Unanswered = { readonly kind: 'command' | 'home' | 'script'; readonly says: string };
@@ -149,6 +147,14 @@ function homeFile(command: readonly string[]): string | undefined {
         : undefined;
 }
 
+// value: what a guest that has neither a program nor a manager says when it is asked where one is.
+function nothingFound(command: readonly string[]): Ran | undefined {
+    if (command[2] === lookingFor(command[4] ?? '')) {
+        return { exit: 0, output: unfound };
+    }
+    return detected.has(spelt(command)) ? missing : undefined;
+}
+
 // value: what the closed table answers of a read, and nothing for one outside it.
 function tabled(command: readonly string[], mac: boolean): Ran | undefined {
     return (
@@ -156,7 +162,7 @@ function tabled(command: readonly string[], mac: boolean): Ran | undefined {
         rehearsal(command) ??
         presence(command, mac) ??
         emptyHome(command) ??
-        (detected.has(spelt(command)) ? missing : undefined) ??
+        nothingFound(command) ??
         (listings.has(spelt(command)) || looked.has(command[2] ?? '') ? done : undefined)
     );
 }

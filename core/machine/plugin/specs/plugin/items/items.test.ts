@@ -105,7 +105,7 @@ describe('items', () => {
             'brew install --cask tailscale-app',
         ],
         [{ brew: 'jq' }, 'install the formula jq (1.0) for brew:jq', 'brew install --formula jq'],
-        [{ bun: 'tool' }, 'install tool with bun for bun:tool', 'bun add -g tool'],
+        [{ bun: 'tool' }, 'install tool with bun for bun:tool', ' sh tool'],
         [{ uv: 'tool' }, 'install tool with uv for uv:tool', 'uv tool install tool'],
         [{ mise: 'node' }, 'install node with mise for mise:node', ' sh node'],
     ])(

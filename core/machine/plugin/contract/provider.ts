@@ -95,6 +95,8 @@ export type Dry = {
     ) => readonly string[];
     readonly moves: (output: string) => readonly Moved[] | undefined;
     readonly removes?: ((output: string) => readonly string[]) | undefined;
+    // value: the names asked whose install brings a Node of the manager's own, as its answer lists what each needs.
+    readonly node?: ((output: string) => readonly string[]) | undefined;
 };
 
 // value: a name a file of a manager other than Spwn's own pins, the version it asks, and that file.

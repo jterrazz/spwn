@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { spoken, translated } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { translated } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
-import { batchAnswers, probesIn } from './batch.adapter.ts';
+import { batchAnswers, probesIn, stable } from './batch.adapter.ts';
 import { archiveRead, cask } from './bench.ts';
-import { bunAnswers } from './bun.adapter.ts';
+import { bunAnswers, heard } from './bun.adapter.ts';
 import { Copies, poured } from './copies.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
@@ -31,7 +31,7 @@ const managed: readonly (readonly [RegExp, (name: string) => string])[] = [
     [
         /^brew info --formula --json=v2 (?<name>\S+)$/u,
         (name) =>
-            `{"formulae":[{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}],"casks":[]}\n`,
+            `{"formulae":[{"name":"${name}","full_name":"${name}","versions":{"stable":"${stable(name)}"}}],"casks":[]}\n`,
     ],
 ];
 
@@ -287,7 +287,7 @@ export class World extends Machine {
         Object.defineProperty(this, 'run', {
             configurable: true,
             value: async (_context: unknown, ...words: readonly string[]): Promise<Ran> => {
-                const { argv, english } = spoken(words);
+                const { argv, english } = heard(words);
                 this.ran.push(argv.join(' '));
                 const ran =
                     this.held.receipt(argv) ??

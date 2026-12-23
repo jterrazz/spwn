@@ -35,7 +35,7 @@ async function onThisMac(run: () => Promise<{ exit: number; output: string }>, w
     return await unlooked(background(), dev, given);
 }
 
-// value: a zsh that looks in neither folder, and one that fails.
+// value: a zsh that does not look in the folder, and one that fails.
 const looksElsewhere = async () => await Promise.resolve({ exit: 0, output: elsewhere });
 const fails = async () => await Promise.reject(new Error('no answer'));
 
@@ -89,7 +89,7 @@ describe('terminal', () => {
                 'Your terminal does not look in ~/.local/bin yet. Add @spwn/zsh, or run ~/.local/bin/tool.',
             ],
             [
-                'Your terminal does not look in ~/.bun/bin yet. Add @spwn/zsh, or run ~/.bun/bin/tool.',
+                'Your terminal does not look in ~/.local/bin yet. Add @spwn/zsh, or run ~/.local/bin/tool.',
             ],
             [],
         ]);

@@ -14,14 +14,14 @@ import { takenUp, worded } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { saidBeside } from './asides.ts';
+import { ensued } from './ensuing.ts';
 import type { Exact, Later } from './exact.ts';
 import { bodyOf } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
-import { agentActs, agentTakings } from './giving.ts';
+import { agentTakings } from './giving.ts';
 import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf, outranked } from './later.ts';
-import { linked } from './linked.ts';
 import { mute } from './mute.ts';
 import { journaled, noted, silences } from './noting.ts';
 import { promised, read } from './reading.ts';
@@ -32,7 +32,6 @@ import type { Policies } from './resolving.ts';
 import { saidStays } from './saying.ts';
 import { sightedOf } from './sighted.ts';
 import { takings } from './taking.ts';
-import { wholeOf } from './whole.ts';
 import type { Beside } from './whole.ts';
 
 // value: a package step carries its planned version and the copies to check before a removal.
@@ -170,26 +169,6 @@ async function plannedOne(
     return [worded(one.name, acts, words), kept, [...notices, ...left], besides];
 }
 
-// value: what follows the plugins' own steps: the coding agents', then the links of the commands their managers hold.
-async function followed(
-    context: Context,
-    handed: Handed,
-    machine: Machine,
-    given: Parameters<typeof installs>[3] & {
-        readonly acts: readonly Act[];
-        readonly chosen: Awaited<ReturnType<typeof read>>;
-    },
-) {
-    const { acts, chosen, policies, records } = given;
-    const agented = await agentActs(context, handed, machine, {
-        accounts: policies?.accounts ?? [],
-        read: chosen,
-        records,
-        whole: await wholeOf(context, handed, machine, given),
-    });
-    return { agented, linking: await linked(context, machine, { acts, chosen, records }) };
-}
-
 export async function installs(
     context: Context,
     handed: Handed,
@@ -233,7 +212,7 @@ export async function installs(
             }
         }
         const after = { ...given, acts, chosen };
-        const { agented, linking } = await followed(context, handed, reads.machine, after);
+        const { agented, linking } = await ensued(context, handed, reads.machine, after);
         acts.push(...linking.acts);
         notices.push(...linking.notices);
         const at = { handed, lists: archive, machine: reads.machine, update: false };
