@@ -4,7 +4,14 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { buildLeft, nameHeld, noRoom, occupied, running } from '../../../contract/modes.ts';
 import { base, bookOn, code, devFile, devGuest, older, plant } from '../__setup__/images.ts';
-import { engine, fetchedAt as fetched, held, listed, names } from './__setup__/replaced.ts';
+import {
+    answering,
+    engine,
+    fetchedAt as fetched,
+    held,
+    listed,
+    names,
+} from './__setup__/replaced.ts';
 
 const context = background();
 
@@ -164,7 +171,9 @@ describe('swap', () => {
             [occupied.code, occupied.code],
             byHand,
         ]);
-        const deleted = await code(images.delete(context, { image: name, unproved: name }));
+        const deleted = await code(
+            answering(name, async (asked) => await images.delete(asked, { image: name })),
+        );
         const stands = await technology.identity(context, name);
         await technology.delete(context, name);
         expect([deleted, stands, await code(ask(name))]).toStrictEqual([occupied.code, byHand, '']);
