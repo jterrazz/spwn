@@ -8,8 +8,9 @@ import type { Connection } from '@spwn/core/kernel/command/lines';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
-import { closedOn, drained, refusedPeer, serve, tracked, write } from './serve.ts';
+import { closedOn, drained, leaving, peerOf, serve, tracked, write } from './serve.ts';
 import type { Logged } from './serve.ts';
+import { share, Shares } from './shares.ts';
 
 // value: the agent's socket, by its bare name in the folder the engine works in, beside the engine's own.
 export const agentSocket = 'agent.sock';
@@ -44,24 +45,38 @@ async function agented(
     asked: Asked & { readonly agent: Agent },
 ): Promise<void> {
     const each = new Set<Promise<void>>();
+    const lingering = new Set<Promise<void>>();
+    const say = (says: string): void => {
+        write(asked.log, asked.now(), { about: 'engine', says: `${agentSocket}: ${says}` });
+    };
+    const shares = new Shares(share, say);
     for (
         let connection = await listener.accept();
         connection !== undefined;
         connection = await listener.accept()
     ) {
-        const refusal = await refusedPeer(asked.peer, connection.raw, asked.user);
-        if (refusal === undefined) {
-            const one = connection;
-            tracked(each, async () => {
-                await answered(context, one, asked.agent);
-            });
-        } else {
-            write(asked.log, asked.now(), {
-                about: 'engine',
-                says: `${agentSocket}: ${refusal}`,
-            });
+        const peer = await peerOf(asked.peer, connection.raw, asked.user);
+        if ('refused' in peer) {
+            say(peer.refused);
             connection.close();
+            continue;
         }
+        const one = shares.let(peer.pid, connection, (refused) => {
+            refused.close();
+        });
+        if ('gone' in one) {
+            tracked(lingering, async () => {
+                await leaving(context, connection, one.gone);
+            });
+            continue;
+        }
+        tracked(each, async () => {
+            try {
+                await answered(context, connection, asked.agent);
+            } finally {
+                tracked(lingering, one.left);
+            }
+        });
     }
     await drained(each, asked, 'agent connection');
 }
@@ -70,7 +85,8 @@ async function agented(
 // by the mask the system binds it under, and a socket left at that name by an engine killed before is removed first. A
 // connection is served only when the kernel says its peer runs as the engine's own user, as the engine's own are: a
 // peer of another user, one whose user cannot be read, or any peer when no reader of a peer is handed, is closed
-// unanswered, and the log says so in one line, as the engine's socket does. Each connection is served on its own and
+// unanswered, and the log says so in one line, as the engine's socket does. A program holds no more of its connections
+// than its share (`shares.ts`): one past it is closed. Each connection is served on its own and
 // ends when the engine does, waited for no longer than the grace it is handed; the socket is removed when the agent is
 // let go. With no agent, nothing is bound.
 export async function agent(
