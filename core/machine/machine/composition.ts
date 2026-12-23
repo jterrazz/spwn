@@ -73,7 +73,8 @@ export function login(
     words: readonly string[] | undefined,
     seated = false,
 ): readonly string[] {
-    const run = seated && words !== undefined && words.length > 0 ? inGuest(words, true) : words;
+    const run =
+        seated && words !== undefined && words.length > 0 ? inGuest(words, 'seated') : words;
     return worded(reached, run, seated);
 }
 
@@ -206,8 +207,8 @@ function commanding(...given: Parameters<typeof over>): Fleet {
     const again = (fleet: Fleet): Fleet => ({
         ...fleet,
         reaching: (project) => again(fleet.reaching(project)),
-        run: async (context, name, command) =>
-            await fleet.run(looking(context, false), name, command),
+        run: async (context, name, command, input) =>
+            await fleet.run(looking(context, false), name, command, input),
     });
     return again(over(...given));
 }

@@ -150,6 +150,7 @@ export function anew(given: Shipping) {
             mac,
             home: homed,
             programs: system.programs,
+            random: kernel.random,
             started: { pid: kernel.self.pid, since, socket: join(place.state, socket) },
             ...(mac && place.keychain !== '' ? { keychain: login(place.keychain) } : {}),
             ...(mac && place.keychain !== ''

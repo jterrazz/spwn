@@ -1,4 +1,5 @@
 import { documentsOf, keeps, recording, recordOf } from '../../../../../extension/filed.ts';
+import { ranStep } from '../../../../../extension/given.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import type { AsRoot, Carried, Key, Prepared, Removal } from '../../../../../extension/key.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
@@ -128,7 +129,7 @@ export class Carrier {
             try {
                 const ran = step.root()
                     ? await given.root(context, step)
-                    : await given.machine.run(context, ...step.run());
+                    : await ranStep(context, given.machine, step);
                 carried.push({ does: step.does(), output: ran.output });
             } catch (error) {
                 return [carried, failure(error)];

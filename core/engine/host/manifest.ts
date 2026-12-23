@@ -2,7 +2,8 @@ import { selectorOf } from '../../extension/adapter.ts';
 import type { Command, Input } from '../../extension/command.ts';
 import type { Extension } from '../../extension/extension.ts';
 import type { Step } from '../../extension/vocabulary.ts';
-import { commandsOf, nowhere } from './calls.ts';
+import { commandsOf } from './calls.ts';
+import { nowhere } from './nowhere.ts';
 
 // value: whether an extension is written, or is the names of what it will give.
 export function status(e: Extension): string {
