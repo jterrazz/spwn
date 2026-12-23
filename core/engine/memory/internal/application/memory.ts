@@ -1,5 +1,5 @@
 import type { Plan } from '../../../../kernel/call/meta.ts';
-import { keychain as service } from '../../../../kernel/configuration/place.ts';
+import { program, keychain as service } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { refillable } from '../../../../kernel/record/record.ts';
 import type { Shelf, Store } from '../../../../kernel/record/record.ts';
@@ -15,86 +15,17 @@ import {
     unsettled,
 } from '../../contract/memory.ts';
 import type { Dump, Reset, Resets } from '../../contract/memory.ts';
-
-const valid = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-
-const replacement = String.fromCodePoint(0xff_fd);
-
-// value: each byte that begins a letter of more than one byte, by its range: how many bytes the letter takes, and
-// the range its second byte must fall in, as Go's `utf8.DecodeRune` reads it: no surrogate, nothing past U+10FFFF, no
-// form longer than it needs. Every byte after the second falls in 0x80 to 0xBF.
-type Lead = {
-    readonly from: number;
-    readonly high: number;
-    readonly low: number;
-    readonly taken: number;
-    readonly to: number;
-};
-
-const leads: readonly Lead[] = [
-    { from: 0x80, high: 0xdf, low: 0xc2, taken: 2, to: 0xbf },
-    { from: 0xa0, high: 0xe0, low: 0xe0, taken: 3, to: 0xbf },
-    { from: 0x80, high: 0xec, low: 0xe1, taken: 3, to: 0xbf },
-    { from: 0x80, high: 0xed, low: 0xed, taken: 3, to: 0x9f },
-    { from: 0x80, high: 0xef, low: 0xee, taken: 3, to: 0xbf },
-    { from: 0x90, high: 0xf0, low: 0xf0, taken: 4, to: 0xbf },
-    { from: 0x80, high: 0xf3, low: 0xf1, taken: 4, to: 0xbf },
-    { from: 0x80, high: 0xf4, low: 0xf4, taken: 4, to: 0x8f },
-];
-
-function within(byte: number | undefined, low: number, high: number): boolean {
-    return byte !== undefined && byte >= low && byte <= high;
-}
-
-// value: how many bytes the letter of UTF-8 at a place takes, or none when the bytes there begin no letter.
-function width(bytes: Uint8Array, at: number): number {
-    const first = bytes[at] ?? 0;
-    if (first < 0x80) {
-        return 1;
-    }
-    const lead = leads.find((one) => first >= one.low && first <= one.high);
-    if (lead === undefined) {
-        return 0;
-    }
-    const { from, taken, to } = lead;
-    const rest = Array.from({ length: taken - 2 }, (_, i) => bytes[at + 2 + i]);
-    return within(bytes[at + 1], from, to) && rest.every((one) => within(one, 0x80, 0xbf))
-        ? taken
-        : 0;
-}
-
-// invariant: a document is printed as the oracle prints it, Go's bytes held as a text and written as JSON: each
-// letter of UTF-8 as it is, and each byte that begins none as U+FFFD alone, where a decoder of the web would replace a
-// whole broken sequence once.
-export function text(bytes: Uint8Array): string {
-    try {
-        return valid.decode(bytes);
-    } catch {
-        let said = '';
-        for (let at = 0; at < bytes.length;) {
-            const taken = width(bytes, at);
-            said += taken === 0 ? replacement : valid.decode(bytes.subarray(at, at + taken));
-            at += Math.max(taken, 1);
-        }
-        return said;
-    }
-}
+import { asideStore, asideWords, moved, readBy, unread } from './aside.ts';
+import type { Kept, Lasting, Unread } from './aside.ts';
+import { text } from './letters.ts';
 
 function byBytes(one: string, other: string): number {
     return Buffer.compare(Buffer.from(one), Buffer.from(other));
 }
 
-// value: one row of a store, as it is kept.
-type Kept = { readonly document: Uint8Array; readonly key: string };
-
-// value: a store that holds the last word on something that stands, by its name, and what one of its rows says is still
-// to be taken back outside the memory: nothing when it owes nothing, or when the store never does; and whether a row
-// of it can be read, since one that cannot is the only one dropped alone.
-export type Lasting = {
-    readonly owes?: ((row: Kept) => string | undefined) | undefined;
-    readonly reads: (row: Kept) => boolean;
-    readonly store: string;
-};
+// value: what is lost with a record of a store that says nothing closer.
+const unknownOutside =
+    'what it says Spwn set outside its memory is no longer known: look there and take it back by hand';
 
 // value: the memory as its calls answer it: the stores the program declared, and the shelf once the engine opened it.
 export class Memory {
@@ -119,7 +50,8 @@ export class Memory {
     // key, each document as it was judged when it was written: what is printed is what is kept, and nothing else of the
     // program.
     async dump(context: Context, input: { readonly store: string }): Promise<Dump> {
-        if (input.store !== '' && !this.stores.some((store) => store.name === input.store)) {
+        const known = [asideStore, ...this.stores.map((store) => store.name)];
+        if (input.store !== '' && !known.includes(input.store)) {
             throw noStore.of(input.store);
         }
         const rows =
@@ -152,8 +84,10 @@ export class Memory {
     // does not declare.
     async reset(context: Context, input: Resets): Promise<Reset> {
         if (input.record !== '') {
-            const [store, key] = await this.#unread(context, input);
-            await this.shelf.delete(context, store, key);
+            const { lasting, row } = await this.#unread(context, input);
+            if (!(await moved(context, this.shelf, lasting.store, row))) {
+                throw noRecord.of(input.record);
+            }
             return { emptied: [input.record] };
         }
         if (fresher(input.fresh)) {
@@ -168,11 +102,12 @@ export class Memory {
     // store that holds a row it would empty, how many, and what that store keeps, in its own words.
     async plan(context: Context, input: Resets): Promise<Plan> {
         if (input.record !== '') {
-            const [store] = await this.#unread(context, input);
+            const { lasting } = await this.#unread(context, input);
             return {
                 steps: [
-                    `drop ${input.record} alone, which cannot be read: ${this.#says(store)}`,
-                    'what it says Spwn set outside its memory is no longer known: look there and take it back by hand',
+                    `set ${input.record} alone aside, which cannot be read: ${this.#says(lasting.store)}`,
+                    lasting.loses ?? unknownOutside,
+                    `keep it as it is in ${asideStore}, where nothing reads it again: \`${program} memory dump --store ${asideStore}\` prints it`,
                 ],
                 writes: ['memory.db'],
             };
@@ -201,30 +136,46 @@ export class Memory {
             : { steps, writes: ['memory.db'] };
     }
 
+    // value: every record the memory holds that cannot be read, by its name, in the memory's order.
+    async damaged(context: Context): Promise<readonly Unread[]> {
+        return unread(await this.shelf.all(context), this.stores, this.#lasting);
+    }
+
     #says(store: string): string {
+        if (store === asideStore) {
+            return asideWords;
+        }
         const found = this.stores.find((one) => one.name === store);
         return found?.document.describe().says ?? 'rows no part of this build reads';
     }
 
-    // invariant: one record is dropped alone only when it is a last word, which an ordinary reset leaves, and cannot be
-    // read: one that can still says how to take back what it stands for.
-    async #unread(context: Context, input: Resets): Promise<readonly [store: string, key: string]> {
+    // invariant: one record is set aside alone only in a store whose rows stand alone, and only when it cannot be read:
+    // one that can still says how to take back what it stands for.
+    async #unread(
+        context: Context,
+        input: Resets,
+    ): Promise<{ readonly lasting: Lasting; readonly row: Kept }> {
         if (fresher(input.fresh)) {
             throw twoResets.of(input.record);
         }
         const cut = input.record.indexOf('/');
-        const [store, key] = [input.record.slice(0, Math.max(0, cut)), input.record.slice(cut + 1)];
-        const lasting = this.#lasting.find((one) => one.store === store);
+        const [name, key] = [input.record.slice(0, Math.max(0, cut)), input.record.slice(cut + 1)];
+        const lasting = this.#lasting.find((one) => one.store === name);
+        const store = this.stores.find((one) => one.name === name);
         const [document, found] =
-            lasting === undefined ? [undefined, false] : await this.shelf.get(context, store, key);
+            lasting === undefined ? [undefined, false] : await this.shelf.get(context, name, key);
         if (lasting === undefined || document === undefined || !found) {
             throw noRecord.of(input.record);
         }
-        if (lasting.reads({ document, key })) {
+        const instead = lasting.instead?.(key);
+        if (instead !== undefined) {
+            throw noRecord.of(input.record, instead);
+        }
+        if (readBy(store, lasting, { document, key })) {
             const owed = lasting.owes?.({ document, key });
             throw readable.of(owed === undefined ? input.record : `${input.record}: ${owed}`);
         }
-        return [store, key];
+        return { lasting, row: { document, key } };
     }
 
     // invariant: a fresh start is refused, before the keychain is asked anything, while a record says something is

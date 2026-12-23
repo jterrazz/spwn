@@ -89,6 +89,7 @@ run the executable in several terminals at once.
 - [Open](infrastructure/outbound/desktop/desktop.ts) asks macOS to launch the
   channel's bundle. `--background` asks to keep it hidden.
   A failed launch stops the command. Check `spwn status` for readiness.
+  A computer that is no Mac has no app to open, and is told so.
 - Spwn runs [the programs you name](infrastructure/outbound/desktop/preferred.ts)
   in your `~/.config/<leaf>/preferences.yaml` alone: `editor`, and `desktop` in
   place of `/usr/bin/open`, by its path from the root. A folder that names one in

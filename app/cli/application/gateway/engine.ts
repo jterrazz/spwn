@@ -26,6 +26,17 @@ export type Engine = {
     ) => Promise<void>;
 };
 
+// value: a start of the desktop app this computer cannot ask for, and what to do about it.
+export class UnopenedError extends Error {
+    readonly repair: string;
+
+    constructor(says: string, repair: string) {
+        super(says);
+        this.name = 'UnopenedError';
+        this.repair = repair;
+    }
+}
+
 // value: the desktop app, which `open` asks to start, open or not; the app starts the engine. What refused its start
 // is thrown.
 export type Desktop = { readonly open: (context: Context, background: boolean) => Promise<void> };

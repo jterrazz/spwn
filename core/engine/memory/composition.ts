@@ -9,9 +9,9 @@ import { wireShape } from '../../kernel/schema/schema.ts';
 import type { Described } from '../../kernel/schema/schema.ts';
 import { print as dumped, empty } from './contract/memory.ts';
 import type { Place } from './contract/memory.ts';
+import type { Lasting, Unread } from './internal/application/aside.ts';
 import { Held } from './internal/application/held.ts';
 import { Memory as Answers, nothing } from './internal/application/memory.ts';
-import type { Lasting } from './internal/application/memory.ts';
 import { releases } from './internal/domain/releases.ts';
 import type { Release } from './internal/domain/releases.ts';
 import { owed, shapes } from './internal/domain/shape.ts';
@@ -20,7 +20,7 @@ import { read } from './internal/infrastructure/sqlite/read.ts';
 import { open } from './internal/infrastructure/sqlite/sqlite.ts';
 
 export { disk } from './internal/infrastructure/sqlite/driver.ts';
-export type { Lasting } from './internal/application/memory.ts';
+export type { Lasting, Unread } from './internal/application/aside.ts';
 export type { Driver } from './internal/infrastructure/sqlite/driver.ts';
 export type { Place } from './contract/memory.ts';
 export { released, releases } from './internal/domain/releases.ts';
@@ -56,8 +56,9 @@ export type Given = {
     // value: the vault's forgetting of the program's items in the keychain, which a fresh start asks first; none on a
     // computer with no keychain, where a fresh start empties the memory alone.
     readonly forget?: (context: Context) => Promise<number>;
-    // value: the stores an ordinary reset leaves though the program declares them filled again, and what each still
-    // owes outside the memory, which a fresh start waits for.
+    // value: the stores whose rows each stand alone, so one that cannot be read is set aside alone: an ordinary reset
+    // leaves them even when the program declares them filled again, and a fresh start waits for what each still owes
+    // outside the memory.
     readonly lasting?: readonly Lasting[];
     // value: the releases a memory is brought forward through, the program's unless a proof hands its own.
     readonly releases?: readonly Release[];
@@ -66,11 +67,12 @@ export type Given = {
 };
 
 // value: the memory as the engine holds it: its calls, the shelf the books of the bricks are opened on, and its
-// opening, in the place the engine holds by a descriptor, which answers what closes it; the calls that answer with no
-// engine, `memory.dump` alone, on the memory read in the place its reader holds, or on nothing when there is none; and
-// the names of the calls `recall` answers, known before anything is read.
+// opening, in the place the engine holds by a descriptor, which answers what closes it; the records it cannot read;
+// the calls that answer with no engine, `memory.dump` alone, on the memory read in the place its reader holds, or on
+// nothing when there is none; and the names of the calls `recall` answers, known before anything is read.
 export type Memory = {
     readonly calls: readonly Handler[];
+    readonly damaged: (context: Context) => Promise<readonly Unread[]>;
     readonly open: (place: Place) => Promise<() => Promise<void>>;
     readonly recall: (
         place: Place | undefined,
@@ -98,6 +100,7 @@ export function compose(given: Given): Memory {
                 async (context, input) => await memory.plan(context, input),
             ),
         ],
+        damaged: async (context) => await memory.damaged(context),
         open: async (place) => {
             const shelf = await open(place, stamped, given.driver, ledger);
             held.hold(shelf);

@@ -103,10 +103,28 @@ describe('open', () => {
         };
 
         // When - the program is read
-        const program = await openerOf(own)();
+        const program = await openerOf(own, true)();
 
         // Then - it is the default
         expect(program).toBe('/usr/bin/open');
+        await expect(openerOf(own, false)()).rejects.toThrow('this computer is none');
+    });
+
+    test('a program the preferences name that is not there is said, with the file to correct', async () => {
+        // Given - preferences that name a program that is not there
+        const project = folderOf();
+        const program = join(project, 'gone');
+        preferring(project, `desktop: ${program}\n`);
+
+        // When - Spwn is opened
+        const said = await told(project, ['open']);
+
+        // Then - it says which program, and where to name another
+        expect(said).toStrictEqual({
+            err: `Spwn Next could not be opened: ${program} is no program that can be run\n  repair: write in ~/.config/spwn-next/preferences.yaml the whole path of a program that is there, \`desktop: /whole/path/of/the/program\`, or take the line \`desktop\` away on a Mac\n`,
+            exit: 1,
+            out: '',
+        });
     });
 
     test.each([

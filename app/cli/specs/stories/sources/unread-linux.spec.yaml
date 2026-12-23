@@ -8,25 +8,37 @@ runs:
       stdout: ''
       stderr: |
           the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it has no `address`; 1:1: it has no `commit`; 1:29: `where` is no key of a shared source
-            repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `memory dump` to read it, then report it
+            repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn-next memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes
 
     - command: sources update x
       exit: 1
       stdout: ''
       stderr: |
           the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it has no `address`; 1:1: it has no `commit`; 1:29: `where` is no key of a shared source
-            repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `memory dump` to read it, then report it
+            repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn-next memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes
 
     - command: library list
       exit: 1
       stdout: ''
       stderr: |
           the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it has no `address`; 1:1: it has no `commit`; 1:29: `where` is no key of a shared source
-            repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `memory dump` to read it, then report it
+            repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn-next memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes
 
     - command: reset --record sources.followed/x --confirm reset
-      exit: 2
-      stdout: ''
-      stderr: |
-          no record that can be dropped alone is kept under that name, so nothing was dropped: sources.followed/x
-            repair: write the record as the refusal that names it does, `<store>/<key>`; one that no reset drops alone stays, so report it
+      exit: 0
+      stdout: |
+          emptied
+          sources.followed/x
+      stderr: ''
+
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          none
+      stderr: ''
+
+    - command: memory dump --store memory.aside
+      exit: 0
+      stdout: |
+          memory.aside	sources.followed/x	{"kind":"source","name":"x","where":7}

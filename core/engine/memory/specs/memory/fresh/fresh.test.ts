@@ -276,7 +276,12 @@ describe('fresh', () => {
         ]);
         expect([dropped, left.map((row) => row.store)]).toStrictEqual([
             '',
-            ['probe.kept', 'probe.undeclared'],
+            ['memory.aside', 'probe.kept', 'probe.undeclared'],
+        ]);
+        const [aside] = left;
+        expect([aside?.key, Buffer.from(aside?.document ?? []).toString()]).toStrictEqual([
+            'probe.seen/a',
+            'probe.seen',
         ]);
     });
 

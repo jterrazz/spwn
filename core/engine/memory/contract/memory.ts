@@ -11,7 +11,8 @@ export type Row = { readonly store: string; readonly key: string; readonly docum
 // value: the memory as text: every row of every store, by the name of its store, then by its key.
 export type Dump = { readonly rows: readonly Row[] };
 
-// value: what a reset emptied, by name: every store the program fills again by itself, and no other.
+// value: what a reset emptied, by name: every store the program fills again by itself and no other, or the one record it
+// set aside.
 export type Reset = { readonly emptied: readonly string[] };
 
 export const noStore = new Mode({
@@ -104,28 +105,28 @@ export const keychainKept = new Mode({
 
 export const unsettled = new Mode({
     code: 'memory.unsettled',
-    repair: 'take back what is named above, then start fresh again. For a record that could not be read, run `memory reset --record <record>` with the name in brackets, which drops that one alone',
+    repair: 'take back what is named above, then start fresh again. For a record that could not be read, run `memory reset --record <record>` with the name in brackets, which sets that one alone aside',
     type: refused,
     when: 'Spwn still holds something outside its memory, and only its record says how to take it back, so nothing was emptied',
 });
 
 export const noRecord = new Mode({
     code: 'memory.no-record',
-    repair: 'write the record as the refusal that names it does, `<store>/<key>`; one that no reset drops alone stays, so report it',
+    repair: 'write the record as the refusal that names it does, `<store>/<key>`; one that no reset sets aside alone stays, so report it',
     type: notFound,
-    when: 'no record that can be dropped alone is kept under that name, so nothing was dropped',
+    when: 'no record that can be set aside alone is kept under that name, so nothing was changed',
 });
 
 export const readable = new Mode({
     code: 'memory.readable',
     repair: 'use the command of the extension that keeps it: it can still read the record and take back what it says',
     type: refused,
-    when: 'the record can be read, and only one that cannot is dropped alone, so it was left',
+    when: 'the record can be read, and only one that cannot is set aside alone, so it was left',
 });
 
 export const twoResets = new Mode({
     code: 'memory.two-resets',
-    repair: 'ask for one: `--record <record>` drops that record alone, `--fresh` empties everything',
+    repair: 'ask for one: `--record <record>` sets that record alone aside, `--fresh` empties everything',
     type: refused,
     when: '--fresh and --record are two different resets, so nothing was emptied',
 });
@@ -143,12 +144,12 @@ const resetInputs = {
         how: 'switch',
     },
     record: {
-        help: 'drop one record that cannot be read, `<store>/<key>` as the refusal names it, and nothing else',
+        help: 'set one record that cannot be read aside, `<store>/<key>` as the refusal names it, and nothing else',
         how: 'flag',
     },
 } as const;
 
-// value: the inputs of a reset: started fresh, or the one record to drop, never both.
+// value: the inputs of a reset: started fresh, or the one record to set aside, never both.
 export type Resets = InputOf<typeof resetInputs>;
 
 // invariant: a switch is written nothing, `false` or `true`: any other word is bad input, refused before a word is
@@ -167,7 +168,7 @@ export function fresher(fresh: string): boolean {
 // everything the program keeps.
 export function emptiedBy({ fresh, record }: Resets): string {
     if (record !== '') {
-        return `the one record ${record}, which could not be read: Spwn no longer knows what it set outside its memory for it, so look there and take it back by hand; every other record stays`;
+        return `the one record ${record}, which could not be read: it is set aside as it is, and nothing reads it again. Spwn no longer knows what it said: do again what it stood for, and take back by hand what Spwn set outside its memory for it; every other record stays`;
     }
     return fresher(fresh)
         ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included; the file each machine follows and what an apply brought, so no later apply takes it back; what it installed for your plugins, so it no longer removes it; and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`
