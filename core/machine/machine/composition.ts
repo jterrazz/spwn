@@ -17,7 +17,6 @@ import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
-import type { Upholding } from './internal/application/upholding.ts';
 import type { Upholds } from './internal/application/upholds.ts';
 import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
 import { login as worded } from './internal/domain/login.ts';
@@ -77,7 +76,8 @@ export function login(
     words: readonly string[] | undefined,
     seated = false,
 ): readonly string[] {
-    const run = seated && words !== undefined && words.length > 0 ? inGuest(words, true) : words;
+    const run =
+        seated && words !== undefined && words.length > 0 ? inGuest(words, 'seated') : words;
     return worded(reached, run, seated);
 }
 
@@ -212,8 +212,8 @@ function commanding(...given: Parameters<typeof over>): Fleet {
     const again = (fleet: Fleet): Fleet => ({
         ...fleet,
         reaching: (project) => again(fleet.reaching(project)),
-        run: async (context, name, command) =>
-            await fleet.run(looking(context, false), name, command),
+        run: async (context, name, command, input) =>
+            await fleet.run(looking(context, false), name, command, input),
     });
     return again(over(...given));
 }
@@ -252,7 +252,7 @@ export function own(given: Owned): OwnFleet {
             await host.spell(context);
         },
     };
-    const upholding: Upholding = upholdingOn(host, {
+    const upholding = upholdingOn(host, {
         journal: given.journal,
         mac: given.mac,
         start: async (context, id) => {

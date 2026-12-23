@@ -1,2 +1,1 @@
-option accounts sign-in --plan
 finding the sign-in to … has expired

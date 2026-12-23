@@ -156,7 +156,7 @@ When it fails:
 
 ## machines rebuild
 
-Rebuild is unavailable even with --confirm. It needs identity-bound hypervisor ports.
+Not available yet, even with --confirm: make a new machine from the same Machinefile instead.
 
 ```sh
 spwn-next machines rebuild dev
@@ -169,7 +169,7 @@ Usage: `spwn-next machines rebuild <machine> [--confirm <machine>] [--json]`
 
 When it fails:
 
-- `machine.rebuild-unavailable` (refused, exit 2): rebuild is not available yet: it needs identity-bound hypervisor ports. Repair: leave the existing machine in place.
+- `machine.rebuild-unavailable` (refused, exit 2): Rebuild is not available yet. Repair: leave this machine as it is, and make a new one from the same Machinefile with `spwn machines create <name> --from <machinefile>`.
 
 ## machines delete
 
@@ -190,6 +190,9 @@ When it fails:
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.running` (refused, exit 2): the machine runs, and a running machine is not deleted: what it holds would be lost. Repair: stop it with `machines stop <machine>`, then delete it.
+- `machine.not-ours` (refused, exit 2): the guest of that name is not the one Spwn made for this machine, so nothing was deleted. Repair: rename that guest, or delete it yourself, with Tart.
+- `machine.unproved` (refused, exit 2): Spwn cannot tell whether it made the guest of this machine, so it deletes nothing until a person types its name for that. Repair: rename that guest with Tart first, to keep it; at a terminal or in the window, Spwn asks its name.
+- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: what the question was about was renamed or made again since, so it is asked again. Repair: look at it as it is now, then type the name it has now.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
 ## machines edit

@@ -4,12 +4,14 @@ import type { Home, Machine, Upheld } from '../../../../extension/machine.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Found } from '../../../../kernel/confirmation/known.ts';
 import type { Button } from '../../../../kernel/page/button.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
+import type { Mark } from '../../../../kernel/secret/mark.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
-import type { Found } from '../../../findings/composition.ts';
+import type { Found as Wanting } from '../../../findings/composition.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
 import type { Broken, Left, Preparing } from './doctor.ts';
@@ -35,7 +37,7 @@ export type Settle = (context: Context, tell: (said: string) => void) => Promise
 // value: what keeps machines running, as a space gives it: a look at them, handed whether a part keeps one; how one is
 // kept, said wanted running first when asked; and what one that is stopped and should run needs of its owner.
 export type Upholding = {
-    readonly down: (context: Context, machine: string) => Promise<readonly Found[]>;
+    readonly down: (context: Context, machine: string) => Promise<readonly Wanting[]>;
     readonly tick: (
         context: Context,
         asks: (context: Context, machine: string) => Promise<boolean>,
@@ -54,7 +56,7 @@ export type Upholding = {
 // does not give, no machine answers, and no machine is one Spwn made.
 export type Fleet = Partial<Reached> & {
     // value: the public machine a word names. Build guests are visible only through the internal lookup.
-    readonly resolve?: (context: Context, machine: string) => Promise<{ id: string; name: string }>;
+    readonly resolve?: (context: Context, machine: string) => Promise<Found>;
     readonly calls?: readonly Handler[];
     readonly looking?: Looking;
     readonly wake?: () => void;
@@ -114,6 +116,7 @@ export type Given = {
     readonly creation: (context: Context, machine: string) => Promise<string>;
     readonly called: (context: Context) => Promise<string>;
     readonly listed: (context: Context) => Promise<readonly string[]>;
+    readonly mark: Mark;
     readonly now: () => Date;
     readonly briefs: readonly Briefed[];
     readonly effects: readonly Effect[];
@@ -147,6 +150,7 @@ export type Reach = {
     readonly follow: (context: Context, from: string, to: string) => Promise<void>;
     readonly forget: (context: Context, creation: string) => Promise<number>;
     readonly homed: (() => Promise<Home>) | undefined;
+    readonly mark: Mark;
     readonly now: () => Date;
     readonly own: (context: Context) => Promise<string>;
     readonly pages: readonly Shown[];

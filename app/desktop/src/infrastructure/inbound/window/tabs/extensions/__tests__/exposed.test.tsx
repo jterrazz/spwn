@@ -30,8 +30,30 @@ function engine(over: Partial<Fleet>): Fleet {
     return { ...fixture('unserved'), ...over };
 }
 
+// value: the app macOS does not open at login, writing what its switch is asked.
+function closedAtLogin(asked: boolean[]): Shell {
+    return {
+        allow: () => undefined,
+        app: 'Spwn',
+        drawn: () => undefined,
+        keep: () => undefined,
+        kept: () => undefined,
+        login: async (next) => {
+            asked.push(next);
+            return await Promise.resolve({ login: 'granted', state: 'switched' });
+        },
+        permissions: async () =>
+            await Promise.resolve({
+                login: 'denied',
+                notifications: 'granted',
+                'touch-id': 'granted',
+            }),
+        system: 'macos',
+    };
+}
+
 // value: a server that does not stay up, as an engine that serves its check alone says it.
-const served = {
+const dropping = {
     answersIn: UNSERVED,
     checked: Date.parse('2026-12-13T09:59:00Z'),
     health: 'its check answers',
@@ -228,7 +250,7 @@ describe('exposed', () => {
         const real = await component.render(
             drawn(
                 <Tab machine="development-linux" />,
-                engine({ servers: () => answered(served) }),
+                engine({ servers: () => answered(dropping) }),
                 heard(),
             ),
             async (visitor) => {
@@ -249,32 +271,19 @@ describe('exposed', () => {
         // Given - a server of this device and one of another, in an app macOS does not open at login
         const { Tab } = servers;
         const asked: boolean[] = [];
-        const shell: Shell = {
-            allow: () => undefined,
-            app: 'Spwn',
-            drawn: () => undefined,
-            keep: () => undefined,
-            kept: () => undefined,
-            login: async (next) => {
-                asked.push(next);
-                return await Promise.resolve({ login: 'granted', state: 'switched' });
-            },
-            permissions: async () =>
-                await Promise.resolve({
-                    login: 'denied',
-                    notifications: 'granted',
-                    'touch-id': 'granted',
-                }),
-            system: 'macos',
-        };
+        const shell = closedAtLogin(asked);
 
         // When - the tab is drawn, and its switch pressed
         const said: boolean[] = [];
         await component.render(
-            drawn(<Tab machine="development-linux" />, engine({ servers: () => answered(served) }), {
-                ...heard(),
-                shell,
-            }),
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ servers: () => answered(dropping) }),
+                {
+                    ...heard(),
+                    shell,
+                },
+            ),
             async (visitor) => {
                 await visitor.see(
                     content(

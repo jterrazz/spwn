@@ -4,6 +4,8 @@ import type { Home, Machine, Ran, Traits, Upheld } from '../../../../extension/m
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Mark } from '../../../../kernel/secret/mark.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
 import {
     entries,
     homeless,
@@ -31,7 +33,12 @@ export type Port = (context: Context, machine: Machine) => Promise<RootPort>;
 export type Fleet = {
     readonly address: (context: Context, machine: string) => Promise<string>;
     readonly locate: (context: Context, machine: string) => Promise<string>;
-    readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<Ran>;
+    readonly run: (
+        context: Context,
+        machine: string,
+        command: readonly string[],
+        input?: Value,
+    ) => Promise<Ran>;
     readonly upheld: Upholding['upheld'];
 };
 
@@ -51,6 +58,7 @@ export type Handed = {
     readonly histories: Histories;
     readonly homed: (() => Promise<Home>) | undefined;
     readonly machine: string;
+    readonly mark: Mark;
     readonly now: () => Date;
     readonly of: Extension;
     readonly port: Port | undefined;
@@ -96,6 +104,19 @@ export function homedOf(home: Account | undefined): (() => Promise<Home>) | unde
     };
 }
 
+// value: how a handle reads and turns the switch of its own extension on its machine.
+function switching(
+    given: Handed,
+): Pick<Machine, 'fileNaming' | 'turn' | 'turnedHere' | 'turnedOn'> {
+    const { machine, of, switches } = given;
+    return {
+        turn: async (context, on) => await switches.own(context, machine, of.name, on),
+        fileNaming: async (context) => await switches.fileNaming(context, machine, of.name),
+        turnedHere: async (context) => await switches.turnedHere(context, machine, of.name),
+        turnedOn: async (context) => await switches.turnedOn(context, machine, of.name),
+    };
+}
+
 export function handle(given: Handed): Machine {
     const { creation, fleet, machine, of, port } = given;
     const kept = (history: string): Place => ({
@@ -125,6 +146,7 @@ export function handle(given: Handed): Machine {
             door === undefined
                 ? await Promise.reject(noDoor.of(machine))
                 : await door.installed(context, path),
+        mark: (input) => given.mark(input),
         name: () => machine,
         now: () => given.now().toISOString(),
         read: async (context, folder, name) =>
@@ -148,11 +170,10 @@ export function handle(given: Handed): Machine {
             return await root(context, await port(context, opened), declared);
         },
         run: async (context, ...command) => await run(context, command),
-        turn: async (context, on) => await given.switches.own(context, machine, of.name, on),
-        fileNaming: async (context) => await given.switches.fileNaming(context, machine, of.name),
-        turnedHere: async (context) => await given.switches.turnedHere(context, machine, of.name),
+        runGiven: async (context, input, ...command) =>
+            await fleet.run(context, machine, command, input),
+        ...switching(given),
         upheld: async (context, keep = false) => await upheldOf(context, given, keep),
-        turnedOn: async (context) => await given.switches.turnedOn(context, machine, of.name),
     };
     return opened;
 }

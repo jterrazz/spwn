@@ -46,9 +46,8 @@ import type { Declared } from './switches.ts';
 import { turningOf } from './turns.ts';
 
 // value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
-// order they are judged, the names of the machines that are there, the pages of the parts for the tree, none when no
-// space is handed; the configuration resolved over their sections; and what the parts set right on This Mac as the
-// engine opens.
+// order they are judged, the machines that are there, the pages for the tree, none when no space is handed; the
+// configuration resolved over their sections; and what the parts set right on This Mac as the engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
     readonly looking?: Looking | undefined;
@@ -201,6 +200,7 @@ export function composeParts(given: Holding): Parts {
     const { known, open, opened } = openers(given, settled, switches);
     const keys: Given = {
         ...targets(open, settled),
+        mark: given.reach.mark,
         now: given.reach.now,
         briefs: briefsOf(held, opened, switches),
         effects: heldEffects(given.effects),

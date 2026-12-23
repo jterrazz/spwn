@@ -17,7 +17,7 @@ class Bench {
     fails = false;
     readonly events: string[] = [];
     // value: what happens as the turn is taken, after the look and before everything is read again.
-    taken: () => void = () => undefined;
+    taken?: () => void;
     readonly guests: Guest[];
     readonly upholding: Upholding;
 
@@ -93,7 +93,7 @@ class Bench {
         const context = withMaintenance(background(), (work) => {
             if (!this.busy) {
                 this.events.push(`turn ${String(work?.includes('kept running'))}`);
-                this.taken();
+                this.taken?.();
             }
             return this.busy ? undefined : () => this.events.push('turn over');
         });

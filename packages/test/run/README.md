@@ -55,7 +55,8 @@ under the same guard with a [shorter list](../../../app/cli/specs/__setup__/boun
 Chromium drops every load that is opening its connection when an address of the computer changes
 (`net::ERR_NETWORK_CHANGED`), a load from localhost too. On Linux a container that lives two seconds changes one as it
 starts and one as it ends. A spec file loaded at that moment fails with `Failed to fetch dynamically imported module`,
-or its page never gets ready (`The iframe … did not become ready`), and none of its tests run. The suites of the [window](../../../app/desktop/package.json) and of the
-[components](../../../ui/components/package/package.json) therefore start through [`unmoved.ts`](unmoved.ts), which
+or its page never gets ready (`The iframe … did not become ready`), and none of its tests run. The suites and the
+browser stories of the [window](../../../app/desktop/package.json), and the suite of the
+[components](../../../ui/components/package/package.json), therefore start through [`unmoved.ts`](unmoved.ts), which
 refuses their processes the one socket that brings this news. A file that does not load for another cause still fails
 the run and is named.

@@ -61,6 +61,7 @@ function handed(given: {
         histories: given.histories,
         homed: given.homed,
         machine: given.machine,
+        mark: () => '',
         now: () => new Date(0),
         of: given.of,
         port: given.port,

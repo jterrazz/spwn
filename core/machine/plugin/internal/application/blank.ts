@@ -2,6 +2,9 @@ import { noMachine } from '../../../../engine/host/host.ts';
 import { atHome, unmade } from '../../../../engine/host/told.ts';
 import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { shownAddress, shownWords } from '../../../../kernel/secret/address.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
+import { addressIn } from '../domain/bounded.ts';
+import { aptCache, curl, dpkgQuery } from '../domain/pathed.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
@@ -49,13 +52,13 @@ function archive(command: readonly string[]): Ran | undefined {
     }
     const [program, ...args] = command;
     const at = args.indexOf('--no-all-versions');
-    if (program === 'apt-cache' && at !== -1) {
+    if (program === aptCache && at !== -1) {
         const stanzas = args
             .slice(at + 1)
             .map((name) => `Package: ${name}\nVersion: ${unchosen}\n\n`);
         return { exit: 0, output: stanzas.join('') };
     }
-    return program === 'dpkg-query' ? done : undefined;
+    return program === dpkgQuery ? done : undefined;
 }
 
 // value: the words of each manager's dry run, but the names it is asked and the options that say which lists it reads. A
@@ -73,19 +76,19 @@ function rehearsal(command: readonly string[]): Ran | undefined {
         : undefined;
 }
 
-// value: what stands for the body of a script fetched from its address: a comment, which is no body a maker serves, so a
-// step that holds it says what it waits for and never matches the step of the guest that read the address.
-function served(command: readonly string[]): Ran | undefined {
-    const at = shownAddress(command.at(-1) ?? '');
-    return command[0] === 'curl' && command.includes('--proto-redir')
-        ? { exit: 0, output: `# the script ${at} serves, read once the machine exists` }
+// value: the address of a script a guest is asked to fetch, as it is shown. What stands for its body is a comment, which
+// is no body a maker serves, so a step that holds it says what it waits for and never matches the step of the guest that
+// read the address.
+function served(command: readonly string[], input: Value): string | undefined {
+    return command[0] === curl && command.includes('--proto-redir')
+        ? shownAddress(addressIn(input))
         : undefined;
 }
 
-// value: the two single reads of whether a program or a path is there, on a guest that holds neither. A third, the
+// value: the single reads of whether a program or a path is there, on a guest that holds neither. Another, the
 // look-up of a program (`lookup`), says `absent` in words, so that a guest that answers nothing is never read as one
 // that lacks it.
-const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"']);
+const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"', 'test -e "$1"']);
 
 // value: what a grouped probe may look for that a blank guest is known to lack: a command, a path, a path of the home.
 // Any other is unanswered, so a kind it was not taught leaves the preview uncoverable.
@@ -103,9 +106,7 @@ function presence(command: readonly string[]): Ran | undefined {
             ? { exit: 0, output: `${String(absent.exit)}\n`.repeat(kinds.length) }
             : undefined;
     }
-    return (program === 'test' && flag === '-e') || (shell && probes.has(line))
-        ? absent
-        : undefined;
+    return shell && probes.has(line) ? absent : undefined;
 }
 
 // value: what stands for the account of a Mac, and for the folder of a program its root finds: each is the machine's to
@@ -149,8 +150,30 @@ function tabled(command: readonly string[]): Ran | undefined {
 // value: one moment for every preview, so the same file read twice is the same preview.
 const never = '1970-01-01T00:00:00.000Z';
 
+function unmarked(): never {
+    throw noMachine.of('a new guest');
+}
+
 async function nowhere(): Promise<never> {
     return await Promise.reject(noMachine.of('a new guest'));
+}
+
+// value: what a blank guest answers of a command handed an input: the script of the address it holds, read later.
+function servedTo(unanswered: Map<string, Unanswered['kind']>): Machine['runGiven'] {
+    return async (_context, input, ...words) => {
+        const command = bare(words);
+        const at = served(command, input);
+        if (at === undefined) {
+            const said = shownWords(command).join(' ').slice(0, 120);
+            unanswered.set(`what the command ${said} answers`, 'command');
+            return await Promise.resolve(missing);
+        }
+        unanswered.set(`the script ${at} serves`, 'script');
+        return await Promise.resolve({
+            exit: 0,
+            output: `# the script ${at} serves, read once the machine exists`,
+        });
+    };
 }
 
 // invariant: a blank guest answers from this closed table alone, and touches nothing: no guest, no hypervisor and no
@@ -169,6 +192,7 @@ export function blank(facts: Traits): Blank {
         history: async () => await Promise.resolve([]),
         home: nowhere,
         installed: nowhere,
+        mark: unmarked,
         name: () => unmade,
         now: () => {
             unanswered.set('the moment its plan is read', 'command');
@@ -180,11 +204,6 @@ export function blank(facts: Traits): Blank {
         root: nowhere,
         run: async (_context, ...words) => {
             const command = bare(words);
-            const body = served(command);
-            if (body !== undefined) {
-                unanswered.set(`the script ${shownAddress(command.at(-1) ?? '')} serves`, 'script');
-                return await Promise.resolve(body);
-            }
             const kept = homeFile(command);
             if (kept !== undefined) {
                 unanswered.set(
@@ -202,6 +221,7 @@ export function blank(facts: Traits): Blank {
             }
             return await Promise.resolve(answered ?? standIn(command) ?? missing);
         },
+        runGiven: servedTo(unanswered),
         turn: nowhere,
         fileNaming: async () => await Promise.resolve(''),
         turnedHere: async () => await Promise.resolve(false),

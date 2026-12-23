@@ -10,6 +10,8 @@ import { noDoor } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import type { Local } from '../../../system/contract/local.ts';
 
+export { mark } from '../../../../extension/__tests__/__setup__/machine.ts';
+
 // value: a file laid under a home: its text, and the mode and the owner the disk gave it.
 export interface Laid {
     readonly content: string;
@@ -35,6 +37,7 @@ export function shut(name: string, base: Handle): Handle {
         home: base.home,
         installed: async () => await Promise.resolve(unheld(name)),
         name: base.name,
+        mark: base.mark,
         now: base.now,
         read: async () => await Promise.resolve(unheld(name)),
         remember: base.remember,
@@ -43,6 +46,7 @@ export function shut(name: string, base: Handle): Handle {
         },
         root: async () => await Promise.resolve(unheld(name)),
         run: base.run,
+        runGiven: base.runGiven,
         turn: base.turn,
         fileNaming: base.fileNaming,
         turnedHere: base.turnedHere,

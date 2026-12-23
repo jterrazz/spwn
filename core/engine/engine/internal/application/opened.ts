@@ -2,8 +2,10 @@ import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Home } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Found } from '../../../../kernel/confirmation/known.ts';
 import { thisMacCreation } from '../../../../kernel/record/forgotten.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
+import type { Mark } from '../../../../kernel/secret/mark.ts';
 import { scoped } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Resolved } from './configuration.ts';
@@ -22,6 +24,7 @@ export type Opening = {
     readonly histories: () => Histories;
     readonly homed: (() => Promise<Home>) | undefined;
     readonly now: () => Date;
+    readonly reach: { readonly mark: Mark };
     readonly process: number;
     readonly shelf: () => Shelf;
     readonly spaces: Spaces | undefined;
@@ -31,7 +34,7 @@ export type Opening = {
 // machines; each part's handle reads them as they are then.
 export type Settled = { configuration?: Resolved; declared: Declared; fleet: Fleet; here?: Here };
 
-type Resolve = (context: Context, word: string) => Promise<{ id: string; name?: string }>;
+type Resolve = (context: Context, word: string) => Promise<Found>;
 
 // value: the machines a part meets: the space's, read when asked (it is composed after the switches); one it says
 // nothing of Spwn did not make.
@@ -66,8 +69,8 @@ export function reachedOf(fleet: () => Fleet): Reached & {
         locateBuilding,
         made: async (context, machine) =>
             await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
-        run: async (context, machine, command) =>
-            await (fleet().run ?? noFleet.run)(context, machine, command),
+        run: async (context, machine, command, input) =>
+            await (fleet().run ?? noFleet.run)(context, machine, command, input),
         upheld: async (context, machine, keep) =>
             (await fleet().upholding?.upheld(context, machine, keep)) ?? unkept,
     };
@@ -86,7 +89,7 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
         (part: Extension, locate: Resolve): Open =>
         async (asked, word) => {
             const context = settled.fleet.looking?.(asked) ?? asked;
-            const { id: machine, name } = await locate(context, word);
+            const { id: machine, name, others = [], seen = '' } = await locate(context, word);
             const opened = handle({
                 creation: await reached.creation(context, machine),
                 facts: await known.seen(context, machine, part.adapters !== undefined),
@@ -94,6 +97,7 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 histories: given.histories(),
                 homed: given.homed,
                 machine,
+                mark: given.reach.mark,
                 now: given.now,
                 of: part,
                 port,
@@ -101,7 +105,9 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 switches,
                 values: settled.configuration?.values(part.name) ?? new Map(),
             });
-            return name === undefined ? opened : { ...opened, display: name };
+            return name === undefined
+                ? opened
+                : { ...opened, display: name, known: { id: machine, name, others, seen } };
         };
     const named = (part: Extension): Open => opening(part, reached.resolve);
     const handed = (part: Extension): Open => opening(part, reached.locateBuilding);

@@ -91,6 +91,7 @@ export function scoped(e: Extension, machine: Machine): Machine {
         engine: () => machine.engine(),
         facts: () => machine.facts(),
         guest: () => machine.guest(),
+        mark: (input) => machine.mark(input),
         name: () => machine.name(),
         now: () => machine.now(),
         turn: async (context, on) => await machine.turn(context, on),
@@ -133,6 +134,11 @@ export function scoped(e: Extension, machine: Machine): Machine {
             await after(
                 granted(e, runOnMachine),
                 async () => await machine.run(context, ...command),
+            ),
+        runGiven: async (context, input, ...command) =>
+            await after(
+                granted(e, runOnMachine),
+                async () => await machine.runGiven(context, input, ...command),
             ),
     };
 }

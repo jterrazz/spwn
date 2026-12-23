@@ -175,13 +175,9 @@ async function booted(stood: Stood, name: string): Promise<Ran> {
 }
 
 // invariant: a command a running guest holds ends only when the engine ends its run, and answers then as a command
-// killed; the proof is told it holds one. Every other command is answered as `executed` says.
-async function exec(
-    stood: Stood,
-    context: Context,
-    name: string,
-    command: readonly string[],
-): Promise<Ran> {
+// killed; one handed an input is asked with `-i` before its guest; the proof is told it holds one. Every other command is answered as `executed` says.
+async function exec(stood: Stood, context: Context, asked: readonly string[]): Promise<Ran> {
+    const [name = '', ...command] = asked[0] === '-i' ? asked.slice(1) : asked;
     if (listed(stood.double, name) !== true || stood.guests.holds?.(name, command) !== true) {
         return executed(stood, name, command);
     }
@@ -236,7 +232,7 @@ async function answered(stood: Stood, context: Context, args: readonly string[])
         return cloned(stood, guests.registry, args);
     }
     if (verb === 'exec') {
-        return await exec(stood, context, name, args.slice(2));
+        return await exec(stood, context, args.slice(1));
     }
     if (verb === 'set') {
         return resized(stood, name, args);

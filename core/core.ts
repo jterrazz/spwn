@@ -22,7 +22,6 @@ import { opener, showing, standing, unplaced } from './machine/hypervisor/compos
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
-    asking,
     store as images,
     keyOf,
     knows,
@@ -102,7 +101,7 @@ export type Grounds = {
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
-export const questions: readonly Question[] = [naming, ...asking];
+export const questions: readonly Question[] = [naming];
 
 const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
@@ -287,7 +286,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         names: async (context) => await fleet.names(context),
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
-        run: async (context, name, command) => await said(name, ranOn(context, name, command)),
+        run: async (...asked) => await said(asked[1], ranOn(...asked)),
         ...disks.opening,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         system: async (context, name) => await fleet.system(context, name),

@@ -1,17 +1,27 @@
 import type { Command } from '../../../../engine/system/contract/local.ts';
 import type { Authorized } from '../../../../engine/system/contract/root.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
+import { sameInput } from '../../../../kernel/secret/value.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { rootRefused } from '../../contract/modes.ts';
 import type { Keyed } from './planning.ts';
 
 export function command(step: Step): Command {
     const [program = '', ...args] = step.run();
-    return { args, program };
+    const input = step.input();
+    return { args, ...(input === undefined ? {} : { input }), program };
 }
 
-function sameRun(run: readonly string[]): (one: readonly string[]) => boolean {
-    return (one) => one.length === run.length && one.every((word, at) => word === run[at]);
+function sameRun(step: Step): (one: Step) => boolean {
+    const run = step.run();
+    return (other) => {
+        const one = other.run();
+        return (
+            one.length === run.length &&
+            one.every((word, at) => word === run[at]) &&
+            sameInput(other.input(), step.input())
+        );
+    };
 }
 
 // invariant: a key that carries out its own steps runs an admin step only through the authorization the plan holds,
@@ -19,14 +29,12 @@ function sameRun(run: readonly string[]): (one: readonly string[]) => boolean {
 // covers the steps shown, as many times as they were shown. Any other is refused, a step already run is refused, and
 // so is every one when the plan named none.
 export function rights(authorized: Authorized | undefined, k: Keyed): AsRoot {
-    const named = [...k.steps, ...k.removes]
-        .filter((step) => step.root())
-        .map((step) => step.run());
-    const spent: string[][] = [];
+    const named = [...k.steps, ...k.removes].filter((step) => step.root());
+    const spent: Step[] = [];
     return async (context, admin) => {
-        const run = admin.run();
-        const at = named.findIndex(sameRun(run));
-        if (authorized === undefined || !admin.root() || (at === -1 && !spent.some(sameRun(run)))) {
+        const same = sameRun(admin);
+        const at = named.findIndex(same);
+        if (authorized === undefined || !admin.root() || (at === -1 && !spent.some(same))) {
             throw rootRefused.of(
                 `${k.key}: ${admin.does()}: no admin step of the plan that was read`,
             );

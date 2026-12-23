@@ -11,8 +11,9 @@ import { brick } from '../../kernel/call/call.ts';
 import { Section } from '../../kernel/configuration/configuration.ts';
 import { icons } from '../../kernel/page/icon.ts';
 import { holds } from '../../kernel/page/pattern.ts';
-import { commandsOf, nowhere } from './calls.ts';
+import { commandsOf } from './calls.ts';
 import { shelved } from './entries.ts';
+import { nowhere } from './nowhere.ts';
 import { admin, homeFolders } from './root.ts';
 
 // value: a name a concept of an extension carries: lowercase letters, digits and dashes, a letter first.

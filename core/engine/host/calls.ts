@@ -6,57 +6,24 @@ import { badInput, undeclared } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import { fold, keys, marshalMap } from '../../kernel/call/json.ts';
 import { held as heldOf } from '../../kernel/call/meta.ts';
-import {
-    mismatch,
-    named,
-    nameNeeded,
-    needed,
-    typedOf,
-} from '../../kernel/confirmation/confirmation.ts';
+import { nameNeeded, needed, typedOf } from '../../kernel/confirmation/confirmation.ts';
 import { recordTarget, targeting } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import { itself, recognised } from '../../kernel/confirmation/known.ts';
+import type { Known } from '../../kernel/confirmation/known.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
 import { badSwitches, noMachine, unreachable } from './modes.ts';
+import { asksMachine, namedHere, thisMacNamed } from './named.ts';
+import type { Here } from './named.ts';
+import { nowhere } from './nowhere.ts';
 import { scoped } from './scoped.ts';
 
 // value: how the core opens the machine a call names, before the extension hears of it.
-type Opened = Machine & { readonly display?: string };
+type Opened = Machine & { readonly display?: string; readonly known?: Known };
 export type Open = (context: Context, machine: string) => Promise<Opened>;
-
-// value: the name This Mac has, as its first run gave it; found false when none was given.
-export type Here = (context: Context) => Promise<readonly [name: string, found: boolean]>;
 
 // value: the host adds this selector and strips it before the extension checks local paths.
 export const machine = 'machine';
-
-function absent(): never {
-    throw new Error('the call is read for its declaration alone: no machine is open');
-}
-
-// invariant: reading declarations opens no machine. Any attempt to use this handle fails.
-export const nowhere: Machine = {
-    address: absent,
-    configuration: absent,
-    engine: absent,
-    facts: absent,
-    entries: absent,
-    guest: absent,
-    history: absent,
-    home: absent,
-    installed: absent,
-    name: absent,
-    now: absent,
-    read: absent,
-    remember: absent,
-    remove: absent,
-    root: absent,
-    run: absent,
-    turn: absent,
-    fileNaming: absent,
-    turnedHere: absent,
-    upheld: absent,
-    turnedOn: absent,
-};
 
 // value: every command of an extension: the one each written call carries, then the ones of the calls it owes.
 export function commandsOf(e: Extension): readonly Command[] {
@@ -125,6 +92,7 @@ function metaOf(e: Extension, own: Meta): Meta {
             },
             ...own.inputs,
         ],
+        knows: machine,
         names: namesMachine(e, own) ? machine : own.names,
     };
 }
@@ -159,22 +127,6 @@ function split(name: string, raw: string): readonly [string, string] {
     return [opened, rest];
 }
 
-// invariant: a name typed again for a call on This Mac gives the word when it is the name This Mac's first run gave it,
-// or This Mac, the name `machines list` shows it by, whether a first run named it or not (E2E-FIX-A #12); any other name
-// is refused before the machine is opened, and the refusal names the word it waited for.
-async function namedHere(
-    context: Context,
-    here: Here | undefined,
-    typed: string,
-): Promise<Context> {
-    const [given, held] = (await here?.(context)) ?? ['', false];
-    const name = held ? given : thisMac;
-    if (typed !== name && typed !== thisMac) {
-        throw mismatch.of(`${typed}, where the command acts on ${name}`);
-    }
-    return named(context, typed);
-}
-
 // value: the failures of the core any call on a machine may meet, whatever its extension declares: a machine not there
 // or not reached, and a line of the followed file that cannot be read for the extension.
 const ofCore = new Set([badSwitches.code, noMachine.code, unreachable.code]);
@@ -187,16 +139,6 @@ function reached(error: unknown): unknown {
     return cause !== undefined && ofCore.has(cause.mode.code) ? cause : error;
 }
 
-// value: whether a name is the one This Mac's first run gave it.
-async function thisMacNamed(
-    context: Context,
-    here: Here | undefined,
-    written: string,
-): Promise<boolean> {
-    const [given, found] = here === undefined ? ['', false] : await here(context);
-    return found && given === written;
-}
-
 // invariant: This Mac also answers to its first-run name (plan amendment 157, LA-L8 F7).
 // If a guest shares that name, refuse the call before acting on either (LA-L9B read 4).
 async function reaching(
@@ -204,6 +146,7 @@ async function reaching(
     asked: {
         readonly call: string;
         readonly here: Here | undefined;
+        readonly judges: boolean;
         readonly open: Open;
         readonly written: string;
     },
@@ -234,7 +177,8 @@ async function reaching(
             `${asked.call}: ${written} names a machine and This Mac alike; rename the machine with machines edit`,
         );
     }
-    return [context, ofFleet];
+    const known = ofFleet.known ?? itself(written);
+    return [asked.judges ? recognised(context, known) : context, ofFleet];
 }
 
 function onTarget(context: Context, own: Meta, opened: Opened, raw: string): Context {
@@ -266,7 +210,8 @@ function onMachine(
             if (open === undefined) {
                 throw new Error(`${own.name}: the host was given no way to open a machine`);
             }
-            const request = { call: own.name, here, open, written };
+            const judges = namesMachine(e, own) || asksMachine(own, rest);
+            const request = { call: own.name, here, judges, open, written };
             const [asked, opened] = await reaching(context, request);
             try {
                 const on = onTarget(asked, own, opened, raw);
@@ -276,11 +221,7 @@ function onMachine(
                 if (own.erases !== '' && failure?.mode.code === nameNeeded.code) {
                     throw nameNeeded.of(`${failure.subject} on ${written}`);
                 }
-                if (
-                    failure !== undefined &&
-                    failure.mode.code === needed.code &&
-                    namesMachine(e, own)
-                ) {
+                if (failure?.mode.code === needed.code && namesMachine(e, own)) {
                     throw nameNeeded.of(failure.subject);
                 }
                 throw reached(error);
