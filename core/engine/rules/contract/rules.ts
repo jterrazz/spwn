@@ -164,7 +164,7 @@ export const disable: Confirms<typeof input, Rule> = {
     name: 'rules.disable',
     summary: 'Turn off a rule by id.',
     confirm: ({ rule: id }) => ({
-        consequence: id === '' ? 'Turn off this rule' : named(id).sentence,
+        consequence: id === '' ? 'Turn off this rule' : `Turn off this rule: ${named(id).sentence}`,
     }),
 };
 

@@ -160,11 +160,15 @@ function signInOf({ kind, item, have, want, fix, signin }: Row): SignIn | undefi
     };
 }
 
+const unreadable = ({ kind, have, want }: Row): boolean =>
+    kind === 'check' && have === undefined && want === 'signed-in';
+
+const wrong = (one: Row): boolean =>
+    !inPlace(one) && !unreadable(one) && signInOf(one) === undefined;
+
 // invariant: an account nobody could read is not signed out. It is told apart only when nothing else is wrong.
 function unreadOf(rows: readonly Row[], differ: unknown, unread: unknown): readonly string[] {
-    const lost = rows.filter(
-        ({ kind, have, want }) => kind === 'check' && have === undefined && want === 'signed-in',
-    );
+    const lost = rows.filter(unreadable);
     const rest = rows.filter((one) => !lost.includes(one) && !inPlace(one));
     return unread === lost.length &&
         differ === rest.length &&
@@ -199,6 +203,7 @@ function checked(answer: Readonly<Record<string, unknown>>, machine: string): Ev
             machine,
             ready,
             installed,
+            wrong: rows.filter(wrong).map(({ item }) => item),
             ...(waits.length > 0 ? { waits } : {}),
             ...(signed.length > 0 ? { signed: signed.map(({ item }) => accountOf(item)) } : {}),
             ...(lost.length > 0 ? { unread: lost } : {}),
