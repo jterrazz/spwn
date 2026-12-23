@@ -12,6 +12,9 @@ const missing: Broken = async (_context, why) =>
         why: why ?? new Error('nothing is at its place'),
     });
 
+const none = async () => await Promise.resolve([]);
+const left = async () => await Promise.reject(refused);
+
 async function asked(names: () => Promise<readonly string[]>, broken?: Broken) {
     const given = { broken, names, process: { answers: () => true, held: () => true } };
     const { findings } = await doctor(context, { path: '' }, given);
@@ -34,13 +37,11 @@ describe('broken', () => {
 
     test('one that is missing is said once, and what an update left is not asked of it', async () => {
         // Given - a missing tart under a list that answers none, and images that cannot be read without it
-        const left = async () => await Promise.reject(refused);
-        const running = { answers: () => true, held: () => true };
-        const names = async () => await Promise.resolve([]);
+        const given = { left, names: none, process: { answers: () => true, held: () => true } };
 
         // When - the doctor is asked, then asked again with a tart that stands
-        const gone = await doctor(context, { path: '' }, { broken: missing, left, names, process: running });
-        const there = await doctor(context, { path: '' }, { left, names, process: running });
+        const gone = await doctor(context, { path: '' }, { ...given, broken: missing });
+        const there = await doctor(context, { path: '' }, given);
 
         // Then - only the second speaks of the images
         expect(gone.findings.map((one) => one.check)).toStrictEqual(['hypervisor']);
