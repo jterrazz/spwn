@@ -1,5 +1,4 @@
 import { Button, Dot, PageHead, Section } from '@spwn/components/graphite';
-import type { Tone } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 import { useId } from 'react';
 
@@ -14,10 +13,10 @@ import type { Asking } from './network.ts';
 import { useNoSensor } from './sensor.ts';
 import { GENERAL, NOTICES, useSwitches } from './switches.ts';
 import type { Row, Switched, Switches } from './switches.ts';
+import { TRUSTS } from './trusts.ts';
+import type { Seen } from './trusts.ts';
 
 import sheet from './settings.css?inline';
-
-type Seen = { readonly does?: string; readonly tone: Tone; readonly word: string };
 
 // value: a permission's state as the page says it: granted is Allowed, denied is Denied, and what is not asked or not
 // value: needed says Not asked; any other word is capitalised and left off.
@@ -48,37 +47,32 @@ const NO_SENSOR: Seen = {
     word: 'No sensor',
 };
 
-// value: the trust the engine read in its own copy of the hypervisor, and what repairs a copy it would refuse to run
-// value: (core/machine/hypervisor, `tartUntrusted` and `tartMissing`).
-const REPAIR = 'Machines cannot run. Install Spwn again, then open it.';
-const TRUSTS: Readonly<Record<string, Seen>> = {
-    'not-placed': { does: REPAIR, tone: 'bad', word: 'Missing' },
-    trusted: { tone: 'ok', word: 'Trusted' },
-    untrusted: { does: REPAIR, tone: 'bad', word: 'Not trusted' },
-};
+// value: the trust of a hypervisor the engine could not read, or said in a word the page does not know.
 const UNREAD: Seen = { tone: 'off', word: 'Not read' };
 
 function Switch({
     detail,
     flip,
     id: which,
-    measured,
     on,
     title,
+    unread,
 }: {
     readonly detail?: string | undefined;
     readonly flip: () => void;
     readonly id: Switched;
-    readonly measured: boolean;
     readonly on: boolean;
     readonly title: string;
+    readonly unread: string | undefined;
 }): ReactElement {
     const id = useId();
+    const why = useId();
+    const under = unread ?? detail;
     return (
         <div className="setrow">
             <div className="tx">
                 <b id={id}>{title}</b>
-                {detail === undefined ? null : <span>{detail}</span>}
+                {under === undefined ? null : <span id={why}>{under}</span>}
             </div>
             <button
                 aria-labelledby={id}
@@ -87,9 +81,14 @@ function Switch({
                 onClick={flip}
                 role="switch"
                 type="button"
-                {...(measured
+                {...(unread === undefined
                     ? { 'aria-checked': on }
-                    : { 'aria-checked': 'mixed', 'aria-disabled': true, 'data-unmeasured': '' })}
+                    : {
+                          'aria-checked': 'mixed',
+                          'aria-describedby': why,
+                          'aria-disabled': true,
+                          'data-unmeasured': '',
+                      })}
             />
         </div>
     );
@@ -104,19 +103,20 @@ function Rows({
     readonly rows: readonly Row[];
     readonly switches: Switches;
 }): ReactElement[] {
+    const said = (text: string | undefined) => (text === undefined ? undefined : named(text, app));
     return rows.map(({ detail, id, title }) => (
         <Switch
-            detail={detail === undefined ? undefined : named(detail, app)}
+            detail={said(detail)}
             flip={() => {
-                if (switches.measured(id)) {
+                if (switches.unread(id) === undefined) {
                     switches.flip(id);
                 }
             }}
             id={id}
             key={id}
-            measured={switches.measured(id)}
             on={switches.on(id)}
             title={title}
+            unread={said(switches.unread(id))}
         />
     ));
 }

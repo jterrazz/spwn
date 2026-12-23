@@ -3,7 +3,12 @@ import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Hypervisor } from '../../../../../../application/fleet/model.ts';
-import type { Choices, Chosen, Shell } from '../../../../../../application/gateway/shell.ts';
+import type {
+    Choices,
+    Chosen,
+    Granting,
+    Shell,
+} from '../../../../../../application/gateway/shell.ts';
 import { fixture, flat, hosted, NOW } from '../../journal/__tests__/hosted.tsx';
 import { module } from '../page.tsx';
 
@@ -42,6 +47,28 @@ function storeOf(
         set,
     };
 }
+
+// value: a store that never answers, and one that answers nothing that can be read.
+const pending = async (): Promise<never> => {
+    const { promise } = Promise.withResolvers<never>();
+    return await promise;
+};
+const unreadable = async (): Promise<undefined> => {
+    await Promise.resolve();
+    return undefined;
+};
+
+// value: the shell whose login item macOS says in the word `login` answers at each read.
+const loginOf = (choices: Choices, login: () => Granting): Shell => ({
+    ...shellOf(choices),
+    login: async () => await Promise.resolve({ login: 'granted', state: 'switched' }),
+    permissions: async () =>
+        await Promise.resolve({
+            login: login(),
+            notifications: 'granted',
+            'touch-id': 'unavailable',
+        }),
+});
 
 function hypervised(shown: Hypervisor): Fleet {
     return {
@@ -100,11 +127,11 @@ describe('switches', () => {
         [{ name: 'Tart', trust: 'trusted', version: '2.42.0' }, 'Tart 2.42.0 Trusted'],
         [
             { name: 'Tart', trust: 'untrusted' },
-            'Tart Machines cannot run. Install Spwn again, then open it. Not trusted',
+            "Tart Machines cannot run. Move the folder tart of Spwn's own data elsewhere, then ask again. Not trusted",
         ],
         [
             { name: 'Tart', trust: 'not-placed' },
-            'Tart Machines cannot run. Install Spwn again, then open it. Missing',
+            'Tart Spwn places it when a machine needs it. Not placed yet',
         ],
         [{ name: 'Tart', trust: 'not-read' }, 'Tart Not read'],
     ])('the hypervisor is said with its version and its trust: %o', async (shown, said) => {
@@ -116,7 +143,87 @@ describe('switches', () => {
             },
         );
 
-        // Then - its row says it
+        // Then - its row says it, and a red dot only for a copy the engine refuses
         expect(flat(result.content.text)).toContain(said);
+        expect(result.html.text.includes('data-tone="bad"')).toBe(shown.trust === 'untrusted');
+    });
+
+    test.each([
+        ['being read', pending, 'Reading its state.'],
+        ['not readable', unreadable, 'Its state could not be read. Open Settings again.'],
+    ])('a switch whose store is %s says so', async (_, read, why) => {
+        // Given - a process whose login item and choices are in that state
+        const shell: Shell = {
+            ...shellOf({ choose: read, read }),
+            login: async () => await Promise.resolve({ login: 'granted', state: 'switched' }),
+            permissions: read,
+        };
+        const result = await component.render(
+            hosted(module, '#/settings', { shell }),
+            async (visitor) => {
+                await visitor.see(heading('Version'));
+            },
+        );
+
+        // Then - each of the four rows says why
+        const text = flat(result.content.text);
+        const titles = [
+            'Open at login',
+            'Menu bar icon',
+            'Something needs you',
+            'A long action ends',
+        ];
+        expect(titles.filter((title) => text.includes(`${title} ${why}`))).toStrictEqual(titles);
+    });
+
+    test('a login item macOS says nothing of is not said off', async () => {
+        // Given - a process macOS gave no read of the login item
+        const { choices } = storeOf({ 'act-ended': true, 'menu-bar': true, need: true });
+        const result = await component.render(
+            hosted(module, '#/settings', { shell: loginOf(choices, () => 'unread') }),
+            async (visitor) => {
+                await visitor.see(content('Its state could not be read. Open Settings again.'));
+            },
+        );
+
+        // Then - its switch is mixed
+        const [login] = [...result.html.text.matchAll(/<button[^>]*role="switch"[^>]*>/gu)];
+        expect(login?.[0]).toContain('aria-checked="mixed"');
+    });
+
+    test('open at login is read again each time the window comes back to the front', async () => {
+        // Given - a login item on, then one macOS says nothing of, then one turned off while the page stays open
+        const { choices } = storeOf({ 'act-ended': true, 'menu-bar': true, need: true });
+        let login: Granting = 'granted';
+        const back: (() => void)[] = [];
+        const before: boolean[][] = [];
+        const shell: Shell = {
+            ...loginOf(choices, () => login),
+            focused: (heard) => {
+                back.push(heard);
+                return () => undefined;
+            },
+        };
+        const returned = (next: Granting): void => {
+            login = next;
+            for (const heard of back) {
+                heard();
+            }
+        };
+        const result = await component.render(
+            hosted(module, '#/settings', { shell }),
+            async (visitor) => {
+                await visitor.see(content('Starts without a window.'));
+                before.push(states(document.body.innerHTML));
+                returned('unread');
+                await visitor.see(content('Its state could not be read. Open Settings again.'));
+                returned('denied');
+                await visitor.see(content('Starts without a window.'));
+            },
+        );
+
+        // Then - the switch follows macOS with no press
+        expect(before).toStrictEqual([[true, true, true, true]]);
+        expect(states(result.html.text)).toStrictEqual([false, true, true, true]);
     });
 });

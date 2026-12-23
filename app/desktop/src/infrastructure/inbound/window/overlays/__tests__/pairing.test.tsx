@@ -81,4 +81,34 @@ describe('pairing', () => {
         expect(offered).toStrictEqual([false]);
         expect(ran).toStrictEqual([]);
     });
+
+    test('a host answered once the sheet was closed asks nothing', async () => {
+        // Given - an engine that answers where lab leads only when told to, and knows no host for old
+        const answers: ((aimed: Aimed) => void)[] = [];
+        const { fleet, ran } = linking(async (name) =>
+            name === 'old'
+                ? await Promise.resolve({ said: 'No host is set.' })
+                : await new Promise<Aimed>((resolve) => {
+                      answers.push(resolve);
+                  }),
+        );
+        const result = await component.render(<Window fleet={fleet} />, async (visitor) => {
+            await visitor.click(button('Add a device…'));
+            await visitor.fill(field('Device name'), 'lab');
+            await visitor.click(button('Continue →'));
+            await visitor.click(button('Cancel'));
+            for (const answer of answers) {
+                answer({ host: 'lab.tail.example' });
+            }
+            await visitor.click(button('Add a device…'));
+            await visitor.fill(field('Device name'), 'old');
+            await visitor.click(button('Continue →'));
+            await visitor.see(content('No host is set.'));
+        });
+
+        // Then - it was asked, no question opened, and nothing ran
+        expect(answers).toHaveLength(1);
+        expect(result.content.text).not.toContain('Link lab?');
+        expect(ran).toStrictEqual([]);
+    });
 });

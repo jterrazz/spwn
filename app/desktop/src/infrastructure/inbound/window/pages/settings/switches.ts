@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Choice, Chosen, Shell } from '../../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../../application/gateway/work.ts';
@@ -27,36 +27,50 @@ const ALL: Chosen = { 'act-ended': true, 'menu-bar': true, need: true };
 
 export type Switches = {
     readonly flip: (id: Switched) => void;
-    readonly measured: (id: Switched) => boolean;
     readonly on: (id: Switched) => boolean;
+    readonly unread: (id: Switched) => string | undefined;
 };
 
-// invariant: where a process holds the login item, Open at login says what macOS holds of it, read once and again after
-// invariant: each press, and a refusal is said in the process's words with the switch left where it was; without a
-// invariant: process it is held by the page alone.
+// value: why a switch says no state: its store is being read, answered nothing that can be read, or is not there.
+const READING = 'Reading its state.';
+const SILENT = 'Its state could not be read. Open Settings again.';
+const NO_STORE = 'Only the Spwn app can change it.';
+
+// invariant: where a process holds the login item, Open at login says what macOS holds of it, read at the open, each time
+// invariant: the window comes back to the front and after each press, and a refusal is said in the process's words with
+// invariant: the switch left where it was; a read a press overtook is dropped; without a process it is held by the page
+// invariant: alone.
 function useLogin(
     shell: Shell | undefined,
     say: (said: string) => void,
     begin: Begin,
     engine: boolean,
-): { readonly flip: () => void; readonly measured: boolean; readonly on: boolean } {
+): { readonly flip: () => void; readonly on: boolean; readonly unread: string | undefined } {
     const [on, setOn] = useState(shell?.login === undefined);
-    const [answered, setAnswered] = useState(false);
+    const [unread, setUnread] = useState<string | undefined>(READING);
+    const turn = useRef(0);
     useEffect(() => {
-        if (shell?.login === undefined || shell.permissions === undefined) {
+        const permissions = shell?.permissions;
+        if (shell?.login === undefined || permissions === undefined) {
             return;
         }
-        let live = true;
-        const read = shell.permissions;
-        begin(async () => {
-            const granted = await read();
-            if (live && granted !== undefined) {
-                setOn(granted.login === 'granted');
-                setAnswered(true);
-            }
-        });
+        const read = (): void => {
+            turn.current += 1;
+            const mine = turn.current;
+            begin(async () => {
+                const granted = await permissions();
+                const login = granted?.login ?? 'unread';
+                if (mine === turn.current) {
+                    setOn(login === 'granted');
+                    setUnread(login === 'unread' ? SILENT : undefined);
+                }
+            });
+        };
+        read();
+        const stop = shell.focused?.(read);
         return () => {
-            live = false;
+            stop?.();
+            turn.current += 1;
         };
     }, [begin, shell]);
     const flip = useCallback((): void => {
@@ -67,6 +81,7 @@ function useLogin(
         }
         begin(async () => {
             const switched = await login(!on);
+            turn.current += 1;
             if (switched.state === 'refused') {
                 say(switched.why);
             } else {
@@ -74,7 +89,10 @@ function useLogin(
             }
         });
     }, [begin, on, say, shell]);
-    return { flip, measured: shell?.login === undefined ? !engine : answered, on };
+    if (shell?.login === undefined) {
+        return { flip, on, unread: engine ? NO_STORE : undefined };
+    }
+    return { flip, on, unread: shell.permissions === undefined ? SILENT : unread };
 }
 
 // invariant: where a process keeps the choices, each switch says what is kept, read once and again after each press,
@@ -87,9 +105,10 @@ function useChosen(
 ): {
     readonly chosen: Chosen;
     readonly flip: (choice: Choice) => void;
-    readonly measured: boolean;
+    readonly unread: string | undefined;
 } {
     const [read, setRead] = useState<Chosen>();
+    const [unread, setUnread] = useState<string | undefined>(READING);
     const choices = shell?.choices;
     const chosen = read ?? ALL;
     useEffect(() => {
@@ -101,6 +120,7 @@ function useChosen(
             const kept = await choices.read();
             if (live) {
                 setRead(kept);
+                setUnread(kept === undefined ? SILENT : undefined);
             }
         });
         return () => {
@@ -126,11 +146,14 @@ function useChosen(
         },
         [begin, choices, chosen, say],
     );
-    return { chosen, flip, measured: choices === undefined ? !engine : read !== undefined };
+    if (choices === undefined) {
+        return { chosen, flip, unread: engine ? NO_STORE : undefined };
+    }
+    return { chosen, flip, unread };
 }
 
-// invariant: a switch is measured only once its store answered, and on the engine source one with no store never is; an
-// invariant: unmeasured switch is drawn mixed, never from the demo.
+// invariant: a switch says a state only once its store answered, and on the engine source one with no store never does;
+// invariant: one that says none is drawn mixed, never from the demo, and says why.
 export function useSwitches(
     shell: Shell | undefined,
     say: (said: string) => void,
@@ -147,7 +170,7 @@ export function useSwitches(
                 choices.flip(id);
             }
         },
-        measured: (id) => (id === 'login' ? login.measured : choices.measured),
         on: (id) => (id === 'login' ? login.on : choices.chosen[id]),
+        unread: (id) => (id === 'login' ? login.unread : choices.unread),
     };
 }

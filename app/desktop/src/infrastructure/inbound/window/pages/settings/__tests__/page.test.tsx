@@ -249,6 +249,7 @@ describe('page', () => {
         expect(switches).toStrictEqual(
             Array.from({ length: 4 }, () => ({ disabled: true, mixed: true, unmeasured: true })),
         );
+        expect(result.content.text.match(/Only the Spwn app can change it\./gu)).toHaveLength(4);
     });
 
     test("open at login is unmeasured until the shell's permissions answer", async () => {
