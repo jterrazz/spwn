@@ -191,18 +191,6 @@ const DRAWN = {
             <path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2" />
         </>
     ),
-    vmmac: (
-        <>
-            <rect height="10" rx="2" width="12" x="2" y="3" />
-            <path d="M4.5 5.5h.01M6.5 5.5h.01M8.5 5.5h.01" />
-        </>
-    ),
-    vmlin: (
-        <>
-            <rect height="10" rx="2" width="12" x="2" y="3" />
-            <path d="m4.5 7 2 1.5-2 1.5M8 10.5h3" />
-        </>
-    ),
     file: <path d="M4 1.5h5l3 3v10H4zM9 1.5v3h3" />,
     stack: <path d="M8 2 14 5 8 8 2 5zM2 8l6 3 6-3M2 11l6 3 6-3" />,
     machine: (

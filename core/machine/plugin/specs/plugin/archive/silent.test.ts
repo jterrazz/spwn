@@ -9,7 +9,7 @@ import {
     recording,
 } from '../../../../../kernel/confirmation/context.ts';
 import { reading } from '../../../internal/application/archive.ts';
-import { silent, skipping, trusted } from '../../../internal/application/silence.ts';
+import { addressed, silent, skipping, trusted } from '../../../internal/application/silence.ts';
 import { updating } from '../__setup__/asked.ts';
 import { archiveRead, bench, installing, readsTheArchive } from '../__setup__/bench.ts';
 
@@ -81,22 +81,58 @@ describe('silent', () => {
             '',
         ],
         [
-            'nothing of a server that connected and was too slow',
+            'a mark for a server that connected and went quiet, which is heard once more',
             `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Connection timed out [IP: 192.0.2.1 80]\n`,
-            '',
-            '',
+            '4000 http ppa.example\n',
+            '? http ppa.example\n',
         ],
         [
-            'nothing of a server that connected at one try of two',
+            'the same mark in the words of Ubuntu 24.04 and 26.04',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Connection failed [IP: 192.0.2.1 80]\n`,
+            '',
+            '? http ppa.example\n',
+        ],
+        [
+            'a mark for a server that connected at one try of two',
             `${ubuntu}Ign:2 http://ppa.example/u noble InRelease\n  Connection failed [IP: 192.0.2.1 80]\nErr:2 http://ppa.example/u noble InRelease\n  Could not connect to ppa.example:80\n`,
             '',
-            '',
+            '? http ppa.example\n',
         ],
         [
             'nothing of a server whose name could not be looked up for now',
             `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Temporary failure resolving 'ppa.example'\n`,
             '',
             '',
+        ],
+        [
+            'nothing of a server whose port refused, which is known at once',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Could not connect to ppa.example:80 (192.0.2.1). - connect (111: Connection refused)\n`,
+            '',
+            '',
+        ],
+        [
+            'nothing of a server whose name does not exist',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Could not resolve 'ppa.example'\n`,
+            '',
+            '',
+        ],
+        [
+            'nothing of a server no network leads to',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Cannot initiate the connection to ppa.example:80 (2001:db8::1). - connect (101: Network is unreachable)\n`,
+            '',
+            '',
+        ],
+        [
+            'a server one address of which refused and the other never answered',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Could not connect to ppa.example:80 (192.0.2.1). - connect (111: Connection refused) Could not connect to ppa.example:80 (192.0.2.2), connection timed out\n`,
+            '',
+            '5000 http ppa.example\n',
+        ],
+        [
+            'the second of one passed over, though this machine is what refused',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Could not connect to 127.0.0.1:1 (127.0.0.1). - connect (111: Connection refused)\n`,
+            '4000 http ppa.example\n',
+            '4000 http ppa.example\n',
         ],
         ['nothing of a server that answers again', ubuntu, '4000 https ppa.example\n', ''],
         [
@@ -150,6 +186,43 @@ describe('silent', () => {
             '-oAcquire::http::Proxy::ppa.example=http://127.0.0.1:1',
             '-oAcquire::https::Proxy::b.example=http://127.0.0.1:1',
         ]);
+    });
+
+    test('a silent server is heard at its root, with no password and no path of its sources', () => {
+        // Given - two servers to hear, one of them named by two sources, and a third that is not asked
+        const again = '4000 https ppa.example\n4100 http b.example\n';
+        const named = [
+            'http://archive.ubuntu.com/ubuntu/',
+            'https://me:secret@ppa.example:8443/priv/token/one/',
+            'https://ppa.example/two/',
+            'http://b.example/',
+        ].join('\n');
+
+        // When - their addresses are read
+        const asked = awk(addressed, { again, named });
+
+        // Then - each has one, with its port
+        expect(asked).toBe(
+            'https ppa.example https://ppa.example:8443/\nhttp b.example http://b.example/\n',
+        );
+    });
+
+    test('an update says the server that is still silent, and moves what the others give', async () => {
+        // Given - tool behind apt, and a source that gives nothing when it is asked again
+        const { dev, root, shelf } = bench();
+        await dev.command(...installing('tool'));
+        await shelf.aged(background());
+        const over = 'Over:2 https://ppa.example\n';
+        readsTheArchive(dev, `/home/me/.cache/spwn-next/apt\n${ubuntu}${over}`);
+
+        // When - everything is updated
+        const [exit, said] = await dev.command(...updating());
+
+        // Then - the update ran, and names the server once
+        expect([exit, root.asked.at(-1)?.length]).toStrictEqual([0, 2]);
+        expect(said.split('https://ppa.example was not asked for its package lists')).toHaveLength(
+            2,
+        );
     });
 
     test.each([

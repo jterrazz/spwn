@@ -36,10 +36,11 @@ function upgrades(trace: readonly string[], name: string): readonly string[] {
     );
 }
 
-// value: a machine whose copies Spwn installed, and the first package its plugin names.
+// value: a machine whose copies Spwn installed, each behind its manager, and the first package its plugin names.
 async function seeded(by: Manager) {
     const one = walk(by);
     await one.seed('remove');
+    await one.dev.shelf.aged(background());
     return { name: requirements(by)[0] ?? '', one };
 }
 

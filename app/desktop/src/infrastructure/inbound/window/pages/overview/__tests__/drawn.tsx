@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 
 import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
-import type { Answer } from '../../../../../../application/fleet/gateway.ts';
+import type { Answer, Fleet } from '../../../../../../application/fleet/gateway.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import { FIXED_NOW } from '../../../../../outbound/fixture/state.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
@@ -68,6 +68,25 @@ export function windowAt(
                           }
                         : fleet
                 }
+                pages={[module]}
+                tabs={[]}
+            />
+        </Overlaying>
+    );
+}
+
+// value: the window at its Command post on the demo's fleet, some of its reads answered as a proof gives them.
+export function postGiven(given: Partial<Fleet>): ReactElement {
+    globalThis.history.replaceState(null, '', '#/overview');
+    const fleet = fixtureFleet({
+        timer: { after: () => () => undefined, now: () => new Date(FIXED_NOW) },
+    });
+    return (
+        <Overlaying>
+            <Composed
+                clock={() => FIXED_NOW}
+                find={() => undefined}
+                fleet={{ ...fleet, ...given }}
                 pages={[module]}
                 tabs={[]}
             />
