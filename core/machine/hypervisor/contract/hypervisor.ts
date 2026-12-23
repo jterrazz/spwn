@@ -192,17 +192,6 @@ export async function leaseOf(
         .catch(() => '');
 }
 
-export async function bearerOf(
-    opened: Pick<Hypervisor, 'bearer'>,
-    { kept, name }: { readonly kept: string; readonly name: string },
-    context: Context,
-): Promise<string> {
-    if (opened.bearer === undefined) {
-        throw new Error('This hypervisor cannot tell where a guest went.');
-    }
-    return await opened.bearer(context, name, kept);
-}
-
 export async function identityOf(
     opened: Pick<Hypervisor, 'identity'>,
     context: Context,
