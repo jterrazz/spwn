@@ -124,7 +124,7 @@ function replyTo(fault: string) {
         'operations.list': () => ({
             operations: created ? [{ ...op, id: fault === 'replaced' ? 'again' : op.id }] : [],
         }),
-        'machines.show': () => guest,
+        'machines.show': () => ({ ...guest, seen: '0123456789abcdef' }),
         'machinefile.list': () => ({
             machine: guest.id,
             files: [{ file, source: '@spwn', matches: fault === 'settled' }],

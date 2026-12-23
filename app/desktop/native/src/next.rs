@@ -104,9 +104,11 @@ pub const WINDOW_ACTS: [&str; 10] = [
 
 // value: the acts whose plan the window reads before its question, and what each must say: the plan changes nothing and
 // carries no word.
-pub const PLANNED: [(&str, &[&str]); 9] = [
+pub const PLANNED: [(&str, &[&str]); 11] = [
     ("accounts.sign-out", &["machine", "service"]),
     ("automations.remove", &["label", "machine"]),
+    ("devices.forget", &["device"]),
+    ("devices.link", &["name"]),
     ("extensions.off", &["extension", "machine"]),
     ("extensions.on", &["extension", "machine"]),
     ("extensions.unset", &["extension", "machine"]),
@@ -168,9 +170,6 @@ pub const HOLDS: [(&str, &[&str]); 36] = [
     ("upkeep.set", &["at"]),
 ];
 
-// value: the act the window reads the plan of before it asks its question, since this Mac alone knows the host it goes to.
-const FORETOLD: &str = "devices.link";
-
 // value: a plain yes for this Mac itself.
 fn local(word: &Word) -> bool {
     word.confirmed && word.typed.is_none() && word.target.as_deref() == Some("This Mac")
@@ -213,6 +212,10 @@ pub struct Word {
     pub seen: Option<String>,
 }
 
+// value: the acts held by the mark of the one machine they are on, beside what their own input says.
+pub const STANDING: [&str; 6] =
+    ["machinefile.apply", "machinefile.follow", "rules.choose", "settings.refresh", "settings.set", "settings.unset"];
+
 impl Word {
     fn carried(&self) -> bool {
         self.confirmed || self.target.is_some() || self.typed.is_some() || self.seen.is_some()
@@ -220,11 +223,17 @@ impl Word {
 
     // invariant: the engine's mark of what a question showed goes back only with the word given for what it is of: the
     // invariant: name typed for a machine or an image deleted, or for an image nothing proves; and the word of an act
-    // invariant: whose question showed a plan, which never leaves without it.
-    fn marked(&self, call: &str) -> bool {
+    // invariant: whose question showed a plan, which never leaves without it. That of a machine goes with the word given
+    // invariant: for an act of `STANDING` on it, never for This Mac nor for every machine.
+    fn marked(&self, call: &str, input: &Value) -> bool {
         let is_mark = |mark: &str| mark.len() == 16 && mark.bytes().all(|one| matches!(one, b'0'..=b'9' | b'a'..=b'f'));
         if PLANNED.iter().any(|(name, _)| *name == call) {
             return self.seen.as_deref().is_some_and(is_mark);
+        }
+        if STANDING.contains(&call) {
+            let on = if call == "rules.choose" { input["machine"].as_str() } else { self.target.as_deref() };
+            let guest = on.is_some_and(|name| !name.trim().is_empty() && name != "This Mac");
+            return self.seen.as_deref().is_none_or(|mark| guest && is_mark(mark));
         }
         self.seen.as_deref().is_none_or(|seen| {
             matches!(call, "images.delete" | "images.update" | "machines.delete")
@@ -405,7 +414,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if let Some(refused) = unasked(call, input, word) {
         return Some(refused);
     }
-    if !word.marked(call) {
+    if !word.marked(call, input) {
         return Some(format!("{call} goes only with the mark its question showed"));
     }
     if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {
@@ -427,7 +436,6 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         }
     }
     let valid = match call {
-        FORETOLD if !word.confirmed => !word.carried() && holds(input, &["name"], &[]),
         "devices.forget" => word.names(input, "device"),
         "awake.keep" => local(word) && input["for"].as_str().is_some_and(|term| TERMS.contains(&term)),
         "awake.off" => local(word),
@@ -466,7 +474,6 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
 
 // invariant: one connection asks one call: its line is written, then every line the engine answers is told as it
 // came, until the engine ends the call or the connection breaks. A line longer than `LONGEST` is the call lost.
-// invariant: `FORETOLD` with no yes is asked for its plan, never run.
 pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
     let mut asked = json!({ "call": call, "input": input });
     if let Some(target) = &word.target {
@@ -478,9 +485,6 @@ pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(He
     // invariant: the engine frees on a yes, so the folder typed is held here and goes no further.
     if let Some(typed) = word.typed.as_ref().filter(|_| call != "storage.free") {
         asked["typed"] = json!(typed);
-    }
-    if call == FORETOLD && !word.confirmed {
-        asked["planned"] = json!(true);
     }
     if let Some(seen) = &word.seen {
         asked["seen"] = json!(seen);

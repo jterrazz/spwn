@@ -3,6 +3,7 @@ import {
     existsSync,
     mkdirSync,
     mkdtempSync,
+    readFileSync,
     readlinkSync,
     rmSync,
     symlinkSync,
@@ -23,10 +24,14 @@ b="$HOME/.bun/bin"; g="$HOME/.bun/install/global/node_modules"
 [ "$1 $2" != "pm bin" ] || { echo "$b"; exit 0; }
 p=$3; case ${'$'}{p#@} in *@*) p=${'$'}{p%@*} ;; esac; n=${'$'}{p##*/}-run
 case "$1" in
-add) mkdir -p "$b" "$g/$p"; echo "$p" >"$g/$p/cli.js"; ln -sf "../install/global/node_modules/$p/cli.js" "$b/$n" ;;
+add) mkdir -p "$b" "$g/$p"; printf '#!/bin/sh\necho ran "$@"\n' >"$g/$p/cli.js"; chmod +x "$g/$p/cli.js"; ln -sf "../install/global/node_modules/$p/cli.js" "$b/$n" ;;
 remove) rm -rf "$b/$n" "$g/$p/cli.js" ;;
 esac
 `;
+
+// value: the file Spwn places for a command, whole.
+const placed = (home: string, name: string) =>
+    `#!/bin/sh\n# Spwn runs here a command Bun installed.\nexec '${home}/.bun/bin/${name}' "$@"\n`;
 
 // value: a home with that Bun, and what runs a step of Spwn in it and says what a command is in the folder of links.
 function ground() {
@@ -46,7 +51,11 @@ function ground() {
         try {
             return readlinkSync(join(folder, name)).replace(home, '~');
         } catch {
-            return existsSync(join(folder, name)) ? 'their file' : 'nothing';
+            const file = join(folder, name);
+            if (!existsSync(file)) {
+                return 'nothing';
+            }
+            return readFileSync(file, 'utf8') === placed(home, name) ? "Spwn's" : 'their file';
         }
     };
     return { at, carry, folder, run };
@@ -63,25 +72,23 @@ describe('bunlinks', () => {
         }
     });
 
-    test('the command of a package is linked, and a removal takes back that link alone', () => {
+    test('the command of a package has its file, which runs it, and a removal takes back that one alone', () => {
         // Given - two packages, one of a scope
-        const { at, carry } = ground();
+        const { at, carry, folder, run } = ground();
         const exits = ['tool', '@makers/other'].map((one) => carry(installs(one)));
         const linked = [at('tool-run'), at('other-run')];
+        const ran = run([join(folder, 'tool-run'), 'a b', 'c']);
 
         // When - one is removed
         const removed = carry(removes('tool'));
 
-        // Then - both were linked, and the other still is
-        expect([exits, linked]).toStrictEqual([
+        // Then - both had theirs, and the other still has
+        expect([exits, linked, ran]).toStrictEqual([
             [0, 0],
-            ['~/.bun/bin/tool-run', '~/.bun/bin/other-run'],
+            ["Spwn's", "Spwn's"],
+            { exit: 0, output: 'ran a b c\n' },
         ]);
-        expect([removed, at('tool-run'), at('other-run')]).toStrictEqual([
-            0,
-            'nothing',
-            '~/.bun/bin/other-run',
-        ]);
+        expect([removed, at('tool-run'), at('other-run')]).toStrictEqual([0, 'nothing', "Spwn's"]);
     });
 
     test.each([
@@ -130,12 +137,7 @@ describe('bunlinks', () => {
             'taken new\nmissing tool\n',
             'taken new\n',
         ]);
-        expect([before.exit, exit, after.exit, at('tool-run')]).toStrictEqual([
-            0,
-            0,
-            0,
-            '~/.bun/bin/tool-run',
-        ]);
+        expect([before.exit, exit, after.exit, at('tool-run')]).toStrictEqual([0, 0, 0, "Spwn's"]);
     });
 
     test('a link its own program led elsewhere in its package is no other file, and stays', () => {
@@ -148,10 +150,49 @@ describe('bunlinks', () => {
 
         // When - Spwn looks for that name, and the tool is removed
         const { output } = run(bun.links?.asks([], ['tool-run']) ?? []);
+        const left = run(bun.links?.left?.asks(['tool', 'none']) ?? []);
         const removed = carry(removes('tool'));
 
-        // Then - the name is not said taken, and the link, no longer Spwn's, is left
+        // Then - the name is not said taken, and the link, no longer Spwn's, is left and said
         expect([output, removed, at('tool-run')]).toStrictEqual(['', 0, its]);
+        expect(bun.links?.left?.names(left.output)).toStrictEqual(['tool-run']);
+    });
+
+    test('a link an engine before this one placed goes with its package, and is said by nothing', () => {
+        // Given - a package whose command has the link itself
+        const { at, carry, folder, run } = ground();
+        carry(installs('tool'));
+        rmSync(join(folder, 'tool-run'));
+        symlinkSync(join(folder, '../../.bun/bin/tool-run'), join(folder, 'tool-run'));
+
+        // When - Spwn looks at it, and the package is removed
+        const looks = [
+            run(bun.links?.asks(['tool'], ['tool-run']) ?? []),
+            run(bun.links?.left?.asks(['tool']) ?? []),
+        ];
+        const removed = carry(removes('tool'));
+
+        // Then - nothing was missing, taken or left, and it is gone
+        const nothing = { exit: 0, output: '' };
+        expect([looks, removed, at('tool-run')]).toStrictEqual([[nothing, nothing], 0, 'nothing']);
+    });
+
+    test('a file of Spwn a person changed since stays', () => {
+        // Given - the file of a command, with a word of the person
+        const { at, carry, folder, run } = ground();
+        carry(installs('tool'));
+        writeFileSync(join(folder, 'tool-run'), '# mine\n', { flag: 'a' });
+
+        // When - Spwn looks at it, and the package is removed
+        const left = run(bun.links?.left?.asks(['tool']) ?? []);
+        const removed = carry(removes('tool'));
+
+        // Then - it is said, and is as it was
+        expect([left.output, removed, at('tool-run')]).toStrictEqual([
+            'left tool-run\n',
+            0,
+            'their file',
+        ]);
     });
 
     test('an install that fails fails its step, and links nothing', () => {

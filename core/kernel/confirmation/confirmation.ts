@@ -39,6 +39,15 @@ const givenKey = Symbol('confirmation.given');
 const namedKey = Symbol('confirmation.named');
 const typedKey = Symbol('confirmation.typed');
 
+// value: the same context, holding no word: a call asked in it says its question again.
+export function wordless(context: Context): Context {
+    let said = context;
+    for (const key of [givenKey, namedKey, typedKey]) {
+        said = withValue(said, key, undefined);
+    }
+    return said;
+}
+
 // invariant: the word is given by the surface a person or an agent speaks through, never by a brick.
 export function given(context: Context): Context {
     return withValue(context, givenKey, true);

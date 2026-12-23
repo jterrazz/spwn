@@ -43,10 +43,13 @@ function stuckOf(call: Call, { said }: Asking, away?: () => void): Pick<Request,
 }
 
 // invariant: the mark of what a question showed leaves with the name typed for it, or with the yes given to a plan.
-const seenOf = ({ name, shown }: Call, answer: Answer): Word =>
-    (answer.kind === 'typed' || PLANNED.has(name)) && shown?.mark !== undefined
-        ? { seen: shown.mark }
-        : {};
+// invariant: That of a machine leaves with the word given for an act on it.
+function seenOf({ marks, name, shown }: Call, asking: Asking, answer: Answer): Word {
+    const own = answer.kind === 'typed' || PLANNED.has(name) ? shown?.mark : undefined;
+    const seen =
+        own ?? marks?.[asking.target === '' ? (asking.input.machine ?? '') : asking.target];
+    return seen === undefined ? {} : { seen };
+}
 
 // value: what the owner answered, the name the target was shown by, and who is told when an act that lasts is left.
 type Given = {
@@ -58,6 +61,6 @@ type Given = {
 export const requestOf = (call: Call, asking: Asking, { answer, away, shown }: Given): Request => ({
     call: asking.call,
     input: asking.input,
-    word: { ...wordOf(answer, asking, call.shown?.name ?? shown), ...seenOf(call, answer) },
+    word: { ...wordOf(answer, asking, call.shown?.name ?? shown), ...seenOf(call, asking, answer) },
     ...stuckOf(call, asking, away),
 });

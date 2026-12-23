@@ -4,6 +4,7 @@ import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import type { Failure, Link, Told } from '../watched.ts';
+import { hostOf } from './aimed.ts';
 import { answered, everyOf, heardAt, listOf, textOf, unreadOf, whenAvailable } from './asked.ts';
 import { placedOf } from './placed.ts';
 import type { Known } from './placed.ts';
@@ -41,7 +42,8 @@ function foreseenIn(told: Told): Marked {
     if (mark === undefined || mark === '') {
         throw new Error('What this would do could not be read whole. Nothing was done.');
     }
-    return { mark, steps };
+    const host = told.kind === 'answer' ? hostOf(told.answer) : undefined;
+    return { ...(host === undefined ? {} : { host }), mark, steps };
 }
 
 // invariant: a plan is asked as one, so the engine answers what the act would do and does none of it.
@@ -49,7 +51,11 @@ export function planOf(link: Link, acting: () => Known): NonNullable<Fleet['plan
     return async (call, attempt) => {
         const input = plannedInput(call, acting());
         if (input === undefined) {
-            throw new Error('Refresh the machines before acting on one.');
+            throw new Error(
+                call.name.startsWith('devices.')
+                    ? 'Refresh the devices before acting on one.'
+                    : 'Refresh the machines before acting on one.',
+            );
         }
         return foreseenIn(
             await once(link, { call: call.name, input, word: { planned: true } }, attempt),

@@ -2,7 +2,6 @@ import type { Extension } from '../../../../extension/extension.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Button } from '../../../../kernel/page/button.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import { keyed } from '../../../../kernel/record/record.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
@@ -49,7 +48,7 @@ import { turningOf } from './turns.ts';
 // value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
 // order they are judged, the machines that are there, the pages for the tree, none when no space is handed; the
 // configuration resolved over their sections; and what the parts set right on This Mac as the engine opens.
-export type Parts = {
+export type Parts = ReturnType<typeof namedOf> & {
     readonly calls: readonly Handler[];
     readonly guests: ReturnType<typeof guestsOf>;
     readonly looking?: Looking | undefined;
@@ -64,13 +63,6 @@ export type Parts = {
     // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
     readonly jobs: readonly Job[];
     readonly keeping: ReturnType<typeof keepingOf>;
-    readonly machines: (context: Context) => Promise<readonly string[]>;
-    // value: the machines as the tree lists them (`Fleet.listed`).
-    readonly listed: (context: Context) => Promise<readonly string[]>;
-    // value: the machines the tree names whatever the others answer (`Fleet.here`).
-    readonly here: readonly string[];
-    // value: the remedy of a refusal of the machines, as the fleet knows it (`Fleet.remedy`).
-    readonly remedy: (error: unknown) => Button | undefined;
     // value: one machine the space gives found, and stopped, its disk kept.
     readonly reached: Pick<Machines, 'broken' | 'left' | 'locate' | 'preparing' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;

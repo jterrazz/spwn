@@ -18,6 +18,7 @@ needs:
     - core/kernel/record
     - core/kernel/schema
     - core/kernel/secret
+    - core/engine/device
     - core/engine/engine
     - core/engine/findings
     - core/engine/system

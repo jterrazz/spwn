@@ -188,7 +188,7 @@ export class Plugins {
         });
         const changed = withAgreed(await settled(context, at, carried), {
             ...yes,
-            besides: plan.besides,
+            besides: [...(plan.besides ?? []), ...(plan.stands ?? [])],
             left: [
                 ...yes.left,
                 ...terminal,

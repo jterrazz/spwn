@@ -61,6 +61,42 @@ describe('reviewed', () => {
         ]);
     });
 
+    test('a link asks again for the host of the very plan its mark is of', async () => {
+        // Given - a host read as the sheet opened, and a plan that goes to another one since
+        const fleet = planning(
+            async () =>
+                await Promise.resolve({ host: 'new.example', mark: MARK, steps: ['Connect'] }),
+        );
+        const about = { ...call('devices.link', { name: 'mini' }), windowHost: 'old.example' };
+
+        // When - the link is reviewed
+        const act = await reviewed(about, engine, fleet);
+
+        // Then - the question names the host of the plan, whose mark goes with its yes
+        expect(act?.body).toContain('over SSH to new.example and');
+        expect([act?.exact, act?.call.shown?.mark]).toStrictEqual([['Connect'], MARK]);
+    });
+
+    test('an unlink folds the steps of its plan, and says no line that costs nothing', async () => {
+        // Given - a device no machine runs on
+        const empty = {
+            ...engine,
+            devices: engine.devices.map((one) => ({ ...one, machines: [] })),
+        };
+        const fleet = planning(
+            async () => await Promise.resolve({ mark: MARK, steps: ['Forget the way'] }),
+        );
+
+        // When - its unlink is reviewed
+        const about = call('devices.forget', { device: engine.devices[0]?.id ?? '' });
+        const act = await reviewed(about, empty, fleet);
+
+        // Then - its sentence, its name to type, and the steps one press away
+        expect([act?.consequences, act?.exact]).toStrictEqual([[], ['Forget the way']]);
+        expect(act?.typed).toBe(engine.devices[0]?.id);
+        expect(act?.call.shown?.mark).toBe(MARK);
+    });
+
     test('an act the engine refuses to plan is never asked', async () => {
         // Given - an engine whose Machinefile decides
         const fleet = planning(async () => {

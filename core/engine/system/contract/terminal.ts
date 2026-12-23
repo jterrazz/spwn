@@ -27,7 +27,7 @@ export type Sessions = {
 };
 
 // value: what a person types at the terminal of this process: the letting go of all that was typed and not read yet, a
-// line not ended among it, and the next line typed, empty when the input ends before the line does.
+// line not ended among it, until nothing more comes, and the next line typed, empty when the input ends before the line does.
 export type Keys = {
     readonly dropped: () => Promise<void>;
     readonly line: () => Promise<string>;

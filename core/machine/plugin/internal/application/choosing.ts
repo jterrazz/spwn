@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import type { MoveInput, UpdateInput } from '../../contract/inputs.ts';
@@ -8,7 +9,7 @@ import { way } from '../domain/method.ts';
 import { followedPolicies } from './followed.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recordNamed } from './naming.ts';
-import { oldEnough } from './oldest.ts';
+import { oldEnough, saidOld } from './oldest.ts';
 import type { Act } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -33,6 +34,36 @@ function current(records: readonly Install[], { exact, plugin }: Act): boolean {
     return held !== undefined && held.version === exact?.version;
 }
 
+// invariant: what an update says of a Node older than one of the plugins it moves needs never stops it. Only those that
+// say one are read with what they require, which names who gives it, and alone when an install of all that is refused.
+async function onOldNode(
+    context: Context,
+    { handed, machine }: At,
+    given: {
+        readonly acts: readonly Act[];
+        readonly policies: Policies | undefined;
+        readonly records: readonly Install[];
+    },
+): Promise<readonly string[]> {
+    const { acts, policies, records } = given;
+    const moved = [...new Set(acts.map((act) => act.plugin))];
+    const asked = { policies, requiring: false, wanted: moved };
+    const mine = moved.length === 0 ? [] : await read(context, handed, machine, asked);
+    const wanted = mine.filter((one) => one.manifest.needs !== undefined).map((one) => one.name);
+    if (wanted.length === 0) {
+        return [];
+    }
+    const whole = read(context, handed, machine, { policies, requiring: true, wanted });
+    const chosen = await whole.catch((error: unknown) => {
+        if (failure(error) === undefined) {
+            throw error;
+        }
+        return mine;
+    });
+    const { wait } = handed;
+    return await saidOld(context, machine, { acts, chosen, policies, records, wait });
+}
+
 // value: what an update of the names typed, or of every record, would run, what it leaves, and what it says beside: the
 // tools no record names are read when it is asked, as they then stand.
 export async function updatingOf(context: Context, at: At, input: UpdateInput) {
@@ -52,7 +83,8 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
             (typed.length === 0 || only.includes(record.plugin)) &&
             (keys.length === 0 || keys.includes(record.way)),
     );
-    updatable(await followedPolicies(context, handed, machine), chosen);
+    const policies = await followedPolicies(context, handed, machine);
+    updatable(policies, chosen);
     const { here, left: gone } = await unlessGone(context, handed, machine, chosen);
     const { acts, besides, left } = await updatedAll(
         context,
@@ -64,8 +96,10 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
         },
     );
     const there = seen.filter((one) => keys.length === 0 || keys.includes(one.way));
+    const older = await onOldNode(context, at, { acts, policies, records });
     const told = async () => [
         ...[...gone, ...besides].map((one) => one.says),
+        ...older,
         ...(await saidLeft(context, machine, there)),
         ...(keys.length === 0 ? unread : []),
     ];
@@ -80,9 +114,10 @@ async function newEnough(
         readonly manifest: Manifest;
         readonly plugin: string;
         readonly policies: Policies | undefined;
+        readonly records: readonly Install[];
     },
 ): Promise<readonly string[]> {
-    const { manifest, plugin, policies } = given;
+    const { manifest, plugin, policies, records } = given;
     if (manifest.needs === undefined) {
         return [];
     }
@@ -92,7 +127,13 @@ async function newEnough(
         wanted: [plugin],
     });
     const acts = [{ plugin }];
-    return await oldEnough(context, machine, { acts, chosen, policies, wait: handed.wait });
+    return await oldEnough(context, machine, {
+        acts,
+        chosen,
+        policies,
+        records,
+        wait: handed.wait,
+    });
 }
 
 // value: the plugin a move names, its record, and the way it would go to.
@@ -123,6 +164,15 @@ export async function movingOf(
     );
     const policies = await followedPolicies(context, handed, machine);
     movable(policies, plugin, way(to));
-    const says = await newEnough(context, { handed, machine }, { manifest, plugin, policies });
+    const says = await newEnough(
+        context,
+        { handed, machine },
+        {
+            manifest,
+            plugin,
+            policies,
+            records,
+        },
+    );
     return { app, old, records, runs, says, source, to };
 }

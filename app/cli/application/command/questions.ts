@@ -39,6 +39,9 @@ function typing(text: string, name: string) {
     };
 }
 
+// value: the start of the mark of a doubt, whose question opens with the name it is answered by.
+const doubt = 'doubt:';
+
 // value: whether a call was refused for its name or its word alone, which a person can type.
 function wantsTyped(refusal: unknown): boolean {
     const { code } = from(refusal).mode;
@@ -77,7 +80,7 @@ async function shownFor(
         return question;
     }
     const { mode, seen, subject } = from(refusal);
-    const doubted = seen === '' ? 'its name' : (subject.split(': ', 1)[0] ?? '');
+    const doubted = seen.startsWith(doubt) ? (subject.split(': ', 1)[0] ?? '') : 'its name';
     const awaited = (await run.composed.awaiting?.(args)) ?? '';
     return typing(awaited || doubted, mode.code === wordNeeded.code ? 'word' : 'name');
 }
@@ -124,9 +127,9 @@ async function asked(run: Run, [last, refusal]: Turn): Promise<Again | undefined
 // person here, nothing typed, or any other refusal, the refusal stands, and it names the option. A refusal that carries
 // a mark is a question about the very thing it names: the name typed goes back with that mark, as no option of the
 // command, so a script has no words for it. A switch is asked nothing: that a person is here to be asked is its answer,
-// as a sign-in held at a terminal needs. A call that only waits for its name or its word is first asked again as one a person is
-// about to answer, with none given, so it runs nothing: what it would refuse whatever is typed is said with no question,
-// and what it doubts is the question itself, so one name answers both. The name is judged where `--confirm` is.
+// as a sign-in held at a terminal needs. A call that only waits for its name, its word or a yes is first asked again as one a person
+// is about to answer, with none given, so it runs nothing: what it would refuse whatever is typed is said with no
+// question, what it doubts is the question itself, so one name answers both, and what it is about comes with its mark. The name is judged where `--confirm` is.
 // A call that waits for a yes asks it in place, and the whole word alone is one.
 export async function answeredFor(
     run: Run,
@@ -143,10 +146,12 @@ export async function answeredFor(
     ) {
         return [last, refusal];
     }
-    const named = wantsTyped(refusal) && from(refusal).seen === '';
-    const said = named
-        ? ((await ask({ ...last, context: personAsked(last.context) })) ?? refusal)
-        : refusal;
+    const { mode, seen } = from(refusal);
+    const waits = wantsTyped(refusal) || mode.code === needed.code;
+    const said =
+        waits && !seen.startsWith(doubt)
+            ? ((await ask({ ...last, context: personAsked(last.context) })) ?? refusal)
+            : refusal;
     const again = await (from(said).mode.code === needed.code
         ? agreed(run, last, said)
         : asked(run, [last, said]));
