@@ -3,6 +3,7 @@ import { settled } from '@spwn/test/double';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { source } from '../../../internal/application/source.ts';
+import { scriptOf } from '../../../internal/domain/handed.ts';
 import { files } from '../../../internal/infrastructure/library/library.ts';
 import { bench, installing, recordOf, updating } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
@@ -151,13 +152,9 @@ app:
         root.files.set(key, 'different');
 
         // Then - the step owns no path, and without consent it cannot run or record anything
-        expect(plan.steps.map((step) => [step.run(), step.files(), step.unknown()])).toStrictEqual([
-            [
-                ['/bin/sh', '-c', body],
-                [],
-                ['it runs a script, whose writes are not declared', true],
-            ],
-        ]);
+        expect(
+            plan.steps.map((step) => [scriptOf(step), step.files(), step.unknown()]),
+        ).toStrictEqual([[body, [], ['it runs a script, whose writes are not declared', true]]]);
         const [, refused] = await plan.carry(context, noRoot);
         expect(refused?.message).toContain('plugins.unknown-writes');
         expect([

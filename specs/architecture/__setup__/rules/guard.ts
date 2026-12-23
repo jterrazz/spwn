@@ -8,9 +8,10 @@ const wire = 'core/engine/system/internal/application/root/wire.ts';
 const guardName = 'spwn-supervise';
 
 // value: the fields each type of the wire to the child holds, a closed list: a path for the guard has no field.
-// `input` is bytes and nothing else: at most 64 KiB in base64, handed to the step's standard input alone, never to its
-// arguments, its environment, a log, the journal, an answer or a refusal; no program, path or option is resolved from
-// it. The proof of the child's input holds each, beside the ones of the child.
+// `input` is bytes and nothing else: at most 256 KiB, in base64, since the text of a script that runs as root crosses
+// here; handed to the step's standard input alone, never to its arguments, its environment, a log, the journal, an
+// answer or a refusal; no program, path or option is resolved from it. The proof of the child's input holds each,
+// beside the ones of the child.
 const carries: Readonly<Record<string, readonly string[]>> = {
     Request: ['askpass', 'input', 'run', 'steps'],
     Step: ['does', 'input', 'run'],

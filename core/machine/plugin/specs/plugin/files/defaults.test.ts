@@ -75,7 +75,7 @@ describe('defaults', () => {
 
         // When - the defaults are written, planned again, then taken back
         const first = await planned(at, manifest);
-        const exits = first.map((one) => run(at, one.step.run()));
+        const exits = first.map((one) => run(at, one.step));
         const written = [
             held(at, 'com.apple.dock', 'autohide'),
             held(at, 'com.apple.dock', 'tilesize'),
@@ -137,7 +137,7 @@ describe('defaults', () => {
         const taken = await removed(at);
         const [late] = await planned(at, manifestOf([tilesize]));
         set(at, ['com.apple.dock', 'tilesize', 'int', '20']);
-        const stopped = run(at, late?.step.run() ?? []);
+        const stopped = run(at, late?.step ?? []);
 
         // Then - his values stay, and the plan says why
         expect(again).toStrictEqual({
@@ -201,7 +201,7 @@ describe('defaults', () => {
         ]);
         const exits = together
             .filter((one) => !isSaid(one.step))
-            .map((one) => run(fresh, one.step.run()));
+            .map((one) => run(fresh, one.step));
 
         // Then - the first writes it, the second is told, and the apply runs through
         expect([

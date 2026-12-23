@@ -45,17 +45,17 @@ describe('restarted', () => {
         // Given - a Mac where a plugin wrote two defaults of the Dock and one of no process
         const at = mac();
         const first = await planned(at, manifestOf([autohide, tilesize, scaling]));
-        const exits = first.map((one) => run(at, one.step.run()));
+        const exits = first.map((one) => run(at, one.step));
         const lines = markNames(at).map(
             (name) => readFileSync(join(at, marks, name), 'utf8').split('\n')[1] ?? '',
         );
 
         // When - the plugin drops tilesize from its list, then is taken back whole with no manifest
         const dropped = await planned(at, manifestOf([autohide, scaling]));
-        const droppedExits = dropped.map((one) => run(at, one.step.run()));
+        const droppedExits = dropped.map((one) => run(at, one.step));
         const read = await homeOf(background(), shell(at, pathOf(at)), [`${marks}/*`]);
         const taken = defaultTakings(plugin, marksOf(read));
-        const takenExits = taken.map(({ step }) => run(at, step.run()));
+        const takenExits = taken.map(({ step }) => run(at, step));
 
         // Then - each mark says what it restarts; each taking back ends with the one restart of the Dock, by day alone
         const restart = 'restart Dock, so it reads the defaults written | it restarts Dock';
