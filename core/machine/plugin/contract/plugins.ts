@@ -1,6 +1,8 @@
 import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
-import { carries, changed, imported, planned, shown } from './documents.ts';
-import type { Carries, Changed, Imported, Planned, Shown } from './documents.ts';
+import { carries, changed, planned, shown } from './documents.ts';
+import type { Carries, Changed, Planned, Shown } from './documents.ts';
+import { imported } from './imported.ts';
+import type { Imported } from './imported.ts';
 import {
     importInput,
     installInput,

@@ -23,6 +23,7 @@ import { defaults } from './defaults.ts';
 import type { Default } from './defaults.ts';
 import { quoted } from './quote.ts';
 import { filled, names, permissions, references } from './words.ts';
+import type { Permission } from './words.ts';
 
 export type { App, Install, InstalledIf, Manager, Pkg, Script, Scripted } from './app.ts';
 export type { Check } from './check.ts';
@@ -38,6 +39,7 @@ export type {
     Source,
 } from './contents.ts';
 export type { Default, Kind, Restart } from './defaults.ts';
+export type { Permission } from './words.ts';
 
 function written(fault: Fault, what: string): string {
     return `its ${what} ${quoted(fault.text)} is not named in lowercase letters, digits and dashes`;
@@ -73,7 +75,7 @@ function sentences(fault: Fault): string {
 export type Manifest = {
     readonly provides?: readonly string[];
     readonly requires?: readonly string[];
-    readonly permissions?: readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[];
+    readonly permissions?: readonly Permission[];
     readonly app?: App;
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
@@ -118,7 +120,7 @@ const plugin: Type<Manifest> = object(
         ),
         permissions: optional(
             permissions,
-            'What the plugin needs granted in the machine. It is a note for its reader: installing it asks for none and grants none.',
+            'What its app needs allowed on a Mac before it works. The plan says it, and the install then opens the place in System Settings: macOS lets only a person allow it.',
             effect,
         ),
         app: optional(

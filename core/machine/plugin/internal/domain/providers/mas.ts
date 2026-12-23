@@ -27,6 +27,18 @@ function listed(output: string): readonly Dumped[] {
     });
 }
 
+// value: an app of the App Store on the machine, by its id, the name the App Store gives it and its version.
+export function namedApps(
+    output: string,
+): readonly { readonly id: string; readonly name: string; readonly version: string }[] {
+    return lines(output).flatMap((line) => {
+        const read = /^(?<id>\d+)\s+(?<name>\S.*?)\s+\((?<version>[^()\s]+)\)$/u.exec(line)?.groups;
+        return read?.id === undefined
+            ? []
+            : [{ id: read.id, name: read.name ?? '', version: read.version ?? '' }];
+    });
+}
+
 // value: mas told words through a shell that hands its errors, all mas prints on failing, to the output a run keeps.
 const told = (...words: readonly string[]): readonly string[] => [
     '/bin/sh',

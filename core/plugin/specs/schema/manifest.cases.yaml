@@ -163,7 +163,7 @@
       permissions: [microphone]
   says:
       [
-          '5:15: `permissions[0]` is `microphone`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`',
+          '5:15: `permissions[0]` is `microphone`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`, `remote-desktop`',
       ]
 - does: 'a permission asked twice'
   proves: ['permissions twice']

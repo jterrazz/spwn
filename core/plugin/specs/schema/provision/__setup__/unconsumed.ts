@@ -6,11 +6,9 @@ import type { Machine } from './machine.ts';
 export const description = `kind: plugin
 summary: A clock.
 provides: [clock]
-permissions: [accessibility]
 service: {entry: [clock], cookies: {domains: [example.org], names: [session]}}
 settings: [{name: zone, summary: Zone, effect: true}]
 app:
-    bundle: Clock
     updates: self
     install:
         script:
@@ -43,8 +41,6 @@ export async function unconsumed(machine: Machine): Promise<void> {
         if (manifest && app && sign && setting) {
             guarded += 1;
             observe(manifest, 'service', reads);
-            observe(manifest, 'permissions', reads);
-            observe(app, 'bundle', reads);
             observe(app, 'updates', reads);
             observe(sign, 'script', reads);
             observe(setting, 'effect', reads);

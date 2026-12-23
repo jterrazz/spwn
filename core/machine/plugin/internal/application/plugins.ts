@@ -11,6 +11,8 @@ import type {
     UpdateInput,
 } from '../../contract/inputs.ts';
 import { way } from '../domain/method.ts';
+import { afterwards } from './allowing.ts';
+import { appsApart } from './apart.ts';
 import { movingOf, updatingOf, words } from './choosing.ts';
 import { confirmed, confirming, withAgreed } from './confirming.ts';
 import { still } from './exact.ts';
@@ -59,7 +61,9 @@ export class Plugins {
         const records = await recordsOf(context, this.#handed, machine);
         const at = { handed: this.#handed, machine };
         const { seen, unread } = await sightedHere(context, at, records);
-        const notices = [...(await saidLeft(context, machine, seen)), ...unread];
+        const others = await appsApart(context, at, records);
+        const left = seen.filter((one) => !others.apps.some((app) => app.plugin === one.plugin));
+        const notices = [...(await saidLeft(context, machine, left)), ...unread, ...others.unread];
         return {
             machine: machine.name(),
             plugins: records.map((record) => ({
@@ -69,6 +73,7 @@ export class Plugins {
                 plugin: record.plugin,
                 way: record.way,
             })),
+            ...(others.apps.length === 0 ? {} : { apps: others.apps }),
             ...(notices.length === 0 ? {} : { notices }),
         };
     }
@@ -172,11 +177,12 @@ export class Plugins {
                 await still(context, machine, plan.acts);
             },
         });
-        return withAgreed(await settled(context, at, carried), {
+        const changed = withAgreed(await settled(context, at, carried), {
             ...yes,
             besides: plan.besides,
             left: [...yes.left, ...(await saidLeft(context, machine, plan.seen ?? []))],
         });
+        return await afterwards(context, machine, changed, plan.allows ?? []);
     }
 
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
@@ -201,12 +207,13 @@ export class Plugins {
     async #removing(context: Context, machine: Machine, input: PluginsInput) {
         const records = await recordsOf(context, this.#handed, machine);
         const at = { handed: this.#handed, machine };
-        const { named, seen } = await typedOf(context, at, records, words(input.plugin));
+        const { named, seen, unread } = await typedOf(context, at, records, words(input.plugin));
         const plan = await removals(context, this.#handed, machine, { names: named, records });
         // value: what it says beside its steps, the tools it leaves read as they then stand.
         const told = async () => [
             ...plan.notices,
             ...(await saidStays(context, machine, seen, [])),
+            ...unread.map((says) => ({ plugin: '', says })),
         ];
         return { plan, told };
     }

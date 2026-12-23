@@ -5,9 +5,11 @@ import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { managersOf } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
+import type { Needing } from '../domain/permitted.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
 import { fetchedFrom } from '../domain/steps.ts';
+import { foretoldOf, needing } from './allowing.ts';
 import { takenUp, worded } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
@@ -62,6 +64,8 @@ export type Planned = {
     readonly besides?: readonly Notice[] | undefined;
     // value: the tools already there that no record names, which the plan leaves.
     readonly seen?: readonly LeftCopy[];
+    // value: the plugins it installs whose app needs what only a person allows.
+    readonly allows?: readonly Needing[];
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -211,10 +215,11 @@ export async function installs(
         besides.push(...replaced);
         notices.push(...replaced, ...agented.notices);
         acts.push(...agented.acts);
-        notices.push(...silences(context, await archive.stale()));
+        const allows = await needing(context, { handed, machine: reads.machine }, chosen, acts);
+        notices.push(...foretoldOf(allows), ...silences(context, await archive.stale()));
         noted(context, chosen, acts);
         const needed = chosen.map(({ name }) => name);
-        return { acts, besides, needed, notices, records, seen };
+        return { acts, allows, besides, needed, notices, records, seen };
     });
 }
 

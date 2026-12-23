@@ -243,7 +243,7 @@ export const app: Type<App> = object(
     {
         bundle: optional(
             filled,
-            'The name of the app among macOS applications. Not read yet.',
+            'The name of the app among macOS applications, which a person finds it by.',
             effect,
         ),
         updates: optional(updates, 'Who brings the app up to date. Not read yet.', effect),

@@ -93,7 +93,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [job-uv](../../store/plugins/job-uv.yaml)                                   | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [job-workspace](../../store/plugins/job-workspace.yaml)                     | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                    |
 | [jq](../../store/plugins/jq.yaml)                                           | `app`, `kind`, `provides`, `summary`                                          |
-| [jump-desktop-connect](../../store/plugins/jump-desktop-connect.yaml)       | `app`, `kind`, `summary`                                                      |
+| [jump-desktop-connect](../../store/plugins/jump-desktop-connect.yaml)       | `app`, `kind`, `permissions`, `summary`                                       |
 | [jump-desktop](../../store/plugins/jump-desktop.yaml)                       | `app`, `kind`, `summary`                                                      |
 | [jupyterlab](../../store/plugins/jupyterlab.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [k3d](../../store/plugins/k3d.yaml)                                         | `app`, `kind`, `provides`, `requires`, `summary`                              |

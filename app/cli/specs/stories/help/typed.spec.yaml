@@ -93,6 +93,7 @@ runs:
             plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays.
             plugins move: Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops, the answer names the copy left.
             plugins import: Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.
+            plugins allow: Open System Settings of a Mac where its owner allows what a plugin's app needs, and say what to turn on.
             checks run: Read every check the machine expects, or just one by name. Nothing on it changes.
             accounts list: List the sign-ins a machine is offered, and who is signed in to each.
             accounts sign-in: Start a sign-in on a machine: answer the code its provider asks to be pasted, or open its questions at this terminal.

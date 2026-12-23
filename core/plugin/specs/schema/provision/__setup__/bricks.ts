@@ -63,10 +63,20 @@ async function chosen({ machine, text }: Input): Promise<void> {
     deepStrictEqual(await command('show', '--on', 'dev', 'zone'), [0, kept('local'), '']);
 }
 
+// invariant: the plan names the app a person turns on and what it is allowed to do, by the two fields alone.
+async function allowed({ machine, text }: Input): Promise<void> {
+    const plan = await machine(text, { system: 'macos' }).prepare();
+    const said: unknown = typeof plan === 'object' && plan ? Reflect.get(plan, 'notices') : [];
+    deepStrictEqual(said, [
+        '@case/clock: it works only once you allow Clock to control the other apps. macOS lets no program do that for you: after the install, `spwn plugins allow @case/clock` opens the place in System Settings',
+    ]);
+}
+
 export const bricks = new Map<string, (input: Input) => Promise<void>>([
     ['Run the script the plugin keeps beside its file', shipped],
     ['Install a runtime at the version its manager names', runtime],
     ['Write a default of the Dock and restart it', preferences],
     ['Read each state of the disk as the value whose text it prints', judged],
     ['Keep a listed value and refuse any other', chosen],
+    ['Say what a person allows the app on a Mac', allowed],
 ]);

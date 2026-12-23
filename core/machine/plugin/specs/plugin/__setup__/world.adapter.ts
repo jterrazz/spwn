@@ -272,6 +272,7 @@ export class World extends Machine {
         this.os = os;
         const told = said.get(os) ?? new Map<string, Ran>();
         Object.defineProperty(this, 'run', {
+            configurable: true,
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
                 const [, ...words] = given;
                 const { argv, english } = spoken(words);

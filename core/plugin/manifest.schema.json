@@ -8,7 +8,7 @@
             "description": "The one app it installs, named once per manager that can install it.",
             "properties": {
                 "bundle": {
-                    "description": "The name of the app among macOS applications. Not read yet.",
+                    "description": "The name of the app among macOS applications, which a person finds it by.",
                     "minLength": 1,
                     "type": "string",
                     "x-spwn-role": "effect"
@@ -490,9 +490,9 @@
             "x-spwn-role": "effect"
         },
         "permissions": {
-            "description": "What the plugin needs granted in the machine. It is a note for its reader: installing it asks for none and grants none.",
+            "description": "What its app needs allowed on a Mac before it works. The plan says it, and the install then opens the place in System Settings: macOS lets only a person allow it.",
             "items": {
-                "enum": ["accessibility", "screen-recording", "full-disk-access"],
+                "enum": ["accessibility", "screen-recording", "full-disk-access", "remote-desktop"],
                 "type": "string"
             },
             "type": "array",
