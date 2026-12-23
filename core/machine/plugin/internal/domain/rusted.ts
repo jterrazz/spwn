@@ -6,7 +6,7 @@ const rustup = 'rustup';
 
 // invariant: a toolchain is a person's unless the file Spwn leaves in the one it fetched says otherwise. A default, a
 // toolchain, one a folder or the environment asks for: any of them is a choice, and Spwn then fetches and changes
-// nothing (rustup 1.26 and 1.28 on Ubuntu, 2026-12-23).
+// nothing (rustup 1.26 and 1.27 on Ubuntu, 2026-12-23).
 const standing = [
     `h=\${RUSTUP_HOME:-$HOME/.rustup}; n=0; t=; s=other`,
     'for d in "$h"/toolchains/*; do { [ -e "$d" ] || [ -L "$d" ]; } && n=$((n+1)) && t=$d; done',

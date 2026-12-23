@@ -741,6 +741,36 @@ function unlocated(argv: readonly string[]): readonly string[] {
     return said === undefined ? named : byName(named.slice(said.split(' ').length - 1));
 }
 
+// value: what stands for each thing Spwn puts beside a tool, by the word its shell is named by: what is held once it is
+// there, and the tool it follows.
+const beside = new Map([
+    ['bun-link', { mark: 'home:.local/bin/bun', tool: 'bun' }],
+    ['rust-toolchain', { mark: 'home:.rustup', tool: 'apt:rustup' }],
+]);
+
+// value: how Bun's link and Rust's toolchain stand, and the steps that put each there and take it back, which change
+// nothing where the real words would not.
+function besides(state: State, argv: readonly string[]): Ran | undefined {
+    const [, , body = '', named = ''] = argv;
+    const one = beside.get(named);
+    if (one === undefined || argv.length !== 4) {
+        return undefined;
+    }
+    const at = state.held.indexOf(one.mark);
+    const lacks = at === -1 && state.held.includes(one.tool);
+    if (body.endsWith('echo "$s"')) {
+        const absent = lacks ? 'lacks' : 'soon';
+        return { exit: 0, output: `${at === -1 ? absent : 'placed'}\n` };
+    }
+    const puts = body.includes('[ "$s" = lacks ] || exit 0');
+    if (puts && lacks) {
+        state.held.push(one.mark);
+    } else if (!puts && at !== -1) {
+        state.held.splice(at, 1);
+    }
+    return done;
+}
+
 function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const probes = together(state, where, argv);
     if (probes !== undefined) {
@@ -752,6 +782,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
             ? { exit: 0, output: `${archive}\n` }
             : undefined) ??
         fixed(state).get(line) ??
+        besides(state, argv) ??
         bun(state, argv) ??
         uv(state, argv) ??
         mise(state, argv) ??
