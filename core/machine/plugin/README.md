@@ -389,11 +389,11 @@ step. Listings do not count that step, and a night leaves it.
 
 On Linux `cargo` and `rustc` answer only once rustup has a toolchain.
 Where none is chosen, `@spwn/rustup` [fetches the stable one](internal/domain/rusted.ts)
-as a step of its plan. Any choice already made is left alone. When it is
-one `cargo` cannot run, the plan says so. A fetch cut midway is begun again
-by the next install. A removal takes that toolchain back while it is still
-the only one and the default. If you removed `rustup` by hand, the removal
-goes on, leaves the toolchain and names it.
+as a step of its plan, into a folder of its own. It joins your toolchains
+only once its `cargo` and `rustc` have answered. Any choice already made is
+left alone. When it is one `cargo` cannot run, the plan says so. A removal
+takes back only the toolchain Spwn placed, while it is the only one and the
+default. Any other stays and is named, as when you removed `rustup` by hand.
 
 When the account's shell is zsh and its terminal does not look in
 `~/.local/bin`, an install by mise or uv [says so](internal/application/terminal.ts)

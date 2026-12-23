@@ -18,33 +18,36 @@ describe('cut', () => {
 
     afterAll(forgotten);
 
-    // invariant: a fetch cut midway is Spwn's to end or to clear: the next install begins it again from nothing.
-    test.each(['early', 'late'])('a fetch cut %s is repaired by the next install', (CUT) => {
-        // Given - a fetch that ended before its toolchain was whole
+    // invariant: a fetch killed midway leaves nothing among the toolchains: the next install begins it again.
+    test.each(['early', 'late'])('a fetch killed %s is repaired by the next install', (CUT) => {
+        // Given - a step killed before its toolchain was whole, and the settings rustup writes when `cargo` is typed
         const one = ground();
         const put = one.carry(rusted.put(plugin), { CUT });
         const during = one.run(rusted.asks);
+        writeFileSync(join(one.home, '.rustup/settings.toml'), 'profile = "default"\n');
 
         // When - the step runs again, and the toolchain is then taken back
         const again = one.carry(rusted.put(plugin));
         const there = existsSync(join(one.home, cargo));
+        const left = existsSync(join(one.home, '.rustup/.spwn'));
         const after = one.run(rusted.asks);
         const back = one.carry(rusted.back(plugin));
 
         // Then - it is whole, as Spwn placed it, and nothing is left of it
-        expect([put, during, again, there, after, back]).toStrictEqual([
-            'exit 137',
+        expect([put, during, again, there, left, after, back]).toStrictEqual([
+            'failed',
             'cut',
             '',
             true,
+            false,
             'placed',
             '',
         ]);
         expect(existsSync(join(one.home, '.rustup'))).toBe(false);
     });
 
-    test.each(['early', 'late'])('a removal clears a fetch cut %s, without rustup', (CUT) => {
-        // Given - a fetch cut, and rustup gone since
+    test.each(['early', 'late'])('a removal clears a fetch killed %s, without rustup', (CUT) => {
+        // Given - a step killed, and rustup gone since
         const one = ground();
         one.carry(rusted.put(plugin), { CUT });
 
@@ -55,39 +58,92 @@ describe('cut', () => {
         expect([back, existsSync(join(one.home, '.rustup'))]).toStrictEqual(['', false]);
     });
 
-    test('a toolchain cut midway that Spwn did not fetch is said, and left', () => {
-        // Given - a person's own fetch, cut, beside no word of Spwn
+    // invariant: a mark is there only for a toolchain Spwn saw answer: a fetch that gives none leaves no word of itself.
+    test.each(['offline', 'hollow'])('a fetch that ends %s leaves nothing', (CUT) => {
+        // Given - a home where rustup was never used
         const one = ground();
-        one.run(['rustup', 'default', 'stable'], { CUT: 'late' });
-        const tree = () => one.run(['/usr/bin/find', one.home]);
+
+        // When - the fetch gives no toolchain that answers
+        const put = one.carry(rusted.put(plugin), { CUT });
+
+        // Then - the step fails, and the home is as before
+        expect([put, existsSync(join(one.home, '.rustup'))]).toStrictEqual(['failed', false]);
+    });
+
+    // invariant: a toolchain Spwn did not place stays, whatever a fetch of its own left before it, and whole or not.
+    test.each([
+        ['offline', ['cargo', 'rustc']],
+        ['early', ['cargo', 'rustc']],
+        ['late', ['cargo', 'rustc']],
+        ['late', ['cargo']],
+        ['late', []],
+    ])('after a fetch cut %s, a toolchain a project brought with %j stays', (CUT, programs) => {
+        // Given - that fetch, then the same toolchain fetched by a project of the person
+        const one = ground();
+        one.carry(rusted.put(plugin), { CUT });
+        one.byProject(...programs);
+        const tree = () => one.run(['/usr/bin/find', join(one.home, '.rustup/toolchains')]);
         const before = tree();
 
         // When - Spwn looks, and both steps run all the same
         const state = one.run(rusted.asks);
         const exits = [one.carry(rusted.put(plugin)), one.carry(rusted.back(plugin))];
 
-        // Then - nothing moved
+        // Then - it is another's, and nothing moved
         expect([state, exits, tree()]).toStrictEqual(['mute', ['', ''], before]);
     });
 
-    test('a second toolchain beside a fetch cut makes it a choice of the person', () => {
-        // Given - a fetch of Spwn cut, then a toolchain of theirs with no default
+    test('a toolchain that came while Spwn fetched is the one that stays', () => {
+        // Given - a project that brings its own during the fetch
         const one = ground();
-        one.carry(rusted.put(plugin), { CUT: 'late' });
-        mkdirSync(join(one.home, '.rustup/toolchains/nightly'));
+        const MEANWHILE = `mkdir -p "$HOME/.rustup/toolchains/${chosen}/theirs"`;
 
-        // When - both steps run
-        const exits = [one.carry(rusted.put(plugin)), one.carry(rusted.back(plugin))];
+        // When - the step runs, then the one that takes back
+        const put = one.carry(rusted.put(plugin), { MEANWHILE });
+        const back = one.carry(rusted.back(plugin));
 
-        // Then - both toolchains stay
-        const there = ['nightly', chosen].map((name) =>
-            existsSync(join(one.home, '.rustup/toolchains', name)),
-        );
-        expect([one.run(rusted.asks), exits, there]).toStrictEqual([
-            'mute',
-            ['', ''],
-            [true, true],
+        // Then - theirs is there, and nothing of Spwn
+        const left = one.run(['/bin/ls', '-A', join(one.home, '.rustup')]);
+        const theirs = one.run(['/bin/ls', join(one.home, '.rustup/toolchains', chosen)]);
+        expect([put, back, left, theirs]).toStrictEqual(['', '', 'toolchains', 'theirs']);
+    });
+
+    test('a second fetch during the first leaves one whole toolchain', () => {
+        // Given - the very same step, run while the first one fetches
+        const one = ground();
+        const file = join(one.home, 'again');
+        writeFileSync(file, rusted.put(plugin).run()[2] ?? '');
+        const MEANWHILE = `(unset RUSTUP_HOME MEANWHILE; /bin/sh ${file}) && [ -d "$t/lib" ] || exit 1`;
+
+        // When - both run
+        const put = one.carry(rusted.put(plugin), { MEANWHILE });
+
+        // Then - the one there answers, is Spwn's, and goes whole
+        expect([put, one.run(rusted.asks), existsSync(join(one.home, cargo))]).toStrictEqual([
+            '',
+            'placed',
+            true,
         ]);
+        one.carry(rusted.back(plugin));
+        expect(existsSync(join(one.home, '.rustup'))).toBe(false);
+    });
+
+    test('a toolchain placed whole and not yet the default is made so, or taken back', () => {
+        // Given - a step killed between the two
+        const one = ground();
+        one.carry(rusted.put(plugin));
+        one.run(['rustup', 'default', 'none']);
+        const state = one.run(rusted.asks);
+
+        // When - the step runs again, and later the one that takes back
+        const put = one.carry(rusted.put(plugin));
+        const after = one.run(rusted.asks);
+        one.run(['rustup', 'default', 'none']);
+        const back = one.carry(rusted.back(plugin));
+
+        // Then - each ended it
+        expect([state, put, after, back]).toStrictEqual(['cut', '', 'placed', '']);
+        expect(existsSync(join(one.home, '.rustup'))).toBe(false);
     });
 
     test('a default that is not there is said as one that cannot answer', () => {
@@ -175,7 +231,7 @@ describe('cut', () => {
         expect([exit, repaired]).toStrictEqual([0, [false, true]]);
         expect(strict(plan, planned).steps).toStrictEqual([]);
         expect([over, strict(answer, changed).steps]).toStrictEqual([0, []]);
-        const says = 'so cargo does not answer and Spwn changes nothing';
+        const says = 'so cargo does not answer everywhere and Spwn changes nothing';
         expect([plan, answer].map((one) => one.includes(says))).toStrictEqual([true, true]);
     });
 });
