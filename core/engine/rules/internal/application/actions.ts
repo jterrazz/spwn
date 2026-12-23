@@ -1,9 +1,11 @@
 import { marshal } from '../../../../kernel/call/json.ts';
 import { withheld } from '../../../../kernel/confirmation/confirmation.ts';
+import { recording, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { several } from '../../../../kernel/failure/several.ts';
 import { open } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
-import { day, nights } from '../../contract/rules.ts';
+import { day, nights, strange, unproved } from '../../contract/rules.ts';
 import type { Id } from '../../contract/rules.ts';
 import { expired, pressure } from '../domain/policy.ts';
 import type { Bench, Candidate } from '../domain/policy.ts';
@@ -172,10 +174,11 @@ export class Actions {
                 (await this.#rules.on(context, id, guest))
             ) {
                 const start = this.#now();
-                const ended: unknown = await run(context, target, id).catch(
-                    (error: unknown) => error,
-                );
-                await this.#write(context, id, start, ended);
+                const line = recording(context, calls[id]);
+                const ended: unknown = await run(context, target, id, (name) => {
+                    recordTarget(line, calls[id], name);
+                }).catch((error: unknown) => error);
+                await this.#write(line, id, start, ended);
                 return exclusive && ended !== undefined;
             }
             return false;
@@ -189,7 +192,48 @@ async function guestOf(context: Context, target: Target): Promise<string> {
     return target.host ? '' : await target.creation(context);
 }
 
-async function run(context: Context, target: Target, id: Id): Promise<void> {
+// value: the longest name the journal keeps, in letters.
+const longest = 64;
+
+// value: the first of several machines and how many more there are, so it never passes for the only one; its name is cut
+// before the count is.
+function amongst(first: string, others: number): string {
+    const more = others === 0 ? '' : ` and ${others} other${others === 1 ? '' : 's'}`;
+    const letters = Array.from(first);
+    const room = longest - more.length;
+    return `${letters.length > room ? `${letters.slice(0, room - 1).join('')}…` : first}${more}`;
+}
+
+function namesOf(rows: readonly Bench[]): readonly string[] {
+    return rows.map((one) => one.name ?? one.id);
+}
+
+// invariant: every machine a clean-up could not prove is named in its failure, one whose guest is another apart from one
+// nothing can tell, and its line in the journal names the first and says how many more.
+function left(machines: readonly Bench[], about: (name: string) => void): void {
+    const kept = machines.filter((one) => one.manual === true);
+    const [doubted, others] = [
+        namesOf(kept.filter((one) => one.other !== true)),
+        namesOf(kept.filter((one) => one.other === true)),
+    ];
+    const names = [...doubted, ...others];
+    if (names[0] === undefined) {
+        return;
+    }
+    about(amongst(names[0], names.length - 1));
+    const failures = [
+        ...(doubted.length === 0 ? [] : [unproved.of(doubted.join(', '))]),
+        ...(others.length === 0 ? [] : [strange.of(others.join(', '))]),
+    ];
+    throw several(failures, names.join(', '));
+}
+
+async function run(
+    context: Context,
+    target: Target,
+    id: Id,
+    about: (name: string) => void,
+): Promise<void> {
     if (id === 'difference') {
         await target.differs();
     } else if (id === 'security') {
@@ -202,9 +246,7 @@ async function run(context: Context, target: Target, id: Id): Promise<void> {
                     await target.remove(one);
                 }
             }
-            if (machines.some((one) => one.manual === true)) {
-                throw new Error('Review bench ownership manually.');
-            }
+            left(machines, about);
         } else if (id === 'images') {
             await reclaim(context, target, machines);
         }

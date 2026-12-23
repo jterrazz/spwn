@@ -29,6 +29,7 @@ import { clean, disk, find, lines, room, runs, start } from '../domain/machine.t
 import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
+import { askedOf } from './known.ts';
 import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
 import { Names } from './names.ts';
@@ -73,6 +74,7 @@ export class Machines {
     async read(context: Context, input: NameInput): Promise<Detail> {
         const machine = await this.machine(context, input.name);
         const { id, name, state } = machine;
+        const asked = await askedOf(context, this.host, machine);
         const leftover = await leftoverOf(this.host, context, machine);
         const { cpus, memory } = await this.host.sized(context, id).catch((): Sized => ({}));
         return {
@@ -82,6 +84,7 @@ export class Machines {
             ...(cpus === undefined ? {} : { cpus }),
             ...(memory === undefined ? {} : { memory }),
             ...leftover,
+            ...asked,
             pages: this.pages.map(ordered),
         };
     }
