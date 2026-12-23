@@ -229,7 +229,8 @@ export async function prepare(
             }
         },
         removes: removesOf(left, taking.acts),
-        steps: [...asking.acts, ...plan.installs].map((act) => act.step.of(act.plugin)),
+        // invariant: the very steps the witness was told of (`noted`): a copy of one is a step of no plugin.
+        steps: [...asking.acts, ...plan.installs].map((act) => act.step),
         notices: [...notices, ...terminal],
     };
     const mute = new Set((taking.mute ?? []).map((one) => one.plugin));

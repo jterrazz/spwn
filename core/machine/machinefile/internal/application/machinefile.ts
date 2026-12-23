@@ -74,7 +74,7 @@ export class Machinefiles {
             const witness = new Witness();
             const chosen = await selected(witnessed(context, witness), this.#at(machine), input);
             const read = seenOf(machine, chosen, input.seen, 'plan');
-            tellPart(context, input, read.keys);
+            tellPart(context, input, read.keys, witness);
             await input.same?.();
             const done = await carry(context, {
                 ...read,
