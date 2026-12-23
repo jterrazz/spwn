@@ -3,8 +3,10 @@ import { createHash } from 'node:crypto';
 import { needsConfirmation, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
 import { isNamed, mismatch, named, namedOf, typedOf } from './confirmation.ts';
-import { value, withValue } from './context.ts';
 import type { Context } from './context.ts';
+import { shownOf } from './shown.ts';
+
+export { shownAs, shownOf } from './shown.ts';
 
 export const shared = new Mode({
     code: 'confirmation.name-shared',
@@ -31,18 +33,6 @@ export type Known = {
 
 // value: a thing found by its id, and what more its fleet says of it.
 export type Found = Partial<Known> & Pick<Known, 'id'>;
-
-const seenKey = Symbol('confirmation.seen');
-
-// value: the mark a face was served when it opened its question, which goes back with the word.
-export function shownAs(context: Context, seen: string): Context {
-    return seen === '' ? context : withValue(context, seenKey, seen);
-}
-
-export function shownOf(context: Context): string {
-    const seen = value(context, seenKey);
-    return typeof seen === 'string' ? seen : '';
-}
 
 function digest(parts: readonly string[]): string {
     return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
