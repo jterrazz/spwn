@@ -1407,7 +1407,10 @@ export type Meta = {
     readonly word: string;
     readonly yesFor?: readonly string[];
 };
+
+file core/kernel/call/plan.ts
 export type Plan = {
+    readonly seen?: string;
     readonly steps: readonly string[];
     readonly writes: readonly string[];
 };

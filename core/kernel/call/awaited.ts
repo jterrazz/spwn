@@ -5,21 +5,19 @@ import type { FailureError } from '../failure/failure.ts';
 import type { Mode } from '../failure/mode.ts';
 import { decode } from './inputs.ts';
 import { badInput, field, worded } from './meta.ts';
-import type { Meta } from './meta.ts';
+import type { Marked, Meta } from './meta.ts';
 
 type Document = Readonly<Record<string, unknown>>;
 
-// value: what a call sees as it asks for its word: a sentence said after what it is about to do, or the mark of the
-// very thing it is about, which goes back with the word.
-export type Sight = string | { readonly seen: string };
+// value: what a call sees as it asks for its word: a sentence said after what it is about to do, the mark of the very
+// thing it is about, which goes back with the word, or both.
+export type Sight = string | (Partial<Marked> & Pick<Marked, 'seen'>);
 
 // value: the question of a call that waits for its word, with what it sees; an empty sentence and an empty mark add
 // nothing.
-export function question(mode: Mode, consequence: string, now: Sight): FailureError {
-    if (typeof now !== 'string') {
-        return now.seen === '' ? mode.of(consequence) : mode.asking(consequence, now.seen);
-    }
-    return mode.of(now === '' ? consequence : `${consequence}; ${now}`);
+export function question(mode: Mode, consequence: string, found: Sight): FailureError {
+    const { now = '', seen } = typeof found === 'string' ? { now: found, seen: '' } : found;
+    return mode.asking(now === '' ? consequence : `${consequence}; ${now}`, seen);
 }
 
 export function decoded(meta: Meta, raw: string): Document {

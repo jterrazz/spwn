@@ -68,8 +68,7 @@ export function routes(shelf: Shelf, clock: Clock, route: Route) {
             const target = destination(await route.target?.(context), found.target);
             return await probe(context, name, target);
         },
-        add: async (context: Context, name: string, listed: Listing): Promise<Address> => {
-            const target = await aimed(route, context, name, listed);
+        add: async (context: Context, name: string, target: string): Promise<Address> => {
             const result = await probe(context, name, target);
             if (!result.answers) {
                 throw unreached.of(name);
