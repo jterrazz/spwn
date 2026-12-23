@@ -3,22 +3,40 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import { notGranted, unfit, unproved, unreached } from '../../contract/modes.ts';
+import type { Copy, Row } from '../../contract/vault.ts';
 import { grantee } from '../domain/book.ts';
 import type { Book } from '../domain/book.ts';
-import { ending, giving, looking, reasons, taking } from '../domain/placing.ts';
+import {
+    absent,
+    ending,
+    fileOf,
+    giving,
+    holding,
+    looking,
+    reasons,
+    rooming,
+    taking,
+} from '../domain/placing.ts';
 import { living, standing } from './access.ts';
 import type { Machines } from './access.ts';
 import type { Guests } from './gateway/guests.ts';
 import type { Items } from './items.ts';
-import { whenOf } from './told.ts';
+import { gone, kept, resting, unknownYet, whenOf } from './told.ts';
 
 // value: how long a machine is given to answer each command of the vault, in milliseconds.
 const patience = 10_000;
+
+// value: how long a machine is given to say whether it holds a secret, in milliseconds, since a person waits for the list.
+const glance = 5000;
 
 const encoder = new TextEncoder();
 
 // value: why a machine that started holds no secret yet, while the owner has a question of the vault to answer.
 export const waiting = 'a question of the vault waits for your answer at this Mac';
+
+// value: why a machine another device started holds no secret.
+export const elsewhere =
+    'another device asked for this start, and a secret goes only to a machine started at its own Mac';
 
 // value: what the command that writes a secret reads: the value, then what says it came whole.
 function framed(value: Value): Value {
@@ -84,7 +102,8 @@ export class Handing {
     }
 
     // invariant: a machine is judged again once the value is read, so one replaced meanwhile is handed nothing; and the
-    // vault's own copies are overwritten whatever happened.
+    // vault's own copies are overwritten whatever happened. Its folder is made as root before the value goes, and what became
+    // of that step is read by the command that writes there, which refuses any other folder.
     async hand(context: Context, secret: string, creation: string): Promise<void> {
         const machine = grantee(creation);
         const value = await this.#items.open(context, secret);
@@ -94,6 +113,9 @@ export class Handing {
                 throw notGranted.of(`${secret} to ${machine}`);
             }
             await this.#proved(context, machine);
+            await this.#given.guests
+                .rooted(asReading(context, patience), machine, rooming)
+                .catch(() => undefined);
             input = framed(value);
             await this.#run(context, machine, giving(secret), input);
         } finally {
@@ -103,17 +125,23 @@ export class Handing {
     }
 
     // value: every secret the book grants to the machine that stands there, handed in turn; why the first one that failed did.
+    // A start another device asked hands none of them, and says so.
     async handAll(
         context: Context,
         machine: string,
         read: () => Promise<Book>,
+        far: boolean,
     ): Promise<string | undefined> {
         const failed: unknown[] = [];
         try {
             const book = await read();
             const names = book.names(machine);
             const creation = names ? await living(this.#given, context, machine) : '';
-            for (const secret of book.grantedTo(creation)) {
+            const secrets = book.grantedTo(creation);
+            if (far && secrets.length > 0) {
+                return elsewhere;
+            }
+            for (const secret of secrets) {
                 await this.hand(context, secret, creation).catch((error: unknown) => {
                     failed.push(error);
                 });
@@ -122,6 +150,41 @@ export class Handing {
             failed.push(error);
         }
         return failed.length === 0 ? undefined : whenOf(failed[0]);
+    }
+
+    // invariant: what became of a copy is read on the machine itself, by the file being there, and said not read when the
+    // machine could not be proved or did not answer: never taken from the approval.
+    async #copy(context: Context, secret: string, machine: string): Promise<string> {
+        const { guests } = this.#given;
+        const reading = asReading(context, glance);
+        try {
+            if (await guests.stopped(reading, machine)) {
+                return resting;
+            }
+            await this.#proved(reading, machine);
+            const status = await guests.run(reading, machine, holding(secret));
+            if (status === 0) {
+                return kept;
+            }
+            return status === absent ? gone : unknownYet;
+        } catch {
+            return unknownYet;
+        }
+    }
+
+    // value: the file of a secret and what became of each copy, none for one granted to no machine.
+    async held(
+        context: Context,
+        secret: string,
+        machines: readonly string[],
+    ): Promise<Pick<Row, 'copies' | 'file'>> {
+        const read = async (machine: string): Promise<Copy> => ({
+            machine,
+            copy: await this.#copy(context, secret, machine),
+        });
+        return machines.length === 0
+            ? {}
+            : { file: fileOf(secret), copies: await Promise.all(machines.map(read)) };
     }
 
     // value: the machines of those whose copy could not be taken back: one gone or stopped holds none, its memory went with it.

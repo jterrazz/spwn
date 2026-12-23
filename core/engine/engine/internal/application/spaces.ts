@@ -12,6 +12,7 @@ import type { Mark } from '../../../../kernel/secret/mark.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
+import type { Admin } from '../../../system/contract/root.ts';
 import type { Broken, Left, Preparing } from './doctor.ts';
 import type { Port, Fleet as Reached } from './handle.ts';
 import type { List } from './lists.ts';
@@ -76,6 +77,8 @@ export type Fleet = Partial<Reached> & {
     // value: the processors and the memory in megabytes what runs a machine holds now, read at each asking (plan
     // amendment 151); none says it holds none.
     readonly sized?: (context: Context, machine: string) => Promise<Sized>;
+    // value: one step run as root in a machine Spwn made, by this Mac's own engine alone; none runs none.
+    readonly rooted?: (context: Context, machine: string, step: Admin) => Promise<void>;
     // value: the system a machine runs, `linux` or `macos`, as its record holds it: what a machine never read is taken
     // to run (plan amendment 159); none says the record holds none, as a build guest's, whose record never reads it.
     readonly system?: (context: Context, machine: string) => Promise<string>;
@@ -117,7 +120,7 @@ export type Given = {
 export type Sized = { readonly cpus?: number; readonly memory?: number };
 
 // value: what the machines of a space are composed on: the shelf of the memory, which refuses every read and write until
-// the engine opened it; what is told a machine just started, which never fails and hands no value back; the one clock; the pages every part
+// the engine opened it; what is told a machine just started, which never fails and answers what whoever started it should know; the one clock; the pages every part
 // shows on a machine; this Mac's device key, its public line and its signature of a message; whether this Mac's book
 // pairs a Mac of that name; a notice told the owner; the carry of every store of the engine whose rows name a machine;
 // what follows a machine renamed outside the memory; every row the memory keeps about a creation of a machine
@@ -137,7 +140,7 @@ export type Reach = {
         context: Context,
         message: Uint8Array,
     ) => Promise<readonly [line: string, signature: Uint8Array]>;
-    readonly started: (context: Context, machine: string) => Promise<void>;
+    readonly started: (context: Context, machine: string) => Promise<string | undefined>;
     readonly tell: (title: string, body: string) => void;
 };
 

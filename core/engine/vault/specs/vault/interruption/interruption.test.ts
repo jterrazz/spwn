@@ -3,18 +3,16 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
-import { compose } from '../../../composition.ts';
 import type { Mac } from '../__setup__/mac.ts';
 import {
     ask,
     asked,
-    clock,
     code,
-    creationIn,
     handed,
     list,
     must,
     newMac,
+    restart,
     signedIn,
     typed,
 } from '../__setup__/mac.ts';
@@ -22,23 +20,6 @@ import {
 const here = given(background());
 const name = 'deploy-token';
 const other = 'unrelated';
-
-function restart(mac: Mac): Mac {
-    const { shelf, field, guests, keychain, presence } = mac;
-    return {
-        ...mac,
-        vault: compose({
-            clock,
-            creation: async (_context, machine) => await creationIn(mac, machine),
-            shelf,
-            field,
-            guests,
-            keychain,
-            presence,
-            machines: async () => await Promise.resolve(mac.machines),
-        }),
-    };
-}
 
 async function seeded(): Promise<Mac> {
     const mac = newMac();

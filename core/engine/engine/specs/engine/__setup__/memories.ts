@@ -16,6 +16,9 @@ export function memories() {
     return {
         fleet: {
             proved: yes,
+            rooted: async () => {
+                await Promise.resolve();
+            },
             run: async (
                 _context: Context,
                 machine: string,

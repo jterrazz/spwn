@@ -273,6 +273,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
         ...hosted(owned),
+        rooted: hereAlone(owned.rooted),
         ...standing(tartOf(grounds), open),
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>

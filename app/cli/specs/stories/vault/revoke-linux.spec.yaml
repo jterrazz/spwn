@@ -7,8 +7,8 @@ runs:
       exit: 0
       stdout: |
           secrets
-          deploy	token	dev	2026-12-01T00:00:00Z	/dev/shm/spwn-next/deploy
-          deploy-two	token	dev	2026-12-01T00:00:00Z	/dev/shm/spwn-next/deploy-two
+          deploy	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy	machine dev; copy none while it is stopped, handed at its next start
+          deploy-two	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy-two	machine dev; copy none while it is stopped, handed at its next start
     - command: vault revoke deploy --from dev
       exit: 2
       stderr: |
@@ -25,8 +25,8 @@ runs:
       exit: 0
       stdout: |
           secrets
-          deploy	token		2026-12-01T00:00:00Z	
-          deploy-two	token	dev	2026-12-01T00:00:00Z	/dev/shm/spwn-next/deploy-two
+          deploy	token		2026-12-01T00:00:00Z		
+          deploy-two	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy-two	machine dev; copy none while it is stopped, handed at its next start
     - command: vault revoke deploy --from dev --yes
       exit: 2
       stderr: |

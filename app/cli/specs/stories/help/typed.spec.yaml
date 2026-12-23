@@ -129,7 +129,7 @@ runs:
             devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half. The key is made if there is none.
             devices pair: Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.
             devices forget: Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.
-            vault list: List the secrets this Mac keeps, by name and kind, the machines you approved for each and the file they read it in; never a value.
+            vault list: List the secrets this Mac keeps, by name and kind, the machines you approved for each, the file they read it in and whether each holds it now; never a value.
             vault add: Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.
             vault remove: Remove a secret from the vault, with every grant made from it and the copies its machines hold.
             vault grant: Approve one of this Mac's Linux machines for a secret; you are asked at this Mac every time. The machine holds the value in its memory, now and each time Spwn starts it, until you revoke it.

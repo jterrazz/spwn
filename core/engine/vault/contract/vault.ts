@@ -70,19 +70,27 @@ export type RemoveInput = InputOf<typeof removeInput>;
 export type GrantInput = InputOf<typeof grantInput>;
 export type RevokeInput = InputOf<typeof revokeInput>;
 
+// value: what became of the copy of a secret in one machine it is granted to, in a few words: read there as the call
+// answers, or said not read.
+const copy = wire.document('VaultCopy', { machine: wire.text(), copy: wire.text() });
+
+export type Copy = { readonly copy: string; readonly machine: string };
+
 // value: one secret as every reader sees it: its name, its kind, the machines of this Mac it is granted to, sorted,
-// when it was kept, in UTC, and the file each of those machines reads it in, none while there is none. Never its value: no
-// call answers one.
+// when it was kept, in UTC, and the file each of those machines reads it in with what became of each copy, none while
+// there is none. Never its value: no call answers one.
 const row = wire.document('VaultRow', {
     name: wire.text(),
     kind: wire.text(),
     granted: wire.list(wire.text()),
     added: wire.text(),
     file: wire.sometimes(wire.text()),
+    copies: wire.sometimes(wire.list(copy)),
 });
 
 export type Row = {
     readonly added: string;
+    readonly copies?: readonly Copy[];
     readonly file?: string;
     readonly granted: readonly string[];
     readonly kind: string;
@@ -189,7 +197,7 @@ export const list: Reads<typeof listInput, Listing> = {
     mark: 'reads',
     name: 'vault.list',
     summary:
-        'List the secrets this Mac keeps, by name and kind, the machines you approved for each and the file they read it in; never a value.',
+        'List the secrets this Mac keeps, by name and kind, the machines you approved for each, the file they read it in and whether each holds it now; never a value.',
 };
 
 export const add: Plans<typeof addInput, Row> = {

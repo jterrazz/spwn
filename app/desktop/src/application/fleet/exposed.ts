@@ -68,9 +68,11 @@ export type Kept =
 // value: a device's keep-awake as it was read, and how the device is powered, in a sentence.
 export type Awake = { readonly kept: Kept; readonly power: Served<string> };
 
-// invariant: a secret of the vault is its name, its kind and what it is for. Its value is no field of the window's
+// invariant: a secret of the vault is its name, its kind, what it is for, and what the engine read of its copy in the
+// invariant: machines it is granted to, in the engine's words. Its value is no field of the window's
 // invariant: model: no read answers one, and nothing the window holds could carry one.
 export type Secret = {
+    readonly held?: string;
     readonly kind: string;
     readonly name: string;
     readonly purpose: Served<string>;

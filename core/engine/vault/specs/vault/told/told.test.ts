@@ -55,7 +55,8 @@ describe('told', () => {
             steps: [
                 'ask you at this Mac to approve dev for token',
                 'write your approval in the book of the vault',
-                'write the value in the memory of dev, in /dev/shm/spwn-next/token, now, and each time Spwn starts it',
+                'as root in dev, make the folder /run/spwn-next in the memory of the machine, for its user admin alone, now, and each time Spwn starts it',
+                'write the value in the memory of dev, in /run/spwn-next/token, now, and each time Spwn starts it',
             ],
             writes: [],
         });

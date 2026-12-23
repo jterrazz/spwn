@@ -121,7 +121,7 @@ export const unreached = new Mode({
 
 export const alreadyGranted = new Mode({
     code: 'vault.already-granted',
-    repair: 'restart the machine with `spwn machines restart <machine>` if it does not hold the value, or run `spwn vault list` to read every grant',
+    repair: 'restart the machine with `spwn machines restart <machine>` if `spwn vault list` says it does not hold the value',
     type: refused,
     when: 'your approval of that machine for that secret is already recorded: it is handed the value each time Spwn starts it',
 });

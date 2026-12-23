@@ -15,7 +15,6 @@ import type { Host, Machinefiles } from './internal/application/gateway/host.ts'
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
-import { provedOn } from './internal/application/proved.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
 import { login as worded } from './internal/domain/login.ts';
@@ -29,6 +28,7 @@ import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
+import { trustedOn } from './internal/infrastructure/own/trusted.ts';
 import { looking } from './internal/infrastructure/own/watch.ts';
 
 async function none(): Promise<readonly never[]> {
@@ -188,14 +188,13 @@ export type Owned = {
 // machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
 // build guest written down as Spwn's, proved by its identity, sealed, and forgotten, with the builds never finished.
 export type OwnFleet = Fleet &
-    ReturnType<typeof claimsOf> & {
+    ReturnType<typeof claimsOf> &
+    ReturnType<typeof trustedOn> & {
         readonly looking: typeof looking;
         readonly wake: () => void;
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
         readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
-        // value: whether the guest of a machine is proved to be the one Spwn made.
-        readonly proved: (context: Context, name: string) => Promise<boolean>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
         readonly spell: (context: Context) => Promise<void>;
         readonly unled: (context: Context) => Promise<void>;
@@ -274,7 +273,7 @@ export function own(given: Owned): OwnFleet {
         looking,
         wake: host.changes.wake,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
-        proved: async (context, name) => await provedOn(host, context, name),
+        ...trustedOn(host),
         seal: host.seal.bind(host),
         spell: host.spell.bind(host),
         unled: host.unled.bind(host),
@@ -283,8 +282,8 @@ export function own(given: Owned): OwnFleet {
 }
 
 // value: what the engine asks of the fleet for its own beats, as it asks it.
-export function hosted({ looking: look, proved, spell, unled, ...rest }: OwnFleet) {
-    return { looking: look, proved, spell, unled, wake: rest.wake };
+export function hosted({ looking: look, proved, rooted, spell, unled, ...rest }: OwnFleet) {
+    return { looking: look, proved, rooted, spell, unled, wake: rest.wake };
 }
 
 // value: the calls that reach a paired Mac, on any fleet: a Mac is the link's, whatever runs the machines.

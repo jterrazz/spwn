@@ -20,7 +20,6 @@ import type {
     Row,
 } from '../../contract/vault.ts';
 import { Book, fromDocument, kind, named } from '../domain/book.ts';
-import { fileOf } from '../domain/placing.ts';
 import { approved, askable, grantedNow, living } from './access.ts';
 import type { Machines } from './access.ts';
 import { here, local, noted } from './bounds.ts';
@@ -106,8 +105,8 @@ export class Vault {
         const secrets: Row[] = [];
         for (const entry of book.secrets) {
             const granted = await grantedNow(this.#given, context, entry.granted);
-            const file = granted.length === 0 ? {} : { file: fileOf(entry.name) };
-            secrets.push({ ...rowOf(entry), granted, ...file });
+            const held = await this.#handing.held(context, entry.name, granted);
+            secrets.push({ ...rowOf(entry), granted, ...held });
         }
         return { secrets };
     }
@@ -283,16 +282,15 @@ export class Vault {
 
     // invariant: a machine that just started is handed each secret granted to its creation, and a change of the vault never
     // crosses it: a question still open at this Mac never holds the start, and the value follows its answer. A
-    // start asked through the link hands nothing. It answers why the first secret not handed was not, naming none.
+    // start asked through the link hands nothing. It answers why a secret granted there was not handed, naming none.
     async started(context: Context, machine: string): Promise<string | undefined> {
-        if (presentedBy(context) !== undefined) {
-            return undefined;
-        }
+        const far = presentedBy(context) !== undefined;
         const begun = Promise.withResolvers<true>();
         const handed = this.#alone(async () => {
             begun.resolve(true);
             const own = background();
-            return await this.#handing.handAll(own, machine, async () => await this.#read(own));
+            const read = async (): Promise<Book> => await this.#read(own);
+            return await this.#handing.handAll(own, machine, read, far);
         });
         const next = await Promise.race([begun.promise, this.#question.promise]);
         return next ? await handed : waiting;

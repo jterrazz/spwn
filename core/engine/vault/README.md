@@ -24,8 +24,8 @@ On the Mac that runs Spwn, with the app open:
 3. `spwn vault grant deploy-token --to build` asks for Touch ID or the account
    password, then puts the value in the memory of the machine `build` that exists now.
 4. In `build`, a program reads it from its file. The answer of the grant gives this line:
-   `DEPLOY_TOKEN="$(cat /dev/shm/spwn/deploy-token)" your-program`. In Spwn Next the
-   folder is `/dev/shm/spwn-next`.
+   `DEPLOY_TOKEN="$(cat /run/spwn/deploy-token)" your-program`. In Spwn Next the
+   folder is `/run/spwn-next`.
 5. `spwn vault revoke deploy-token --from build --yes` deletes the copy and ends the
    approval.
 
@@ -39,15 +39,26 @@ before you keep a real value.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | When is it handed? | Once you approve, if the machine runs. Then after every start or restart Spwn makes, at night too, with nobody asked.                                                          |
 | By which road?     | The [input](../../extension/machine.ts) of one [fixed command](internal/domain/placing.ts). The value is never a word of it, nor a variable. The secret's name is a word.      |
-| Where is it?       | In a file only the machine's user can read, in a folder of `/dev/shm` that is that user's own. Its administrator can read it too.                                              |
-| For how long?      | Until you revoke it, remove the secret or stop the machine. A machine restarted from inside loses it until Spwn restarts it.                                                   |
+| Where is it?       | In a file only the machine's user can read, in a folder of `/run` that Spwn makes as root for that user alone. Its administrator can read it too.                              |
+| For how long?      | Until you revoke it, remove the secret or stop the machine. Logging out of the machine leaves it there. A machine restarted from inside loses it until Spwn restarts it.       |
+| Is it there now?   | `spwn vault list` asks each machine that runs whether the file is there, and never opens it.                                                                                   |
 | Is it on a disk?   | Spwn writes it in memory and refuses a machine whose swap is on. Swap turned on later, a `tart suspend` you run yourself, or the swap of this Mac can put that memory on disk. |
 | Which machine?     | A Linux machine of this Mac that is [proved to be Spwn's own](../../machine/machine/README.md). The proof is read again just before the value goes.                            |
-| And a paired Mac?  | Nothing leaves this Mac. A start asked from another device hands nothing. Restart the machine here.                                                                            |
+| And a paired Mac?  | Nothing leaves this Mac. A start asked from another device hands nothing and tells whoever asked it. Restart the machine here.                                                 |
+
+The folder is not in `/dev/shm`. There, systemd deletes the files of a user once their last
+login ends, and Spwn opens and ends a login at every start. The one step run as root is
+fixed and holds no name of a secret. Anything an earlier build left in `/dev/shm` is
+deleted with the next copy of that secret, handed or taken back.
+
+`spwn vault list` says one of four things of each copy: `in its memory now`,
+`gone, handed again at its next start`, `none while it is stopped, handed at its next
+start`, or `not read` when the machine did not answer or could not be proved. Spwn does not
+hand a copy again by itself when it finds it gone. Run `spwn machines restart <machine>`.
 
 A value that could not be handed never stops a machine from starting. A locked
 keychain is one reason: macOS is asked with its prompts off, so nobody has to be
-there. The open app shows a notice with the machine and the reason. Solve it, then run
+there. The start says so, and the open app shows a notice with the machine and the reason. Solve it, then run
 `spwn machines restart <machine>`.
 
 `vault.unproved-machine`, `vault.unfit-machine` and `vault.unreached-machine` refuse

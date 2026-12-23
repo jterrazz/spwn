@@ -79,7 +79,8 @@ function Vault({ here }: { readonly here: Here }): ReactElement {
 // value: the glyph before a row, as the demo draws it (p-machine.js `rowIc`): 16 px, in the third text colour.
 const ROW_ICON: CSSProperties = { color: 'var(--t3)', display: 'flex', flex: 'none', width: 16 };
 
-// invariant: a secret is drawn by its name and what it is for, or its kind when no call says what it is for; nothing
+// invariant: a secret is drawn by its name and what it is for, or its kind when no call says what it is for, then what
+// invariant: the engine read of its copy in the machine; nothing
 // invariant: else of it is drawn, and the window holds nothing else of it.
 function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactElement {
     return (
@@ -96,7 +97,11 @@ function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactEl
                     <div className="tx">
                         <span className="val">{one.name}</span>
                     </div>
-                    <span className="t3">{servedOf(one.purpose) ?? one.kind}</span>
+                    <span className="t3">
+                        {[servedOf(one.purpose) ?? one.kind, one.held]
+                            .filter((said) => said !== undefined)
+                            .join(' · ')}
+                    </span>
                 </div>
             ))}
         </Section>

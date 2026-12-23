@@ -92,6 +92,24 @@ export function newMac(denied?: () => Promise<boolean>): Mac {
     };
 }
 
+// value: the same Mac under its next engine: a vault composed again over what the last one left.
+export function restart(mac: Mac): Mac {
+    const { shelf, field, guests, keychain, presence } = mac;
+    return {
+        ...mac,
+        vault: compose({
+            clock,
+            creation: async (_context, machine) => await creationIn(mac, machine),
+            shelf,
+            field,
+            guests,
+            keychain,
+            presence,
+            machines: async () => await Promise.resolve(mac.machines),
+        }),
+    };
+}
+
 // value: what a call answers, or the failure it threw.
 export type Asked = { readonly error: Error | undefined; readonly out: unknown };
 

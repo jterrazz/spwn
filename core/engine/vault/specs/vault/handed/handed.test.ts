@@ -1,5 +1,4 @@
 import { planning } from '../../../../../kernel/call/call.ts';
-import { undoneOf } from '../../../../../kernel/call/undone.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import {
     background,
@@ -10,39 +9,15 @@ import {
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
+import { grant, granted, holds, kept, leftOf, revoke, secret } from '../__setup__/approved.ts';
 import type { Mac } from '../__setup__/mac.ts';
-import { ask, asked, code, handed, list, must, newMac, typed } from '../__setup__/mac.ts';
+import { ask, asked, code, handed, list, must, typed } from '../__setup__/mac.ts';
 
 const context = background();
 const here = given(context);
 const decoder = new TextDecoder();
 const clear = decoder.decode(typed);
-const secret = 'deploy-token';
-const grant = { secret, to: 'build' };
-const revoke = { from: 'build', secret };
-const file = '/dev/shm/spwn-next/deploy-token';
-
-async function kept(): Promise<Mac> {
-    const mac = newMac();
-    await must(mac, 'vault.add', { name: secret });
-    return mac;
-}
-
-async function granted(): Promise<Mac> {
-    const mac = await kept();
-    await must(mac, 'vault.grant', grant);
-    return mac;
-}
-
-function holds(mac: Mac): Uint8Array | undefined {
-    return mac.guests.holds.get(`build/${secret}`);
-}
-
-// value: the machines an answer of a call says it left, as the command that ends 1 reads them.
-function leftOf(mac: Mac, name: string, answer: unknown): string {
-    const meta = mac.vault.calls.find((one) => one.meta().name === name)?.meta();
-    return undoneOf(meta?.undone, answer)?.message ?? '';
-}
+const file = '/run/spwn-next/deploy-token';
 
 describe('handed', () => {
     test('a machine that runs holds the value once its owner accepted, and never before', async () => {
@@ -66,8 +41,8 @@ describe('handed', () => {
             to: 'build',
             use: `DEPLOY_TOKEN="$(cat ${file})" your-program`,
         });
-        expect(listing.secrets.map((one) => [one.granted, one.file])).toStrictEqual([
-            [['build'], file],
+        expect(listing.secrets.map((one) => [one.granted, one.file, one.copies])).toStrictEqual([
+            [['build'], file, [{ copy: 'in its memory now', machine: 'build' }]],
         ]);
     });
 
@@ -137,17 +112,21 @@ describe('handed', () => {
         // Given - build approved, and another guest that takes its place during the read
         const mac = await granted();
         const open = mac.keychain.open.bind(mac.keychain);
+        const opened: Value[] = [];
         mac.keychain.open = async (at, item) => {
             mac.guests.unproved.add('build');
-            return await open(at, item);
+            const value = await open(at, item);
+            opened.push(value);
+            return value;
         };
         const words = mac.guests.asked.length;
 
         // When - it starts
         const got = await handed(mac, 'build', secret);
 
-        // Then - no command was even run in it
+        // Then - no command was even run in it, and the value read for it is overwritten
         expect([got, mac.guests.asked.length]).toStrictEqual([undefined, words]);
+        expect(opened.map((value) => value.empty())).toStrictEqual([true]);
     });
 
     test('the vault keeps no copy of a value it handed, whether the machine took it or not', async () => {
@@ -260,14 +239,19 @@ describe('handed', () => {
         const said = [
             await mac.vault.started(far, 'build'),
             await mac.vault.started(context, 'web'),
+            await mac.vault.started(far, 'web'),
         ];
         mac.keychain.locked = true;
         said.push(await mac.vault.started(context, 'build'));
 
-        // Then - the locked keychain alone is told, in words that name no secret
-        expect(said.slice(0, 2)).toStrictEqual([undefined, undefined]);
-        expect(said[2]).toContain('keychain is locked');
-        expect(said[2]).not.toContain(secret);
+        // Then - the other device is told why, the locked keychain too, in words that name no secret
+        expect(said.slice(0, 2)).toStrictEqual([
+            'another device asked for this start, and a secret goes only to a machine started at its own Mac',
+            undefined,
+        ]);
+        expect(said[2]).toBeUndefined();
+        expect(said[3]).toContain('keychain is locked');
+        expect(said.join(' ')).not.toContain(secret);
         expect([mac.guests.asked.length, holds(mac), mac.presence.asked.length]).toStrictEqual([
             words,
             undefined,

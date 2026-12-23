@@ -3,7 +3,7 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { noKeychain } from '../../contract/modes.ts';
 import type { Granted, Revoked } from '../../contract/vault.ts';
 import { grantee } from '../domain/book.ts';
-import { fileOf, usedBy } from '../domain/placing.ts';
+import { fileOf, rooming, usedBy } from '../domain/placing.ts';
 
 type Of<Machine extends string> = Readonly<Record<'secret' | Machine, string>>;
 
@@ -16,6 +16,12 @@ export function reasonOf(error: unknown): string {
     const failure = held(error);
     return failure === undefined ? whenOf(error) : `${failure.mode.when}: ${failure.subject}`;
 }
+
+// value: what became of the copy of a secret in a machine it is approved for, as it was read there.
+export const kept = 'in its memory now';
+export const gone = 'gone, handed again at its next start';
+export const resting = 'none while it is stopped, handed at its next start';
+export const unknownYet = 'not read';
 
 // value: the steps of an addition, once its value is asked.
 export function addSteps(name: string): readonly string[] {
@@ -33,6 +39,7 @@ export function grantSteps(secret: string, machine: string, runs: boolean): read
     return [
         `ask you at this Mac to approve ${machine} for ${secret}`,
         'write your approval in the book of the vault',
+        `as root in ${machine}, ${rooming.does}, ${when}`,
         `write the value in the memory of ${machine}, in ${fileOf(secret)}, ${when}`,
     ];
 }

@@ -30,6 +30,7 @@ import { exec, ssh } from './reach.ts';
 import type { Reaching } from './reaching.ts';
 import { closed, retain } from './rebuild.ts';
 import { silenced } from './silenced.ts';
+import type { Keep } from './unkept.ts';
 import type { Unplaced } from './unplaced.ts';
 
 // value: what a fleet of the engine's own is composed with beside its host: the way into its machines and whether Spwn
@@ -47,8 +48,9 @@ export type Given = Making & {
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
-    // value: what follows a machine that runs whole after a start; it never fails the start.
-    readonly started?: ((context: Context, id: string) => Promise<void>) | undefined;
+    // value: what follows a machine that runs whole after a start, answering what whoever asked it should know; it never
+    // fails the start.
+    readonly started?: ((context: Context, id: string) => Promise<string | undefined>) | undefined;
     readonly unplaced?: undefined | Unplaced;
 };
 
@@ -93,7 +95,7 @@ function retention(machines: Machines): readonly Handler[] {
 }
 
 // value: how a machine that just started is brought to the program this build ships for its system.
-type Keep = (context: Context, name: string, system: string) => Promise<void>;
+type Bring = (context: Context, name: string, system: string) => Promise<void>;
 
 // value: the way in of a fleet whose machines the engine did not make: none is pinned, and a dial is refused.
 const undialed: Guests = {
@@ -109,7 +111,7 @@ async function unmade(): Promise<boolean> {
 // invariant: a machine that just started is brought to the program this build ships for its system, through the pin
 // its record holds, so a start answers only once the guest runs this build's program; a system this build ships no
 // program for is left as it is.
-function keeping(given: Given, machines: () => Machines): Keep | undefined {
+function keeping(given: Given, machines: () => Machines): Bring | undefined {
     const { programs } = given;
     if (programs === undefined) {
         return undefined;
@@ -129,13 +131,14 @@ function keeping(given: Given, machines: () => Machines): Keep | undefined {
 }
 
 // invariant: what follows a start is asked once the machine holds this build's program, never of one a failed keep stops.
-function followed(keep: Keep | undefined, started: Given['started']): Keep | undefined {
-    return started === undefined
-        ? keep
-        : async (context, name, system) => {
-              await keep?.(context, name, system);
-              await started(context, name);
-          };
+function followed(bring: Bring | undefined, started: Given['started']): Keep | undefined {
+    if (bring === undefined && started === undefined) {
+        return undefined;
+    }
+    return async (context, name, system) => {
+        await bring?.(context, name, system);
+        return await started?.(context, name);
+    };
 }
 
 function withKeep(keep: Keep | undefined): { readonly keep?: Keep } {
@@ -168,7 +171,7 @@ function fleetOf(
     host: Host,
     pages: readonly Page[],
     given: Given,
-    proved: Keep | undefined,
+    proved: Bring | undefined,
 ): Fleet {
     const guests = given.guests ?? undialed;
     const made = given.made ?? unmade;
@@ -229,7 +232,7 @@ export function over(host: Host, pages: readonly Page[], given: Given): Fleet {
 }
 
 // value: the fleet whose start keeps what a proof hands; the proofs alone import it.
-export function kept(host: Host, pages: readonly Page[], given: Given, keep: Keep): Fleet {
+export function kept(host: Host, pages: readonly Page[], given: Given, keep: Bring): Fleet {
     return fleetOf(silenced(host, given.clock), pages, given, keep);
 }
 

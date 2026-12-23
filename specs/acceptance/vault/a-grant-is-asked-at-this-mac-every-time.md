@@ -7,6 +7,6 @@
 - Expect:
     1. Each grant shows the sheet of this Mac, naming the machine and the secret and saying that the value goes in the machine's memory until revoked, with Touch ID or the account's password, and never rides an earlier answer.
     2. Declined, the grant is refused with the sentence of `vault.presence-refused`, and the listing shows no grant.
-    3. Granted, `build` holds the value in the file the answer names, at once and after each start by Spwn; revoked, the file is gone at once and does not come back at its next start.
+    3. Granted, `build` holds the value in the file the answer names, at once and after each start by Spwn, still there a minute after a login to `build` opened and ended, and `spwn-next vault list` says it is in its memory; revoked, the file is gone at once and does not come back at its next start.
     4. From a paired device, every `vault` command is refused with the sentence of `device.here-only`, and the owner is not asked.
 - Then: remove the secret; quit Spwn Next.

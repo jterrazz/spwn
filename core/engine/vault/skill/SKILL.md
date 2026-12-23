@@ -11,7 +11,7 @@ Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and
 
 ## vault list
 
-List the secrets this Mac keeps, by name and kind, the machines you approved for each and the file they read it in; never a value.
+List the secrets this Mac keeps, by name and kind, the machines you approved for each, the file they read it in and whether each holds it now; never a value.
 
 ```sh
 spwn-next vault list
@@ -96,7 +96,7 @@ When it fails:
 - `vault.unproved-machine` (refused, exit 2): Spwn cannot prove that it made this machine, so it hands it no secret. Repair: read `spwn machines show <machine> --json`, whose `proof` says what is known of it, or make a new machine and approve that one.
 - `vault.unfit-machine` (refused, exit 2): a secret is kept in the memory of a machine alone, and this one cannot hold it there. Repair: choose a Linux machine with its swap off, then approve it.
 - `vault.unreached-machine` (failed, exit 1): the machine runs and did not do what the vault asked of it. Repair: restart the machine with `spwn machines restart <machine>`, then run again.
-- `vault.already-granted` (refused, exit 2): your approval of that machine for that secret is already recorded: it is handed the value each time Spwn starts it. Repair: restart the machine with `spwn machines restart <machine>` if it does not hold the value, or run `spwn vault list` to read every grant.
+- `vault.already-granted` (refused, exit 2): your approval of that machine for that secret is already recorded: it is handed the value each time Spwn starts it. Repair: restart the machine with `spwn machines restart <machine>` if `spwn vault list` says it does not hold the value.
 - `keychain.locked` (failed, exit 1): this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed. Repair: unlock it in Keychain Access, then run again.
 - `keychain.untrusted` (failed, exit 1): this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change. Repair: remove the item in Keychain Access, then run again.
 - `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: run `spwn vault list` to see what the vault holds, then run again. If it is refused again, check in Keychain Access that your login keychain opens.
