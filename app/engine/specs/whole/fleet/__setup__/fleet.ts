@@ -98,29 +98,6 @@ export function cloned(home: string, from: string = fleet): string {
     return clone;
 }
 
-// value: a plugin of the fleet's clone changed by a commit of its owner, as he edits a role in his clone: `added`
-// written at its end, or in the place of the words named.
-export function edited(clone: string, plugin: string, added: string, place = ''): void {
-    const file = join(clone, 'plugins', `${plugin}.yaml`);
-    const text = readFileSync(file, 'utf8');
-    if (!text.includes(place)) {
-        throw new Error(`${plugin} does not say ${place}`);
-    }
-    writeFileSync(file, place === '' ? `${text}${added}` : text.replace(place, () => added));
-    for (const args of [
-        ['add', '-A'],
-        ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', `edit ${plugin}`],
-    ]) {
-        const ran = inTree(
-            ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],
-            { HOME: join(clone, '..', '..'), PATH: '/usr/bin:/bin' },
-        );
-        if (ran.exit !== 0) {
-            throw new Error(`git ${args.join(' ')}: ${ran.stderr}`);
-        }
-    }
-}
-
 // value: an engine of the proof opened as the app opens it, in the root of the computer, in a home of its own, its
 // `tart` holding the image `base` of the system given and every program of a guest emulated; the place, the file of
 // the guest's state, and the engine, its stdin held.
