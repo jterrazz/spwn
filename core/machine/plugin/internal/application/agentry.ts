@@ -7,7 +7,7 @@ import { isSaid, placeOf, plain, says } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
 import { agentFolders, ledgerOf, readersOf } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
-import { keeping, skillMark } from '../domain/kept.ts';
+import { keeping, skillMark, untellable } from '../domain/kept.ts';
 import type { Standing } from '../domain/older.ts';
 import { ownGit, ownPath } from '../domain/pathed.ts';
 import type { Kept } from '../domain/taken.ts';
@@ -49,13 +49,13 @@ const folders = agentFolders.map((folder) => `*/${folder}`).join('|');
 // path from `$HOME` answered as a file with its text, a folder, or nothing, a path with a `*` as every file it names,
 // and whether `jq` and `git` are where Spwn finds its programs (`ownGit`); each answer opens with its path then its
 // kind, the kind its last word, so a path that holds a space is read whole; a skill whose mark says what was placed is
-// told `same` or `changed` too, by its folder. What it reads stays in the engine: no step and no sentence of the plan
-// carries a byte of the owner's files.
+// told `same`, `changed` or `unknown` too, by its folder. What it reads stays in the engine: no step and no sentence of
+// the plan carries a byte of the owner's files.
 const reading = [
     ownPath,
     `again() { case $1 in */.spwn-skill) if [ -L "\${1%/*}" ]; then case $(cd -P "\${1%/*}/.." && pwd) in ${folders}) return 0 ;; esac; fi ;; esac; return 1; }`,
     ...keeping,
-    `told() { case $1 in */.spwn-skill) at=\${1%/*}; was=$(placedAs "$at"); if [ -n "$was" ]; then as=changed; if kept "$at" "$was"; then as=same; fi; printf '\\n==spwn-home== %s %s\\n' "\${at#"$HOME"/}" "$as"; fi ;; esac; }`,
+    `told() { case $1 in */.spwn-skill) at=\${1%/*}; was=$(placedAs "$at"); if [ -n "$was" ]; then as=changed; if kept "$at" "$was"; then as=same; elif [ "$was" = ${untellable} ]; then as=${untellable}; fi; printf '\\n==spwn-home== %s %s\\n' "\${at#"$HOME"/}" "$as"; fi ;; esac; }`,
     'for p; do case $p in',
     `*'*'*) for f in "$HOME"/$p; do if [ -f "$f" ] && ! again "$f"; then printf '\\n==spwn-home== %s file\\n' "\${f#"$HOME"/}"; cat "$f"; told "$f"; fi; done ;;`,
     `*) f="$HOME/$p"`,
@@ -93,7 +93,7 @@ function answered(output: string, paths: readonly string[]): Answered {
     for (const { kind, path, text } of output.split(record).slice(1).map(partOf)) {
         if (tools.some((tool) => tool === path) && !paths.includes(path)) {
             found.add(kind === 'stub' ? kind : path);
-        } else if (kind === 'changed' || kind === 'same') {
+        } else if (kind === 'changed' || kind === 'same' || kind === untellable) {
             skills.set(path, kind);
         } else {
             at.set(path, { kind: kind === 'file' || kind === 'dir' ? kind : 'none', text });

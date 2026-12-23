@@ -14,7 +14,8 @@ import {
 } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
 import type { Agent } from '../domain/agents.ts';
-import { skillMark } from '../domain/kept.ts';
+import { skillMark, untellable } from '../domain/kept.ts';
+import type { Kept } from '../domain/taken.ts';
 import type { Home } from './agentry.ts';
 
 // value: the steps of a skill whose folder holds Spwn's mark: none when it holds this commit from this plugin and
@@ -36,11 +37,22 @@ function remarked(
     );
 }
 
+// value: why a skill is not placed again over what stands in its folder, none when it may be.
+function whyStays(holds: string, kept: Kept): string | undefined {
+    if (holds === '') {
+        return `its ${skillMark} no longer says what Spwn placed there`;
+    }
+    if (kept === untellable) {
+        return 'the version Spwn placed there no longer exists, so Spwn cannot tell whether you changed it (to get the new one, delete that folder, then update again)';
+    }
+    return kept === 'changed' ? 'it changed after Spwn placed it' : undefined;
+}
+
 // invariant: a skill is placed for an agent where its folder is absent or holds Spwn's mark of another commit or
 // another plugin or sum, the latter a change of what Spwn placed, marked so; one that holds the mark of this commit,
 // plugin and sum plans nothing. Only the plugin that holds the skill over the whole file plans it, so a mark of any
 // other plugin is written over, never left to freeze what no manifest pins; but a skill changed after Spwn placed it is
-// left, and so is one whose mark no longer says what it was placed from, and a folder without the mark, the owner's, and
+// left, and so is one Spwn cannot tell of, one whose mark no longer says what it was placed from, and a folder without the mark, the owner's, and
 // the plan says so. One whose mark holds no sum of what was placed is compared by its step, and the plan says it may stay.
 // A skill that names no repository is placed by nothing yet, and the plan says so; so is one a machine without `git` would
 // have to fetch.
@@ -77,11 +89,8 @@ export function skillSteps(owner: Owner, agent: Agent, skill: Skill, home: Home)
         const read = markRead(mark.text);
         const kept = home.skills.get(place);
         const steps = remarked(owner, from, read, { placed, told: kept !== undefined });
-        const why =
-            read.holds === ''
-                ? `its ${skillMark} no longer says what Spwn placed there`
-                : 'it changed after Spwn placed it';
-        return steps.length > 0 && (kept === 'changed' || read.holds === '')
+        const why = whyStays(read.holds, kept);
+        return steps.length > 0 && why !== undefined
             ? [
                   plain(
                       says(

@@ -5,6 +5,7 @@ import {
     linkSync,
     lstatSync,
     openSync,
+    readdirSync,
     statSync,
     unlinkSync,
 } from 'node:fs';
@@ -89,7 +90,12 @@ export function placeOf(folder: string, path = folder): Place {
             return await Promise.resolve(now?.dev === identity.dev && now.ino === identity.ino);
         },
         made: async (name) => await Promise.resolve(opened(join(folder, name))),
+        names: async () => await Promise.resolve(readdirSync(folder)),
         path,
+        remove: async (name) => {
+            unlinkSync(join(folder, name));
+            await Promise.resolve();
+        },
         renamed: async (from, to) => {
             linkSync(join(folder, from), join(folder, to));
             unlinkSync(join(folder, from));

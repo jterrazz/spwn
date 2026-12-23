@@ -1,5 +1,5 @@
 import { settled } from '@spwn/test/double';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { strict } from '../../../../../extension/strict.ts';
@@ -53,6 +53,59 @@ describe('cut', () => {
 
         // When - it is taken back
         const back = one.carry(rusted.back(plugin), { PATH: '/nowhere' });
+
+        // Then - nothing is left of it
+        expect([back, existsSync(join(one.home, '.rustup'))]).toStrictEqual(['', false]);
+    });
+
+    // invariant: on another disk a move is a copy, so one killed midway leaves part of a toolchain, its mark with it: that
+    // part is never among the toolchains.
+    test('a toolchain cut as it is copied to another disk is not placed, and the next install repairs it', () => {
+        // Given - a move that copies the mark and the first folder, then is killed with its step
+        const one = ground();
+        const half = join(one.home, 'half');
+        writeFileSync(
+            half,
+            '#!/bin/sh\nfor to; do :; done; t=$to/$(basename "$1"); mkdir -p "$t"; cp "$1/.spwn" "$t/"; cp -R "$1/lib" "$t/"; kill -9 $PPID\n',
+            { mode: 0o755 },
+        );
+        const cutting = rusted
+            .put(plugin)
+            .run()
+            .map((word) => word.replaceAll('/bin/mv ', `${half} `));
+        const put = one.run(cutting);
+        const during = one.run(rusted.asks);
+
+        // When - the step runs again whole
+        const again = one.carry(rusted.put(plugin));
+        const after = one.run(rusted.asks);
+        const there = [
+            ...readdirSync(join(one.home, '.rustup/toolchains')),
+            existsSync(join(one.home, cargo)),
+        ];
+
+        // Then - it is the one toolchain, whole, and it goes with all that Spwn brought
+        expect([put, during, again, after, there]).toStrictEqual([
+            'failed',
+            'cut',
+            '',
+            'placed',
+            [chosen, true],
+        ]);
+        expect([
+            one.carry(rusted.back(plugin)),
+            existsSync(join(one.home, '.rustup')),
+        ]).toStrictEqual(['', false]);
+    });
+
+    test('a removal clears a copy to another disk that was killed', () => {
+        // Given - what such a copy leaves
+        const one = ground();
+        one.carry(rusted.put(plugin), { CUT: 'late' });
+        mkdirSync(join(one.home, `.rustup/toolchains/.spwn.1/${chosen}`), { recursive: true });
+
+        // When - it is taken back
+        const back = one.carry(rusted.back(plugin));
 
         // Then - nothing is left of it
         expect([back, existsSync(join(one.home, '.rustup'))]).toStrictEqual(['', false]);
@@ -144,6 +197,89 @@ describe('cut', () => {
         // Then - each ended it
         expect([state, put, after, back]).toStrictEqual(['cut', '', 'placed', '']);
         expect(existsSync(join(one.home, '.rustup'))).toBe(false);
+    });
+
+    // invariant: a step killed once its toolchain stands leaves the folders of its fetch: the one that ends it takes them
+    // back, only those Spwn made for a step that no longer runs, and with nothing of a person's in them.
+    test.each([
+        ['nothing else', []],
+        ['a file of a person', ['notes.md']],
+    ])('the folders of a fetch cut before the default go, with %s in them', (_what, left) => {
+        // Given - a step killed right after the rename of its toolchain
+        const one = ground();
+        const last = join(one.home, 'last');
+        writeFileSync(last, '#!/bin/sh\nmv "$1" "$2"; kill -9 $PPID\n', { mode: 0o755 });
+        const put = one.run(
+            rusted
+                .put(plugin)
+                .run()
+                .map((word) => word.replace('/bin/mv "$by/', () => `${last} "$by/`)),
+        );
+        const own = join(one.home, '.rustup/.spwn');
+        const [cut = 'none'] = readdirSync(own);
+        for (const file of left) {
+            writeFileSync(join(own, cut, file), 'mine');
+        }
+        const before = [
+            one.run(rusted.asks),
+            readdirSync(join(one.home, '.rustup/toolchains')).length,
+        ];
+
+        // When - the step runs again
+        const again = one.carry(rusted.put(plugin));
+
+        // Then - the toolchain is the default, and what is left is the person's alone
+        expect([put, again, one.run(rusted.asks)]).toStrictEqual(['failed', '', 'placed']);
+        expect(before).toStrictEqual(['cut', 2]);
+        expect(readdirSync(join(one.home, '.rustup/toolchains'))).toStrictEqual([chosen]);
+        expect(existsSync(own) ? readdirSync(join(own, cut)) : []).toStrictEqual(left);
+    });
+
+    test('the folder of a fetch that still runs stays, and one Spwn did not name', () => {
+        // Given - a toolchain whole and not the default, beside both
+        const one = ground();
+        one.carry(rusted.put(plugin));
+        one.run(['rustup', 'default', 'none']);
+        const living = `kept.${process.pid}`;
+        for (const name of [living, 'mine']) {
+            mkdirSync(join(one.home, '.rustup/.spwn', name), { recursive: true });
+        }
+
+        // When - the step runs again
+        const again = one.carry(rusted.put(plugin));
+
+        // Then - both are there
+        expect([again, readdirSync(join(one.home, '.rustup/.spwn')).toSorted()]).toStrictEqual([
+            '',
+            [living, 'mine'],
+        ]);
+    });
+
+    // invariant: a link may lead to a person's folder, whose files have the names a fetch writes: nothing behind it goes.
+    test('what a link named as the folder of a fetch leads to stays whole', () => {
+        // Given - a toolchain not yet the default, and such links to a folder of the person, for a process that is gone
+        const one = ground();
+        one.carry(rusted.put(plugin));
+        one.run(['rustup', 'default', 'none']);
+        const { pid } = Bun.spawnSync(['/bin/sh', '-c', ':']);
+        const theirs = join(one.home, 'theirs');
+        for (const name of ['downloads', 'tmp', 'update-hashes']) {
+            mkdirSync(join(theirs, name), { recursive: true });
+            writeFileSync(join(theirs, name, 'notes.md'), 'mine');
+        }
+        writeFileSync(join(theirs, 'settings.toml'), 'mine');
+        mkdirSync(join(one.home, '.rustup/.spwn'));
+        for (const name of [`.spwn/made.${pid}`, `.spwn/kept.${pid}`, `toolchains/.spwn.${pid}`]) {
+            symlinkSync(theirs, join(one.home, '.rustup', name));
+        }
+        const tree = () => one.run(['/usr/bin/find', theirs]);
+        const before = tree();
+
+        // When - the step runs again
+        const again = one.carry(rusted.put(plugin));
+
+        // Then - the toolchain is the default, and every file of the person is there
+        expect([again, one.run(rusted.asks), tree()]).toStrictEqual(['', 'placed', before]);
     });
 
     test('a default that is not there is said as one that cannot answer', () => {
