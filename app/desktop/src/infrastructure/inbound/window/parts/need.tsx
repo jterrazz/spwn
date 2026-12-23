@@ -36,7 +36,7 @@ function VerbOf({ verb }: { readonly verb: Verb }): ReactElement {
 
 // invariant: a need the engine read is met by its own id, and is never held.
 export function heldOf({ built }: Pick<Fleet, 'built'>, call: Call): string | undefined {
-    return needOf(call) === '' && !built(call.name) ? 'This Spwn cannot do this yet.' : undefined;
+    return needOf(call) === '' && !built(call.name, call) ? 'This Spwn cannot do this yet.' : undefined;
 }
 
 // invariant: a click on the row pins its sentence, unless it lands on one of the row's own buttons.
