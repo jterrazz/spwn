@@ -5,6 +5,7 @@ import type { Fleet, Marked } from './gateway.ts';
 import type { Call, MachineMachinefile, Plan } from './model.ts';
 import type { Attempt } from './read.ts';
 import { UNSERVED } from './read.ts';
+import { movedBy, UPDATE } from './updated.ts';
 import { list, seatName, text } from './viewed.ts';
 import type { View } from './viewed.ts';
 
@@ -17,7 +18,13 @@ const SEAT: Readonly<Record<string, string>> = {
 // invariant: an act that destroys, moves or frees shows its plan; one that is undone by its own button folds it, one
 // invariant: press away, and so does an unlink, whose sentence says it. Its call carries the mark of that plan.
 function foretold(asked: Act, view: View, { mark, steps: plan }: Marked): Act {
-    const shown = { mark, name: asked.typed ?? '' };
+    // invariant: the versions a row showed belong to the first question alone: one asked again was read since.
+    const { from, mark: before, name: title } = asked.call.shown ?? {};
+    const shown = {
+        ...(before === undefined && from !== undefined && { from }),
+        mark,
+        name: asked.typed ?? title ?? '',
+    };
     const act = { ...asked, call: { ...asked.call, shown } };
     const id = text(act.call, SEAT[act.call.name] ?? 'on');
     const name = seatName(view, id);
@@ -26,6 +33,10 @@ function foretold(asked: Act, view: View, { mark, steps: plan }: Marked): Act {
             word === id ? name : word,
         ),
     );
+    if (act.call.name === UPDATE) {
+        const both = plan.map((raw, at) => ({ raw, said: steps[at] ?? raw }));
+        return movedBy(act, both, view);
+    }
     const plain =
         act.call.name === 'devices.forget' ||
         (act.typed === undefined && act.call.name !== 'storage.free');

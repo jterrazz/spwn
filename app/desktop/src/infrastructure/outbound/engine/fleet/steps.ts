@@ -1,12 +1,16 @@
+import { lineAt, shell } from '../../../../application/fleet/commands.ts';
 import type { Left } from '../../../../application/fleet/exposed.ts';
 import type { Fleet, Marked } from '../../../../application/fleet/gateway.ts';
+import type { Call } from '../../../../application/fleet/model.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
+import { UPDATE } from '../../../../application/fleet/updated.ts';
+import { text } from '../../../../application/fleet/viewed.ts';
 import { once } from '../deadline.ts';
 import type { Failure, Link, Told } from '../watched.ts';
 import { hostOf } from './aimed.ts';
 import { answered, everyOf, heardAt, listOf, textOf, unreadOf, whenAvailable } from './asked.ts';
-import { placedOf } from './placed.ts';
+import { placedOf, shownAs } from './placed.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { plannedInput } from './seated.ts';
@@ -35,11 +39,21 @@ function readOf(told: Told): readonly string[] {
     return steps;
 }
 
+// value: what an update says of an engine too old to mark its plan: the line that does it, on that machine.
+function byHand(call: Call, known: Known): string {
+    const machine = shownAs(known, text(call, 'on')) ?? text(call, 'on');
+    const line = lineAt(`plugins update ${shell(text(call, 'plugin'))} --on {place}`, machine);
+    return `The Spwn on this device cannot show this update first. Update it in a terminal: ${line}`;
+}
+
 // invariant: a plan with no mark of what it was read from could not hold the act to it, so nothing is asked of it.
-function foreseenIn(told: Told): Marked {
+function foreseenIn(told: Told, call: Call, known: Known): Marked {
     const steps = readOf(told);
     const mark = told.kind === 'answer' ? textOf(told.answer, 'seen') : undefined;
     if (mark === undefined || mark === '') {
+        if (call.name === UPDATE) {
+            throw new Error(byHand(call, known));
+        }
         throw new Error('What this would do could not be read whole. Nothing was done.');
     }
     const host = told.kind === 'answer' ? hostOf(told.answer) : undefined;
@@ -49,7 +63,8 @@ function foreseenIn(told: Told): Marked {
 // invariant: a plan is asked as one, so the engine answers what the act would do and does none of it.
 export function planOf(link: Link, acting: () => Known): NonNullable<Fleet['plan']> {
     return async (call, attempt) => {
-        const input = plannedInput(call, acting());
+        const known = acting();
+        const input = plannedInput(call, known);
         if (input === undefined) {
             throw new Error(
                 call.name.startsWith('devices.')
@@ -59,6 +74,8 @@ export function planOf(link: Link, acting: () => Known): NonNullable<Fleet['plan
         }
         return foreseenIn(
             await once(link, { call: call.name, input, word: { planned: true } }, attempt),
+            call,
+            known,
         );
     };
 }

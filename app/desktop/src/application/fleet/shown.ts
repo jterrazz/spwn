@@ -8,6 +8,8 @@ export type Shown = {
     readonly changed?: true;
     readonly disk?: number;
     readonly doubt?: true;
+    // value: the version each app was at in its row, by its name, for the first question of its update.
+    readonly from?: Readonly<Record<string, string>>;
     readonly mark?: string;
     readonly name: string;
     readonly renamed?: true;

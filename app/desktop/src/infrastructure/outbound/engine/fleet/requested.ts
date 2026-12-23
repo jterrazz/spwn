@@ -2,6 +2,7 @@ import { PLANNED } from '../../../../application/fleet/commands.ts';
 import type { Answer } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { serviceName } from '../../../../application/fleet/said.ts';
+import { UPDATE } from '../../../../application/fleet/updated.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 import type { Request } from '../transport.ts';
 import type { Word } from '../watched.ts';
@@ -12,18 +13,26 @@ function typedOf(typed: string, target: string, shown: string | undefined): Word
     return { ...(typed === target || shown === undefined ? {} : { shown }), typed };
 }
 
+// invariant: the engine takes no yes for an update, only its names again: they stand for a yes to a plan that was drawn.
+const named = ({ name, shown }: Call, answer: Answer): boolean =>
+    name === UPDATE && answer.kind === 'yes' && shown?.mark !== undefined;
+
 // invariant: a contract that names what it destroys takes that name typed, and the yes when the owner typed none, which
 // the engine then refuses; every other contract takes the yes, whichever way the owner gave his word.
-const wordOf = (answer: Answer, asking: Asking, shown: string | undefined): Word =>
+const wordOf = (call: Call, answer: Answer, asking: Asking, shown: string | undefined): Word =>
     asking.word === 'none'
         ? {}
-        : {
-              ...(asking.word === 'typed' && answer.kind === 'typed'
-                  ? typedOf(answer.name, asking.target, shown)
-                  : { confirmed: true as const }),
-              ...(asking.checked === true && answer.kind === 'typed' ? { typed: answer.name } : {}),
-              ...(asking.target === '' ? {} : { target: asking.target }),
-          };
+        : named(call, answer)
+          ? { target: asking.target, typed: asking.target }
+          : {
+                ...(asking.word === 'typed' && answer.kind === 'typed'
+                    ? typedOf(answer.name, asking.target, shown)
+                    : { confirmed: true as const }),
+                ...(asking.checked === true && answer.kind === 'typed'
+                    ? { typed: answer.name }
+                    : {}),
+                ...(asking.target === '' ? {} : { target: asking.target }),
+            };
 
 export const serviceOf = (call: Call): string =>
     serviceName(text(call, 'account'), call.windowService);
@@ -61,6 +70,9 @@ type Given = {
 export const requestOf = (call: Call, asking: Asking, { answer, away, shown }: Given): Request => ({
     call: asking.call,
     input: asking.input,
-    word: { ...wordOf(answer, asking, call.shown?.name ?? shown), ...seenOf(call, asking, answer) },
+    word: {
+        ...wordOf(call, answer, asking, call.shown?.name ?? shown),
+        ...seenOf(call, asking, answer),
+    },
     ...stuckOf(call, asking, away),
 });

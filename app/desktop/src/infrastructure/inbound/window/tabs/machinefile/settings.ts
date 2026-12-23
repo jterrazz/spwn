@@ -8,6 +8,7 @@ import type { Placed, Row } from './fixes.ts';
 import { appliedOf } from './picked.ts';
 import { lastChecked } from './said.ts';
 import type { Area, Joined, Said, Setting, Value } from './seen.ts';
+import { updateAll } from './updates.ts';
 import { declaredAt } from './yaml.ts';
 
 const signedOut = (row: Row): boolean =>
@@ -80,11 +81,17 @@ function onOf({ device, isDevice }: Placed, machine: string): string {
     return isDevice || name === undefined ? '' : ` --on ${name}`;
 }
 
+// value: the machine an act of this tab is made on; a device is none.
+const guestOf = ({ isDevice }: Placed, machine: string): { readonly machine?: string } =>
+    isDevice ? {} : { machine };
+
 function settingOf(row: Row, formed: Formed): Setting {
     const { alone, drift, entry, joinedIn, lines, place } = formed;
     const { library, machine, now } = joinedIn;
     const name = nameOf(row, library);
-    const verb = isApp(row) ? repairOf(row, alone, library) : rowVerb(row, place, joinedIn);
+    const verb = isApp(row)
+        ? repairOf(row, alone, { library, ...guestOf(place, machine) })
+        : rowVerb(row, place, joinedIn);
     const unread = row.state === 'unread';
     const under = verbUnder(row, verb);
     return {
@@ -145,6 +152,12 @@ export function areasOf(
             folded: folded.map((one) => settingOf(one, formed)),
             open: open.map((one) => settingOf(one, formed)),
             title,
+            ...(programs
+                ? updateAll(
+                      inArea.filter(isApp).filter(({ app }) => app.state === 'outdated'),
+                      guestOf(formed.place, formed.joinedIn.machine).machine,
+                  )
+                : {}),
         };
     });
 }

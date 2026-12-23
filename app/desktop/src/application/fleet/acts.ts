@@ -9,6 +9,7 @@ import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
 import { gb, serviceName } from './said.ts';
 import { levelTarget, levelTitle } from './scope.ts';
+import { updated } from './updated.ts';
 import type { Said, View } from './viewed.ts';
 import {
     cancelling,
@@ -210,6 +211,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'machines.restart': (call, view) => restarted(view, text(call, 'name')),
     'machines.start': (call, view) => started(view, text(call, 'name')),
     'machines.stop': stopped,
+    'plugins.update': updated,
     'ports.unshare': unshared,
     'rules.choose': guestRule,
     'operations.cancel': cancelling,

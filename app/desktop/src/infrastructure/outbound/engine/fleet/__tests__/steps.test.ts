@@ -50,6 +50,24 @@ describe('steps', () => {
         await expect(forget).resolves.toStrictEqual({ mark: 'b2', steps: ['Forget the way'] });
     });
 
+    test('an update an older engine cannot show first is said with the line that does it', async () => {
+        // Given - the plan of an update, from an engine that marks none
+        const { engine, fleet } = told();
+        const plan = fleet.plan?.({
+            inputs: { on: 'm1', plugin: '@spwn/node' },
+            name: 'plugins.update',
+        });
+        await Promise.resolve();
+        engine
+            .of('plugins.update')[0]
+            ?.tell(line({ answer: { steps: ['node: update node (24.0) with mise for node'] } }));
+
+        // Then - nothing can be asked of it from here
+        await expect(plan).rejects.toThrow(
+            'Update it in a terminal: spwn-next plugins update @spwn/node --on development-linux',
+        );
+    });
+
     test('a plan that comes with no mark is not read whole, so nothing can be asked of it', async () => {
         // Given - the plan of a sign-out whose account could not be read
         const { engine, fleet } = told();

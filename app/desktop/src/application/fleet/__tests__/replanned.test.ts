@@ -16,6 +16,7 @@ const PLANNED: readonly Call[] = [
     call('extensions.off', { extension: 'storage', on: ON }),
     call('extensions.on', { extension: 'storage', on: ON }),
     call('extensions.unset', { extension: 'storage', on: ON }),
+    call('plugins.update', { on: ON, plugin: '@spwn/node' }),
     call('ports.unshare', { on: ON, port: '3000' }),
     call('servers.enable', { machine: ON }),
     call('storage.free', { device: ON }),

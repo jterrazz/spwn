@@ -28,6 +28,7 @@ const files = new Map([
 ]);
 
 const foretold = wire.document('', {
+    seen: wire.sometimes(wire.text()),
     steps: wire.list(wire.text()),
     writes: wire.list(wire.text()),
 });

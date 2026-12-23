@@ -230,7 +230,8 @@ export async function updatedAll(
         async (lists) => {
             const [all, said, copies] = await each(context, { ...at, lists }, records);
             const { acts, left } = await sifted(all);
-            const beside = await saidBeside(context, { ...at, lists, update: true }, acts);
+            const asking = { ...at, asked: at.asker !== 'file', lists, update: true };
+            const beside = await saidBeside(context, asking, acts);
             const sources = silences(context, await lists.stale());
             return {
                 acts,

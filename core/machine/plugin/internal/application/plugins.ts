@@ -28,7 +28,7 @@ import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
 import { saidLeft, saidStays } from './saying.ts';
-import { digestOf, scriptsOf, seenOf } from './seen.ts';
+import { digestOf, scriptsOf, seenOf, updateOf } from './seen.ts';
 import { put, settled } from './settling.ts';
 import { present } from './standing.ts';
 import { foreseen, switched } from './switching.ts';
@@ -282,9 +282,16 @@ export class Plugins {
                 );
             },
             update: async (context, input) => {
-                const { acts, left, told: says } = await updatingOf(context, at, input);
+                const {
+                    acts: moving,
+                    here,
+                    left,
+                    told: tells,
+                } = await updatingOf(context, at, input);
                 const stays = await saidLeft(context, machine, left);
-                return await told(context, refreshed(acts), [...(await says()), ...stays]);
+                const [acts, says] = [refreshed(moving), [...(await tells()), ...stays]];
+                const plan = await told(context, acts, says);
+                return { ...plan, seen: updateOf(machine, { acts, here, says }) };
             },
         };
     }

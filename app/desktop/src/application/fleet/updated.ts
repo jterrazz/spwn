@@ -1,0 +1,94 @@
+import type { Act } from './acts.ts';
+import { appNamed } from './apps.ts';
+import type { Call } from './model.ts';
+import type { Consequence, Said, View } from './viewed.ts';
+import { plain, seatName, text } from './viewed.ts';
+
+export const UPDATE = 'plugins.update';
+
+// value: the apps an update names, one name as the engine holds it for each.
+const appsOf = (call: Call): readonly string[] =>
+    text(call, 'plugin')
+        .split(' ')
+        .filter((one) => one !== '');
+
+// value: the apps of an update in a person's words: one by its title, several by their number.
+export function updatedApps(call: Call, view: Pick<View, 'library'>): string {
+    const apps = appsOf(call);
+    const [one = ''] = apps;
+    return apps.length > 1 ? `${String(apps.length)} apps` : appNamed(one, view.library);
+}
+
+export function updated(call: Call, view: View): Said {
+    const machine = text(call, 'on');
+    const versions =
+        appsOf(call).length > 1
+            ? 'the new versions over the old ones'
+            : 'the new version over the old one';
+    return plain(machine, {
+        body: `Spwn installs ${versions}.`,
+        title: `Update ${updatedApps(call, view)} on ${seatName(view, machine)}?`,
+        verb: 'Update',
+    });
+}
+
+// value: the engine's step that moves one package of an app (core/machine/plugin, each manager's `update`), and the one
+// value: that reads what a manager holds first, which changes no app.
+const MOVES =
+    /^(?:\S+: )?update (?:the (?:formula|cask) )?(?<name>\S+)(?: \((?<version>[^)]+)\))?(?: with \S+)? for (?<plugin>[^\s,]+)(?<root>, as root)?$/iu;
+const READS = /^(?:\S+: )?refresh the lists of /iu;
+
+type Step = { readonly raw: string; readonly said: string };
+type Move = {
+    readonly name: string;
+    readonly plugin: string;
+    readonly root: boolean;
+    readonly version: string | undefined;
+};
+
+function moveOf({ raw }: Step): Move | undefined {
+    const { name, plugin, root, version } = MOVES.exec(raw)?.groups ?? {};
+    return name === undefined || plugin === undefined
+        ? undefined
+        : { name, plugin, root: root !== undefined, version };
+}
+
+const short = (plugin: string): string => plugin.replace('@spwn/', '');
+
+// value: the version a row showed an app at, whichever of its two names the plan gives it.
+const shownAt = (call: Call, plugin: string): string | undefined =>
+    Object.entries(call.shown?.from ?? {}).find(([name]) => short(name) === short(plugin))?.[1];
+
+// value: one app that moves, from the version its row showed to the one the plan brings.
+function lineOf(move: Move, alone: boolean, call: Call, view: View): Consequence {
+    const app = appNamed(move.plugin, view.library);
+    const from = alone ? shownAt(call, move.plugin) : undefined;
+    const to = move.version ?? 'the newest version';
+    const about = alone ? app : `${app}, ${move.name}`;
+    return {
+        text:
+            from === undefined || from === '' || from === to
+                ? `${about} to ${to}`
+                : `${about}: ${from} → ${to}`,
+        ...(move.root && { note: 'needs administrator rights', tone: 'warn' as const }),
+    };
+}
+
+// invariant: every app that moves has its line, and a sentence this window does not know is said whole: what else moves
+// invariant: with it is never dropped. How long it takes is not said, for nothing measures one update alone.
+export function movedBy(asked: Act, steps: readonly Step[], view: View): Act {
+    if (steps.length === 0) {
+        throw new Error('There is nothing left to update here. Check now reads it again.');
+    }
+    const { usual: _, ...act } = asked;
+    const moves = steps.map(moveOf);
+    const consequences = steps.flatMap((step, at): readonly Consequence[] => {
+        const move = moves[at];
+        if (move === undefined) {
+            return READS.test(step.raw) ? [] : [{ text: step.said }];
+        }
+        const alone = moves.filter((one) => one?.plugin === move.plugin).length === 1;
+        return [lineOf(move, alone, asked.call, view)];
+    });
+    return { ...act, consequences, exact: steps.map(({ said }) => said) };
+}

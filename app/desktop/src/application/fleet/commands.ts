@@ -38,6 +38,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'machines.stop',
     'needs.fix',
     'operations.cancel',
+    'plugins.update',
     'ports.unshare',
     'rules.choose',
     'rules.disable',
@@ -60,6 +61,7 @@ export const PLANNED: ReadonlySet<string> = new Set([
     'extensions.off',
     'extensions.on',
     'extensions.unset',
+    'plugins.update',
     'ports.unshare',
     'servers.enable',
     'storage.free',
@@ -72,7 +74,7 @@ const many = (value: readonly string[] | string | undefined): readonly string[] 
 const one = (call: Call, key: string): string => many(call.inputs[key]).join(',');
 
 // invariant: a value the shell would split or read is quoted, its quotes escaped; a bare word stays bare.
-function shell(value: string): string {
+export function shell(value: string): string {
     return /^[\w@./:,+…-]+$/u.test(value) ? value : quoted(value);
 }
 
@@ -172,6 +174,8 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machines.start': (call) => `machines start ${one(call, 'name')}`,
     'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
     'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
+    'plugins.update': (call) =>
+        `plugins update ${shell(one(call, 'plugin'))}${option(call, 'on')}${option(call, 'plugin', 'confirm')}`,
     'ports.unshare': (call) => `ports unshare ${shell(one(call, 'port'))}${option(call, 'on')}`,
     'rules.choose': (call) =>
         `rules choose ${shell(one(call, 'rule'))}${option(call, 'machine')}${option(call, 'choice')} --yes`,

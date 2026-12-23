@@ -1,4 +1,5 @@
 import type { Call } from '../../../../application/fleet/model.ts';
+import { updatedApps } from '../../../../application/fleet/updated.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 import { given } from './asking.ts';
 import type { Asking } from './asking.ts';
@@ -51,6 +52,15 @@ const SEATED: Readonly<Record<string, Seated>> = {
     'extensions.unset': turning(
         (call, place) => `Your choice of ${named(text(call, 'extension'))} for ${place} is removed`,
     ),
+    'plugins.update': {
+        done: (call, place) => {
+            const { name = '' } = call.shown ?? {};
+            return `Updated ${name === '' ? updatedApps(call, { library: [] }) : name} on ${place}`;
+        },
+        input: (call) => ({ plugin: text(call, 'plugin') }),
+        must: ['plugin'],
+        names: 'plugin',
+    },
     'ports.unshare': {
         done: (call, place) => `Port ${text(call, 'port')} of ${place} is no longer shared`,
         input: (call) => ({ port: text(call, 'port') }),
