@@ -31,6 +31,28 @@ async function first(): Promise<void> {
 describe('switch', () => {
     test('only known ids switch, and disabling requires a yes', first);
 
+    test('a rule to turn off is said as turned off, never as what it does while on', async () => {
+        // Given - a rule that installs updates, turned on
+        const { call, rules } = setup();
+        const input = { rule: 'security' };
+        await call('rules.enable', input);
+
+        // When - it is turned off without a yes
+        const disable = rules.calls.find((one) => one.meta().name === 'rules.disable');
+        const [refusal] = await Promise.allSettled([
+            disable?.invoke(context, JSON.stringify(input)),
+        ]);
+
+        // Then - the refusal says it would be turned off
+        expect(refusal).toMatchObject({
+            reason: {
+                mode: { code: 'confirmation.needed' },
+                subject: `Turn off this rule: ${named('security').sentence}`,
+            },
+            status: 'rejected',
+        });
+    });
+
     test.each(['old-benches', 'images'])(
         '%s requires a yes after the listed caveat',
         async (id) => {
