@@ -47,6 +47,8 @@ export const listing = (rows: readonly Row[], matches = false) => ({
 });
 
 type World = {
+    // value: the files of its Library, as `library.list` gives them.
+    readonly library?: readonly object[];
     readonly lines?: readonly object[];
     readonly machines: readonly object[];
     readonly rows: readonly Row[];
@@ -58,10 +60,15 @@ type World = {
 // value: an engine that answers a machine's Machinefile, its plan and the journal at once, and hands any other call on.
 export function drifting(next: Transport, world: () => World): Transport {
     return (call, input, tell, word) => {
-        const { lines = [], machines, rows, silent = [], steps } = world();
+        const { library = [], lines = [], machines, rows, silent = [], steps } = world();
         const { only } = input;
         const answers: Readonly<Record<string, () => object>> = {
             'journal.show': () => ({ answer: { lines } }),
+            'library.list': () => ({
+                answer: {
+                    sources: [{ kinds: [{ files: library, kind: 'plugin' }], source: 'spwn' }],
+                },
+            }),
             'machinefile.apply': () => ({ answer: {} }),
             'machinefile.list': () => ({ answer: listing(rows, steps.length === 0) }),
             'machinefile.plan': () => ({

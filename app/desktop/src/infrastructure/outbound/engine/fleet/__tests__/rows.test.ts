@@ -51,8 +51,8 @@ describe('rows', () => {
     test('only a failed check that names a service is met by signing in to it', () => {
         // Given - the same check failed and passing, and one that failed for another reason
         const read = readOf([
-            check('gh-signed-in', 'needs a look', { fix: 'gh auth login', signin: 'gh' }),
-            check('npm-signed-in', 'as expected', { signin: 'npm' }),
+            check('github-auth', 'needs a look', { fix: 'gh auth login', signin: 'gh' }),
+            check('npm-auth', 'as expected', { signin: 'npm' }),
             check('firewall', 'needs a look', { fix: 'System Settings' }),
         ]);
 

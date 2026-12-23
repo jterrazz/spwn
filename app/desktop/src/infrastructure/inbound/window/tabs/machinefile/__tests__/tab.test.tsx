@@ -84,7 +84,7 @@ describe('tab', () => {
         const { page } = drawn('mac-mini');
         const result = await component.render(page, async (visitor) => {
             // When - the owner unfolds Security, then Free disk
-            await visitor.click(button('4 pass'));
+            await visitor.click(button('4 in order'));
             await visitor.see(button('FileVault'));
             await visitor.click(button('Free disk'));
             await visitor.see(content('Declared at'));

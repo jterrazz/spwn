@@ -77,6 +77,15 @@ export function useReview(
     };
 }
 
+// value: past runs time a whole apply, never a part of it nor one that removes.
+function timedWhole(
+    usual: number | undefined,
+    only: string | undefined,
+    remove: boolean,
+): { readonly usual?: number } {
+    return usual === undefined || only !== undefined || remove ? {} : { usual };
+}
+
 function useApproval(
     machine: string,
     reset: (keys: readonly string[]) => void,
@@ -92,11 +101,12 @@ function useApproval(
         }: { only: string | undefined; remove: boolean; repair: Repair | undefined },
     ) {
         const call = reviewedCall(machine, picked.digest, only, remove);
-        const base = actOf(
+        const { usual, ...base } = actOf(
             { name: call.name, inputs: { machines: [machine] } },
             view ?? { devices: [], library: [], now: clock(), operations: [] },
             fleet.built,
         );
+        const timed = timedWhole(usual, only, remove);
         const command = commandOf(call, fleet.built);
         if ('waits' in command) {
             announce('This machine is unavailable');
@@ -105,6 +115,7 @@ function useApproval(
         const told = plainly(picked, view?.library ?? []);
         const answer = await ask({
             ...base,
+            ...timed,
             call,
             command,
             body: 'Spwn runs these steps once.',

@@ -1,5 +1,6 @@
 import { appNamed } from '../../../../../application/fleet/apps.ts';
 import type { Drift, Extra, LibraryEntry, Plan } from '../../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import { checkNamed, plural, stamp } from '../../../../../application/fleet/said.ts';
 import { factsOfApp, isApp, repairOf, saidOfApp, valueOfApp } from './apps.ts';
 import { originOf, rowVerb } from './fixes.ts';
@@ -8,6 +9,9 @@ import { appliedOf } from './picked.ts';
 import { lastChecked } from './said.ts';
 import type { Area, Joined, Said, Setting, Value } from './seen.ts';
 import { declaredAt } from './yaml.ts';
+
+const signedOut = (row: Row): boolean =>
+    row.state === 'fail' && 'verb' in row.fix && row.fix.verb === 'Sign in';
 
 function saidOf(row: Row, now: number): Said {
     if (isApp(row)) {
@@ -18,6 +22,9 @@ function saidOf(row: Row, now: number): Said {
             return { kind: 'checking' };
         }
         case 'fail': {
+            if (signedOut(row)) {
+                return { kind: 'fail', word: 'Signed out' };
+            }
             return row.area === 'Programs' ? { kind: 'fail' } : { kind: 'fail', read: row.have };
         }
         case 'pass': {
@@ -37,7 +44,8 @@ function valueOf(row: Row, drift: readonly Drift[]): Value {
         const program = drift.find((one) => one.name === row.name);
         return { have: program?.have ?? row.have, kind: 'diff', want: program?.want ?? row.want };
     }
-    return { kind: 'plain', text: row.value };
+    // value: a sign in says « Signed out » alone; what is expected of it stays in its detail.
+    return { kind: 'plain', text: signedOut(row) ? '' : row.value };
 }
 
 export type Formed = {
@@ -66,6 +74,12 @@ function verbUnder(row: Row, verb: ReturnType<typeof rowVerb>): ReturnType<typeo
     return failed || row.extension !== undefined ? verb : undefined;
 }
 
+// value: how a command names the machine of a place; a device is where its commands run already.
+function onOf({ device, isDevice }: Placed, machine: string): string {
+    const name = (servedOf(device.machines) ?? []).find((one) => one.id === machine)?.name;
+    return isDevice || name === undefined ? '' : ` --on ${name}`;
+}
+
 function settingOf(row: Row, formed: Formed): Setting {
     const { alone, drift, entry, joinedIn, lines, place } = formed;
     const { library, machine, now } = joinedIn;
@@ -80,7 +94,7 @@ function settingOf(row: Row, formed: Formed): Setting {
             againOff: unread && !formed.canRetry,
             declared: declaredAt(entry, lines, row) ?? '—',
             expected: row.want,
-            ...(isApp(row) ? { facts: factsOfApp(row, now) } : {}),
+            ...(isApp(row) ? { facts: factsOfApp(row, now, onOf(place, machine)) } : {}),
             how: row.check,
             read: unread ? '—' : row.have,
             ...(under === undefined ? {} : { verb: under }),
@@ -96,7 +110,7 @@ function settingOf(row: Row, formed: Formed): Setting {
     };
 }
 
-// invariant: a passing setting of the Machinefile alone folds into its area's "N pass"; a failing, checking or unread
+// invariant: a passing setting of the Machinefile alone folds into its area's "N in order"; a failing, checking or unread
 // one, and every one an extension sets, stays open, in the Machinefile's order.
 export function areasOf(
     rows: readonly Row[],

@@ -77,6 +77,7 @@ export function AreaOf({
     const row = (setting: Setting): ReactElement => (
         <SettingRow key={setting.key} pressed={pressed} setting={setting} unfolded={unfolded} />
     );
+    const well = area.title === 'Programs' ? 'installed' : 'in order';
     return (
         <Section
             {...(area.chosen === undefined
@@ -96,7 +97,7 @@ export function AreaOf({
                         type="button"
                     >
                         <Icon name={open ? 'down' : 'chev'} />
-                        <span>{`${String(area.folded.length)} pass`}</span>
+                        <span>{`${String(area.folded.length)} ${well}`}</span>
                         <span className="okg">
                             <Icon name="check" />
                         </span>

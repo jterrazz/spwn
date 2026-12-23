@@ -67,6 +67,25 @@ const verbs = (): number =>
         /^(?:Install|Repair)…/u.test(one.textContent ?? ''),
     ).length;
 
+const TITLED = [
+    {
+        checks: { 'github-auth': 'GitHub sign-in' },
+        name: '@spwn/gh',
+        summary: 'GitHub.',
+        title: 'GitHub CLI',
+    },
+    { name: '@spwn/node', summary: 'JavaScript.', title: 'Node.js' },
+];
+const SIGNED_OUT = check('github-auth', 'needs a look', {
+    have: 'signed out',
+    signin: 'gh',
+    want: 'signed in',
+});
+const OLD = app('node', 'outdated', {
+    fix: 'spwn machinefile update',
+    have: '22.1',
+    latest: '24.0',
+});
 const PRESENT = app('bun', 'present', { have: '1.3', want: '1.3' });
 
 describe('apps', () => {
@@ -88,7 +107,7 @@ describe('apps', () => {
         expect(text).toMatch(/jq[^]*Missing[^]*node[^]*Old version[^]*gh[^]*Changed/u);
         expect(text).toMatch(/Time machine[^]*Not read/u);
         expect(text).toMatch(/Left over, no longer in its Machinefile: ripgrep/u);
-        expect(text).toContain('1 pass');
+        expect(text).toContain('1 installed');
         expect(text).not.toContain('@spwn/');
     });
 
@@ -144,6 +163,24 @@ describe('apps', () => {
         expect(text).toMatch(/Usually takes about 2\s?min/u);
     });
 
+    test('the question of one app gives no time, since past runs only time the whole act', async () => {
+        // Given - one app missing, and three past runs of the whole Machinefile
+        const { text } = await opened(
+            {
+                lines: [RAN, RAN, RAN],
+                rows: [app('jq', 'absent')],
+                steps: [installs('jq'), SETTING],
+            },
+            async (visitor) => {
+                await visitor.click(button('Install…'));
+                await visitor.see(content('Repair jq?'));
+            },
+        );
+
+        // Then - nothing is said of how long it takes
+        expect(text).not.toContain('Usually takes');
+    });
+
     test('with too few past runs the question gives no time', async () => {
         // Given - two past runs
         const { text } = await opened(
@@ -163,8 +200,44 @@ describe('apps', () => {
         const { text } = await opened({ rows: [PRESENT] });
 
         // Then - its app passes, with no change
-        expect(text).toContain('1 pass');
+        expect(text).toContain('1 installed');
         expect(text).not.toMatch(/Apply \d/u);
+    });
+
+    test('an old version and a sign in are not changes to apply, whatever the list holds', async () => {
+        // Given - an old app and a failed sign in, first alone, then with one app the plan installs
+        const rows = [OLD, SIGNED_OUT];
+        const alone = await opened({ rows });
+        const with1 = await opened({
+            rows: [...rows, app('jq', 'absent')],
+            steps: [installs('jq')],
+        });
+
+        // Then - the number is the plan's, and there is no button when the plan is empty
+        expect(alone.text).not.toMatch(/Apply \d/u);
+        expect(with1.text).toContain('Apply 1 change…');
+    });
+
+    test('an old version says who updates it, and never offers to repair it', async () => {
+        // Given - an old app that a step of the plan names
+        const { text } = await opened({ rows: [OLD], steps: [installs('node')] }, async () => {
+            expect(verbs()).toBe(0);
+        });
+
+        // Then - its row says so in plain words, and the command stays folded
+        expect(text).toContain('Update it in a terminal');
+        expect(text).not.toContain('spwn machinefile update');
+    });
+
+    test('an unfolded old app gives the command for that machine and its key', async () => {
+        // Given - the row of an old app, unfolded
+        const { text } = await opened({ library: TITLED, rows: [OLD] }, async (visitor) => {
+            await visitor.click(button('Node.js', { exact: false }));
+            await visitor.see(content('@spwn/node'));
+        });
+
+        // Then - the command names the machine, so that it never runs on this Mac by mistake
+        expect(text).toContain('spwn machinefile update --on development-linux');
     });
 
     test('a machine being read for the first time is said to be checked', async () => {
@@ -177,18 +250,27 @@ describe('apps', () => {
 
     test('a failed sign in is met by signing in to the service it names', async () => {
         // Given - a check that names its service
-        const { engine } = await opened(
-            { rows: [check('gh-signed-in', 'needs a look', { signin: 'gh' })] },
-            async (visitor) => {
-                await visitor.click(button('Sign in…'));
-                await visitor.click(button('Sign in', { exact: true }));
-            },
-        );
+        const { engine } = await opened({ rows: [SIGNED_OUT] }, async (visitor) => {
+            await visitor.click(button('Sign in…'));
+            await visitor.click(button('Sign in', { exact: true }));
+        });
 
         // Then - that service is asked, on that machine
         expect(engine.of('accounts.sign-in').map((one) => one.input)).toMatchObject([
             { service: 'gh' },
         ]);
+    });
+
+    test('a sign in and an app stand under their titles, and the sign in says one thing', async () => {
+        // Given - a Library that titles both
+        const rows = [app('gh', 'absent'), SIGNED_OUT];
+        const { text } = await opened({ library: TITLED, rows }, async () => {
+            expect(document.querySelectorAll('.srow .og')).toHaveLength(0);
+        });
+
+        // Then - no key is drawn, and what was read does not repeat the state
+        expect(text).toMatch(/GitHub CLI[^]*GitHub sign-in[^]*Signed out/u);
+        expect(text).not.toMatch(/github-auth|@spwn\/|Failed|signed (?:in|out)/u);
     });
 
     test('a machine at rest is not read, and says how to see it', async () => {

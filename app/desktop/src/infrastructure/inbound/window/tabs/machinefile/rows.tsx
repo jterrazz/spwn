@@ -148,6 +148,8 @@ export function SettingRow({
     readonly unfolded: Unfolded;
 }): ReactElement {
     const open = unfolded.settings.has(setting.key);
+    // value: where a value comes from is drawn beside a value, never alone.
+    const valued = setting.value.kind === 'diff' || setting.value.text !== '';
     return (
         <>
             <div className="srow">
@@ -166,7 +168,7 @@ export function SettingRow({
                 </button>
                 <span className="sv">
                     <ValueOf value={setting.value} />
-                    {setting.detail.facts === undefined ? (
+                    {valued && setting.detail.facts === undefined ? (
                         <OriginOf pressed={pressed} setting={setting} />
                     ) : null}
                 </span>

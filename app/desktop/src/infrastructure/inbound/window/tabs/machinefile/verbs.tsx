@@ -92,6 +92,26 @@ function Place({
     );
 }
 
+function Repair({
+    pressed,
+    verb,
+}: {
+    readonly pressed: Pressed;
+    readonly verb: Extract<Verb, { kind: 'repair' }>;
+}): ReactElement {
+    return (
+        <button
+            className="btn sm"
+            onClick={() => {
+                pressed.repair(verb.repair);
+            }}
+            type="button"
+        >
+            {verb.label}
+        </button>
+    );
+}
+
 export function VerbOf({
     pressed,
     verb,
@@ -132,17 +152,10 @@ export function VerbOf({
             );
         }
         case 'repair': {
-            return (
-                <button
-                    className="btn sm"
-                    onClick={() => {
-                        pressed.repair(verb.repair);
-                    }}
-                    type="button"
-                >
-                    {verb.label}
-                </button>
-            );
+            return <Repair pressed={pressed} verb={verb} />;
+        }
+        case 'elsewhere': {
+            return <span className="t3 small">{verb.said}</span>;
         }
         case 'pick': {
             return <Pick name={verb.name} pressed={pressed} />;

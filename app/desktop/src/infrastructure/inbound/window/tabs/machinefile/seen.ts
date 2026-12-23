@@ -29,6 +29,7 @@ export type Origin = {
 
 // value: the verb of a setting: an act asked through the confirmation, the place the owner fixes it himself, the
 // value: Apply or Keep choice of a program that differs, or the sheet that edits an extension's value here.
+// value: `elsewhere` is what Spwn does not do from this window, said in plain words.
 // value: `repair` is one app put right through the only step key of the plan that is about it alone.
 export type Repair = { readonly key: string; readonly name: string; readonly plugin: string };
 export type Verb =
@@ -39,6 +40,7 @@ export type Verb =
           readonly label: string;
           readonly level: string;
       }
+    | { readonly kind: 'elsewhere'; readonly said: string }
     | { readonly kind: 'pick'; readonly name: string }
     | { readonly kind: 'place'; readonly route?: string; readonly where: string }
     | { readonly kind: 'repair'; readonly label: string; readonly repair: Repair }
