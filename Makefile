@@ -416,7 +416,7 @@ port-ssh: bun ## In tmp-bench4 or tmp-desktop1-build alone: ssh2 on Bun as the l
 # the run, and is removed by a trap when the run ends, however it ends; the targets that run the listed stories remove
 # it first, so a run that was killed leaves no marker under them. The runner's failures
 # are the stories' own and never this target's; the report names each story, and `specs/port/stories-passing.txt` lists
-# the story files that pass and tell more than `not-open`, which the target fails to find different from the run. The
+# the story files that pass, which the target fails to find different from the run. The
 # list's line count is a floor of `specs/architecture/ceilings.txt`.
 port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the list of the passing story files
 	mkdir -p .artifacts/port
