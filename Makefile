@@ -63,7 +63,7 @@ PORT_GUEST  := ./specs/port/differential ./specs/port/hardened
 # the same cases on the emulated kernels of both systems. It runs the system brick's own tests too, through the router:
 # its suites of a cell or a contract are named and left to `make real` and `make mac-real`.
 KERNEL_CASES := ./specs/port/kernel ./core/engine/system
-UNSEEN := core/engine/system/internal/infrastructure/local/__tests__/unseen.test.ts
+UNSEEN := core/engine/system/specs/system/unseen/unseen.test.ts
 # value: the router: it runs the emulated suites with bun test and names each other suite with the target that runs it.
 ROUTE        := bun packages/test/route/route.ts
 
