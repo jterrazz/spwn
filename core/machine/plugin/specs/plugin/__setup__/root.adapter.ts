@@ -1,6 +1,10 @@
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { spoken, writtenDown } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
-import { rootUnsupervised, tooLong } from '../../../../../engine/system/contract/errors.ts';
+import {
+    rootKept,
+    rootUnsupervised,
+    tooLong,
+} from '../../../../../engine/system/contract/errors.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, Authorized, RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Machine as Handle } from '../../../../../extension/machine.ts';
@@ -27,7 +31,8 @@ function programOf(line: string): string {
 // install of `tool` lands, one of `tool-data` lands unless its guard dies, and a removal takes what it names. Each
 // authorization sees the records the shelf holds at that moment. It holds the proof's own copy of the Library too,
 // and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a
-// command, it answers it, once run, as a step whose guard was killed or ran past its bound in a guest.
+// command, it answers it, once run, as a step whose guard was killed or ran past its bound in a guest; told that its
+// rights stay, their end fails as sudo's does when it does not drop them.
 // A refresh of apt's lists, a step of the plan it authorizes, is said in `refreshed` with how many commands the
 // machine had run by then, calls `refreshing` as it runs, so a proof may change what apt-cache answers after it, and
 // answers `refreshExit`.
@@ -44,6 +49,7 @@ export class Root implements RootPort {
     readonly library: Map<string, string>;
     readonly files = new Map<string, string>();
     ended = 0;
+    keeps = false;
     unsupervised = '';
     fails = '';
     failing: (() => void) | undefined;
@@ -71,6 +77,9 @@ export class Root implements RootPort {
         return {
             end: async () => {
                 this.ended += 1;
+                if (this.keeps) {
+                    throw rootKept.of('/usr/bin/sudo');
+                }
                 await Promise.resolve();
             },
             run: async (ran: Context, command: Command) => await this.#run(ran, command),

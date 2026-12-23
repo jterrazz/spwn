@@ -7,14 +7,21 @@ on:
             - .github/workflows/mac.yaml
             - app/desktop/native/**
             - app/desktop/specs/bench/**
+            - core/engine/system/**
             - native/door/**
             - specs/shipped/plist/**
             - specs/shipped/sign/**
+            - '!**/*.md'
     push:
         branches: [main]
+        paths-ignore: ['**/*.md']
+    schedule:
+        - cron: '23 3 * * *'
 
-# invariant: what only a Mac runs and no marked guest is asked for, on virtual Macs of GitHub: both apps built, unsigned, and read, and the desktop's native part with its menu bar
-# invariant: every job calls Makefile gestures alone, and reads no secret; a pull request runs them only when it changes how an app is built, or this file
+# invariant: what only a Mac runs and no marked guest is asked for, on virtual Macs of GitHub: both apps built, unsigned, and read, the desktop's native part with its menu bar, the Bun suites, the stories of the command line, and the system brick through the door linked on Linux
+# invariant: every job calls Makefile gestures alone, `-k` so that one red hides no other, and reads no secret; a pull request runs them only when it changes how an app is built, the door, the brick that opens it, or this file
+# invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one
+# invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
 
 permissions:
     contents: read
@@ -39,10 +46,14 @@ jobs:
                   include-hidden-files: true
                   retention-days: 1
 
-    bundles:
-        name: Bundles
+    apps:
+        name: Apps
         needs: door
         runs-on: macos-26
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        concurrency:
+            group: mac
+            queue: max
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
@@ -59,11 +70,16 @@ jobs:
               with:
                   name: linux-door
                   path: .artifacts/door/shipped
-            - run: make mac-bundle
+            - run: make -k mac-bundle mac-native mac-menubar
 
-    window:
-        name: Window
+    suites:
+        name: Suites
+        needs: door
         runs-on: macos-26
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        concurrency:
+            group: mac
+            queue: max
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
@@ -76,4 +92,8 @@ jobs:
                   sudo xcode-select -s "$xcode"
             - run: bash .github/release/setup.sh
             - run: bash .github/release/install.sh
-            - run: make mac-native mac-menubar
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+              with:
+                  name: linux-door
+                  path: .artifacts/door/shipped
+            - run: make -k mac-test mac-stories mac-door

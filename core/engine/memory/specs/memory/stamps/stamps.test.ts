@@ -98,7 +98,7 @@ describe('stamps', () => {
     });
 
     test.each(releases.slice(0, -1).map((one) => one.stamp))(
-        'upgrading stamp %i grants no automatic deletion',
+        'upgrading stamp %i loses no row and grants no automatic deletion',
         async (previous) => {
             // Given - an earlier memory with machines and no consent to automatic deletion
             const { place, dir } = await madeAt(previous);
@@ -108,8 +108,9 @@ describe('stamps', () => {
             const switches = await memory.shelf.list(context, 'rules.switches');
             await close();
 
-            // Then - the upgrade ran and neither old-benches nor images was enabled
+            // Then - the upgrade ran, every row is the row it was, and neither old-benches nor images was enabled
             expect(shapeOf(join(dir, 'memory.db'))).toBe(stamp());
+            expect(rowsIn(join(dir, 'memory.db'))).toStrictEqual(written);
             expect(switches).toStrictEqual([]);
         },
     );

@@ -57,6 +57,36 @@ describe('played', () => {
         );
     });
 
+    test('a target that runs tests and that no job makes is red, though a job runs its files, until it is listed', () => {
+        // Given - the same suite run by three targets: one a job makes, one it makes first, one nobody makes
+        const makefile = {
+            Makefile: [
+                'ROUTE := bun packages/test/route/route.ts',
+                'test: bun rust ## Every test\n\t$(ROUTE) test ./core',
+                'rust:\n\tcd native/a && cargo test',
+                'mac: mac-test ## Each of a Mac',
+                'mac-test: bun ## On a Mac\n\t$(ROUTE) test ./core',
+                'app: ## Built\n\tbun build core/a',
+                '',
+            ].join('\n'),
+        };
+        const left = 'make mac-test: no job of .github/workflows makes it';
+
+        // Then - the one nobody makes is named, a listed one is not, and a line of one a job makes is stale
+        expect(judged(makefile)).toStrictEqual([
+            `${left}: give it one, or name it in ${unplayedFile} under who runs it and why no job does`,
+        ]);
+        expect(
+            judged({ ...makefile, [unplayedFile]: 'a person: by hand\n    make mac-test\n' }),
+        ).toStrictEqual([]);
+        expect(
+            judged({
+                ...makefile,
+                [unplayedFile]: 'a person: by hand\n    make mac-test\n    make rust\n',
+            }),
+        ).toHaveLength(1);
+    });
+
     test('a suite its job skips is red, until a job of its host runs it', () => {
         // Given - suites of a guest, of one system's guest, of the real kernel and of a Mac
         const suites = {

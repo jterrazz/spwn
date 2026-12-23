@@ -192,13 +192,19 @@ to `main`. The stories run in Chromium and WebKit on the system the references w
 Ubuntu 24.04 for arm64. `make port-hardened` builds the port's engine and tries to make a
 stranger's file run through it.
 
-Two more workflows run on every push to `main`, and on a pull request that changes what they prove.
+Two more workflows run on every push to `main` that changes more than Markdown, and on a pull
+request that changes what they prove.
 [Real](../../.github/workflows/real.yaml) marks its own throwaway runners. It runs `make real` on
 Linux, `make mac-real` on macOS, and the suites of a marked guest on both.
-[Mac](../../.github/workflows/mac.yaml) runs `make mac-bundle`,
-`make mac-native` and `make mac-menubar` on a virtual Mac, with no signing identity.
+[Mac](../../.github/workflows/mac.yaml) runs `make mac-bundle` and the five targets of `make mac`
+on virtual Macs, with no signing identity. `mac-door` takes the door a Linux job linked at the same commit.
 
-A file of tests that no job runs turns the [architecture checks](../../specs/architecture/played/played.test.ts)
+GitHub cancels a job after about fifteen minutes when it finds no Mac for it. The jobs on a Mac
+therefore wait for each other, one at a time across both workflows. A pull request from a fork
+asks for no Mac, and `main` proves it after the merge. Both workflows run again on `main`
+[each day](../../specs/architecture/played/macs.test.ts), which makes up for a Mac nobody found.
+
+A file of tests that no job runs, or a target that runs tests and that no job makes, turns the [architecture checks](../../specs/architecture/played/played.test.ts)
 red. Give it a job. When none can hold it, add it to the
 [list](../../specs/architecture/played/unplayed.txt) under who runs it and why no job does.
 A line of that list turns red once a job runs its file.
@@ -293,6 +299,10 @@ authorize a run. Leave the marker in place and stop on refusal.
   makes itself. It needs Docker and no marked guest. Check the
   [pending cases](../../packages/test/systems/pending.txt) before
   relying on the model for another program or platform.
+- `make store-installs` installs one plugin of the store by each way it
+  installs on Linux (APT, a script, mise, uv, Bun) from its real source, in an
+  Ubuntu container it makes itself, starts its command and removes it. It needs
+  Docker and the network, so a source that is down makes it red.
 
 ### Which measurements count?
 
@@ -334,7 +344,7 @@ targets. Continuing after a failure does not clear it.
 | ------------- | -------------------------------------------------------------------------------- |
 | `mac-test`    | The Bun suites with a door built on macOS                                        |
 | `mac-door`    | The system brick through the door linked on Linux, then restores the local build |
-| `mac-stories` | The CLI project                                                                  |
+| `mac-stories` | The CLI project, through a door built on macOS                                   |
 | `mac-native`  | Cargo tests of the door and native desktop with the Next frontend built          |
 | `mac-menubar` | Swift menu bar stories and panel placement                                       |
 

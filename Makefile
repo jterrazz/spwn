@@ -14,7 +14,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./primitives ./extensions ./store ./app/engine ./app/cli ./packages/test ./specs
-VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/linux.guest.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/port/hardened/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts' --path-ignore-patterns='app/cli/specs/stand-in/ended/bounded.test.ts'
+VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/linux.guest.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/port/hardened/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/adapters/store/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts' --path-ignore-patterns='app/cli/specs/stand-in/ended/bounded.test.ts'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -67,7 +67,7 @@ UNSEEN := core/engine/system/specs/system/unseen/unseen.test.ts
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen guest-sheet kernel-fuzz-long real mac-real port-engine port-hardened attest attest-linux port-ssh port-stories port-lots memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen guest-sheet kernel-fuzz-long real mac-real port-engine port-hardened attest attest-linux store-installs port-ssh port-stories port-lots memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -422,6 +422,10 @@ attest-linux: bun ## On any Linux with Docker: ask the real programs of an Ubunt
 	bun packages/test/specs/oracle/attest/__setup__/image.ts
 	bun test ./packages/test/specs/oracle/attest/linux.guest.test.ts
 
+store-installs: bun ## On any Linux with Docker: install one plugin of the store by each way from its real source, start it, remove it
+	test "$$(uname -s)" = Linux
+	bun test ./specs/adapters/store/store.guest.test.ts
+
 port-ssh: bun ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: ssh2 on Bun as the link's guest dial and agent against a real sshd, and its door and dial against ssh2's peers
 	mkdir -p .artifacts/port/ssh-settle
 	bash specs/port/ssh-settle/run.sh $(CURDIR)/.artifacts/port/ssh-settle/world.json bun test ./specs/port/ssh-settle
@@ -436,14 +440,14 @@ port-ssh: bun ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: ssh2 on Bu
 port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the list of the passing story files
 	mkdir -p .artifacts/port
 	rm -f .artifacts/port/stories.json
-	trap 'rm -f .artifacts/port/stories-build' EXIT INT TERM; echo typescript > .artifacts/port/stories-build; pnpm --filter @spwn/cli exec vitest --run --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
+	trap 'rm -f .artifacts/port/stories-build' EXIT INT TERM; echo typescript > .artifacts/port/stories-build; pnpm --filter @spwn/cli exec vitest --run --project cli --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
 	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/stories-passing.txt $(CURDIR)
 
 port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
 	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }
 	bun specs/port/__setup__/plan.ts "$(PLAN)" "$(MERGED)"
 
-mac-stories: mac-host ## On a Mac: the stories of the command line
+mac-stories: mac-host bun door ## On a Mac: the stories of the command line, through the door built there
 	rm -f .artifacts/port/stories-build
 	pnpm --filter @spwn/cli run test
 

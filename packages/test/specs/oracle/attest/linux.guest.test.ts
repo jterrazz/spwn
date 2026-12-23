@@ -4,9 +4,12 @@ import { join, resolve } from 'node:path';
 import { packageData } from '../../../case/own.ts';
 import { attesting } from '../../../double/src/attesting.ts';
 import { ubuntu } from '../../../double/src/held-systems.ts';
+import type { Computer } from '../../../double/src/machine.ts';
 import { settled } from '../../../double/src/settle.ts';
+import { volumes } from '../../../double/src/states.ts';
 import { label, opened } from './__setup__/container.ts';
 import type { Container } from './__setup__/container.ts';
+import type { Printed } from './__setup__/docker.ts';
 
 const answers = resolve(import.meta.dir, '../../../../../.artifacts/attest');
 const store = resolve(import.meta.dir, '../../../../../store/plugins');
@@ -37,6 +40,17 @@ function head(text = ''): string {
 // value: a line with each number in it replaced by a mark as wide as the number and the blanks before it.
 function shape(line: string): string {
     return line.replaceAll(/ *\d+(?:\.\d+)?/gu, (found) => '#'.repeat(found.length));
+}
+
+// value: what a model answers, without the word that says whether a case attested it.
+function answered(model: Computer, argv: readonly string[]): Printed {
+    const { exit, stderr, stdout } = model.run(argv);
+    return { exit, stderr, stdout };
+}
+
+// value: the kibibytes a kernel gives a name of its memory, in bytes.
+function bytes(text: string, name: string): number {
+    return Number(new RegExp(`^${name}: +(\\d+) kB$`, 'mu').exec(text)?.[1] ?? 0) * 1024;
 }
 
 function containers(): string {
@@ -83,6 +97,29 @@ describe('linux.guest', () => {
         expect(load?.real).toMatch(loads);
     });
 
+    test('the memory and the load a real kernel says are those of the model, digit for digit, once it has them', () => {
+        // Given - what the kernel says now, and a model on a machine of that memory and that load
+        const [memory = '', load = ''] = ['/proc/meminfo', '/proc/loadavg'].map(
+            (file) => here().inside(['cat', file]).stdout,
+        );
+        const averages = load.split(' ').slice(0, 3);
+        const [one = 0, five = 0, fifteen = 0] = averages.map(Number);
+        const model = ubuntu(packageData()).boot({});
+        model.state.hardware = {
+            ...model.state.hardware,
+            load: [one, five, fifteen],
+            memory: { available: bytes(memory, 'MemAvailable'), total: bytes(memory, 'MemTotal') },
+        };
+
+        // Then - its lines of the memory a meter reads are the kernel's, and so are its three averages
+        const lines = model.run(['cat', '/proc/meminfo']).stdout.split('\n');
+        const read = [lines[0] ?? '', lines[2] ?? ''];
+        expect(read.every((line) => /^Mem(?:Total|Available): +[1-9]/u.test(line))).toBe(true);
+        expect(memory.split('\n').filter((line) => read.includes(line))).toStrictEqual(read);
+        const said = model.run(['cat', '/proc/loadavg']).stdout;
+        expect(said.split(' ').slice(0, 3)).toStrictEqual(averages);
+    });
+
     test('the network and the disks of a real kernel have the columns the model gives them', () => {
         // Given - the two tables, from the kernel and from the model
         const model = ubuntu(packageData()).boot({});
@@ -97,17 +134,18 @@ describe('linux.guest', () => {
         expect(columns(disks?.real)).toStrictEqual(columns(disks?.model));
     });
 
-    test('the disk of the root is said under the same head, in kibibytes, its share rounded up', () => {
-        // Given - the real answer of `df`
-        const { exit, stdout } = here().inside(['df', '-Pk', '/']);
-        const [titles = '', line = ''] = stdout.split('\n');
-        const numbers = line.split(/\s+/u).slice(2, 5);
-        const [used = 0, free = 0, share] = numbers.map((word) => Number.parseInt(word, 10));
-        const model = ubuntu(packageData()).boot({}).run(['df', '-Pk', '/']).stdout.split('\n');
+    test('the disk of the root is said as the model says it, to the byte, once the model has its numbers', () => {
+        // Given - the real answer of `df`, and a model on a disk of that device, size, use and room
+        const real = here().inside(['df', '-Pk', '/']);
+        const [device = '', ...words] = (real.stdout.split('\n')[1] ?? '').split(/\s+/u);
+        const [size = 0, used = 0, free = 0] = words.map((word) => Number(word) * 1024);
+        const model = ubuntu(packageData()).boot({});
+        model.state.hardware = { ...model.state.hardware, root: { size, used } };
+        model.state.write(volumes, { ...volumes.initial(), root: { device, free } });
 
-        // Then - the words of the head are the model's, and the share is of what is used and free
-        expect([exit, titles.split(/\s+/u)]).toStrictEqual([0, (model[0] ?? '').split(/\s+/u)]);
-        expect(share).toBe(Math.ceil((used * 100) / (used + free)));
+        // Then - both print the same head, the same columns and the same share
+        expect(real.exit).toBe(0);
+        expect(answered(model, ['df', '-Pk', '/'])).toStrictEqual(real);
     });
 
     test('several real listeners are aligned as the model aligns them, whatever their order', () => {
@@ -129,19 +167,28 @@ describe('linux.guest', () => {
         ]);
     });
 
-    test('a folder its user can not read is said by both, exit 1', () => {
-        // Given - a folder closed by its mode, on the real Ubuntu
+    test('a folder its user can not read is said by both, exit 1, and nothing in it is counted', () => {
+        // Given - a folder closed by its mode that holds a folder and a file, on the real Ubuntu and in the model
         const home = here().inside(['mktemp', '-d', '-p', '/home/guest']).stdout.trim();
-        here().inside(['sh', '-c', 'mkdir -p kept/closed && chmod 0 kept/closed'], { home });
-        const real = here().inside(['du', '-skPx', 'kept'], { home });
-        here().inside(['sh', '-c', `chmod 700 kept/closed; rm -rf '${home}'`], { home });
+        const lays =
+            'mkdir -p kept/closed/inner; echo x > kept/closed/inner/file; chmod 0 kept/closed';
+        here().inside(['sh', '-c', lays], { home });
+        const model = ubuntu(packageData()).boot({ 'kept/closed/inner/file': 'x\n' });
+        model.state.modes[`${model.state.home}/kept/closed`] = 0;
 
-        // Then - its own block is counted, and the refusal is the model's words
-        expect(real).toStrictEqual({
-            exit: 1,
-            stderr: "du: cannot read directory 'kept/closed': Permission denied\n",
-            stdout: '8\tkept\n',
-        });
+        // When - each is asked for the folder above it, and for the folder itself
+        const asked = ['kept', 'kept/closed'].map((path) => ['du', '-skPx', path]);
+        const real = asked.map((words) => here().inside(words, { home }));
+        here().inside(['sh', '-c', `chmod 700 kept/closed; rm -rf '${home}'`], { home });
+        const said = asked.map((words) => answered(model, words));
+
+        // Then - its own block is counted and what it holds is not, and each says the same refusal
+        const stderr = "du: cannot read directory 'kept/closed': Permission denied\n";
+        expect(real).toStrictEqual([
+            { exit: 1, stderr, stdout: '8\tkept\n' },
+            { exit: 1, stderr, stdout: '4\tkept/closed\n' },
+        ]);
+        expect(said).toStrictEqual(real);
     });
 
     test('the commands bat and fd bring are on Ubuntu, in a login shell and in a plain one', () => {

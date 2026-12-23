@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 import {
     apart,
     differs,
@@ -10,6 +12,7 @@ import {
 } from '../__setup__/stories.ts';
 
 const root = '/work/spwn';
+const repository = resolve(import.meta.dir, '../../..');
 
 function report(): string {
     return JSON.stringify({
@@ -162,5 +165,18 @@ describe('stories', () => {
         expect(split?.stale).toStrictEqual([
             'app/cli/specs/stories/agents/gone.spec.yaml is listed dropped and the run reported no such story file',
         ]);
+    });
+
+    test('make port-stories plays the stories under Node, and starts no suite that Bun alone reads', () => {
+        // Given - a member whose files are read by Vitest in several projects, `cli` being the stories
+        const asked = ['make', '--no-print-directory', '-n', 'port-stories'];
+
+        // When - make says what the target runs
+        const said = Bun.spawnSync(asked, { cwd: repository }).stdout.toString();
+        const runs = said.split('\n').filter((line) => line.includes('exec vitest'));
+
+        // Then - its one run of Vitest names the project of the stories
+        expect(runs).toHaveLength(1);
+        expect(runs[0]).toContain('--project cli ');
     });
 });

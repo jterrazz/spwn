@@ -9,15 +9,19 @@ import { isAct, says } from './commands.ts';
 // value: the page of every command, generated from the calls and held to them by its own test.
 const page = 'docs/reference/commands.md';
 
+// value: the commands of the command line, where alone those of a developer are written.
+const developer = 'app/cli/commands.yaml';
+
 // value: what stands in a sentence for a value written as it runs.
 const hole = '\u0000';
 
 // value: the options every command reads, which the page leaves out of its tables.
 const everywhere = ['--json', '--help'];
 
-// value: what is known of a command: the options it reads, none when the page leaves it out; whether it takes a word
-// after its name; and whether what it takes is another program's.
+// value: what is known of a command: where it is written; the options it reads, none for a group; whether it takes a
+// word after its name; and whether what it takes is another program's.
 type Row = {
+    readonly from: string;
     readonly hands: boolean;
     readonly options: ReadonlySet<string> | undefined;
     readonly takes: boolean;
@@ -26,6 +30,8 @@ type Row = {
 type Rows = ReadonlyMap<string, Row>;
 
 const quoted = /`(?<said>[^`]+)`/gu;
+// value: what a person called a thing of theirs, which may read as a command and is none.
+const theirs = /(?<!\bcommand )\b(?:called|named) `[^`]+`/gu;
 const option = /(?<![\w-])--?[a-z][a-z-]*/gu;
 
 function quotedIn(text: string): readonly string[] {
@@ -40,6 +46,7 @@ function rowsOf(text: string): readonly (readonly [string, Row])[] {
         .flatMap((line) => {
             const [, names = '', call = '', , takes = '', options = ''] = line.split('|');
             const row = {
+                from: page,
                 hands: takes.includes('<command...>'),
                 options: new Set([...everywhere, ...(options.match(option) ?? [])]),
                 takes: takes.trim() !== '',
@@ -51,14 +58,47 @@ function rowsOf(text: string): readonly (readonly [string, Row])[] {
         });
 }
 
-// value: every command a person can type: those of the page, those the command line lists for a developer, whose
-// options are not known here, and the group of each, which shows its help.
+// value: a call of the engine a developer types, whose options its contract declares: read from the usage its brick's
+// generated guide prints, and known by its name alone where no guide prints one.
+function guided(tree: Tree, name: string): Row {
+    const from = `core/engine/${name.split(' ')[0] ?? ''}/skill/SKILL.md`;
+    const usage = (tree.files.read(from) ?? '')
+        .split('\n')
+        .find((one) => one.startsWith('Usage: ') && one.includes(` ${name} `));
+    const options =
+        usage === undefined ? undefined : new Set([...everywhere, ...(usage.match(option) ?? [])]);
+    return { from, hands: false, options, takes: usage?.includes(`${name} <`) === true };
+}
+
+// value: a command the command line lists for a developer, which the page leaves out, with what is typed after it.
+function typedOf(tree: Tree, command: unknown): readonly [string, Row] {
+    const name = textOf(fieldOf(command, 'name'));
+    const inputs = fieldOf(command, 'inputs');
+    if (inputs === undefined) {
+        return [name, guided(tree, name)];
+    }
+    const typed = (Array.isArray(inputs) ? inputs : []).map((one: unknown) => ({
+        as: textOf(fieldOf(one, 'as')),
+        name: textOf(fieldOf(one, 'name')),
+    }));
+    const options = typed.filter(({ as }) => as !== 'argument').map((one) => `--${one.name}`);
+    const row = {
+        from: developer,
+        hands: false,
+        options: new Set([...everywhere, ...options]),
+        takes: typed.some(({ as }) => as === 'argument'),
+    };
+    return [name, row];
+}
+
+// value: every command a person can type: those of the page, those of a developer, and the group of each, which shows
+// its help.
 function known(tree: Tree): Rows {
-    const listed = fieldOf(parsed(tree.files.read('app/cli/commands.yaml')), 'commands');
-    const blank = { hands: false, options: undefined, takes: false };
+    const listed = fieldOf(parsed(tree.files.read(developer)), 'commands');
+    const blank = { from: page, hands: false, options: undefined, takes: false };
     const typed = (Array.isArray(listed) ? listed : [])
         .filter((one: unknown) => textOf(fieldOf(one, 'group')) === 'developer')
-        .map((one: unknown) => [textOf(fieldOf(one, 'name')), blank] as const);
+        .map((one: unknown) => typedOf(tree, one));
     const rows = [...typed, ...rowsOf(tree.files.read(page) ?? '')];
     const groups = rows.map(([name]) => [name.split(' ')[0] ?? '', blank] as const);
     return new Map([...groups, ...rows]);
@@ -84,7 +124,7 @@ function wordsOf(node: ts.Node): string {
 
 // value: the commands a text shows, without their program: each between backquotes, and those of a row's act.
 function shownIn(text: string, act: boolean): readonly string[] {
-    return (act && !text.includes('`') ? [text] : quotedIn(text))
+    return (act && !text.includes('`') ? [text] : quotedIn(text.replaceAll(theirs, '')))
         .flatMap((one) => one.split(' && '))
         .filter((one) => /^spwn [a-z]/u.test(one))
         .map((one) => one.slice('spwn '.length));
@@ -99,6 +139,12 @@ function nameIn(first: string, second: string, rows: Rows): string | undefined {
     return row?.takes === true || !/^[a-z]/u.test(second) ? row && first : undefined;
 }
 
+// value: the first option of a command its row does not read; none where the row hands its words to another program.
+function strangeOf(own: string, row: Row | undefined): string | undefined {
+    const judged = row?.hands === true ? undefined : row?.options;
+    return own.match(option)?.find((flag) => judged?.has(flag) === false);
+}
+
 // value: what is wrong with a command as it is shown; nothing when a person can run it. What a value names is not
 // judged, and neither is what is handed to another program.
 function wrongWith(shown: string, rows: Rows): string | undefined {
@@ -108,12 +154,11 @@ function wrongWith(shown: string, rows: Rows): string | undefined {
         .map((word) => (word.startsWith(hole) ? hole : (word.split(hole)[0] ?? '')));
     const name = nameIn(first, second, rows);
     if (name === undefined) {
-        return 'is no command';
+        return `is no command of ${page}`;
     }
     const row = rows.get(name);
-    const judged = row?.hands === true || second === hole ? undefined : row?.options;
-    const strange = own.match(option)?.find((flag) => judged?.has(flag) === false);
-    return strange === undefined ? undefined : `has no option ${strange}`;
+    const strange = second === hole ? undefined : strangeOf(own, row);
+    return strange === undefined ? undefined : `has no option ${strange} of ${row?.from ?? page}`;
 }
 
 // value: what a text shows wrong, `act` when it is what a row gives a person to run.
@@ -123,7 +168,7 @@ function refused(at: string, text: string, rows: Rows, act = false): readonly st
         return wrong === undefined
             ? []
             : [
-                  `${at} shows \`spwn ${shown.replaceAll(hole, '…')}\`, which ${wrong} of ${page}: show one a person can run`,
+                  `${at} shows \`spwn ${shown.replaceAll(hole, '…')}\`, which ${wrong}: show one a person can run`,
               ];
     });
 }

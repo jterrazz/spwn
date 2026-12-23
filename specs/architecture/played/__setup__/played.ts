@@ -3,6 +3,7 @@ import { posix } from 'node:path';
 import { specificationsOf, tierOf } from '../../../../packages/test/tiers.ts';
 import type { Files } from '../../../__setup__/files.ts';
 import { lackingIn, leaves } from './hosts.ts';
+import { unmade } from './targets.ts';
 import { jobsIn } from './workflows.ts';
 import type { Job } from './workflows.ts';
 
@@ -169,16 +170,23 @@ export function silent(tree: Played): ReadonlyMap<string, string> {
     return found;
 }
 
+// value: the targets of the Makefile that run tests and that no job makes: a file one job runs on Linux says nothing of
+// the target that runs it on a Mac, or through the door that ships.
+function unasked(tree: Played): readonly string[] {
+    const asked = jobsIn(tree.files).flatMap((job) => job.targets);
+    return unmade(tree.files.read('Makefile') ?? '', asked).map((name) => `make ${name}`);
+}
+
 type Listed = { readonly files: readonly string[]; readonly wrong: readonly string[] };
 
-// value: the list as written: a line at the margin says who runs the files below it and why no job does, `<who>:
-// <reason>`; a file is on a line of its own, indented by four spaces.
+// value: the list as written: a line at the margin says who runs what is below it and why no job does, `<who>:
+// <reason>`; a file, or a target as `make <target>`, is on a line of its own, indented by four spaces.
 export function listedIn(text: string): Listed {
     const files: string[] = [];
     const wrong: string[] = [];
     let headed = false;
     for (const line of text.split('\n').filter((one) => one !== '')) {
-        if (/^ {4}\S+$/u.test(line) && headed) {
+        if (/^ {4}(?:make )?\S+$/u.test(line) && headed) {
             files.push(line.trim());
         } else if (/^\S[^:]*: \S/u.test(line)) {
             headed = true;
@@ -190,9 +198,13 @@ export function listedIn(text: string): Listed {
 }
 
 // invariant: a file of tests no job of a pull request or of `main` runs whole is red, unless `unplayed.txt` names it
-// under who runs it and why; and a line of that list is red once a job runs its file, or once the file is gone.
+// under who runs it and why, and so is a target that runs tests and that no job makes; a line of that list is red once
+// a job runs its file or makes its target, or once it is gone.
 export function unplayed(tree: Played): readonly string[] {
-    const found = silent(tree);
+    const found = new Map([
+        ...silent(tree),
+        ...unasked(tree).map((name) => [name, 'no job of .github/workflows makes it'] as const),
+    ]);
     const { files, wrong } = listedIn(tree.files.read(unplayedFile) ?? '');
     return [
         ...[...found]
@@ -211,11 +223,11 @@ export function unplayed(tree: Played): readonly string[] {
             .filter((file, index) => !found.has(file) || files.indexOf(file) !== index)
             .map(
                 (file) =>
-                    `${unplayedFile} names ${file}, which a job runs, which is gone or which is named twice: remove the line`,
+                    `${unplayedFile} names ${file}, which a job runs or makes, which is gone or which is named twice: remove the line`,
             ),
         ...wrong.map(
             (line) =>
-                `${unplayedFile} holds a line that says neither who runs a file and why, nor a file: ${line}`,
+                `${unplayedFile} holds a line that says neither who runs what and why, nor a file, nor a target: ${line}`,
         ),
     ];
 }

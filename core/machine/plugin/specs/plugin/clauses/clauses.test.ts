@@ -99,6 +99,32 @@ describe('clauses', () => {
         ]);
     });
 
+    test('an install whose rights of root did not end is said failed, and is recorded installed; a step that failed first is what is said', async () => {
+        // Given - dev, whose port of root does not take its rights back
+        const { dev, root, shelf } = bench();
+        root.keeps = true;
+
+        // When - tool is installed, then a removal of it fails as root
+        const told = await dev.command(...installing('tool'));
+        const record = await recordOf(shelf, context, 'tool');
+        simulates(dev, 'tool');
+        root.fails = 'apt-get remove -y -qq tool';
+        const removed = await dev.command(...removal('tool'));
+
+        // Then - the first says the rights stayed though all it installed is kept, and the second says its own step
+        expect([told[0], told[2], record?.begun, record?.added]).toStrictEqual([
+            1,
+            'plugins.root-kept: dev: system.root-kept: /usr/bin/sudo',
+            undefined,
+            ['tool'],
+        ]);
+        expect([removed[0], removed[2].split(':', 1), root.ended]).toStrictEqual([
+            1,
+            ['plugins.step-failed'],
+            2,
+        ]);
+    });
+
     test('a removal takes of what its record added only the names the machine holds now', async () => {
         // Given - a record of plain that added plain and gone, and dev holding plain alone
         const { dev, root } = bench();

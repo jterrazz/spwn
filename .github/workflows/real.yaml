@@ -18,11 +18,17 @@ on:
             - specs/adapters/**
             - specs/port/kernel/**
             - specs/port/ssh-settle/**
+            - '!**/*.md'
     push:
         branches: [main]
+        paths-ignore: ['**/*.md']
+    schedule:
+        - cron: '53 3 * * *'
 
 # invariant: the real tiers on throwaway runners of GitHub: each is marked as one in the words `packages/test/cell/src/linux/marker.regex` and `packages/test/double/src/bin.ts` take, which this file alone writes (rule R-07), and is gone after its job with its mark
 # invariant: every job calls the Makefile's gestures, `-k` so that one red hides no other; a pull request runs them only when it changes the real kernel, the cell, a suite of a guest or this file
+# invariant: GitHub has few Macs, so every job on one waits its turn in the group `mac`, which the two workflows share and which cancels nothing; a page of Markdown starts none, and a fork's pull request asks for none, so none is red for want of one
+# invariant: a Mac GitHub never found leaves `main` without its proof, so the whole is played again each day
 
 permissions:
     contents: read
@@ -50,19 +56,6 @@ jobs:
                   include-hidden-files: true
                   retention-days: 14
 
-    contracts:
-        name: Contracts
-        runs-on: macos-26
-        steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-              with:
-                  fetch-depth: 0
-                  persist-credentials: false
-            - run: bash .github/release/setup.sh
-            - run: bash .github/release/install.sh
-            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
-            - run: make mac-real
-
     guest:
         name: Guest
         runs-on: ubuntu-24.04-arm
@@ -77,9 +70,26 @@ jobs:
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make -k kernel-cases guest-engine guest-adapters port-ssh
 
+    store:
+        name: Store installs
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: pnpm install --frozen-lockfile
+            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
+            - run: make store-installs
+
     guest-mac:
         name: Guest on macOS
         runs-on: macos-26
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        concurrency:
+            group: mac
+            queue: max
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
@@ -88,4 +98,4 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: bash .github/release/install.sh
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
-            - run: make -k kernel-cases guest-engine guest-adapters guest-sheet port-ssh
+            - run: make -k mac-real kernel-cases guest-engine guest-adapters guest-sheet port-ssh
