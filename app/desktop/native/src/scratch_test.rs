@@ -95,15 +95,46 @@ fn marked(text: &str) -> Vec<(Vec<String>, String)> {
     items
 }
 
+// value: whether a text names a module of its own file: what hides the text hides the proofs of that file with it.
+fn names_a_file(text: &str) -> bool {
+    text.lines().map(str::trim).any(|line| {
+        let public = line.starts_with("pub") && line.contains(" mod ");
+        line.ends_with(';') && (line.starts_with("mod ") || public)
+    })
+}
+
+// value: the body of each module written in place under a condition other than `test`, up to the brace that closes it.
+fn conditioned(text: &str) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut bodies = Vec::new();
+    for (at, line) in lines.iter().enumerate() {
+        let opens = line.ends_with('{') && line.split_whitespace().any(|word| word == "mod");
+        let mut above = lines[..at].iter().rev().take_while(|line| !line.ends_with(['}', ';', '{']));
+        let kept = |line: &str| line.starts_with("#[cfg(") && line != "#[cfg(test)]";
+        if opens && above.any(|line| kept(line.trim())) {
+            let close = format!("{}}}", &line[..line.len() - line.trim_start().len()]);
+            let body = lines[at + 1..].iter().take_while(|line| **line != close);
+            bodies.push(body.copied().collect::<Vec<_>>().join("\n"));
+        }
+    }
+    bodies
+}
+
 // value: what a system could compile a proof away by, in files each a name and its text: a condition other than
-// value: `test` on a proof, on a module of its own file, on any module among the proofs, or on a whole file of them; and
-// value: a proof outside a file of proofs, where none of this is read.
+// value: `test` on a proof, on a module of its own file or on one that names such a file, on any module among the
+// value: proofs, on a whole file of them, or on a whole file that names one; and a proof outside a file of proofs,
+// value: where none of this is read.
 fn hidden(files: &[(String, String)]) -> Vec<String> {
     let mut found = Vec::new();
     for (path, text) in files {
         let proofs = path.ends_with("_test.rs");
-        if proofs && text.lines().any(|line| line.trim().starts_with("#![cfg(")) {
+        let headed = text.lines().map(str::trim).any(|line| line.starts_with("#![cfg(") && line != "#![cfg(test)]");
+        if headed && (proofs || names_a_file(text)) {
             found.push(format!("{path}: the whole file"));
+        }
+        if !proofs {
+            let within = conditioned(text).into_iter().filter(|body| names_a_file(body));
+            found.extend(within.map(|_| format!("{path}: a module that names a file")));
         }
         for (marks, item) in marked(text) {
             let proof = marks.iter().any(|mark| mark == "#[test]");
@@ -139,6 +170,7 @@ fn a_proof_only_a_mac_runs_is_named_as_not_run_elsewhere() {
 fn a_condition_on_a_proof_or_on_what_holds_it_is_found() {
     // Given - a proof hidden each way, then the same with no condition but `test`, and a module of a Mac with no proof
     let mac = "#[cfg(target_os = \"macos\")]";
+    let tests = "#[cfg(test)]\n#[path = \"a_test.rs\"]\nmod tests;\n";
     let ways = [
         ("a_test.rs", format!("{mac}\n#[test]\nfn a() {{}}\n")),
         ("a_test.rs", format!("#[test]\n// why\n{mac}\nfn a() {{}}\n")),
@@ -148,15 +180,20 @@ fn a_condition_on_a_proof_or_on_what_holds_it_is_found() {
         ("a.rs", "#[cfg(all(\n    test,\n    target_os = \"macos\"\n))]\nmod tests;\n".to_string()),
         ("main.rs", format!("{mac}\npub mod a;\n")),
         ("a.rs", format!("{mac}\nmod mac {{\n    #[test]\n    fn a() {{}}\n}}\n")),
+        ("a.rs", format!("//! a\n#![cfg(target_os = \"macos\")]\n{tests}")),
+        ("a.rs", format!("#![cfg(any(\n    windows,\n    target_os = \"macos\"\n))]\n{tests}")),
+        ("a.rs", format!("{mac}\nmod mac {{\n    fn a() {{}}\n    {tests}}}\n")),
     ];
     let plain = [
         ("a_test.rs", "#[test]\n#[cfg_attr(not(target_os = \"macos\"), ignore = \"a Mac\")]\nfn a() {}\n".to_string()),
-        ("a.rs", "#[cfg(test)]\n#[path = \"a_test.rs\"]\nmod tests;\n".to_string()),
-        ("a.rs", format!("{mac}\nmod mac {{\n    fn a() {{}}\n}}\n")),
+        ("a.rs", tests.to_string()),
+        ("a.rs", format!("{mac}\nmod mac {{\n    fn a() {{}}\n}}\n{tests}")),
+        ("a.rs", "#![cfg(target_os = \"macos\")]\nfn a() {}\n".to_string()),
+        ("a.rs", format!("#![cfg_attr(not(target_os = \"macos\"), allow(dead_code))]\n{tests}")),
     ];
     let found = |(path, text): &(&str, String)| hidden(&[((*path).to_string(), text.clone())]).len();
 
     // Then - each of the first is found once, and none of the others
-    assert_eq!(ways.iter().map(found).collect::<Vec<usize>>(), vec![1; 8]);
-    assert_eq!(plain.iter().map(found).collect::<Vec<usize>>(), vec![0; 3]);
+    assert_eq!(ways.iter().map(found).collect::<Vec<usize>>(), vec![1; 11]);
+    assert_eq!(plain.iter().map(found).collect::<Vec<usize>>(), vec![0; 5]);
 }

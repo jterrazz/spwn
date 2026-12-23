@@ -13,6 +13,7 @@ import { module as machinePage } from '../../../pages/machine/page.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { PageGiven } from '../../../shell/context.tsx';
 import type { PageContext } from '../../../shell/context.tsx';
+import { levelled } from '../../extensions/__tests__/levelled.ts';
 import { module } from '../tab.tsx';
 import { fixture, NOW } from './joined.ts';
 
@@ -143,7 +144,7 @@ describe('tab', () => {
 
     test("an extension's origin glyph opens the Why popover on its levels, and Escape gives the focus back", async () => {
         // Given - the Mac mini's tab
-        const { page } = drawn('mac-mini');
+        const { page } = drawn('mac-mini', levelled());
         const result = await component.render(page, async (visitor) => {
             // When - the owner presses the pen of Stays awake, reads the popover, then closes it
             await visitor.click(button('Changed here'));

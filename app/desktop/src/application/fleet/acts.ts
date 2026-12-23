@@ -9,6 +9,7 @@ import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
 import { gb, serviceName } from './said.ts';
 import { levelTarget, levelTitle } from './scope.ts';
+import { settingTitle } from './titled.ts';
 import type { Said, View } from './viewed.ts';
 import {
     cancelling,
@@ -70,6 +71,9 @@ function started(view: View, id: string): Said {
     );
 }
 
+const settingName = (view: View, name: string): string =>
+    view.extensions?.find((one) => one.id === name)?.name ?? settingTitle(name);
+
 function set(call: Call, view: View): Said {
     const level = call.level === undefined ? text(call, 'for') : levelTarget(call.level);
     if (text(call, 'name') === 'awake' && text(call, 'value') === 'off') {
@@ -81,14 +85,13 @@ function set(call: Call, view: View): Said {
     }
     return plain(level, {
         body: `${text(call, 'value')}.`,
-        title: `Set ${text(call, 'name')} for ${levelName(view, level, call)}${text(call, 'with') === 'machines' ? ' and its machines' : ''}?`,
+        title: `Set ${settingName(view, text(call, 'name'))} for ${levelName(view, level, call)}${text(call, 'with') === 'machines' ? ' and its machines' : ''}?`,
         verb: 'Set',
     });
 }
 
 function unset(call: Call, view: View): Said {
-    const name =
-        view.extensions?.find((one) => one.id === text(call, 'name'))?.name ?? text(call, 'name');
+    const name = settingName(view, text(call, 'name'));
     const level = call.level === undefined ? text(call, 'for') : levelTarget(call.level);
     return plain(
         level,

@@ -8,6 +8,7 @@ import { hm } from '../../../../../../application/fleet/said.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import type { TabModule } from '../../../shell/modules.ts';
+import { levelled } from '../../../tabs/extensions/__tests__/levelled.ts';
 import { module as file } from '../../../tabs/machinefile/tab.tsx';
 import { module } from '../page.tsx';
 import { delayed, fleetOf, NOW, once, STAND_INS } from './fixture.tsx';
@@ -68,7 +69,7 @@ describe('page', () => {
 
         // Then - its facts, Overview and a tab per served extension with a page, its widgets, its last lines
         expect(result.content.text).toMatch(
-            /Software developer's computer[\s\S]*on Mac mini[\s\S]*used by you and 3 agents/u,
+            /Software developer's computer[\s\S]*on Mac mini[\s\S]*up 3/u,
         );
         expect(
             [...result.html.text.matchAll(/data-tab="(?<id>[^"]+)"/gu)]
@@ -138,7 +139,7 @@ describe('page', () => {
     test('opens a tab pressed, with the count of its failing checks', async () => {
         // Given - development-linux with the stand-in tabs
         at('#/machine/development-linux/overview');
-        const result = await component.render(machine(STAND_INS), async (visitor) => {
+        const result = await component.render(machine(STAND_INS, levelled()), async (visitor) => {
             await visitor.see(heading('development-linux'));
             document.querySelector<HTMLElement>('[data-tab="storage"]')?.click();
             await visitor.see(content('the tab of development-linux'));
@@ -249,8 +250,8 @@ describe('page', () => {
                 tabs={[]}
             />,
             async (visitor) => {
-                // When - the owner presses the header's Apply (the need below it carries the same words)
-                await visitor.see(content('2 programs differ'));
+                // When - the owner presses the header's Apply
+                await visitor.see(button('Apply 2 changes…'));
                 header()?.click();
                 acts.push(await asked.promise);
             },

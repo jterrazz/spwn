@@ -214,7 +214,7 @@ describe('page', () => {
         expect([said, clipped]).toStrictEqual([label, false]);
     });
 
-    test('a Machinefile says what the agent gets, its proof, its plan, what it checks and who follows it', async () => {
+    test('a Machinefile says its proof, what the agent gets, its plan, what it checks and who follows it', async () => {
         // Given - the developer's Machinefile
         at('#/library/webdev');
         const result = await component.render(library(asking()), async (visitor) => {
@@ -223,17 +223,9 @@ describe('page', () => {
 
         // Then - the demo's blocks in order, its follower with its checks
         expect(result.content.text).toMatch(
-            /Proven: a real spawn passes every check\.[\s\S]*What the agent gets[\s\S]*Apps\s*git, GitHub CLI[\s\S]*The plan[\s\S]*Fits on MacBook Pro[\s\S]*What it checks[\s\S]*Machines that follow it[\s\S]*development-linux\s*on Mac mini/u,
+            /Proven: a real spawn passes every check\.[\s\S]*What the agent gets[\s\S]*Apps\s*git, GitHub CLI[\s\S]*The plan[\s\S]*What it checks[\s\S]*Machines that follow it[\s\S]*development-linux\s*on Mac mini/u,
         );
-        expect(
-            [...result.html.text.matchAll(/class="guard">(?<said>[^<]+)</gu)].map(
-                (one) => one.groups?.said,
-            ),
-        ).toStrictEqual([
-            'A deploy key for one repository',
-            'It can only open pull requests',
-            'A warm dependency cache',
-        ]);
+        expect(result.html.text).not.toContain('class="guard"');
         expect(result.html.text).toContain('class="hfrac"');
     });
 
@@ -255,17 +247,15 @@ describe('page', () => {
         );
     });
 
-    test('a preview with no follower says why it is a preview and offers the spawn from its empty state', async () => {
+    test('a preview with no follower says it is a preview and offers the spawn from its empty state', async () => {
         // Given - the designer's Machinefile
         at('#/library/design');
         const result = await component.render(library(asking()), async (visitor) => {
             await visitor.see(content('None yet.'));
         });
 
-        // Then - the preview line names its licence, and the empty state its command
-        expect(result.content.text).toContain(
-            'Not proven by a real spawn yet; it needs adobe or affinity.',
-        );
+        // Then - the preview line, and the empty state its command
+        expect(result.content.text).toContain('Not proven by a real spawn yet.');
         expect(result.content.text).toContain('spwn-next spawn graphic-designer');
     });
 

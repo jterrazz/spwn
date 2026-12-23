@@ -29,7 +29,7 @@ function FileRow({
     };
     return (
         <tr className="go" onClick={opened}>
-            <td>
+            <td className="lead">
                 <button className="nbtn mono" onClick={opened} type="button">
                     <span className="nm">
                         {catalog ? entry.name : (servedOf(entry.file) ?? entry.id)}
@@ -45,7 +45,7 @@ function FileRow({
                 <>
                     <td className="t2">{forOf(entry)}</td>
                     <td className="t3">{sectorOf(entry) ?? '—'}</td>
-                    <td className="num">
+                    <td className="num" data-unit={followed === 1 ? 'machine' : 'machines'}>
                         {followed > 0 ? followed : <span className="nil t3">—</span>}
                     </td>
                 </>
@@ -67,7 +67,7 @@ export function Files({
     return (
         <Section action={shown} title={catalog ? 'All files' : 'Every Machinefile'}>
             <div className="tscroll" data-rows="">
-                <table className="tbl">
+                <table className="tbl stack">
                     <thead>
                         <tr>
                             <th>File</th>

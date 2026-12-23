@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { NB } from '../../../../../../application/fleet/said.ts';
+import { levelled } from '../../../tabs/extensions/__tests__/levelled.ts';
 import { differOf } from '../../../tabs/machinefile/picked.ts';
 import { factsOf, failingOf, primaryOf, seatOf, stateOf } from '../machine.ts';
 import type { Seat } from '../machine.ts';
@@ -11,7 +12,7 @@ import { fleetOf, once, STAND_INS } from './fixture.tsx';
 const FLEET = fleetOf();
 const DEVICES = once(FLEET.devices);
 const LIBRARY = once(FLEET.library);
-const EXTENSIONS = once(FLEET.extensions);
+const EXTENSIONS = once(levelled().extensions);
 const HEALTH = once(FLEET.health);
 
 function seat(id: string): Seat {
@@ -86,13 +87,12 @@ describe('machine', () => {
         // Given - the fixture's library
         expect(LIBRARY.length).toBeGreaterThan(0);
 
-        // Then - a machine names its Machinefile, its device, its uptime and who uses it; a device its model
+        // Then - a machine names its Machinefile, its device and its uptime; a device its model
         expect(said('development-linux')).toStrictEqual([
             "Software developer's computer",
             'Linux',
             'Mac mini',
             `up 3${NB}d`,
-            'used by you and 3 agents',
         ]);
         expect(said('mac-mini')).toStrictEqual([
             'Spwn device',
@@ -100,12 +100,21 @@ describe('machine', () => {
             `up 12${NB}d`,
         ]);
         expect(said('mac-mini-old')).toStrictEqual(['Spwn device', `M2 · 8 cores · 16${NB}GB`]);
-        expect(said('tmp-bench4')).toStrictEqual([
-            'Build bench',
-            'Linux',
-            'Mac mini',
-            'used by the release gate',
-        ]);
+        expect(said('tmp-bench4')).toStrictEqual(['Build bench', 'Linux', 'Mac mini']);
+    });
+
+    test('says who uses a machine once an engine serves it', () => {
+        // Given - a build bench, and the one it was made for
+        const place = seat('tmp-bench4');
+        if (place.kind !== 'machine') {
+            throw new Error('the fixture holds a machine');
+        }
+        const used = { ...place, machine: { ...place.machine, user: 'the release gate' } };
+
+        // Then - its last fact
+        expect(factsOf(used, stateOf(used, undefined), LIBRARY).at(-1)).toMatchObject({
+            text: 'used by the release gate',
+        });
     });
 
     test('says since when a place is away and what to check, on the device and on its machine', () => {

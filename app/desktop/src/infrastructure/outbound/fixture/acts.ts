@@ -2,7 +2,7 @@ import { unavailable } from '../../../application/fleet/commands.ts';
 import type { Ran } from '../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../application/fleet/model.ts';
 import { hm } from '../../../application/fleet/said.ts';
-import { applied, ruled, setting, spawned } from './changes.ts';
+import { applied, ruled, spawned, turned } from './changes.ts';
 import type { Running } from './operate.ts';
 import { check, operate, said, text } from './operate.ts';
 import { deleted, followed, forgotten, restarted, started, stopped } from './powered.ts';
@@ -96,6 +96,9 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
                 });
             });
         }),
+    'extensions.off': (run) => turned(run, 'off'),
+    'extensions.on': (run) => turned(run, 'on'),
+    'extensions.unset': (run) => turned(run, undefined),
     'images.update': async (run) =>
         await operate(run, {
             done: marked(run, 'image'),
@@ -118,8 +121,6 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'rules.disable': (run) => ruled(run, false),
     'rules.enable': (run) => ruled(run, true),
     'servers.enable': served,
-    'settings.set': (run) => setting(run, text(run.call, 'value')),
-    'settings.unset': (run) => setting(run, undefined),
     'storage.free': async (run) =>
         await operate(run, {
             done: marked(run, 'freed'),

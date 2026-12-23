@@ -4,25 +4,11 @@ import { describe, expect, test } from 'vitest';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import { module as network } from '../../network/tab.tsx';
 import { module as usage } from '../../usage/tab.tsx';
-import { fixture, once } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
+import { levelled } from './levelled.ts';
 
 // value: the fleet as the engine names its extensions: the Usage tab's is activity, the Network tab's is ports.
-function engineNamed(): Fleet {
-    const fleet = fixture();
-    const named: Readonly<Record<string, string>> = { network: 'ports', usage: 'activity' };
-    const extensions = once(fleet.extensions).map((one) => ({
-        ...one,
-        id: named[one.id] ?? one.id,
-    }));
-    return {
-        ...fleet,
-        extensions: (told) => {
-            told({ at: 0, kept: false, kind: 'read', value: extensions });
-            return () => undefined;
-        },
-    };
-}
+const engineNamed = (): Fleet => levelled({ network: 'ports', usage: 'activity' });
 
 describe('edit', () => {
     test('the Network tab sends settings.unset by the engine name ports', async () => {

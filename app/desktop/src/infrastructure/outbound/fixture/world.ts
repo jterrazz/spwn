@@ -2,7 +2,6 @@ import type {
     Device,
     Extension,
     JournalEntry,
-    Levels,
     LibraryEntry,
     Life,
     Machine,
@@ -13,10 +12,11 @@ import type {
 import type { Served } from '../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../application/fleet/read.ts';
 import { checksOf, driftOf, extrasOf, fileOf } from './checks.ts';
+import { diskFree } from './exposed.ts';
 import { FILES } from './files.ts';
 import { EXTENSIONS } from './found.ts';
 import { JOURNAL, RULES } from './history.ts';
-import type { Raw, RawExtension } from './shapes.ts';
+import type { Raw } from './shapes.ts';
 import { everyOne, hosts, instantOf, kids, nameOf } from './state.ts';
 import type { Instants, Mutable } from './state.ts';
 
@@ -38,16 +38,11 @@ const entriesOf = (state: Mutable, ids: readonly string[]): readonly (readonly [
 const shaped = <T>(variant: Variant, value: Served<T>): Served<T> =>
     variant === 'unserved' ? UNSERVED : value;
 
-// value: free disk, as the demo reads it (data.js `diskFree`): the Mac mini's own, a reachable device's, a machine's.
-function diskFree(state: Mutable, id: string, raw: Raw): Served<number> {
-    if (raw.kind === 'host') {
-        if (id === 'mac-mini') {
-            return state.freed ? 181 : 140;
-        }
-        return raw.reach === 'ok' ? 325 : { unserved: 'its device is unreachable' };
-    }
-    return Math.round(raw.disk * 0.41);
-}
+// value: the free disk a place is read with, none of a device that is away.
+const freeOf = (state: Mutable, id: string, raw: Raw): Served<number> =>
+    raw.kind === 'host' && raw.reach !== 'ok'
+        ? { unserved: 'its device is unreachable' }
+        : diskFree(state, id, raw);
 
 // invariant: machines.watch tells a machine temporary when it is ephemeral and kept otherwise, and no other life.
 function engineLife(raw: Raw): Life {
@@ -64,7 +59,7 @@ function machineOf(state: Mutable, variant: Variant, [id, raw]: readonly [string
         cpus: raw.cpus,
         device: raw.host ?? '',
         disk: raw.disk,
-        diskFree: f(diskFree(state, id, raw)),
+        diskFree: f(freeOf(state, id, raw)),
         id,
         ip: f(known(raw.ip)),
         life: variant === 'unserved' ? engineLife(raw) : known(raw.life),
@@ -75,7 +70,7 @@ function machineOf(state: Mutable, variant: Variant, [id, raw]: readonly [string
         purpose: f(raw.purpose),
         system: f(raw.sys),
         up: f(known(raw.up, 'not running')),
-        user: f(raw.user),
+        user: UNSERVED,
     };
 }
 
@@ -88,9 +83,9 @@ export function devicesOf(state: Mutable, variant: Variant, at: Instants): reado
             cpu: f(raw.cpu),
             cpus: f(raw.cpus),
             disk: f(raw.disk),
-            diskFree: f(diskFree(state, id, raw)),
+            diskFree: f(freeOf(state, id, raw)),
             id,
-            kept: f(known(raw.sysmem)),
+            kept: UNSERVED,
             lastSeen: f(raw.reach === 'ok' ? { unserved: 'it answers' } : at.away),
             local,
             machinefile: f(raw.mf),
@@ -107,7 +102,7 @@ export function devicesOf(state: Mutable, variant: Variant, at: Instants): reado
             reach: variant === 'unserved' && !local ? UNSERVED : known(raw.reach),
             system: f(raw.sys),
             up: f(known(raw.up, 'unreachable')),
-            user: f(raw.user),
+            user: UNSERVED,
             version: f(known(raw.ver)),
         };
     });
@@ -161,64 +156,14 @@ export function machinefileOf(
     };
 }
 
-// value: an extension's value at one level, an override of the owner's first (data.js `lvlVal`).
-function levelValue(state: Mutable, extension: RawExtension, level: string): string | undefined {
-    const overrides = state.extOverrides[extension.id] ?? {};
-    if (level in overrides) {
-        return overrides[level];
-    }
-    if (level === 'all') {
-        return extension.all;
-    }
-    return level.startsWith('host:') ? extension.hosts?.[level.slice(5)] : extension.here?.[level];
-}
-
-function levelsOf(state: Mutable, extension: RawExtension): Levels {
-    const ids = Object.keys(state.machines);
-    const pick = (prefix: string): Record<string, string> =>
-        Object.fromEntries(
-            ids.flatMap((id) => {
-                const value = levelValue(state, extension, `${prefix}${id}`);
-                return value === undefined || value === '' ? [] : [[id, value]];
-            }),
-        );
-    const all = levelValue(state, extension, 'all');
-    return {
-        ...(all === undefined || all === '' ? {} : { all }),
-        devices: pick('host:'),
-        machines: pick(''),
-    };
-}
-
-const listed = (names: readonly string[]): string =>
-    names.length < 2
-        ? names.join('')
-        : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
-
-// value: where an extension is set, in one line: "On every machine; web-server has its own".
-function setWhere(state: Mutable, extension: RawExtension): string {
-    const levels = levelsOf(state, extension);
-    const own = [
-        ...hosts(state).filter((host) => levels.devices[host] !== undefined),
-        ...Object.keys(levels.machines),
-    ].map((id) => nameOf(state, id));
-    if (levels.all === undefined) {
-        return own.length > 0 ? `Only on ${listed(own)}` : 'Not set';
-    }
-    const everywhere = extension.hostOnly === 1 ? 'On every device' : 'On every machine';
-    return own.length === 0
-        ? everywhere
-        : `${everywhere}; ${listed(own)} ${own.length > 1 ? 'have their own' : 'has its own'}`;
-}
-
-export function extensionsOf(state: Mutable, variant: Variant): readonly Extension[] {
+export function extensionsOf(variant: Variant): readonly Extension[] {
     return EXTENSIONS.map((one) => ({
         deviceOnly: shaped(variant, one.hostOnly === 1),
         icon: one.ic,
         id: one.id,
-        levels: shaped(variant, levelsOf(state, one)),
+        levels: UNSERVED,
         name: one.name,
-        summary: setWhere(state, one),
+        summary: one.says,
         tab: one.tab !== undefined,
     }));
 }
@@ -230,11 +175,11 @@ export function libraryOf(variant: Variant): readonly LibraryEntry[] {
         disk: f(one.disk),
         file: f(one.file),
         folders: f(one.dirs),
-        guardrails: f(one.guard),
+        guardrails: UNSERVED,
         icon: f(one.ic),
         id: one.id,
         kind: 'machinefile',
-        licence: f(one.lic),
+        licence: UNSERVED,
         life: f(one.life ?? 'kept'),
         memory: f(one.mem),
         name: one.n,

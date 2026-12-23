@@ -1,4 +1,4 @@
-import { component, heading } from '@jterrazz/test';
+import { button, component, content, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Need } from '../../../../../../application/fleet/model.ts';
@@ -24,7 +24,33 @@ describe('needs', () => {
 
         // Then - the title, wherever that sentence is drawn
         const text = flat(result.content.text);
-        expect(text).toContain('Clock check fails');
+        expect(text).toContain('Mac mini: the clock check fails');
         expect(result.html.text).not.toContain('clock-synced');
+    });
+
+    test('unfolds what can wait into Soon and Can wait, a place where the owner fixes it standing for a verb', async () => {
+        // Given - one need of now, one of soon and one that can wait, the later two unfolded
+        const update: Need = {
+            band: 'will',
+            id: 'os',
+            machine: 'macbook-pro',
+            resolution: {
+                kind: 'place',
+                where: 'In System Settings › General › Software Update',
+            },
+            sentence: 'Spwn does not install macOS updates.',
+            text: 'macOS 26.2 waits to be installed',
+        };
+        const old: Need = { ...update, band: 'wait', id: 'old', text: 'its backup is a week old' };
+        const page = postGiven({ needs: told([off, old, update]) });
+        const result = await component.render(page, async (visitor) => {
+            await visitor.click(button('2 later'));
+            await visitor.see(content('Hide what can wait'));
+        });
+
+        // Then - each band holds its need, the system update a place and no verb
+        expect(flat(result.content.text)).toMatch(
+            /Soon[\s\S]*MacBook Pro: macOS 26\.2 waits[\s\S]*In System Settings › General › Software Update[\s\S]*Can wait[\s\S]*MacBook Pro: its backup is a week old/u,
+        );
     });
 });

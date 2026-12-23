@@ -10,10 +10,6 @@ const SHIPPED = new URL('../../../../../../../extensions/', import.meta.url);
 // value: the two extensions the demo keeps under the id of their tab.
 const TABS: Readonly<Record<string, string>> = { activity: 'usage', ports: 'network' };
 
-// value: the vault is the engine's own and ships without an extension; its tab keeps its words.
-const VAULT = 'passwords';
-const extensions = EXTENSIONS.filter((one) => one.id !== VAULT);
-
 const word = (declared: string, field: string): string =>
     new RegExp(`^ +(?:- )?${field}: ['"]?(?<said>[^'"\\n]+)`, 'mu').exec(
         declared.slice(declared.search(/^pages:/mu)),
@@ -34,9 +30,8 @@ describe('found', () => {
 
         // Then - both fixtures say the same
         expect(DECLARED.length).toBeGreaterThan(0);
-        expect(DECLARED.map(([id]) => id)).not.toContain(VAULT);
-        expect(extensions.map((one) => [one.id, `${one.name}, ${one.ic}`])).toStrictEqual(
-            extensions.map((one) => [one.id, demo.get(one.id)]),
+        expect(EXTENSIONS.map((one) => [one.id, `${one.name}, ${one.ic}`])).toStrictEqual(
+            EXTENSIONS.map((one) => [one.id, demo.get(one.id)]),
         );
         expect(real.map((one) => `${one.name}, ${one.icon}`).toSorted()).toStrictEqual(
             [...demo.values()].toSorted(),

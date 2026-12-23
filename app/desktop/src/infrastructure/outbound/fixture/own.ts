@@ -19,7 +19,6 @@ export const OWN: readonly RawFile[] = [
         ],
         acc: [['github', 'GitHub']],
         dirs: ['~/work'],
-        guard: ['It can only open pull requests'],
         file: 'development-macos.yaml',
     },
     {
@@ -39,7 +38,6 @@ export const OWN: readonly RawFile[] = [
         ],
         acc: [],
         dirs: ['~/build'],
-        guard: ['No account signed in', 'Deleted after the gate'],
         file: 'bench.yaml',
     },
     {
@@ -55,7 +53,6 @@ export const OWN: readonly RawFile[] = [
         progs: [['Caddy', '2.8']],
         acc: [],
         dirs: ['~/site'],
-        guard: ['One port, on your tailnet only'],
         file: 'web-server.yaml',
     },
     {
@@ -73,7 +70,6 @@ export const OWN: readonly RawFile[] = [
         ],
         acc: [],
         dirs: [],
-        guard: ['Room kept for macOS itself'],
         file: '@spwn/device-macos.yaml',
     },
 ];

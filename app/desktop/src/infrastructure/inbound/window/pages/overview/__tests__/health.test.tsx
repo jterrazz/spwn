@@ -19,7 +19,7 @@ describe('health', () => {
             text.indexOf('macOS updates'),
         );
         expect(result.html.text).toMatch(
-            /colspan="5">Mac mini<[\s\S]*colspan="2">MacBook Pro<[\s\S]*colspan="2">Mac mini \(old\)</u,
+            /colspan="5"[^>]*>Mac mini<[\s\S]*colspan="2"[^>]*>MacBook Pro<[\s\S]*colspan="2"[^>]*>Mac mini \(old\)</u,
         );
         expect(result.html.text).toMatch(
             /aria-label="Programs at their declared version fails on development-macos"[\s\S]*title="Programs at their declared version: can't check tmp-desktop1-build"/u,

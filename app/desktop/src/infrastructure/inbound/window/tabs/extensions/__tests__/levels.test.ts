@@ -15,12 +15,13 @@ import {
     treeOf,
     unsetCall,
 } from '../levels.ts';
-import { demo } from './demo.ts';
+import { demo, fixture } from './demo.ts';
+import { levelled } from './levelled.ts';
 
 const BUILT = (): boolean => true;
 
 function serverLevels() {
-    const { devices, extension } = demo();
+    const { devices, extension } = demo(levelled());
 
     const rows = treeOf(
         {
@@ -69,7 +70,7 @@ describe('levels', () => {
 
     test('a value resolves to the nearest level, said from where it comes', () => {
         // Given - Network: All machines, the old Mac mini, and web-server's own
-        const { devices, extension } = demo();
+        const { devices, extension } = demo(levelled());
         const network = extension('network');
         const web = spotOf(devices, 'web-server');
         const linux = spotOf(devices, 'development-linux');
@@ -90,7 +91,7 @@ describe('levels', () => {
 
     test('a value set for a device says its device, and an extension of devices alone never resolves on a machine', () => {
         // Given - Keep awake, set for the Mac mini, devices only
-        const { devices, extension } = demo();
+        const { devices, extension } = demo(levelled());
         const awake = extension('awake');
         const mini = spotOf(devices, 'mac-mini');
         const linux = spotOf(devices, 'development-linux');
@@ -117,7 +118,7 @@ describe('levels', () => {
 
     test('a value set at one level reaches every place under it, except those that keep their own', () => {
         // Given - Network, changed on web-server
-        const { devices, extension } = demo();
+        const { devices, extension } = demo(levelled());
         const network = extension('network');
 
         // When - a value is set for the MacBook Pro and its machines, then for the Mac mini
@@ -135,7 +136,7 @@ describe('levels', () => {
 
     test('the level above a place is the value it falls back to', () => {
         // Given - Network
-        const { devices, extension } = demo();
+        const { devices, extension } = demo(levelled());
         const network = extension('network');
 
         // Then - web-server falls back to All machines; All machines has nothing above
@@ -168,7 +169,7 @@ describe('levels', () => {
 
     test('a machine under a devices-only extension does not apply, and its value is inherited elsewhere', () => {
         // Given - Keep awake and Network
-        const { devices, extension } = demo();
+        const { devices, extension } = demo(levelled());
 
         // When - their trees are formed
         const awake = treeOf(extension('awake'), devices);
@@ -187,7 +188,7 @@ describe('levels', () => {
 
     test('an extension whose levels are not served has no tree and resolves nowhere', () => {
         // Given - the fleet as the engine serves it
-        const { devices, extension } = demo('unserved');
+        const { devices, extension } = demo(fixture('unserved'));
         const linux = spotOf(devices, 'development-linux');
 
         // Then - nothing resolves, nothing is drawn as a level

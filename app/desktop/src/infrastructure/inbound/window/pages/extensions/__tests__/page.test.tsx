@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import type { Extension } from '../../../../../../application/fleet/model.ts';
 import { fixture, silent, unread } from '../../../tabs/extensions/__tests__/demo.ts';
 import { drawn, heard } from '../../../tabs/extensions/__tests__/drawn.tsx';
+import { levelled } from '../../../tabs/extensions/__tests__/levelled.ts';
 import { ExtensionTab } from '../../../tabs/extensions/extension.tsx';
 import { module } from '../page.tsx';
 
@@ -15,14 +16,14 @@ async function listedCards() {
     const route = { id: 'network', page: 'extension' } as const;
 
     const result = await component.render(
-        drawn(<Page route={route} />, fixture(), got, route),
+        drawn(<Page route={route} />, levelled(), got, route),
         async (visitor) => {
             await visitor.see(heading('Extensions'));
         },
     );
 
-    expect(result.content.text).toContain('7 installed');
-    expect(result.html.text.match(/class="ecard/gu)?.length).toBe(7);
+    expect(result.content.text).toContain('6 installed');
+    expect(result.html.text.match(/class="ecard/gu)?.length).toBe(6);
     expect(result.html.text).toMatch(
         /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Ports<\/b>/u,
     );
@@ -39,7 +40,7 @@ async function openCard() {
     const got = heard();
 
     await component.render(
-        drawn(<Page route={{ page: 'extensions' }} />, fixture(), got),
+        drawn(<Page route={{ page: 'extensions' }} />, levelled(), got),
         async (visitor) => {
             await visitor.click(button('Servers Only on web-server and studio-infrastructure'));
         },
@@ -130,7 +131,7 @@ describe('page', () => {
 
         // When - the Mac mini's level is changed and set
         const result = await component.render(
-            drawn(<Page route={route} />, fixture(), got, route),
+            drawn(<Page route={route} />, levelled(), got, route),
             async (visitor) => {
                 await visitor.click(button('Change Mac mini and its machines…'));
                 await visitor.see(dialog('Ports for Mac mini and its machines'));
@@ -163,7 +164,7 @@ describe('page', () => {
 
         // When - the sheet of the Mac mini is opened, read, then closed by Escape
         const result = await component.render(
-            drawn(<Page route={route} />, fixture(), got, route),
+            drawn(<Page route={route} />, levelled(), got, route),
             async (visitor) => {
                 await visitor.click(button('Change MacBook Pro and its machines…'));
                 await visitor.see(content('Applies to: 1 machine; web-server keeps its own'));

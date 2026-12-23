@@ -23,11 +23,10 @@ export function once<T>(follow: Follow<T>): T {
     return got;
 }
 
-export function demo(variant: Variant = 'drawn'): {
+export function demo(fleet: Fleet = fixture()): {
     readonly devices: readonly Device[];
     readonly extension: (id: string) => Extension;
 } {
-    const fleet = fixture(variant);
     const extensions = once(fleet.extensions);
     return {
         devices: once(fleet.devices),

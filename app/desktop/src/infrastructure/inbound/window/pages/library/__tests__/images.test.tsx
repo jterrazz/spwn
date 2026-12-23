@@ -165,6 +165,7 @@ describe('images', () => {
 
         // Then - no failure, the list just read, drawn as fresh, and no deletion asked
         expect(drawnNow).not.toContain('Interrupted');
+        expect(drawnNow.match(/Unfinished build/gu)).toHaveLength(1);
         expect(dimmed).toBe(false);
         expect(tone).toBe('off');
         expect(engine.of('images.delete')).toHaveLength(0);
@@ -361,7 +362,7 @@ describe('images', () => {
         const dev: Image = { ...left, name: 'dev', state: 'here', system: 'linux' };
 
         // Then - its own words, and the system of its image or none
-        expect(stateOf(left)).toStrictEqual(['warn', 'Interrupted']);
+        expect(stateOf(left)).toStrictEqual(['warn', 'Unfinished build']);
         expect(systemOf(left)).toStrictEqual({ known: false, said: '' });
         expect(systemOf(left, [dev])).toStrictEqual({ known: true, said: 'Linux' });
     });

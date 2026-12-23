@@ -9,7 +9,6 @@ const POST_PARTS: readonly Part[] = [
     ['section', '.in > .sx', '.in > .sx'],
     ['need', '.sx .row.need', '.sx .row.need'],
     ['need-verb', '.row.need .acts .btn', '.row.need .acts .btn'],
-    ['later', '.sx .later', '.sx .later'],
     ['tile', '.sums .stile', '.sums .stile'],
     ['tile-figure', '.stile .fig', '.stile .fig'],
     ['tile-bar', '.stile .sbar', '.stile .sbar'],
@@ -24,7 +23,7 @@ const POST_PARTS: readonly Part[] = [
 ];
 
 const CALM_PARTS: readonly Part[] = [
-    ...POST_PARTS.filter(([name]) => !name.startsWith('need') && name !== 'later'),
+    ...POST_PARTS.filter(([name]) => !name.startsWith('need')),
     ['calm', '.sx.calm .calmart', '.sx.calm .calmart'],
     ['calm-ghost', '.calmart .ghost', '.calmart .ghost'],
     ['calm-verdict', '.calmart .verdict', '.calmart .verdict'],

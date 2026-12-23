@@ -664,33 +664,48 @@
         padding: var(--sp3) 0;
     }
 }
-.held > summary {
+.choice > summary {
     flex-wrap: nowrap;
     cursor: pointer;
 }
-.held > summary > .tx {
-    flex: 1 0 auto;
+.choice > summary:focus-visible {
+    border-radius: var(--r-ctl);
+    outline-offset: -2px;
 }
-.held > summary::-webkit-details-marker {
+.choice > summary > .tx {
+    flex: 1 1 0;
+    padding: var(--sp2) 0;
+}
+.choice .tx :is(b, span) {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.choice > summary::-webkit-details-marker {
     display: none;
 }
-.held > summary:hover {
+.choice > summary:hover {
     background: var(--s2);
 }
-.held + .held > summary {
+.choice + .choice > summary {
     box-shadow: inset 0 1px var(--hair);
 }
-.held .now {
-    min-width: 0;
+/* invariant: a long value never takes more than half its row, so the title beside it keeps whole words. */
+.choice .now {
+    flex: 0 0 auto;
+    max-width: 50%;
     overflow: hidden;
     color: var(--t2);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.held[open] > summary .chv svg {
+.choice[open] > summary .now {
+    display: none;
+}
+.choice[open] > summary .chv svg {
     transform: rotate(90deg);
 }
-.held > .key {
+.choice > .key {
     display: block;
     padding: 0 var(--sp4) var(--sp3);
     color: var(--t3);

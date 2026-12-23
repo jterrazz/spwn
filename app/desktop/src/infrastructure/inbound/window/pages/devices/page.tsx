@@ -82,8 +82,20 @@ function Version({
     );
 }
 
-// value: the hardware in its parts, each kept whole.
-function Hardware({ said }: { readonly said: string | undefined }): ReactElement {
+// value: the hardware in its parts, each kept whole, as it was just measured or else as the device says it.
+function Hardware({
+    device,
+    measured: { cpu, memory },
+}: {
+    readonly device: Device;
+    readonly measured: Pick<ReturnType<typeof useActivity>, 'cpu' | 'memory'>;
+}): ReactElement {
+    const max = memory?.max === 0 ? undefined : memory?.max;
+    const said = hardwareOf({
+        ...device,
+        cpus: cpu?.cores ?? device.cpus,
+        memory: servedOf(device.memory) ?? max ?? device.memory,
+    });
     return said === undefined ? (
         NONE
     ) : (
@@ -116,7 +128,7 @@ function Row({
     readonly operations: readonly Operation[];
 }): ReactElement {
     const { open } = usePage();
-    const { free, memory, cpu } = useActivity(device.id);
+    const measured = useActivity(device.id);
     const machines = servedOf(device.machines);
     const version = servedOf(device.version);
     const old = version !== undefined && current !== undefined && version !== current;
@@ -127,7 +139,7 @@ function Row({
                 open({ machine: device.id, page: 'machine', tab: 'overview' });
             }}
         >
-            <td className="name">
+            <td className="name lead">
                 <button className="nbtn" title={device.name} type="button">
                     <Icon name="host" />
                     <span className="nm">{device.name}</span>
@@ -137,18 +149,16 @@ function Row({
                 <Reach device={device} />
             </td>
             <td className="t2">
-                <Hardware
-                    said={hardwareOf({
-                        ...device,
-                        memory:
-                            servedOf(device.memory) ??
-                            (memory === undefined || memory.max === 0 ? device.memory : memory.max),
-                        cpus: cpu?.cores ?? device.cpus,
-                    })}
-                />
+                <Hardware device={device} measured={measured} />
             </td>
-            <td className="num">{machines === undefined ? NONE : machines.length}</td>
-            {alone ? null : <td className="num free">{freeOf(device, operations, free)}</td>}
+            <td className="num" data-unit={machines?.length === 1 ? 'machine' : 'machines'}>
+                {machines === undefined ? NONE : machines.length}
+            </td>
+            {alone ? null : (
+                <td className="num free" data-unit="memory free">
+                    {freeOf(device, operations, measured.free)}
+                </td>
+            )}
             {versions ? (
                 <td className={old ? 'mono' : 'mono t2'}>
                     <Version current={current} device={device} />
@@ -177,7 +187,7 @@ function Table({
                 title="Your devices"
             >
                 <div className="tscroll">
-                    <table className="tbl dev">
+                    <table className="tbl stack dev">
                         <thead>
                             <tr>
                                 <th>Device</th>

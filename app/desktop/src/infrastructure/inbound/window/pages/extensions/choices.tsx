@@ -4,11 +4,12 @@ import type { ReactElement } from 'react';
 
 import type { Choice } from '../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../application/fleet/read.ts';
+import { looksSecret, settingNamed } from '../../../../../application/fleet/titled.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { useRead } from '../../shell/context.tsx';
 import { OriginGlyph } from '../../tabs/extensions/why.tsx';
 import { ReadNote } from '../journal/note.tsx';
-import { Form, titleOf, useChange } from './change.tsx';
+import { Form, useChange } from './change.tsx';
 
 type Placed = Choice['machines'][number];
 
@@ -21,11 +22,22 @@ const isShown = (choice: Choice): boolean =>
     choice.shared !== undefined ||
     choice.machines.some((row) => row.resolved !== undefined || row.unknown || row.pending);
 
+// value: what a folded setting says: a value that looks like a secret waits for the person who unfolds it.
 function heldIn(choice: Choice): string {
-    const values = [...new Set(choice.machines.map(heldBy))];
-    return values.length > 2
-        ? 'Differs by machine'
-        : values.join(' · ') || (choice.shared ?? choice.all ?? 'Not set');
+    const veiled = (value: string): string => (looksSecret(choice.name, value) ? 'Hidden' : value);
+    const values = new Map(
+        choice.machines.map((row) => [
+            heldBy(row),
+            row.unknown || row.resolved === undefined ? heldBy(row) : veiled(row.resolved),
+        ]),
+    );
+    if (values.size > 2) {
+        return 'Differs by machine';
+    }
+    const set = choice.shared ?? choice.all;
+    return (
+        [...new Set(values.values())].join(' · ') || (set === undefined ? 'Not set' : veiled(set))
+    );
 }
 
 // invariant: the page shows what is set; the form is rare, so it stays folded, and open once a person opened it.
@@ -52,11 +64,18 @@ export function Choices({
                 <div className="row t3">Nothing is set yet.</div>
             ) : null}
             {shown.map((choice) => (
-                <Held choice={choice} key={choice.name} />
+                <Held
+                    choice={choice}
+                    key={choice.name}
+                    title={settingNamed(
+                        choice.name,
+                        rows.map((one) => one.name),
+                    )}
+                />
             ))}
             {rows.length === 0 ? null : (
                 <details
-                    className="held"
+                    className="choice"
                     onToggle={(event) => {
                         setOpen(event.currentTarget.open);
                     }}
@@ -103,13 +122,19 @@ function Origin({
     );
 }
 
-function Held({ choice }: { readonly choice: Choice }): ReactElement {
+function Held({
+    choice,
+    title,
+}: {
+    readonly choice: Choice;
+    readonly title: string;
+}): ReactElement {
     const change = useChange();
     return (
-        <details className="held">
+        <details className="choice">
             <summary className="row">
                 <span className="tx">
-                    <b>{titleOf(choice.name)}</b>
+                    <b>{title}</b>
                 </span>
                 <span className="now">{heldIn(choice)}</span>
                 <span className="chv">

@@ -161,12 +161,12 @@ export function checkRows(fleet: readonly MachineChecks[]): readonly CheckRow[] 
     );
 }
 
-// value: the fleet's checks summed by the counting rule: cells passing and failing, the machines a check fails on,
+// value: the fleet's checks summed by the counting rule: cells passing and failing, the results missing,
 // value: the machines none of whose checks can be read, and the one line the Checks tile and Health's head say.
 export type Health = {
     readonly fail: number;
-    readonly failing: number;
     readonly line: string;
+    readonly missing: number;
     readonly pass: number;
     readonly total: number;
     readonly unchecked: number;
@@ -199,7 +199,6 @@ export function healthOf(fleet: readonly MachineChecks[]): Health {
                 : 'Every check passes';
     return {
         fail,
-        failing: failingOn.size,
         line: [
             said,
             ...(missing > 0
@@ -207,6 +206,7 @@ export function healthOf(fleet: readonly MachineChecks[]): Health {
                 : []),
             ...(unchecked > 0 ? [`${plural(unchecked, 'machine')} can't be checked`] : []),
         ].join(' · '),
+        missing,
         pass,
         total: pass + fail,
         unchecked,

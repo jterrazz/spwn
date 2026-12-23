@@ -1,3 +1,4 @@
+import { FULL } from '../../../../../application/fleet/kept.ts';
 import type { Series } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, percent, stamp } from '../../../../../application/fleet/said.ts';
@@ -120,9 +121,6 @@ export function memoryOf(around: Around): Body {
     };
 }
 
-// value: a disk is amber once 85% of it is used; its line then gives way to the need that says it.
-const FULL = 0.85;
-
 const freeing = (around: Around): boolean =>
     around.needs.some(
         (one) =>
@@ -131,7 +129,7 @@ const freeing = (around: Around): boolean =>
             one.resolution.call.name === 'storage.free',
     );
 
-// value: the share of the disk in use, unless a need already says it is full.
+// value: the share of the disk in use, which gives way to a need that already says it is full.
 function usedLine(around: Around, used: number): { readonly line?: string } {
     return used >= FULL && freeing(around) ? {} : { line: `${percent(used * 100)} used` };
 }

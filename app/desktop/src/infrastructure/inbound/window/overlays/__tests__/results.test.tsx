@@ -100,7 +100,7 @@ async function visible({ verb, said }: { verb: string; said: string }) {
                 await visitor.fill(field('New value'), 'UTC');
                 await visitor.click(button('Set…'));
             } else {
-                document.querySelector<HTMLElement>('.held > summary')?.click();
+                document.querySelector<HTMLElement>('.choice > summary')?.click();
                 await visitor.click(button('Refresh… lab'));
             }
             if (verb !== 'Try again') {

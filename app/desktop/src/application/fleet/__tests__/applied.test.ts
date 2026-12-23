@@ -17,9 +17,9 @@ function removedAt() {
     );
 
     expect(titles).toStrictEqual([
-        'Remove timezone for development-linux?',
-        'Remove timezone for Mac mini?',
-        'Remove timezone for All machines?',
+        'Remove Time zone for development-linux?',
+        'Remove Time zone for Mac mini?',
+        'Remove Time zone for All machines?',
     ]);
 }
 

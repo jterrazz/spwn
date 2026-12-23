@@ -2,10 +2,14 @@ import { describe, expect, test } from 'vitest';
 
 import type { Pending } from '../../../../../../application/fleet/read.ts';
 import { libraryOf } from '../../../../../outbound/engine/fleet/documents.ts';
+import { levelled } from '../../extensions/__tests__/levelled.ts';
 import { placedOf, rowVerb } from '../fixes.ts';
 import { seenOf } from '../seen.ts';
-import type { Setting } from '../seen.ts';
-import { fixture, joinedOf } from './joined.ts';
+import type { Joined, Setting } from '../seen.ts';
+import { fixture, joinedOf as joined } from './joined.ts';
+
+// value: a place joined with the levels of its extensions, as an engine that serves them would answer.
+const joinedOf = (machine: string, fleet = levelled()): Joined => joined(machine, fleet);
 
 const names = (settings: readonly Setting[]): readonly string[] => settings.map((one) => one.name);
 

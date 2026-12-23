@@ -9,6 +9,7 @@ import { module as storage } from '../../storage/tab.tsx';
 import { module as usage } from '../../usage/tab.tsx';
 import { fixture, silent, unread } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
+import { levelled } from './levelled.ts';
 
 const MACHINE = { device: false, id: 'development-linux' } as const;
 const DEVICE = { device: true, id: 'mac-mini' } as const;
@@ -22,7 +23,7 @@ async function storageHere() {
         drawn(
             <Tab machine="development-linux" />,
             {
-                ...fixture(),
+                ...levelled(),
                 storage: () => (heardRow) => {
                     heardRow({ kind: 'read', at: 0, kept: false, value: UNSERVED });
                     return () => undefined;
@@ -70,7 +71,7 @@ describe('extension', () => {
 
         // When - the tab is drawn, then 24 h is picked
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture(), got),
+            drawn(<Tab machine="development-linux" />, levelled(), got),
             async (visitor) => {
                 await visitor.see(heading('CPU'));
                 await visitor.click(button('24 h'));
@@ -95,7 +96,7 @@ describe('extension', () => {
 
         // When - the origin is pressed, then Escape
         const result = await component.render(
-            drawn(<Tab machine="web-server" />, fixture(), got),
+            drawn(<Tab machine="web-server" />, levelled(), got),
             async (visitor) => {
                 await visitor.click(button('Changed here'));
                 await visitor.see(dialog('Why this value'));
@@ -119,7 +120,7 @@ describe('extension', () => {
 
         // When - Why opens
         const result = await component.render(
-            drawn(<Tab machine="web-server" />, fixture(), got),
+            drawn(<Tab machine="web-server" />, levelled(), got),
             async (visitor) => {
                 await visitor.click(button('Changed here'));
                 await visitor.see(dialog('Why this value'));
@@ -139,7 +140,7 @@ describe('extension', () => {
 
         // When - Set for this machine… is pressed
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture(), got),
+            drawn(<Tab machine="development-linux" />, levelled(), got),
             async (visitor) => {
                 document.querySelector<HTMLElement>('.in-terminal summary')?.click();
                 await visitor.see(content('In a terminal'));
@@ -164,7 +165,7 @@ describe('extension', () => {
 
         // When - Stop keeping awake… is pressed
         const result = await component.render(
-            drawn(<Tab machine="mac-mini" />, fixture(), got),
+            drawn(<Tab machine="mac-mini" />, levelled(), got),
             async (visitor) => {
                 await visitor.see(content('While machines run'));
                 await visitor.click(button('Stop keeping awake…'));

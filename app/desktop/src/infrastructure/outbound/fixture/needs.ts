@@ -1,6 +1,5 @@
 import type { Need } from '../../../application/fleet/model.ts';
-import { hm, plural } from '../../../application/fleet/said.ts';
-import { driftOf } from './checks.ts';
+import { hm } from '../../../application/fleet/said.ts';
 import type { Instants, Mutable } from './state.ts';
 
 type Asked = (state: Mutable, at: Instants) => Need | undefined;
@@ -50,7 +49,6 @@ const disk: Asked = (state) => {
         return;
     }
     return {
-        alternative: { label: 'See what', route: 'machine/mac-mini/storage' },
         band: 'now',
         id: 'disk',
         machine: 'mac-mini',
@@ -62,83 +60,14 @@ const disk: Asked = (state) => {
             kind: 'act',
             verb: 'Free space…',
         },
-        sentence: '41 GB can be freed: an unused system image and a leftover disk.',
+        sentence: '41 GB can be freed.',
         text: 'its disk is 86% full',
-    };
-};
-
-// value: the programs of development-macos that differ; an apply changes every one, as no pick is kept here.
-const drift: Asked = (state, at) => {
-    const differ =
-        state.machines['development-macos'] === undefined
-            ? 0
-            : driftOf(state, at, 'development-macos').length;
-    if (differ === 0) {
-        return;
-    }
-    return {
-        alternative: { label: 'See what differs', route: 'machine/development-macos/machinefile' },
-        band: 'will',
-        id: 'drift',
-        machine: 'development-macos',
-        resolution: {
-            call: { inputs: { machines: ['development-macos'] }, name: 'machinefile.apply' },
-            kind: 'act',
-            verb: `Apply ${plural(differ, 'change')}…`,
-        },
-        sentence: 'Node is behind and xcodes is missing.',
-        text: `${plural(differ, 'program')} differ`,
-    };
-};
-
-const image: Asked = (state) => {
-    if (state.image) {
-        return;
-    }
-    return {
-        band: 'will',
-        id: 'img',
-        machine: 'mac-mini',
-        resolution: {
-            call: { inputs: { image: 'macos-tahoe-base' }, name: 'images.update' },
-            kind: 'act',
-            verb: 'Update…',
-        },
-        sentence: 'New machines would start 9 days behind. No existing machine changes.',
-        text: 'its macOS system image is 9 days old',
-    };
-};
-
-const system: Asked = () => ({
-    band: 'will',
-    id: 'os',
-    machine: 'macbook-pro',
-    resolution: { kind: 'place', where: 'In System Settings › General › Software Update' },
-    sentence: 'Spwn does not install macOS updates.',
-    text: 'macOS 26.2 waits to be installed',
-});
-
-const bench: Asked = (state) => {
-    if (state.machines['tmp-bench4']?.life !== 'temporary') {
-        return;
-    }
-    return {
-        band: 'wait',
-        id: 'bench',
-        machine: 'tmp-bench4',
-        resolution: {
-            call: { inputs: { machine: 'tmp-bench4' }, name: 'machines.keep' },
-            kind: 'act',
-            verb: 'Keep it…',
-        },
-        sentence: 'A build bench older than a day is deleted by Nightly upkeep.',
-        text: `deleted tonight at ${state.upkeep}`,
     };
 };
 
 // value: what needs the owner, the subject first, one verb or the place where it is fixed, in the demo's order
 // value: (demo v9, state.js `needs`).
-const ASKED: readonly Asked[] = [silent, github, disk, drift, image, system, bench];
+const ASKED: readonly Asked[] = [silent, github, disk];
 
 export function needsOf(state: Mutable, at: Instants): readonly Need[] {
     if (state.calm) {

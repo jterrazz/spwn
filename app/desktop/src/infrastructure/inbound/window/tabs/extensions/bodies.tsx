@@ -121,7 +121,6 @@ const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> =
     automations: Jobs,
     awake: Awake,
     network: Network,
-    passwords: Passwords,
     servers: Servers,
     storage: Storage,
     usage: Usage,

@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
-import { resolveLevel } from '../../../../application/fleet/levels.ts';
 import { isOlder, isUnserved, servedOf } from '../../../../application/fleet/read.ts';
 import type { Read } from '../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../fleet.ts';
-import { clock, fieldsOf, itemAt, value } from './bench.ts';
-import DEMO from './demo.json' with { type: 'json' };
+import { clock, itemAt, machinesOf, value } from './bench.ts';
 
 // value: each machine the fleet serves, with its life.
 const lives = (fleet: ReturnType<typeof fixtureFleet>): readonly (readonly [string, unknown])[] =>
@@ -14,48 +12,22 @@ const lives = (fleet: ReturnType<typeof fixtureFleet>): readonly (readonly [stri
     );
 
 describe('world', () => {
-    test("each extension resolves on each machine as the demo's resolve() does", () => {
-        // Given - the fixture's extensions, and every device and machine
+    test('no page of the demo is served what no engine will say', () => {
+        // Given - the fixture as the pages of the demo read it
         const fleet = fixtureFleet({ timer: clock() });
+
+        // When - its extensions, its machines and its Library are read
         const extensions = value(fleet.extensions);
-        const places = value(fleet.devices).flatMap((d) => [
-            { device: d.id, id: d.id, isDevice: true },
-            ...(servedOf(d.machines) ?? []).map((m) => ({
-                device: d.id,
-                id: m.id,
-                isDevice: false,
-            })),
-        ]);
+        const devices = value(fleet.devices);
+        const machines = machinesOf(devices);
+        const library = value(fleet.library);
 
-        // When - every extension is resolved on every place
-        const resolved = extensions.map((extension) => {
-            const levels = servedOf(extension.levels);
-            return places.map((place) => {
-                const one =
-                    levels === undefined
-                        ? undefined
-                        : resolveLevel(levels, place, servedOf(extension.deviceOnly) ?? false);
-                return one === undefined
-                    ? null
-                    : {
-                          from: one.from === 'device' ? 'host' : one.from,
-                          v: one.value,
-                          w: one.winner,
-                      };
-            });
-        });
-
-        // Then - value, origin and winner agree
-        expect(resolved).toStrictEqual(
-            extensions.map((extension) =>
-                places.map((place) => {
-                    const expected = fieldsOf(fieldsOf(DEMO.resolve)[extension.id])[place.id];
-                    const raw = fieldsOf(expected);
-                    return expected === null || expected === undefined
-                        ? null
-                        : { from: raw.from, v: raw.v, w: raw.w };
-                }),
-            ),
+        // Then - no level, no user, no room kept for macOS, no guardrail and no licence
+        expect(extensions.every((one) => isUnserved(one.levels))).toBe(true);
+        expect([...devices, ...machines].every((one) => isUnserved(one.user))).toBe(true);
+        expect(devices.every((one) => isUnserved(one.kept))).toBe(true);
+        expect(library.every((one) => isUnserved(one.guardrails) && isUnserved(one.licence))).toBe(
+            true,
         );
     });
 

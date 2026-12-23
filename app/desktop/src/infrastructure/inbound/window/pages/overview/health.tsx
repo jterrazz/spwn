@@ -1,5 +1,5 @@
 import { Dot, PageHead, Section } from '@spwn/components/graphite';
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 
 import { healthOf } from '../../../../../application/fleet/rules.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
@@ -91,6 +91,9 @@ function CheckName({
     );
 }
 
+// value: how many columns the name of a group stands over, as its sheet reads it.
+const spanOf = (span: number): CSSProperties => Object.fromEntries([['--span', span]]);
+
 function Heads({
     matrix,
     open,
@@ -103,7 +106,12 @@ function Heads({
             <tr>
                 <th rowSpan={2}>Check</th>
                 {matrix.groups.map((group) => (
-                    <th className="gh" colSpan={group.columns.length} key={group.name}>
+                    <th
+                        className="gh"
+                        colSpan={group.columns.length}
+                        key={group.name}
+                        style={spanOf(group.columns.length)}
+                    >
                         {group.name}
                     </th>
                 ))}
@@ -145,12 +153,12 @@ function Table({
     const columns = matrix.groups.flatMap((group) => group.columns);
     return (
         <div className="tscroll">
-            <table className="tbl mtx">
+            <table className="tbl stack mtx">
                 <Heads matrix={matrix} open={open} />
                 <tbody>
                     {matrix.rows.map((row) => (
                         <tr key={row.key}>
-                            <td className="cn">
+                            <td className="cn lead">
                                 <CheckName open={open} row={row} />
                             </td>
                             {columns.map((column, at) => (

@@ -7,7 +7,7 @@ import { fixtureFleet } from '../fleet.ts';
 import { clock, fieldsOf, machinesOf, pick, tight, value } from './bench.ts';
 import DEMO from './demo.json' with { type: 'json' };
 
-const DEVICE_KEYS = ['name', 'model', 'cpus', 'mem', 'sysmem', 'disk', 'ver', 'reach'] as const;
+const DEVICE_KEYS = ['name', 'model', 'cpus', 'mem', 'disk', 'ver', 'reach'] as const;
 const MACHINE_KEYS = [
     'host',
     'sys',
@@ -20,7 +20,6 @@ const MACHINE_KEYS = [
     'color',
     'cpu',
     'mf',
-    'user',
     'addr',
     'ip',
     'purpose',
@@ -46,16 +45,9 @@ describe('fleet', () => {
         expect(ids).toStrictEqual(['mac-mini', 'macbook-pro', 'mac-mini-old']);
         expect(
             devices.map((one) =>
-                [
-                    one.name,
-                    one.model,
-                    one.cpus,
-                    one.memory,
-                    one.kept,
-                    one.disk,
-                    one.version,
-                    one.reach,
-                ].map((fact) => servedOf(fact) ?? null),
+                [one.name, one.model, one.cpus, one.memory, one.disk, one.version, one.reach].map(
+                    (fact) => servedOf(fact) ?? null,
+                ),
             ),
         ).toStrictEqual(factsOf(ids, DEVICE_KEYS));
         expect(devices.map((one) => one.local)).toStrictEqual(
@@ -92,7 +84,6 @@ describe('fleet', () => {
                     one.colour,
                     one.cpu,
                     one.machinefile,
-                    one.user,
                     one.address,
                     one.ip,
                     one.purpose,
@@ -133,14 +124,14 @@ describe('fleet', () => {
         );
     });
 
-    test("its needs are the demo's, in its order, with their bands, words and verbs", () => {
+    test('its needs are the ones an engine can raise, as the demo says them: a machine that is silent, a sign-in, a full disk', () => {
         // Given - the fixture on the demo's hour
         const fleet = fixtureFleet({ timer: clock() });
 
         // When - the needs are read
         const needs = value(fleet.needs);
 
-        // Then - each as the demo's needs() says it
+        // Then - each as the demo's needs() says it, and none of those no engine raises
         expect(
             needs.map((one) => ({
                 band: one.band,
@@ -150,22 +141,20 @@ describe('fleet', () => {
                 verb: one.resolution.kind === 'place' ? undefined : servedOf(one.resolution.verb),
                 where: one.machine ?? null,
                 ...(one.resolution.kind === 'place' ? { loc: one.resolution.where } : {}),
-                ...(one.alternative === undefined
-                    ? {}
-                    : { alt: [one.alternative.label, one.alternative.route] }),
+                ...(one.alternative === undefined ? {} : { alt: one.alternative.label }),
             })),
         ).toStrictEqual(
-            DEMO.needs.map((one) => {
+            DEMO.needs.slice(0, 3).map((one) => {
                 const raw = fieldsOf(one);
                 return {
                     band: raw.band,
                     id: raw.id,
-                    sub: raw.sub,
+                    // value: a need of the engine has one act and one short sentence: what fills the disk is on Storage.
+                    sub: raw.id === 'disk' ? '41 GB can be freed.' : raw.sub,
                     text: tight(raw.text),
                     verb: raw.verb,
                     where: raw.where,
                     ...(raw.loc === undefined ? {} : { loc: raw.loc }),
-                    ...(raw.alt === undefined ? {} : { alt: raw.alt }),
                 };
             }),
         );
@@ -206,9 +195,10 @@ describe('fleet', () => {
         const cpu = servedOf(value(fleet.usage('development-linux', 'cpu', '1h')));
         const memory = servedOf(value(fleet.usage('mac-mini', 'memory', '1h')));
 
-        // Then - the demo's bars and scale
+        // Then - the demo's bars and scale, the disk beside the CPU as the engine reads both at once
         expect(cpu).toStrictEqual({
             bars: DEMO.cpu1h.a,
+            disk: { free: 49, total: 120 },
             max: DEMO.cpu1h.max,
             sample: { at: Date.parse('2026-12-13T10:00:00Z'), value: DEMO.cpu1h.a.at(-1) },
         });

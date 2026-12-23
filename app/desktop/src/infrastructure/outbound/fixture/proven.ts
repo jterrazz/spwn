@@ -34,11 +34,6 @@ export const PROVEN: readonly RawFile[] = [
             ['docker', 'Docker', 'Answers', 'docker info'],
             ['egress', 'Outbound network', 'Listed hosts only', `${program} egress --check`],
         ],
-        guard: [
-            'A deploy key for one repository',
-            'It can only open pull requests',
-            'A warm dependency cache',
-        ],
         file: '@spwn/software-developer.yaml',
     },
     {
@@ -64,8 +59,6 @@ export const PROVEN: readonly RawFile[] = [
             ['policies', 'Refund policies', 'Under 7 days old', 'find ~/policies -mtime -7'],
             ['tz', 'Time zone', 'The support region', 'timedatectl'],
         ],
-        guard: ['Order data is read only', 'Sensitive replies stay drafts for a person'],
-        lic: 'A help-desk seat',
         file: '@spwn/customer-support.yaml',
     },
     {
@@ -96,7 +89,6 @@ export const PROVEN: readonly RawFile[] = [
             ['wh', 'Warehouse', 'Answers select 1', 'duckdb -c "select 1"'],
             ['raw', 'Raw data folder', 'Read only', 'stat ~/data/raw'],
         ],
-        guard: ['A read-only database role', 'A memory limit per notebook'],
         file: '@spwn/data-analyst.yaml',
     },
     {
@@ -125,8 +117,6 @@ export const PROVEN: readonly RawFile[] = [
             ['feed', 'Bank feed', 'Refreshed within 24 h', `${program} check bank-feed`],
             ['export', 'Last export', 'Exported within 24 h', `${program} check export ~/exports`],
         ],
-        guard: ['Payments and filings wait for a person', 'Bank files land in one locked folder'],
-        lic: 'An accounting subscription',
         file: '@spwn/bookkeeper.yaml',
     },
     {
@@ -155,8 +145,6 @@ export const PROVEN: readonly RawFile[] = [
             ['scratch', 'Free disk', 'Over 100 GB', 'df -h ~'],
             ['raw', 'Raw footage folder', 'Read only', 'stat ~/Footage/raw'],
         ],
-        guard: ['Raw footage is read only', 'Edits by timeline files when Studio is absent'],
-        lic: 'DaVinci Resolve Studio, for its agent link',
         file: '@spwn/video-editor.yaml',
     },
 ];

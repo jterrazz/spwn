@@ -57,6 +57,39 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         await page.context().close();
     });
 
+    test('a long value never breaks the title of its setting, and a dot stands clear of the words around it', async () => {
+        // Given - a phone, a setting whose value is a whole key, and a computer on another version
+        const asked = { query: 'drawn', width: 390 };
+        const page = await windowOn(website, engine, { ...asked, route: 'extensions' });
+        await page.locator('main').evaluate((main) => {
+            main.innerHTML =
+                '<details class="choice"><summary class="row"><span class="tx"><b><i>allowed</i></b></span>' +
+                `<span class="now">${'ssh-ed25519-AAAA'.repeat(9)}</span><span class="chv"></span></summary></details>`;
+        });
+        const [row, title, value] = [
+            await boxOf(page.locator('.choice > summary')),
+            await boxOf(page.locator('.choice i')),
+            await boxOf(page.locator('.choice .now')),
+        ];
+        await page.locator('.choice > summary').focus();
+        const ring = await page
+            .locator('.choice > summary')
+            .evaluate((focused) => getComputedStyle(focused).outlineOffset);
+        await page.context().close();
+        const devices = await windowOn(website, engine, { ...asked, route: 'devices' });
+        const spare = await devices
+            .locator('.dev .dots i')
+            .last()
+            .evaluate((dot) => dot.clientWidth - dot.scrollWidth);
+
+        // Then - the word is on one line, the value takes half the row at most, the ring is inside the row, and the dot fits
+        expect.soft(ring).toBe('-2px');
+        expect.soft(title.height).toBeLessThan(24);
+        expect.soft(value.width).toBeLessThanOrEqual(row.width / 2);
+        expect.soft(spare).toBeGreaterThanOrEqual(0);
+        await devices.context().close();
+    });
+
     test('a device card keeps its figure on the line of a long name, and one away is a line', async () => {
         // Given - the devices of the Command post, the first under a long name
         const page = await windowOn(website, engine, {
@@ -138,6 +171,37 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         expect(bare.length).toBeGreaterThan(0);
         expect(bare).toStrictEqual(bare.map(() => [[first?.[0], last?.[1]]]));
         await expect(visible(copy)).resolves.not.toMatch(/\b0%/u);
+        await page.context().close();
+    });
+
+    test.each([
+        ['drawn', 'devices'],
+        ['real', 'devices'],
+        ['drawn', 'overview/health'],
+        ['drawn', 'machine/web-server/network'],
+        ['drawn', 'machine/mac-mini/network'],
+        ['drawn', 'library/gallery'],
+        ['drawn', 'library/images'],
+    ] as const)('on a phone no table of %s %s slides sideways', async (query, route) => {
+        // Given - a page that holds a table, at the width of a phone
+        const page = await windowOn(website, engine, { query, route, width: 390 });
+        if (route === 'library/gallery') {
+            await page.getByRole('button', { exact: true, name: 'Files' }).click();
+        }
+
+        // Then - the table, and each box it stands in, is as wide as what it holds
+        const wide = await page
+            .locator('main')
+            .filter({ has: page.locator('.tbl') })
+            .evaluate((main) =>
+                [...main.querySelectorAll('.tbl, :has(.tbl)')]
+                    .filter((box) => box.clientWidth > 0 && box.scrollWidth > box.clientWidth + 1)
+                    .map(
+                        (box) =>
+                            `${box.getAttribute('class')}: ${box.scrollWidth} in ${box.clientWidth}`,
+                    ),
+            );
+        expect(wide).toStrictEqual([]);
         await page.context().close();
     });
 });

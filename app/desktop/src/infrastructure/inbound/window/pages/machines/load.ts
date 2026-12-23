@@ -1,3 +1,4 @@
+import { FULL } from '../../../../../application/fleet/kept.ts';
 import type { Series } from '../../../../../application/fleet/model.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
@@ -22,10 +23,8 @@ export type Load = {
     readonly memory: Gauge | undefined;
 };
 
-// value: the thresholds a meter turns amber past (UI-SPEC §5 meter; the disk at the need "its disk is 86% full").
-
+// value: the share of its memory a meter turns amber past (UI-SPEC §5 meter); a disk turns at `FULL`.
 export const MEMORY_HIGH = 0.9;
-const DISK_HIGH = 0.85;
 
 // value: the bars of a CPU spark: every other bar of the series, the last 16 (the demo's `spark(n, 'cpu', 1)`).
 const SPARK_BARS = 16;
@@ -63,9 +62,5 @@ export function cpuOf(series: Series | undefined, needed = false): Cpu | undefin
 
 export function diskOf(disk: Served<number>, free: Served<number>): Gauge | undefined {
     const [size, left] = [servedOf(disk), servedOf(free)];
-    return gauge(
-        size === undefined || left === undefined ? undefined : size - left,
-        size,
-        DISK_HIGH,
-    );
+    return gauge(size === undefined || left === undefined ? undefined : size - left, size, FULL);
 }

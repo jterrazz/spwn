@@ -218,8 +218,8 @@ describe('rules', () => {
         // Then - 2 of 4 cells pass, 2 fail on one machine, one machine can't be checked
         expect(health).toStrictEqual({
             fail: 2,
-            failing: 1,
             line: "2 checks fail on 1 machine · 1 machine can't be checked",
+            missing: 0,
             pass: 2,
             total: 4,
             unchecked: 1,
