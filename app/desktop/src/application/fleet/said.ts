@@ -1,3 +1,4 @@
+import type { LibraryEntry, Need } from './model.ts';
 import type { Read } from './read.ts';
 
 // value: the narrow no-break space between a number and its unit.
@@ -5,6 +6,30 @@ export const NB = ' ';
 
 // value: a share as every page writes it.
 export const percent = (value: number): string => `${String(Math.round(value))}%`;
+
+// value: a check by its title in the Library, or by its own short name without one. Two that share a title keep their
+// value: short names beside it.
+export function checkNamed(name: string, library: readonly LibraryEntry[]): string {
+    const { id, kind, title } = library.find((one) => one.id === `@spwn/${name}`) ?? {};
+    if (title === undefined) {
+        return name;
+    }
+    const shared = library.some((one) => one.id !== id && one.kind === kind && one.title === title);
+    return shared ? `${title} (${name})` : title;
+}
+
+// value: how the engine says a check that needs its owner: its short name, what it reads and what is expected of it.
+const CHECKED = /^(?<name>[a-z0-9][a-z0-9-]*)(?= is .*, and its Machinefile expects )/u;
+
+// value: the needs as a person reads them: a check by its title. Every other sentence is the engine's own.
+export const needsNamed = (
+    needs: readonly Need[],
+    library: readonly LibraryEntry[],
+): readonly Need[] =>
+    needs.map((need) => ({
+        ...need,
+        text: need.text.replace(CHECKED, (name) => checkNamed(name, library)),
+    }));
 
 export function plural(count: number, word: string, many?: string): string {
     return `${count} ${count === 1 ? word : (many ?? `${word}s`)}`;

@@ -1,4 +1,4 @@
-description: the device key needs the Secure Enclave and an unpaired Mac cannot be notified
+description: the device key needs the Secure Enclave and a wake is refused
 
 fixture: ../__fixtures__/open/
 
@@ -19,11 +19,5 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          no Mac is paired under that name, so Spwn knows nowhere to reach: absent
-            repair: check the pairing name with `devices list`. Wake or unlock the Mac locally because this build cannot reach paired Macs for either action
-    - command: machines wake absent --no-packet
-      exit: 2
-      stdout: ''
-      stderr: |
-          --no-packet sends nothing, so without --tell the command would do nothing at all: absent
-            repair: wake the Mac locally or use another wake service you already have. This build cannot send a wake packet or notify you when the Mac answers
+          Spwn cannot wake or unlock another Mac yet
+            repair: wake it by hand, and type its password at the Mac itself

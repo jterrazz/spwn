@@ -291,7 +291,7 @@ Usage: `spwn-next machinefile validate <machinefile...> [--on <machine>] [--json
 
 When it fails:
 
-- `machinefile.invalid` (refused, exit 2): a file names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused. Repair: write each key named as its owner reads it, then validate again.
+- `machinefile.invalid` (refused, exit 2): a file cannot be read, names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused. Repair: write each key named as its owner reads it, then validate again.
 - `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.

@@ -5,10 +5,12 @@ import type { Server } from '../../../../plugin/manifest.ts';
 export type Format = 'json' | 'toml';
 
 // value: one agent a machine may run, found by the command a plugin provides for it: the folder of the home its skills
-// are read from, the file of the home its MCP servers are read from, and how that file holds them.
+// are read from, those an older Spwn placed them in (`former`), the file of the home its MCP servers are read from, and
+// how that file holds them.
 export type Agent = {
     readonly command: string;
     readonly skills: string;
+    readonly former: readonly string[];
     readonly config: string;
     readonly format: Format;
     readonly key: string;
@@ -17,12 +19,15 @@ export type Agent = {
 
 // value: the agents Spwn gives skills and MCP servers to, each where it reads them for its user (2026-12-13): Claude
 // Code, Codex and Gemini CLI. OpenCode reads its own under `~/.config`, a root no code names (K-05), so it waits for
-// the agent's plugin to say where it reads them. An agent is on a machine when a plugin there provides its command. Codex's
-// servers are blocks of its TOML, which say themselves whose they are, so it keeps no ledger.
+// the agent's plugin to say where it reads them. Codex documents `~/.agents/skills` alone, and reads `~/.codex/skills`
+// as a deprecated place (0.179.0); Gemini CLI reads `~/.agents/skills` over `~/.gemini/skills`, and warns at each start
+// of a skill it finds in both (0.74.1), so the two share one copy (2026-12-22). An
+// agent is on a machine when a plugin there provides its command. Codex's servers are blocks of its TOML, which say themselves whose they are, so it keeps no ledger.
 export const agents: readonly Agent[] = [
     {
         command: 'claude',
         config: '.claude.json',
+        former: [],
         format: 'json',
         key: 'mcpServers',
         ledger: '.claude/spwn-mcp.json',
@@ -31,24 +36,35 @@ export const agents: readonly Agent[] = [
     {
         command: 'codex',
         config: '.codex/config.toml',
+        former: ['.codex/skills'],
         format: 'toml',
         key: 'mcp_servers',
         ledger: '',
-        skills: '.codex/skills',
+        skills: '.agents/skills',
     },
     {
         command: 'gemini',
         config: '.gemini/settings.json',
+        former: ['.gemini/skills'],
         format: 'json',
         key: 'mcpServers',
         ledger: '.gemini/spwn-mcp.json',
-        skills: '.gemini/skills',
+        skills: '.agents/skills',
     },
 ];
 
 // value: the agents Spwn knows and does not serve yet, by their commands: OpenCode, until its plugin says where it reads
 // its skills and MCP servers.
 export const unserved: readonly string[] = ['opencode'];
+
+// value: every folder of skills of the agents Spwn serves, now or before.
+export const agentFolders: readonly string[] = [
+    ...new Set(agents.flatMap((agent) => [agent.skills, ...agent.former])),
+];
+
+// value: every folder of the home Spwn looks at for a link to a skill, as patterns of the shell: those of the agents it
+// serves, and the one of any program that keeps its own under `~/.config`, as OpenCode does.
+export const skillFolders: readonly string[] = [...agentFolders, '.config/*/skills'];
 
 // value: the agents of a machine Spwn does not serve yet, by the commands its plugins provide.
 export function unservedOf(provided: ReadonlySet<string>): readonly string[] {
@@ -63,6 +79,18 @@ export function ledgerOf(agent: Agent): string {
 // value: the agents of a machine, by the commands its plugins provide, in the order of the table.
 export function agentsOf(provided: ReadonlySet<string>): readonly Agent[] {
     return agents.filter((agent) => provided.has(agent.command));
+}
+
+// value: an agent, and the commands of the agents its folder of skills is placed for: its own and those that read the
+// same folder; none when an agent before it has that folder, so what they share is placed and taken back once.
+export type Reader = Agent & { readonly readers: readonly string[] };
+
+export function readersOf(found: readonly Agent[]): readonly Reader[] {
+    return found.map((agent, at) => {
+        const sharing = found.filter((one) => one.skills === agent.skills);
+        const first = found.findIndex((one) => one.skills === agent.skills) === at;
+        return { ...agent, readers: first ? sharing.map((one) => one.command) : [] };
+    });
 }
 
 // value: how the server is started: the program and its words, none for a remote one.

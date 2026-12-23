@@ -5,6 +5,7 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { checkRows } from '../../../../../application/fleet/rules.ts';
+import { checkNamed } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { machineIcon } from '../../parts/machine-icon.ts';
 
@@ -74,7 +75,7 @@ export function matrixOf(
         declared: `Declared by ${[...row.machinefiles].join(', ')}`,
         failing: row.fail.size > 0,
         key: row.key,
-        name: row.name,
+        name: row.key === 'programs' ? row.name : checkNamed(row.name, library),
         unread: row.unread.size > 0,
     }));
     return { groups, rows };

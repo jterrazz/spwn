@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { libraryOf } from '../../../../../outbound/engine/fleet/documents.ts';
 import { placedOf, rowVerb } from '../fixes.ts';
 import { seenOf } from '../seen.ts';
 import type { Setting } from '../seen.ts';
@@ -112,6 +113,7 @@ describe('seen', () => {
         expect(free?.detail.again).toStrictEqual({
             inputs: { machine: 'mac-mini', only: 'diskfree' },
             name: 'checks.run',
+            windowCheck: free?.name,
         });
     });
 
@@ -168,6 +170,43 @@ describe('seen', () => {
         expect(device.line).toStrictEqual({
             kind: 'refused',
             said: "This device's Machinefile could not be read (this host has no machine of that name). Check now asks again.",
+        });
+    });
+
+    test('a check is named by its title in the Library, and by its short name in its detail', () => {
+        // Given - two checks as an engine names them, one of which the Library titles
+        const view = joinedOf('mac-mini');
+        if (view.machinefile.kind !== 'read') {
+            throw new Error('missing Machinefile');
+        }
+        const files = [{ name: '@spwn/clock-synced', summary: 'The clock.', title: 'Clock check' }];
+        const sources = [{ source: 'spwn', kinds: [{ kind: 'plugin', files }] }];
+        const value = ['clock-synced', 'browser-ready'].map((id) => ({
+            area: 'Settings',
+            at: view.now,
+            check: id,
+            fix: { where: 'Machinefile' },
+            have: 'off',
+            id,
+            name: id,
+            state: 'fail' as const,
+            want: 'on',
+        }));
+        const machinefile = {
+            ...view.machinefile,
+            value: { ...view.machinefile.value, checks: value },
+        };
+        const { areas } = seenOf({ ...view, library: libraryOf({ sources }) ?? [], machinefile });
+
+        // Then - the title on its row, the short name twice for the one without, and each asked again by its id
+        expect(areas[0]?.open.map((one) => [one.name, one.detail.how])).toStrictEqual([
+            ['Clock check', 'clock-synced'],
+            ['browser-ready', 'browser-ready'],
+        ]);
+        expect(areas[0]?.open[0]?.detail.again).toStrictEqual({
+            inputs: { machine: 'mac-mini', only: 'clock-synced' },
+            name: 'checks.run',
+            windowCheck: 'Clock check',
         });
     });
 });
