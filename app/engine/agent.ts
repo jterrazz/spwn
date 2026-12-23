@@ -45,6 +45,7 @@ async function agented(
     asked: Asked & { readonly agent: Agent },
 ): Promise<void> {
     const each = new Set<Promise<void>>();
+    const lingering = new Set<Promise<void>>();
     const say = (says: string): void => {
         write(asked.log, asked.now(), { about: 'engine', says: `${agentSocket}: ${says}` });
     };
@@ -64,7 +65,7 @@ async function agented(
             refused.close();
         });
         if ('gone' in one) {
-            tracked(each, async () => {
+            tracked(lingering, async () => {
                 await leaving(context, connection, one.gone);
             });
             continue;
@@ -73,7 +74,7 @@ async function agented(
             try {
                 await answered(context, connection, asked.agent);
             } finally {
-                await one.left();
+                tracked(lingering, one.left);
             }
         });
     }

@@ -3,21 +3,22 @@ import type { Connection as Accepted } from '@spwn/core/engine/system/contract';
 import { encoder } from '@spwn/core/kernel/command/lines';
 import { toldLine } from '@spwn/core/kernel/command/wire';
 
-// value: the most one program holds of the engine at once: its connections, and the bytes they keep in memory, asked
-// and not yet read, all of them counted together.
+// value: the most one program holds of the engine at once: its connections, and the bytes of what it asks and of the
+// answers it has not read, each counted apart, so no caller loses its answer for the length of what it asked.
 export type Share = { readonly bytes: number; readonly connections: number };
 
 // value: the share of a program. The window holds about fifteen connections and a command line two; one answer waits
 // for its reader up to 8 MiB (`listened.ts`).
 export const share: Share = { bytes: 64 * 1024 * 1024, connections: 256 };
 
-// value: a connection counted in its program's share: the bytes of its line the engine holds, whether it began and became
-// a call, its read that waits and what ends it, and the reading out of one refused.
+// value: a connection counted in its program's share: the bytes of its line the engine holds, how much of a byte order
+// mark the line opened with, whether it began and became a call, its read that waits and what ends it, and the reading out of one refused.
 type Counted = {
     asked: number;
     begun: boolean;
     readonly connection: Accepted;
     gone: Promise<void> | undefined;
+    mark: number;
     reading: Promise<Uint8Array | undefined> | undefined;
     started: boolean;
     stop: (() => void) | undefined;
@@ -27,7 +28,7 @@ type Counted = {
 // was refused.
 type Program = { readonly held: Set<Counted>; leaving: number; told: boolean };
 
-// value: a connection let in, and what takes it out of the count once it ended; or one refused, and its end.
+// value: a connection let in, and what takes it out of the count once its call ended and nothing it wrote waits; or one refused, and its end.
 export type Let =
     | { readonly connection: Accepted; readonly left: () => Promise<void> }
     | { readonly gone: Promise<void> };
@@ -56,27 +57,40 @@ async function readOut(
     connection.close();
 }
 
-// value: whether bytes are all blanks, as the wire skips a line of them.
-function blank(bytes: Uint8Array): boolean {
-    return bytes.every(
-        (byte) => byte === 0x20 || (byte >= 0x09 && byte <= newline) || byte === 0x0d,
-    );
+// value: the byte order mark a line may open with, which reads as nothing.
+const mark: readonly number[] = [0xef, 0xbb, 0xbf];
+const blanks: ReadonlySet<number> = new Set([0x09, 0x0d, 0x20]);
+
+// value: whether the line still holds nothing with one byte more, as the wire skips a line of blanks.
+function blank(counted: Counted, byte: number): boolean {
+    if (byte === mark[counted.mark]) {
+        counted.mark += 1;
+        return true;
+    }
+    if (!blanks.has(byte) || (counted.mark !== 0 && counted.mark !== mark.length)) {
+        return false;
+    }
+    counted.mark = mark.length;
+    return true;
 }
 
 // invariant: a line becomes a call once it is whole and not blank; the blank ones before it are held no more.
 function taken(counted: Counted, chunk: Uint8Array): void {
-    let rest = chunk;
-    for (let end = rest.indexOf(newline); end !== -1; end = rest.indexOf(newline)) {
-        if (!counted.begun && blank(rest.subarray(0, end))) {
-            counted.asked -= end + 1;
-            rest = rest.subarray(end + 1);
-            continue;
+    let at = 0;
+    for (; at < chunk.length && !counted.begun; at += 1) {
+        const byte = chunk[at] ?? 0;
+        if (byte === newline && (counted.mark === 0 || counted.mark === mark.length)) {
+            counted.asked = chunk.length - at - 1;
+            counted.mark = 0;
+        } else if (!blank(counted, byte)) {
+            counted.begun = true;
+            at -= 1;
         }
+    }
+    if (counted.begun && chunk.includes(newline, at)) {
         counted.started = true;
         counted.reading = undefined;
-        return;
     }
-    counted.begun ||= !blank(rest);
 }
 
 // value: the next bytes of a connection, or nothing at once when its read is ended by a refusal; the read itself goes on
@@ -98,11 +112,9 @@ async function readOf(counted: Counted): Promise<Uint8Array | undefined> {
     return await promise;
 }
 
-// value: the bytes one connection makes the engine hold.
-const weight = (one: Counted): number => one.asked + one.connection.waiting();
-
-// value: those it can let go: a line that is no call yet, or what waits for its reader.
-const loose = (one: Counted): number => (one.started ? one.connection.waiting() : one.asked);
+// value: the bytes of a line that is no call yet, which the engine can let go.
+const unasked = (one: Counted): number => (one.started ? 0 : one.asked);
+const unread = (one: Counted): number => one.connection.waiting();
 
 // invariant: what is bounded is what one program holds, known by the process the kernel names at the other end, so
 // the one refused is the one that holds too much, and no program is ever refused for what another holds. A peer
@@ -141,6 +153,7 @@ export class Shares {
             begun: false,
             connection,
             gone: undefined,
+            mark: 0,
             reading: undefined,
             started: false,
             stop: undefined,
@@ -149,7 +162,11 @@ export class Shares {
         return {
             connection: this.#counting(pid, program, counted),
             left: async () => {
+                if (counted.gone === undefined) {
+                    counted.asked = 0;
+                }
                 await counted.gone;
+                await connection.settled();
                 program.held.delete(counted);
                 this.#forgotten(pid, program);
             },
@@ -191,7 +208,7 @@ export class Shares {
                 const chunk = await readOf(counted);
                 if (chunk !== undefined && !counted.started && counted.gone === undefined) {
                     counted.asked += chunk.length;
-                    this.#weighed(pid, program);
+                    this.#asked(pid, program);
                 }
                 if (counted.gone !== undefined) {
                     throw new Error('the line was refused past the share of its program');
@@ -204,36 +221,48 @@ export class Shares {
             write: (bytes) => {
                 connection.write(bytes);
                 if (connection.waiting() > 0) {
-                    this.#weighed(pid, program);
+                    this.#unread(pid, program);
                 }
             },
         };
     }
 
-    // invariant: past the bytes of its share, a program loses the connection that lets go of the most, and the next,
-    // until it is back within it. A line that is no call yet is told it was refused, and never becomes one. A call is
-    // never told so, since it may have acted: one that does not read is cut, and any other keeps its answer.
-    #weighed(pid: number, program: Program): void {
-        let all = [...program.held].reduce((sum, one) => sum + weight(one), 0);
-        if (all <= this.#most.bytes) {
-            return;
-        }
-        const why = `one program (pid ${String(pid)}) makes Spwn hold more than ${String(this.#most.bytes / 1024 / 1024)} MiB for it`;
-        for (const one of [...program.held].toSorted((a, b) => loose(b) - loose(a))) {
-            if (all <= this.#most.bytes || loose(one) === 0) {
+    // invariant: past the bytes it may ask, a program is refused its heaviest line that is no call yet, and the next,
+    // until it is back within them: it is told, and never becomes a call. A call that runs is never told so, since it
+    // may have acted.
+    #asked(pid: number, program: Program): void {
+        let all = [...program.held].reduce((sum, one) => sum + one.asked, 0);
+        const why = `one program (pid ${String(pid)}) asks more than ${this.#size()} at once`;
+        for (const one of [...program.held].toSorted((a, b) => unasked(b) - unasked(a))) {
+            if (all <= this.#most.bytes || unasked(one) === 0) {
                 return;
             }
-            all -= loose(one);
+            all -= one.asked;
             this.#refused(program, why);
-            if (one.started) {
-                one.connection.cut();
-            } else {
-                told(one.connection, why);
-                one.asked = 0;
-                one.gone = readOut(one.connection, this.#most.bytes, one.reading);
-                one.stop?.();
-            }
+            told(one.connection, why);
+            one.asked = 0;
+            one.gone = readOut(one.connection, this.#most.bytes, one.reading);
+            one.stop?.();
         }
+    }
+
+    // invariant: past the bytes it may leave unread, the connection of a program that leaves the most is cut, and the
+    // next, whether its call runs or ended: no word would reach it.
+    #unread(pid: number, program: Program): void {
+        let all = [...program.held].reduce((sum, one) => sum + unread(one), 0);
+        const why = `one program (pid ${String(pid)}) leaves more than ${this.#size()} of answers unread`;
+        for (const one of [...program.held].toSorted((a, b) => unread(b) - unread(a))) {
+            if (all <= this.#most.bytes) {
+                return;
+            }
+            all -= unread(one);
+            this.#refused(program, why);
+            one.connection.cut();
+        }
+    }
+
+    #size(): string {
+        return `${String(this.#most.bytes / 1024 / 1024)} MiB`;
     }
 
     // invariant: the log says a program was refused once, until it holds nothing more, however often it asks again.

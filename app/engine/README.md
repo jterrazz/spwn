@@ -111,16 +111,27 @@ A closing connection with pending bytes can be cut after five seconds.
 
 ### How much can one program hold?
 
-Each program, known by its process, holds at most [256 connections and
-64 MiB](shares.ts) of what it asked or has not read. A connection past the
-first is answered `engine.busy` with that program's pid and closed. Past the
-second, a request still being sent is refused the same way: it never runs,
-and what came of it is dropped. A call already running is never told so. It
-keeps its answer, or its connection is cut when nobody reads it, and what it
-did stays done. Other programs, the window and the command line keep theirs.
-Up to 256 KiB a connection sends after its call wait uncounted. There is no total, so many programs together can hold more.
-The log names a refused program once, until it holds nothing. The SSH agent
-closes a program's connections past 256 with no answer.
+[Each program](shares.ts), known by its process, is held to three limits:
+
+- **256 connections**, each counted until its answer is written or it is cut.
+  One more is answered `engine.busy` with that program's pid, and never runs.
+- **64 MiB of requests**, each counted until its call ends. Past it, the
+  heaviest one still being sent gets the same `engine.busy` and never runs.
+- **64 MiB of answers not read yet**, also after their calls ended. Past it,
+  the connection that leaves the most unread is cut without a word. What its
+  call did stays done.
+
+These limits do not cover everything the engine can use:
+
+- the work of the calls themselves, and an answer while it is made
+- up to 256 KiB a connection sends after its request
+- up to 256 refused connections still being read out, whose bytes are dropped;
+  one more is closed without a word
+- many programs together, since there is no total
+
+No program is refused for what another holds. The log names a refused program
+once, until it holds nothing. The SSH agent closes a program's connections
+past 256 with no answer.
 
 Reads and watches can run beside changes. Changes can wait for shared or
 exclusive [locks](locks.ts). The default [60-second wait](bounded.ts) for

@@ -130,6 +130,31 @@ onGuest('sockets', () => {
         expect(received).toBeLessThan(4 * mebibyte);
     });
 
+    test('a client that stops sending and never reads settles only once nothing waits for it', async () => {
+        // Given - a socket whose closed connections linger 200 ms, and 4 MiB written to a client that never reads
+        const { state } = loadedDoor(temporaryFolder);
+        process.chdir(state);
+        const listener = listened('h.sock', { linger: 200, most: 64 * mebibyte });
+        const client = createConnection({ path: join(state, 'h.sock') });
+        client.pause();
+        const connection = await listener.accept();
+        connection?.write(new Uint8Array(4 * mebibyte));
+
+        // When - the client ends its side, and the connection is closed
+        client.end();
+        const read = await connection?.read();
+        connection?.close();
+        await connection?.settled();
+        const waiting = connection?.waiting();
+        client.destroy();
+        listener.stop();
+        process.chdir('/');
+        rmSync(state, { force: true, recursive: true });
+
+        // Then - its reads ended, and nothing is kept for it
+        expect([read, waiting]).toStrictEqual([undefined, 0]);
+    });
+
     test('a reader that reads keeps its connection though more than the bound is written to it in all', async () => {
         // Given - a socket whose connections keep at most 256 KiB waiting, and a client that reads as bytes come
         const { state } = loadedDoor(temporaryFolder);

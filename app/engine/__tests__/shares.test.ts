@@ -1,154 +1,29 @@
 import { statusOf } from '@spwn/core/engine/engine/contract';
-import type { Connection, Peer } from '@spwn/core/engine/system/contract';
 import { bind } from '@spwn/core/kernel/call/call';
-import type { Handler } from '@spwn/core/kernel/call/call';
-import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { connect } from 'node:net';
-import type { Socket } from 'node:net';
 
-import { serve } from '../serve.ts';
 import { Shares } from '../shares.ts';
 import type { Share } from '../shares.ts';
 import { unbound } from '../unbound.ts';
-import { asked, cleared, grounded, kept } from './__setup__/ground.ts';
+import { asked, cleared, grounded } from './__setup__/ground.ts';
+import {
+    mebibyte,
+    padded,
+    serving,
+    settled,
+    silent,
+    status,
+    user,
+    whole,
+    wired,
+} from './__setup__/sharing.ts';
 
-const user = process.getuid?.() ?? -1;
 const came = process.cwd();
-const status = '{"call":"engine.status","input":{}}';
-const mebibyte = 1024 * 1024;
 
 afterEach(() => {
     process.chdir(came);
     cleared();
 });
-
-const open = bind(
-    statusOf,
-    async () => await Promise.resolve({ open: true, pid: 0, since: '', socket: '' }),
-);
-
-// value: a connection that says nothing, what it was told, and its end.
-async function silent(path: string): Promise<{ ended: Promise<string>; socket: Socket }> {
-    const socket = connect(path);
-    const ended = Promise.withResolvers<string>();
-    let read = '';
-    socket.on('data', (chunk) => {
-        read += String(chunk);
-    });
-    socket.on('error', () => undefined);
-    socket.on('close', () => {
-        ended.resolve(read);
-    });
-    await new Promise((resolve) => {
-        socket.on('connect', resolve);
-    });
-    return { ended: ended.promise, socket };
-}
-
-// value: what a connection reads back to a line written whole, however long.
-async function whole(path: string, line: string): Promise<string> {
-    const { ended, socket } = await silent(path);
-    socket.write(`${line}\n`);
-    return await ended;
-}
-
-// value: the line that asks the status, with blanks in it to the size given.
-function padded(size: number): string {
-    return `{"call":"engine.status",${' '.repeat(size - status.length)}"input":{}}`;
-}
-
-// value: how a read ended.
-async function settled(read: Promise<unknown> | undefined): Promise<string> {
-    try {
-        await read;
-        return 'read';
-    } catch {
-        return 'refused';
-    }
-}
-
-// value: a connection a proof sends the bytes of, whose reader leaves `waits` bytes of what is written unread.
-function wired(waits = 0): {
-    readonly closed: () => boolean;
-    readonly connection: Connection;
-    readonly cut: () => boolean;
-    readonly send: (chunk: Uint8Array | undefined) => void;
-    readonly wrote: () => string;
-} {
-    const sent: (Uint8Array | undefined)[] = [];
-    let reading: ((chunk: Uint8Array | undefined) => void) | undefined;
-    let ended = '';
-    let written = '';
-    return {
-        closed: () => ended === 'closed',
-        connection: {
-            close: () => {
-                ended ||= 'closed';
-            },
-            cut: () => {
-                ended = 'cut';
-            },
-            raw: {},
-            read: async () => {
-                if (sent.length > 0) {
-                    return sent.shift();
-                }
-                const { promise, resolve } = Promise.withResolvers<Uint8Array | undefined>();
-                reading = resolve;
-                return await promise;
-            },
-            waiting: () => (ended === 'cut' || written === '' ? 0 : waits),
-            write: (bytes) => {
-                written += new TextDecoder().decode(bytes);
-            },
-        },
-        cut: () => ended === 'cut',
-        send: (chunk) => {
-            const told = reading;
-            reading = undefined;
-            if (told === undefined) {
-                sent.push(chunk);
-            } else {
-                told(chunk);
-            }
-        },
-        wrote: () => written,
-    };
-}
-
-// value: an engine's socket served within a share, each connection of the process `whose` names when it is accepted.
-async function serving<T>(
-    share: Share,
-    whose: () => number,
-    proof: (path: string, log: () => string) => Promise<T>,
-    call: Handler = open,
-): Promise<T> {
-    const g = await grounded();
-    process.chdir(g.p.state);
-    const bound = await g.p.bound(g.folder);
-    if ('refused' in bound) {
-        throw bound.refused;
-    }
-    const log = kept();
-    const [context, cancel] = withCancel(background());
-    const peer: Peer = async () => await Promise.resolve({ pid: whose(), value: user });
-    const ended = serve(context, bound.listener, {
-        calls: [call],
-        log,
-        now: () => g.local.now(),
-        peer,
-        share,
-        user,
-    });
-    try {
-        return await proof(g.p.socket(), log.lines);
-    } finally {
-        cancel();
-        await ended;
-        await unbound(g.folder, bound.listener, bound.made);
-        await g.folder.close();
-    }
-}
 
 describe('shares', () => {
     test('a program past its connections is told why, and another is answered all along', async () => {
@@ -217,7 +92,7 @@ describe('shares', () => {
         );
 
         // Then - it was told it holds too much, and the other reads its answer
-        expect(told.read).toContain('one program (pid 7) makes Spwn hold more than 1 MiB for it');
+        expect(told.read).toContain('one program (pid 7) asks more than 1 MiB at once');
         expect(told.other).toContain('"open":true');
     });
 
@@ -298,6 +173,95 @@ describe('shares', () => {
 
         // Then - its connection ended with no word of a refusal
         expect([wire.cut(), wire.wrote()]).toStrictEqual([true, 'each']);
+    });
+
+    test('answers nobody reads stay counted once their calls ended, by their bytes and by their connections', async () => {
+        // Given - calls that each answer 700 KiB at once, and a program that reads none of three
+        const large = bind(
+            statusOf,
+            async () =>
+                await Promise.resolve({
+                    open: true,
+                    pid: 0,
+                    since: 'a'.repeat(700 * 1024),
+                    socket: '',
+                }),
+        );
+        const unread = async (share: Share): Promise<{ log: string; next: string }> =>
+            await serving(
+                share,
+                () => 7,
+                async (path, log) => {
+                    const sockets = [connect(path), connect(path), connect(path)];
+                    for (const socket of sockets) {
+                        socket.pause();
+                        socket.on('error', () => undefined);
+                        socket.write(`${status}\n`);
+                    }
+                    await Bun.sleep(200);
+
+                    // When - it asks once more
+                    const next = await whole(path, status);
+                    for (const socket of sockets) {
+                        socket.destroy();
+                    }
+                    return { log: log(), next };
+                },
+                large,
+            );
+        const byBytes = await unread({ bytes: mebibyte, connections: 9 });
+        const byConnections = await unread({ bytes: 9 * mebibyte, connections: 3 });
+
+        // Then - past a mebibyte unread one is cut, and past three connections the next is refused
+        expect(byBytes.log).toContain('leaves more than 1 MiB of answers unread');
+        expect(byConnections.next).toContain('already holds 3 connections');
+    });
+
+    test('a caller that reads its answer is not cut for what it asked', async () => {
+        // Given - a call of 900 KiB that answers 700 KiB, in a program held to one mebibyte of each
+        const large = bind(
+            statusOf,
+            async () =>
+                await Promise.resolve({
+                    open: true,
+                    pid: 0,
+                    since: 'a'.repeat(700 * 1024),
+                    socket: '',
+                }),
+        );
+
+        // When - its caller reads
+        const read = await serving(
+            { bytes: mebibyte, connections: 3 },
+            () => 7,
+            async (path) => await whole(path, padded(900 * 1024)),
+            large,
+        );
+
+        // Then - it reads the answer whole
+        expect([read.length > 700 * 1024, read.endsWith('}}\n')]).toStrictEqual([true, true]);
+    });
+
+    test('a line of a byte order mark alone is no call, so what follows it is still counted', async () => {
+        // Given - a program of one mebibyte that sends the mark in two parts, then a line without end
+        const shares = new Shares({ bytes: mebibyte, connections: 4 }, () => undefined);
+        const wire = wired();
+        const one = shares.let(7, wire.connection);
+        const connection = 'gone' in one ? undefined : one.connection;
+        const read: string[] = [];
+        for (const chunk of [
+            new Uint8Array([0xef]),
+            new Uint8Array([0xbb, 0xbf, 0x0a]),
+            new Uint8Array(700 * 1024),
+            new Uint8Array(700 * 1024),
+        ]) {
+            // When - each part is read
+            wire.send(chunk);
+            read.push(await settled(connection?.read()));
+        }
+
+        // Then - it is refused past its share
+        expect(read).toStrictEqual(['read', 'read', 'read', 'refused']);
     });
 
     test('a line refused by its own last bytes never becomes a call', async () => {

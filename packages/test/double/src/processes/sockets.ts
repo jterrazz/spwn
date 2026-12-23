@@ -12,6 +12,7 @@ export interface Connection {
     readonly cut: () => void;
     readonly raw: object;
     readonly read: () => Promise<Uint8Array | undefined>;
+    readonly settled: () => Promise<void>;
     readonly waiting: () => number;
     readonly write: (bytes: Uint8Array) => void;
 }
@@ -73,6 +74,9 @@ function connected(uid: number): { readonly connection: Connection; readonly han
                 const { promise, resolve } = Promise.withResolvers<Uint8Array | undefined>();
                 waiting = resolve;
                 return await promise;
+            },
+            settled: async () => {
+                await Promise.resolve();
             },
             waiting: () => 0,
             write: (bytes: Uint8Array): void => {

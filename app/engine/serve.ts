@@ -181,6 +181,8 @@ export async function serve(
         listener.stop();
     });
     const taken = new Set<Promise<void>>();
+    // value: the connections whose call ended or never was, counted until they settle; no end of the engine waits for them.
+    const lingering = new Set<Promise<void>>();
     for (
         let connection = await listener.accept();
         connection !== undefined;
@@ -194,7 +196,7 @@ export async function serve(
         }
         const one = shares.let(peer.pid, connection);
         if ('gone' in one) {
-            tracked(taken, async () => {
+            tracked(lingering, async () => {
                 await leaving(context, connection, one.gone);
             });
             continue;
@@ -202,10 +204,12 @@ export async function serve(
         tracked(taken, async () => {
             try {
                 await answered(context, one.connection, handlers);
+                asked.answered?.();
             } finally {
-                await leaving(context, connection, one.left());
+                tracked(lingering, async () => {
+                    await leaving(context, connection, one.left());
+                });
             }
-            asked.answered?.();
         });
     }
     unwatch();
