@@ -180,6 +180,20 @@ async function imageCleared(context: Context, at: Naming, name: string): Promise
     return (await benchRemoved(context, at, asked)) || found;
 }
 
+// invariant: the guest a delete of that name would take is judged where the delete judges it, and nothing is removed: one
+// that runs, one that is not Spwn's and one nothing can tell are each refused as the delete refuses them.
+export async function judgedFirst(context: Context, at: Naming, name: string): Promise<void> {
+    if ((await at.holds?.(context, name)) === 'build' && at.unmark !== undefined) {
+        allowed(context, name, await benchJudged(context, at, name));
+        return;
+    }
+    const { record, recorded } = await foundAt(context, at, name);
+    const one = (await copies(context, at, name))
+        ? await judged(context, at.opened, name, { record, recorded })
+        : await imageJudged(context, at, name, { record, recorded });
+    deletable(context, name, one);
+}
+
 // invariant: the guest an interrupted build or update left goes with its image, or alone when it is named itself.
 export async function cleared(context: Context, at: Naming, name: string): Promise<boolean> {
     const asked = { alone: true, image: name, named: true };

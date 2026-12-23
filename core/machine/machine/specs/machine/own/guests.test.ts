@@ -3,7 +3,7 @@ import { undoneOf } from '../../../../../kernel/call/undone.ts';
 import { given, named, typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { shownAs } from '../../../../../kernel/confirmation/known.ts';
+import { personAsked, shownAs } from '../../../../../kernel/confirmation/known.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
@@ -111,6 +111,40 @@ describe('guests', () => {
         expect(wrong.code).toBe(
             takes === 'its delete' ? 'machine.no-machine' : 'confirmation.mismatch',
         );
+    });
+
+    test.each(rows)(
+        'machines delete of %s before a person is asked its name',
+        async (_what, one) => {
+            // Given - the record of dev over that guest
+            const { ask, stands } = ground(one.guest, one.kept);
+
+            // When - it is asked with no name, by a script then by a terminal about to ask one, then by its name
+            const script = await refusal(ask(remove, context, { name: 'dev' }));
+            const person = await refusal(ask(remove, personAsked(context), { name: 'dev' }));
+            const left = await stands();
+            const byName = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+
+            // Then - the script hears what it always did, the person what the name alone would raise, and nothing went
+            const waits = 'confirmation.name-needed';
+            expect([script.code, script.seen, left]).toStrictEqual([waits, '', true]);
+            expect(person).toStrictEqual(one.takes === 'its delete' ? script : byName);
+        },
+    );
+
+    test.each([
+        ['one that runs', 'dev', 'machine.running'],
+        ['one that is not there', 'ghost', 'machine.no-machine'],
+    ])('a person is asked no name for %s', async (_what, name, code) => {
+        // Given - dev, which runs
+        const { ask, technology } = ground(spwns, spwns);
+        await technology.boot(context, 'dev', []);
+
+        // When - a terminal about to ask a name asks its delete
+        const person = await refusal(ask(remove, personAsked(context), { name }));
+
+        // Then - it is refused by what no name changes
+        expect(person.code).toBe(code);
     });
 
     test.each(rows)('machines cleanup of a throwaway over %s', async (_what, one) => {
