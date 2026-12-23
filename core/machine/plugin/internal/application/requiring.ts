@@ -5,7 +5,7 @@ import type { Install } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
-import { shared } from '../domain/record.ts';
+import { same, shared } from '../domain/record.ts';
 import { asked, names } from '../domain/steps.ts';
 import { inventoryOf } from './held.ts';
 import { heldBefore } from './receipts.ts';
@@ -16,6 +16,7 @@ type Apped = {
     readonly name: string;
     readonly app: App;
     readonly method: Method;
+    readonly runs: string;
     readonly source: string;
 };
 
@@ -33,7 +34,7 @@ type Requirements = {
 // value: what a way that installs no package by its name asks: its step, and the record of a script.
 function nameless(
     method: Method,
-    base: Pick<Install, 'machine' | 'plugin' | 'source' | 'way'>,
+    base: Pick<Install, 'machine' | 'plugin' | 'runs' | 'source' | 'way'>,
 ): Requirements {
     return base.way === 'script' && method.script
         ? {
@@ -67,7 +68,8 @@ export async function requirements(
     const { method } = one;
     const by = way(method);
     const required = names(method);
-    const base = { machine: machine.name(), plugin: one.name, source: one.source, way: by };
+    const { name: plugin, runs, source } = one;
+    const base = { machine: machine.name(), plugin, runs, source, way: by };
     if (required.length === 0) {
         return plans ? nameless(method, base) : { left: [] };
     }
@@ -75,7 +77,7 @@ export async function requirements(
     const left = legacy(at);
     const inventory =
         by !== 'apt' && brought.has(by) ? undefined : await inventoryOf(context, machine, by);
-    const retry = at?.source === one.source;
+    const retry = at !== undefined && same(at, one);
     const missing = required.filter((name) => inventory?.installed(name) !== true);
     if (retry && missing.length === 0) {
         return { record, left };

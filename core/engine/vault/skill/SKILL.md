@@ -11,7 +11,7 @@ Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and
 
 ## vault list
 
-List the secrets this Mac keeps, by name and kind, and the machines you approved for each; never a value. An approval is a record: no build of Spwn hands the value to a machine yet.
+List the secrets this Mac keeps, by name and kind, the machines you approved for each, the file they read it in and whether each holds it now; never a value.
 
 ```sh
 spwn-next vault list
@@ -53,7 +53,7 @@ When it fails:
 
 ## vault remove
 
-Remove a secret from the vault, with every grant made from it.
+Remove a secret from the vault, with every grant made from it and the copies its machines hold.
 
 ```sh
 spwn-next vault remove deploy-token --yes
@@ -75,7 +75,7 @@ When it fails:
 
 ## vault grant
 
-Record your approval for one of this Mac's machines to use a secret, until revoked; you are asked at this Mac every time, and no build of Spwn hands the value to a machine yet.
+Approve one of this Mac's Linux machines for a secret; you are asked at this Mac every time. The machine holds the value in its memory, now and each time Spwn starts it, until you revoke it.
 
 ```sh
 spwn-next vault grant deploy-token --to build
@@ -84,7 +84,7 @@ spwn-next vault grant deploy-token --to build
 Usage: `spwn-next vault grant <secret> [--to <to>] [--plan] [--json]`
 
 - `<secret>`: the name of a secret, as vault list says it
-- `--to`: the machine of this Mac you approve; no build of Spwn hands the value to a machine yet
+- `--to`: the Linux machine of this Mac that is handed the value
 - `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
@@ -93,7 +93,10 @@ When it fails:
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
 - `vault.unknown-machine` (not-found, exit 2): this Mac runs no machine of that name, and only a machine of this Mac can be approved for its secrets. Repair: run `spwn machines list` to read the name of each machine of this Mac.
 - `vault.bench-denied` (refused, exit 2): the rule for benches keeps this machine from every secret, so nothing was recorded. Repair: choose a kept machine for this account.
-- `vault.already-granted` (refused, exit 2): your approval of that machine for that secret is already recorded; no build of Spwn hands the value to a machine yet. Repair: nothing to do: run `spwn vault list` to read every grant.
+- `vault.unproved-machine` (refused, exit 2): Spwn cannot prove that it made this machine, so it hands it no secret. Repair: read `spwn machines show <machine> --json`, whose `proof` says what is known of it, or make a new machine and approve that one.
+- `vault.unfit-machine` (refused, exit 2): a secret is kept in the memory of a machine alone, and this one cannot hold it there. Repair: choose a Linux machine with its swap off, then approve it.
+- `vault.unreached-machine` (failed, exit 1): the machine runs and did not do what the vault asked of it. Repair: restart the machine with `spwn machines restart <machine>`, then run again.
+- `vault.already-granted` (refused, exit 2): your approval of that machine for that secret is already recorded: it is handed the value each time Spwn starts it. Repair: restart the machine with `spwn machines restart <machine>` if `spwn vault list` says it does not hold the value.
 - `keychain.locked` (failed, exit 1): this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed. Repair: unlock it in Keychain Access, then run again.
 - `keychain.untrusted` (failed, exit 1): this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change. Repair: remove the item in Keychain Access, then run again.
 - `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: run `spwn vault list` to see what the vault holds, then run again. If it is refused again, check in Keychain Access that your login keychain opens.
@@ -102,7 +105,7 @@ When it fails:
 
 ## vault revoke
 
-Take back your approval for a machine to use a secret; the secret stays in the vault.
+Take back your approval for a machine to use a secret, and the copy it holds; the secret stays in the vault.
 
 ```sh
 spwn-next vault revoke deploy-token --from build --yes

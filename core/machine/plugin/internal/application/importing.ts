@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Imported } from '../../contract/documents.ts';
+import type { Imported } from '../../contract/imported.ts';
 import type { ImportInput } from '../../contract/inputs.ts';
 import { dumpUnread, libraryUnread } from '../../contract/modes.ts';
 import { draftOf, sorted, toSortOf } from '../domain/drafted.ts';

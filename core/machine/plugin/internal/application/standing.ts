@@ -5,6 +5,7 @@ import { managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { newer } from '../domain/ordering.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import { same } from '../domain/record.ts';
 import { managed } from '../domain/steps.ts';
 import { own } from './archive.ts';
 import { newest } from './exact.ts';
@@ -68,7 +69,7 @@ function held(one: Chosen, at: Install, latest: Latest): Standing {
         plugin: one.name,
         ...(at.begun === true ? { begun: true } : {}),
         ...(one.moves === undefined ? {} : { moves: one.moves }),
-        ...(at.source === one.source ? {} : { rewritten: true }),
+        ...(same(at, one) ? {} : { rewritten: true }),
         ...(newer(at.way, keptOf(at).version, now) ? { latest: now ?? '' } : {}),
     };
 }

@@ -156,14 +156,23 @@ export class Items {
         throw unknown.of(name);
     }
 
+    // invariant: the copies the machines hold go once the mark stands and while the book still names them, so a removal cut
+    // half way takes them back when it is asked again.
     // invariant: once deletion can have reached the item, a crash must not revive its grants.
     // invariant: only a confirmed removal of the same name can clear this marker.
-    async remove(context: Context, book: Book, name: string): Promise<Removed> {
+    async remove(
+        context: Context,
+        book: Book,
+        name: string,
+        takeBack: () => Promise<readonly string[]>,
+    ): Promise<Removed> {
         const result = await this.removal(context, book, name);
+        let left: readonly string[] = [];
         noted(context, remove.name, name);
         await this.#unlocked(context, name);
         try {
             await this.#book.put(context, removing(name), written(new Book()));
+            left = await takeBack();
             await this.#keys.drop(context, item(name));
             if (book.holds(name)) {
                 const [next] = book.remove(name);
@@ -174,6 +183,6 @@ export class Items {
             const finishing = `\`spwn vault remove ${name} --yes\` again to finish its removal`;
             throw refusal(error, name, finishing);
         }
-        return result;
+        return left.length === 0 ? result : { ...result, left };
     }
 }

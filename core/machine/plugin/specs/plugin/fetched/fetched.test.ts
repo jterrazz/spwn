@@ -342,7 +342,7 @@ describe('fetched', () => {
         // Given - the fetched plugin installed with its first body, then served another while a byte of its file changed
         const { dev, part, root } = await installedFirst();
         serve(dev, 'echo second\n');
-        root.library.set('fetched', `${fetchedPlugin}# one byte more\n`);
+        root.library.set('fetched', `${fetchedPlugin}permissions: [full-disk-access]\n`);
         dev.ran.splice(0);
         const key = (part.keys ?? []).find((one) => one.name === 'plugins');
 

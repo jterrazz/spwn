@@ -12,6 +12,8 @@ import type {
 } from '../../contract/inputs.ts';
 import { stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
+import { afterwards } from './allowing.ts';
+import { appsApart } from './apart.ts';
 import { movingOf, updatingOf, words } from './choosing.ts';
 import { confirmed, confirming, withAgreed } from './confirming.ts';
 import { still } from './exact.ts';
@@ -60,8 +62,12 @@ export class Plugins {
     async list(context: Context, machine: Machine, _input: ListInput): Promise<Carries> {
         const records = await recordsOf(context, this.#handed, machine);
         const at = { handed: this.#handed, machine };
-        const { seen, unread } = await sightedHere(context, at, records);
-        const notices = [...(await saidLeft(context, machine, seen)), ...unread];
+        const [{ seen, unread }, others] = await Promise.all([
+            sightedHere(context, at, records),
+            appsApart(context, at, records),
+        ]);
+        const left = seen.filter((one) => !others.apps.some((app) => app.plugin === one.plugin));
+        const notices = [...(await saidLeft(context, machine, left)), ...unread, ...others.unread];
         return {
             machine: machine.name(),
             plugins: records.map((record) => ({
@@ -71,6 +77,7 @@ export class Plugins {
                 plugin: record.plugin,
                 way: record.way,
             })),
+            ...(others.apps.length === 0 ? {} : { apps: others.apps }),
             ...(notices.length === 0 ? {} : { notices }),
         };
     }
@@ -179,7 +186,7 @@ export class Plugins {
                 await still(context, machine, plan.acts);
             },
         });
-        return withAgreed(await settled(context, at, carried), {
+        const changed = withAgreed(await settled(context, at, carried), {
             ...yes,
             besides: plan.besides,
             left: [
@@ -187,6 +194,10 @@ export class Plugins {
                 ...terminal,
                 ...(await saidLeft(context, machine, plan.seen ?? [])),
             ],
+        });
+        return await afterwards(context, machine, changed, {
+            attended: input.attended === 'true',
+            needs: plan.allows ?? [],
         });
     }
 
@@ -212,7 +223,7 @@ export class Plugins {
     async #removing(context: Context, machine: Machine, input: PluginsInput) {
         const records = await recordsOf(context, this.#handed, machine);
         const at = { handed: this.#handed, machine };
-        const { named, seen } = await typedOf(context, at, records, words(input.plugin));
+        const { named, seen, unread } = await typedOf(context, at, records, words(input.plugin));
         const plan = await removals(context, this.#handed, machine, { names: named, records });
         if (plan.mute !== undefined && plan.mute.length > 0) {
             throw stepFailed.of(plan.mute.map((one) => one.says).join('; '));
@@ -221,6 +232,7 @@ export class Plugins {
         const told = async () => [
             ...plan.notices,
             ...(await saidStays(context, machine, seen, [])),
+            ...unread.map((says) => ({ plugin: '', says })),
         ];
         return { plan, told };
     }

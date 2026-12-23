@@ -100,10 +100,10 @@ export async function run(
             if (result !== undefined) {
                 return result.kind === 'done' ? { ...result, ...proof } : result;
             }
+            done.push(`${resultOf(asking, call.name)}${notedOf(asking, told.answer)}`);
         } catch (error) {
             return refused(error instanceof Error ? error.message : String(error));
         }
-        done.push(resultOf(asking, call.name));
     }
     return {
         kind: 'done',
@@ -111,6 +111,13 @@ export async function run(
         ...nextOf(call),
         ...proof,
     };
+}
+
+// value: what the engine says beside a start that is done, a secret not handed, for whoever asked it.
+function notedOf(asking: Asking, answer: unknown): string {
+    const starts = ['machines.restart', 'machines.start'].includes(asking.call);
+    const note = starts ? textOf(answer, 'note') : undefined;
+    return note === undefined ? '' : `. ${note}`;
 }
 
 function resultOf(asking: Asking, name: string): string {

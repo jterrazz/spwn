@@ -6,6 +6,7 @@ import type { Files } from './files.ts';
 import type { Connection, Hold, Kept, KeychainDoor, Listener, Stat } from './kernel.ts';
 import type { Keys, Sessions } from './terminal.ts';
 
+export { UnstartedError } from './errors.ts';
 export type { Asked, Connection, EnclaveDoor, FieldDoor, Hold, Kept, KeychainDoor, Listener, Stat };
 
 // value: what a file is, whatever its name: the device it is on and its number there.
@@ -175,7 +176,8 @@ export type Ran = {
 };
 
 // value: the one door a program of a computer is run through. A program that ran and failed is an answer, with its exit
-// status; a failure thrown is a program that could not run, was interrupted, or said more than its bound. It answers
+// status; a failure thrown is a program that could not run, was interrupted, or said more than its bound; it is an
+// `UnstartedError` when the program was never started. It answers
 // once every process it started has ended, and it never waits on a question: what the program reads is its input, or
 // what its talk answers, and nothing past it.
 export type Runner = { readonly run: (context: Context, command: Command) => Promise<Ran> };

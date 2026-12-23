@@ -1,7 +1,8 @@
-import { busy } from '@spwn/core/engine/engine/contract';
+import { Crowded } from '@spwn/core/engine/engine/contract';
 import type { Connection as Accepted } from '@spwn/core/engine/system/contract';
 import { encoder } from '@spwn/core/kernel/command/lines';
 import { toldLine } from '@spwn/core/kernel/command/wire';
+import type { Mode } from '@spwn/core/kernel/failure/mode';
 
 // value: the most one program holds of the engine at once: its connections, and the bytes of what it asks and of the
 // answers it has not read, each counted apart, so no caller loses its answer for the length of what it asked.
@@ -35,8 +36,14 @@ export type Let =
 
 const newline = 0x0a;
 
-function told(connection: Accepted, why: string): void {
-    const line = toldLine({ failure: busy.of(why), kind: 'failure' });
+// value: what a program refused is to do: for the connections it holds, and for what it sends.
+const connected = new Crowded(
+    'let that program finish what it asked and close its connections, or quit it, then ask again',
+);
+const asking = new Crowded('ask less at once from that program, or quit it, then ask again');
+
+function told(connection: Accepted, mode: Mode, why: string): void {
+    const line = toldLine({ failure: mode.of(why), kind: 'failure' });
     connection.write(encoder.encode(`${line}\n`));
 }
 
@@ -144,7 +151,7 @@ export class Shares {
         if (program.held.size >= this.#most.connections) {
             const why = `one program (pid ${String(pid)}) already holds ${String(program.held.size)} connections to Spwn, the most it may`;
             this.#refused(program, why);
-            say(connection, why);
+            say(connection, connected, why);
             return { gone: this.#leaving(pid, program, connection) };
         }
         this.#programs.set(pid, program);
@@ -239,7 +246,7 @@ export class Shares {
             }
             all -= one.asked;
             this.#refused(program, why);
-            told(one.connection, why);
+            told(one.connection, asking, why);
             one.asked = 0;
             one.gone = readOut(one.connection, this.#most.bytes, one.reading);
             one.stop?.();

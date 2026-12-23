@@ -1,4 +1,5 @@
 import type { InputOf } from '../../../kernel/call/call.ts';
+import { attended } from './allow.ts';
 
 export const listInput = {
     all: { help: 'unfold every group', how: 'switch' },
@@ -21,6 +22,7 @@ export const installInput = {
         help: 'the digest of the plan you read; only that plan runs, and the install is refused when the plan is no longer that one',
         how: 'flag',
     },
+    attended,
 } as const;
 
 export const updateInput = {

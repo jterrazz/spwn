@@ -114,7 +114,10 @@ describe('key', () => {
         const benched = bench();
         const { dev, root, shelf } = benched;
         await applied(benched, '["tool"]');
-        root.library.set('tool', `${root.library.get('tool') ?? ''}# one byte more\n`);
+        root.library.set(
+            'tool',
+            `${root.library.get('tool') ?? ''}permissions: [full-disk-access]\n`,
+        );
         const record = await recordOf(shelf, context, 'tool');
         const [kept, old] = [JSON.stringify(record), record?.source ?? '?'];
         const [ran, apt] = [root.ran.length, dev.ran.length];
@@ -154,7 +157,10 @@ describe('key', () => {
         const { root, shelf } = benched;
         await applied(benched, '["tool"]');
         const first = await recordOf(shelf, context, 'tool');
-        root.library.set('tool', `${root.library.get('tool') ?? ''}# one byte more\n`);
+        root.library.set(
+            'tool',
+            `${root.library.get('tool') ?? ''}permissions: [full-disk-access]\n`,
+        );
         const ran = root.ran.length;
 
         // When - the key is carried on a person's word, then planned again

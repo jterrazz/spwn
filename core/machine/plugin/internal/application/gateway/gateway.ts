@@ -11,11 +11,14 @@ export type Library = {
     // file as a source holds it, and every byte of each file it takes from the store. Nothing of the plugin is left
     // out by a list of fields, since none is kept: a permission, a `requires`, a service, a field a later API adds, or
     // a byte no reading keeps is another digest. A record keeps it, and a plugin whose digest is no longer its
-    // record's has changed at its source.
+    // record's has changed at its source. Beside it is the digest of what the plugin does (`runs`), which its sentence,
+    // its title and its comments do not move: a change of those alone installs nothing again.
     readonly plugin: (
         context: Context,
         name: string,
-    ) => Promise<readonly [manifest: Manifest | undefined, found: boolean, source: string]>;
+    ) => Promise<
+        readonly [manifest: Manifest | undefined, found: boolean, source: string, runs: string]
+    >;
     readonly plugins: (context: Context) => Promise<readonly string[]>;
     // invariant: a pack is given as the plugins it names, in their order, or none when no source holds it; one that
     // names anything else is refused whole.

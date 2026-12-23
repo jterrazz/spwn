@@ -2,9 +2,8 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held, notFound } from '../../../../kernel/failure/failure.ts';
 import { isCreation } from '../../../../kernel/record/forgotten.ts';
 import { benchDenied, noPresence, presenceRefused, unknownMachine } from '../../contract/modes.ts';
-import { undelivered } from '../../contract/vault.ts';
 import type { GrantInput } from '../../contract/vault.ts';
-import { grantee } from '../domain/book.ts';
+import { creationIn, grantee } from '../domain/book.ts';
 import { accepted, declined } from './gateway/gateway.ts';
 import type { Presence } from './gateway/gateway.ts';
 
@@ -19,7 +18,7 @@ export type Machines = {
 type Asking = Machines & { readonly presence: Presence };
 
 // value: the creation that lives under the id of a machine, none while no record of this Mac makes one.
-async function standing(
+export async function standing(
     given: Machines,
     context: Context,
     machine: string,
@@ -66,9 +65,10 @@ export async function grantedNow(
     granted: readonly string[],
 ): Promise<readonly string[]> {
     const ids: string[] = [];
-    for (const creation of granted) {
-        const machine = grantee(creation);
-        if ((await standing(given, context, machine)) === creation) {
+    for (const grant of granted) {
+        const machine = grantee(grant);
+        const creation = creationIn(grant);
+        if (creation !== undefined && (await standing(given, context, machine)) === creation) {
             ids.push(machine);
         }
     }
@@ -86,7 +86,7 @@ export async function approved(
     const subject = `${input.secret} to ${input.to}`;
     const answer = await given.presence.ask(
         context,
-        `record your approval for ${input.to} to use the secret ${input.secret}; ${undelivered}`,
+        `put the secret ${input.secret} in the memory of the machine ${input.to}, now and each time Spwn starts it, until you revoke it`,
     );
     if (answer !== accepted || context.signal.aborted) {
         throw answer === declined ? presenceRefused.of(subject) : noPresence.of(subject);

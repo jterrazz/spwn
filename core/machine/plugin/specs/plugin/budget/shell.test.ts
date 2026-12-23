@@ -70,6 +70,7 @@ describe('shell', () => {
                         } as const,
                         true,
                         '',
+                        '',
                     ]),
                 plugins: async () => await Promise.resolve([]),
             },
