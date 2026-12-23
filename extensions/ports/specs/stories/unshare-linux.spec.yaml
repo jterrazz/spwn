@@ -1,0 +1,65 @@
+description: a port taken back is no longer reached, and the share of the next port stays
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/unshare/]
+
+runs:
+    - command: ports share 8000 --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          8000	private	https://dev.example:8000/
+          declared
+          none
+          owed
+          none
+          listening
+          none
+    - command: ports share 8001 --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          8000	private	https://dev.example:8000/
+          8001	private	https://dev.example:8001/
+          declared
+          none
+          owed
+          none
+          listening
+          none
+    - command: ports unshare 8000 --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          8001	private	https://dev.example:8001/
+          declared
+          none
+          owed
+          none
+          listening
+          none
+    - command: ports list --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          8001	private	https://dev.example:8001/
+          declared
+          none
+          owed
+          none
+          listening
+          *	22	needs-you
+          *	3000	needs-you
+          at	{{any}}
+    - command: ports unshare 8000 --on dev
+      exit: 2
+      stderr: |
+          Spwn does not share that port of the machine: dev: 8000
+            repair: nothing to do: `ports list --on <machine>` says what is shared
