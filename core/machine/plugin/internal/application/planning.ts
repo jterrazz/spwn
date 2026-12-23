@@ -21,6 +21,7 @@ import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf, outranked } from './later.ts';
+import { mute } from './mute.ts';
 import { journaled, noted, silences } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -66,6 +67,8 @@ export type Planned = {
     readonly seen?: readonly LeftCopy[];
     // value: the plugins it installs whose app needs what only a person allows.
     readonly allows?: readonly Needing[];
+    // value: the plugins a removal leaves whole, with their records, since their managers cannot say what they hold.
+    readonly mute?: readonly Notice[];
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -234,11 +237,10 @@ export async function removals(
         readonly incoming?: readonly Requirement[];
     },
 ): Promise<Planned> {
-    const taking = await agentTakings(context, handed, machine, given);
-    const acts: Act[] = [...taking.acts];
+    const own: Act[] = [];
     const removing: Install[] = [];
-    const notices = [...taking.notices];
     const left: Left[] = [];
+    const kept: Notice[] = [];
     const others = [
         ...given.records.filter((one) => !given.names.includes(one.plugin)),
         ...(given.incoming ?? []),
@@ -249,11 +251,25 @@ export async function removals(
     for (const record of leaving) {
         const needed = shared(record, others);
         const took = await takings(context, { handed, machine }, record, needed);
+        const silent = await mute(context, machine, record, took.stays);
+        if (silent !== undefined) {
+            kept.push(silent);
+            continue;
+        }
         left.push(...took.stays);
-        acts.push(...took.acts);
-        const kept = (record.receipts ?? []).filter((one) => needed(one.name));
-        removing.push(withReceipts(record, kept));
+        own.push(...took.acts);
+        const receipts = (record.receipts ?? []).filter((one) => needed(one.name));
+        removing.push(withReceipts(record, receipts));
     }
-    notices.push(...(await saidStays(context, machine, left, acts)));
-    return { acts, needed: [], notices, records: removing };
+    const names = given.names.filter((name) => !kept.some((one) => one.plugin === name));
+    const taking = await agentTakings(context, handed, machine, { ...given, names });
+    const acts = [...taking.acts, ...own];
+    const says = await saidStays(context, machine, left, acts);
+    return {
+        acts,
+        mute: kept,
+        needed: [],
+        notices: [...kept, ...taking.notices, ...says],
+        records: removing,
+    };
 }

@@ -15,7 +15,7 @@ A record of the plugin brick keeps the sum of every byte of the plugin's file an
 - Its carry runs only on the word given to the day's apply of that plan, `machinefile apply --seen <digest> --yes`, by whoever drives that apply. The code cannot tell a person from an agent there: both speak through the same `--yes`. That an agent never gives this word is a rule of work (plan amendment 213), not a guard of the code.
 - The night never gives the word: the job `nightly` withholds it before it plans, whatever the beat that runs it was given (`engine beat --yes` included), so there the plugin is `plugins.source-changed`, before anything of the key runs, its record kept byte for byte.
 - A fetched body that is not the one its record ran, whether the plugin's file changed too or not, and a changed way, still refuse the whole plan; the refusal names the command that confirms the plugin again, `spwn plugins install <plugin> --on <machine> --confirm <plugin>`.
-- `plugins install` and `plugins update` are unchanged: a changed plugin they reach without its name is refused.
+- `plugins install` is unchanged: a changed plugin it reaches without its name is refused. So is `plugins update` of the plugins it names. One that names none leaves the changed plugin, says so with the command that confirms it again, and moves the others.
 - One rule for `@spwn`, `@fleet` and any other source, a copy or a clone: each is pinned by a commit, and the plan shows what will run.
 
 ## Consequences
