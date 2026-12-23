@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
 import { guestFiles, settable } from '../../../internal/application/written.ts';
 import { cleared, filed, laid, madeHome, shell, textOf } from './__setup__/guest.ts';
 
@@ -119,6 +120,39 @@ describe('planned', () => {
         expect([synced !== -1, (synced ?? 0) < (named ?? 0)]).toStrictEqual([true, true]);
     });
 
+    // invariant: any program of the guest reads the words of a command, and its agent keeps them.
+    test('no word of a write or of a removal holds a byte of the file, and an act whose input is cut writes nothing', async () => {
+        // Given - a file of the user's, and a guest that writes down the words it is asked
+        const home = madeHome();
+        laid(home, { [keys]: 'his-own-line\n' });
+        chmodSync(join(home, '.ssh'), 0o700);
+        const ran: string[][] = [];
+        const files = guestFiles('dev', shell(home, ran));
+        const text = ['our', 'own', 'line'].join('-');
+        const data = new TextEncoder().encode(text);
+
+        // When - an input is cut before its end, then the file is written, read and removed
+        const { seen } = await files.read(context, keys);
+        const cutting = guestFiles('dev', async (on, command, input) => {
+            const half = input?.reveal()?.slice(0, -2);
+            return await shell(home, ran)(on, command, half && hold('', half));
+        });
+        const { seen: again } = await cutting.read(context, keys);
+        const cut = await refusal(cutting.write(context, keys, { data, mode: 0o600, seen: again }));
+        const kept = textOf(home, keys);
+        await files.write(context, keys, { data, mode: 0o600, seen });
+        const written = textOf(home, keys);
+        const last = await files.read(context, keys);
+        await files.remove(context, keys, last.seen);
+
+        // Then - each did its work, and the words hold neither text, as it is nor in base64
+        const words = ran.flat().join('\n');
+        const texts = ['his-own-line\n', text].flatMap((one) => [one.trim(), btoa(one)]);
+        expect([cut[0], kept, written]).toStrictEqual(['system.failed', 'his-own-line\n', text]);
+        expect(existsSync(join(home, keys))).toBe(false);
+        expect(texts.filter((one) => words.includes(one))).toStrictEqual([]);
+    });
+
     test.each(['his\n', undefined])(
         'a disk that takes no byte is said, the file (%j) as it was and no copy left',
         async (before) => {
@@ -133,7 +167,8 @@ describe('planned', () => {
             const full = `trap '' XFSZ; ulimit -f 0; exec "$@"`;
             const files = guestFiles(
                 'dev',
-                async (on, command) => await run(on, ['/bin/sh', '-c', full, 'full', ...command]),
+                async (on, command, input) =>
+                    await run(on, ['/bin/sh', '-c', full, 'full', ...command], input),
             );
             const got = before === undefined ? undefined : await files.read(context, keys);
             const seen = got?.seen ?? none;

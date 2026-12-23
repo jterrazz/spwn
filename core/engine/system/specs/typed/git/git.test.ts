@@ -53,6 +53,46 @@ describe('git', () => {
         expect(words(runner.asked())).toStrictEqual([]);
     });
 
+    // invariant: git takes an address as a word, and hands it on as one: an address that may hold a secret is refused.
+    test('an address that may hold a secret is refused before git runs, in a sentence that does not repeat it', async () => {
+        // Given - addresses with a user, a password, a query or a fragment, and the ones that hold none
+        const runner = new Recorded({});
+        const copies = git(runner, found, places.place(), { at: '/copies', locks: unreached });
+        const hidden = ['planted', '7f3a'].join('-');
+        const [refused, taken] = [
+            [
+                `https://${hidden}@github.com/acme/tools.git`,
+                `https://github.com/acme/tools.git?token=${hidden}`,
+                `https://github.com/acme/tools.git#${hidden}`,
+                `ssh://git:${hidden}@github.com/acme/tools.git`,
+                `ssh://git@github.com/acme/tools.git?token=${hidden}`,
+            ],
+            [
+                'https://github.com/acme/tools.git',
+                'https://github.com:8443/acme/@scope/tools.git',
+                'ssh://git@github.com/acme/tools.git',
+                'ssh://github.com:2222/~acme/tools.git',
+                'ssh://git@[2001:db8::1]:22/acme/tools.git',
+                'git@github.com:acme/tools.git',
+            ],
+        ];
+        const cloned = async (address: string) =>
+            await thrown(async () => {
+                await copies.clone(context, address, '/copies/tools');
+            });
+
+        // When - each is cloned
+        const told = await Promise.all(refused.map(cloned));
+        const none = words(runner.asked()).length;
+        await Promise.all(taken.map(cloned));
+
+        // Then - git ran for the ones that hold none alone
+        expect(told.every((error) => error !== undefined)).toBe(true);
+        expect(told.map(String).join('\n')).not.toContain(hidden);
+        expect(none).toBe(0);
+        expect(words(runner.asked()).map((one) => one.at(-2))).toStrictEqual(taken);
+    });
+
     test('testGitRunsAsOneFixedCommandWithNoneOfTheOwnersConfiguration', async () => {
         // Given - a home of the proof's own
         const runner = new Recorded({});

@@ -234,7 +234,9 @@ A failed update triggers a stop attempt.
 machine with a pinned host key. [Login](internal/domain/login.ts)
 uses `/usr/bin/ssh` with Spwn's configuration and `--` before the id.
 Exec needs a command. It rejects NUL and quotes each word separately
-in one shell line. The engine's [internal pipe](../../../app/engine/piped.ts)
+in one shell line. Write no secret in that command: any program of this
+Mac and of the guest can read its words while it runs. Give it on the
+command's input instead. The engine's [internal pipe](../../../app/engine/piped.ts)
 carries traffic to port 22. SSH verifies the host. See the [device
 key and agent](../../engine/link/README.md#how-does-a-guest-login-differ).
 

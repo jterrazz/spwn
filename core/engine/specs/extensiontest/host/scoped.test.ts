@@ -11,6 +11,7 @@ import {
 import type { AdminPlan, Machine } from '../../../../extension/machine.ts';
 import { writes } from '../../../../extension/vocabulary.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
+import { known } from '../../../../kernel/secret/value.ts';
 import { keeps, scoped } from '../../../host/host.ts';
 import { newMachine } from '../__setup__/machine.adapter.ts';
 
@@ -67,6 +68,24 @@ describe('scoped', () => {
             '',
             'running',
         ]);
+    });
+
+    test('a command handed an input is run only with the grant to run on the machine', async () => {
+        // Given - the specimen with and without the grant
+        const granted = declaring({ grants: [runOnMachine] });
+        const machine = newMachine('dev', granted).answer('hi\n', 0, 'motd');
+        const input = known(new TextEncoder().encode('orchid'));
+
+        // When - the one without it asks
+        const refused = await said(
+            scoped(declaring(), machine).runGiven(background(), input, 'motd'),
+        );
+        const untouched = [...machine.ran];
+        await said(scoped(granted, machine).runGiven(background(), input, 'motd'));
+
+        // Then - it is not granted, and the machine ran the other's alone
+        expect(refused).toBe('extension.not-granted: example: run-on-machine');
+        expect([untouched, machine.ran.length]).toStrictEqual([[], 1]);
     });
 
     test('the address of a machine is reached only with the grant to run on the machine, and without it the machine is never asked', async () => {

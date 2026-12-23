@@ -1,8 +1,9 @@
 // value: the word a withheld secret reads as, on every surface.
 export const marker = 'withheld';
 
-// value: the most a command of a machine is handed on its standard input.
-export const mostInput = 64 * 1024;
+// value: the most a command of a machine is handed on its standard input: the text of a file of 64 KiB read and the one
+// written in its place, both in base64, or the body of a script.
+export const mostInput = 256 * 1024;
 
 // invariant: a secret prints, formats and marshals as the name it was held under, or as the marker with none, never
 // in clear; it opens through `reveal` alone, and it is never read from a document. The clear bytes and the name live
