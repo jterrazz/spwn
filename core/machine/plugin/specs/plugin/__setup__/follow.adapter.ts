@@ -5,12 +5,21 @@ type State = { readonly held: Set<string> };
 const done: Ran = { exit: 0, output: '' };
 
 // value: what stands for each thing Spwn puts beside a tool, by the word its shell is named by: the mark of the tool,
-// the one of what Spwn placed, the one of what another did, and the ones of a toolchain cut midway, by Spwn or not. Only
+// the one of what Spwn placed, the one of what another did, and the ones of a toolchain cut midway, by Spwn or not,
+// or left with no default by nobody knows whom. Only
 // rustup takes back what it fetched (`alone`).
 const marks = new Map([
     [
         'bun-link',
-        { alone: 'placed', cut: '', mute: '', other: 'taken:bun', placed: 'link:bun', tool: 'bun' },
+        {
+            alone: 'placed',
+            cut: '',
+            mute: '',
+            other: 'taken:bun',
+            placed: 'link:bun',
+            tool: 'bun',
+            untold: '',
+        },
     ],
     [
         'rust-toolchain',
@@ -21,6 +30,7 @@ const marks = new Map([
             other: 'rust:theirs',
             placed: 'rust:spwn',
             tool: 'apt:rustup',
+            untold: 'rust:untold',
         },
     ],
 ]);
@@ -32,10 +42,13 @@ type Mark = {
     readonly other: string;
     readonly placed: string;
     readonly tool: string;
+    readonly untold: string;
 };
 
 function stateIn(held: ReadonlySet<string>, mark: Mark): string {
-    const has = (['other', 'cut', 'mute', 'placed'] as const).find((one) => held.has(mark[one]));
+    const has = (['other', 'cut', 'mute', 'untold', 'placed'] as const).find((one) =>
+        held.has(mark[one]),
+    );
     if (held.has(mark.tool)) {
         return has ?? 'lacks';
     }
@@ -56,9 +69,10 @@ export function followAnswers({ held }: State, argv: readonly string[]): Ran | u
         return { exit: 0, output: `${state}\n` };
     }
     const puts = body.includes('[ "$s" = lacks ]');
-    if ([puts ? 'lacks' : 'placed', 'cut'].includes(state)) {
+    if ((puts ? ['lacks', 'cut'] : ['placed', 'cut', 'untold']).includes(state)) {
         held.delete(mark.cut);
         held.delete(mark.placed);
+        held.delete(mark.untold);
         for (const one of puts ? [mark.placed] : []) {
             held.add(one);
         }

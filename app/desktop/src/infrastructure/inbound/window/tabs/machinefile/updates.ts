@@ -108,7 +108,7 @@ const isSettled = ({ from, said }: Asked, listed: unknown, file: Read<MachineMac
 const pluginsOf = (call: Call): ReadonlySet<string> => named(text(call, 'plugin').split(' '));
 
 function during(seen: Seen, { at, moved, said }: Flight): Seen {
-    const reason = said === 'Updated' ? 'Reading it again' : 'An update is under way';
+    const reason = said === 'Updated' ? 'Reading it again' : 'One update at a time';
     return turned(seen, (call, label) => {
         const [one = '', ...others] = pluginsOf(call);
         if (others.length > 0) {
@@ -176,7 +176,8 @@ export function useUpdates(
     const told = flying(machine, view, file);
     const mine = flight === undefined || isSettled(flight, listed, file) ? undefined : flight;
     const both = mine?.said === 'Updating…' && told?.said === 'Updating…';
-    const now = both ? { ...mine, moved: told.moved } : (mine ?? told);
+    // value: the engine says which app it is at; until it does, each app this tab asked for.
+    const now = both ? { ...told, at: told.at.size > 0 ? told.at : mine.at } : (mine ?? told);
     const carried = turned(seen, (call, label) =>
         fleet.built(call.name, call)
             ? { call, hover: false, kind: 'act', label }

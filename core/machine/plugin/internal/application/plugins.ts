@@ -22,6 +22,7 @@ import { followedPolicies } from './followed.ts';
 import { foretold } from './foretelling.ts';
 import type { Foresees } from './foretelling.ts';
 import { missingPlugin, sourcedNames } from './naming.ts';
+import { tellMoved } from './parting.ts';
 import { installs, removals } from './planning.ts';
 import type { Act, Planned as Installing } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
@@ -208,6 +209,10 @@ export class Plugins {
         const found = await updatingOf(context, at, input);
         await judged(context, async () => await updatePlan(context, at, found));
         const { acts, here, left, told } = found;
+        tellMoved(
+            context,
+            acts.map((act) => act.plugin),
+        );
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
             records: here.filter((record) => acts.some((act) => act.plugin === record.plugin)),

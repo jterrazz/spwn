@@ -2,7 +2,7 @@ import { FULL } from '../../../../../application/fleet/kept.ts';
 import type { Series } from '../../../../../application/fleet/model.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { gb } from '../../../../../application/fleet/said.ts';
+import { gb, usedGb } from '../../../../../application/fleet/said.ts';
 import { latest, sparkOf, strainOf } from '../../parts/activity.ts';
 import type { Bar, Strain } from '../../parts/activity.ts';
 
@@ -29,8 +29,6 @@ export const MEMORY_HIGH = 0.9;
 // value: the bars of a CPU spark: every other bar of the series, the last 16 (the demo's `spark(n, 'cpu', 1)`).
 const SPARK_BARS = 16;
 
-const num = (value: number): string => String(Number(value.toFixed(1)));
-
 export function gauge(
     used: number | undefined,
     total: number | undefined,
@@ -42,7 +40,7 @@ export function gauge(
     return {
         high: used / total > high,
         share: used / total,
-        text: `${num(Math.round(used))} / ${gb(total)}`,
+        text: `${usedGb(used)} / ${gb(total)}`,
     };
 }
 

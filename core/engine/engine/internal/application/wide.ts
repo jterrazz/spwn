@@ -153,12 +153,24 @@ export class Widening {
         }
     }
 
+    // invariant: a yes to keep a machine running ends with the off: where the extension stands off before the choice, or
+    // by it, the yes is taken back before the row is written, so turned on again it needs another.
+    async #ended(context: Context, name: string, foreseen: readonly Foreseen[]): Promise<void> {
+        for (const { before, one } of foreseen) {
+            if (before === false || one.state === 'off') {
+                const at = { machine: one.machine, name };
+                await this.#given.switches.chosen.approve(context, at, false);
+            }
+        }
+    }
+
     // invariant: a choice for every machine is one row, so no machine's own choice and no file is touched. Each machine
     // it leaves off is then asked to let go, in turn, whatever the others did.
     async choose(context: Context, wide: Wide): Promise<Widely> {
         const { name, on } = wide;
         const foreseen = await this.#foreseen(context, wide);
         const beyond = await this.#beyond(context);
+        await this.#ended(context, name, foreseen);
         await this.#given.switches.chosen.keep(context, 'all', { machine: '', name }, on);
         const machines: Reached[] = [];
         for (const { one } of foreseen) {

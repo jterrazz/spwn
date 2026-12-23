@@ -175,7 +175,9 @@ function Room({ body }: { readonly body: Extract<Body, { kind: 'room' }> }): Rea
                         {one.name} <b>{gb(one.size)}</b>
                     </span>
                 ))}
-                {kept === undefined ? null : (
+                {kept === undefined ? (
+                    <span className="t3">macOS not measured</span>
+                ) : (
                     <span>
                         <i className="rs" style={{ backgroundColor: 'var(--s3)' }} />
                         macOS <b>{gb(kept.size)}</b>

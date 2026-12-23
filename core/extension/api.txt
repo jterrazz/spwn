@@ -1531,9 +1531,11 @@ export declare class Mode {
         readonly repair: string;
         readonly when: string;
     };
+    readonly resting: 'stopped' | 'unmade' | undefined;
     constructor(declared: {
         readonly code: Code;
         readonly repair: string;
+        readonly resting?: 'stopped' | 'unmade' | undefined;
         readonly type: Type;
         readonly when: string;
     });

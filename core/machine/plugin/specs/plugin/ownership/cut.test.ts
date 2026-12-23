@@ -182,16 +182,20 @@ describe('cut', () => {
     });
 
     test('a toolchain placed whole and not yet the default is made so, or taken back', () => {
-        // Given - a step killed between the two
+        // Given - a step killed between the two, which leaves the folder of its fetch
         const one = ground();
+        const cutShort = () => {
+            one.run(['rustup', 'default', 'none']);
+            mkdirSync(join(one.home, '.rustup/.spwn/made.999999'), { recursive: true });
+        };
         one.carry(rusted.put(plugin));
-        one.run(['rustup', 'default', 'none']);
+        cutShort();
         const state = one.run(rusted.asks);
 
         // When - the step runs again, and later the one that takes back
         const put = one.carry(rusted.put(plugin));
         const after = one.run(rusted.asks);
-        one.run(['rustup', 'default', 'none']);
+        cutShort();
         const back = one.carry(rusted.back(plugin));
 
         // Then - each ended it

@@ -1,7 +1,7 @@
-import { Mode, refused } from '@spwn/core/extension';
+import { Mode } from '@spwn/core/extension';
 import type { Machine } from '@spwn/core/extension';
 
-import { machineFailed, machineOff } from '../../contract/signins.ts';
+import { machineFailed, machineOff, machineUnmade } from '../../contract/signins.ts';
 
 type Reasoned = Error & { readonly unwrap: () => unknown };
 
@@ -9,21 +9,22 @@ function reasoned(error: unknown): error is Reasoned {
     return error instanceof Error && 'unwrap' in error && typeof error.unwrap === 'function';
 }
 
-// value: whether the engine asked the machine nothing because it refused to: the reason inside its failure is then a
-// refusal, which a stopped machine alone gives, where a machine that was asked and failed gives a failure.
-function isOff(error: unknown): boolean {
+// value: what the machine was when the engine refused in place of asking it; none when it was asked, or refused for
+// another reason.
+function restingOf(error: unknown): Mode['resting'] {
     const reason = reasoned(error) ? error.unwrap() : undefined;
-    return (
-        reason instanceof Error &&
-        'mode' in reason &&
-        reason.mode instanceof Mode &&
-        reason.mode.type === refused
-    );
+    return reason instanceof Error && 'mode' in reason && reason.mode instanceof Mode
+        ? reason.mode.resting
+        : undefined;
 }
 
-// value: why a command had no answer on a machine: it is stopped, or it could not be asked.
+// value: why a command had no answer on a machine: it is stopped, not made yet, or it could not be asked.
 export function unanswered(machine: Machine, error: unknown): Error {
-    return isOff(error)
-        ? machineOff.of(machine.name())
+    const resting = restingOf(error);
+    if (resting === 'stopped') {
+        return machineOff.of(machine.name());
+    }
+    return resting === 'unmade'
+        ? machineUnmade.of(machine.name())
         : machineFailed.because(machine.name(), error);
 }

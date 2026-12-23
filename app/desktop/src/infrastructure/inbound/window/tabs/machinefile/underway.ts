@@ -6,7 +6,8 @@ import { UPDATE } from '../../../../../application/fleet/updated.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { text } from '../../../../../application/fleet/viewed.ts';
 
-// value: an update under way or just over: the apps it is at, those it moved, and where it is.
+// value: an update under way or just over: the apps it is at, those it moved, which are said moved whatever it is at,
+// value: and where it is.
 export type Flight = {
     readonly at: ReadonlySet<string>;
     readonly moved: ReadonlySet<string>;
@@ -31,6 +32,14 @@ const STEP = 'update ';
 const plugins = (steps: Operation['steps']): ReadonlySet<string> =>
     named(steps.map(({ name }) => name.replace(STEP, '')));
 
+// value: the apps a running update is at: the one its step moves, or, before that step, those it is of.
+function atOf({ part, step, steps }: Operation): ReadonlySet<string> {
+    const now = steps.slice(step, step + 1);
+    return now.some(({ name }) => name.startsWith(STEP))
+        ? plugins(now)
+        : named((part ?? '').split(','));
+}
+
 // value: a read again of what a page shows failed.
 export const isUnread = (file: Read<MachineMachinefile>): boolean =>
     file.kind === 'read' && file.refresh?.kind === 'unread';
@@ -50,8 +59,8 @@ export function flying(
     const now = updates.find(({ ended }) => ended === undefined);
     if (now !== undefined) {
         const { step, steps } = now;
-        const at = plugins(steps.slice(step, step + 1));
-        return { at, moved: plugins(steps.slice(0, step)), said: 'Updating…' };
+        const moved = plugins(steps.slice(0, step));
+        return { at: atOf(now), moved, said: 'Updating…' };
     }
     const over = updates.filter(({ ended = 0 }) => file.kind === 'read' && ended > file.at);
     const moved = plugins(over.flatMap(({ step, steps }) => steps.slice(0, step)));

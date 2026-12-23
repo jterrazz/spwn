@@ -1,7 +1,7 @@
 import { FULL } from '../../../../../application/fleet/kept.ts';
 import type { Series } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { gb, percent, stamp } from '../../../../../application/fleet/said.ts';
+import { gb, percent, stamp, usedGb } from '../../../../../application/fleet/said.ts';
 import { idOf, isRunning } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
 import {
@@ -112,7 +112,7 @@ export function memoryOf(around: Around): Body {
         return { kind: 'figure', ...missing(around.memory, around.now), ...spark };
     }
     return {
-        ...(last === undefined ? {} : { figure: num(Math.round(last)) }),
+        ...(last === undefined ? {} : { figure: usedGb(last) }),
         kind: 'figure',
         line:
             around.seat.kind === 'device' ? 'In use' : `held for it on ${around.seat.device.name}`,

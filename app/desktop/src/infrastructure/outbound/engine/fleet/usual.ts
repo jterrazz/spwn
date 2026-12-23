@@ -1,6 +1,8 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import { plainName } from '../../../../application/fleet/leftalone.ts';
 import type { Call, JournalEntry, Operation } from '../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
+import { UPDATE } from '../../../../application/fleet/updated.ts';
 import { list } from '../../../../application/fleet/viewed.ts';
 import type { Operation as Told } from '../../../../application/operations/state.ts';
 import { operationOf } from './documents.ts';
@@ -14,9 +16,13 @@ const RECENT = 9;
 // value: what makes an act do a part of its work, which only the name of that part tells the length of.
 const PARTS = ['keep', 'machinefile', 'only', 'remove'];
 
-// value: the act whose runs say in the journal how much of it they did, and the word of a run of all of it.
-const PARTED = 'machinefile.apply';
+// value: the acts whose runs say in the journal how much of it they did, and the word of a run of all of it.
+const APPLY = 'machinefile.apply';
+const PARTED = new Set([APPLY, UPDATE]);
 const WHOLE = 'whole';
+
+// value: a part by its apps, whichever of its two names each is given.
+const apps = (part = ''): string => part.split(',').map(plainName).toSorted().join(',');
 
 // value: the acts after which a machine is another one under the same name.
 const REMADE = new Set(['machines.create', 'machines.delete']);
@@ -42,8 +48,8 @@ function middleOf(runs: readonly number[]): number | undefined {
 }
 
 // invariant: a usual time is the middle one of the last runs of that act on that one machine that ended well, as the
-// invariant: journal last read holds them, since that machine was last made. An apply is timed by its like alone: the
-// invariant: whole, or the same `part`, and a run that does not say which teaches nothing. Under three, nothing is said.
+// invariant: journal last read holds them, since that machine was last made. An apply or an update is timed by its like
+// invariant: alone: the whole, or the same `part`, and a run that does not say which teaches nothing. Under three, nothing is said.
 export function usualOf(
     lines: readonly JournalEntry[],
     known: Known,
@@ -62,7 +68,7 @@ export function usualOf(
     const made = Math.max(...remade.map((one) => one.at), Number.NEGATIVE_INFINITY);
     const runs = here
         .filter((one) => one.call === call.name && one.at >= made)
-        .filter((one) => call.name !== PARTED || one.part === part)
+        .filter((one) => !PARTED.has(call.name) || apps(one.part) === apps(part))
         .toSorted((one, other) => one.at - other.at)
         .flatMap(({ took }) => (took === undefined || took <= 0 ? [] : [took]));
     return runs.length < ENOUGH ? undefined : middleOf(runs.slice(-RECENT));
@@ -87,7 +93,7 @@ export function runningOf(told: Told): Operation {
     const seat = seatOf(told.call);
     const asked = seat === undefined ? {} : { [seat]: told.target.name };
     const part = told.part === undefined ? {} : { part: told.part };
-    return told.call === PARTED && told.part === undefined
+    return told.call === APPLY && told.part === undefined
         ? operationOf(told)
         : { ...operationOf(told), ...part, asked: { inputs: asked, name: told.call } };
 }

@@ -23,6 +23,9 @@ const PLUGINS = new Set(
     ),
 );
 
+// value: forty hexadecimal signs: a commit's name, or a key.
+const HEX = `${'3f2a9c'.repeat(6)}b01d`;
+
 describe('titled', () => {
     test('every check the store ships has a title, from its plugin or from here, and never two', () => {
         // Given - the checks of every plugin of the store, and the plugins it titles
@@ -63,6 +66,31 @@ describe('titled', () => {
         ['endpoint', `${'a1/B'.repeat(10)}==`, true],
         ['endpoint', 'https://user:password@example.org/feed', true],
         ['identity', ['-----BEGIN OPENSSH', 'PRIVATE', 'KEY-----'].join(' '), true],
+        ['endpoint', ['wJalrXUtnFEMI/K7', 'MDENG/bPxRfiCY', 'EXAMPLEKEY'].join(''), true],
+        ['endpoint', 'qZrTbNwKxLpVdGhJmCsFyRtB', true],
+        ['endpoint', 'qzrtbnwkxlpvdghjmcsfyrtb', true],
+        ['endpoint', 'Tr0ub4dor&3', true],
+        ['wifi-pin', '4821', true],
+        ['db-pass', 'horse', true],
+        ['pinned-apps', 'Safari Mail', false],
+        ['revision', HEX, false],
+        ['base-commit', HEX, false],
+        ['image-digest', HEX, false],
+        ['sha', HEX, false],
+        ['checksum', HEX, false],
+        ['endpoint', HEX, true],
+        ['shared', HEX, true],
+        ['commit-token', HEX, true],
+        ['endpoint', 'P@ssw0rd2026', true],
+        ['wifi-pin-code', '4821', true],
+        ['pin-version', '4', false],
+        ['pass-through', 'on', false],
+        ['pin-version', `sk-${'a1'.repeat(10)}`, true],
+        ['contact', 'Jane.Doe2@Example.org', false],
+        ['endpoint', '3f2a9c'.repeat(8), true],
+        ['folder', 'projects/client2026archive01/notes', false],
+        ['timezone', 'America/Argentina/Buenos_Aires', false],
+        ['image', 'https://example.org:8443/images/ubuntu.img', false],
         ['terminal', 'ghostty', false],
         ['terminal', 'GHOSTTY', false],
         ['registry', 'npm', false],

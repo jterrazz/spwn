@@ -13,10 +13,13 @@ export class Mode {
     readonly when: string;
     readonly repair: string;
     readonly declared: { readonly repair: string; readonly when: string };
+    // value: what a machine was when it was refused in place of being asked: stopped, or not made yet.
+    readonly resting: 'stopped' | 'unmade' | undefined;
 
     constructor(declared: {
         readonly code: Code;
         readonly repair: string;
+        readonly resting?: 'stopped' | 'unmade' | undefined;
         readonly type: Type;
         readonly when: string;
     }) {
@@ -24,6 +27,7 @@ export class Mode {
         const made = declared instanceof Mode;
         this.code = code;
         this.type = type;
+        this.resting = declared.resting;
         this.when = made ? when : typed(when);
         this.repair = made ? repair : typed(repair);
         this.declared = made ? declared.declared : { repair, when };

@@ -262,7 +262,8 @@ export class Switches {
     }
 
     // invariant: the one write of a switch: the file the machine follows, when it names the extension, is answered by
-    // its name and nothing is written.
+    // its name and nothing is written. One turned on where it stood off, by whatever decided it, ends the yes given
+    // before that off.
     async #write(
         context: Context,
         machine: string,
@@ -272,6 +273,9 @@ export class Switches {
         const [file, line] = await this.#line(context, machine, name);
         if (line !== undefined) {
             return [file, false];
+        }
+        if ((await this.#standing(context, machine, name)) === false) {
+            await this.chosen.approve(context, { machine, name }, false);
         }
         await this.chosen.keep(context, 'switch', { machine, name }, on);
         return ['', true];

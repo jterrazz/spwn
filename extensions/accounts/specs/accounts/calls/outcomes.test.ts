@@ -12,13 +12,26 @@ const noProvider = 'accounts.no-provider: eas';
 const unplugged = 'accounts.machine-failed: off: the machine does not answer';
 const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n';
 
-type On = 'dev' | 'guest' | 'off' | 'seen' | 'stopped';
+type On = 'dev' | 'guest' | 'half' | 'off' | 'seen' | 'stopped';
 
-// value: what the engine says of a stopped machine: nothing was asked of it, since a stopped one runs nothing.
-const look = { repair: 'look', when: 'it ran nothing' };
-const asleep = new Mode({ ...look, code: 'machine.asleep', type: refused });
-const unasked = new Mode({ ...look, code: 'machine.unasked', type: failed });
+const resting = (was: 'stopped' | 'unmade'): Mode =>
+    new Mode({
+        code: 'machine.resting',
+        repair: 'look',
+        resting: was,
+        type: refused,
+        when: 'it ran nothing',
+    });
+
+// value: what the engine says of a machine it asked nothing: a stopped one and one not made yet run nothing.
+const unasked = new Mode({
+    code: 'machine.unasked',
+    repair: 'look',
+    type: failed,
+    when: 'it ran nothing',
+});
 const off = 'accounts.machine-off: stopped';
+const half = 'accounts.machine-unmade: half';
 
 // value: every declared outcome of every call, once: the call, the outcome, the machine asked, the words typed, and
 // the exit, the document and the refusal it answers exactly.
@@ -48,6 +61,15 @@ const outcomes: readonly (readonly [
         2,
         '',
         off,
+    ],
+    [
+        'accounts.list',
+        'accounts.machine-unmade',
+        'half',
+        ['accounts', 'list', '--on', 'half'],
+        2,
+        '',
+        half,
     ],
     [
         'accounts.list',
@@ -114,6 +136,15 @@ const outcomes: readonly (readonly [
     ],
     [
         'accounts.sign-in',
+        'accounts.machine-unmade',
+        'half',
+        ['accounts', 'sign-in', '--on', 'half', 'gh'],
+        2,
+        '',
+        half,
+    ],
+    [
+        'accounts.sign-in',
         'accounts.machine-failed',
         'off',
         ['accounts', 'sign-in', '--on', 'off', 'gh'],
@@ -168,6 +199,15 @@ const outcomes: readonly (readonly [
     ],
     [
         'accounts.sign-out',
+        'accounts.machine-unmade',
+        'half',
+        ['accounts', 'sign-out', '--on', 'half', 'gh', '--yes'],
+        2,
+        '',
+        half,
+    ],
+    [
+        'accounts.sign-out',
         'accounts.machine-failed',
         'off',
         ['accounts', 'sign-out', '--on', 'off', 'gh', '--yes'],
@@ -178,8 +218,8 @@ const outcomes: readonly (readonly [
 ];
 
 // value: `seen`, an Ubuntu of the kit signed in to one provider of two; `dev`, held in memory, since no model says yet
-// what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; `off`, which does not answer; and `stopped`, which
-// the engine refuses to ask.
+// what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; `off`, which does not answer; and `stopped` and
+// `half`, not made yet, which the engine refuses to ask.
 function machines(): Readonly<Record<On, Machine>> {
     const e = accounts();
     const signed = { 'a-token-github-takes': 'ada@example.com' };
@@ -190,9 +230,12 @@ function machines(): Readonly<Record<On, Machine>> {
             .answer('npm error code ENEEDAUTH\n', 1, 'npm', 'whoami', '--logs-max=0')
             .answer('1A2B-3C4D\n', 0, 'npm', 'login'),
         guest: newMachine('guest', e).hosted(),
+        half: newMachine('half', e).unplug(unasked.because('half', resting('unmade').of('half'))),
         off: newMachine('off', e).unplug(),
         seen: newMachine('seen', e).on(grounded(ubuntu, { '.config/gh/hosts.yml': hosts }, signed)),
-        stopped: newMachine('stopped', e).unplug(unasked.because('stopped', asleep.of('stopped'))),
+        stopped: newMachine('stopped', e).unplug(
+            unasked.because('stopped', resting('stopped').of('stopped')),
+        ),
     };
 }
 

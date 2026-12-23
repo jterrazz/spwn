@@ -12,7 +12,7 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 
 | Family        | Class   | Needs | Calls | Mark                                                                      |
 | ------------- | ------- | ----- | ----- | ------------------------------------------------------------------------- |
-| `accounts`    | Channel |       | 1     | `sha256:72ce812e3149754ad0c1fec243f04739eab4daca2b84597e0296b42d2954c93b` |
+| `accounts`    | Channel |       | 1     | `sha256:56e7629b7fefac379d0c1296eb002811d4ddb98fb2e248870753685ec90407d2` |
 | `activity`    | Channel |       | 1     | `sha256:eb9f70b3c13874378d1091a05f9a930640c69bbf62ed8db16d4c1f0c7c6ffcdd` |
 | `automations` | Channel |       | 2     | `sha256:d42992fd9bd02587599a196cfb611abad2c2f8256ffe92913941ce294e3f8143` |
 | `awake`       | Channel |       | 3     | `sha256:70b4828b19f3160637a51e4b0328578c9430670eaff1784dc78c476cf98e9f4e` |
@@ -20,7 +20,7 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 | `images`      | Channel |       | 5     | `sha256:e81f6a52d6c12efa0e78a7af56a253a0e3db85b6566ca1031cb3885467f53177` |
 | `journal`     | Channel |       | 1     | `sha256:2dbe407dda5135ba0c4dd2e3f69bb7aab28987f17809d992937b8116a84ac3ed` |
 | `machinefile` | Channel |       | 7     | `sha256:e88802c0978b8e486d03effd4572aa85640ebf8e3ca94d0fe1117c9194cdab6c` |
-| `machines`    | Channel |       | 8     | `sha256:697d33d3a7f8e99c73df1d8ee7b39fcb762582b40a89f8b368eb3e975df1d149` |
+| `machines`    | Channel |       | 8     | `sha256:685dbfa36e240c093071e6497d2d54d823051dcf6d2613dc48fae677795e283a` |
 | `needs`       | Channel |       | 2     | `sha256:51ff471f450158ac7a306c19694e7e065b58a3f10efd4e9320ff2cea190a6e8b` |
 | `overview`    | Channel |       | 1     | `sha256:7121cac9ddbcc4e238e0bd73c365d2225293e91eb2ab668cf6ce8198168f277b` |
 | `ports`       | Channel |       | 6     | `sha256:8f56bc82e19fde3071239cd53c92c7465f89f3f234a95e1d7bdb32360a60fc49` |

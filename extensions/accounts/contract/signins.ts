@@ -88,6 +88,13 @@ export const machineOff = new Mode({
     when: 'the machine is stopped, so nobody can be read or signed in on it',
 });
 
+export const machineUnmade = new Mode({
+    code: 'accounts.machine-unmade',
+    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again',
+    type: refused,
+    when: 'the machine is not made yet, so nobody can be read or signed in on it',
+});
+
 export const machineFailed = new Mode({
     code: 'accounts.machine-failed',
     repair: 'check that the machine is running and holds the program, then run it again',
@@ -97,7 +104,7 @@ export const machineFailed = new Mode({
 
 export const list = {
     answers: signIns,
-    errors: [noProvider, machineOff, machineFailed],
+    errors: [noProvider, machineOff, machineUnmade, machineFailed],
     example: 'accounts list --on dev',
     inputs: listInput,
     mark: 'reads',
@@ -107,7 +114,7 @@ export const list = {
 
 export const signIn = {
     answers: started,
-    errors: [noProvider, alreadySignedIn, needsTerminal, machineOff, machineFailed],
+    errors: [noProvider, alreadySignedIn, needsTerminal, machineOff, machineUnmade, machineFailed],
     example: 'accounts sign-in gh --on dev',
     inputs: signInInput,
     mark: 'acts',
@@ -121,7 +128,7 @@ export const signOut = {
     confirm: (input: { readonly service: string }) => ({
         consequence: `the sign-in to ${input.service} on the machine, until it is signed in again`,
     }),
-    errors: [noProvider, notSignedIn, machineOff, machineFailed, changed],
+    errors: [noProvider, notSignedIn, machineOff, machineUnmade, machineFailed, changed],
     example: 'accounts sign-out gh --on dev --yes',
     inputs: serviceInput,
     mark: 'plans',

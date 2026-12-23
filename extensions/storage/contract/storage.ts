@@ -136,6 +136,15 @@ export const machineOff = new Mode({
     when: 'the machine is stopped, so nothing of its home could be read and nothing changed',
 });
 
+export const machineUnmade = new Mode({
+    code: 'storage.machine-unmade',
+    repair: 'wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it again',
+    type: refused,
+    when: 'the machine is not made yet, so it has no home to read and nothing changed',
+});
+
+const resting = [machineOff, machineUnmade];
+
 export const untold = new Mode({
     code: 'storage.untold',
     repair: 'look at the folder, then erase it by hand',
@@ -263,7 +272,7 @@ export const erase = {
     confirm: (input: PluginInput) => ({
         consequence: `what ${input.plugin} keeps in the home, which nothing rebuilds: ${listed(input.plugin)}`,
     }),
-    errors: [noData, machineOff, linked, homeless, untold, replaced, notErased, changed],
+    errors: [noData, ...resting, linked, homeless, untold, replaced, notErased, changed],
     example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
     mark: 'plans',
@@ -278,7 +287,7 @@ export const move = {
     confirm: (input: PluginInput) => ({
         consequence: `the folder ${input.plugin} left in the home, each file copied, checked and only then removed: ${moving(input.plugin)}`,
     }),
-    errors: [notLeft, machineOff, linked, homeless, unsaid, held, notMoved, changed],
+    errors: [notLeft, ...resting, linked, homeless, unsaid, held, notMoved, changed],
     example: 'storage move npm --confirm npm',
     inputs: leftInput,
     mark: 'plans',

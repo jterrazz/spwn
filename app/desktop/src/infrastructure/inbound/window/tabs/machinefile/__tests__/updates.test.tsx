@@ -40,11 +40,11 @@ describe('updates', () => {
                     planned([MOVES, 'brew also moves icu 74 to 76, installed by Spwn']),
                 );
 
-                // Then - the question says from which version to which, what else moves, and no time
+                // Then - the question says from which version to which, what else moves, and how long
                 await visitor.see(content('Update Node.js on domekitchen-linux?'));
                 await visitor.see(content('Node.js: 22.1 → 24.0'));
                 expect(words()).toContain('Brew also moves icu 74 to 76, installed by Spwn');
-                expect(words()).not.toContain('Usually takes');
+                await visitor.see(content('Usually takes', { exact: false }));
 
                 await press(visitor, 'Update');
                 await asked.came('plugins.update', 1);
@@ -56,6 +56,30 @@ describe('updates', () => {
             [{ machine: 'm1', plugin: '@spwn/node' }, { planned: true }],
             [{ machine: 'm1' }, { seen: MARK, target: '@spwn/node', typed: '@spwn/node' }],
         ]);
+    });
+
+    test('an update is timed by past updates of the very same apps, and by nothing else', async () => {
+        // Given - three past updates of both apps, and a question about one
+        const both = { ...RAN, part: '@spwn/git,@spwn/node' };
+        const world = { library: TITLED, lines: [both, both, both], rows: [NODE, GIT] };
+        await opened(world, async (visitor, engine) => {
+            const shown = async (label: string, steps: readonly string[], at: number) => {
+                buttons(label)[0]?.click();
+                await answer(engine, at, planned(steps));
+                await visitor.see(content('Spwn installs the new version', { exact: false }));
+                return words().includes('Usually takes');
+            };
+            const alone = await shown('Update…', [MOVES], 0);
+            await press(visitor, 'Cancel');
+            const together = await shown(
+                'Update all 2…',
+                ['git: update git (2.51) with apt for git, as root', MOVES],
+                1,
+            );
+
+            // Then - one alone says no time, and both say theirs
+            expect([alone, together]).toStrictEqual([false, true]);
+        });
     });
 
     test('a row says it is updating, and reads installed once its Machinefile is read again', async () => {
