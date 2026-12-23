@@ -278,11 +278,17 @@
                 },
                 "prefer": {
                     "additionalProperties": false,
-                    "description": "The manager that installs it where no copy is there and no file names a way: a copy already there, whoever put it, stays.",
+                    "description": "The manager that installs it where no copy is there and no file names a way: a copy already there, whoever put it, stays. A Spwn older than this key refuses the plugin.",
                     "properties": {
                         "linux": {
                             "description": "The manager that installs it on Linux.",
                             "enum": ["mise"],
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "macos": {
+                            "description": "The manager that installs it on a Mac.",
+                            "enum": ["brew"],
                             "type": "string",
                             "x-spwn-role": "effect"
                         }
@@ -530,7 +536,7 @@
         },
         "needs": {
             "additionalProperties": false,
-            "description": "The oldest version it runs on of what another plugin gives, as its makers say it: the plan is refused before anything is installed on a machine that has an older one.",
+            "description": "The oldest version it runs on of what another plugin gives, as its makers say it: the plan is refused before anything is installed on a machine that has an older one. A Spwn older than this key refuses the plugin.",
             "properties": {
                 "node": {
                     "description": "The oldest Node.js its command runs on, the one the `engines` of its own package names.",

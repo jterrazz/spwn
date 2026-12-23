@@ -420,6 +420,7 @@ export type Manager = {
 };
 export type Preferred = {
     readonly linux?: 'mise';
+    readonly macos?: 'brew';
 };
 
 file core/plugin/manifest.ts
