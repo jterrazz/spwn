@@ -25,6 +25,7 @@ import { inGuest } from './internal/infrastructure/here/local.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
+import { markable } from './internal/infrastructure/own/mark.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
@@ -266,7 +267,9 @@ export function own(given: Owned): OwnFleet {
         ...fleet,
         ...claimsOf(host.book),
         mark: host.mark.bind(host),
-        markable: host.markable.bind(host),
+        markable: async (context, name, clears) => {
+            await markable(context, host, await host.open(context), { clears, name });
+        },
         benches: host.benches,
         looking,
         wake: host.changes.wake,
