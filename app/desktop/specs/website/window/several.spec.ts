@@ -44,7 +44,7 @@ describe.each(['cr', 'wk'] as const)('several — real answers in %s', (engine) 
         });
 
         // When - its card is drawn
-        await page.locator('.capc').first().waitFor();
+        await textOn(page, /392\s*GB free/u);
 
         // Then - it holds no empty bar
         await expect(page.locator('.capc .share').count()).resolves.toBe(0);
