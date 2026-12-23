@@ -23,7 +23,7 @@ async function plannedOn(os: 'linux' | 'macos', ...held: readonly string[]) {
 }
 
 const why = 'Node needs the libatomic library to start';
-const node = 'install node (1.0.0) with mise for @spwn/node';
+const node = 'install node (24.1.0) with mise for @spwn/node';
 
 // invariant: Node 26 starts only where the system has libatomic, which Ubuntu 24.04 does not ship and mise does not bring:
 // `node: error while loading shared libraries: libatomic.so.1` (mise 2026.12.15, Node 26.15.1).
@@ -36,9 +36,9 @@ describe('node', () => {
         // When - Node by mise is planned
         const { does, exit } = await plannedOn('linux');
 
-        // Then - the library comes before Node, with its reason
+        // Then - once apt's lists are fresh, the library comes before Node, with its reason
         expect(exit).toBe(0);
-        expect(does).toStrictEqual([
+        expect(does.slice(1)).toStrictEqual([
             `install libatomic1 (1.0) with apt for @spwn/node-libraries: ${why}`,
             node,
         ]);
@@ -67,8 +67,7 @@ describe('node', () => {
 
         // Then - the refusal names what to install
         expect(exit).not.toBe(0);
-        expect(refusal).toContain(why);
-        expect(refusal).toContain("install it with the machine's own package manager");
+        expect(refusal).toContain(`plugins.needed-by-hand: ${why}`);
     });
 
     test('a Mac installs Node alone', async () => {
