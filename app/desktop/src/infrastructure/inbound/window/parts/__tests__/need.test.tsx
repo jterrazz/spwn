@@ -6,7 +6,7 @@ import { NeedRow, ResolvedNeed } from '../need.tsx';
 
 import parts from '../parts.css?inline';
 
-const SUBJECT = { kind: 'text', name: 'development-linux: not answering' } as const;
+const SUBJECT = { kind: 'text', name: 'domekitchen-linux: not answering' } as const;
 
 const SHEET = <style>{parts}</style>;
 
@@ -26,7 +26,7 @@ function restart(pressed: string[]): ReactElement {
     return (
         <NeedRow
             sentence="Its agent has not answered for 92 minutes; a restart brings it back."
-            subject="development-linux: not answering"
+            subject="domekitchen-linux: not answering"
             verb={{
                 label: 'Restart…',
                 press: () => {
@@ -44,7 +44,7 @@ describe('need', () => {
         const result = await component.render(restart([]));
 
         // Then - the sentence is the row's description, told after its one line
-        await expect(result.tree).toMatch(`- text: "development-linux: not answering"
+        await expect(result.tree).toMatch(`- text: "domekitchen-linux: not answering"
 - 'button "Why: not answering"'
 - button "Restart…"
 - tooltip "Its agent has not answered for 92 minutes; a restart brings it back."`);
@@ -126,7 +126,7 @@ describe('need', () => {
     test('a resolved need is a check that folds away, hidden from a screen reader', async () => {
         // Given - the need just fixed
         const result = await component.render(
-            <ResolvedNeed subject="development-linux: not answering" />,
+            <ResolvedNeed subject="domekitchen-linux: not answering" />,
         );
 
         // Then - the check in place of the dot, the row marked gone

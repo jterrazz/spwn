@@ -74,7 +74,7 @@ export function networkOf(state: Mutable, place: string): Served<Network> {
 
 const VAULT = 'Signed in, from the vault';
 
-// value: the sign-ins of a place, as the demo's Accounts tab draws them (p-machine.js `mAccounts`): development-linux
+// value: the sign-ins of a place, as the demo's Accounts tab draws them (p-machine.js `mAccounts`): domekitchen-linux
 // value: signed out of GitHub until it signs in.
 export function accountsOf(state: Mutable, place: string): Served<readonly Account[]> {
     if (state.machines[place] === undefined) {
@@ -83,7 +83,7 @@ export function accountsOf(state: Mutable, place: string): Served<readonly Accou
     if (state.machines[place].mf === 'bench') {
         return [];
     }
-    const out = place === 'development-linux' && !state.signed;
+    const out = place === 'domekitchen-linux' && !state.signed;
     return [
         {
             id: 'github',

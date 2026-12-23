@@ -21,7 +21,7 @@ describe('operation', () => {
             <OperationLine
                 at={1}
                 done="Done"
-                label="Spawning development-linux-2"
+                label="Spawning domekitchen-linux-2"
                 running={0.5}
                 steps={SPAWN}
             />,
@@ -29,7 +29,7 @@ describe('operation', () => {
 
         // Then - the step done is full, the one running half, the rest empty, its name for a screen reader
         expect(result.html.text).toBe(
-            '<div aria-label="Spawning development-linux-2" aria-valuemax="4" aria-valuemin="0" aria-valuenow="1" aria-valuetext="boot" class="segs" role="progressbar"><i class="done" title="image" style="flex: 0.9 1 0%;"><b></b></i><i class="now" title="boot" style="flex: 2 1 0%;"><b style="width: 50%;"></b></i><i title="agent" style="flex: 2.4 1 0%;"><b></b></i><i title="checks" style="flex: 2.2 1 0%;"><b></b></i></div>',
+            '<div aria-label="Spawning domekitchen-linux-2" aria-valuemax="4" aria-valuemin="0" aria-valuenow="1" aria-valuetext="boot" class="segs" role="progressbar"><i class="done" title="image" style="flex: 0.9 1 0%;"><b></b></i><i class="now" title="boot" style="flex: 2 1 0%;"><b style="width: 50%;"></b></i><i title="agent" style="flex: 2.4 1 0%;"><b></b></i><i title="checks" style="flex: 2.2 1 0%;"><b></b></i></div>',
         );
     });
 

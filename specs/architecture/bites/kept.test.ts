@@ -3,6 +3,7 @@ import { settled } from '@spwn/test/double';
 import { accountsMore, manifest, sound } from '../__fixtures__/sound.ts';
 import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
+import { invented } from '../__setup__/rules/private.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
 import { describedKept, pagedKept } from './__fixtures__/described.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
@@ -87,6 +88,18 @@ describe('kept', () => {
 
         // Then - the rule of the held documents says nothing of them
         expect(said(rules, files, { ...none, rule: 'S-13' })).toStrictEqual([]);
+    });
+
+    test('a name that only shares words with a refused one is refused by no rule', () => {
+        // Given - the sound tree with a page of names each a word more or a word less than the invented one
+        const [first = '', ...rest] = invented.split('-');
+        const files = {
+            ...sound(),
+            'docs/guides/machines.md': `${rest.join('-')} ${first} ${invented}s ${invented.replaceAll('-', ' ')}\n`,
+        };
+
+        // Then - the rule of the owner's names says nothing of it
+        expect(said(rules, files, { ...none, rule: 'I-38' })).toStrictEqual([]);
     });
 
     test('a proof of the root child may name the guard', () => {

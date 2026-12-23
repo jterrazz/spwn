@@ -1,0 +1,45 @@
+kind: machinefile
+summary: 'The Mac side: a computer on a desk or a shelf, locked down, that hosts guests and carries nothing of the work.'
+extends: common-all
+plugins:
+    - deck-line
+    # hosting guests
+    - '@spwn/tart'
+    - '@spwn/tart-launcher'
+    # reaching the others
+    - { cask: tailscale-app }
+    - '@spwn/tailscale-cli'
+    # locked down: read, shown as one group
+    - '@spwn/filevault'
+    - '@spwn/sip'
+    - '@spwn/gatekeeper'
+    - '@spwn/firewall'
+    - '@spwn/encrypted-dns'
+    - '@spwn/automatic-updates'
+    - '@spwn/pending-updates'
+    - '@spwn/screen-lock'
+    - '@spwn/remote-login'
+    - '@spwn/time-machine'
+    # habits
+    - '@spwn/dock'
+    - '@spwn/spotlight-exclude'
+    - '@spwn/gpg'
+    - '@spwn/google-chrome'
+settings:
+    firewall: 'on'
+    encrypted-dns: quad9
+    spotlight-exclude: ['~/Charts']
+    dock:
+        autohide: true
+checks:
+    filevault: 'on'
+    sip: 'on'
+    gatekeeper: 'on'
+    automatic-updates: 'on'
+    screen-lock: 10m
+    remote-login: 'off'
+    pending-updates: none
+    time-machine: within-3-days
+accounts:
+    github: sign-in
+    tailscale: sign-in

@@ -52,7 +52,7 @@ describe('serving', () => {
             'It still runs, and Spwn will not start it again once it stops.',
         ],
     ])('servers.list says how a server is kept running: %o', (said, sentence) => {
-        // Given - an engine that knows development-linux
+        // Given - an engine that knows domekitchen-linux
         const { engine, fleet } = told();
 
         // When - it answers a server kept so

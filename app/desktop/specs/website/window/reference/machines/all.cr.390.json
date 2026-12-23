@@ -182,11 +182,11 @@
         "name01.h": 24,
         "name02.x": 80,
         "name02.y": 420,
-        "name02.w": 141,
+        "name02.w": 140,
         "name02.h": 24,
         "name03.x": 80,
         "name03.y": 484,
-        "name03.w": 151,
+        "name03.w": 150,
         "name03.h": 24,
         "name04.x": 80,
         "name04.y": 548,
@@ -210,7 +210,7 @@
         "name08.h": 24,
         "name09.x": 80,
         "name09.y": 892,
-        "name09.w": 152,
+        "name09.w": 159,
         "name09.h": 24,
         "state01.x": 352,
         "state01.y": 366,
@@ -509,5 +509,5 @@
         "height": 844,
         "width": 390
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Machines Find or do… ⌘K Machines 9 machines Spawn a computer State State: Running State: Stopped State: Not answering State: Away Checks Checks: Failing Checks: Can't check Checks: All pass Device Device: Mac mini Device: MacBook Pro Device: Mac mini (old) Select Machine State Checks Load Memory Disk Mac mini Online 8/9 28% Load 28% Mem 78% Disk 86% development-linux Running 15/16 21% Stop Load 21% Mem 45% Disk 59% development-macos Running 8/10 8% Stop Load 8% Mem 55% Disk 59% tmp-bench4 Stopped 7/7 — — Start Load — Mem — Disk 60% tmp-desktop1-build Not answering Can't check — — Restart Load — Mem — Disk 59% Select Machine State Checks Load MacBook Pro Online 8/9 14% Load 14% Mem 34% Disk 68% web-server Running 5/5 5% Stop Load 5% Mem 50% Disk 60% Select Machine State Checks Load Mac mini (old) Away since Dec 10 Can't check — — studio-infrastructure Away Can't check — —"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Machines Find or do… ⌘K Machines 9 machines Spawn a computer State State: Running State: Stopped State: Not answering State: Away Checks Checks: Failing Checks: Can't check Checks: All pass Device Device: Mac mini Device: MacBook Pro Device: Mac mini (old) Select Machine State Checks Load Memory Disk Mac mini Online 8/9 28% Load 28% Mem 78% Disk 86% domekitchen-linux Running 15/16 21% Stop Load 21% Mem 45% Disk 59% domekitchen-macos Running 8/10 8% Stop Load 8% Mem 55% Disk 59% tmp-bench9 Stopped 7/7 — — Start Load — Mem — Disk 60% tmp-desktop7-build Not answering Can't check — — Restart Load — Mem — Disk 59% Select Machine State Checks Load MacBook Pro Online 8/9 14% Load 14% Mem 34% Disk 68% web-server Running 5/5 5% Stop Load 5% Mem 50% Disk 60% Select Machine State Checks Load Mac mini (old) Away since Dec 10 Can't check — — strand-superstructure Away Can't check — —"
 }

@@ -74,7 +74,7 @@ describe('forged', () => {
             ...forged.map((name) => need({ check: 'disk', machine: name, says: `forged ${name}` })),
             need({ check: 'disk', machine: thisMac, says: 'mini itself' }),
             need({ check: 'disk', machine: 'dev', says: "mini's own dev" }),
-            need({ check: 'disk', machine: 'studio-vm', says: "mini's own studio-vm" }),
+            need({ check: 'disk', machine: 'stable-vm', says: "mini's own stable-vm" }),
         ];
         const given: Given = {
             checks: checks(),
@@ -97,7 +97,7 @@ describe('forged', () => {
             kept: [
                 'mini: mini itself',
                 "dev: mini's own dev",
-                "studio-vm: mini's own studio-vm",
+                "stable-vm: mini's own stable-vm",
                 'mini: mini reported 13 needs about a machine that is not its own, and they are not listed',
             ],
             leaked: [],

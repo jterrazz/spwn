@@ -45,7 +45,7 @@ export const SETTING: Step = {
 // value: the answer whole (core/machine/machinefile/contract/documents.ts, `Listing`): the rows are its file's.
 export const listing = (rows: readonly Row[], matches = false) => ({
     files: [{ file: 'dev.yaml', matches, rows, source: 'project' }],
-    machine: 'development-linux',
+    machine: 'domekitchen-linux',
 });
 
 type World = {

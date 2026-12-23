@@ -30,6 +30,7 @@ import { orderedT06 } from './rules/ordered.ts';
 import { paged } from './rules/paged.ts';
 import { blocked } from './rules/pages.ts';
 import { kernelAlone } from './rules/policy.ts';
+import { unowned } from './rules/private.ts';
 import { awaited } from './rules/promises.ts';
 import { homeT01 } from './rules/proofs.ts';
 import { readable } from './rules/readable.ts';
@@ -58,8 +59,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // amendments 59 (b) and 63 (b)), I-32 keeps the drafts unread (PLAN-TS amendment 66), I-33 keeps the retired words of
 // `packages/test` out of its identifiers (TEST-PACKAGE rule 9), I-34 keeps the old program out of every file but the
 // ones a lot owes (PLAN-TS amendment 71), I-35 names the root guard in one file and carries it on no wire, I-36
-// holds the door's crate to its budget (PLAN-TS amendments 68 and 73), and I-37 holds a suite to its one
-// specification (TEST-PACKAGE rule 7). K-01, K-02 and K-05 hold the configuration and the leaf, W-01 and W-04 root
+// holds the door's crate to its budget (PLAN-TS amendments 68 and 73), I-37 holds a suite to its one
+// specification (TEST-PACKAGE rule 7), and I-38 keeps the names of the owner's own machines out of a public tree. K-01, K-02 and K-05 hold the configuration and the leaf, W-01 and W-04 root
 // and the ssh agent, ported from the oracle's text rules (T5-RULES-2), V-04 and S-07 the extensions and the images
 // beside the store (T5-RULES-2B), S-01 and S-02 the entries of the store and its nesting
 // (T5-RULES-2C), V-02 the nouns calls are said under (T5-RULES-2D), S-09 to S-12 the ledger of a document's proofs
@@ -117,6 +118,7 @@ export const rules: readonly Rule[] = [
     guardNamed,
     doorBudget,
     declaredInSpecifications,
+    unowned,
     environment,
     keyed,
     beside,

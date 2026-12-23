@@ -1,0 +1,9 @@
+kind: plugin
+summary: "The login shell of a Linux guest's user, run elevated by the engine: two folders of tools on its PATH through /etc/profile.d/harbour-paths.sh, and the user in the group docker."
+requires:
+    - '@spwn/docker'
+app:
+    install:
+        script:
+            sudo: true
+            installed-if: { path: /etc/profile.d/harbour-paths.sh }

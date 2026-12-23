@@ -1,6 +1,0 @@
-#!/bin/bash
-# usage: heavy-run-excl <wait-seconds> <command...>  the cold gate: announce (marker), take the lock exclusive, run, unannounce by trap.
-m=${HEAVY_MARKER:-/var/lock/heavy-run.exclusive-wanted}; lock=${HEAVY_LOCK:-/var/lock/heavy-run}; t=$1; shift
-echo "$USER ${HEAVY_OWNER:-$(basename "$PWD")} pid=$$ start=$(date +%FT%T)" > "$m" && chmod 666 "$m" 2>/dev/null
-trap 'rm -f "$m"' EXIT; trap 'exit 143' INT TERM HUP
-flock -w "$t" -x "$lock" "$@"

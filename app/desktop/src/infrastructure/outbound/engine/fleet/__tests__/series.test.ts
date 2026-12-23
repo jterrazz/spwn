@@ -8,14 +8,14 @@ const GB = 1024 ** 3;
 
 describe('series', () => {
     test('activity.show serves the usage series: how busy it was and the memory it held, a sample never read a gap', () => {
-        // Given - an engine that knows development-linux
+        // Given - an engine that knows domekitchen-linux
         const { engine, fleet } = told();
         const samples = [
             { at: '2026-12-13T09:57:00Z', busy: 12, memory: { total: 16 * GB, used: 4 * GB } },
             { at: '2026-12-13T09:58:00Z', unread: 'the machine did not answer' },
             { at: '2026-12-13T09:59:00Z', busy: 140, memory: { total: 16 * GB, used: 8 * GB } },
         ];
-        const answer = { machine: 'development-linux', rates: [], samples, span: '6m' };
+        const answer = { machine: 'domekitchen-linux', rates: [], samples, span: '6m' };
 
         // When - its CPU then its memory are read over six minutes
         const cpu = heard(fleet.usage('m1', 'cpu', '6m'));

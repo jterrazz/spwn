@@ -1,0 +1,42 @@
+kind: machinefile
+summary: 'Stays: the Linux workshop where the maps are drawn: the prompt, the tools of images and text, what runs the servers, and the press.'
+tags: [dev]
+extends: [common-guest, common-ubuntu]
+# The size a new machine starts with; a creation may say otherwise.
+size: { cpus: 12, memory: 40G, disk: 200G }
+plugins:
+    - deck-line
+    - '@spwn/developer-skills'
+    # images, text and archives
+    - '@spwn/shellcheck'
+    - '@spwn/actionlint'
+    - '@spwn/git-filter-repo'
+    - '@spwn/yt-dlp'
+    - '@spwn/ffmpeg'
+    - '@spwn/rclone'
+    - '@spwn/age'
+    - '@spwn/qrencode'
+    - '@spwn/sevenzip'
+    - '@spwn/tesseract'
+    - '@spwn/poppler'
+    - '@spwn/coreutils'
+    - '@spwn/watchman'
+    # the servers of the shop
+    - '@spwn/ansible'
+    - '@spwn/ansible-lint'
+    - '@spwn/terraform'
+    - '@spwn/kubectl'
+    - '@spwn/helm'
+    - '@spwn/helmfile'
+    - '@spwn/k3d'
+    - '@spwn/kubeconform'
+    - '@spwn/hcloud'
+    - '@spwn/infisical'
+    # the press: its root part, then its user part
+    - press-root
+    - press-user
+folders:
+    - ~/Charts
+accounts:
+    github: 'vault:harbour-github'
+    claude: 'vault:harbour-claude'

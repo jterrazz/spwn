@@ -15,7 +15,7 @@ import { module } from '../tab.tsx';
 
 // value: the name each machine of the fleet has on its page.
 const HEADINGS: Readonly<Record<string, string>> = {
-    m1: 'development-linux',
+    m1: 'domekitchen-linux',
     'This Mac': 'Mac mini',
 };
 
@@ -32,7 +32,7 @@ export const RAN = {
     call: 'machinefile.apply',
     outcome: 'done',
     part: 'whole',
-    target: 'development-linux',
+    target: 'domekitchen-linux',
     took: 120_000,
 };
 
@@ -96,7 +96,7 @@ export async function opened(
             tabs={[module]}
         />,
         async (visitor) => {
-            await visitor.see(heading(HEADINGS[at] ?? 'tmp-bench4'));
+            await visitor.see(heading(HEADINGS[at] ?? 'tmp-bench9'));
             await look(visitor, engine);
             text = document.body.textContent ?? '';
         },

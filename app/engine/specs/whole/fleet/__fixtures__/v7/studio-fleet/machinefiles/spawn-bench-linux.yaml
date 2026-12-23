@@ -1,7 +1,0 @@
-kind: machinefile
-summary: 'Spawn it to run the gates of the spwn port on a clean Linux: room in memory and the mark its proofs look for; no gate host.'
-tags: [dev, bench]
-extends: [layer-vm, layer-ubuntu]
-plugins:
-    - gate-bench
-update-at: never

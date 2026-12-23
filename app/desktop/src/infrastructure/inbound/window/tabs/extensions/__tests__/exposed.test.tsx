@@ -65,13 +65,13 @@ const dropping = {
 
 describe('exposed', () => {
     test("the Storage tab draws what the machine's disk holds, part by part, and what is free", async () => {
-        // Given - development-linux on the fixture
+        // Given - domekitchen-linux on the fixture
         const got = heard();
         const { Tab } = storage;
 
         // When - the tab is drawn
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture(), got),
+            drawn(<Tab machine="domekitchen-linux" />, fixture(), got),
             async (visitor) => {
                 await visitor.see(heading('What its disk holds'));
             },
@@ -99,7 +99,7 @@ describe('exposed', () => {
         // When - each is drawn
         const waiting = await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 engine({ storage: () => silent() }),
                 heard(),
             ),
@@ -109,7 +109,7 @@ describe('exposed', () => {
         );
         const refused = await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 engine({ storage: () => unread(SAID) }),
                 heard(),
             ),
@@ -119,7 +119,7 @@ describe('exposed', () => {
         );
         const stale = await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 engine({ storage: () => answered(kept, at, true) }),
                 heard(),
             ),
@@ -153,7 +153,7 @@ describe('exposed', () => {
         // When - each is drawn
         const full = await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 { ...fixture(), network: () => answered(whole) },
                 heard(),
             ),
@@ -163,7 +163,7 @@ describe('exposed', () => {
         );
         const real = await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 engine({ network: () => answered(served) }),
                 heard(),
             ),
@@ -176,19 +176,19 @@ describe('exposed', () => {
         expect(full.content.text).toMatch(
             /Sign-in\s*Key only[\s\S]*5173\s*node\s*Dev server\s*The tailnet/u,
         );
-        expect(full.content.text).toMatch(/ssh development-linux\.spwn\s*Copy/u);
+        expect(full.content.text).toMatch(/ssh domekitchen-linux\.spwn\s*Copy/u);
         expect(real.html.text).toMatch(/<td class="mono n1">5173<\/td><td>The tailnet<\/td>/u);
         expect(real.content.text).not.toContain('sshd');
     });
 
     test('the Accounts tab says each sign-in, and offers to sign in where it is signed out, through Ask', async () => {
-        // Given - development-linux, signed out of GitHub
+        // Given - domekitchen-linux, signed out of GitHub
         const got = heard();
         const { Tab } = accounts;
 
         // When - Sign in… is pressed
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture(), got),
+            drawn(<Tab machine="domekitchen-linux" />, fixture(), got),
             async (visitor) => {
                 await visitor.see(heading('Sign-ins'));
                 await visitor.click(button('Sign in…'));
@@ -201,7 +201,7 @@ describe('exposed', () => {
         );
         expect(got.asked.map((one) => one.call)).toStrictEqual([
             {
-                inputs: { account: 'github', on: 'development-linux' },
+                inputs: { account: 'github', on: 'domekitchen-linux' },
                 name: 'accounts.sign-in',
                 windowService: 'GitHub',
             },
@@ -223,7 +223,7 @@ describe('exposed', () => {
 
         // When - each is drawn
         const demo = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture(), heard()),
+            drawn(<Tab machine="domekitchen-linux" />, fixture(), heard()),
             async (visitor) => {
                 await visitor.click(button('Vault approvals'));
                 await visitor.see(heading('Vault entries'));
@@ -231,7 +231,7 @@ describe('exposed', () => {
         );
         const real = await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 engine({ passwords: () => answered(leaking) }),
                 heard(),
             ),
@@ -262,7 +262,7 @@ describe('exposed', () => {
         const said: boolean[] = [];
         await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 engine({ servers: () => answered(dropping) }),
                 {
                     ...heard(),
@@ -331,7 +331,7 @@ describe('exposed', () => {
         // When - the tab is drawn
         const result = await component.render(
             drawn(
-                <Tab machine="development-linux" />,
+                <Tab machine="domekitchen-linux" />,
                 engine({ usage: () => answered(series) }),
                 heard(),
             ),

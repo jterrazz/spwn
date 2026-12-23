@@ -38,7 +38,7 @@ describe('icon', () => {
         // Then - the source folder still hashes to it; a difference means the source changed and the catalogue did not
         expect(
             sourceSum(),
-            'AppIcon.icon changed without Assets.car: recompile it on development-macos (actool --compile out --app-icon AppIcon --platform macosx --minimum-deployment-target 26.0 --output-partial-info-plist p.plist AppIcon.icon), copy out/Assets.car to app/desktop/native/icons/, and record the sum `cd AppIcon.icon && find . -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256` in AppIcon.icon.sha256',
+            'AppIcon.icon changed without Assets.car: recompile it on domekitchen-macos (actool --compile out --app-icon AppIcon --platform macosx --minimum-deployment-target 26.0 --output-partial-info-plist p.plist AppIcon.icon), copy out/Assets.car to app/desktop/native/icons/, and record the sum `cd AppIcon.icon && find . -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256` in AppIcon.icon.sha256',
         ).toBe(recorded);
     });
 });

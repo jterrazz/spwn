@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'The browsers the maps are looked at in, installed by the command of Playwright 1.63.0 into ~/.cache/ms-playwright.'
+requires:
+    - hold-mise
+    - guest-libs
+app:
+    install:
+        script:
+            installed-if: { path: ~/.cache/ms-playwright }

@@ -1,0 +1,17 @@
+theme = light:harbour-day,dark:harbour-night
+
+# A little glass, enough paper behind the words
+background-opacity = 0.96
+background-blur = 20
+
+window-padding-x = 12
+window-padding-y = 8
+window-width = 120
+window-height = 32
+confirm-close-surface = true
+
+macos-option-as-alt = right
+
+# Left to the program inside
+keybind = alt+arrow_up=unbind
+keybind = alt+arrow_down=unbind

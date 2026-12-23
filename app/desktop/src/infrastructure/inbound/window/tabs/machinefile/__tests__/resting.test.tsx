@@ -38,7 +38,7 @@ const verbs = ({ areas }: Seen): readonly Setting['verb'][] =>
 describe('resting', () => {
     test('a machine that runs updates each, and both at once', () => {
         // Given - two old apps on a guest
-        const seen = behind('development-linux');
+        const seen = behind('domekitchen-linux');
 
         // Then - each has its update, and so have they together
         expect(verbs(seen)).toMatchObject([
@@ -50,7 +50,7 @@ describe('resting', () => {
 
     test('a machine at rest says to start it, and updates none', () => {
         // Given - the same two, as they were last read
-        const seen = restedOf(behind('development-linux'));
+        const seen = restedOf(behind('domekitchen-linux'));
 
         // Then - no button is left
         const said = { kind: 'elsewhere', said: 'Start it to update it' };

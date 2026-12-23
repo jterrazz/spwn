@@ -1,0 +1,12 @@
+kind: plugin
+summary: 'What a person gets at the prompt: zsh with oh-my-zsh and zoxide, a starship prompt, git shortcuts and a quiet login.'
+requires:
+    - '@spwn/ohmyzsh'
+    - '@spwn/starship'
+    - '@spwn/zoxide'
+    - '@spwn/git'
+    - '@spwn/hushlogin'
+files:
+    - { from: files/zshrc.zsh, include-in: ~/.zshrc }
+    - { from: files/starship.toml, to: ~/.config/starship.toml }
+    - { from: files/aliases.gitconfig, include-in: ~/.gitconfig }

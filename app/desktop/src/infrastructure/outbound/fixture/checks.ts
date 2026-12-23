@@ -174,7 +174,7 @@ function readAt(ok: boolean, read: number, id: string, at: Instants): number {
     if (ok) {
         return read;
     }
-    return id === 'tmp-desktop1-build' ? at.silent : at.away;
+    return id === 'tmp-desktop7-build' ? at.silent : at.away;
 }
 
 // value: every declared setting of a machine and what its check found (demo v9, data.js `checks`).

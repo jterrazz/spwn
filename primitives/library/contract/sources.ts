@@ -42,7 +42,7 @@ export const add: Acts<typeof addInput, Followed> = {
         invalid,
         unkept,
     ],
-    example: 'sources add studio git@github.com:jterrazz/studio-fleet.git',
+    example: 'sources add studio git@github.com:harbour--example/harbour-fleet.git',
     inputs: addInput,
     mark: 'acts',
     name: 'sources.add',

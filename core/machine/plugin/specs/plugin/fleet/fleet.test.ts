@@ -1,4 +1,3 @@
-import { copiedFrom, heldIn } from '@spwn/test/copied';
 import { settled } from '@spwn/test/double';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,10 +16,9 @@ import { bunPlaced } from '../__setup__/world.adapter.ts';
 const checkedLater =
     'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
 
-// value: the files of studio-fleet's main that `@fleet/linux-dev` and `@fleet/macos-build` read: the Machinefiles, their
-// packs and the plugins of the fleet they name, copied as they are at the commit whose object and tree are recorded
-// beside them.
-const fleet = join(import.meta.dir, '__fixtures__/studio-fleet');
+// value: the files of an invented fleet that `@fleet/workshop` and `@fleet/foundry` read: the Machinefiles, their packs
+// and the plugins of the fleet they name.
+const fleet = join(import.meta.dir, '__fixtures__/harbour-fleet');
 
 // value: what the proof reads of a file of the fleet: the packs of a Machinefile, the plugins of a pack, and what a
 // plugin requires.
@@ -48,7 +46,7 @@ function fileOf(folder: string, name: string): string {
     return `${folder}/${name.slice('@fleet/'.length)}.yaml`;
 }
 
-// value: every plugin of the store `@fleet/linux-dev` installs: those its packs name, and those the fleet's plugins
+// value: every plugin of the store `@fleet/workshop` installs: those its packs name, and those the fleet's plugins
 // of its packs require, through every plugin of the fleet they require in turn.
 function storePluginsOf(machinefile: string): readonly string[] {
     const named = (readOf(machinefile).packs ?? []).flatMap(
@@ -135,65 +133,15 @@ async function applied(
     return [prepared, done, failed];
 }
 
-// value: the plugins of the fixture written ahead of studio-fleet's b78c3555, in ADR-030's words since lot KEYS:
-// studio-fleet's v7 tree holds them so, Claude Code, herdr-core and rtk by the scripts their makers serve, at the
-// addresses its main names. The Bun that commit wrote by hand is left out, as main dropped it, and its pack names it
-// no more.
-const aheadOfFleet = [
-    'claude-code',
-    'dev-apt',
-    'gate-host-root',
-    'gate-host',
-    'guest-shell',
-    'herdr-core',
-    'macos-shell-path',
-    'mise-toolchain',
-    'pnpm-corepack',
-    'rtk',
-];
-
 describe('fleet', () => {
     afterEach(settled);
 
-    // invariant: the fixture is studio-fleet's main as it is, byte for byte: every file it holds is that file at the
-    // commit recorded beside it, but the plugins written ahead of it, and it leaves out only the READMEs
-    // and the files neither Machinefile reads (plan amendment 207, FLEET-FIXTURE-SYNC).
-    test('the fleet of the proof is studio-fleet at the commit it records, byte for byte', () => {
-        // Given - the commit's object and the listing of its tree, recorded beside the fixture
-        const object = readFileSync(join(import.meta.dir, '__fixtures__/studio-fleet.commit'));
-        const tree = readFileSync(join(import.meta.dir, '__fixtures__/studio-fleet.tree'), 'utf8');
-
-        // When - the fixture is held to the commit it records
-        const copied = copiedFrom(heldIn(fleet), object, tree);
-
-        // Then - it is that commit, and differs only by the plugins written ahead of it
-        expect(copied).toStrictEqual({
-            commit: 'b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da',
-            differences: ['packs/toolchain', ...aheadOfFleet.map((one) => `plugins/${one}`)].map(
-                (one) =>
-                    `${one}.yaml differs from its file at b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da`,
-            ),
-            left: [
-                '.gitignore',
-                'README.md',
-                'machinefiles/README.md',
-                'machinefiles/base.yaml',
-                'machinefiles/host.yaml',
-                'packs/README.md',
-                'packs/host-base.yaml',
-                'plugins/README.md',
-                'plugins/bun-pinned.yaml',
-                'plugins/tailscale.yaml',
-            ],
-        });
-    });
-
     // invariant: every plugin of the store the fleet's Linux bench names plans on a fresh Ubuntu of the world, alone and
-    // all together, so `machinefile plan` of `@fleet/linux-dev` is refused by no plugin of the store (MF day M1, plan
+    // all together, so `machinefile plan` of `@fleet/workshop` is refused by no plugin of the store (MF day M1, plan
     // amendment 198).
-    test('every plugin of the store @fleet/linux-dev installs plans on Linux, alone and all together', async () => {
+    test('every plugin of the store @fleet/workshop installs plans on Linux, alone and all together', async () => {
         // Given - the store's plugins the fleet's Linux bench installs, read from its files
-        const named = storePluginsOf('machinefiles/linux-dev.yaml');
+        const named = storePluginsOf('machinefiles/workshop.yaml');
 
         // When - each is planned alone on a fresh Ubuntu of the world, then all of them together
         const alone: (readonly [string, number, string])[] = [];
@@ -231,11 +179,11 @@ describe('fleet', () => {
     });
 
     // invariant: every plugin of the store the fleet's build Mac installs, its gate toolchain among them, plans on a fresh
-    // Mac of the world, alone and all together, so `machinefile plan` of `@fleet/macos-build` is refused by no plugin of
+    // Mac of the world, alone and all together, so `machinefile plan` of `@fleet/foundry` is refused by no plugin of
     // the store (plan amendment 210).
-    test('every plugin of the store @fleet/macos-build installs plans on macOS, alone and all together, mise and rustup among them', async () => {
+    test('every plugin of the store @fleet/foundry installs plans on macOS, alone and all together, mise and rustup among them', async () => {
         // Given - the store's plugins the fleet's build Mac installs, read from its files
-        const named = storePluginsOf('machinefiles/macos-build.yaml');
+        const named = storePluginsOf('machinefiles/foundry.yaml');
 
         // When - each is planned alone on a fresh Mac of the world, then all of them together
         const alone: (readonly [string, number, string])[] = [];
@@ -260,31 +208,31 @@ describe('fleet', () => {
     // invariant: the whole Machinefile of the fleet's Linux bench, its packs and the fleet's plugins they name, plans and
     // applies on a fresh Ubuntu of the world, which holds no Bun until the plan's own step installs it (plan amendment
     // 199, EXACT-LATER): agent-browser's name is asked of Bun once the plan's own step installed it, and installed at
-    // the version it answered; the gate host's root part runs through the one port of root, as the admin step the
+    // the version it answered; the ink press's root part runs through the one port of root, as the admin step the
     // plan authorized, before its user part runs as the user (plan amendment 200).
-    test('the whole of @fleet/linux-dev plans and applies on a fresh Ubuntu with no Bun', async () => {
+    test('the whole of @fleet/workshop plans and applies on a fresh Ubuntu with no Bun', async () => {
         // Given - a fresh Ubuntu of the world whose Library holds the store and the fleet's plugins and packs
         const dev = inWorld('linux', { beside: filesOf('plugins'), store: true }, filesOf('packs'));
 
-        // When - the key `packs` of @fleet/linux-dev is prepared and carried out on it
+        // When - the key `packs` of @fleet/workshop is prepared and carried out on it
         const [prepared, done, failed] = await applied(
             dev,
-            readOf('machinefiles/linux-dev.yaml').packs ?? [],
+            readOf('machinefiles/workshop.yaml').packs ?? [],
         );
 
-        // Then - all ran in order: gate-host-root as root, then gate-host; agent-browser after Bun, at its answer
+        // Then - all ran in order: ink-press-root as root, then ink-press; agent-browser after Bun, at its answer
         expect(prepared.steps.map((step) => step.does())).toContain(checkedLater);
         const does = done.map((step) => headOf(step.does));
         expect([failed, does.length]).toStrictEqual([undefined, prepared.steps.length]);
         const gate = prepared.steps
-            .filter((step) => step.does().includes('gate-host'))
+            .filter((step) => step.does().includes('ink-press'))
             .map((step) => [headOf(step.does()), step.root()]);
-        expect([gate, does.filter((one) => one.includes('gate-host'))]).toStrictEqual([
+        expect([gate, does.filter((one) => one.includes('ink-press'))]).toStrictEqual([
             [
-                [inline('gate-host-root'), true],
-                [inline('gate-host'), false],
+                [inline('ink-press-root'), true],
+                [inline('ink-press'), false],
             ],
-            [inline('gate-host-root'), inline('gate-host')],
+            [inline('ink-press-root'), inline('ink-press')],
         ]);
         const shell = prepared.steps
             .filter((step) => step.does().includes('@fleet/guest-shell'))
@@ -332,27 +280,27 @@ describe('fleet', () => {
         ]).toStrictEqual([0, '', true, inline('guest-shell')]);
     });
 
-    // invariant: the gate host's root part reaches root only as the admin step its `sudo: true` makes it; the same
+    // invariant: the ink press's root part reaches root only as the admin step its `sudo: true` makes it; the same
     // script run as the user refuses the whole apply before any step runs, as every step that is no admin step is
     // judged (plan amendment 200).
-    test('the gate host root part run as the user refuses the apply of @fleet/linux-dev before anything runs', async () => {
-        // Given - the fleet's plugins, gate-host-root's method without its `sudo: true`
+    test('the ink press root part run as the user refuses the apply of @fleet/workshop before anything runs', async () => {
+        // Given - the fleet's plugins, ink-press-root's method without its `sudo: true`
         const plugins = new Map(filesOf('plugins'));
         plugins.set(
-            '@fleet/gate-host-root',
-            (plugins.get('@fleet/gate-host-root') ?? '').replace('              sudo: true\n', ''),
+            '@fleet/ink-press-root',
+            (plugins.get('@fleet/ink-press-root') ?? '').replace('              sudo: true\n', ''),
         );
         const dev = inWorld('linux', { beside: plugins, store: true }, filesOf('packs'));
 
-        // When - the key `packs` of @fleet/linux-dev is prepared and carried out on it
+        // When - the key `packs` of @fleet/workshop is prepared and carried out on it
         const [, done, failed] = await applied(
             dev,
-            readOf('machinefiles/linux-dev.yaml').packs ?? [],
+            readOf('machinefiles/workshop.yaml').packs ?? [],
         );
 
         // Then - the apply is refused by the escalation guard; nothing ran, the machine holds nothing
         expect([failed?.message, done, [...dev.held]]).toStrictEqual([
-            'plugins.escalates: @fleet/gate-host-root: run the install script of @fleet/gate-host-root',
+            'plugins.escalates: @fleet/ink-press-root: run the install script of @fleet/ink-press-root',
             [],
             [],
         ]);

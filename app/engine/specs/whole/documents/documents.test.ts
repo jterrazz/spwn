@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const drawnAsTheReference: Readonly<
     Record<string, { readonly refused: string; readonly why: string }>
 > = {
-    'machine/at:linux-dev': {
+    'machine/at:workshop': {
         refused: 'the page offers 3 next steps: a page ends with two at most',
         why: 'the reference heads a running machine with Open terminal, Stop and Delete',
     },

@@ -11,7 +11,7 @@ import { module as network } from '../../network/tab.tsx';
 import { fixture } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
 
-const PLACE = 'development-linux';
+const PLACE = 'domekitchen-linux';
 const ANYONE = 'Anyone on the internet can reach it';
 
 function answered<T>(value: T): Follow<T> {

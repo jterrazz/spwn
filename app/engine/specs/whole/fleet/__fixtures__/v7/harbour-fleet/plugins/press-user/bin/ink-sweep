@@ -1,0 +1,12 @@
+#!/bin/bash
+# Hourly: old proofs, old temporary folders, and a cache of plates kept below 4 GB.
+find ~/.cache/plates -type f -mmin +900 -delete 2>/dev/null
+find /tmp -maxdepth 1 -name 'ink-*' -user "$(id -un)" -mmin +1440 -exec rm -rf {} + 2>/dev/null
+[ -d /tmp/ink-compile ] && find /tmp/ink-compile -type f -mmin +300 -delete 2>/dev/null
+[ -d /plates ] && find /plates -mindepth 2 -maxdepth 2 -user "$(id -un)" -mmin +900 -exec rm -rf {} + 2>/dev/null
+most=$((4*1024*1024*1024)); keep=$((3*1024*1024*1024))
+size=$(du -sb ~/.cache/plates 2>/dev/null | cut -f1)
+if [ "${size:-0}" -gt $most ]; then
+  find ~/.cache/plates -type f -mmin +60 -printf '%T@ %s %p\n' | sort -n | awk -v over=$((size - keep)) '{ if (freed < over) { print $3; freed += $2 } }' | xargs -r rm -f
+fi
+exit 0

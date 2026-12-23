@@ -1,0 +1,7 @@
+kind: machinefile
+summary: 'A visit: the pocket map installs and opens on a Mac that has nothing: the bare image and not one line of this fleet.'
+tags: [dev, test]
+image: '@spwn/macos'
+# The size a new machine starts with; a creation may say otherwise.
+size: { cpus: 4, memory: 8G, disk: 80G }
+update-at: never

@@ -238,7 +238,7 @@
         "duration10.h": 16,
         "machine01.x": 665.3,
         "machine01.y": 278,
-        "machine01.w": 111.2,
+        "machine01.w": 111.28,
         "machine01.h": 24,
         "machine02.x": 676,
         "machine02.y": 322,
@@ -250,7 +250,7 @@
         "machine03.h": 24,
         "machine04.x": 672.95,
         "machine04.y": 542,
-        "machine04.w": 111.2,
+        "machine04.w": 111.28,
         "machine04.h": 24,
         "machine05.x": 918.95,
         "machine05.y": 586,
@@ -262,12 +262,12 @@
         "machine06.h": 24,
         "machine07.x": 614.27,
         "machine07.y": 706,
-        "machine07.w": 111.2,
+        "machine07.w": 111.28,
         "machine07.h": 24
     },
     "size": {
         "height": 876,
         "width": 1416
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Journal Find or do… ⌘K Journal Last action 6 min ago Machine: all Machine: development-linux Machine: tmp-bench4 Machine: tmp-bench3 Machine: tmp-bench2 Machine: web-server Rule: all Rule: A machine that differs from its Machinefile raises a need Rule: Security updates are installed every night Rule: A build bench older than a day is deleted Rule: A device under 15% of free disk blocks a spawn Rule: A build bench never receives an account from the vault Rule: Unused system images are freed every Sunday Result: all Result: Done Result: Retried Today 6 min ago You Opened a terminal · development-linux 0.9 s 48 min ago You Spawned a machine · tmp-bench4 52 s 2 h ago The release gate Stopped · tmp-bench4 4.1 s 6 h ago Nightly upkeep Deleted a bench older than a day · tmp-bench3 3.2 s 6 h ago Nightly upkeep Deleted a bench older than a day · tmp-bench2 2.9 s 6 h ago Nightly upkeep Checked every Machinefile · 9 machines 41 s 7 h ago Nightly upkeep Applied Machinefile · development-linux 3 min 4 s 7 h ago Nightly upkeep Installed security updates; one failed, then passed on retry · web-server 1 min 1 s 10 h ago You Applied its Machinefile · web-server 22 s Yesterday 12 h ago An agent Restarted · development-linux 14 s"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local domekitchen-linux domekitchen-macos tmp-bench9 tmp-desktop7-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 strand-superstructure Journal Find or do… ⌘K Journal Last action 6 min ago Machine: all Machine: domekitchen-linux Machine: tmp-bench9 Machine: tmp-bench8 Machine: tmp-bench7 Machine: web-server Rule: all Rule: A machine that differs from its Machinefile raises a need Rule: Security updates are installed every night Rule: A build bench older than a day is deleted Rule: A device under 15% of free disk blocks a spawn Rule: A build bench never receives an account from the vault Rule: Unused system images are freed every Sunday Result: all Result: Done Result: Retried Today 6 min ago You Opened a terminal · domekitchen-linux 0.9 s 48 min ago You Spawned a machine · tmp-bench9 52 s 2 h ago The release gate Stopped · tmp-bench9 4.1 s 6 h ago Nightly upkeep Deleted a bench older than a day · tmp-bench8 3.2 s 6 h ago Nightly upkeep Deleted a bench older than a day · tmp-bench7 2.9 s 6 h ago Nightly upkeep Checked every Machinefile · 9 machines 41 s 7 h ago Nightly upkeep Applied Machinefile · domekitchen-linux 3 min 4 s 7 h ago Nightly upkeep Installed security updates; one failed, then passed on retry · web-server 1 min 1 s 10 h ago You Applied its Machinefile · web-server 22 s Yesterday 12 h ago An agent Restarted · domekitchen-linux 14 s"
 }

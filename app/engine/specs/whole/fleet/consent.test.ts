@@ -56,13 +56,13 @@ describe('consent', () => {
     // read before the update no longer applies, and the new one carries it, with no `plugins install --confirm`. Words
     // that run nothing are planned by none, though a digest read before them names another commit and is refused.
     test("a plugin of the fleet changed in the owner's clone is planned again on two machines, marked, and applied by each machine's apply --seen; the digest read before the change runs nothing", async () => {
-        // Given - two fresh Ubuntu machines that follow @fleet/linux-dev, each applied once
+        // Given - two fresh Ubuntu machines that follow @fleet/workshop, each applied once
         const { engine, place } = await openedOver('linux');
         const made = [...(await started(place)), ...(await started(place, 'ci'))];
         const clone = cloned(homed());
         const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
         const first = ['dev', 'ci'].map((machine) => {
-            said(place, ['machinefile', 'follow', '@fleet/linux-dev', '--on', machine]);
+            said(place, ['machinefile', 'follow', '@fleet/workshop', '--on', machine]);
             return appliedOn(place, machine);
         });
         const old = digestOf(said(place, ['machinefile', 'plan', '--on', 'dev', '--json']).stdout);
@@ -144,7 +144,7 @@ describe('consent', () => {
     // fetches none of its scripts, since it reaches no address for a plan it will not run, and the plugin stays marked in the plan, its record as it was (DECISIONS of 2026-12-10, FLEET-CONSENT; the Fable read of
     // 2026-12-11, finding 1).
     test("a beat asked with --yes at the night's hour, after a plugin of the fleet changed in the owner's clone, runs none of its steps: the plan still shows it marked", async () => {
-        // Given - an Ubuntu following @fleet/linux-dev at this UTC hour, its night seen an hour ahead, then rtk changed
+        // Given - an Ubuntu following @fleet/workshop at this UTC hour, its night seen an hour ahead, then rtk changed
         const hour = `${String(new Date().getUTCHours()).padStart(2, '0')}:00`;
         const { engine: opening, place, state } = await openedOver('linux');
         await opening.stdin.end();
@@ -156,7 +156,7 @@ describe('consent', () => {
         const followed = said(place, [
             'machinefile',
             'follow',
-            '@fleet/linux-dev',
+            '@fleet/workshop',
             '--on',
             'dev',
             '--nightly',

@@ -13,7 +13,7 @@ import { fixture } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
 import type { Heard } from './drawn.tsx';
 
-const MACHINE = 'development-linux';
+const MACHINE = 'domekitchen-linux';
 const claude: Account = {
     id: 'claude',
     name: 'Claude',

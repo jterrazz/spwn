@@ -9,7 +9,7 @@ import { told } from './told.ts';
 const signins = (state: string) =>
     line({ answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] } });
 
-const DEV = 'development-linux';
+const DEV = 'domekitchen-linux';
 const SIGN_IN = { name: 'accounts.sign-in', inputs: { account: 'npm', on: 'm1' } };
 
 // value: a window whose acts are wired, over its devices read.
@@ -25,15 +25,15 @@ function signed() {
 async function stopped() {
     const { engine, fleet } = told();
     const run = fleet.run(
-        { name: 'settings.refresh', inputs: { machine: 'tmp-bench4', name: 'timezone' } },
+        { name: 'settings.refresh', inputs: { machine: 'tmp-bench9', name: 'timezone' } },
         { kind: 'yes' },
     );
     engine
         .of('settings.refresh')[0]
-        ?.tell(line({ answer: { machines: [{ machine: 'tmp-bench4', status: 'stopped' }] } }));
+        ?.tell(line({ answer: { machines: [{ machine: 'tmp-bench9', status: 'stopped' }] } }));
     await expect(run).resolves.toStrictEqual({
         kind: 'refused',
-        said: 'timezone · tmp-bench4 pending (stopped)',
+        said: 'timezone · tmp-bench9 pending (stopped)',
     });
 }
 
@@ -84,7 +84,7 @@ async function applied() {
 async function invalid() {
     const { engine, fleet } = told();
     const run = fleet.run(
-        { name: 'settings.refresh', inputs: { machine: 'tmp-bench4', name: 'timezone' } },
+        { name: 'settings.refresh', inputs: { machine: 'tmp-bench9', name: 'timezone' } },
         { kind: 'yes' },
     );
     engine.of('settings.refresh')[0]?.tell(line({ answer: { machines: [{ machine: 'lab' }] } }));
@@ -97,7 +97,7 @@ async function invalid() {
 function conflict() {
     const { fleet } = told();
     const name = 'settings.unset';
-    const level = { kind: 'machine', machine: 'development-linux' } as const;
+    const level = { kind: 'machine', machine: 'domekitchen-linux' } as const;
     expect(fleet.built(name, { name, level, inputs: { name: 'timezone', for: 'all' } })).toBe(
         false,
     );
@@ -147,7 +147,7 @@ describe('acted', () => {
             // Then - the owner reads it, and can go on
             await expect(run).resolves.toStrictEqual({
                 kind: 'done',
-                said: `The sign-in to npm ran on development-linux${tail}`,
+                said: `The sign-in to npm ran on domekitchen-linux${tail}`,
             });
         },
     );
@@ -219,11 +219,11 @@ describe('acted', () => {
         // Then - nothing left it before the owner did, and leaving never says it stopped
         expect(open).toBe(true);
         expect(long?.acting).toBe(
-            'npm registry may be waiting for an answer. Sign in from a terminal on development-linux.',
+            'npm registry may be waiting for an answer. Sign in from a terminal on domekitchen-linux.',
         );
         await expect(run).resolves.toStrictEqual({
             kind: 'refused',
-            said: 'Spwn no longer waits for the sign-in to npm registry on development-linux. It may still be running there.',
+            said: 'Spwn no longer waits for the sign-in to npm registry on domekitchen-linux. It may still be running there.',
         });
         expect(held?.hung()).toBe(true);
         expect(waits.at(-1)?.acting).toBeUndefined();

@@ -57,7 +57,7 @@ describe('service', () => {
                 'github-actions throwaway runner, marked for TIER-R by amendment 61, 2026-12-02',
             );
         const refused = [
-            'development-linux throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
+            'domekitchen-linux throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
             'tmp-bench2 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
             'tmp-bench3 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01 and more',
             '',

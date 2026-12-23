@@ -95,7 +95,7 @@ describe('commands', () => {
         ],
         [call('machines.restart', { name: 'dev' }), 'spwn-next machines restart dev'],
         [call('machines.delete', { name: 'dev' }), 'spwn-next machines delete dev'],
-        [call('machines.keep', { machine: 'tmp-bench4' }), 'spwn-next machines keep tmp-bench4'],
+        [call('machines.keep', { machine: 'tmp-bench9' }), 'spwn-next machines keep tmp-bench9'],
         [
             call('machines.create', { machinefile: 'webdev', name: 'dev-2', on: 'mac-mini' }),
             'spwn-next machines create dev-2 --from webdev --on mac-mini',
@@ -293,13 +293,13 @@ describe('commands', () => {
     });
 
     test.each([
-        ['storage', 'spwn-next storage show --on development-linux'],
-        ['network', 'spwn-next ports list --on development-linux'],
-        ['accounts', 'spwn-next accounts list --on development-linux'],
-        ['servers', 'spwn-next servers list --on development-linux'],
+        ['storage', 'spwn-next storage show --on domekitchen-linux'],
+        ['network', 'spwn-next ports list --on domekitchen-linux'],
+        ['accounts', 'spwn-next accounts list --on domekitchen-linux'],
+        ['servers', 'spwn-next servers list --on domekitchen-linux'],
         ['awake', 'spwn-next awake show'],
         ['passwords', 'spwn-next vault list'],
-        ['timezone', 'spwn-next settings show timezone --on development-linux'],
+        ['timezone', 'spwn-next settings show timezone --on domekitchen-linux'],
         ['usage', undefined],
         ['virtualization', undefined],
     ] as const)(
@@ -307,7 +307,7 @@ describe('commands', () => {
         (extension, printed) => {
             // Given - an extension and a place
             // When - its read line is formed
-            const got = readOf(extension, 'development-linux');
+            const got = readOf(extension, 'domekitchen-linux');
 
             // Then - the line of COMMANDS.md, and none for an extension it gives no noun
             expect(got).toBe(printed);

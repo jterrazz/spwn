@@ -1054,11 +1054,11 @@
                         "arguments": {
                             "service": "github"
                         },
-                        "target": "linux-dev"
+                        "target": "workshop"
                     },
                     "detail": "It signed itself in 31 days ago. Sign in again from here: the link and the code come to this window.",
                     "kind": "notice",
-                    "title": "linux-dev is signed out of GitHub",
+                    "title": "workshop is signed out of GitHub",
                     "tone": "warn"
                 },
                 {
@@ -1080,7 +1080,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -1111,7 +1111,7 @@
                                     "arguments": {
                                         "service": "github"
                                     },
-                                    "target": "linux-dev"
+                                    "target": "workshop"
                                 },
                                 "kind": "action"
                             }
@@ -1170,7 +1170,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -1201,7 +1201,7 @@
                                     "arguments": {
                                         "service": "claude"
                                     },
-                                    "target": "linux-dev"
+                                    "target": "workshop"
                                 },
                                 "kind": "action"
                             }
@@ -1357,8 +1357,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -1402,11 +1402,11 @@
                         "arguments": {
                             "service": "github"
                         },
-                        "target": "linux-dev"
+                        "target": "workshop"
                     },
                     "detail": "It signed itself in 31 days ago. Sign in again from here: the link and the code come to this window.",
                     "kind": "notice",
-                    "title": "linux-dev is signed out of GitHub",
+                    "title": "workshop is signed out of GitHub",
                     "tone": "warn"
                 },
                 {
@@ -1428,7 +1428,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -1459,7 +1459,7 @@
                                     "arguments": {
                                         "service": "github"
                                     },
-                                    "target": "linux-dev"
+                                    "target": "workshop"
                                 },
                                 "kind": "action"
                             }
@@ -1518,7 +1518,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -1549,7 +1549,7 @@
                                     "arguments": {
                                         "service": "claude"
                                     },
-                                    "target": "linux-dev"
+                                    "target": "workshop"
                                 },
                                 "kind": "action"
                             }
@@ -1705,8 +1705,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -1899,8 +1899,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -1918,7 +1918,7 @@
                 "picked": "This Mac"
             }
         },
-        "scope=linux-dev": {
+        "scope=workshop": {
             "actions": [
                 {
                     "asks": {
@@ -1944,11 +1944,11 @@
                         "arguments": {
                             "service": "github"
                         },
-                        "target": "linux-dev"
+                        "target": "workshop"
                     },
                     "detail": "It signed itself in 31 days ago. Sign in again from here: the link and the code come to this window.",
                     "kind": "notice",
-                    "title": "linux-dev is signed out of GitHub",
+                    "title": "workshop is signed out of GitHub",
                     "tone": "warn"
                 },
                 {
@@ -1970,7 +1970,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -2001,7 +2001,7 @@
                                     "arguments": {
                                         "service": "github"
                                     },
-                                    "target": "linux-dev"
+                                    "target": "workshop"
                                 },
                                 "kind": "action"
                             }
@@ -2015,7 +2015,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -2046,7 +2046,7 @@
                                     "arguments": {
                                         "service": "claude"
                                     },
-                                    "target": "linux-dev"
+                                    "target": "workshop"
                                 },
                                 "kind": "action"
                             }
@@ -2157,8 +2157,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -2173,7 +2173,7 @@
                         "label": "demo"
                     }
                 ],
-                "picked": "linux-dev"
+                "picked": "workshop"
             }
         },
         "scope=macos-dev": {
@@ -2351,8 +2351,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -2499,8 +2499,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -2647,8 +2647,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -2806,10 +2806,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -2967,7 +2967,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -3084,8 +3084,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -3258,10 +3258,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -3419,7 +3419,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -3536,8 +3536,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -3759,8 +3759,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -3795,7 +3795,7 @@
                 "picked": "6m"
             }
         },
-        "scope=linux-dev": {
+        "scope=workshop": {
             "blocks": [
                 {
                     "kind": "tiles",
@@ -3893,10 +3893,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -3946,7 +3946,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -3982,8 +3982,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -3998,7 +3998,7 @@
                         "label": "demo"
                     }
                 ],
-                "picked": "linux-dev"
+                "picked": "workshop"
             },
             "span": {
                 "options": [
@@ -4205,8 +4205,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -4428,8 +4428,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -4611,8 +4611,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -4785,10 +4785,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -4946,7 +4946,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -5063,8 +5063,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -5236,10 +5236,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -5397,7 +5397,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -5514,8 +5514,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -5688,10 +5688,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -5849,7 +5849,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -5966,8 +5966,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -6625,7 +6625,7 @@
     },
     "machine/at:demo/ports": null,
     "machine/at:demo/storage": null,
-    "machine/at:linux-dev": {
+    "machine/at:workshop": {
         "": {
             "actions": [
                 {
@@ -6636,7 +6636,7 @@
                     "kind": "call",
                     "label": "Open terminal",
                     "weight": "primary",
-                    "target": "linux-dev"
+                    "target": "workshop"
                 },
                 {
                     "asks": {
@@ -6646,7 +6646,7 @@
                     "kind": "call",
                     "label": "Stop",
                     "weight": "plain",
-                    "target": "linux-dev"
+                    "target": "workshop"
                 },
                 {
                     "asks": {
@@ -6657,7 +6657,7 @@
                     "kind": "call",
                     "label": "Delete",
                     "weight": "danger",
-                    "target": "linux-dev"
+                    "target": "workshop"
                 }
             ],
             "blocks": [
@@ -6809,7 +6809,7 @@
                                     "label": "Turn off",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "accounts"
                                 }
@@ -6832,7 +6832,7 @@
                                     "label": "Turn off",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "activity"
                                 }
@@ -6855,7 +6855,7 @@
                                     "label": "Turn off",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "automations"
                                 }
@@ -6878,7 +6878,7 @@
                                     "label": "Turn off",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "ports"
                                 }
@@ -6901,7 +6901,7 @@
                                     "label": "Turn on",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "servers"
                                 }
@@ -6924,7 +6924,7 @@
                                     "label": "Turn off",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "storage"
                                 }
@@ -6999,10 +6999,10 @@
             "says": "Linux workspace · on This Mac · from the template Web workstation"
         }
     },
-    "machine/at:linux-dev/accounts": null,
-    "machine/at:linux-dev/activity": null,
-    "machine/at:linux-dev/automations": null,
-    "machine/at:linux-dev/machinefile": {
+    "machine/at:workshop/accounts": null,
+    "machine/at:workshop/activity": null,
+    "machine/at:workshop/automations": null,
+    "machine/at:workshop/machinefile": {
         "": {
             "actions": [
                 {
@@ -7016,7 +7016,7 @@
                     "arguments": {
                         "seen": "6f5fd6b874e3a3ad"
                     },
-                    "target": "linux-dev"
+                    "target": "workshop"
                 },
                 {
                     "asks": {
@@ -7026,7 +7026,7 @@
                     "kind": "call",
                     "label": "Plan",
                     "weight": "plain",
-                    "target": "linux-dev"
+                    "target": "workshop"
                 }
             ],
             "blocks": [
@@ -7127,7 +7127,7 @@
             "says": "Linux workspace · on This Mac · from the template Web workstation"
         }
     },
-    "machine/at:linux-dev/plugins": {
+    "machine/at:workshop/plugins": {
         "": {
             "actions": [
                 {
@@ -7141,7 +7141,7 @@
                 {
                     "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
-                    "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
+                    "none": "No plugin of this kind on workshop. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
                         [
                             {
@@ -7275,7 +7275,7 @@
                 {
                     "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
-                    "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
+                    "none": "No plugin of this kind on workshop. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
                         [
                             {
@@ -7409,7 +7409,7 @@
                 {
                     "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
-                    "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
+                    "none": "No plugin of this kind on workshop. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
                         [
                             {
@@ -7520,7 +7520,7 @@
                 {
                     "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
-                    "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
+                    "none": "No plugin of this kind on workshop. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
                         [
                             {
@@ -7585,7 +7585,7 @@
                 {
                     "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
-                    "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
+                    "none": "No plugin of this kind on workshop. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
                     "title": ""
                 }
@@ -7614,8 +7614,8 @@
             }
         }
     },
-    "machine/at:linux-dev/ports": null,
-    "machine/at:linux-dev/storage": null,
+    "machine/at:workshop/ports": null,
+    "machine/at:workshop/storage": null,
     "machine/at:Mac mini": {
         "": {
             "actions": [
@@ -9029,11 +9029,11 @@
                                 "text": "Running",
                                 "tone": "ok"
                             },
-                            "label": "linux-dev",
+                            "label": "workshop",
                             "line": "Linux workspace · follows web-workstation",
                             "mark": "blue",
                             "nested": true,
-                            "opens": "machine/at:linux-dev",
+                            "opens": "machine/at:workshop",
                             "figures": [
                                 {
                                     "reads": {
@@ -9573,7 +9573,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -9604,7 +9604,7 @@
                                     "arguments": {
                                         "label": "com.old.helper"
                                     },
-                                    "target": "linux-dev"
+                                    "target": "workshop"
                                 },
                                 "kind": "action"
                             }
@@ -9727,7 +9727,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -9768,8 +9768,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -9890,7 +9890,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -9921,7 +9921,7 @@
                                     "arguments": {
                                         "label": "com.old.helper"
                                     },
-                                    "target": "linux-dev"
+                                    "target": "workshop"
                                 },
                                 "kind": "action"
                             }
@@ -10044,7 +10044,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -10085,8 +10085,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -10281,8 +10281,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -10300,7 +10300,7 @@
                 "picked": "This Mac"
             }
         },
-        "scope=linux-dev": {
+        "scope=workshop": {
             "blocks": [
                 {
                     "columns": ["Job", "Machine", "Runs", "Kind", "Last run", ""],
@@ -10315,7 +10315,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -10346,7 +10346,7 @@
                                     "arguments": {
                                         "label": "com.old.helper"
                                     },
-                                    "target": "linux-dev"
+                                    "target": "workshop"
                                 },
                                 "kind": "action"
                             }
@@ -10359,7 +10359,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -10400,8 +10400,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -10416,7 +10416,7 @@
                         "label": "demo"
                     }
                 ],
-                "picked": "linux-dev"
+                "picked": "workshop"
             }
         },
         "scope=macos-dev": {
@@ -10441,8 +10441,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -10527,8 +10527,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -10568,8 +10568,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -10891,7 +10891,7 @@
                         {
                             "facts": [
                                 {
-                                    "label": "linux-dev",
+                                    "label": "workshop",
                                     "value": {
                                         "kind": "text",
                                         "quiet": true,
@@ -11242,7 +11242,7 @@
                         {
                             "facts": [
                                 {
-                                    "label": "linux-dev",
+                                    "label": "workshop",
                                     "value": {
                                         "kind": "text",
                                         "quiet": true,
@@ -11496,7 +11496,7 @@
                         {
                             "facts": [
                                 {
-                                    "label": "linux-dev",
+                                    "label": "workshop",
                                     "value": {
                                         "kind": "text",
                                         "quiet": true,
@@ -11852,7 +11852,7 @@
                                     [
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -12823,7 +12823,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -14612,7 +14612,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -15003,7 +15003,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -15394,7 +15394,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -15765,7 +15765,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -16136,7 +16136,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -16541,7 +16541,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         }
@@ -16927,7 +16927,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -19542,7 +19542,7 @@
                                     [
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -20302,7 +20302,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -20661,7 +20661,7 @@
                                         },
                                         {
                                             "kind": "named",
-                                            "label": "linux-dev",
+                                            "label": "workshop",
                                             "mark": "blue",
                                             "nested": true
                                         },
@@ -21301,7 +21301,7 @@
                     },
                     "detail": "Sign in again so its pushes keep working.",
                     "kind": "notice",
-                    "title": "GitHub sign-in expired on linux-dev",
+                    "title": "GitHub sign-in expired on workshop",
                     "tone": "warn"
                 },
                 {
@@ -21432,10 +21432,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -21621,7 +21621,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -21655,7 +21655,7 @@
                                     "label": "Stop sharing",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "5173"
                                 },
@@ -21670,7 +21670,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -21704,7 +21704,7 @@
                                     "label": "Share",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "3000"
                                 },
@@ -21814,8 +21814,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -21868,7 +21868,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -21902,7 +21902,7 @@
                                     "label": "Stop sharing",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "5173"
                                 },
@@ -21917,7 +21917,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -21951,7 +21951,7 @@
                                     "label": "Share",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "3000"
                                 },
@@ -22061,8 +22061,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -22161,8 +22161,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -22180,7 +22180,7 @@
                 "picked": "This Mac"
             }
         },
-        "scope=linux-dev": {
+        "scope=workshop": {
             "actions": [
                 {
                     "asks": {
@@ -22215,7 +22215,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -22249,7 +22249,7 @@
                                     "label": "Stop sharing",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "5173"
                                 },
@@ -22264,7 +22264,7 @@
                             },
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true
                             },
@@ -22298,7 +22298,7 @@
                                     "label": "Share",
                                     "weight": "plain",
                                     "arguments": {
-                                        "machine": "linux-dev"
+                                        "machine": "workshop"
                                     },
                                     "target": "3000"
                                 },
@@ -22321,8 +22321,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -22337,7 +22337,7 @@
                         "label": "demo"
                     }
                 ],
-                "picked": "linux-dev"
+                "picked": "workshop"
             }
         },
         "scope=macos-dev": {
@@ -22432,8 +22432,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -22493,8 +22493,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -22554,8 +22554,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -22906,10 +22906,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -22990,8 +22990,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -23339,10 +23339,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -23423,8 +23423,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -23784,8 +23784,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -23803,7 +23803,7 @@
                 "picked": "This Mac"
             }
         },
-        "scope=linux-dev": {
+        "scope=workshop": {
             "actions": [
                 {
                     "asks": {
@@ -24133,10 +24133,10 @@
                         [
                             {
                                 "kind": "named",
-                                "label": "linux-dev",
+                                "label": "workshop",
                                 "mark": "blue",
                                 "nested": true,
-                                "opens": "machine/at:linux-dev"
+                                "opens": "machine/at:workshop"
                             },
                             {
                                 "kind": "text",
@@ -24170,8 +24170,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -24186,7 +24186,7 @@
                         "label": "demo"
                     }
                 ],
-                "picked": "linux-dev"
+                "picked": "workshop"
             }
         },
         "scope=macos-dev": {
@@ -24556,8 +24556,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -24917,8 +24917,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",
@@ -25302,8 +25302,8 @@
                         "label": "This Mac"
                     },
                     {
-                        "id": "linux-dev",
-                        "label": "linux-dev"
+                        "id": "workshop",
+                        "label": "workshop"
                     },
                     {
                         "id": "macos-dev",

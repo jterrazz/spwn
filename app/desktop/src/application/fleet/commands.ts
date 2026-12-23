@@ -277,7 +277,7 @@ export function verbOf(call: Call): string | undefined {
     return VERBS[call.name];
 }
 
-// value: the word the live line says when an act ends ("Stopped development-linux in 2 s").
+// value: the word the live line says when an act ends ("Stopped domekitchen-linux in 2 s").
 // value: a setting act has no word here: its line names the setting and its place, a whole sentence its asking carries.
 export const PAST: Readonly<Record<string, string>> = {
     'accounts.sign-in': 'Signed in',

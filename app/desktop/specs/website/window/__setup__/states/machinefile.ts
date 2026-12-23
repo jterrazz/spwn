@@ -60,5 +60,5 @@ export const STATES: readonly State[] = [
     state('mac-mini-unfolded', 'mac-mini', ['4 in order', 'Free disk']),
     state('mac-mini-technical', 'mac-mini', ['Show the technical detail']),
     state('mac-mini', 'mac-mini'),
-    state('development-macos', 'development-macos'),
+    state('domekitchen-macos', 'domekitchen-macos'),
 ];

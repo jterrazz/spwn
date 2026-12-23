@@ -52,39 +52,40 @@ export function debtsOf(text: string): readonly Debt[] {
 
 function counted(
     verdict: Readonly<Record<string, readonly string[]>>,
-): ReadonlyMap<string, number> {
-    const counts = new Map<string, number>();
+): ReadonlyMap<string, readonly string[]> {
+    const words = new Map<string, readonly string[]>();
     for (const [rule, says] of Object.entries(verdict)) {
         for (const line of says) {
             const at = line.indexOf(': ');
             const key = `${rule} ${at === -1 ? '' : line.slice(0, at)}`;
-            counts.set(key, (counts.get(key) ?? 0) + 1);
+            words.set(key, [...(words.get(key) ?? []), at === -1 ? line : line.slice(at + 2)]);
         }
     }
-    return counts;
+    return words;
 }
 
 // invariant: the debts only shrink: a crossing with no line is refused, a count above its line is refused, and a line
-// whose count fell, or whose crossings are gone, is stale and refused until it is lowered or removed.
+// whose count fell, or whose crossings are gone, is stale and refused until it is lowered or removed. What is refused
+// says the words of its rule for every crossing, those a line owes among them, since a count does not tell which is new.
 export function owed(
     verdict: Readonly<Record<string, readonly string[]>>,
     debts: readonly Debt[],
 ): readonly string[] {
-    const counts = counted(verdict);
+    const crossed = counted(verdict);
     const kept = new Map<string, number>(
         debts.map((debt) => [`${debt.rule} ${debt.file}`, debt.count]),
     );
-    const grown = [...counts]
-        .filter(([key, count]) => count > (kept.get(key) ?? 0))
+    const grown = [...crossed]
+        .filter(([key, words]) => words.length > (kept.get(key) ?? 0))
         .map(
-            ([key, count]) =>
-                `${key}: ${String(count)} crossings, and the baseline owes ${String(kept.get(key) ?? 0)}`,
+            ([key, words]) =>
+                `${key}: ${String(words.length)} crossings, and the baseline owes ${String(kept.get(key) ?? 0)}: ${words.join('; ')}`,
         );
     const stale = [...kept]
-        .filter(([key, count]) => (counts.get(key) ?? 0) < count)
+        .filter(([key, count]) => (crossed.get(key)?.length ?? 0) < count)
         .map(
             ([key, count]) =>
-                `${key}: the baseline owes ${String(count)}, and ${String(counts.get(key) ?? 0)} are left: its line is stale`,
+                `${key}: the baseline owes ${String(count)}, and ${String(crossed.get(key)?.length ?? 0)} are left: its line is stale`,
         );
     return [...grown, ...stale];
 }

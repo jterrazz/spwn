@@ -64,7 +64,7 @@ describe('steps', () => {
 
         // Then - nothing can be asked of it from here
         await expect(plan).rejects.toThrow(
-            'Update it in a terminal: spwn-next plugins update @spwn/node --on development-linux',
+            'Update it in a terminal: spwn-next plugins update @spwn/node --on domekitchen-linux',
         );
     });
 

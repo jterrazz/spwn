@@ -1,0 +1,12 @@
+kind: plugin
+summary: "herdr-core, the terminal core a guest is reached through, installed by its maker's script in ~/.local/bin."
+provides:
+    - herdr-core
+path:
+    - ~/.local/bin
+app:
+    install:
+        script:
+            url: https://releases.herdr.dev/core/install.sh
+            shell: sh
+            installed-if: { command: herdr-core }

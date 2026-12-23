@@ -15,12 +15,12 @@ describe('vault', () => {
                 copies: [
                     {
                         copy: 'ready on the machine',
-                        machine: 'development-linux',
+                        machine: 'domekitchen-linux',
                         value: 'hunter2-copy',
                     },
                     { copy: 'not read', machine: 'web' },
                 ],
-                granted: ['development-linux', 'web'],
+                granted: ['domekitchen-linux', 'web'],
                 kind: 'token',
                 name: 'deploy-token',
                 secret: 'hunter2-secret',
@@ -49,7 +49,7 @@ describe('vault', () => {
         const token = { kind: 'token', name: 'deploy-token', purpose: UNSERVED };
         const key = { kind: 'key', name: 'tailscale-key', purpose: UNSERVED };
         expect(valueOf(last(machine))).toStrictEqual([{ ...token, held: 'ready on the machine' }]);
-        const both = 'development-linux: ready on the machine, web: not read';
+        const both = 'domekitchen-linux: ready on the machine, web: not read';
         expect(valueOf(last(device))).toStrictEqual([{ ...token, held: both }, key]);
         expect(JSON.stringify([machine, device])).not.toContain('hunter2');
     });

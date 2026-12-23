@@ -9,7 +9,7 @@ import { fixture } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
 
 const MAC = 'mac-mini';
-const LINUX = 'development-linux';
+const LINUX = 'domekitchen-linux';
 
 const image = (size: Image['size'], volume?: string): Image => ({
     name: typeof size === 'number' ? `image-${size}` : 'unsized',

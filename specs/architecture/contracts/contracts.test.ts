@@ -12,7 +12,7 @@ import { commandsIn, declaredIn, extensionsIn } from '../__setup__/declared/decl
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
 // value: the time every contract of the tree is loaded and judged, in milliseconds: about five hundred times its
-// measure, 35 ms on development-linux at load 1 (2026-12-03), since the first import of a contract loads its zone.
+// measure, 35 ms on domekitchen-linux at load 1 (2026-12-03), since the first import of a contract loads its zone.
 const loadingTheContracts = 20_000;
 
 // value: the commands whose call no `contract/` declares, each with whether it is far and how many inputs it takes:

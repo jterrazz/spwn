@@ -78,7 +78,7 @@ describe('tab', () => {
     test('an unreachable device offers no spawn', async () => {
         // Given - the old Mac mini's tab
         const result = await component.render(tab('mac-mini-old'), async (visitor) => {
-            await visitor.see(within(main(), button('studio-infrastructure')));
+            await visitor.see(within(main(), button('strand-superstructure')));
         });
 
         // Then - its machine, said away, and no Spawn here

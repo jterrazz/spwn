@@ -1,0 +1,15 @@
+kind: plugin
+summary: 'The system libraries a press builds with: WebKit, text read from images, and images.'
+app:
+    install:
+        apt:
+            - imagemagick
+            - libayatana-appindicator3-dev
+            - librsvg2-dev
+            - libssl-dev
+            - libwebkit2gtk-4.1-dev
+            - libxdo-dev
+            - pkg-config
+            - python3-venv
+            - tesseract-ocr
+            - unzip

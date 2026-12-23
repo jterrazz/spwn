@@ -1,0 +1,8 @@
+kind: machinefile
+summary: 'A visit: the proofs of the press run on a clean macOS with Xcode, with the mark they look for.'
+tags: [dev, bench]
+extends: common-guest
+image: '@spwn/macos-xcode'
+plugins:
+    - press-mark
+update-at: never

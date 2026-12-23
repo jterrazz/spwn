@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 // value: the folders the proof reads: the store, the owner's target fleet and the Library's launch jobs.
 const store = join(import.meta.dir, '../../../../../store');
-const fleet = join(import.meta.dir, '__fixtures__/v7/studio-fleet');
+const fleet = join(import.meta.dir, '__fixtures__/v7/harbour-fleet');
 const library = join(import.meta.dir, 'target/library');
 
 // value: the names of the store his repo and the jobs name that this build does not hold yet, each with what owes it:

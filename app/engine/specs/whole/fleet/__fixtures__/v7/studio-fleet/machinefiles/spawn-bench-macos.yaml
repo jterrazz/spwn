@@ -1,8 +1,0 @@
-kind: machinefile
-summary: 'Spawn it to run the gates of the spwn port on a clean macOS with Xcode: the mark its proofs look for.'
-tags: [dev, bench]
-extends: layer-vm
-image: '@spwn/macos-xcode'
-plugins:
-    - gate-bench
-update-at: never

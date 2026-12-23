@@ -319,14 +319,14 @@
   at: '2026-12-16T06:30:15Z'
 - case: programs/gh/cases/signed-out.spec.yaml
   hash: sha256:e3605f7cdde916edbf1dab407c920ffaf0f0203814a62469425e960279f0fee5
-  image: development-linux-mini
+  image: domekitchen-linux-mini
   release: Ubuntu 24.04.5 LTS
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
   at: '2026-12-21T21:52:38Z'
 - case: programs/nc/cases/listened.spec.yaml
   hash: sha256:53613cfe5c1c95ed97f29d0651cf503a1d195826d045f64ca83654af6ba7aa7a
-  image: development-linux-mini
+  image: domekitchen-linux-mini
   release: Ubuntu 24.04.5 LTS
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
@@ -334,7 +334,7 @@
 - case: programs/npm/cases/cache-elsewhere.spec.yaml
   hash: sha256:c1ebd10bf0052a02ce3bfc68b7ab0dd778d7997e33ddd01314d4a9a23222d9ce
   fixture: sha256:62e3f65f98a39de97f37f925c34bcf1f0882008417cc4430af930d8f46511013
-  image: development-linux-mini
+  image: domekitchen-linux-mini
   release: Ubuntu 24.04.5 LTS
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
@@ -342,35 +342,35 @@
 - case: programs/npm/cases/cache-moved.spec.yaml
   hash: sha256:6699d97f245bc1ea2d5abf269439de34214c9e61661984f3726639744caa4393
   fixture: sha256:c88e5e14834f8d710363f443b0fd5284171d40f24f5ae885f9756901dd463574
-  image: development-linux-mini
+  image: domekitchen-linux-mini
   release: Ubuntu 24.04.5 LTS
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
   at: '2026-12-21T21:52:39Z'
 - case: programs/npm/cases/cache-of-none.spec.yaml
   hash: sha256:bba6aa852e74c3a83762fea41dadee5558a4a3d6df9be65eacca21c31f5e6509
-  image: development-linux-mini
+  image: domekitchen-linux-mini
   release: Ubuntu 24.04.5 LTS
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
   at: '2026-12-21T21:52:38Z'
 - case: programs/nproc/cases/processors.spec.yaml
   hash: sha256:1ea4eb98fd38d75452982dc4c0bba5cd6ae5a7e7e720cbe33f0c9801f55f4373
-  image: development-linux-mini (two CPUs available via taskset -c 0,1)
+  image: domekitchen-linux-mini (two CPUs available via taskset -c 0,1)
   release: Ubuntu 24.04.5 LTS
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
   at: '2026-12-21T21:53:15Z'
 - case: programs/curl/cases/failing-status.spec.yaml
   hash: sha256:04fc8b3c28d6a455df7cc42e3c0c061687c4b37532b11be43efe47bf315dc401
-  image: development-linux-mini
+  image: domekitchen-linux-mini
   release: Ubuntu 24.04.5 LTS
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
   at: '2026-12-21T21:53:15Z'
 - case: programs/curl/cases/healthy.spec.yaml
   hash: sha256:43438c8c1a3ff2cd3fb72dba103e00185992d1d2c78a118e4e1fc12d33890ead
-  image: development-linux-mini
+  image: domekitchen-linux-mini
   release: Ubuntu 24.04.5 LTS
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5

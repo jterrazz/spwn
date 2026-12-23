@@ -12,7 +12,7 @@ type Ran = {
     readonly target?: string;
 };
 
-const DEV = 'development-linux';
+const DEV = 'domekitchen-linux';
 const APPLY: Call = { inputs: { machines: ['m1'] }, name: 'machinefile.apply' };
 
 const ran = (took: number, { call, outcome, part = 'whole', target }: Ran = {}) => ({
@@ -50,7 +50,7 @@ describe('usual', () => {
         // Then - none of them makes the third run
         expect(usual([...two, ran(60_000, { outcome: 'refused' })])).toBeUndefined();
         expect(usual([...two, ran(60_000, { call: 'machines.start' })])).toBeUndefined();
-        expect(usual([...two, ran(60_000, { target: 'tmp-bench4' })])).toBeUndefined();
+        expect(usual([...two, ran(60_000, { target: 'tmp-bench9' })])).toBeUndefined();
     });
 
     test('an apply is timed by its like alone, and a run that does not say its part counts for none', () => {
@@ -75,7 +75,7 @@ describe('usual', () => {
         const made = ran(55_000, { call: 'machines.create', part: '' });
 
         // Then - the runs of the machine that is gone are not its own
-        expect(usual([...three, { ...made, target: 'tmp-bench4' }])).toBe(50_000);
+        expect(usual([...three, { ...made, target: 'tmp-bench9' }])).toBe(50_000);
         expect(usual([...three, made])).toBeUndefined();
     });
 

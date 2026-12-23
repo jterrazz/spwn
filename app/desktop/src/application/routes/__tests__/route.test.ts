@@ -14,14 +14,14 @@ describe('route', () => {
             '#/library/gallery?q=web&sector=Dev&tag=docker',
             '#/library/images',
             '#/library/webdev',
-            '#/journal?machine=tmp-bench4&rule=0&result=failed&night=2',
+            '#/journal?machine=tmp-bench9&rule=0&result=failed&night=2',
             '#/devices',
             '#/extensions',
             '#/extensions/accounts',
             '#/settings',
-            '#/machine/development-linux/overview',
+            '#/machine/domekitchen-linux/overview',
             '#/machine/mac-mini/machines',
-            '#/machine/development-linux/usage',
+            '#/machine/domekitchen-linux/usage',
         ];
 
         // Then - each is its page, and written back it is the same address
@@ -45,15 +45,15 @@ describe('route', () => {
             { id: 'webdev', page: 'machinefile' },
             {
                 page: 'journal',
-                query: { machine: 'tmp-bench4', night: '2', result: 'failed', rule: '0' },
+                query: { machine: 'tmp-bench9', night: '2', result: 'failed', rule: '0' },
             },
             { page: 'devices' },
             { page: 'extensions' },
             { id: 'accounts', page: 'extension' },
             { page: 'settings' },
-            { machine: 'development-linux', page: 'machine', tab: 'overview' },
+            { machine: 'domekitchen-linux', page: 'machine', tab: 'overview' },
             { machine: 'mac-mini', page: 'machine', tab: 'machines' },
-            { machine: 'development-linux', page: 'machine', tab: 'usage' },
+            { machine: 'domekitchen-linux', page: 'machine', tab: 'usage' },
         ]);
         expect(addresses.map((each) => address(parsed(each).route))).toStrictEqual(addresses);
         expect(addresses.map((each) => parsed(each).moved)).toStrictEqual(

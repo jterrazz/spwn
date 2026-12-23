@@ -19,9 +19,9 @@ describe('reviewed', () => {
         // When - a free, a sign-out and a move are reviewed
         const acts = await Promise.all(
             [
-                call('storage.free', { device: 'development-linux' }),
-                call('accounts.sign-out', { account: 'gh', on: 'development-linux' }),
-                call('storage.move', { on: 'development-linux', plugin: 'npm' }),
+                call('storage.free', { device: 'domekitchen-linux' }),
+                call('accounts.sign-out', { account: 'gh', on: 'domekitchen-linux' }),
+                call('storage.move', { on: 'domekitchen-linux', plugin: 'npm' }),
             ].map(async (one) => await reviewed(one, engine, fleet)),
         );
 
@@ -37,7 +37,7 @@ describe('reviewed', () => {
     });
 
     test('a step names its machine as its person calls it, and leaves every longer name alone', async () => {
-        // Given - a plan that names development-linux by its id, and a file whose name holds it
+        // Given - a plan that names domekitchen-linux by its id, and a file whose name holds it
         const [device] = engine.devices;
         const id = device?.id ?? '';
         const fleet = planning(
@@ -106,7 +106,7 @@ describe('reviewed', () => {
 
         // When - the extension is turned off
         const act = reviewed(
-            call('extensions.off', { extension: 'storage', on: 'development-linux' }),
+            call('extensions.off', { extension: 'storage', on: 'domekitchen-linux' }),
             engine,
             fleet,
         );

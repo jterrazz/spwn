@@ -43,8 +43,8 @@ describe('eased', () => {
     });
 
     test('what cannot be undone asks for its name, and the rest a plain yes', () => {
-        // Given - the acts of the tabs on development-linux, and the one folder of this Mac
-        const on = 'development-linux';
+        // Given - the acts of the tabs on domekitchen-linux, and the one folder of this Mac
+        const on = 'domekitchen-linux';
         const acts = [
             call('storage.free', { device: 'mac-mini', folder: '.cache' }),
             call('storage.free', { device: on }),

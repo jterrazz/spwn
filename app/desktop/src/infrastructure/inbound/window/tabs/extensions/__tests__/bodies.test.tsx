@@ -34,7 +34,7 @@ describe('bodies', () => {
 
     test.each([
         { place: 'mac-mini', whose: 'Mac mini' },
-        { place: 'development-linux', whose: 'this machine' },
+        { place: 'domekitchen-linux', whose: 'this machine' },
     ])('the load of $place is measured against what $whose can handle', async (given) => {
         // Given - the Activity of a place whose cores are known
         const base = fixture();

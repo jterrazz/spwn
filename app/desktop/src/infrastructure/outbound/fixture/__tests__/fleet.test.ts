@@ -189,7 +189,7 @@ describe('fleet', () => {
         const fleet = fixtureFleet({ timer: clock() });
 
         // When - two series are read
-        const cpu = servedOf(value(fleet.usage('development-linux', 'cpu', '1h')));
+        const cpu = servedOf(value(fleet.usage('domekitchen-linux', 'cpu', '1h')));
         const memory = servedOf(value(fleet.usage('mac-mini', 'memory', '1h')));
 
         // Then - the demo's bars and scale, the disk beside the CPU as the engine reads both at once
@@ -212,14 +212,14 @@ describe('fleet', () => {
 
         // When - a stop is run
         const ran = await fleet.run(
-            { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+            { inputs: { names: ['domekitchen-linux'] }, name: 'machines.stop' },
             { kind: 'yes' },
         );
 
         // Then - a refusal in words, the machine still running
         expect(ran).toStrictEqual({ kind: 'refused', said: 'The demo refuses every act.' });
         expect(
-            machinesOf(value(fleet.devices)).find(({ id }) => id === 'development-linux')?.power,
+            machinesOf(value(fleet.devices)).find(({ id }) => id === 'domekitchen-linux')?.power,
         ).toBe('running');
     });
 
@@ -242,8 +242,8 @@ describe('fleet', () => {
         // Given - a local machine and its formerly accepted approval
         const drawn = fixtureFleet({ timer: clock() });
         const answer = await drawn.run(
-            { name: 'machines.rebuild', inputs: { machine: 'development-linux' } },
-            { kind: 'typed', name: 'development-linux' },
+            { name: 'machines.rebuild', inputs: { machine: 'domekitchen-linux' } },
+            { kind: 'typed', name: 'domekitchen-linux' },
         );
         // Then - the fixture explains the same closure
         expect(answer).toStrictEqual({

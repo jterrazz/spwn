@@ -1,7 +1,0 @@
-kind: plugin
-summary: "What makes a machine a throwaway gate bench of the spwn port, run elevated by the engine: on Linux the kernel overcommits and a 4 GB /swapfile is on; on both systems /var/tmp/spwn-proof-guest holds the one line the real-kernel proofs look for. A bench role takes it, a development machine never does."
-app:
-    install:
-        script:
-            sudo: true
-            installed-if: { path: /var/tmp/spwn-proof-guest }

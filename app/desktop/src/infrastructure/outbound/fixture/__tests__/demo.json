@@ -3,20 +3,20 @@
         {
             "id": "silent",
             "band": "now",
-            "where": "tmp-desktop1-build",
+            "where": "tmp-desktop7-build",
             "text": "stopped answering",
             "sub": "Spwn has not heard from it since 08:28. A restart usually fixes this.",
             "verb": "Restart…",
-            "do": "restart:tmp-desktop1-build"
+            "do": "restart:tmp-desktop7-build"
         },
         {
             "id": "github",
             "band": "now",
-            "where": "development-linux",
+            "where": "domekitchen-linux",
             "text": "signed out of GitHub",
             "sub": "Since yesterday, pushing code from it fails.",
             "verb": "Sign in…",
-            "do": "signin:development-linux"
+            "do": "signin:domekitchen-linux"
         },
         {
             "id": "disk",
@@ -31,12 +31,12 @@
         {
             "id": "drift",
             "band": "will",
-            "where": "development-macos",
+            "where": "domekitchen-macos",
             "text": "2 programs differ",
             "sub": "Node is behind and xcodes is missing.",
             "verb": "Apply 2 changes…",
-            "do": "apply:development-macos",
-            "alt": ["See what differs", "machine/development-macos/machinefile"]
+            "do": "apply:domekitchen-macos",
+            "alt": ["See what differs", "machine/domekitchen-macos/machinefile"]
         },
         {
             "id": "img",
@@ -58,11 +58,11 @@
         {
             "id": "bench",
             "band": "wait",
-            "where": "tmp-bench4",
+            "where": "tmp-bench9",
             "text": "deleted tonight at 03:00",
             "sub": "A build bench older than a day is deleted by Nightly upkeep.",
             "verb": "Keep it…",
-            "do": "keep:tmp-bench4"
+            "do": "keep:tmp-bench9"
         }
     ],
     "health": {
@@ -186,7 +186,7 @@
                 }
             }
         ],
-        "development-linux": [
+        "domekitchen-linux": [
             {
                 "area": "Security",
                 "id": "encryption",
@@ -396,7 +396,7 @@
                 }
             }
         ],
-        "development-macos": [
+        "domekitchen-macos": [
             {
                 "area": "Security",
                 "id": "filevault",
@@ -528,7 +528,7 @@
                 }
             }
         ],
-        "tmp-bench4": [
+        "tmp-bench9": [
             {
                 "area": "Security",
                 "id": "encryption",
@@ -621,7 +621,7 @@
                 }
             }
         ],
-        "tmp-desktop1-build": [
+        "tmp-desktop7-build": [
             {
                 "area": "Security",
                 "id": "encryption",
@@ -1021,7 +1021,7 @@
                 }
             }
         ],
-        "studio-infrastructure": [
+        "strand-superstructure": [
             {
                 "area": "Security",
                 "id": "encryption",
@@ -1101,9 +1101,9 @@
                 "Build bench",
                 "Small web server"
             ],
-            "fail": ["development-macos"],
-            "pass": ["mac-mini", "development-linux", "tmp-bench4", "macbook-pro", "web-server"],
-            "unread": ["tmp-desktop1-build", "mac-mini-old", "studio-infrastructure"]
+            "fail": ["domekitchen-macos"],
+            "pass": ["mac-mini", "domekitchen-linux", "tmp-bench9", "macbook-pro", "web-server"],
+            "unread": ["tmp-desktop7-build", "mac-mini-old", "strand-superstructure"]
         },
         {
             "k": "updates",
@@ -1119,12 +1119,12 @@
             "fail": ["macbook-pro"],
             "pass": [
                 "mac-mini",
-                "development-linux",
-                "development-macos",
-                "tmp-bench4",
+                "domekitchen-linux",
+                "domekitchen-macos",
+                "tmp-bench9",
                 "web-server"
             ],
-            "unread": ["tmp-desktop1-build", "mac-mini-old", "studio-infrastructure"]
+            "unread": ["tmp-desktop7-build", "mac-mini-old", "strand-superstructure"]
         },
         {
             "k": "diskfree",
@@ -1140,8 +1140,8 @@
             "area": "Accounts",
             "name": "GitHub",
             "mf": ["Software developer's computer", "macOS app developer's computer"],
-            "fail": ["development-linux"],
-            "pass": ["development-macos"],
+            "fail": ["domekitchen-linux"],
+            "pass": ["domekitchen-macos"],
             "unread": []
         },
         {
@@ -1158,13 +1158,13 @@
             "fail": [],
             "pass": [
                 "mac-mini",
-                "development-linux",
-                "development-macos",
-                "tmp-bench4",
+                "domekitchen-linux",
+                "domekitchen-macos",
+                "tmp-bench9",
                 "macbook-pro",
                 "web-server"
             ],
-            "unread": ["tmp-desktop1-build", "mac-mini-old", "studio-infrastructure"]
+            "unread": ["tmp-desktop7-build", "mac-mini-old", "strand-superstructure"]
         },
         {
             "k": "login",
@@ -1180,13 +1180,13 @@
             "fail": [],
             "pass": [
                 "mac-mini",
-                "development-linux",
-                "development-macos",
-                "tmp-bench4",
+                "domekitchen-linux",
+                "domekitchen-macos",
+                "tmp-bench9",
                 "macbook-pro",
                 "web-server"
             ],
-            "unread": ["tmp-desktop1-build", "mac-mini-old", "studio-infrastructure"]
+            "unread": ["tmp-desktop7-build", "mac-mini-old", "strand-superstructure"]
         },
         {
             "k": "encryption",
@@ -1194,8 +1194,8 @@
             "name": "Disk encryption",
             "mf": ["Software developer's computer", "Build bench", "Small web server"],
             "fail": [],
-            "pass": ["development-linux", "tmp-bench4", "web-server"],
-            "unread": ["tmp-desktop1-build", "studio-infrastructure"]
+            "pass": ["domekitchen-linux", "tmp-bench9", "web-server"],
+            "unread": ["tmp-desktop7-build", "strand-superstructure"]
         },
         {
             "k": "filevault",
@@ -1203,7 +1203,7 @@
             "name": "FileVault",
             "mf": ["Spwn device", "macOS app developer's computer"],
             "fail": [],
-            "pass": ["mac-mini", "development-macos", "macbook-pro"],
+            "pass": ["mac-mini", "domekitchen-macos", "macbook-pro"],
             "unread": ["mac-mini-old"]
         },
         {
@@ -1212,7 +1212,7 @@
             "name": "Gatekeeper",
             "mf": ["Spwn device", "macOS app developer's computer"],
             "fail": [],
-            "pass": ["mac-mini", "development-macos", "macbook-pro"],
+            "pass": ["mac-mini", "domekitchen-macos", "macbook-pro"],
             "unread": ["mac-mini-old"]
         },
         {
@@ -1230,7 +1230,7 @@
             "name": "npm",
             "mf": ["Software developer's computer"],
             "fail": [],
-            "pass": ["development-linux"],
+            "pass": ["domekitchen-linux"],
             "unread": []
         },
         {
@@ -1239,7 +1239,7 @@
             "name": "Model provider",
             "mf": ["Software developer's computer"],
             "fail": [],
-            "pass": ["development-linux"],
+            "pass": ["domekitchen-linux"],
             "unread": []
         },
         {
@@ -1248,7 +1248,7 @@
             "name": "Docker",
             "mf": ["Software developer's computer"],
             "fail": [],
-            "pass": ["development-linux"],
+            "pass": ["domekitchen-linux"],
             "unread": []
         },
         {
@@ -1257,7 +1257,7 @@
             "name": "Outbound network",
             "mf": ["Software developer's computer"],
             "fail": [],
-            "pass": ["development-linux"],
+            "pass": ["domekitchen-linux"],
             "unread": []
         }
     ],
@@ -1294,7 +1294,7 @@
                 ],
                 "w": 0
             },
-            "development-linux": {
+            "domekitchen-linux": {
                 "v": "One vault, 14 items",
                 "from": "all",
                 "k": "all",
@@ -1309,13 +1309,13 @@
                         "v": null
                     },
                     {
-                        "k": "development-linux",
+                        "k": "domekitchen-linux",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "development-macos": {
+            "domekitchen-macos": {
                 "v": "One vault, 14 items",
                 "from": "all",
                 "k": "all",
@@ -1330,13 +1330,13 @@
                         "v": null
                     },
                     {
-                        "k": "development-macos",
+                        "k": "domekitchen-macos",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "tmp-bench4": {
+            "tmp-bench9": {
                 "v": "One vault, 14 items",
                 "from": "all",
                 "k": "all",
@@ -1351,13 +1351,13 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-bench4",
+                        "k": "tmp-bench9",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "tmp-desktop1-build": {
+            "tmp-desktop7-build": {
                 "v": "One vault, 14 items",
                 "from": "all",
                 "k": "all",
@@ -1372,7 +1372,7 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-desktop1-build",
+                        "k": "tmp-desktop7-build",
                         "v": null
                     }
                 ],
@@ -1433,7 +1433,7 @@
                 ],
                 "w": 0
             },
-            "studio-infrastructure": {
+            "strand-superstructure": {
                 "v": "One vault, 14 items",
                 "from": "all",
                 "k": "all",
@@ -1448,7 +1448,7 @@
                         "v": null
                     },
                     {
-                        "k": "studio-infrastructure",
+                        "k": "strand-superstructure",
                         "v": null
                     }
                 ],
@@ -1473,10 +1473,10 @@
                 ],
                 "w": 0
             },
-            "development-linux": {
+            "domekitchen-linux": {
                 "v": "Its own GitHub sign-in",
                 "from": "here",
-                "k": "development-linux",
+                "k": "domekitchen-linux",
                 "h": "mac-mini",
                 "chain": [
                     {
@@ -1488,13 +1488,13 @@
                         "v": null
                     },
                     {
-                        "k": "development-linux",
+                        "k": "domekitchen-linux",
                         "v": "Its own GitHub sign-in"
                     }
                 ],
                 "w": 2
             },
-            "development-macos": {
+            "domekitchen-macos": {
                 "v": "GitHub and npm, from the vault",
                 "from": "all",
                 "k": "all",
@@ -1509,16 +1509,16 @@
                         "v": null
                     },
                     {
-                        "k": "development-macos",
+                        "k": "domekitchen-macos",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "tmp-bench4": {
+            "tmp-bench9": {
                 "v": "None: a bench signs in to nothing",
                 "from": "here",
-                "k": "tmp-bench4",
+                "k": "tmp-bench9",
                 "h": "mac-mini",
                 "chain": [
                     {
@@ -1530,16 +1530,16 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-bench4",
+                        "k": "tmp-bench9",
                         "v": "None: a bench signs in to nothing"
                     }
                 ],
                 "w": 2
             },
-            "tmp-desktop1-build": {
+            "tmp-desktop7-build": {
                 "v": "None: a bench signs in to nothing",
                 "from": "here",
-                "k": "tmp-desktop1-build",
+                "k": "tmp-desktop7-build",
                 "h": "mac-mini",
                 "chain": [
                     {
@@ -1551,7 +1551,7 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-desktop1-build",
+                        "k": "tmp-desktop7-build",
                         "v": "None: a bench signs in to nothing"
                     }
                 ],
@@ -1612,7 +1612,7 @@
                 ],
                 "w": 0
             },
-            "studio-infrastructure": {
+            "strand-superstructure": {
                 "v": "GitHub and npm, from the vault",
                 "from": "all",
                 "k": "all",
@@ -1627,7 +1627,7 @@
                         "v": null
                     },
                     {
-                        "k": "studio-infrastructure",
+                        "k": "strand-superstructure",
                         "v": null
                     }
                 ],
@@ -1652,7 +1652,7 @@
                 ],
                 "w": 0
             },
-            "development-linux": {
+            "domekitchen-linux": {
                 "v": "Every 2 s while watched, 60 s otherwise",
                 "from": "all",
                 "k": "all",
@@ -1667,13 +1667,13 @@
                         "v": null
                     },
                     {
-                        "k": "development-linux",
+                        "k": "domekitchen-linux",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "development-macos": {
+            "domekitchen-macos": {
                 "v": "Every 2 s while watched, 60 s otherwise",
                 "from": "all",
                 "k": "all",
@@ -1688,13 +1688,13 @@
                         "v": null
                     },
                     {
-                        "k": "development-macos",
+                        "k": "domekitchen-macos",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "tmp-bench4": {
+            "tmp-bench9": {
                 "v": "Every 2 s while watched, 60 s otherwise",
                 "from": "all",
                 "k": "all",
@@ -1709,13 +1709,13 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-bench4",
+                        "k": "tmp-bench9",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "tmp-desktop1-build": {
+            "tmp-desktop7-build": {
                 "v": "Every 2 s while watched, 60 s otherwise",
                 "from": "all",
                 "k": "all",
@@ -1730,7 +1730,7 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-desktop1-build",
+                        "k": "tmp-desktop7-build",
                         "v": null
                     }
                 ],
@@ -1791,7 +1791,7 @@
                 ],
                 "w": 0
             },
-            "studio-infrastructure": {
+            "strand-superstructure": {
                 "v": "Every 2 s while watched, 60 s otherwise",
                 "from": "all",
                 "k": "all",
@@ -1806,7 +1806,7 @@
                         "v": null
                     },
                     {
-                        "k": "studio-infrastructure",
+                        "k": "strand-superstructure",
                         "v": null
                     }
                 ],
@@ -1831,7 +1831,7 @@
                 ],
                 "w": 0
             },
-            "development-linux": {
+            "domekitchen-linux": {
                 "v": "Read every 5 min",
                 "from": "all",
                 "k": "all",
@@ -1846,13 +1846,13 @@
                         "v": null
                     },
                     {
-                        "k": "development-linux",
+                        "k": "domekitchen-linux",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "development-macos": {
+            "domekitchen-macos": {
                 "v": "Read every 5 min",
                 "from": "all",
                 "k": "all",
@@ -1867,13 +1867,13 @@
                         "v": null
                     },
                     {
-                        "k": "development-macos",
+                        "k": "domekitchen-macos",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "tmp-bench4": {
+            "tmp-bench9": {
                 "v": "Read every 5 min",
                 "from": "all",
                 "k": "all",
@@ -1888,13 +1888,13 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-bench4",
+                        "k": "tmp-bench9",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "tmp-desktop1-build": {
+            "tmp-desktop7-build": {
                 "v": "Read every 5 min",
                 "from": "all",
                 "k": "all",
@@ -1909,7 +1909,7 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-desktop1-build",
+                        "k": "tmp-desktop7-build",
                         "v": null
                     }
                 ],
@@ -1970,7 +1970,7 @@
                 ],
                 "w": 0
             },
-            "studio-infrastructure": {
+            "strand-superstructure": {
                 "v": "Read every 5 min",
                 "from": "all",
                 "k": "all",
@@ -1985,7 +1985,7 @@
                         "v": null
                     },
                     {
-                        "k": "studio-infrastructure",
+                        "k": "strand-superstructure",
                         "v": null
                     }
                 ],
@@ -2010,7 +2010,7 @@
                 ],
                 "w": 0
             },
-            "development-linux": {
+            "domekitchen-linux": {
                 "v": "Tailnet only, no public port",
                 "from": "all",
                 "k": "all",
@@ -2025,13 +2025,13 @@
                         "v": null
                     },
                     {
-                        "k": "development-linux",
+                        "k": "domekitchen-linux",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "development-macos": {
+            "domekitchen-macos": {
                 "v": "Tailnet only, no public port",
                 "from": "all",
                 "k": "all",
@@ -2046,13 +2046,13 @@
                         "v": null
                     },
                     {
-                        "k": "development-macos",
+                        "k": "domekitchen-macos",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "tmp-bench4": {
+            "tmp-bench9": {
                 "v": "Tailnet only, no public port",
                 "from": "all",
                 "k": "all",
@@ -2067,13 +2067,13 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-bench4",
+                        "k": "tmp-bench9",
                         "v": null
                     }
                 ],
                 "w": 0
             },
-            "tmp-desktop1-build": {
+            "tmp-desktop7-build": {
                 "v": "Tailnet only, no public port",
                 "from": "all",
                 "k": "all",
@@ -2088,7 +2088,7 @@
                         "v": null
                     },
                     {
-                        "k": "tmp-desktop1-build",
+                        "k": "tmp-desktop7-build",
                         "v": null
                     }
                 ],
@@ -2149,7 +2149,7 @@
                 ],
                 "w": 1
             },
-            "studio-infrastructure": {
+            "strand-superstructure": {
                 "v": "Tailnet only, SSH from the old cluster",
                 "from": "host",
                 "k": "host:mac-mini-old",
@@ -2164,7 +2164,7 @@
                         "v": "Tailnet only, SSH from the old cluster"
                     },
                     {
-                        "k": "studio-infrastructure",
+                        "k": "strand-superstructure",
                         "v": null
                     }
                 ],
@@ -2189,10 +2189,10 @@
                 ],
                 "w": 1
             },
-            "development-linux": null,
-            "development-macos": null,
-            "tmp-bench4": null,
-            "tmp-desktop1-build": null,
+            "domekitchen-linux": null,
+            "domekitchen-macos": null,
+            "tmp-bench9": null,
+            "tmp-desktop7-build": null,
             "macbook-pro": {
                 "v": "While it is plugged in",
                 "from": "here",
@@ -2228,7 +2228,7 @@
                 ],
                 "w": 0
             },
-            "studio-infrastructure": null
+            "strand-superstructure": null
         },
         "virtual": {
             "mac-mini": {
@@ -2248,10 +2248,10 @@
                 ],
                 "w": 1
             },
-            "development-linux": null,
-            "development-macos": null,
-            "tmp-bench4": null,
-            "tmp-desktop1-build": null,
+            "domekitchen-linux": null,
+            "domekitchen-macos": null,
+            "tmp-bench9": null,
+            "tmp-desktop7-build": null,
             "macbook-pro": {
                 "v": "Keep 11 GB for macOS",
                 "from": "here",
@@ -2287,14 +2287,14 @@
                 ],
                 "w": 1
             },
-            "studio-infrastructure": null
+            "strand-superstructure": null
         },
         "servers": {
             "mac-mini": null,
-            "development-linux": null,
-            "development-macos": null,
-            "tmp-bench4": null,
-            "tmp-desktop1-build": null,
+            "domekitchen-linux": null,
+            "domekitchen-macos": null,
+            "tmp-bench9": null,
+            "tmp-desktop7-build": null,
             "macbook-pro": null,
             "web-server": {
                 "v": "Checked every minute",
@@ -2318,10 +2318,10 @@
                 "w": 2
             },
             "mac-mini-old": null,
-            "studio-infrastructure": {
+            "strand-superstructure": {
                 "v": "Checked every minute",
                 "from": "here",
-                "k": "studio-infrastructure",
+                "k": "strand-superstructure",
                 "h": "mac-mini-old",
                 "chain": [
                     {
@@ -2333,7 +2333,7 @@
                         "v": null
                     },
                     {
-                        "k": "studio-infrastructure",
+                        "k": "strand-superstructure",
                         "v": "Checked every minute"
                     }
                 ],
@@ -2343,17 +2343,17 @@
     },
     "setWhere": {
         "passwords": "On every machine",
-        "accounts": "On every machine; development-linux, tmp-bench4 and tmp-desktop1-build have their own",
+        "accounts": "On every machine; domekitchen-linux, tmp-bench9 and tmp-desktop7-build have their own",
         "usage": "On every machine",
         "storage": "On every machine",
         "network": "On every machine; Mac mini (old) and web-server have their own",
         "awake": "On every device; Mac mini and MacBook Pro have their own",
-        "servers": "Only on web-server and studio-infrastructure"
+        "servers": "Only on web-server and strand-superstructure"
     },
     "drift": {
         "mac-mini": [],
-        "development-linux": [],
-        "development-macos": [
+        "domekitchen-linux": [],
+        "domekitchen-macos": [
             {
                 "name": "Node",
                 "have": "24.10",
@@ -2367,28 +2367,28 @@
                 "kind": "Install"
             }
         ],
-        "tmp-bench4": [],
-        "tmp-desktop1-build": [],
+        "tmp-bench9": [],
+        "tmp-desktop7-build": [],
         "macbook-pro": [],
         "web-server": [],
         "mac-mini-old": [],
-        "studio-infrastructure": []
+        "strand-superstructure": []
     },
     "extras": {
         "mac-mini": [],
-        "development-linux": [],
-        "development-macos": [
+        "domekitchen-linux": [],
+        "domekitchen-macos": [
             {
                 "name": "ripgrep",
                 "have": "14.1"
             }
         ],
-        "tmp-bench4": [],
-        "tmp-desktop1-build": [],
+        "tmp-bench9": [],
+        "tmp-desktop7-build": [],
         "macbook-pro": [],
         "web-server": [],
         "mac-mini-old": [],
-        "studio-infrastructure": []
+        "strand-superstructure": []
     },
     "st": {
         "mac-mini": {
@@ -2396,22 +2396,22 @@
             "label": "Online",
             "tone": "ok"
         },
-        "development-linux": {
+        "domekitchen-linux": {
             "k": "running",
             "label": "Running",
             "tone": "ok"
         },
-        "development-macos": {
+        "domekitchen-macos": {
             "k": "running",
             "label": "Running",
             "tone": "ok"
         },
-        "tmp-bench4": {
+        "tmp-bench9": {
             "k": "stopped",
             "label": "Stopped",
             "tone": "off"
         },
-        "tmp-desktop1-build": {
+        "tmp-desktop7-build": {
             "k": "silent",
             "label": "Not answering",
             "tone": "warn"
@@ -2431,7 +2431,7 @@
             "label": "Unreachable · last seen Dec 10",
             "tone": "off"
         },
-        "studio-infrastructure": {
+        "strand-superstructure": {
             "k": "away",
             "label": "Unreachable · last seen Dec 10",
             "tone": "off",
@@ -2440,14 +2440,14 @@
     },
     "tone": {
         "mac-mini": "warn",
-        "development-linux": "warn",
-        "development-macos": "warn",
-        "tmp-bench4": "off",
-        "tmp-desktop1-build": "warn",
+        "domekitchen-linux": "warn",
+        "domekitchen-macos": "warn",
+        "tmp-bench9": "off",
+        "tmp-desktop7-build": "warn",
         "macbook-pro": "warn",
         "web-server": "ok",
         "mac-mini-old": "off",
-        "studio-infrastructure": "off"
+        "strand-superstructure": "off"
     },
     "free": {
         "mac-mini": 19,
@@ -2456,32 +2456,32 @@
     },
     "disk": {
         "mac-mini": 140,
-        "development-linux": 49,
-        "development-macos": 37,
-        "tmp-bench4": 16,
-        "tmp-desktop1-build": 33,
+        "domekitchen-linux": 49,
+        "domekitchen-macos": 37,
+        "tmp-bench9": 16,
+        "tmp-desktop7-build": 33,
         "macbook-pro": 325,
         "web-server": 12,
         "mac-mini-old": null,
-        "studio-infrastructure": 25
+        "strand-superstructure": 25
     },
     "cpu1h": {
         "a": [
-            25.183666657749562, 25.272727842493914, 23.870094506716356, 22.425364062148333,
-            22.965317307425813, 20.54578058566556, 23.33807630463975, 20.272479985557545,
-            25.805273161182964, 25.967579095066036, 22.881881424710507, 19.046180298660232,
-            19.84488297767755, 20.918284366898643, 24.2434915812002, 23.81679854271583,
-            32.952857958666975, 30.71796986899953, 30.505123303596186, 25.984687229738217,
-            24.267966862118705, 21.739882500462528, 20.451427931779858, 19.959433275576757,
-            18.606012683649794, 27.575786173993173, 28.535946726480432, 26.099247277715563,
-            26.09571390503652, 26.734407469658983, 26.362618560553237, 26.342133609833894,
-            29.00274680146929, 31.02523572838012, 29.019135804699427, 30.03715041628884,
-            25.106150782921976, 27.942273741675482, 24.426346677891118, 40.77385312885523,
-            38.20855546560427, 38.12604006103657, 32.72154473171344, 32.76939757900505,
-            30.956134941745226, 25.86389569188163, 21.39486255569605, 24.542200091528617,
-            21.824673909275536, 20.709720002944188, 23.18182282477381, 25.24309502452516,
-            27.98821937549503, 24.562787036043538, 22.809154939170885, 24.519968549164165,
-            25.131194354683842, 21.72270282889473, 23.63480943247295, 20.639676959051496
+            25.616430697287434, 26.987775176805446, 26.965093599619344, 29.178461769678442,
+            28.048133665342853, 24.835714346074344, 25.557562985981317, 26.93396663910241,
+            29.353413815703224, 28.914041992770493, 24.25430131461377, 23.546960270236422,
+            20.245937485318027, 18.221237863959075, 21.048170570720195, 24.841949117416124,
+            25.185823288527004, 22.396416770165537, 24.25847744943051, 40.581505316273784,
+            39.99129150555861, 33.18415177155786, 31.98222823463687, 31.719545733295043,
+            32.862970003435116, 28.29188081336819, 28.403933819312837, 30.64195627673939,
+            28.82382015319217, 29.163820192962156, 28.318067795307723, 27.140084286338183,
+            29.236472816696576, 26.750357106231114, 24.34718457780943, 21.51303639674877,
+            18.752782165830702, 22.016658314970307, 20.51020212376098, 22.646774448995135,
+            19.77338061727537, 23.188514009710964, 20.66125594771866, 21.704232946315248,
+            20.819509335200248, 24.799081773441614, 26.32636907533955, 24.802566294071102,
+            21.63017066037884, 25.13940487151981, 28.31962134704565, 27.92251144657648,
+            27.058037934565288, 25.588445670532117, 24.631052900880245, 20.70815496259864,
+            24.238716615291548, 24.191073532461004, 23.273133749524355, 20.844994814324373
         ],
         "max": 100
     },
@@ -2581,14 +2581,14 @@
             "t": -360000,
             "who": "You",
             "what": "Opened a terminal",
-            "where": "development-linux",
+            "where": "domekitchen-linux",
             "d": 900
         },
         {
             "t": -2880000,
             "who": "You",
             "what": "Spawned a machine",
-            "where": "tmp-bench4",
+            "where": "tmp-bench9",
             "d": 52000,
             "rule": 3
         },
@@ -2596,14 +2596,14 @@
             "t": -7920000,
             "who": "The release gate",
             "what": "Stopped",
-            "where": "tmp-bench4",
+            "where": "tmp-bench9",
             "d": 4100
         },
         {
             "t": -22800000,
             "who": "Nightly upkeep",
             "what": "Deleted a bench older than a day",
-            "where": "tmp-bench3",
+            "where": "tmp-bench8",
             "d": 3200,
             "night": 1,
             "rule": 2
@@ -2612,7 +2612,7 @@
             "t": -23040000,
             "who": "Nightly upkeep",
             "what": "Deleted a bench older than a day",
-            "where": "tmp-bench2",
+            "where": "tmp-bench7",
             "d": 2900,
             "night": 1,
             "rule": 2
@@ -2630,7 +2630,7 @@
             "t": -23880000,
             "who": "Nightly upkeep",
             "what": "Applied Machinefile",
-            "where": "development-linux",
+            "where": "domekitchen-linux",
             "d": 184000,
             "night": 1
         },
@@ -2655,7 +2655,7 @@
             "t": -43200000,
             "who": "An agent",
             "what": "Restarted",
-            "where": "development-linux",
+            "where": "domekitchen-linux",
             "d": 14000
         }
     ],
@@ -2715,7 +2715,7 @@
             "addr": "mac-mini-old.tailnet",
             "cpu": 0
         },
-        "development-linux": {
+        "domekitchen-linux": {
             "kind": "vm",
             "host": "mac-mini",
             "sys": "linux",
@@ -2731,10 +2731,10 @@
             "purpose": "Daily development: builds, gates and renders",
             "mf": "webdev",
             "user": "you and 3 agents",
-            "addr": "development-linux.spwn",
+            "addr": "domekitchen-linux.spwn",
             "ip": "192.168.64.39"
         },
-        "development-macos": {
+        "domekitchen-macos": {
             "kind": "vm",
             "host": "mac-mini",
             "sys": "macos",
@@ -2750,10 +2750,10 @@
             "purpose": "macOS builds and the Swift menu bar tests",
             "mf": "macdev",
             "user": "you",
-            "addr": "development-macos.spwn",
+            "addr": "domekitchen-macos.spwn",
             "ip": "192.168.64.41"
         },
-        "tmp-bench4": {
+        "tmp-bench9": {
             "kind": "vm",
             "host": "mac-mini",
             "sys": "linux",
@@ -2769,10 +2769,10 @@
             "purpose": "Release bench for the Linux gate",
             "mf": "bench",
             "user": "the release gate",
-            "addr": "tmp-bench4.spwn",
+            "addr": "tmp-bench9.spwn",
             "ip": "192.168.64.44"
         },
-        "tmp-desktop1-build": {
+        "tmp-desktop7-build": {
             "kind": "vm",
             "host": "mac-mini",
             "sys": "macos",
@@ -2788,7 +2788,7 @@
             "purpose": "Release machine for the desktop build",
             "mf": "bench",
             "user": "the release gate",
-            "addr": "tmp-desktop1-build.spwn",
+            "addr": "tmp-desktop7-build.spwn",
             "ip": "192.168.64.47"
         },
         "web-server": {
@@ -2810,7 +2810,7 @@
             "addr": "web-server.spwn",
             "ip": "192.168.64.12"
         },
-        "studio-infrastructure": {
+        "strand-superstructure": {
             "kind": "vm",
             "host": "mac-mini-old",
             "sys": "linux",
@@ -2826,7 +2826,7 @@
             "purpose": "The k3s cluster",
             "mf": "webserver",
             "user": "the old cluster",
-            "addr": "studio-infrastructure.spwn",
+            "addr": "strand-superstructure.spwn",
             "ip": "10.0.0.8"
         }
     },
@@ -3196,7 +3196,7 @@
             "acc": [["github", "GitHub"]],
             "dirs": ["~/work"],
             "guard": ["It can only open pull requests"],
-            "file": "development-macos.yaml"
+            "file": "domekitchen-macos.yaml"
         },
         {
             "id": "bench",
@@ -3266,9 +3266,9 @@
             "ic": "key",
             "all": "GitHub and npm, from the vault",
             "here": {
-                "development-linux": "Its own GitHub sign-in",
-                "tmp-bench4": "None: a bench signs in to nothing",
-                "tmp-desktop1-build": "None: a bench signs in to nothing"
+                "domekitchen-linux": "Its own GitHub sign-in",
+                "tmp-bench9": "None: a bench signs in to nothing",
+                "tmp-desktop7-build": "None: a bench signs in to nothing"
             }
         },
         {
@@ -3327,21 +3327,21 @@
             "ic": "server",
             "here": {
                 "web-server": "Checked every minute",
-                "studio-infrastructure": "Checked every minute"
+                "strand-superstructure": "Checked every minute"
             },
             "tab": "servers"
         }
     ],
     "FOUND": {
-        "development-linux:github": {
+        "domekitchen-linux:github": {
             "have": "Signed out since yesterday"
         },
-        "development-macos:p:Node": {
+        "domekitchen-macos:p:Node": {
             "have": "24.10",
             "want": "24.11.1",
             "kind": "Update"
         },
-        "development-macos:p:xcodes": {
+        "domekitchen-macos:p:xcodes": {
             "have": "missing",
             "want": "1.6",
             "kind": "Install"
@@ -3354,7 +3354,7 @@
         }
     },
     "EXTRA": {
-        "development-macos": [
+        "domekitchen-macos": [
             {
                 "name": "ripgrep",
                 "have": "14.1"

@@ -1,0 +1,9 @@
+kind: machinefile
+summary: 'What a machine made from the Ubuntu 24.04 image has: the image, Docker, the compilers, the system libraries, a login shell and the terminal core.'
+image: '@spwn/ubuntu-24.04'
+plugins:
+    - '@spwn/docker'
+    - '@spwn/build-essential'
+    - guest-libs
+    - guest-login
+    - deck-core
