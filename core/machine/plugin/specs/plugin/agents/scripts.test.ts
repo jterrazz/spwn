@@ -10,6 +10,7 @@ import {
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { homeOf } from '../../../internal/application/agentry.ts';
 import {
     blocksServer,
@@ -24,6 +25,7 @@ import {
     body,
     claude,
     codex,
+    finding,
     jqText,
     local,
     owner,
@@ -290,13 +292,13 @@ describe('scripts', () => {
     });
 
     // invariant: the one read of the home answers every mark of Spwn's in a folder of skills, whatever their names, and
-    // whether `git` and `jq` are on the PATH, each only when it is.
+    // whether `git` and `jq` are where Spwn's own scripts find their programs, each only when it is.
     test.each([
         ['with git and jq', ['cat', 'uname', 'git', 'jq'], [true, true]],
         ['without git', ['cat', 'uname', 'jq'], [false, true]],
         ['with neither', ['cat', 'uname'], [false, false]],
     ])('the home is read %s', async (_what, names, tools) => {
-        // Given - two skills Spwn placed for Claude Code, and a PATH of the programs named
+        // Given - two skills Spwn placed for Claude Code, and folders of the programs named
         const at = world();
         for (const name of ['lore', 'old']) {
             mkdirSync(join(at.home, '.claude', 'skills', name), { recursive: true });
@@ -305,7 +307,13 @@ describe('scripts', () => {
         const bin = programs(at.root, names);
 
         // When - the home is read for the marks of Claude Code's folder and its configuration
-        const home = await homeOf(background(), shell(at.home, bin), [
+        const { name, run } = shell(at.home, bin);
+        const machine = {
+            name,
+            run: async (context: Context, ...words: string[]) =>
+                await run(context, ...finding(words, bin)),
+        };
+        const home = await homeOf(background(), machine, [
             '.claude/skills/*/.spwn-skill',
             '.claude.json',
         ]);

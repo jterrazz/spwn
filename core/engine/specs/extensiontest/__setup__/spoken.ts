@@ -6,15 +6,29 @@ import type { Value } from '../../../../kernel/secret/value.ts';
 export type Spoken = { readonly argv: readonly string[]; readonly english: boolean };
 
 const locales: readonly (readonly string[])[] = [
-    ['env', 'LC_ALL=C'],
-    ['env', 'LANGUAGE=C'],
+    ['/usr/bin/env', 'LC_ALL=C'],
+    ['/usr/bin/env', 'LANGUAGE=C'],
 ];
+
+// value: the programs Spwn names by their whole path, each of which a machine of the proofs knows by its name.
+const whole = new Set([
+    '/usr/bin/apt-cache',
+    '/usr/bin/apt-get',
+    '/usr/bin/apt-mark',
+    '/usr/bin/curl',
+    '/usr/bin/dpkg-query',
+    '/usr/bin/env',
+]);
+
+function byName([program = '', ...args]: readonly string[]): readonly string[] {
+    return [whole.has(program) ? program.slice('/usr/bin/'.length) : program, ...args];
+}
 
 export function spoken(argv: readonly string[]): Spoken {
     const locale = locales.find((words) => words.every((word, at) => argv[at] === word));
     return locale === undefined
-        ? { argv, english: false }
-        : { argv: argv.slice(locale.length), english: true };
+        ? { argv: byName(argv), english: false }
+        : { argv: byName(argv.slice(locale.length)), english: true };
 }
 
 // value: the words of a run a proof stands in the way of, as `run` is handed them after the context.

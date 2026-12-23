@@ -1,5 +1,6 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { climbsOnHost, noSuchPackage, stepFailed, storeSignedOut } from '../../contract/modes.ts';
 import type { Asking } from '../../contract/provider.ts';
@@ -88,7 +89,8 @@ export function signedOutStep(
 
 type Of = { readonly plugin: string; readonly way: string; readonly lists: Lists };
 
-// invariant: a read that was cut on its way is said so, never taken for a name the manager does not hold.
+// invariant: a read that was cut on its way, or that never reached the machine, is said so, never taken for a name the
+// manager does not hold.
 async function answerOf(
     context: Context,
     machine: Machine,
@@ -99,10 +101,15 @@ async function answerOf(
         return undefined;
     }
     const options = of.way === 'apt' ? await of.lists.options(context, of.plugin) : [];
+    const { manager } = of;
     const ran = await machine
-        .run(context, ...inC(of.manager.asks(name, options)))
-        .catch(() => undefined);
-    const cut = ran === undefined ? undefined : of.manager.unheard?.(name, ran);
+        .run(context, ...inC(manager.asks(name, options)))
+        .catch((error: unknown) => {
+            throw held(error) === undefined || held(error)?.mode.code === stepFailed.code
+                ? stepFailed.because(`${of.plugin}: ${manager.says} could not be asked`, error)
+                : error;
+        });
+    const cut = manager.unheard?.(name, ran);
     if (cut !== undefined) {
         throw stepFailed.of(`${of.plugin}: ${cut}`);
     }

@@ -513,6 +513,9 @@ function created(state: State, argv: readonly string[]): Ran | undefined {
     if (program === 'test' && (flag === '-e' || flag === '-x')) {
         return { exit: shipped[state.system].has(probe) ? 0 : 1, output: '' };
     }
+    if (program === '/bin/sh' && flag === '-c' && probe === 'test -e "$1"') {
+        return { exit: shipped[state.system].has(argv[4] ?? '') ? 0 : 1, output: '' };
+    }
     const reads =
         (program === 'sh' || program === '/bin/sh') &&
         flag === '-c' &&
@@ -578,7 +581,7 @@ function agentHome(held: string[], argv: readonly string[]): Ran | undefined {
         });
         return { exit: 0, output: `${parts.join('')}\n==spwn-home== git file\n` };
     }
-    if (line.includes('git init')) {
+    if (line.includes(' init -q --template=')) {
         const [url = '', commit = '', path = '', , place = '', plugin = '', sum = ''] = args;
         held.push(`${homeKept}${place}/.spwn-skill\n${url} ${path} ${commit} ${plugin} ${sum}\n`);
         return { exit: 0, output: '' };
@@ -647,11 +650,25 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
 // value: how `env` asks a read, and an install as root, for messages in English.
 const inEnglish = ['env LC_ALL=C ', 'env LANGUAGE=C '];
 
+// value: the programs asked for by their whole path, each known here by its name.
+const whole = new Set([
+    '/usr/bin/apt-cache',
+    '/usr/bin/apt-get',
+    '/usr/bin/apt-mark',
+    '/usr/bin/dpkg-query',
+    '/usr/bin/env',
+]);
+
+function byName([program = '', ...args]: readonly string[]): readonly string[] {
+    return [whole.has(program) ? program.slice('/usr/bin/'.length) : program, ...args];
+}
+
 // value: the words `env` runs once it has read its own.
 function unlocated(argv: readonly string[]): readonly string[] {
-    const line = argv.join(' ');
+    const named = byName(argv);
+    const line = named.join(' ');
     const said = inEnglish.find((one) => line.startsWith(one));
-    return said === undefined ? argv : argv.slice(said.split(' ').length - 1);
+    return said === undefined ? named : byName(named.slice(said.split(' ').length - 1));
 }
 
 function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {

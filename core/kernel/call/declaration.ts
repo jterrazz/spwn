@@ -36,9 +36,11 @@ type Stated<I extends Inputs, Out> = Here<I> & {
 // value: how a call that destroys asks its word: `names` the argument typed again after `--confirm`, `word` the word
 // typed after it for a call that destroys what no argument names, `when` the input that makes the call ask its word
 // only when that input holds the word, and `erases` the switch that, given, makes the word the name of the machine the
-// call acts on, typed again after `--confirm`, and refuses `--yes`.
+// call acts on, typed again after `--confirm`, and refuses `--yes`. `knows` is the input that holds an id whose thing
+// a person knows by a name: the name typed is then judged by the call, which alone reads that name.
 type Worded = {
     readonly erases?: string;
+    readonly knows?: string;
     readonly names?: string;
     readonly when?: string;
     readonly word?: string;
@@ -47,6 +49,7 @@ type Worded = {
 type NoWord = {
     readonly confirm?: never;
     readonly erases?: never;
+    readonly knows?: never;
     readonly names?: never;
     readonly when?: never;
     readonly word?: never;

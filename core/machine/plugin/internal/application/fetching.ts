@@ -5,6 +5,7 @@ import { scriptTooLarge, stepFailed } from '../../contract/modes.ts';
 import { addressed, unheard, within } from '../domain/bounded.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
+import { curl } from '../domain/pathed.ts';
 import { mostBody } from '../domain/steps.ts';
 
 const encoder = new TextEncoder();
@@ -31,7 +32,7 @@ export async function fetched(
         got = await machine.runGiven(
             context,
             addressed(address),
-            'curl',
+            curl,
             '-fsSL',
             '--globoff',
             '--proto',
