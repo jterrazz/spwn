@@ -1742,7 +1742,7 @@
           install: { apt: tool }
   says:
       [
-          '3:16: `needs.node` is ">=22", which is not a whole version, three numbers such as `22.19.0`',
+          '3:16: `needs.node` is not a whole version, three numbers such as `22.19.0`',
       ]
 - does: 'a preference written as text'
   proves: ['app.prefer wrong-type']
@@ -1763,14 +1763,14 @@
           install: { mise: tool }
   says: ['4:15: `app.prefer.macos` is no key of a preference']
 - does: 'a manager no app prefers'
-  proves: ['app.prefer.linux unknown-word']
+  proves: ['app.prefer.linux no-word']
   given: |
       kind: plugin
       summary: 'A tool.'
       app:
           prefer: { linux: snap }
           install: { mise: tool }
-  says: ['4:22: `app.prefer.linux` is `snap`, where `mise` is expected']
+  says: ['4:22: `app.prefer.linux` is `snap`, and it is one of `mise`']
 - does: 'a manager written as a list'
   proves: ['app.prefer.linux wrong-type']
   given: |
@@ -1779,7 +1779,7 @@
       app:
           prefer: { linux: [mise] }
           install: { mise: tool }
-  says: ['4:22: `app.prefer.linux` is a list, where text is expected']
+  says: ['4:22: `app.prefer.linux` is a list, where a word is expected']
 - does: 'a preference its app does not name'
   proves: ['app rule.prefers-its-own']
   given: |

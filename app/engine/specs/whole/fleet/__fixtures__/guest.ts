@@ -337,7 +337,7 @@ function mise(state: State, argv: readonly string[]): Ran | undefined {
 // value: where the shells of the guest, Spwn's and the account's own, find a program: nowhere, but for the Node mise put
 // there.
 function found(state: State, argv: readonly string[]): Ran | undefined {
-    if (argv[2]?.startsWith('(PATH="$PATH:/usr/local/bin') !== true) {
+    if (argv[2]?.includes('echo "%% found"') !== true) {
         return undefined;
     }
     const node = state.held.findLast((one) => one.startsWith('mise:node@'));

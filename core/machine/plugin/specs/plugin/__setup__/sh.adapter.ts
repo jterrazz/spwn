@@ -85,7 +85,7 @@ function block(one: readonly string[] | undefined): string {
 }
 
 function foundAnswers(held: ReadonlySet<string>, argv: readonly string[]): Ran | undefined {
-    if (argv[2]?.startsWith('(PATH="$PATH:/usr/local/bin') !== true) {
+    if (argv[2]?.includes('echo "%% found"') !== true) {
         return undefined;
     }
     const [first] = nodesOf(held);
