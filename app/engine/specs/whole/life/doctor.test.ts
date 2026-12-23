@@ -1,4 +1,6 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { Database } from 'bun:sqlite';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { placed, soon, started, told, unmade } from '../__setup__/homes.ts';
 import { inventory, moved } from '../__setup__/kept.ts';
@@ -7,7 +9,91 @@ afterAll(async () => {
     await unmade();
 });
 
+// value: a memory of another shape than this build's, as a later release leaves it.
+function later(file: string): void {
+    const db = new Database(file);
+    db.run('CREATE TABLE row (store TEXT, key TEXT, document BLOB)');
+    db.run('PRAGMA user_version = 7');
+    db.close();
+}
+
+// value: what the reading of a memory SQLite refuses says, by the cause SQLite names.
+function shut(cause: string): string {
+    return [
+        `the memory could not be opened, so the engine does not start: memory.db: ${cause}`,
+        '  repair: put right what the cause above names, then open Spwn again. When it says the file is no database, quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, keep it, and open Spwn again: Spwn then starts with nothing remembered',
+        '',
+    ].join('\n');
+}
+
+// value: the ways a whole memory is damaged: what each leaves at its place, and how the reading of it refuses.
+const damages: Readonly<
+    Record<
+        string,
+        { readonly exit: number; readonly leaves: (file: string) => void; readonly stderr: string }
+    >
+> = {
+    'of a later release': {
+        exit: 2,
+        leaves: later,
+        stderr: [
+            'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 328313342',
+            '  repair: start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory',
+            '',
+        ].join('\n'),
+    },
+    'that is no database': {
+        exit: 1,
+        leaves: (file) => {
+            writeFileSync(file, 'no database at all, only words '.repeat(40));
+        },
+        stderr: shut('file is not a database'),
+    },
+    truncated: {
+        exit: 1,
+        leaves: (file) => {
+            later(file);
+            writeFileSync(file, readFileSync(file).subarray(0, 1000));
+        },
+        stderr: shut('database disk image is malformed'),
+    },
+};
+
 describe('doctor', () => {
+    // invariant: a memory that cannot be opened is never said to be sound: with Spwn closed doctor says its records are
+    // not checked and how to have them checked, and leaves the file as it is; the reading of it says what to do.
+    test.each(Object.entries(damages))(
+        'with Spwn closed, doctor says the records of a memory %s are not checked, and leaves it as it is',
+        (_, { exit, leaves, stderr }) => {
+            // Given - the engine's folder of state, holding its lock and a damaged memory
+            const place = placed();
+            mkdirSync(place.state, { mode: 0o700, recursive: true });
+            writeFileSync(place.lock, '', { mode: 0o600 });
+            const file = join(place.state, 'memory.db');
+            leaves(file);
+            chmodSync(file, 0o600);
+            const before = readFileSync(file);
+
+            // When - doctor is asked, then the memory is read
+            const said = told(place.home, ['doctor']);
+            const read = told(place.home, ['memory', 'dump']);
+
+            // Then - doctor says what it did not check, the reading refuses with a repair, and the file is untouched
+            expect(said).toStrictEqual({
+                exit: 0,
+                stderr: '',
+                stdout: [
+                    'findings',
+                    'open\tSpwn Next is not open, so the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked\topen Spwn Next, then run doctor again',
+                    '',
+                ].join('\n'),
+            });
+            expect(read).toStrictEqual({ exit, stderr, stdout: '' });
+            expect(readFileSync(file).equals(before)).toBe(true);
+        },
+        60_000,
+    );
+
     // invariant: doctor names each leftover of Spwn's own with its repair, and touches none: a socket left at the
     // engine's place that answers nobody is said before the checks that wait for Spwn open, the PATH it was not sent
     // judged not at all (`divergences.md`, "the doctor sent no PATH"), and the home keeps every path as it was, the
@@ -38,7 +124,7 @@ describe('doctor', () => {
                 stdout: [
                     'findings',
                     `socket\ta socket is left at the place of the engine, and no engine answers on it: ${place.socket}\topen Spwn Next: its engine removes a socket that answers nobody before it binds its own`,
-                    'open\tSpwn Next is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked\topen Spwn Next, then run doctor again',
+                    'open\tSpwn Next is not open, so the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked\topen Spwn Next, then run doctor again',
                     '',
                 ].join('\n'),
             },

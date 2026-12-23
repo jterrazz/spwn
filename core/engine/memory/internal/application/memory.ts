@@ -1,5 +1,5 @@
 import type { Plan } from '../../../../kernel/call/meta.ts';
-import { keychain as service } from '../../../../kernel/configuration/place.ts';
+import { program, keychain as service } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { refillable } from '../../../../kernel/record/record.ts';
 import type { Shelf, Store } from '../../../../kernel/record/record.ts';
@@ -107,7 +107,7 @@ export class Memory {
                 steps: [
                     `set ${input.record} alone aside, which cannot be read: ${this.#says(lasting.store)}`,
                     lasting.loses ?? unknownOutside,
-                    `keep it as it is in ${asideStore}, where nothing reads it again: \`memory dump --store ${asideStore}\` prints it`,
+                    `keep it as it is in ${asideStore}, where nothing reads it again: \`${program} memory dump --store ${asideStore}\` prints it`,
                 ],
                 writes: ['memory.db'],
             };

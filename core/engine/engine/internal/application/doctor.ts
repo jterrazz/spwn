@@ -85,7 +85,7 @@ async function unopened(running: Process): Promise<readonly Finding[]> {
               ]),
         {
             check: 'open',
-            says: `${app} is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked`,
+            says: `${app} is not open, so the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked`,
             repair: `open ${app}, then run doctor again`,
         },
     ];

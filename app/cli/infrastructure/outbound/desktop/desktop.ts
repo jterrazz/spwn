@@ -1,7 +1,7 @@
 import { desktopKey } from '@spwn/core/engine/engine/contract/preferences';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import { noProgram } from '@spwn/core/engine/system/contract/errors';
-import { id, preferences } from '@spwn/core/kernel/configuration/place';
+import { id, program as ours, preferences } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held } from '@spwn/core/kernel/failure/failure';
 import { isAbsolute } from 'node:path';
@@ -31,7 +31,7 @@ export function openerOf(own: Own, mac: boolean): () => Promise<string> {
         if (named === '' && !mac) {
             throw new UnopenedError(
                 "Spwn's app runs on a Mac, and this computer is none",
-                `run \`open\` on your Mac, or name in ~/${preferences()} the program that opens it from here: \`desktop: /whole/path/of/the/program\``,
+                `run \`${ours} open\` on your Mac, or name in ~/${preferences()} the program that opens it from here: \`desktop: /whole/path/of/the/program\``,
             );
         }
         return named === '' ? standing : named;

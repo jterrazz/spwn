@@ -31,6 +31,21 @@ describe('unread', () => {
         expect(kept).toStrictEqual(broken);
     });
 
+    test('a secret is still taken out of the keychain by its name once the book that named it is set aside', async () => {
+        // Given - a secret kept, whose book lost its shape and was then set aside
+        const mac = newMac();
+        await must(mac, 'vault.add', { name: 'deploy-token' });
+        await mac.shelf.put(context, 'vault.book', 'book', encoder.encode('{"kind":7}'));
+        await mac.shelf.delete(context, 'vault.book', 'book');
+
+        // When - it is removed by its name, then once more
+        const first = await asked(mac, 'vault.remove', { secret: 'deploy-token' });
+        const again = await asked(mac, 'vault.remove', { secret: 'deploy-token' });
+
+        // Then - the first took its value out, so the second finds no secret of that name
+        expect([code(first.error), code(again.error)]).toStrictEqual(['', 'vault.unknown']);
+    });
+
     test('a mark of a removal that cannot be read still says the removal is not finished', async () => {
         // Given - a secret of the book, whose removal left a mark that cannot be read
         const mac = newMac();

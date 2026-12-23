@@ -8,5 +8,5 @@ runs:
       stdout: |
           findings
           state	the folder of Spwn{{any}}'s state is not its own: {{workdir}}/.home/.local/state/spwn-next is open to others, mode 0755: the engine works in a folder of yours alone, at mode 0700	move aside what stands at that place, then open Spwn{{any}}: its engine makes its own folder there
-          open	Spwn{{any}} is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked	open Spwn{{any}}, then run doctor again
+          open	Spwn{{any}} is not open, so the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked	open Spwn{{any}}, then run doctor again
       stderr: ''

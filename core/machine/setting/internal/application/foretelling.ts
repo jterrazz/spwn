@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan } from '../../../../kernel/call/call.ts';
+import { program } from '../../../../kernel/configuration/place.ts';
 import { needed } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
@@ -158,7 +159,7 @@ export class Foretelling {
             return joined([], plan, noted(`${name}/${machine}`));
         }
         if (way.kind === 'stopped' || way.kind === 'waits') {
-            const later = `\`settings refresh ${name} --on ${machine}\``;
+            const later = `\`${program} settings refresh ${name} --on ${machine}\``;
             const left =
                 way.kind === 'stopped'
                     ? `which is stopped, until ${later} once it runs`

@@ -2,6 +2,7 @@ import { anatomy } from './anatomy.ts';
 import type { Rule } from './rule.ts';
 import { apart } from './rules/apart.ts';
 import { unpatched } from './rules/builtins.ts';
+import { shownWhole } from './rules/commands.ts';
 import { composed } from './rules/composed.ts';
 import { beside, keyed } from './rules/configured.ts';
 import { throughContracts } from './rules/contracts.ts';
@@ -61,7 +62,7 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // `packages/test` out of its identifiers (TEST-PACKAGE rule 9), I-34 keeps the old program out of every file but the
 // ones a lot owes (PLAN-TS amendment 71), I-35 names the root guard in one file and carries it on no wire, I-36
 // holds the door's crate to its budget (PLAN-TS amendments 68 and 73), I-37 holds a suite to its one
-// specification (TEST-PACKAGE rule 7), and I-38 keeps the names of the owner's own machines out of a public tree. K-01, K-02 and K-05 hold the configuration and the leaf, W-01 and W-04 root
+// specification (TEST-PACKAGE rule 7), I-38 keeps the names of the owner's own machines out of a public tree, and I-39 shows a command with its program. K-01, K-02 and K-05 hold the configuration and the leaf, W-01 and W-04 root
 // and the ssh agent, ported from the oracle's text rules (T5-RULES-2), W-06 the system's programs by their path, V-04 and S-07 the extensions and the images
 // beside the store (T5-RULES-2B), S-01 and S-02 the entries of the store and its nesting
 // (T5-RULES-2C), V-02 the nouns calls are said under (T5-RULES-2D), S-09 to S-12 the ledger of a document's proofs
@@ -120,6 +121,7 @@ export const rules: readonly Rule[] = [
     doorBudget,
     declaredInSpecifications,
     unowned,
+    shownWhole,
     environment,
     keyed,
     beside,
