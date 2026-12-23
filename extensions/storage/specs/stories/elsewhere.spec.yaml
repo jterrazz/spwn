@@ -1,4 +1,4 @@
-description: an erase or a move on a machine that waits for its name, or finds nothing to take, leaves every file of the home
+description: an erase or a move on a machine with no name typed leaves every file
 
 fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/npm-home/, ./__fixtures__/plans/]
 

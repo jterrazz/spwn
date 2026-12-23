@@ -24,8 +24,8 @@ import {
     swapping,
     unsure,
 } from '../__setup__/homes.ts';
-import { outcome } from '../__setup__/outcome.ts';
-import type { Outcome } from '../__setup__/outcome.ts';
+import { outcome } from './__setup__/outcome.ts';
+import type { Outcome } from './__setup__/outcome.ts';
 
 const npm = '.npm/_cacache';
 const xcode = 'Library/Developer/Xcode/DerivedData';
