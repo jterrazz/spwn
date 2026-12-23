@@ -39,7 +39,8 @@ describe('bounded', () => {
 
         // When - a command is run in it, given 50 ms
         const { said, took } = await timed(
-            async () => await fake(technology).exec(background(), 'dev', ['df', '-k', '/'], 50),
+            async () =>
+                await fake(technology).exec(background(), 'dev', ['df', '-k', '/'], { within: 50 }),
         );
 
         // Then - it is silent, its run and the one `true` asked after it were both killed, within twice its time
@@ -61,7 +62,10 @@ describe('bounded', () => {
 
         // When - `du` is run in it, given 50 ms
         const { said } = await timed(
-            async () => await fake(technology).exec(background(), 'dev', ['du', '-sk', '/'], 50),
+            async () =>
+                await fake(technology).exec(background(), 'dev', ['du', '-sk', '/'], {
+                    within: 50,
+                }),
         );
 
         // Then - it is cut, and its run killed
@@ -79,7 +83,7 @@ describe('bounded', () => {
         // When - a command is run given a time, then one given none
         const hypervisor = fake(technology);
         const given = await timed(
-            async () => await hypervisor.exec(background(), 'dev', ['df'], 1000),
+            async () => await hypervisor.exec(background(), 'dev', ['df'], { within: 1000 }),
         );
         const none = await timed(async () => await hypervisor.exec(background(), 'dev', ['df']));
 

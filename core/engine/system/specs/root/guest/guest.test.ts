@@ -1,8 +1,10 @@
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
 import { guest } from '../../../composition.ts';
 import { notMade, rootRefused, tooLong } from '../../../contract/errors.ts';
 import type { KernelClock } from '../../../contract/kernel.ts';
 import type { Ran } from '../../../contract/local.ts';
+import type { GuestRun as Runs } from '../../../contract/root.ts';
 import { unasked, unwatched } from '../../../internal/application/root/steps.ts';
 import { admin, command, context, GuestRun } from '../../__setup__/plan.ts';
 import { code, thrown } from '../../__setup__/runner.adapter.ts';
@@ -196,5 +198,30 @@ describe('guest', () => {
             'system.not-made: borrowed',
             0,
         ]);
+    });
+
+    test('a root step of a guest is handed the input of its plan, beside the words of its sudo', async () => {
+        // Given - a plan of one step handed an input, in a guest whose sudo takes it
+        const input = hold('', new TextEncoder().encode('orchid-lantern'));
+        const words = ['fetch', '-K', '-'] as const;
+        const ran: unknown[] = [];
+        const taking: Runs = async (_context, argv, given) => {
+            ran.push([argv, given]);
+            return await Promise.resolve({ errors: '', exit: 0, output: '' });
+        };
+        const step = admin('fetch it', ...words);
+        const authorized = await guest('dev', true, taking, still).authorize(context, [
+            { ...step, command: { ...step.command, input } },
+        ]);
+
+        // When - it runs with that input, then with none
+        await authorized.run(context, { ...command(...words), input });
+        const told = held(
+            await thrown(async () => await authorized.run(context, command(...words))),
+        );
+
+        // Then - the first was handed it, and the second is no step of the plan
+        expect(ran.at(-1)).toStrictEqual([['sudo', '-n', '--', ...words], input]);
+        expect(told?.mode.code).toBe(rootRefused.code);
     });
 });

@@ -436,6 +436,7 @@
 .answer {
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
     padding: 22px;
     border-radius: 12px;
@@ -443,6 +444,9 @@
     background: var(--surface);
     font-size: 14px;
     overflow-wrap: anywhere;
+}
+.answer > .row .tx b {
+    white-space: normal;
 }
 .answer .sx {
     min-width: 0;
@@ -672,4 +676,9 @@ button.xcard:hover {
 .xcard .way svg {
     width: 12px;
     height: 12px;
+}
+.because {
+    display: grid;
+    gap: var(--sp1);
+    margin-top: var(--sp2);
 }

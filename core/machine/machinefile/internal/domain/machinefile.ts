@@ -267,6 +267,7 @@ export type Sum = {
     readonly key: string;
     readonly does: string;
     readonly run: readonly string[];
+    readonly input?: string | undefined;
     readonly root?: boolean;
     readonly removes?: boolean;
 };

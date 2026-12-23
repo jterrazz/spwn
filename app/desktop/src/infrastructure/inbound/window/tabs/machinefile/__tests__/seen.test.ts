@@ -99,8 +99,8 @@ describe('seen', () => {
         // Given - Free disk on the Mac mini
         const free = seenOf(joinedOf('mac-mini')).areas[1]?.open[1];
 
-        // Then - "Failed · 14 % free", Free space… with the need's own call, and where it is declared
-        expect(free?.check).toStrictEqual({ kind: 'fail', read: '14 % free' });
+        // Then - "Failed · 14% free", Free space… with the need's own call, and where it is declared
+        expect(free?.check).toStrictEqual({ kind: 'fail', read: '14% free' });
         expect(free?.origin.glyph).toBe('file');
         expect(free?.verb).toMatchObject({
             call: {

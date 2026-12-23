@@ -1,6 +1,8 @@
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
 import { tart as composed } from '../../../composition.ts';
+import { noInput } from '../../../contract/modes.ts';
 import { proved } from '../../../internal/domain/proof.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import { code } from '../../__setup__/contract.ts';
@@ -269,5 +271,29 @@ describe('runs', () => {
 
         // Then - the first is refused and runs nothing, the second is composed
         expect([refused !== '', runner.asked(), own]).toStrictEqual([true, [], '']);
+    });
+
+    test('a command handed an input is run with `-i`, the input its own and never a word, and a tart that knows no `-i` is refused', async () => {
+        // Given - an input, a tart that answers, and one that knows no such option
+        const input = hold('', new TextEncoder().encode('orchid-lantern'));
+        const [technology, runner] = told(() => ({ errors: '', exit: 0, output: 'done' }));
+        const [older, asked] = told(() => ({
+            errors: "Error: Unknown option '-i'\n",
+            exit: 64,
+            output: '',
+        }));
+
+        // When - each runs a command with it
+        const ran = await technology.exec(context, 'dev', ['cat'], input);
+        const refused = await code(older.exec(context, 'dev', ['cat'], input));
+
+        // Then - handed beside its words, and refused once, never run again without it
+        const [command] = runner.asked();
+        expect([ran.output, command?.args, command?.input]).toStrictEqual([
+            'done',
+            ['exec', '-i', 'dev', 'cat'],
+            input,
+        ]);
+        expect([refused, asked.asked().length]).toStrictEqual([noInput.code, 1]);
     });
 });

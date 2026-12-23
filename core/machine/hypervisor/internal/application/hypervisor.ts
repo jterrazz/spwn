@@ -18,6 +18,7 @@ import { meaningful } from '../domain/console.ts';
 import { proved } from '../domain/proof.ts';
 import type { Proof } from '../domain/proof.ts';
 import { pinned, shared } from '../domain/source.ts';
+import { bearerOf } from './bearing.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
 import type { Technology } from './gateway/technology.ts';
@@ -56,6 +57,8 @@ export class Hypervisor implements Contract {
 
     readonly identity: NonNullable<Contract['identity']> = async (context, name, issue) =>
         await identityOf(this.technology, context, name, issue);
+    readonly bearer: NonNullable<Contract['bearer']> = async (context, name, kept) =>
+        await bearerOf(this.technology, { kept, name }, context);
     async stamp(context: Context, name: string): Promise<string | undefined> {
         return await this.technology.stamp?.(context, name);
     }
@@ -236,8 +239,8 @@ export class Hypervisor implements Contract {
         return await this.technology.sized(context, name);
     }
 
-    readonly exec: Contract['exec'] = async (context, name, command, within) =>
-        await bounded(context, this.technology, { command, name, within });
+    readonly exec: Contract['exec'] = async (context, name, command, given = {}) =>
+        await bounded(context, this.technology, { command, name, ...given });
 
     async located(context: Context, name: string): Promise<string> {
         const booted = await this.#booted.located(context, this.technology, name);

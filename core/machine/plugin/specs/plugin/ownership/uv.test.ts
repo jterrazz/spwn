@@ -151,7 +151,7 @@ describe('uv', () => {
         const { run } = dev;
         Object.defineProperty(dev, 'run', {
             value: async (...args: Parameters<typeof run>) =>
-                args.includes('curl') ? { exit: 6, output: '' } : await run(...args),
+                args.includes('/usr/bin/curl') ? { exit: 6, output: '' } : await run(...args),
         });
 
         // When - the night plans

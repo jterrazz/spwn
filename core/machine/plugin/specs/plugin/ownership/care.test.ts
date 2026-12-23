@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../contract/documents.ts';
 import { bench, installing, removal, simulates, updating } from '../__setup__/bench.ts';
 import { requirements, walk } from './__setup__/walk.adapter.ts';
@@ -32,10 +33,11 @@ describe('care', () => {
         '%s that apt would pay for with a package of the owner’s names it',
         async (verb) => {
             // Given - apt refuses under --no-remove, and its simulation says what it would take
-            const { dev, root } = bench();
+            const { dev, root, shelf } = bench();
             const words = verb === 'update' ? updating('plain') : installing('plain');
             if (verb === 'update') {
                 await dev.command(...installing('plain'));
+                await shelf.aged(background());
             }
             root.ran.splice(0);
             root.fails = `apt-get install -y -qq --no-remove ${verb === 'update' ? '--only-upgrade ' : ''}plain=1.0`;

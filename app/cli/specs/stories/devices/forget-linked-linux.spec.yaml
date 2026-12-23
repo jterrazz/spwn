@@ -1,0 +1,45 @@
+description: a linked Mac forgotten loses its route alone, and the one of a close name keeps its own
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/linked/]
+
+runs:
+    - command: devices list
+      exit: 0
+      stdout: |
+          linked
+          mini	mini.example
+          mini-two	mini-two.example
+          changed	no
+          unchecked	no
+          devices
+          none
+          broken
+          none
+    - command: devices forget mini --plan
+      exit: 0
+      stdout: |
+          steps
+          forget the way from this Mac to mini
+          SSH access is unchanged, on both sides
+          writes
+          the address of mini
+    - command: devices forget mini --confirm mini
+      exit: 0
+      stdout: |
+          name	mini
+    - command: devices list
+      exit: 0
+      stdout: |
+          linked
+          mini-two	mini-two.example
+          changed	no
+          unchecked	no
+          devices
+          none
+          broken
+          none
+    - command: devices forget mini --confirm mini
+      exit: 2
+      stderr: |
+          this Mac paired no device of that name: mini
+            repair: run `spwn-next devices list` to read the name of each device
