@@ -129,7 +129,7 @@ describe('exposed', () => {
         expect(bench.map((one) => one.name)).toStrictEqual(['Tailscale key']);
     });
 
-    test("the web server's check: 99.98% up, answers in 12 ms, last asked 20 s ago", () => {
+    test("the web server's check answers, last asked 20 s ago", () => {
         // Given - the fixture
         const fleet = fixtureFleet({ timer: clock() });
 
@@ -139,12 +139,11 @@ describe('exposed', () => {
 
         // Then - p-machine.js `mServers`
         expect(web).toStrictEqual({
-            answersIn: 12,
             checked: Date.parse('2026-12-13T09:59:40Z'),
             health: 'its check answers',
             keeps: { says: 'Spwn starts it again when it stops by itself.', tone: 'ok' },
             server: true,
-            uptime: 99.98,
+            tone: 'ok',
         });
         expect(none.server).toBe(false);
     });

@@ -44,6 +44,7 @@ export type Line = Partial<Detail> & {
     readonly failure?: string;
     readonly sentence?: string;
     readonly target?: string;
+    readonly part?: string;
     readonly output?: string;
     readonly outcome: Outcome;
 };
@@ -71,6 +72,7 @@ const line = wire.document('Line', {
     failure: wire.sometimes(wire.text()),
     sentence: wire.sometimes(wire.text()),
     target: wire.sometimes(wire.text()),
+    part: wire.sometimes(wire.text()),
     output: wire.sometimes(wire.text()),
 });
 
@@ -159,6 +161,7 @@ export const document = new Document<Stored>({
         output: optional(transcript, 'screened output of package managers', label),
         sentence: optional(transcript, 'the declared failure reason', label),
         target: optional(transcript, 'the target machine name', label),
+        part: optional(transcript, 'how much of its call the act did', label),
         failure: optional(coded, 'the code of the failure it ended on', label),
     }),
 });

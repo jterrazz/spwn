@@ -55,12 +55,14 @@ const read = {
 
 // value: the volume each system's disk is read on: a Mac's is the volume its data is on, never its sealed root
 // (plan amendment 158 (S1)), and what the read says of it there.
-const volumes: Readonly<Record<string, readonly [string, { used: number; free: number }]>> = {
-    [macos.name]: ['/System/Volumes/Data', { free: 17_300, used: 12_288 }],
-    [ubuntu.name]: ['/', { free: 24_839, used: 4748 }],
+type Held = { readonly free: number; readonly used: number; readonly volume?: string };
+
+const volumes: Readonly<Record<string, readonly [string, Held]>> = {
+    [macos.name]: ['/System/Volumes/Data', { free: 17_300, used: 12_288, volume: '/dev/disk3s5' }],
+    [ubuntu.name]: ['/', { free: 24_839, used: 4748, volume: '/dev/root' }],
 };
 
-function volumeOf(definition: SystemDefinition): readonly [string, { used: number; free: number }] {
+function volumeOf(definition: SystemDefinition): readonly [string, Held] {
     return volumes[definition.name] ?? ['', { free: 0, used: 0 }];
 }
 

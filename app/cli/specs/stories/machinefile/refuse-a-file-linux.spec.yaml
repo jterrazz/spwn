@@ -1,0 +1,25 @@
+description: a pack, a manager, a row or a system Spwn does not have is refused by its name
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/planned/, ./__fixtures__/refused/]
+
+runs:
+    - command: machinefile plan pack.yaml --on dev
+      exit: 2
+      stderr: |
+          the owner of the key did not accept what the file declares under it: packs: a pack the Machinefile names under `packs` is held by no source of the Library: nosuch
+            repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`
+    - command: machinefile plan pinned.yaml --on dev
+      exit: 2
+      stderr: |
+          the owner of the key did not accept what the file declares under it: plugins: the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back: hello via brew on linux: script: the file pins brew
+            repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`
+    - command: machinefile plan hello.yaml --on dev --only nosuch
+      exit: 2
+      stderr: |
+          the selection names a missing or repeated row: nosuch
+            repair: list each key with steps in the plan at most once in --only
+    - command: machinefile preview hello.yaml --system beos
+      exit: 2
+      stderr: |
+          the preview names a system this build plans for no machine: beos
+            repair: name a system Spwn makes machines of: `--system ubuntu`, `debian`, `linux` or `macos`

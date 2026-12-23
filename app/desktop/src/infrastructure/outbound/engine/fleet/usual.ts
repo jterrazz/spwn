@@ -11,8 +11,15 @@ import type { Known } from './placed.ts';
 const ENOUGH = 3;
 const RECENT = 9;
 
-// value: what makes an act do a part of its work: the journal keeps no input, so no past run tells how long a part is.
+// value: what makes an act do a part of its work, which only the name of that part tells the length of.
 const PARTS = ['keep', 'machinefile', 'only', 'remove'];
+
+// value: the act whose runs say in the journal how much of it they did, and the word of a run of all of it.
+const PARTED = 'machinefile.apply';
+const WHOLE = 'whole';
+
+// value: the acts after which a machine is another one under the same name.
+const REMADE = new Set(['machines.create', 'machines.delete']);
 
 function namesOf(known: Known, place: string): readonly string[] {
     const here = known.devices?.find((one) => one.local);
@@ -35,22 +42,27 @@ function middleOf(runs: readonly number[]): number | undefined {
 }
 
 // invariant: a usual time is the middle one of the last runs of that act on that one machine that ended well, as the
-// invariant: journal last read holds them. Under three of them, or for a part of an act, nothing is said.
+// invariant: journal last read holds them, since that machine was last made. An apply is timed by its like alone: the
+// invariant: whole, or the same `part`, and a run that does not say which teaches nothing. Under three, nothing is said.
 export function usualOf(
     lines: readonly JournalEntry[],
     known: Known,
     call: Call,
+    part: string = WHOLE,
 ): number | undefined {
     const seat = seatOf(call.name);
     const places = seat === undefined ? [] : list(call, seat);
     const [place] = places;
-    if (place === undefined || places.length > 1 || PARTS.some((part) => part in call.inputs)) {
+    if (place === undefined || places.length > 1 || PARTS.some((key) => key in call.inputs)) {
         return;
     }
     const names = namesOf(known, place);
-    const runs = lines
-        .filter((one) => one.call === call.name && one.result === 'done')
-        .filter((one) => names.includes(one.where))
+    const here = lines.filter((one) => one.result === 'done' && names.includes(one.where));
+    const remade = here.filter((one) => REMADE.has(one.call ?? '') && one.call !== call.name);
+    const made = Math.max(...remade.map((one) => one.at), Number.NEGATIVE_INFINITY);
+    const runs = here
+        .filter((one) => one.call === call.name && one.at >= made)
+        .filter((one) => call.name !== PARTED || one.part === part)
         .toSorted((one, other) => one.at - other.at)
         .flatMap(({ took }) => (took === undefined || took <= 0 ? [] : [took]));
     return runs.length < ENOUGH ? undefined : middleOf(runs.slice(-RECENT));
@@ -65,13 +77,17 @@ export function timedBy(journal: Fleet['journal'], known: Known): Pick<Fleet, 'j
                 lines = read.kind === 'read' ? (servedOf(read.value) ?? []) : lines;
                 heard(read);
             }),
-        usual: (call) => usualOf(lines, known, call) ?? UNSERVED,
+        usual: (call, part) => usualOf(lines, known, call, part) ?? UNSERVED,
     };
 }
 
-// value: an operation with the act it runs, on the machine the engine names.
+// value: an operation with the act it runs, on the machine the engine names. An apply that does not say how much it does
+// value: names no act, so no time is said of it.
 export function runningOf(told: Told): Operation {
     const seat = seatOf(told.call);
     const asked = seat === undefined ? {} : { [seat]: told.target.name };
-    return { ...operationOf(told), asked: { inputs: asked, name: told.call } };
+    const part = told.part === undefined ? {} : { part: told.part };
+    return told.call === PARTED && told.part === undefined
+        ? operationOf(told)
+        : { ...operationOf(told), ...part, asked: { inputs: asked, name: told.call } };
 }

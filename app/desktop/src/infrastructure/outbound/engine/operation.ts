@@ -67,6 +67,11 @@ function targetOf(value: unknown): Operation['target'] | undefined {
 // value: the fields of an operation that are words, read together.
 type Words = Pick<Operation, 'call' | 'id' | 'label' | 'state'>;
 
+const partOf = (value: object): Pick<Operation, 'part'> => {
+    const part = text(value, 'part');
+    return part === undefined ? {} : { part };
+};
+
 function wordsOf(value: object): undefined | Words {
     const [id, call, label, state] = ['id', 'call', 'label', 'state'].map((key) =>
         text(value, key),
@@ -103,6 +108,7 @@ export function operationOf(value: unknown): Operation | undefined {
     ];
     return {
         ...words,
+        ...partOf(value),
         by: text(value, 'by') ?? 'owner',
         cancellable,
         started,

@@ -1,6 +1,5 @@
 import { appNamed } from '../../../../../application/fleet/apps.ts';
 import type { Drift, Extra, LibraryEntry, Plan } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
 import { checkNamed, plural, stamp } from '../../../../../application/fleet/said.ts';
 import { factsOfApp, isApp, repairOf, saidOfApp, valueOfApp } from './apps.ts';
 import { originOf, rowVerb } from './fixes.ts';
@@ -75,12 +74,6 @@ function verbUnder(row: Row, verb: ReturnType<typeof rowVerb>): ReturnType<typeo
     return failed || row.extension !== undefined ? verb : undefined;
 }
 
-// value: how a command names the machine of a place; a device is where its commands run already.
-function onOf({ device, isDevice }: Placed, machine: string): string {
-    const name = (servedOf(device.machines) ?? []).find((one) => one.id === machine)?.name;
-    return isDevice || name === undefined ? '' : ` --on ${name}`;
-}
-
 function settingOf(row: Row, formed: Formed): Setting {
     const { alone, drift, entry, joinedIn, lines, place } = formed;
     const { library, machine, now } = joinedIn;
@@ -97,7 +90,7 @@ function settingOf(row: Row, formed: Formed): Setting {
             againOff: unread && !formed.canRetry,
             declared: declaredAt(entry, lines, row) ?? '—',
             expected: row.want,
-            ...(isApp(row) ? { facts: factsOfApp(row, now, onOf(place, machine)) } : {}),
+            ...(isApp(row) ? { facts: factsOfApp(row, now) } : {}),
             how: row.check,
             read: unread ? '—' : row.have,
             ...(under === undefined ? {} : { verb: under }),

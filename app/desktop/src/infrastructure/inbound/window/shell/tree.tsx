@@ -70,7 +70,7 @@ function Mark({
             </>
         );
     }
-    if (!folded) {
+    if (!folded || (device.reach === 'ok' && device.unlisted === true)) {
         return null;
     }
     return (

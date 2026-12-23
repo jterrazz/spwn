@@ -94,7 +94,8 @@ export type Area = {
     readonly update?: Verb;
 };
 
-// value: the ring line: the ring with the passing checks of those read, or a ring-less dot when none could be read;
+// value: the ring line: the ring with the passing checks of all, with those not read and the other settings that differ
+// value: said beside it, or a ring-less dot when none could be read;
 // value: the engine's sentence when the read failed; "Checking…" until machinefile.list answers.
 export type Line =
     | {
@@ -102,9 +103,11 @@ export type Line =
           readonly failing: boolean;
           readonly iso: string;
           readonly kind: 'ring';
+          readonly others: number;
           readonly pass: number;
           readonly title: string;
           readonly total: number;
+          readonly unread: number;
       }
     | { readonly kind: 'checking' }
     | { readonly kind: 'off'; readonly said: string }
@@ -135,11 +138,25 @@ export type Joined = {
     readonly now: number;
 };
 
-function lineOf(checks: readonly Check[], now: number, runAt?: number): Line {
+const NONE = { at: 0, changed: 0, unread: 0 };
+
+// value: when the oldest of what was read was read, or, with nothing read, the last time it was tried.
+const readAt = (read: readonly Check[], tried: readonly number[]): number =>
+    read.length > 0 ? Math.min(...read.map((one) => one.at)) : Math.max(...tried);
+
+// invariant: the ring is full only when everything was read and nothing differs: what was not read, and the changes that
+// invariant: are no app and no check, count in it and are said beside it.
+function lineOf(
+    { apart = NONE, checked: runAt }: MachineMachinefile,
+    checks: readonly Check[],
+    now: number,
+): Line {
     if (runAt === 0) {
         return {
             kind: 'ring',
             at: '',
+            others: 0,
+            unread: 0,
             iso: '',
             title: 'Not checked yet',
             pass: 0,
@@ -148,19 +165,21 @@ function lineOf(checks: readonly Check[], now: number, runAt?: number): Line {
         };
     }
     const read = checks.filter((one) => one.state !== 'unread');
-    const ats = (read.length > 0 ? read : checks).map((one) => one.at);
-    const last = runAt ?? (read.length > 0 ? Math.min(...ats) : Math.max(...ats));
-    if (read.length === 0) {
+    const { at, changed: others, unread: unknown } = apart;
+    const last = runAt ?? readAt(read, [at, ...checks.map((one) => one.at)]);
+    if (read.length + others === 0) {
         return { kind: 'off', said: `Can't check · ${lastChecked(last, now)}` };
     }
     return {
         at: ago(now - last, now),
-        failing: checks.some((one) => one.state === 'fail'),
+        failing: others > 0 || checks.some((one) => one.state === 'fail'),
         iso: new Date(last).toISOString(),
         kind: 'ring',
+        others,
         pass: checks.filter((one) => one.state === 'pass').length,
         title: `${day(last)}, ${hm(last)}`,
-        total: read.length,
+        total: checks.length + others + unknown,
+        unread: checks.length - read.length + unknown,
     };
 }
 
@@ -198,7 +217,7 @@ function checked(
         place,
     };
     const rows = checks.map((one) => joined(one, joinedIn.extensions, place, machine));
-    const line = lineOf(checks, now, listed.checked);
+    const line = lineOf(listed, checks, now);
     const checking = checks.some((one) => one.state === 'checking');
     return {
         areas: areasOf(rows, servedOf(listed.extras) ?? [], formed),

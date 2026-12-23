@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 
 import type { Cause } from '../../../../../application/fleet/gateway.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
-import { hm, percent } from '../../../../../application/fleet/said.ts';
+import { capital, hm, percent } from '../../../../../application/fleet/said.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { Spot } from './levels.ts';
 
@@ -32,8 +32,6 @@ const listed = (names: readonly string[]): string =>
     names.length < 2
         ? names.join('')
         : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
-
-const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 
 // value: a cause read over about a minute, or over a few seconds, in the words of a person.
 const spanOf = (over: number | undefined): string =>

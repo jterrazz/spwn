@@ -13,6 +13,7 @@ needs:
 handed:
     - builds
     - clock
+    - inventory
     - open
     - recipes
     - shelf

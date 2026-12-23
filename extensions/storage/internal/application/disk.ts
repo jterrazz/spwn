@@ -135,6 +135,7 @@ export class Disk {
             images: megabytes(kept),
             rebuilt: rows,
             unread: missed,
+            ...(machine.guest() || disk.volume === undefined ? {} : { volume: disk.volume }),
         };
     };
 

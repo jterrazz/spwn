@@ -201,6 +201,13 @@ export class Operations {
         }
     }
 
+    parted(id: string, part: string): void {
+        const one = this.#held.get(id);
+        if (one !== undefined && unended.has(one.state)) {
+            this.#changed({ ...one, part });
+        }
+    }
+
     measured(id: string, measure: Measure): void {
         const one = this.#held.get(id);
         const changed = one === undefined ? undefined : measuredBy(one, measure);

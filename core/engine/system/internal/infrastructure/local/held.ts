@@ -245,6 +245,13 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
         },
         here: async () => await stillHere(kernel, fd, state),
         made: async (name) => await madeIn(kernel, door, { folder: fd, name, state }),
+        names: async () => {
+            const told = await door.readdir(fd);
+            if ('errno' in told) {
+                throw failed.of(`${state}: ${kernel.named(told.errno)}`);
+            }
+            return told.value;
+        },
         path: state,
         stat: async (name) => await standing(kernel, door, { folder: fd, name, state }),
         listen: async (name) => {

@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { spawnsOn } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { useActing, useFleetwide } from '../../pages/machines/reads.ts';
@@ -51,7 +52,7 @@ function Machines({ machine }: { readonly machine: string }): ReactElement {
         [seen, machine],
     );
     const device = seen.devices.find((one) => one.id === machine);
-    const reachable = device?.reach === 'ok';
+    const reachable = device !== undefined && spawnsOn(device);
     const unread = device !== undefined && isUnserved(device.machines);
     const acts: Acts = {
         act: (verb) => {

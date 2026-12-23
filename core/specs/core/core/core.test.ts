@@ -39,7 +39,7 @@ const shown =
 // value: the machines as the core lists them: the guests Spwn made, and no This Mac.
 const listed: readonly [number, string, string] = [
     0,
-    '{"machines":[{"id":"dev","name":"dev","state":"running"},{"id":"lab","name":"lab","state":"stopped"}]}',
+    '{"machines":[{"id":"dev","name":"dev","state":"running","system":"linux"},{"id":"lab","name":"lab","state":"stopped","system":"linux"}]}',
     '',
 ];
 

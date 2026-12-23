@@ -2,7 +2,7 @@ import { content } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { ABSENT, line } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
-import { app } from '../../../../../outbound/engine/fleet/__tests__/drift.ts';
+import { app, listing } from '../../../../../outbound/engine/fleet/__tests__/drift.ts';
 import {
     answer,
     asks,
@@ -21,6 +21,9 @@ import { opened } from './opened.tsx';
 type Engine = Awaited<ReturnType<typeof opened>>['engine'];
 const PYTHON = app('python', 'outdated', { have: '3.12', latest: '3.14', manager: 'apt' });
 
+// value: the feed of the operations is held, for the test to tell.
+const FED = { library: TITLED, silent: ['operations.list'] };
+
 // value: what the feed of the operations lists, then tells.
 async function fed(engine: Engine, ...listed: readonly object[]): Promise<void> {
     await engine.came('operations.list', 0);
@@ -37,10 +40,7 @@ describe('underway', () => {
         async (name) => {
             // Given - three old apps, and an update this page did not ask, at the second
             const rows = [GIT, NODE, PYTHON];
-            const world: { library: typeof TITLED; rows: ReturnType<typeof app>[] } = {
-                library: TITLED,
-                rows,
-            };
+            const world: typeof FED & { rows: ReturnType<typeof app>[] } = { ...FED, rows };
             await opened(world, async (visitor, engine) => {
                 const steps = [
                     ['@spwn/git', 'done'],
@@ -74,34 +74,31 @@ describe('underway', () => {
 
     test('an update the engine no longer lists has the Machinefile read again before a button comes back', async () => {
         // Given - two old apps, and an update of the first this page did not ask
-        const world: { library: typeof TITLED; rows: ReturnType<typeof app>[] } = {
-            library: TITLED,
+        const world: typeof FED & { rows: ReturnType<typeof app>[] } = {
+            ...FED,
             rows: [GIT, NODE],
         };
         await opened(world, async (visitor, engine) => {
             await fed(engine, running('m1', [['@spwn/git', 'running']]));
             await visitor.see(content('Updating…'));
-            const seen = new Set<string>();
-            const watching = new MutationObserver(() => {
-                for (const disabled of states('Update…')) {
-                    seen.add(disabled ? 'held' : `free, ${String(buttons('Update…').length)} old`);
-                }
-            });
-            watching.observe(document.body, { attributes: true, childList: true, subtree: true });
-
             // When - the feed breaks, and the next list has no update
-            world.rows = [app('git', 'present', { have: '2.51', want: '2.51' }), NODE];
+            const rows = [app('git', 'present', { have: '2.51', want: '2.51' }), NODE];
+            const read = engine.of('machinefile.list').length;
+            world.silent = [...FED.silent, 'machinefile.list'];
             engine.pass(1);
             engine.of('operations.watch')[0]?.tell(ABSENT);
             engine.pass(60_000);
             await engine.came('operations.list', 1);
             engine.of('operations.list')[1]?.tell(line({ answer: { operations: [] } }));
 
-            // Then - what it moved is read, and only then can the other be updated
+            await engine.came('machinefile.list', read);
+
+            // Then - no button comes back before what it moved is read
+            await visitor.gone(content('Updating…'));
+            expect(states('Update…')).toStrictEqual([true, true]);
+            engine.of('machinefile.list')[read]?.tell(line({ answer: listing(rows, true) }));
             await visitor.see(content('1 installed'));
-            watching.disconnect();
             expect(states('Update…')).toStrictEqual([false]);
-            expect(seen).not.toContain('free, 2 old');
         });
     });
 
@@ -109,13 +106,10 @@ describe('underway', () => {
         // Given - two old apps here, one of them updating, and an update of the other elsewhere
         const elsewhere = running('tmp-bench4', [['@spwn/node', 'done']]);
         const here = { ...running('m1', [['@spwn/git', 'running']]), id: 'u2' };
-        const { text } = await opened(
-            { library: TITLED, rows: [NODE, GIT] },
-            async (visitor, engine) => {
-                await fed(engine, elsewhere, here);
-                await visitor.see(content('Updating…'));
-            },
-        );
+        const { text } = await opened({ ...FED, rows: [NODE, GIT] }, async (visitor, engine) => {
+            await fed(engine, elsewhere, here);
+            await visitor.see(content('Updating…'));
+        });
 
         // Then - what moved there is not said to have moved here
         expect(text).not.toContain('Updated');

@@ -1,65 +1,18 @@
 import { Dot, Section } from '@spwn/components/graphite';
 import { useId, useMemo, useState } from 'react';
-import type { CSSProperties, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import { lineAt } from '../../../../../application/fleet/commands.ts';
 import type { Serving } from '../../../../../application/fleet/exposed.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { hm } from '../../../../../application/fleet/said.ts';
+import { capital, hm } from '../../../../../application/fleet/said.ts';
 import { InTerminal } from '../../parts/line.tsx';
 import { useSwitches } from '../../parts/switches.ts';
 import { usePage } from '../../shell/context.tsx';
-import { DASH, Exposed } from './exposed.tsx';
-import { capital, isLocal, notRead } from './here.tsx';
+import { Exposed } from './exposed.tsx';
+import { isLocal, notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
-
-// value: the spans of the three figures of a server at the three widths, as the demo packs three widgets of four
-// value: columns (p-machine.js `wSpans`): a third each in the window, two then one on a medium page and on a phone.
-const SPANS: readonly (CSSProperties & Record<'--w' | '--wm' | '--wp', number>)[] = [6, 6, 12].map(
-    (wide) => ({ '--w': 4, '--wm': wide, '--wp': wide }),
-);
-
-function Figures({
-    here,
-    serving,
-}: {
-    readonly here: Here;
-    readonly serving: Serving;
-}): ReactElement {
-    const [uptime, answersIn] = [servedOf(serving.uptime), servedOf(serving.answersIn)];
-    const figures: readonly (readonly [string, string, string, string])[] = [
-        [
-            'Uptime',
-            uptime === undefined ? DASH : String(uptime),
-            uptime === undefined ? '' : '%',
-            uptime === undefined ? '' : 'over 30 days',
-        ],
-        [
-            'Answers in',
-            answersIn === undefined ? DASH : String(answersIn),
-            answersIn === undefined ? '' : 'ms',
-            '',
-        ],
-        ['Last check', hm(serving.checked), '', here.resolved?.value ?? capital(serving.health)],
-    ];
-    return (
-        <div className="wgrid">
-            {figures.map(([title, figure, unit, line], at) => (
-                <section className="wg fw" key={title} style={SPANS[at]}>
-                    <div className="wgh">
-                        <b>{title}</b>
-                    </div>
-                    <div className={figure === DASH ? 'fig none' : 'fig'}>
-                        {figure}
-                        {unit === '' ? null : <small>{unit}</small>}
-                    </div>
-                    {line === '' ? null : <div className="mt said">{line}</div>}
-                </section>
-            ))}
-        </div>
-    );
-}
 
 function NoServer({ here }: { readonly here: Here }): ReactElement {
     const { id, name } = here.spot;
@@ -117,17 +70,16 @@ function AtLogin(): null | ReactElement {
     );
 }
 
-function Keeping({
+function Kept({
     here,
-    serving,
+    keeps,
 }: {
     readonly here: Here;
-    readonly serving: Serving;
-}): null | ReactElement {
-    const keeps = servedOf(serving.keeps);
+    readonly keeps: NonNullable<ReturnType<typeof keepsIn>>;
+}): ReactElement {
     const { id } = here.spot;
-    return keeps === undefined ? null : (
-        <Section title="Kept running">
+    return (
+        <>
             <div className="row">
                 <Dot tone={keeps.tone} />
                 <div className="tx">
@@ -150,7 +102,34 @@ function Keeping({
                     />
                 </div>
             ) : null}
-            {isLocal(here) ? <AtLogin /> : null}
+        </>
+    );
+}
+
+const keepsIn = (serving: Serving) => servedOf(serving.keeps);
+
+// invariant: the hour is said only of a check that was asked.
+function Server({
+    here,
+    serving,
+}: {
+    readonly here: Here;
+    readonly serving: Serving;
+}): ReactElement {
+    const keeps = keepsIn(serving);
+    return (
+        <Section title="Server">
+            {keeps === undefined ? null : <Kept here={here} keeps={keeps} />}
+            <div className="row">
+                <Dot tone={serving.tone} />
+                <div className="tx">
+                    <span className="val">{capital(serving.health)}</span>
+                    {serving.tone === 'off' ? null : (
+                        <span className="t3">{`Checked at ${hm(serving.checked)}`}</span>
+                    )}
+                </div>
+            </div>
+            {keeps !== undefined && isLocal(here) ? <AtLogin /> : null}
         </Section>
     );
 }
@@ -161,14 +140,7 @@ export function Servers({ here }: { readonly here: Here }): ReactElement {
     return (
         <Exposed follow={follow} unserved={notRead(here, 'what it serves')}>
             {(serving) =>
-                serving.server ? (
-                    <>
-                        <Figures here={here} serving={serving} />
-                        <Keeping here={here} serving={serving} />
-                    </>
-                ) : (
-                    <NoServer here={here} />
-                )
+                serving.server ? <Server here={here} serving={serving} /> : <NoServer here={here} />
             }
         </Exposed>
     );

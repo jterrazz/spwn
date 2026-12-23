@@ -57,7 +57,7 @@ describe('realFleet', () => {
         const activity = value(fleet.usage(place, 'cpu', '1h'));
         const network = value(fleet.network('This Mac'));
         // Then - full shelves and readings without any configured settings
-        expect(value(fleet.library)).toHaveLength(149);
+        expect(value(fleet.library)).toHaveLength(155);
         expect(value(fleet.library).filter((one) => one.kind === 'plugin')).toHaveLength(114);
         expect(servedOf(activity)?.bars).toHaveLength(60);
         expect(servedOf(network)?.ports).toHaveLength(33);

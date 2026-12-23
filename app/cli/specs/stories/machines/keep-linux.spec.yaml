@@ -22,6 +22,7 @@ runs:
           name	tmp
           state	stopped
           disk	50
+          system	linux
     - command: machines cleanup tmp --yes
       exit: 2
       stdout: ''

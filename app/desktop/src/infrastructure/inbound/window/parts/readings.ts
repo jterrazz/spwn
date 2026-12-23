@@ -25,6 +25,18 @@ export function useActivity(id: string) {
     };
 }
 
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+
+function lasted(seconds: number): string {
+    if (seconds < HOUR) {
+        return `${String(Math.floor(seconds / 60))} min`;
+    }
+    return seconds < DAY
+        ? `${String(Math.floor(seconds / HOUR))} h`
+        : `${String(Math.floor(seconds / DAY))} d`;
+}
+
 // invariant: this device is read once per page: how long it has been up grows from the instant it was read.
 export function identified(device: Device, read: Read<ThisDevice>, now: number): Device {
     if (!device.local || read.kind !== 'read') {
@@ -38,11 +50,6 @@ export function identified(device: Device, read: Read<ThisDevice>, now: number):
         model: info.chip ?? device.model,
         cpus: info.cores ?? device.cpus,
         memory: info.memoryBytes === undefined ? device.memory : info.memoryBytes / 1024 ** 3,
-        up:
-            seconds === undefined
-                ? device.up
-                : seconds < 3600
-                  ? `${String(Math.floor(seconds / 60))} min`
-                  : `${String(Math.floor(seconds / 3600))} h`,
+        up: seconds === undefined ? device.up : lasted(seconds),
     };
 }

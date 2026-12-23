@@ -54,7 +54,6 @@ function closedAtLogin(asked: boolean[]): Shell {
 
 // value: a server that does not stay up, as an engine that serves its check alone says it.
 const dropping = {
-    answersIn: UNSERVED,
     checked: Date.parse('2026-12-13T09:59:00Z'),
     health: 'its check answers',
     keeps: {
@@ -62,7 +61,7 @@ const dropping = {
         tone: 'warn' as const,
     },
     server: true,
-    uptime: UNSERVED,
+    tone: 'ok' as const,
 };
 
 describe('exposed', () => {
@@ -241,37 +240,6 @@ describe('exposed', () => {
         expect(real.html.text).not.toContain('hunter2');
         expect(real.content.text).toContain(
             'An approved machine is given these at each start, in memory only.',
-        );
-    });
-
-    test('the Servers tab says its three figures; on the engine the unmeasured two are a dash', async () => {
-        // Given - the web server on the fixture, then a machine of this device on an engine that serves its check alone
-        const { Tab } = servers;
-
-        // When - each is drawn
-        const demo = await component.render(
-            drawn(<Tab machine="web-server" />, fixture(), heard()),
-            async (visitor) => {
-                await visitor.see(content('Uptime'));
-            },
-        );
-        const real = await component.render(
-            drawn(
-                <Tab machine="development-linux" />,
-                engine({ servers: () => answered(dropping) }),
-                heard(),
-            ),
-            async (visitor) => {
-                await visitor.see(content('Uptime'));
-            },
-        );
-
-        // Then - the demo's figures; the engine's dashes and its check's word
-        expect(demo.content.text).toMatch(
-            /Uptime\s*99\.98\s*%\s*over 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*Checked every minute/u,
-        );
-        expect(real.content.text).toMatch(
-            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*Its check answers\s*Kept running\s*It started, then stopped again by itself\. Next try at 14:05\./u,
         );
     });
 

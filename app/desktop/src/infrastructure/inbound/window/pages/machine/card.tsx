@@ -26,7 +26,9 @@ export function OperationCard({
     useTicks(TICK);
     const { fleet } = usePage();
     const whole =
-        operation.asked === undefined ? undefined : usually(servedOf(fleet.usual(operation.asked)));
+        operation.asked === undefined
+            ? undefined
+            : usually(servedOf(fleet.usual(operation.asked, operation.part)));
     const now = clock();
     const started = servedOf(operation.stepStarted);
     const usual = servedOf(operation.steps[operation.step]?.usual);

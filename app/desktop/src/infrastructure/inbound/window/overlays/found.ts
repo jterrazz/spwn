@@ -43,6 +43,9 @@ function deviceActs(view: View, id: string): readonly Row[] {
         return [];
     }
     const spawn: Row = { doing: { kind: 'spawn', on: id }, label: `Spawn here on ${device.name}…` };
+    if (device.linked === true) {
+        return [{ doing: unlinkOf(device).doing, label: `Unlink ${device.name}…` }];
+    }
     return device.local
         ? [spawn]
         : [spawn, { doing: unlinkOf(device).doing, label: `Unlink ${device.name}…` }];

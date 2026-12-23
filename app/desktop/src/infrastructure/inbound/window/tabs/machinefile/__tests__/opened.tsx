@@ -26,6 +26,16 @@ type Said = Partial<Omit<World, 'machines'>> & {
     readonly built?: false;
 };
 
+export const RAN = {
+    actor: 'you',
+    at: '2026-12-13T09:00:00Z',
+    call: 'machinefile.apply',
+    outcome: 'done',
+    part: 'whole',
+    target: 'development-linux',
+    took: 120_000,
+};
+
 // value: an engine that holds each call, and tells when the nth of one name was asked.
 function telling() {
     const held = holding();

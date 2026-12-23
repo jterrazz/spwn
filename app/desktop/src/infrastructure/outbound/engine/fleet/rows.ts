@@ -2,7 +2,7 @@ import type { App } from '../../../../application/fleet/apps.ts';
 import type { Check, Extra, MachineMachinefile } from '../../../../application/fleet/model.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
-type Rows = Partial<Pick<MachineMachinefile, 'checks' | 'extras'>>;
+type Rows = Partial<Pick<MachineMachinefile, 'apart' | 'checks' | 'extras'>>;
 
 const APPS: Readonly<Record<string, App['state']>> = {
     absent: 'absent',
@@ -87,11 +87,17 @@ function extraOf(row: unknown): Extra | undefined {
         : { have: textOf(row, 'have') ?? '', name: plugin, plugin };
 }
 
+// value: what was not read has no time of its own, so none is said.
+const dated = (one: Check | undefined): Check | undefined =>
+    one?.state === 'unread' ? { ...one, at: 0 } : one;
+
+const KINDS = new Set(['check', 'item', 'key']);
 const is = (kind: string, row: unknown): boolean => textOf(row, 'kind') === kind;
 const left = (row: unknown): boolean => textOf(row, 'state') === 'extra';
 
 // invariant: the apps and the checks of a machine are served together or not at all: a file listed without its rows, or
-// invariant: with one that cannot be read, serves none. A row of a whole Machinefile key is neither, and is left out.
+// invariant: with one that cannot be read, serves none. A row of a whole Machinefile key is neither, and one of a kind
+// invariant: this window does not know is not read: both are counted, so nothing that differs is left out in silence.
 export function rowsOf(answer: unknown, at: number): Rows {
     const files: unknown = isObject(answer) ? answer.files : undefined;
     const followed: unknown = Array.isArray(files) ? files[0] : undefined;
@@ -103,14 +109,20 @@ export function rowsOf(answer: unknown, at: number): Rows {
     const items = listed.filter((one) => is('item', one));
     const apps = everyOf(
         items.filter((one) => !left(one)),
-        (one) => appOf(one, at),
+        (one) => dated(appOf(one, at)),
     );
     const checks = everyOf(
         listed.filter((one) => is('check', one)),
-        (one) => checkOf(one, at),
+        (one) => dated(checkOf(one, at)),
     );
     const extras = everyOf(items.filter(left), extraOf);
+    const changed = listed.filter((one) => is('key', one)).length;
+    const unread = listed.filter((one) => !KINDS.has(textOf(one, 'kind') ?? '')).length;
     return apps === undefined || checks === undefined || extras === undefined
         ? {}
-        : { checks: [...apps, ...checks], extras };
+        : {
+              checks: [...apps, ...checks],
+              extras,
+              ...(changed + unread === 0 ? {} : { apart: { at, changed, unread } }),
+          };
 }

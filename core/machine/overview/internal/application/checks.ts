@@ -183,7 +183,9 @@ export class Judging {
         }
         try {
             const read = await items(context, machine);
-            return read.map((one) => rowOf(one));
+            // value: how a command names this machine; This Mac is where its commands run already.
+            const on = machine.name() === thisMac ? '' : ` --on ${machine.name()}`;
+            return read.map((one) => rowOf(one, on));
         } catch (error) {
             return [{ item: 'plugins', kind: item, state: unknown, why: said(error) }];
         }

@@ -5,12 +5,13 @@ import type { ReactElement, ReactNode } from 'react';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Call, Device, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { awayOf, freeMemory } from '../../../../../application/fleet/rules.ts';
+import { awayOf, deviceState, freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Pairing } from '../../overlays/pairing.tsx';
 import { useNow } from '../../parts/aged.ts';
 import { Dots } from '../../parts/dots.tsx';
 import { Icon } from '../../parts/icons.tsx';
+import { useLooked } from '../../parts/looked.ts';
 import { identified, useActivity } from '../../parts/readings.ts';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -42,12 +43,18 @@ function Reach({ device }: { readonly device: Device }): ReactElement {
         return NONE;
     }
     if (reach === undefined) {
-        return device.linked === true ? <>Linked Mac</> : <>Paired device</>;
+        return device.linked === true ? <>{deviceState(device).label}</> : <>Paired device</>;
     }
     return (
         <span className="st">
             <Dot tone={reach === 'ok' ? 'ok' : 'off'} />
-            {reach === 'ok' ? (device.local ? 'Local' : 'Remote') : awayOf(device)}
+            {reach === 'ok'
+                ? device.local
+                    ? 'Local'
+                    : device.linked === true
+                      ? 'Online'
+                      : 'Remote'
+                : awayOf(device)}
         </span>
     );
 }
@@ -59,7 +66,7 @@ function Version({
     readonly current: string | undefined;
     readonly device: Device;
 }): ReactElement {
-    const version = servedOf(device.version);
+    const version = servedOf(device.version) ?? (device.local ? current : undefined);
     if (version === undefined) {
         return NONE;
     }
@@ -228,6 +235,7 @@ function Page(): ReactElement {
     const now = useNow();
     const listed =
         devices.kind === 'read' ? devices.value.map((device) => identified(device, info, now)) : [];
+    useLooked(listed);
     const running = operations.kind === 'read' ? operations.value : [];
     const current =
         engine.kind === 'read' && engine.value.state === 'running'

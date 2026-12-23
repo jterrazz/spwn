@@ -5,6 +5,7 @@ import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts'
 import { gb } from '../../../../../../application/fleet/said.ts';
 import { fleetOf, NOW, once } from '../../../pages/machine/__tests__/fixture.tsx';
 import { seatOf, stateOf } from '../../../pages/machine/machine.ts';
+import type { Body } from '../body.ts';
 import { cpuOf } from '../vitals.ts';
 import { widgetsOf } from '../widgets.ts';
 
@@ -28,10 +29,17 @@ function widgets(id: string, variant: 'drawn' | 'unserved' = 'drawn') {
     });
 }
 
+function figureOf(body: Body): string {
+    if (body.kind === 'said') {
+        return body.text;
+    }
+    return (body.kind === 'room' ? body.sum?.figure : body.figure) ?? '—';
+}
+
 const figures = (id: string) =>
     widgets(id).map(({ body, title }) => {
         const line = 'line' in body && body.line !== undefined ? ` (${body.line})` : '';
-        return `${title}: ${body.kind === 'said' ? body.text : (body.figure ?? '—')}${line}`;
+        return `${title}: ${figureOf(body)}${line}`;
     });
 
 const capacity = (variant: 'drawn' | 'unserved') =>
@@ -151,9 +159,9 @@ describe('widgets', () => {
             'CPU: —',
             'Disk: —',
         ]);
-        expect(widgets(id).map(({ body }) => (body.kind === 'room' ? body.unit : ''))).toContain(
-            `GB given of ${gb(16)}`,
-        );
+        expect(
+            widgets(id).map(({ body }) => (body.kind === 'room' ? body.sum?.unit : '')),
+        ).toContain(`GB given of ${gb(16)}`);
     });
 
     test('draw the memory of a device whole, with no tab to open, and nothing where it is not served', () => {

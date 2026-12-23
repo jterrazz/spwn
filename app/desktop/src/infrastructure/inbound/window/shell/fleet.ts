@@ -112,6 +112,7 @@ function deviceOf(device: Device, around: Around): TreeDevice {
         ),
         name: device.name,
         reach: servedOf(device.reach) ?? 'unmeasured',
+        ...(servedOf(device.machines) === undefined ? { unlisted: true } : {}),
         ...(device.reach === 'away' ? { word: awayOf(device) } : {}),
     };
 }

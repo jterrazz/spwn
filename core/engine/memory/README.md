@@ -58,7 +58,7 @@ pins it. Refillable stores are outside that table.
 Only a build matching the last stamp in the release ledger migrates earlier
 listed versions. An empty unstamped file can be initialised. A development
 build with a different stamp cannot migrate an old database. The steps
-through ledger entry 0.19 leave earlier rows unchanged. Old plugin rows
+through ledger entry 0.20 leave earlier rows unchanged. Old plugin rows
 have no package receipts and cannot authorize removal. Older journal
 entries can omit the target and failure sentence. A call can also be answered
 without its journal line, which the engine's log then says. Earlier migrations also
@@ -70,11 +70,14 @@ without that evidence manually.
 Inspect the [forward path](internal/infrastructure/sqlite/forward.ts).
 It takes a copy beside the database before applying release steps.
 A completed copy is `memory.db.shape-<stamp>.<UTC>.bak`. An interruption
-can leave a `.filling` file instead. Do not rely on that file for recovery.
-A new copy starts at `0600`. An existing backup at the target name or
-a nonempty staging file can block opening with `memory.unopened`. A
+can leave a `.filling` file instead. The next opening
+[takes it away](internal/infrastructure/sqlite/swept.ts) when it holds only what a copy does
+and no process fills it. At any doubt it stays, and the memory opens all the same.
+A new copy starts at `0600`, under the first second from now that no
+earlier copy or `.filling` file holds. If the next ten seconds are all
+taken, opening stops with `memory.unopened`. A
 completed copy is renamed without replacing a backup. Migration and
-reset do not purge old copies or interrupted files. Protect them as you
+reset do not purge completed copies. Protect them as you
 would the database. Removing the state folder can remove all of them.
 
 The steps and new stamp share one transaction. Each step must finish

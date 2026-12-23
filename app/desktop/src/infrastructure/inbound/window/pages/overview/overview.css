@@ -356,6 +356,8 @@ button.mx:hover {
     background: var(--bar);
 }
 .room-info {
+    flex-wrap: wrap;
+    row-gap: var(--sp1);
     color: var(--t2);
 }
 
@@ -390,9 +392,13 @@ button.mx:hover {
 }
 
 .room-info span {
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: var(--sp2);
+}
+.room-info .beyond {
+    color: var(--warn);
 }
 .room-info svg {
     width: 15px;

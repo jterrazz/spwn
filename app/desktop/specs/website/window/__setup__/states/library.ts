@@ -60,13 +60,6 @@ const MACHINEFILE: readonly Part[] = [
     same('empty', '.in .empty'),
 ];
 
-// invariant: the System images page has no age of an image to say: the engine and the fixture both say an older image
-// invariant: as `older` alone, so the demo's "9 days old" is said "Out of date" until a read serves the age.
-const AGE_UNSERVED = [
-    'text',
-    'the macOS image\'s state word: the demo says "9 days old", a figure the fleet read model does not carry (Image has a state, no age), so the page says "Out of date"; the sidebar says "Away since Dec 10" for the demo\'s "Unreachable"; every other word is the demo\'s',
-] as const;
-
 // invariant: the demo's sidebar says a Mac that gives no answer is "Unreachable"; the window says it in one word with
 // invariant: one date on every page, "Away since Dec 10".
 const AWAY_SAID = [
@@ -74,6 +67,8 @@ const AWAY_SAID = [
     'the sidebar\'s word for the old Mac mini: the demo says "Unreachable", the window says "Away since Dec 10", the same on every page; every other word is the demo\'s',
 ] as const;
 
+// invariant: the demo's System images show a size and an age no read serves, so the page is held to its own record at
+// invariant: every width.
 // invariant: on a phone the demo slides the images table sideways, its names out of sight beside its buttons. The page
 // invariant: folds each row instead, so that width is held to its own record. So is the gallery's, whose first card is
 // invariant: there as tall as what it says, where the demo leaves its lower half empty.
@@ -123,12 +118,13 @@ export const STATES: readonly State[] = [
     },
     {
         budget: 250,
-        decided: [AGE_UNSERVED],
+        decided: [],
         demo: '/library/images',
         id: 'images',
         lot: 'library',
         parts: IMAGES,
         route: '#/library/images',
+        source: 'built',
         widths: [1440],
     },
     {

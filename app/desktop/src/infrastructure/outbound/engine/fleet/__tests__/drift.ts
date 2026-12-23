@@ -6,7 +6,7 @@ type Row = {
     readonly fix?: string;
     readonly have?: string;
     readonly item: string;
-    readonly kind: 'check' | 'item' | 'key';
+    readonly kind: 'check' | 'item' | 'key' | 'later';
     readonly latest?: string;
     readonly manager?: string;
     readonly signin?: string;
@@ -53,6 +53,8 @@ type World = {
     readonly library?: readonly object[];
     readonly lines?: readonly object[];
     readonly machines: readonly object[];
+    // value: the operations it runs, as `operations.list` gives them.
+    readonly operations?: readonly object[];
     readonly rows: readonly Row[];
     // value: the calls it never answers.
     readonly silent?: readonly string[];
@@ -62,7 +64,15 @@ type World = {
 // value: an engine that answers a machine's Machinefile, its plan and the journal at once, and hands any other call on.
 export function drifting(next: Transport, world: () => World): Transport {
     return (call, input, tell, word) => {
-        const { library = [], lines = [], machines, rows, silent = [], steps } = world();
+        const {
+            library = [],
+            lines = [],
+            machines,
+            operations = [],
+            rows,
+            silent = [],
+            steps,
+        } = world();
         const { only } = input;
         const answers: Readonly<Record<string, () => object>> = {
             'journal.show': () => ({ answer: { lines } }),
@@ -80,6 +90,7 @@ export function drifting(next: Transport, world: () => World): Transport {
                 },
             }),
             'machines.show': () => ({ answer: { name: input.name, seen: 'ffffffffffffffff' } }),
+            'operations.list': () => ({ answer: { operations } }),
             'machines.watch': () => ({ each: { machines } }),
         };
         const close = next(call, input, tell, word);

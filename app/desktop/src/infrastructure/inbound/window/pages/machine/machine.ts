@@ -11,13 +11,14 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
-import { deviceState, machineState } from '../../../../../application/fleet/rules.ts';
+import { deviceState, machineState, spawnsOn } from '../../../../../application/fleet/rules.ts';
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import { gb, NB, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { applyCallOf } from '../../tabs/machinefile/picked.ts';
 import type { Differ } from '../../tabs/machinefile/picked.ts';
+import { followedName } from '../library/title.ts';
 
 // value: what a machine's page is about: a device of the owner's, or a machine on one, with its device.
 export type Seat =
@@ -43,8 +44,6 @@ export const idOf = (seat: Seat): string =>
 export const nameOf = (seat: Seat): string =>
     seat.kind === 'device' ? seat.device.name : seat.machine.name;
 
-export const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
-
 export const runningOn = (operations: readonly Operation[], id: string): Operation | undefined =>
     operations.find((one) => one.target === id && one.ended === undefined);
 
@@ -59,7 +58,7 @@ export function isRunning(seat: Seat): boolean {
     if (seat.device.reach !== 'ok') {
         return false;
     }
-    return seat.kind === 'device' || seat.machine.power === 'running';
+    return seat.kind === 'device' ? spawnsOn(seat.device) : seat.machine.power === 'running';
 }
 
 export type Fact =
@@ -69,17 +68,29 @@ export type Fact =
 
 const machinefileFact = (file: Served<string>, library: readonly LibraryEntry[], id: string) => {
     const served = servedOf(file);
-    const name = library.find((one) => one.id === served)?.name;
-    return name === undefined
+    return served === undefined || served === ''
         ? []
         : [
               {
                   kind: 'link',
-                  label: name,
+                  label: followedName(served, library),
                   route: { machine: id, page: 'machine', tab: 'machinefile' },
               } as const,
           ];
 };
+
+const SYSTEMS = { linux: 'Linux', macos: 'macOS' } as const;
+
+// value: the system a machine runs, said once: not again when its Machinefile's title says it.
+function systemFact(seat: Seat, library: readonly LibraryEntry[]): readonly Fact[] {
+    const system = seat.kind === 'machine' ? servedOf(seat.machine.system) : undefined;
+    if (seat.kind !== 'machine' || system === undefined) {
+        return [];
+    }
+    const file = servedOf(seat.machine.machinefile);
+    const title = file === undefined ? '' : followedName(file, library);
+    return title.toLowerCase().includes(system) ? [] : [{ kind: 'text', text: SYSTEMS[system] }];
+}
 
 function whereOf(seat: Seat): readonly Fact[] {
     if (seat.kind === 'machine') {
@@ -117,6 +128,7 @@ export function factsOf(
     const live = state.key !== 'stopped' && state.key !== 'away';
     return [
         ...machinefileFact(place.machinefile, library, idOf(seat)),
+        ...systemFact(seat, library),
         ...whereOf(seat),
         ...(up !== undefined && live
             ? [{ kind: 'text', text: `up ${up.replace(' ', NB)}` } as const]
@@ -156,7 +168,7 @@ export function primaryOf(
         return { call: reachCall(seat.device), icon: 'redo', kind: 'act', label: 'Try again' };
     }
     if (seat.kind === 'device') {
-        return seat.device.reach === 'ok'
+        return spawnsOn(seat.device)
             ? { icon: 'plus', kind: 'spawn', label: 'Spawn here' }
             : undefined;
     }

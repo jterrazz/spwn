@@ -31,5 +31,5 @@ runs:
     - command: machines list --json
       exit: 0
       stdout: |
-          {"data":{"machines":[{"id":"dev","name":"dev","state":"running","disk":50}]},"citation":null,"machine":null}
+          {"data":{"machines":[{"id":"dev","name":"dev","state":"running","disk":50,"system":"linux"}]},"citation":null,"machine":null}
       stderr: ''

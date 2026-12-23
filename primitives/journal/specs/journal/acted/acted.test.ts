@@ -1,4 +1,4 @@
-import { recording, recordTarget } from '@spwn/core/kernel/confirmation/context';
+import { recording, recordPart, recordTarget } from '@spwn/core/kernel/confirmation/context';
 
 import { clocked, context, refusedAct } from '../__setup__/acts.ts';
 
@@ -57,6 +57,30 @@ describe('acted', () => {
         expect(answer).toStrictEqual({
             damaged: [],
             lines: [{ at: '2026-11-30T12:00:00Z', call: 'machines.cleanup', outcome: 'done' }],
+        });
+    });
+
+    test('an act says how much of its call it did, never what a call within it did, nor a text too long to print', async () => {
+        // Given - an apply of one app, one a nested call speaks in, and one of too many names
+        const { journal } = clocked();
+        const call = 'machinefile.apply';
+        for (const [by, part] of [
+            [call, '@spwn/jq'],
+            ['plugins.install', '@spwn/jq'],
+            [call, 'x'.repeat(129)],
+        ] as const) {
+            const act = recording(context, call);
+            recordPart(act, by, part);
+            await journal.keep(act, call, undefined);
+        }
+
+        // Then - the first alone carries its part
+        const read = journal.calls.find((one) => one.meta().name === 'journal.show');
+        const answer = await read?.invoke(context, '{}');
+        const line = { at: '2026-11-30T12:00:00Z', call, outcome: 'done' };
+        expect(answer).toStrictEqual({
+            damaged: [],
+            lines: [{ ...line, part: '@spwn/jq' }, line, line],
         });
     });
 

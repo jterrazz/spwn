@@ -1,0 +1,19 @@
+description: a reset asked for two things at once, or for a record nobody keeps, drops nothing
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: reset --fresh --record x --confirm reset
+      exit: 2
+      stderr: |
+          --fresh and --record are two different resets, so nothing was emptied: x
+            repair: ask for one: `--record <record>` drops that record alone, `--fresh` empties everything
+    - command: reset --record nosuch --confirm reset
+      exit: 2
+      stderr: |
+          no record a reset would leave is kept under that name, so nothing was dropped: nosuch
+            repair: write the record as the refusal that names it does, `<store>/<key>`; `memory dump` lists every one
+    - command: machines list
+      exit: 0
+      stdout: |
+          dev	running

@@ -1,4 +1,4 @@
-import type { Disk } from '../../../../application/fleet/model.ts';
+import type { Disk, System } from '../../../../application/fleet/model.ts';
 import type { Proof } from '../../../../application/fleet/shown.ts';
 import type { Told } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
@@ -11,6 +11,7 @@ export type Listed = {
     readonly kind?: string;
     readonly name: string;
     readonly state: string;
+    readonly system?: System;
     readonly title?: string;
 };
 
@@ -32,6 +33,12 @@ const isKind = (value: unknown, kind: 'boolean' | 'number'): boolean =>
     value === undefined || typeof value === kind;
 
 type Optional = Pick<Listed, 'disk' | 'ephemeral' | 'kind' | 'title'>;
+
+// invariant: an older engine says no system and a newer one may say another: either way the machine is listed.
+function systemOf(value: unknown): Pick<Listed, 'system'> {
+    const system = textOf(value, 'system');
+    return system === 'linux' || system === 'macos' ? { system } : {};
+}
 
 // value: the optional fields of a machine that are present, and none of those that are not.
 function optional(
@@ -59,7 +66,13 @@ function listedOf(value: unknown): Listed | undefined {
     if (!isKind(disk, 'number') || !isKind(ephemeral, 'boolean')) {
         return undefined;
     }
-    return { id, name, state, ...optional(disk, ephemeral, kind, title) };
+    return {
+        id,
+        name,
+        state,
+        ...systemOf(value),
+        ...optional(disk, ephemeral, kind, title),
+    };
 }
 
 export function fleetOf(value: unknown): readonly Listed[] | undefined {

@@ -14,33 +14,36 @@ function checks() {
     const displayed = 'development-linux';
     const { fleet, engine } = told();
     const reads = heard(fleet.health);
-    engine.of('checks.list')[0]?.tell(
-        line({
-            answer: {
-                at,
-                machines: [
-                    {
-                        machine: displayed,
-                        device: 'Mac',
-                        machinefile: 'dev',
-                        at: observed,
-                        observed: { a: observed },
-                        rows: [
-                            { item: 'a', state: 'needs a look' },
-                            { item: 'b', state: 'unknown' },
-                        ],
-                    },
-                    {
-                        machine: 'This Mac',
-                        device: 'Mac',
-                        machinefile: 'mac',
-                        observed: {},
-                        rows: [],
-                    },
-                ],
-            },
-        }),
-    );
+    engine
+        .of('checks.list')
+        .at(-1)
+        ?.tell(
+            line({
+                answer: {
+                    at,
+                    machines: [
+                        {
+                            machine: displayed,
+                            device: 'Mac',
+                            machinefile: 'dev',
+                            at: observed,
+                            observed: { a: observed },
+                            rows: [
+                                { item: 'a', state: 'needs a look' },
+                                { item: 'b', state: 'unknown' },
+                            ],
+                        },
+                        {
+                            machine: 'This Mac',
+                            device: 'Mac',
+                            machinefile: 'mac',
+                            observed: {},
+                            rows: [],
+                        },
+                    ],
+                },
+            }),
+        );
     const read = last(reads);
     const rows = servedOf(valueOf(read));
     expect(read?.kind === 'read' ? read.at : undefined).toBe(Date.parse(at));

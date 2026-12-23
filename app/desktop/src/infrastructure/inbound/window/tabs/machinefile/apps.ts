@@ -33,12 +33,8 @@ export const valueOfApp = ({ app, have, want }: AppRow): Value =>
         ? { have, kind: 'diff', want }
         : { kind: 'plain', text: have };
 
-// value: `on` is how a command names the machine, and nothing for this Mac.
-export function factsOfApp(
-    row: AppRow,
-    now: number,
-    on: string,
-): readonly (readonly [string, string])[] {
+// value: what an app says once unfolded. What brings it back is the engine's own words, drawn as they come.
+export function factsOfApp(row: AppRow, now: number): readonly (readonly [string, string])[] {
     const { app, at, have, want, why } = row;
     const by = [app.manager, app.package].filter((one) => one !== undefined).join(' · ');
     const facts: readonly (readonly [string, string | undefined])[] = [
@@ -46,12 +42,9 @@ export function factsOfApp(
         ['On this machine', have],
         [app.state === 'outdated' ? 'Newest' : 'Expected', want],
         ['Installed by', by],
-        [
-            app.state === 'outdated' ? 'Update' : 'Repair',
-            app.fix === undefined ? undefined : `${app.fix}${on}`,
-        ],
+        [app.state === 'outdated' ? 'Updates every app' : 'Repair', app.fix],
         ['In its Machinefile', app.plugin],
-        ['Read', stamp(at, now)],
+        ['Read', at === 0 ? undefined : stamp(at, now)],
     ];
     return facts.flatMap(([name, said]) =>
         said === undefined || said === '' ? [] : [[name, said] as const],

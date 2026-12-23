@@ -268,7 +268,9 @@ describe('held', () => {
                     () => 'refused',
                 );
                 const text = new TextDecoder();
+                const names = await folder.names();
                 const left = [
+                    names.toSorted().join(' '),
                     await folder.stat('filling'),
                     text.decode(await ground.read(`${state}/copy`)),
                     text.decode(await ground.read(`${state}/standing`)),
@@ -278,7 +280,13 @@ describe('held', () => {
             });
 
             // Then - the file stands at its new name and no longer at its old one; the rename over another is refused
-            expect(result.value).toStrictEqual(['refused', undefined, 'filled', 'mine']);
+            expect(result.value).toStrictEqual([
+                'refused',
+                'copy standing',
+                undefined,
+                'filled',
+                'mine',
+            ]);
         },
     );
 });

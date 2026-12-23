@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { Witness, witnessed } from '../../../../../engine/host/told.ts';
 import type { Admin, Authorized } from '../../../../../engine/system/contract/root.ts';
 import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
@@ -317,6 +318,28 @@ describe('key', () => {
             [],
             [],
             [archiveRead.update, simulating('tool=1.0', 'tool-data=1.0', 'git=1.0')],
+        ]);
+    });
+
+    // invariant: a preview covers the plan of a machine by the plugin and the name of each step, and an apply is timed by
+    // them: both read them of the witness, by the very step.
+    test('each step the key hands a plan is the one its witness was told the plugin and the name of', async () => {
+        // Given - dev, the brick's key, and a witness of the plan
+        const { dev, part } = bench();
+        const key = (part.keys ?? []).find((one) => one.name === 'plugins');
+        const witness = new Witness();
+
+        // When - the plan of tool is read under it
+        const prepared = await key?.prepare?.(witnessed(context, witness), dev, '["tool"]', []);
+
+        // Then - each install is known by its plugin and its name, and the refresh is of no plugin
+        expect(
+            prepared?.steps.map((step) => [witness.owner(step), witness.asked(step)?.name]),
+        ).toStrictEqual([
+            [undefined, undefined],
+            ['tool', 'tool'],
+            ['tool', 'tool-data'],
+            ['tool', 'git'],
         ]);
     });
 

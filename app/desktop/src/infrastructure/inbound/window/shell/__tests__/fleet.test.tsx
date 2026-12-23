@@ -1,4 +1,4 @@
-import { component } from '@jterrazz/test';
+import { button, component } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
@@ -147,14 +147,52 @@ describe('fleet', () => {
 
         // Then - the paired device is unmeasured with no machine rows, drawn Remote with no Away mark
         expect(
-            view.devices.map((device) => [device.name, device.reach, device.machines.length]),
+            view.devices.map((device) => [
+                device.name,
+                device.reach,
+                device.machines.length,
+                device.unlisted,
+            ]),
         ).toStrictEqual([
-            ['Mac mini', 'ok', 2],
-            ['macbook-pro', 'unmeasured', 0],
+            ['Mac mini', 'ok', 2, undefined],
+            ['macbook-pro', 'unmeasured', 0, true],
         ]);
         expect(result.content.text).toMatch(/macbook-proRemote/u);
         expect(result.html.text).not.toContain('Away');
         expect(result.html.text).not.toContain('ni host away');
+    });
+
+    test('a folded Mac counts its machines, and one that answers without a list of them says nothing', async () => {
+        // Given - this Mac, and a linked one that answers and whose machines nobody serves, both folded
+        const fleet = heardOf(fixture('drawn'));
+        const here = shellOf(fleet, 0).devices.find((one) => one.local);
+        if (here === undefined) {
+            throw new Error('the fixture holds this Mac');
+        }
+        const linked: typeof here = {
+            ...here,
+            id: 'studio',
+            local: false,
+            machines: [],
+            name: 'Studio',
+        };
+        const saidOf = async (device: typeof here) => {
+            let said = '';
+            await component.render(
+                <Tree at="#/overview" devices={[device]} open={() => undefined} />,
+                async (visitor) => {
+                    await visitor.click(button(`Hide the machines of ${device.name}`));
+                    said = document.body.textContent;
+                },
+            );
+            return said;
+        };
+
+        // Then - a count where it is known, and no 0 where it is not
+        await expect(saidOf(here)).resolves.toMatch(
+            new RegExp(`${String(here.machines.length)}$`, 'u'),
+        );
+        await expect(saidOf({ ...linked, unlisted: true })).resolves.toMatch(/Studio(?:Remote)?$/u);
     });
 
     test('a spawn the engine tells, with no step start and no usual time, draws its current segment empty', async () => {

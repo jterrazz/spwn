@@ -48,6 +48,7 @@ describe('usage', () => {
             rebuilt: [],
             unread: [],
             used: 4748,
+            volume: '/dev/root',
         });
         expect(configuredFolder).toMatchObject({ images: 1 });
         expect(closed).toBe('storage.unreadable: the images: the folder of images is closed');
@@ -65,7 +66,8 @@ describe('usage', () => {
             new Disk({ bound: open, images: closed }).usage(context, guest),
         );
 
-        // Then - both say no images, and the closed folder fails nothing (plan amendment 158 (S1))
+        // Then - no images and no volume of the host, and the closed folder fails nothing (plan amendment 158 (S1))
+        expect(beside).not.toHaveProperty('volume');
         expect(beside).toMatchObject({ images: 0, machine: 'dev' });
         expect(besideClosed).toMatchObject({ images: 0, machine: 'dev' });
     });

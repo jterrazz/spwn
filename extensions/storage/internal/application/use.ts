@@ -1,11 +1,11 @@
 import { thisMac } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
-import { emptied } from '../../contract/acts.ts';
 import type { FolderInput } from '../../contract/storage.ts';
 import { emptiedOn, looking } from '../domain/clearing.ts';
 import { usedBy, useOf } from '../domain/using.ts';
 import type { Use } from '../domain/using.ts';
+import { chosen } from './chosen.ts';
 import { asked } from './disk.ts';
 import type { Bound } from './gateway/bound.ts';
 
@@ -19,16 +19,14 @@ export class InUse {
         this.#bound = bound;
     }
 
-    // invariant: a free with no folder typed is refused on This Mac, so nothing is looked at there before it is.
+    // invariant: a free the machine would refuse is refused here, before anyone is asked for a yes and before anything is
+    // looked at: a folder that is not `.cache`, and on This Mac a free with none typed.
     readonly asking = async (
         context: Context,
         machine: Machine,
         input: FolderInput,
     ): Promise<string> => {
-        if (input.folder === '' && machine.name() === thisMac) {
-            return '';
-        }
-        const says = await this.#said(context, machine, emptied(input.folder));
+        const says = await this.#said(context, machine, chosen(machine, input));
         return says.join('; ');
     };
 

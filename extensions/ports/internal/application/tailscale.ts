@@ -3,6 +3,7 @@ import type { Ran } from '@spwn/core/extension';
 import { audience, noFunnelPort, stillShared, taken } from '../../contract/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
 import { macPorts, mostPerGuest, onMac, reaching, target } from '../domain/ports.ts';
+import { spoken } from '../domain/spoken.ts';
 import type { Table } from '../domain/table.ts';
 import type { Tailnet } from '../domain/tailnet.ts';
 
@@ -41,9 +42,11 @@ export function without(ran: Ran): boolean {
     );
 }
 
-export function firstLine(output: string, exit: number): string {
-    const [line = ''] = output.trim().split('\n');
-    return line === '' ? `exit ${String(exit)}` : line;
+// value: the first line a run says, on its errors when its output is empty, or its exit when it says nothing.
+export function firstLine(ran: Ran): string {
+    const words = ran.output.trim() === '' ? (ran.errors ?? '') : ran.output;
+    const line = spoken(words);
+    return line === '' ? `exit ${String(ran.exit)}` : line;
 }
 
 export function still(name: string, share: Share, through: string | undefined): Error {

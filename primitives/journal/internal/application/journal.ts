@@ -1,5 +1,9 @@
 import { marshal } from '@spwn/core/kernel/call/json';
-import { recordedOutput, recordedTarget } from '@spwn/core/kernel/confirmation/context';
+import {
+    recordedOutput,
+    recordedPart,
+    recordedTarget,
+} from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Book } from '@spwn/core/kernel/record/record';
 import { unfit } from '@spwn/core/kernel/record/record';
@@ -21,6 +25,7 @@ const every = 256;
 const ranks = 1_000_000;
 
 const targetLimit = 64;
+const partLimit = 128;
 const sentenceLimit = 512;
 
 // invariant: remove unsafe fields from the copy without reordering the fields the command prints.
@@ -28,6 +33,9 @@ function shown(line: Stored): Line {
     const { took, ...rest } = line;
     if (!safe(rest.target, targetLimit)) {
         delete rest.target;
+    }
+    if (!safe(rest.part, partLimit)) {
+        delete rest.part;
     }
     if (!safe(rest.sentence, sentenceLimit)) {
         delete rest.sentence;
@@ -59,6 +67,7 @@ function encoded(line: Stored): string {
         failure,
         sentence: line.sentence,
         target: line.target,
+        part: line.part,
         output,
         actor,
         rule,
@@ -76,6 +85,7 @@ function sameReason(read: Stored, line: Stored): boolean {
     return (
         read.sentence === line.sentence &&
         read.target === line.target &&
+        read.part === line.part &&
         read.failure === line.failure
     );
 }
@@ -121,9 +131,11 @@ function safe(value: string | undefined, limit: number): value is string {
     );
 }
 
-function description(target: string | undefined, sentence: string | undefined) {
+function description(context: Context, sentence: string | undefined) {
+    const [target, part] = [recordedTarget(context), recordedPart(context)];
     return {
         ...(safe(target, targetLimit) ? { target } : {}),
+        ...(safe(part, partLimit) ? { part } : {}),
         ...(safe(sentence, sentenceLimit) ? { sentence } : {}),
     };
 }
@@ -189,7 +201,7 @@ export class Journal {
             ...(line.failure === undefined ? {} : { failure: line.failure }),
             ...(detail === undefined ? {} : { actor: detail.actor }),
             ...(detail?.took === undefined ? {} : { took: String(detail.took) }),
-            ...description(recordedTarget(context), line.sentence),
+            ...description(context, line.sentence),
             ...(detail?.rule === undefined ? {} : { rule: detail.rule }),
         };
         const text = written(stored, detail?.rule === undefined ? recordedOutput(context) : '');

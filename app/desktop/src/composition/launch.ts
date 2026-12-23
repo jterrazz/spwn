@@ -62,9 +62,21 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
     };
 }
 
-// value: what the app keeps between two launches: the address of the route the window was last on, and whether the
-// value: Guide was walked to its end.
-type Kept = { readonly guide?: 'walked'; readonly route?: string };
+// value: what the app keeps between two launches: the address of the route the window was last on, whether the Guide
+// value: was walked to its end, and the colour of each machine by its id.
+type Kept = {
+    readonly colours?: Readonly<Record<string, string>>;
+    readonly guide?: 'walked';
+    readonly route?: string;
+};
+
+function wordsOf(value: unknown): Readonly<Record<string, string>> {
+    return Object.fromEntries(
+        Object.entries(typeof value === 'object' && value !== null ? value : {}).filter(
+            (one): one is [string, string] => typeof one[1] === 'string',
+        ),
+    );
+}
 
 /** What the shell `held`, as the window reads it; nothing of a text that is no such object. */
 export function keptOf(held: string | undefined): Kept {
@@ -75,7 +87,9 @@ export function keptOf(held: string | undefined): Kept {
         }
         const guide: unknown = Reflect.get(value, 'guide');
         const route: unknown = Reflect.get(value, 'route');
+        const colours = wordsOf(Reflect.get(value, 'colours'));
         return {
+            ...(Object.keys(colours).length === 0 ? {} : { colours }),
             ...(guide === 'walked' ? { guide } : {}),
             ...(typeof route === 'string' && route.startsWith('#/') ? { route } : {}),
         };
@@ -87,6 +101,11 @@ export function keptOf(held: string | undefined): Kept {
 /** Where a launch opens the window: the page asked, else the route kept, else none (the Command post). */
 export function openedAt(launch: Launch, held: string | undefined): string | undefined {
     return launch.page === undefined ? keptOf(held).route : `#/${launch.page}`;
+}
+
+/** What the shell keeps once a machine was given its colour: beside the route and the mark, never in their place. */
+export function colouring(held: string | undefined, colours: NonNullable<Kept['colours']>): string {
+    return JSON.stringify({ ...keptOf(held), colours });
 }
 
 /** What the shell keeps once the window moved to `route`: beside the Guide's mark, never in its place. */

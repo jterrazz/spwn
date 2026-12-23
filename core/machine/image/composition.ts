@@ -12,6 +12,9 @@ import { build, list, remove, show, update } from './contract/images.ts';
 import { noRecipe } from './contract/modes.ts';
 import type { Library, Recipes as Read, Store } from './internal/application/gateway/store.ts';
 import { Images } from './internal/application/images.ts';
+import { madeFrom } from './internal/application/made.ts';
+import type { Inventory } from './internal/application/made.ts';
+import { sizedBy } from './internal/application/sized.ts';
 import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
 import { finished, remainsOf, strangersOf } from './internal/infrastructure/own/halves.ts';
 import type { Remains } from './internal/infrastructure/own/interrupted.ts';
@@ -20,6 +23,7 @@ import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
 import type { Builds } from './internal/infrastructure/own/store.ts';
+import { takenBy } from './internal/infrastructure/own/taken.ts';
 
 export type { Builds } from './internal/infrastructure/own/store.ts';
 
@@ -43,6 +47,7 @@ export function over(
     images: Store,
     recipes: Read | undefined,
     library?: Library,
+    machines: ReturnType<typeof madeFrom> = madeFrom(),
 ): readonly Handler[] {
     const known = new Images({
         known: fetched,
@@ -51,8 +56,15 @@ export function over(
         ...(recipes === undefined ? {} : { recipes }),
     });
     return [
-        bind(list, async (context, input) => await known.list(context, input)),
-        bind(show, async (context, input) => await known.show(context, input)),
+        bind(list, async (context, input) => {
+            const { images: listed } = await known.list(context, input);
+            return { images: await machines(context, listed) };
+        }),
+        bind(show, async (context, input) => {
+            const shown = await known.show(context, input);
+            const [named] = await machines(context, [shown]);
+            return named ?? shown;
+        }),
         bindPlan(
             update,
             async (context, input) => await known.update(context, input),
@@ -83,6 +95,8 @@ export type Recipes = { readonly images?: Library | undefined; readonly read: Re
 export function own(given: {
     readonly builds: Builds;
     readonly clock: () => Date;
+    // value: the machines of this Mac by their records, read to say which was made from which image.
+    readonly inventory?: Inventory;
     readonly open: (context: Context) => Promise<Hypervisor>;
     readonly recipes: Recipes | undefined;
     readonly shelf: Shelf;
@@ -93,7 +107,14 @@ export function own(given: {
         clock: given.clock,
         open: given.open,
     });
-    return over(images, given.recipes?.read, given.recipes?.images);
+    const machines = madeFrom(given.inventory, given.shelf);
+    const sized = sizedBy(takenBy(given.open));
+    return over(
+        images,
+        given.recipes?.read,
+        given.recipes?.images,
+        async (context, listed) => await sized(context, await machines(context, listed)),
+    );
 }
 
 // invariant: what an image bakes is installed by the plugins key alone, handed exactly the list `vm.image.bake` says:

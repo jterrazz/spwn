@@ -1,4 +1,4 @@
-import { operation } from '@spwn/core/engine/engine/contract/operations';
+import { operation, readBack, stored } from '@spwn/core/engine/engine/contract/operations';
 import { answered, stopped, unanswered } from '@spwn/core/engine/link/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { progressOf } from '@spwn/core/kernel/call/progress';
@@ -6,6 +6,7 @@ import { unexpected } from '@spwn/core/kernel/failure/mode';
 import { describe as described, wire } from '@spwn/core/kernel/schema/schema';
 
 import { Operations } from '../registry.ts';
+import { runningIn } from '../running.ts';
 import { endedAs } from '../stepped.ts';
 import { store } from './__setup__/kept.ts';
 import { asker, engine, fieldOf, found, made, reading } from './__setup__/lasting.ts';
@@ -211,6 +212,34 @@ describe('stepped', () => {
                 [{ measure: { kind: 'percent', value: 52 }, name: 'fetch macos', state: 'done' }],
             ],
         ]);
+    });
+
+    test('an operation says how much of its call it does while it runs, and its store keeps it', async () => {
+        // Given - an operation whose work says its part, and one that ended before it did
+        const kept = store();
+        const registry = new Operations({ kept, now: () => 1 });
+        const { id } = registry.begun({ ...fetchOf, cancel: () => undefined });
+        const over = registry.begun({ ...fetchOf, cancel: () => undefined });
+        registry.ended(over.id, { kind: 'returned' });
+        const context = runningIn(asker([], reading), registry, {
+            claimed: () => undefined,
+            id,
+            marks: () => true,
+        });
+
+        // When - they say it
+        progressOf(context).part?.('@spwn/jq');
+        registry.parted(over.id, '@spwn/jq');
+        await registry.written();
+
+        // Then - the one that runs alone holds it, in the answer and in the store, which reads it back
+        const held = registry.find(id);
+        expect([held.part, kept.rows.get(id)?.part, readBack(stored(held)).part]).toStrictEqual([
+            '@spwn/jq',
+            '@spwn/jq',
+            '@spwn/jq',
+        ]);
+        expect(registry.find(over.id).part).toBeUndefined();
     });
 
     test('a context no operation runs is handed a progress that tells nothing', () => {

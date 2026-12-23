@@ -203,8 +203,8 @@ describe('fetched', () => {
             true,
             true,
             [
-                '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
-                '{"answer":{"id":"lab","name":"lab","state":"stopped","disk":50}}',
+                '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50,"system":"macos"}}',
+                '{"answer":{"id":"lab","name":"lab","state":"stopped","disk":50,"system":"macos"}}',
             ],
             1,
             ['images.update done', 'machines.create done', 'machines.create done'],

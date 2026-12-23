@@ -20,7 +20,7 @@
 }
 @media (min-width: 721px) {
     @container pg (max-width: 760px) {
-        .tbl.imgs td:nth-child(5) {
+        .tbl.imgs td:nth-child(4) {
             padding-block: var(--sp2);
             white-space: normal;
         }
@@ -46,7 +46,7 @@
     }
     .tbl.imgs tr {
         display: grid;
-        grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
         align-items: center;
         gap: var(--sp1) 0;
         min-height: var(--row2);
@@ -66,7 +66,7 @@
         box-shadow: none;
     }
     .tbl.imgs td.name {
-        grid-area: 1 / 1 / 2 / 5;
+        grid-area: 1 / 1 / 2 / 4;
         white-space: normal;
         overflow-wrap: anywhere;
     }
@@ -76,21 +76,24 @@
     .tbl.imgs td:nth-child(3) {
         grid-area: 2 / 2;
     }
-    .tbl.imgs td.num {
+    .tbl.imgs td.size {
         grid-area: 2 / 3;
     }
     /* invariant: with no title of a column above them, the machines of an image say what they are, each whole. */
-    .tbl.imgs td:nth-child(5) {
-        grid-area: 3 / 1 / 4 / 6;
+    .tbl.imgs td:nth-child(4) {
+        grid-area: 3 / 1 / 4 / 5;
         white-space: normal;
         overflow-wrap: anywhere;
     }
-    .tbl.imgs td:nth-child(5)::before {
+    .tbl.imgs td:nth-child(4)::before {
         content: 'Used by ';
         color: var(--t3);
     }
+    .tbl.imgs td[data-unread]::before {
+        content: 'Used by: ';
+    }
     .tbl.imgs td.act {
-        grid-area: 1 / 5 / 3 / 6;
+        grid-area: 1 / 4 / 3 / 5;
         padding: 0;
     }
     .tbl.imgs td:is(:empty, [data-none]) {

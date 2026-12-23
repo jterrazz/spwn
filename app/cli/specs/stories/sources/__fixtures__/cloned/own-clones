@@ -1,0 +1,3 @@
+team git@example.invalid:acme/team.git first.commits
+broken https://example.invalid/acme/broken.git broken.commits
+borrowed /srv/team.git first.commits

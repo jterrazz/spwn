@@ -116,8 +116,43 @@ export async function removeAt(reach: Reach, dir: number, name: string): Promise
     await reach.door.unlinkat(dir, name, numbers.AT_REMOVEDIR);
 }
 
+// value: a name a discard already gave to what it could not empty.
+const aside = /^\..+\.spwn-[\da-f]{16}$/u;
+
+// value: the name a folder is emptied under, once it is known to hold that folder still: its own when an earlier discard
+// gave it, else a new one it is renamed to; one that holds another folder is named back.
+async function setAside(
+    reach: Reach,
+    of: {
+        readonly base: string;
+        readonly dir: number;
+        readonly folder: string;
+        readonly stat: Parameters<typeof same>[1];
+    },
+): Promise<string> {
+    const { base, dir, folder, stat } = of;
+    const numbers = reach.door.constants;
+    const kept = aside.test(base);
+    const away = kept ? base : `.${base}.spwn-${reach.token()}`;
+    if (!kept) {
+        const renamed = await reach.door.renameat(dir, base, away, numbers.RENAME_EXCLUSIVE);
+        if ('errno' in renamed) {
+            throw changed.because(folder, reach.named(renamed.errno));
+        }
+    }
+    const moved = await reach.door.fstatat(dir, away, numbers.AT_SYMLINK_NOFOLLOW);
+    if ('errno' in moved || !same(moved.value, stat)) {
+        if (!kept) {
+            await reach.door.renameat(dir, away, base, numbers.RENAME_EXCLUSIVE);
+        }
+        throw changed.of(folder);
+    }
+    return away;
+}
+
 // invariant: a folder goes in two steps once judged whole: it is renamed away under its own folder, which frees its
 // name at once, then emptied through the descriptor that was judged, so nothing swapped in at its name is reached.
+// invariant: What an earlier discard left has no name to free, so it is emptied under the one it has, never a longer one.
 // invariant: With an identity, the folder held open is of that one, or nothing goes.
 export async function discarded(
     reach: Reach,
@@ -141,16 +176,7 @@ export async function discarded(
         await judged(reach, fd, stat.dev, folder);
         await hold(reach, context, dir, folder);
         try {
-            const away = `.${base}.spwn-${reach.token()}`;
-            const renamed = await reach.door.renameat(dir, base, away, numbers.RENAME_EXCLUSIVE);
-            if ('errno' in renamed) {
-                throw changed.because(folder, reach.named(renamed.errno));
-            }
-            const moved = await reach.door.fstatat(dir, away, numbers.AT_SYMLINK_NOFOLLOW);
-            if ('errno' in moved || !same(moved.value, stat)) {
-                await reach.door.renameat(dir, away, base, numbers.RENAME_EXCLUSIVE);
-                throw changed.of(folder);
-            }
+            const away = await setAside(reach, { base, dir, folder, stat });
             try {
                 const empty = await emptied(reach, fd, { device: stat.dev, opening }, folder);
                 if ('errno' in empty) {

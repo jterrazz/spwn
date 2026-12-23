@@ -19,7 +19,7 @@ import { actsOf } from '../infrastructure/outbound/engine/watched.ts';
 import type { Acts, Timer } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { guiding } from './guide.ts';
-import { guidedAt, keeping, openedAt, stepsOn } from './launch.ts';
+import { colouring, guidedAt, keeping, keptOf, openedAt, stepsOn } from './launch.ts';
 import type { Launch } from './launch.ts';
 import { refusedOn } from './refused.ts';
 
@@ -96,6 +96,12 @@ export function fleetOf(launch: Launch, fixture: Fixture | undefined, reached: R
         engineFleet({
             ...(reached.visibility === undefined ? {} : { visibility: reached.visibility }),
             ...(acts === undefined ? {} : { acts }),
+            colours: {
+                keep: (colours) => {
+                    shell.keep(colouring(shell.kept(), colours));
+                },
+                kept: () => keptOf(shell.kept()).colours ?? {},
+            },
             timer,
             transport,
         }),

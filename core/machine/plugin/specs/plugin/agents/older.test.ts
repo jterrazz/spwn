@@ -275,4 +275,21 @@ describe('older', () => {
             `for claude in ~/${claudes}, from someone/lore skills/lore at ${commit}`,
         );
     });
+
+    test('a skill of an older Spwn whose version cannot be had is said to stay, with no step at each update', async () => {
+        // Given - a copy whose mark says that nothing can be told of it
+        const home = lair();
+        home.copy(shared, `${mark(undefined, later).trimEnd()} unknown\n`, false);
+
+        // When - the plugin is planned, and its removal too
+        const plan = await home.plan(['codex']);
+        const removal = await home.removal();
+
+        // Then - neither has a step, and neither says that the person changed it
+        expect([plan.does, removal.does]).toStrictEqual([[], []]);
+        expect(plan.says).toStrictEqual([
+            `@fleet/lore: ~/${shared} stays, since the version Spwn placed there no longer exists, so Spwn cannot tell whether you changed it (to get the new one, delete that folder, then update again): the skill lore is not placed again for codex`,
+        ]);
+        expect(removal.says.join('\n')).toContain('Spwn kept no record of what it placed there');
+    });
 });

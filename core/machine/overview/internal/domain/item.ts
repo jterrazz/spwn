@@ -36,13 +36,13 @@ function held(standing: Standing): Partial<Row> {
     };
 }
 
-function keptRow(standing: Standing, head: Pick<Row, 'item' | 'kind'>): Row {
+function keptRow(standing: Standing, head: Pick<Row, 'item' | 'kind'>, on: string): Row {
     const { kept, latest, moves } = standing;
     const base = { ...head, ...held(standing) };
     if (standing.begun === true) {
         return {
             ...base,
-            fix: `${program} machinefile apply`,
+            fix: `${program} machinefile apply${on}`,
             state: absent,
             why: 'its install did not reach its end',
         };
@@ -50,7 +50,7 @@ function keptRow(standing: Standing, head: Pick<Row, 'item' | 'kind'>): Row {
     if (standing.gone === true) {
         return {
             ...base,
-            fix: `${program} machinefile apply`,
+            fix: `${program} machinefile apply${on}`,
             state: absent,
             why: 'Spwn installed it, and it is on the machine no longer: its record stands, and an apply brings it back',
         };
@@ -66,42 +66,21 @@ function keptRow(standing: Standing, head: Pick<Row, 'item' | 'kind'>): Row {
     if (standing.rewritten === true) {
         return {
             ...base,
-            fix: `${program} machinefile apply`,
+            fix: `${program} machinefile apply${on}`,
             state: changed,
             why: 'its plugin changed since it was installed',
         };
     }
     if (latest !== undefined && kept?.version !== undefined && latest !== kept.version) {
         return standing.left === undefined
-            ? { ...base, fix: `${program} machinefile update`, state: outdated }
+            ? { ...base, fix: `${program} machinefile update${on}`, state: outdated }
             : { ...base, state: outdated, why: `an update leaves it: ${standing.left}` };
     }
     return { ...base, state: present };
 }
 
-// invariant: one row per app, in one of the six states, read in one order: what could not be read is `unknown`,
-// whatever else is known; what Spwn installed and the file no longer names is `extra`; what the file names and the
-// machine does not hold, or holds half installed, is `absent`; what Spwn holds otherwise than the file now asks is
-// `changed`, an app found there with no record that another manager than the file picks holds included, which stays
-// where it is (decided question 8); what it holds behind its manager's newest is `outdated`; everything else the file
-// names is `present`, an app Spwn found there with no record of its own included, which names no manager.
-export function rowOf(standing: Standing): Row {
-    const head = { item: standing.plugin, kind: item };
-    if (standing.unread !== undefined) {
-        return { ...head, state: unknown, why: standing.unread };
-    }
-    if (!standing.named) {
-        return {
-            ...head,
-            ...held(standing),
-            fix: `${program} machinefile apply --remove`,
-            state: extra,
-            why: 'Spwn installed it, and the file no longer names it',
-        };
-    }
-    if (standing.kept !== undefined) {
-        return keptRow(standing, head);
-    }
+// value: the row of an app the file names and Spwn has no record of.
+function foundRow(standing: Standing, head: Pick<Row, 'item' | 'kind'>, on: string): Row {
     const { moves, picks } = standing;
     if (standing.seen === true && moves !== undefined) {
         return {
@@ -118,7 +97,34 @@ export function rowOf(standing: Standing): Row {
     return {
         ...head,
         ...(picks === undefined ? {} : { manager: picks.manager, package: picks.pkg }),
-        fix: `${program} machinefile apply`,
+        fix: `${program} machinefile apply${on}`,
         state: absent,
     };
+}
+
+// invariant: one row per app, in one of the six states, read in one order: what could not be read is `unknown`,
+// whatever else is known; what Spwn installed and the file no longer names is `extra`; what the file names and the
+// machine does not hold, or holds half installed, is `absent`; what Spwn holds otherwise than the file now asks is
+// `changed`, an app found there with no record that another manager than the file picks holds included, which stays
+// where it is (decided question 8); what it holds behind its manager's newest is `outdated`; everything else the file
+// names is `present`, an app Spwn found there with no record of its own included, which names no manager. `on` is how a
+// command of Spwn names the machine: it ends such a command alone, never a sentence that says what to do.
+export function rowOf(standing: Standing, on = ''): Row {
+    const head = { item: standing.plugin, kind: item };
+    if (standing.unread !== undefined) {
+        return { ...head, state: unknown, why: standing.unread };
+    }
+    if (!standing.named) {
+        return {
+            ...head,
+            ...held(standing),
+            fix: `${program} machinefile apply --remove${on}`,
+            state: extra,
+            why: 'Spwn installed it, and the file no longer names it',
+        };
+    }
+    if (standing.kept !== undefined) {
+        return keptRow(standing, head, on);
+    }
+    return foundRow(standing, head, on);
 }

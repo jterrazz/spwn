@@ -268,8 +268,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const macs = macCalls(pairedMacs({ paired, state: grounds.state, tell }));
     const builds = buildsOf(fleeted.builds, owned);
     const disks = reclaimable({ builds, clock, open, recipes, shelf });
-    const creation = creationOf(shelf);
-    fleeted.builds.upkeep.connect(owned.benches, disks, creation);
+    const imaged = ownImages({ builds, clock, inventory, open, recipes, shelf });
+    fleeted.builds.upkeep.connect(owned.benches, disks, creationOf(shelf));
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
@@ -282,8 +282,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
             grounds.mac === true && name === thisMac
                 ? { id: thisMac, name: thisMac }
                 : await said(name, fleet.resolve(context, name)),
-        calls: [...fleet.calls, ...ownImages({ builds, clock, open, recipes, shelf }), ...macs],
-        creation,
+        calls: [...fleet.calls, ...imaged, ...macs],
+        creation: creationOf(shelf),
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: async (context) => await fleet.names(context),
