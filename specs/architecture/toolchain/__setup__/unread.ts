@@ -2,12 +2,14 @@
 export type Unit = { readonly name: string; readonly sources: readonly string[] };
 
 const SOURCE = /\.[cm]?[jt]sx?$/u;
+const TYPED = /\.[cm]?tsx?$/u;
+const ASIDE = /^(?:\.|__drafts__\/)/u;
 const CONFIG = 'studio.config.ts';
 
 // invariant: a source belongs to the deepest unit that holds it. One at the root of its unit, in a hidden folder or
 // invariant: among the drafts is asked of no layer: the toolchain walks a unit from its folders, and leaves those out.
 export function unitsOf(tracked: readonly string[]): readonly Unit[] {
-    const walked = tracked.filter((path) => !/^(?:\.|__drafts__\/)/u.test(path));
+    const walked = tracked.filter((path) => !ASIDE.test(path));
     const names = walked
         .filter((path) => path === CONFIG || path.endsWith(`/${CONFIG}`))
         .map((path) => path.slice(0, -CONFIG.length))
@@ -39,4 +41,12 @@ export function unread(unit: Unit, read: readonly string[]): string | undefined 
     }
     const held = unit.sources.length;
     return `${unit.name}: the layer check reads ${held - others.length - 1} of its ${held} sources, not ${first}`;
+}
+
+/** The sources of TypeScript in no program the compiler reads, a line each. */
+export function untyped(tracked: readonly string[], typed: readonly string[]): readonly string[] {
+    const met = new Set(typed);
+    return tracked
+        .filter((path) => TYPED.test(path) && !ASIDE.test(path) && !met.has(path))
+        .map((path) => `${path}: no tsconfig types it`);
 }

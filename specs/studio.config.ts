@@ -29,8 +29,8 @@ export default defineConfig({
                     "the engine of the recording's world as a program, which replay.test.ts runs in that world's home",
                 'port/replay/__setup__/tart.ts':
                     "the stand-in of the engine's own tart in the recording's world, which world.ts builds with bun build --compile",
-                'architecture/cruised/__setup__/run.ts':
-                    'what the lint runs last: each source the layer check left unread',
+                'architecture/toolchain/__setup__/run.ts':
+                    'what the lint runs last: the sources its passes left unread, the fixtures typed, and the commits read for secrets',
                 'architecture/readiness/__setup__/run.ts':
                     'what `make readiness` runs: every gap left between the tree and a release',
                 'architecture/memory/__setup__/released.ts':

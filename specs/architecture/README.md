@@ -8,7 +8,7 @@ The rules of the tree, each a border with the fixtures that prove it bites, and 
 | The dependency behind a refusal      | [Graph](__setup__/graph.ts) and [layers](__setup__/layers.ts)                  |
 | A rule's failure on a sample tree    | [Fixtures](bites/) and [fixture reader](__setup__/bites.ts)                    |
 | A change to an API or generated page | [Surface checks](surface/)                                                     |
-| What the layer check really read     | [Cruised](cruised/), each unit's sources held to those the toolchain opened    |
+| What the lint really read            | [Toolchain](toolchain/), each source held to the passes that opened it         |
 | What the menu bar's panel can read   | [Panel](panel/), its Swift reader held to the engine's contracts               |
 | An existing exception or count       | [Baseline](baseline.txt), [limits](ceilings.txt) and [their checks](ceilings/) |
 

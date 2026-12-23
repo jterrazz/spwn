@@ -52,6 +52,8 @@ Apple arm64, including `aarch64-unknown-linux-gnu`,
 `aarch64-apple-darwin` and `rust-lld`. The Makefile's `bun` prerequisite
 refuses a different Bun version.
 [CI setup](../../.github/release/setup.sh) records the toolchain.
+Without `gitleaks` on your `PATH` the lint reads only a few patterns for secrets, and says so.
+CI [installs it](../../.github/release/gitleaks.sh) and refuses to go without.
 
 ### Prepare the two workspace packages
 

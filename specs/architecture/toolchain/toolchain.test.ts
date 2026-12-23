@@ -1,4 +1,4 @@
-import { foldersOf, unitsOf, unread } from './__setup__/unread.ts';
+import { foldersOf, unitsOf, unread, untyped } from './__setup__/unread.ts';
 
 const TREE = [
     '.github/release.ts',
@@ -15,7 +15,7 @@ const TREE = [
     'ui/theme/theme.ts',
 ];
 
-describe('cruised', () => {
+describe('toolchain', () => {
     test('a unit owns the sources below its folders, but for those of a deeper one', () => {
         // Given - a tree of three units, one of them with a source at its root alone
         const units = unitsOf(TREE);
@@ -40,5 +40,14 @@ describe('cruised', () => {
             'app/desktop: the layer check reads 1 of its 2 sources, not specs/page.spec.ts',
         );
         expect(unread(unit, ['specs/page.spec.ts', 'src/page.tsx'])).toBeUndefined();
+    });
+
+    test('a source no program types is said, but for a draft and a script of JavaScript', () => {
+        // Given - a tree of which one program types two sources
+        const typed = ['app/main.ts', 'ui/theme/theme.ts'];
+        const tree = ['__drafts__/old/src/kept.ts', 'app/run.mjs', 'app/page.tsx', ...typed];
+
+        // Then - the page alone is left
+        expect(untyped(tree, typed)).toStrictEqual(['app/page.tsx: no tsconfig types it']);
     });
 });
