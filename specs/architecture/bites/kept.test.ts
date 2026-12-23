@@ -13,6 +13,7 @@ import { iconedKept } from './__fixtures__/iconed.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
 import { record, recordedAnswer } from './__fixtures__/oldprogram.ts';
 import { blockedKept } from './__fixtures__/pages.ts';
+import { programsKept } from './__fixtures__/programs.ts';
 import { proofsKept } from './__fixtures__/proofs.ts';
 import { readableKept } from './__fixtures__/readable.ts';
 import { rootKept } from './__fixtures__/root.ts';
@@ -56,6 +57,14 @@ describe('kept', () => {
             expect(said(rules, files, { ...none, rule })).toStrictEqual([]);
         },
     );
+
+    test('the rule of the system’s programs leaves alone a path, a script that sets its folders and the script of a plugin', () => {
+        // Given - the sound tree with each form the rule lets a run take
+        const files = { ...sound(), ...programsKept };
+
+        // Then - the rule says nothing of it
+        expect(said(rules, files, { ...none, rule: 'W-06' })).toStrictEqual([]);
+    });
 
     test('the rule of the nouns leaves alone a call under the name of a brick of the kernel or of a brick it needs, and a noun two bricks share when one needs the other', () => {
         // Given - the sound tree where the machine and the image give calls under `machines` and the image and the setting under `images`, each pair one needing the other, the image a call under the kernel's `call` and the setting one under `machine`, which it needs

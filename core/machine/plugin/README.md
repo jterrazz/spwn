@@ -156,7 +156,7 @@ fetches and trusts the script again. Inline scripts and local installer files ha
 A manager you took off the machine by hand is left out of an update, which says
 so: an apply brings it back.
 
-An update you ask for says when Node is [older](internal/application/oldest.ts)
+An update, asked for or run at night, says when Node is [older](internal/application/oldest.ts)
 than a plugin it moves needs. It still runs.
 An update has no step for a package already at the version its manager gives.
 With no name typed, it also leaves the plugins of a Bun, a uv, a mise or an App
@@ -530,8 +530,9 @@ names it.
   global package writes every folder again: Spwn then leaves its own as changed.
 - Bun links a package's commands over any link of their names. Spwn asks
   [which commands it brings](internal/application/beside.ts) first, and runs
-  nothing when one is already there as something else, or when Bun cannot
-  write its folder of commands.
+  nothing when one is already there as something else, when Bun cannot write
+  its folder of commands, or when a command has no file in `~/.local/bin` and
+  none can be written there. The version you had stays and still runs.
 - mise uses the version Spwn's own file of mise pins, with the inode and change
   time of that version's folder. An update removes the version it replaces only
   while mise says that no file it has read asks for it, and a removal names
@@ -581,8 +582,9 @@ names it.
   origin, unless its receipt still matches.
 - The programs of Spwn's own scripts, and the ones that read apt, come from [fixed folders](internal/domain/pathed.ts),
   the system's first, so a `git` or `curl` you keep in your home never
-  replaces the system's. Your managers, the scripts of plugins and the scripts
-  that write macOS defaults still use your `PATH`.
+  replaces the system's. The scripts that write macOS defaults and restart the
+  Dock use the system's too. Your managers and the scripts of plugins still
+  use your `PATH`.
 - What Spwn reads of a manager is asked in [one language](internal/domain/spoken.ts),
   whatever the machine speaks. A read runs with `LC_ALL=C`. An install sets
   `LANGUAGE=C` alone, because the package's own scripts run under it and

@@ -76,7 +76,8 @@ export function refuses(output: string): string | undefined {
 }
 
 // value: whether Bun can write its folder of commands (`closed/`), without which it installs a package, links none of its
-// commands and fails (Bun 1.5.0); then which of the commands named are there as something else than the package: a file,
+// commands and fails (Bun 1.5.0); whether one of the commands named has no file in Spwn's folder of links and none can be
+// put there (`unlinked`), so it would be installed where no shell finds it; then which of the commands named are there as something else than the package: a file,
 // or a link that leads elsewhere. A link to the package whose folder is gone is still its own.
 export const there = [
     usual,
@@ -86,6 +87,11 @@ export const there = [
     '[ -n "$bin" ] && [ -n "$root" ] || exit 1',
     '[ ! -d "$bin" ] || [ -w "$bin" ] || echo "closed/$bin"',
     'name=$1; shift',
+    'links=$HOME/.local/bin; up=$links',
+    'while [ ! -e "$up" ] && [ "$up" != / ]; do up=$(/usr/bin/dirname "$up"); done',
+    'if [ "$bin" != "$links" ] && ! { [ -d "$up" ] && [ -w "$up" ]; }; then',
+    '    for one; do [ -e "$links/$one" ] || [ -L "$links/$one" ] || { echo unlinked; break; }; done',
+    'fi',
     'own=$(cd "$root/node_modules/$name" 2>/dev/null && pwd -P) || own=',
     'for one; do',
     '    file="$bin/$one"',
@@ -106,6 +112,10 @@ export const there = [
 
 export function closed(output: string): string | undefined {
     return /^closed\/(?<folder>.+)$/mu.exec(output)?.groups?.folder;
+}
+
+export function unlinked(output: string): boolean {
+    return /^unlinked$/mu.test(output);
 }
 
 export function taken(output: string): readonly string[] {

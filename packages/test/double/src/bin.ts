@@ -17,10 +17,11 @@ export const saved = 'bin.json';
 export const guestMarker = '/var/tmp/spwn-proof-guest';
 
 // value: what the marker of a throwaway guest says, as P/toolkit/t0/BENCHES.md writes it: the guest's name, one of
-// the two the owner's rulings name, and the lot that marked it.
+// the two the owner's rulings name or `tour-mac`, which the owner named on 2026-12-23 for the proofs on a Mac, and the
+// lot that marked it.
 
 const marked =
-    /^(?<name>tmp-bench3|tmp-desktop1-build) throwaway guest, marked for T0-KIT by amendment 10, \d{4}-\d{2}-\d{2}\n?$/u;
+    /^(?<name>tmp-bench3|tmp-desktop1-build|tour-mac) throwaway guest, marked for T0-KIT by amendment 10, \d{4}-\d{2}-\d{2}\n?$/u;
 
 // value: the guest a marker names, none when its words are not those of a throwaway guest.
 export function guestNamed(words: string): string | undefined {

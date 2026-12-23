@@ -1,0 +1,96 @@
+/* value: under 760 px of height the 676 px sheet and its line no longer hold; it scrolls inside, its buttons kept in view. */
+@media (max-height: 760px) {
+    .gd-sheet {
+        min-height: 0;
+    }
+
+    .v-a3 .gd-body {
+        min-height: 0;
+        gap: var(--sp4);
+        padding-bottom: 0;
+        overflow: auto;
+        /* value: the buttons' own height, so what a keyboard reaches never stops under them. */
+        scroll-padding-bottom: calc(var(--sp4) + var(--tab) + var(--sp5));
+    }
+
+    .gd-body > * {
+        flex-shrink: 0;
+    }
+
+    .v-a3 .gd-ft {
+        position: sticky;
+        bottom: 0;
+        padding-bottom: var(--sp5);
+        background: var(--s0);
+    }
+
+    .gd-foot {
+        flex: none;
+    }
+}
+
+@media (max-width: 720px) {
+    .gd-over {
+        padding: 0;
+        justify-content: stretch;
+        gap: 0;
+        background: var(--s0);
+    }
+
+    .gd-sheet {
+        flex: 1;
+        width: 100%;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .gd-body {
+        flex: 1;
+        justify-content: center;
+        min-height: 0;
+        padding: var(--sp5) var(--sp5) var(--sp4);
+        gap: var(--sp5);
+    }
+
+    .gd-foot {
+        padding: var(--sp2) var(--sp4) var(--sp4);
+        text-shadow: none;
+    }
+
+    .v-a3 .gd-body {
+        min-height: 0;
+    }
+
+    .v-a3 .gd-body {
+        padding: var(--sp5) var(--sp5) var(--sp4);
+    }
+
+    .v-a3 .gd-head h1 {
+        font: 600 30px/36px var(--font);
+        letter-spacing: -0.03em;
+    }
+
+    .v-a3 .gd-ft {
+        flex-wrap: nowrap;
+    }
+
+    .v-a3 .gd-ft .btn {
+        padding: 0 var(--sp3);
+    }
+
+    .v-a3 .gd-ft .btn.pri {
+        padding: 0 var(--sp4);
+    }
+
+    .v-a3 .gd-ft {
+        gap: var(--sp1);
+    }
+
+    .v-a3 .gd-ft .btn.ghost:first-child {
+        margin-left: calc(var(--sp2)*-1);
+    }
+
+    .v-a3 .gd-ft .btn.ghost {
+        padding: 0 var(--sp2);
+    }
+}

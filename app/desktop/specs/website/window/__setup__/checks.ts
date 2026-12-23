@@ -151,82 +151,6 @@ export async function failing(
     return failures;
 }
 
-/**
- * A confirmation asked of the keyboard: the button that opens it, how it is opened when that takes more than the
- * opener's press (the palette, then its row), the selector of its sheet, the name of the sheet's verb, the name to
- * type when its act is dangerous (Delete, Rebuild, Unlink), and whether the act was carried out.
- */
-export type Confirmation = {
-    readonly done: () => Promise<boolean>;
-    readonly open?: () => Promise<void>;
-    readonly opener: Locator;
-    readonly sheet: string;
-    readonly typed?: string | undefined;
-    readonly verb: string;
-};
-
-async function focused(locator: Locator): Promise<boolean> {
-    return await locator.evaluate((element) => element === document.activeElement);
-}
-
-function openingOf(asked: Confirmation): () => Promise<void> {
-    return (
-        asked.open ??
-        (async (): Promise<void> => {
-            await asked.opener.click();
-        })
-    );
-}
-
-// invariant: ADR-023's keys: Escape cancels and gives the focus back to the opener; Enter confirms what is not
-// invariant: dangerous; a dangerous act focuses its name field, keeps its verb disabled and ignores Enter until the
-// invariant: name is typed, then Enter carries it out.
-/** What breaks ADR-023's keyboard rules on a confirmation, each as one line; none when it keeps them all. */
-export async function confirmKeys(page: Page, asked: Confirmation): Promise<string[]> {
-    const failures: string[] = [];
-    const sheet = page.locator(asked.sheet);
-    const open = openingOf(asked);
-    await open();
-    await page.locator(asked.sheet).waitFor();
-    if (asked.typed !== undefined) {
-        const field = sheet.locator('input').first();
-        if (!(await focused(field))) {
-            failures.push('typed: the name field is not focused');
-        }
-        const verb = sheet.getByRole('button', { exact: true, name: asked.verb });
-        if (!(await verb.isDisabled())) {
-            failures.push('typed: the verb can be pressed before the name is typed');
-        }
-    }
-    await page.keyboard.press('Escape');
-    if (await sheet.isVisible()) {
-        failures.push('escape: the sheet stays open');
-    }
-    if (await asked.done()) {
-        failures.push('escape: the act was carried out');
-    }
-    if (!(await focused(asked.opener))) {
-        failures.push('escape: the focus did not return to the opener');
-    }
-    await open();
-    await page.locator(asked.sheet).waitFor();
-    if (asked.typed !== undefined) {
-        await page.keyboard.press('Enter');
-        if (!(await sheet.isVisible()) || (await asked.done())) {
-            failures.push('typed: Enter carried out the act before the name was typed');
-        }
-        await page.keyboard.type(asked.typed);
-    }
-    await page.keyboard.press('Enter');
-    if (await sheet.isVisible()) {
-        failures.push('enter: the sheet stays open');
-    }
-    if (!(await asked.done())) {
-        failures.push('enter: the act was not carried out');
-    }
-    return failures;
-}
-
 // invariant: the tabs of a machine scroll under arrows of their own, so one past the edge is not lost; a table that
 // invariant: scrolls has none, so it holds only when it is drawn whole.
 
@@ -259,4 +183,86 @@ export async function under(page: Page, title: string, lines: string): Promise<r
         .filter({ has: heading })
         .locator(lines)
         .allInnerTexts();
+}
+
+// value: what holds the pointer while it is open, the last one drawn on top of the others.
+const LAYER =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
+// value: what a pointer presses, without the words of a screen reader and the link a keyboard alone brings in.
+const CONTROLS =
+    ':is(button, a[href], input, select, textarea, [role="menuitem"], [role="option"]):not(.skip, .vh-only, .vh-only *, [inert] *)';
+
+// value: how many times a control still covered is looked at again, and how long apart, in milliseconds.
+const TURNS = 20;
+const APART = 20;
+
+// value: the most controls Tab goes through in a state, past any page the window draws.
+const TABS = 200;
+
+// invariant: a control is reached when its middle stands in the window with nothing over it: scrolled to as far as its
+// invariant: places scroll for a pointer, where the browser leaves it for a keyboard. A place that hides what overflows
+// invariant: it is put back at its start: a person cannot scroll it.
+function covered(one: Element, by: 'pointer' | 'tab'): boolean {
+    const shown = one.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    if (!shown || getComputedStyle(one).pointerEvents === 'none') {
+        return false;
+    }
+    if (by === 'pointer') {
+        one.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
+        for (let at = one.parentElement; at !== null; at = at.parentElement) {
+            if (/hidden|clip/u.test(getComputedStyle(at).overflowY)) {
+                at.scrollTop = 0;
+            }
+        }
+    }
+    const box = one.getBoundingClientRect();
+    const met = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const own = met !== null && (one.contains(met) || met.closest('label')?.contains(one) === true);
+    return box.width > 1 && box.height > 1 && !own;
+}
+
+// value: the name of a control that stays covered, none of one that is reached.
+async function hidden(control: Locator, by: 'pointer' | 'tab'): Promise<readonly string[]> {
+    for (let turn = 0; await control.evaluate(covered, by); turn += 1) {
+        if (turn === TURNS) {
+            const name = await control.getAttribute('aria-label');
+            return [name ?? (await control.textContent()) ?? 'one with no name'];
+        }
+        await control.page().waitForTimeout(APART);
+    }
+    return [];
+}
+
+/** The controls no scroll brings under the pointer, by their name; under an open layer, that layer alone is asked. */
+export async function unreached(page: Page): Promise<string[]> {
+    const layers = page.locator(LAYER).filter({ visible: true });
+    const asked = (await layers.count()) === 0 ? page.locator('body') : layers.last();
+    const found: string[] = [];
+    for (const control of await asked.locator(CONTROLS).filter({ visible: true }).all()) {
+        found.push(...(await hidden(control, 'pointer')));
+    }
+    return found;
+}
+
+/** The controls Tab focuses where something else covers them, by their name, until it comes back to one it met. */
+export async function unseen(page: Page): Promise<string[]> {
+    const found: string[] = [];
+    const focused = page.locator('*:focus');
+    for (let pressed = 0; pressed < TABS; pressed += 1) {
+        await page.keyboard.press('Tab');
+        if ((await focused.count()) === 0) {
+            continue;
+        }
+        const met = await focused.evaluate((one: HTMLElement) => {
+            const before = one.dataset.tabbed !== undefined;
+            one.dataset.tabbed = '';
+            return before;
+        });
+        if (met) {
+            break;
+        }
+        found.push(...(await hidden(focused, 'tab')));
+    }
+    return found;
 }

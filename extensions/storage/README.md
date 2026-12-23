@@ -23,7 +23,7 @@ On macOS the [disk reading](internal/domain/disk.ts) uses the data volume.
 The check can report that it could not read the disk, or that the disk is
 nearly full with the free and total sizes. The default threshold is less
 than 10% free. Each folder gets
-[30 seconds](internal/infrastructure/timer/bound.ts) for `du -skPx` on its
+[30 seconds](internal/infrastructure/timer/bound.ts) for `/usr/bin/du -skPx` on its
 own file system, without following links. An absent folder can have no row.
 An unreadable or slow folder has a reason instead of a size. For host images
 the [local reader](internal/infrastructure/local/folder.ts) counts a link

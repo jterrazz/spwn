@@ -195,6 +195,29 @@ describe('systems', () => {
         );
     });
 
+    test('testAProgramOfTheSystemAnswersByItsPathAsByItsName: du by its path is du, and another folder or program is refused', () => {
+        // Given - each system with a folder
+        const machines = [ubuntu, macOS].map((make) =>
+            make(packageData()).boot({ 'cache/a': 'x' }),
+        );
+
+        // When - du is run by its name, by its path, and by a path nobody keeps it at
+        const ran = machines.map((machine) => [
+            streams(machine.run(words('/usr/bin/du -skPx cache'))),
+            streams(machine.run(words('du -skPx cache'))),
+        ]);
+
+        // Then - the two answers are one, and any other path is refused as a run nobody proved
+        expect(ran.map(([path]) => path)).toStrictEqual(ran.map(([, named]) => named));
+        const others = ['/opt/bin/du -skPx cache', '/usr/bin/brew --version'];
+        const said = machines.map((machine) =>
+            others.map((other) => refusal(() => machine.run(words(other)))),
+        );
+        expect(said).toStrictEqual(
+            machines.map((machine) => others.map((other) => refused(other, machine.system.name))),
+        );
+    });
+
     test('testDuSizesAFolderFromWhereTheRunStartsAndSaysWhatItCouldNotRead', () => {
         // Given - a folder of a file and a folder, on each system, from the home, from the root, and shut
         const laid = { 'cache/a': 'x'.repeat(5000), 'cache/kept/b': 'y' };

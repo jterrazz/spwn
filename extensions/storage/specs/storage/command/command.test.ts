@@ -66,12 +66,12 @@ describe('command', () => {
             .answer(
                 `4\t${home}/${xcode}\ndu: cannot read directory '${home}/${xcode}': Permission denied\n`,
                 1,
-                'du',
+                '/usr/bin/du',
                 '-skPx',
                 `${home}/${xcode}`,
             )
-            .answer(`3072\t${home}/${npm}\n`, 0, 'du', '-skPx', `${home}/${npm}`)
-            .answer(`5120\t${home}/.cache\n`, 0, 'du', '-skPx', `${home}/.cache`);
+            .answer(`3072\t${home}/${npm}\n`, 0, '/usr/bin/du', '-skPx', `${home}/${npm}`)
+            .answer(`5120\t${home}/.cache\n`, 0, '/usr/bin/du', '-skPx', `${home}/.cache`);
 
         // When - storage show is asked on it
         const answered = await dev.command('storage', 'show', '--on', 'dev');

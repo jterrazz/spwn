@@ -21,13 +21,12 @@ import {
     recordOf,
     updating,
 } from '../../../../core/machine/plugin/specs/plugin/__setup__/bench.ts';
-import { shell } from '../../../../core/machine/plugin/specs/plugin/__setup__/shell.ts';
 import { inWorld } from '../../../../core/machine/plugin/specs/plugin/__setup__/store.ts';
 import { run } from '../../../../core/machine/plugin/specs/plugin/files/__setup__/home.ts';
 import {
-    mac as fakeMac,
+    fakeMac,
     held,
-    pathOf,
+    mac as macHome,
 } from '../../../../core/machine/plugin/specs/plugin/files/__setup__/macos.ts';
 import { compose as settings } from '../../../../core/machine/setting/composition.ts';
 import { folder } from '../../../../core/machine/setting/specs/setting/__setup__/proofs.ts';
@@ -80,7 +79,7 @@ function prepared(text: string, ground: Ground) {
     return dev;
 }
 
-// invariant: the defaults of a plugin run in a home of the proofs, by a `defaults` first on its PATH. The restart that
+// invariant: the defaults of a plugin run in a home of the proofs, by the `defaults` of the fake Mac. The restart that
 // follows them is recorded and never run, so no process of this computer ends.
 function preferred(argv: readonly string[]): boolean {
     const line = argv[2] ?? '';
@@ -103,9 +102,9 @@ function recording(
         // invariant: a sign asked among others in one run is recorded in the words it is asked alone.
         asked.push(...(probesIn(argv) ?? [argv]).map((one) => [...one]));
         if (mac !== undefined && preferred(argv)) {
-            return await shell(mac, pathOf(mac)).run(call, ...argv);
+            return await fakeMac(mac).run(call, ...argv);
         }
-        if (mac !== undefined && argv[2]?.startsWith('killall ') === true) {
+        if (mac !== undefined && argv[2]?.startsWith('/usr/bin/killall ') === true) {
             return { exit: 0, output: '' };
         }
         return await answer(call, ...argv);
@@ -162,7 +161,7 @@ const machine: Machine = (text, ground = {}) => {
     const key = dev.part.keys?.find((one) => one.name === 'plugins');
     const wanted = JSON.stringify([ground.manager === true ? '@case/tool' : name]);
     const filed = withDocuments(context, new Map([['plugins', wanted]]), new Map());
-    const mac = ground.mac === true ? fakeMac() : undefined;
+    const mac = ground.mac === true ? macHome() : undefined;
     const asked = recording(dev, ground, mac);
     const prepare = async () => {
         ok(key?.prepare);

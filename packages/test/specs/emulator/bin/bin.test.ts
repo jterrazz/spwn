@@ -216,11 +216,21 @@ describe('bin', () => {
             join(folder, 'guest'),
             'tmp-bench3 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01\n',
         );
+        for (const name of ['tour-mac', 'tour-mac2', 'my-tour-mac', '']) {
+            writeFileSync(
+                join(folder, `named-${name}`),
+                `${name} throwaway guest, marked for T0-KIT by amendment 10, 2026-12-23\n`,
+            );
+        }
         writeFileSync(join(folder, 'copied'), 'my Mac\n');
         const read = [
             guest(join(folder, 'guest')),
             guest(join(folder, 'copied')),
             guest(join(folder, 'none')),
+            guest(join(folder, 'named-tour-mac')),
+            guest(join(folder, 'named-tour-mac2')),
+            guest(join(folder, 'named-my-tour-mac')),
+            guest(join(folder, 'named-')),
         ];
         rmSync(folder, { force: true, recursive: true });
 
@@ -229,7 +239,7 @@ describe('bin', () => {
             guest(guestMarker)
                 ? 'opened'
                 : `a bin handed to a built engine runs only in a throwaway guest whose ${guestMarker} says so: run it on tmp-bench4 or tmp-desktop1-build, by make guest-adapters`,
-            [true, false, false],
+            [true, false, false, true, false, false, false],
         ]);
     });
 });

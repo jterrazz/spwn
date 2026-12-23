@@ -30,6 +30,8 @@ for (const line of require("node:fs").readFileSync("own-state", "utf8").replaceA
         put.run("vault.book", "book", Buffer.from(line));
     } else if (record.kind === "row") {
         put.run(record.store, record.key, Buffer.from(JSON.stringify(record.document)));
+    } else if (record.kind === "vault-removing") {
+        put.run("vault.book", "removing." + record.name, Buffer.from(JSON.stringify({ kind: "vault-book", secrets: [] })));
     } else {
         throw new Error("unexpected record in own-state");
     }

@@ -10,9 +10,10 @@ const sh = '/bin/sh';
 
 // invariant: every script of a file runs as the user, bytes read as bytes (`LC_ALL=C`), what it makes closed to
 // others (`umask 077`). `into` walks the folders of a path from `$HOME` one by one, makes each that is missing and
-// refuses one that is a link, so nothing is written through a link to anywhere else. A sum is a sha256. A default's
-// script opens with these lines alone.
-export const asFound = [
+// refuses one that is a link, so nothing is written through a link to anywhere else. A sum is a sha256.
+// Its programs are the system's own.
+export const prelude = [
+    ownPath,
     'set -eu',
     'LC_ALL=C; export LC_ALL',
     'umask 077',
@@ -20,9 +21,6 @@ export const asFound = [
     `sum() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }`,
     `into() { walk=$HOME; rest=$1; while [ "$rest" != "\${rest#*/}" ]; do walk="$walk/\${rest%%/*}"; rest=\${rest#*/}; [ ! -L "$walk" ] || fail "$walk is a link: nothing is written through it"; [ -d "$walk" ] || mkdir "$walk"; done; }`,
 ];
-
-// value: the same for a file or a merge, whose programs are the system's own.
-export const prelude = [ownPath, ...asFound];
 
 // invariant: a whole file lands only where the plan saw it land: where nothing was, over nothing; over the file Spwn
 // placed, only while its bytes are still the ones Spwn wrote (`was`, their sha256). Never through a link, never over a

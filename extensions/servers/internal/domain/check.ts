@@ -73,10 +73,11 @@ export function shown(check: string): string {
 }
 
 // value: the command the machine runs to ask its check, bounded to five seconds: `curl` for a URL, with no redirect
-// followed, and `nc -z` for a host and a port. It answers 0 when the check is healthy.
+// followed, and `nc -z` for a host and a port, each the system's own by its path, so a program of that name the person
+// keeps first on their PATH never answers for the server. It answers 0 when the check is healthy.
 export function probe(check: Check): readonly string[] {
     if (check.url !== '') {
-        return ['curl', '-fsS', '-o', '/dev/null', '--max-time', '5', '--', check.url];
+        return ['/usr/bin/curl', '-fsS', '-o', '/dev/null', '--max-time', '5', '--', check.url];
     }
-    return ['nc', '-z', '-w', '5', check.host, String(check.port)];
+    return ['/usr/bin/nc', '-z', '-w', '5', check.host, String(check.port)];
 }

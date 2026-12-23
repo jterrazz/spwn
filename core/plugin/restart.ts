@@ -4,7 +4,9 @@ import type { Restart } from './defaults.ts';
 
 export type { Restart } from './defaults.ts';
 
-const ends = 'killall "$1" 2>/dev/null || :';
+// value: the words that end a process, by the system's own `killall`, so one a person keeps first on their PATH never runs
+// in its place.
+const ends = '/usr/bin/killall "$1" 2>/dev/null || :';
 
 const restarted: readonly Restart[] = ['ControlCenter', 'Dock', 'Finder', 'SystemUIServer'];
 

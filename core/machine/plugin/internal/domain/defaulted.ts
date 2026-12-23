@@ -1,13 +1,14 @@
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Default } from '../../../../plugin/manifest.ts';
-import { asFound } from './placed.ts';
+import { ownPath } from './pathed.ts';
+import { prelude } from './placed.ts';
 
 const sh = '/bin/sh';
 
-// invariant: the scripts of a default keep the PATH they are run with (`asFound`), unlike every other script of Spwn's:
-// their specs put stand-ins for `defaults` and `killall` first on it, and a fixed path would run the real ones, on the
-// settings and the Dock of whoever runs the specs.
+// invariant: the scripts of a default find `defaults` in the system's own folders, as every other script of Spwn's does, so
+// one a person keeps first on their PATH never reads or writes in its place. A spec replaces those folders before it runs
+// a script, and never runs one whole: the real `defaults` would write the settings of whoever runs the specs.
 
 // value: what one key of a domain holds, as `defaults read-type` names it: one of the four kinds a plugin writes,
 // `none` where the key is absent, `other` for a kind no plugin writes (an array, a dictionary, a date, bytes).
@@ -24,6 +25,7 @@ const kind = `kind() { case $(defaults read-type "$1" "$2" 2>/dev/null || :) in 
 // invariant: the defaults are read once per plan, as the user and reading only: each key answered by its kind and, for
 // one of the four kinds, the very text `defaults read` prints of it; a machine with no `defaults` answers that alone.
 export const reading = [
+    ownPath,
     `if ! command -v defaults >/dev/null 2>&1; then printf '\\n==spwn-default== - absent\\n'; exit 0; fi`,
     kind,
     'while [ "$#" -ge 2 ]; do d=$1 k=$2; shift 2',
@@ -49,7 +51,7 @@ const before = `case $(sed -n 2p "$m") in "restarts "*) b=3 ;; *) b=2 ;; esac`;
 // its place (L4b's layout: the header, then what the key held) is read from its second line, since no kind is `restarts`.
 const writing = [
     'act=default-write',
-    ...asFound,
+    ...prelude,
     kind,
     'd=$1 k=$2 ty=$3 v=$4 m="$HOME/$5" p=$6 s=$7 was=$8 r=$9',
     `command -v defaults >/dev/null 2>&1 || fail "the machine has no defaults: it is no Mac"`,
@@ -71,7 +73,7 @@ const writing = [
 // either way.
 const unwriting = [
     'act=default-unwrite',
-    ...asFound,
+    ...prelude,
     kind,
     'd=$1 k=$2 m="$HOME/$3" p=$4',
     '[ -f "$m" ] || exit 0',

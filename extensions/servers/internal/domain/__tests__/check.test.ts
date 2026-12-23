@@ -1,14 +1,14 @@
 import { parse, probe, shown } from '../check.ts';
 
-const curl = ['curl', '-fsS', '-o', '/dev/null', '--max-time', '5', '--'];
+const curl = ['/usr/bin/curl', '-fsS', '-o', '/dev/null', '--max-time', '5', '--'];
 
 // value: checks that are one, each with the command that asks it.
 const held = [
     ['https://web.example/health', [...curl, 'https://web.example/health']],
     ['http://127.0.0.1:8080/', [...curl, 'http://127.0.0.1:8080/']],
     ['http://[::1]:8080/up', [...curl, 'http://[::1]:8080/up']],
-    ['web:5432', ['nc', '-z', '-w', '5', 'web', '5432']],
-    ['[fd00::1]:22', ['nc', '-z', '-w', '5', 'fd00::1', '22']],
+    ['web:5432', ['/usr/bin/nc', '-z', '-w', '5', 'web', '5432']],
+    ['[fd00::1]:22', ['/usr/bin/nc', '-z', '-w', '5', 'fd00::1', '22']],
 ] as const;
 
 // value: words that are no check, among them every one a program could read as one of its options.

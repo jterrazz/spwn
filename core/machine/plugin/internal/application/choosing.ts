@@ -36,7 +36,7 @@ function current(records: readonly Install[], { exact, plugin }: Act): boolean {
 
 // invariant: what an update says of a Node older than one of the plugins it moves needs never stops it. Only those that
 // say one are read with what they require, which names who gives it, and alone when an install of all that is refused.
-async function onOldNode(
+export async function onOldNode(
     context: Context,
     { handed, machine }: At,
     given: {

@@ -16,6 +16,7 @@ import { useNaming, useVeil, useWalked, useWalking } from './walking.ts';
 import type { Walking } from './walking.ts';
 
 import sheet from './guide.css?inline';
+import sizes from './sizes.css?inline';
 
 // invariant: the dots are the only progress: one per step, the current one wide, and a press goes back to a step
 // invariant: already walked, never ahead.
@@ -188,7 +189,7 @@ export function Guide({
     return (
         <div id="guide" onKeyDown={keyed}>
             <style href="window-guide" precedence="medium">
-                {sheet}
+                {`${sheet}\n${sizes}`}
             </style>
             <div className="gd-over v-a3" data-tauri-drag-region="deep" ref={over}>
                 <Sheet close={close} guiding={guiding} walked={walked} walking={walking} />

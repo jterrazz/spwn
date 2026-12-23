@@ -17,6 +17,8 @@ import {
     keptUp,
     servers as listed,
     never,
+    noCurl,
+    noNc,
     silent,
     stopped,
     unapproved,
@@ -28,6 +30,8 @@ import {
 const health: ReadonlyMap<string, Badge> = new Map([
     [answers, badge({ text: 'Healthy', tone: ok })],
     [silent, badge({ text: 'Check silent', tone: warn })],
+    [noCurl, badge({ text: 'No curl', tone: warn })],
+    [noNc, badge({ text: 'No nc', tone: warn })],
     [unreached, badge({ text: 'Not reached', tone: warn })],
 ]);
 

@@ -7,18 +7,18 @@ import { defaultTakings } from '../../../internal/application/defaulting.ts';
 import { marksOf } from '../../../internal/application/filing.ts';
 import type { Given } from '../../../internal/domain/agented.ts';
 import { marks } from '../../../internal/domain/filed.ts';
-import { shell } from '../__setup__/shell.ts';
 import { plugin, roots } from './__setup__/home.ts';
 import {
     autohide,
+    fakeMac,
     held,
     mac,
     manifestOf,
     markNames,
-    pathOf,
     planned,
     run,
     scaling,
+    theirsRun,
     tilesize,
 } from './__setup__/macos.ts';
 
@@ -39,6 +39,23 @@ describe('restarted', () => {
         }
     });
 
+    // invariant: a default is read, written, given back and its process restarted by the programs of the system alone.
+    test('a person’s own defaults and killall, first on their PATH, never answer for the system’s', async () => {
+        // Given - a Mac whose person keeps a program of each name before the system's
+        const at = mac();
+
+        // When - a default of the Dock is written, then taken back
+        const plan = await planned(at, manifestOf([autohide]));
+        const exits = plan.map((one) => run(at, one.step));
+        const written = held(at, 'com.apple.dock', 'autohide');
+        const read = await homeOf(background(), fakeMac(at), [`${marks}/*`]);
+        const taken = defaultTakings(plugin, marksOf(read)).map(({ step }) => run(at, step));
+
+        // Then - each step ended well, and neither program of theirs ran
+        expect([exits, written, taken]).toStrictEqual([[0, 0], 'bool 1', [0, 0]]);
+        expect(theirsRun(at)).toStrictEqual([]);
+    });
+
     // invariant: a default's mark records the process its write restarted, so a taking back restarts it as well, once,
     // last and by day alone, whether the plugin is taken back whole with no manifest or drops the default from its list.
     test('a default taken back restarts the process its mark records, once and by day alone', async () => {
@@ -53,7 +70,7 @@ describe('restarted', () => {
         // When - the plugin drops tilesize from its list, then is taken back whole with no manifest
         const dropped = await planned(at, manifestOf([autohide, scaling]));
         const droppedExits = dropped.map((one) => run(at, one.step));
-        const read = await homeOf(background(), shell(at, pathOf(at)), [`${marks}/*`]);
+        const read = await homeOf(background(), fakeMac(at), [`${marks}/*`]);
         const taken = defaultTakings(plugin, marksOf(read));
         const takenExits = taken.map(({ step }) => run(at, step));
 

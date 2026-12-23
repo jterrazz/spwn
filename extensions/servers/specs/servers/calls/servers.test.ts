@@ -136,7 +136,7 @@ describe('servers', () => {
         const again = await enabled(machine, '');
 
         // Then - the new check is kept and said silent, kept again with none given, and nothing but reads ran
-        const reads = ['true', 'curl ', 'nc '];
+        const reads = ['true', 'curl ', '/usr/bin/nc '];
         expect([
             replaced,
             again.includes('"check":"db.invalid:5432"'),
@@ -247,6 +247,37 @@ describe('servers', () => {
         // Then - only the third in a row is said
         expect(found).toStrictEqual([0, 0, 1, 0, 0]);
     });
+
+    test.each([
+        ['curl', health],
+        ['nc', 'db.invalid:5432'],
+    ])(
+        'testAMissingProgramIsNamed: a machine without %s is said to miss it, never silent',
+        async (program, given) => {
+            // Given - a server that answers and does not have the program that asks its check
+            const machine = newMachine('web', servers()).answer('', 0, 'true');
+            await enabled(machine, given);
+            const [job] = servers().jobs ?? [];
+            const [check] = servers().checks ?? [];
+
+            // When - it is listed, then watched three times
+            const got = await listed(machine);
+            for (const minute of [1, 2, 3]) {
+                await job?.run(background(), machine, new Date(minute * 60_000));
+            }
+
+            // Then - the program is named in the list, and to install in the need
+            expect([got, await check?.read(background(), machine)]).toStrictEqual([
+                `{"servers":[${server(given, true, `no-${program}`)}]}\n`,
+                [
+                    {
+                        repair: `install /usr/bin/${program} on web`,
+                        says: `its check ${given} is not asked: /usr/bin/${program} is missing`,
+                    },
+                ],
+            ]);
+        },
+    );
 
     test('testSilencesOfBeforeAStopAreNoNeed: three silent checks are no need while the server is stopped', async () => {
         // Given - a server whose check was silent three times

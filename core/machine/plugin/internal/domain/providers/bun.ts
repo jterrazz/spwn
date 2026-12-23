@@ -2,7 +2,17 @@ import type { Ran } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Provider } from '../../../contract/provider.ts';
 import { bin, dropped, linking, links } from './bunlinks.ts';
-import { brings, closed, globals, holding, packages, refuses, taken, there } from './kept.ts';
+import {
+    brings,
+    closed,
+    globals,
+    holding,
+    packages,
+    refuses,
+    taken,
+    there,
+    unlinked,
+} from './kept.ts';
 import { exactly, printed, text } from './read.ts';
 
 const written = ['.bun', '.local/bin'];
@@ -49,6 +59,7 @@ export const bun: Provider = {
         closed,
         taken,
         there: (name, commands) => ['/bin/sh', '-c', there, 'bun', name, ...commands],
+        unlinked,
     },
     detect: ['bun', '--version'],
     dump: { asks: ['bun', 'pm', 'ls', '-g'], holds: packages },

@@ -250,8 +250,8 @@ checks `/var/tmp/spwn-proof-guest` before supplying a bin to a built
 engine. The scripted exception is only for a test's own scripts.
 
 Some target descriptions name `tmp-bench4`. The guard checks marker
-contents, currently accepting the label `tmp-bench3` or
-`tmp-desktop1-build` in its prescribed format. A hostname alone cannot
+contents, currently accepting the label `tmp-bench3`,
+`tmp-desktop1-build` or `tour-mac` in its prescribed format. A hostname alone cannot
 authorize a run. Leave the marker in place and stop on refusal.
 
 - `make guest-adapters` uses the real fingerprint tool. Only the macOS

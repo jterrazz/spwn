@@ -84,13 +84,17 @@ describe('asked', () => {
     });
 
     test('a marker that is missing, not a throwaway guest’s or of another system is refused, and nothing is asked', () => {
-        // Given - a guest that lacks nothing but its marker or its system
+        // Given - a guest that lacks nothing but its marker or its system, and the marker of the Mac of the tour
+        const tour = 'tour-mac throwaway guest, marked for T0-KIT by amendment 10, 2026-12-23\n';
 
         // Then - each is named, and the computer was asked nothing
         expect([
             refused({ marker: undefined }),
             refused({ marker: 'my own computer\n' }),
             refused({ system: 'macos' }),
+            refused({ marker: tour, system: 'macos' }).filter((one) => one.startsWith('marker')),
+            refused({ marker: tour }),
+            refused({ marker: tour.replace('tour-mac', 'tour-mac2'), system: 'macos' }),
             refused({ system: undefined }).slice(0, 1),
         ]).toStrictEqual([
             [
@@ -98,6 +102,9 @@ describe('asked', () => {
             ],
             ['marker: /var/tmp/spwn-proof-guest does not name a throwaway guest'],
             ['marker: it names tmp-bench3, a guest of ubuntu-24.04, and this is macos'],
+            [],
+            ['marker: it names tour-mac, a guest of macos, and this is ubuntu-24.04'],
+            ['marker: /var/tmp/spwn-proof-guest does not name a throwaway guest'],
             ['system: this is neither macOS nor Ubuntu 24.04'],
         ]);
     });

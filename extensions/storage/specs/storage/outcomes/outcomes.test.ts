@@ -88,9 +88,9 @@ function shownOn(e: Extension): Machine {
             '/',
         )
         .answer(`${home}\n`, 0, 'printenv', 'HOME')
-        .answer(gone(xcode), 1, 'du', '-skPx', `${home}/${xcode}`)
-        .answer(gone(npm), 1, 'du', '-skPx', `${home}/${npm}`)
-        .answer(gone('.cache'), 1, 'du', '-skPx', `${home}/.cache`);
+        .answer(gone(xcode), 1, '/usr/bin/du', '-skPx', `${home}/${xcode}`)
+        .answer(gone(npm), 1, '/usr/bin/du', '-skPx', `${home}/${npm}`)
+        .answer(gone('.cache'), 1, '/usr/bin/du', '-skPx', `${home}/.cache`);
 }
 
 // value: a machine that lets go every folder a free names, `.cache` ending as given.

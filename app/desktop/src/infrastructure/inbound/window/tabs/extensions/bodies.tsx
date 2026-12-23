@@ -68,7 +68,7 @@ function Vault({ here }: { readonly here: Here }): ReactElement {
 const ROW_ICON: CSSProperties = { color: 'var(--t3)', display: 'flex', flex: 'none', width: 16 };
 
 // invariant: a secret is drawn by its name and what it is for, or its kind when no call says what it is for, then what
-// invariant: the engine read of its copy in the machine; nothing
+// invariant: the engine read of its copy in the machine, and what ends its removal when one was cut short; nothing
 // invariant: else of it is drawn, and the window holds nothing else of it.
 function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactElement {
     return (
@@ -84,6 +84,7 @@ function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactEl
                     </span>
                     <div className="tx">
                         <span className="val">{one.name}</span>
+                        {one.unfinished === undefined ? null : <span>{one.unfinished}</span>}
                     </div>
                     <span className="t3 copy">
                         {[servedOf(one.purpose) ?? one.kind, one.held]

@@ -22,6 +22,7 @@ const homes: string[] = [];
 const program = String.raw`#!/bin/sh
 b="$HOME/.bun/bin"; g="$HOME/.bun/install/global/node_modules"
 [ "$1 $2" != "pm bin" ] || { echo "$b"; exit 0; }
+[ "$1 $2" != "pm ls" ] || { echo "$HOME/.bun/install/global node_modules (1 installed)"; exit 0; }
 p=$3; case ${'$'}{p#@} in *@*) p=${'$'}{p%@*} ;; esac; n=${'$'}{p##*/}-run
 case "$1" in
 add) mkdir -p "$b" "$g/$p"; printf '#!/bin/sh\necho ran "$@"\n' >"$g/$p/cli.js"; chmod +x "$g/$p/cli.js"; ln -sf "../install/global/node_modules/$p/cli.js" "$b/$n" ;;
@@ -193,6 +194,39 @@ describe('bunlinks', () => {
             0,
             'their file',
         ]);
+    });
+
+    // invariant: a command with no file in the folder of links, where none can be put, is known before Bun runs; one whose
+    // file is there needs nothing written.
+    test('a folder of links that cannot be written is said when a command has no file in it', () => {
+        // Given - a package installed, then the folder of links closed, and a home where it cannot be made
+        const { carry, folder, run } = ground();
+        carry(installs('tool'));
+        const bare = ground();
+        mkdirSync(join(bare.folder, '../../.bun/bin'), { recursive: true });
+        const asks = (one: ReturnType<typeof ground>, commands: readonly string[]) =>
+            one.run(bun.commands?.there('tool', commands) ?? []).output;
+        const open = asks({ ...bare, run }, ['tool-run', 'tool-more']);
+        const makes = asks(bare, ['tool-run']);
+        chmodSync(folder, 0o555);
+        chmodSync(join(bare.folder, '../..'), 0o555);
+
+        // When - the commands of its next version are asked about
+        const same = asks({ ...bare, run }, ['tool-run']);
+        const more = asks({ ...bare, run }, ['tool-run', 'tool-more']);
+        const none = asks(bare, ['tool-run']);
+        chmodSync(folder, 0o755);
+        chmodSync(join(bare.folder, '../..'), 0o755);
+
+        // Then - only a command that would have no file is said
+        expect([open, makes, same, more, none]).toStrictEqual([
+            '',
+            '',
+            '',
+            'unlinked\n',
+            'unlinked\n',
+        ]);
+        expect(bun.commands?.unlinked(more)).toBe(true);
     });
 
     test('an install that fails fails its step, and links nothing', () => {

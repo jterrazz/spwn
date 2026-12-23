@@ -7,6 +7,8 @@ import {
     declared,
     keptUp,
     never,
+    noCurl,
+    noNc,
     notAServer,
     off,
     silent,
@@ -68,6 +70,9 @@ function keptAs(machine: Machine, { asked: approved, word }: Upheld): string {
     return { '': unasked, running: keptUp, stopped }[word];
 }
 
+// value: how a machine ends a command whose program it does not have.
+const unfound = 127;
+
 export async function asked(context: Context, machine: Machine, check: string): Promise<string> {
     const [parsed, set] = parse(check);
     if (!set) {
@@ -75,6 +80,9 @@ export async function asked(context: Context, machine: Machine, check: string): 
     }
     try {
         const ran = await machine.run(context, ...probe(parsed));
+        if (ran.exit === unfound) {
+            return parsed.url === '' ? noNc : noCurl;
+        }
         return ran.exit === 0 ? answers : silent;
     } catch {
         return silent;
