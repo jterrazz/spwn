@@ -34,6 +34,10 @@ export type Machinefiles = {
     ) => Promise<undefined | Untied>;
 };
 
+// value: a machine whose guest no list holds any more, and whether that guest is known to be gone: a mark of it was kept
+// and no folder holds it. With no mark kept, the guest may stand under another name.
+export type Gone = { readonly known: boolean; readonly machine: Machine };
+
 // value: a command run on a machine by its name, and what it reads on its standard input, none when it reads nothing.
 export type Running = (
     context: Context,
@@ -83,6 +87,9 @@ export type Host = {
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     // invariant: a running machine is refused, `machine.running`, and never stopped for it.
     readonly delete: (context: Context, name: string) => Promise<void>;
+    // value: a finished machine a word names whose guest no list holds any more, which `delete` then forgets; none for
+    // any other word. One whose guest has another name now is `machine.renamed-outside`.
+    readonly gone?: (context: Context, name: string) => Promise<Gone | undefined>;
     // value: whether the guest of a machine is proved to be the one Spwn made, read without changing it.
     readonly proof?: (context: Context, machine: Machine) => Promise<Judged>;
     // invariant: a machine, running or stopped, takes the new name and keeps its id and everything the host keeps of

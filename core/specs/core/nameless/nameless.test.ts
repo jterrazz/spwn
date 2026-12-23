@@ -7,6 +7,7 @@ import { settled } from '@spwn/test/double';
 import { serve } from '../../../kernel/command/wire.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { personAsked, shownOf } from '../../../kernel/confirmation/known.ts';
+import { store, written } from '../../../machine/machine/internal/infrastructure/own/record.ts';
 import { library } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
@@ -102,6 +103,26 @@ describe('nameless', () => {
         const codes = said.map((one) => /"code":"(?<code>[^"]+)"/u.exec(one)?.groups?.code ?? one);
         expect(codes.filter((code) => !waits.has(code))).toStrictEqual([]);
         expect(after).toStrictEqual(before);
+        expect(on.asked.flat().filter((word) => changing.has(word))).toStrictEqual([]);
+    });
+
+    test('a machine whose guest is gone is asked its name at a terminal, and the name forgets it', async () => {
+        // Given - the record of a machine Spwn made and no guest of it, beside dev
+        const image = 'macos';
+        const lost = { guest: 'mark/1/10/1/20', id: 'lost', image, name: 'lost', system: 'macos' };
+        const document = written({ ...lost, made: '2026-12-01T00:00:00Z' });
+        const planted = [{ document, key: 'lost', store: store.name }];
+        const on = await fleet([{ name: 'dev', running: false }], { planted });
+        const seen = shownOf(personAsked(background()));
+        const line = { call: 'machines.delete', input: { name: 'lost' } };
+
+        // When - a terminal asks its delete with no name, then with the name a person typed
+        const asked = await told(on, { ...line, seen });
+        const typed = await told(on, { ...line, typed: 'lost' });
+
+        // Then - the first waits for the name, and the second forgets it with no act on a guest
+        expect(asked).toContain('confirmation.name-needed');
+        expect(typed).toContain('Its machine is already gone. Spwn forgot it.');
         expect(on.asked.flat().filter((word) => changing.has(word))).toStrictEqual([]);
     });
 });

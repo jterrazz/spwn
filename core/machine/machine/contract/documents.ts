@@ -70,9 +70,18 @@ export type Fleet = { readonly machines: readonly Machine[] };
 
 export const fleet = wire.document('Fleet', { machines: wire.list(machine) });
 
-export type Deleted = { readonly id: string; readonly name: string };
+export type Deleted = {
+    readonly id: string;
+    readonly name: string;
+    // value: said when no guest was found to delete, only what Spwn kept of it.
+    readonly note?: string;
+};
 
-export const deleted = wire.document('Deleted', { id: wire.text(), name: wire.text() });
+export const deleted = wire.document('Deleted', {
+    id: wire.text(),
+    name: wire.text(),
+    note: wire.sometimes(wire.text()),
+});
 
 // value: one page of a machine, as a face draws it: every field is an open string or number, given by whoever adds the
 // page, and this contract names none of them. A page that says no code has a body of blocks; a face draws its icon
