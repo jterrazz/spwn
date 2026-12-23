@@ -87,12 +87,26 @@ function useAgain(props: Arrived): Again & { readonly leave: () => void } {
     return { busy, leave, lost, run, tried };
 }
 
-// value: what else needs its owner on a ready computer, on one line: its full page says the rest.
-function Other({ open, says }: { readonly open: () => void; readonly says: string }): ReactElement {
+// value: what else needs its owner on a ready computer, on one line. Its checks are one press away,
+// value: and the computer is still ready on the way back.
+function Other({
+    machine,
+    says,
+}: {
+    readonly machine: string;
+    readonly says: string;
+}): ReactElement {
+    const { open } = usePage();
     return (
         <p className="t3">
             <span role="status">{says}</span>{' '}
-            <button className="lnk" onClick={open} type="button">
+            <button
+                className="lnk"
+                onClick={() => {
+                    open({ machine, page: 'machine', tab: 'machinefile' });
+                }}
+                type="button"
+            >
                 See the checks
             </button>
         </p>
@@ -255,7 +269,7 @@ export function Arrival(props: Arrived): ReactElement {
                 title={machine.name}
             />
             {setup.other === undefined ? null : (
-                <Other open={again.leave} says={needing(setup.other, library)} />
+                <Other machine={machine.id} says={needing(setup.other, library)} />
             )}
             {trial.ran === undefined ? null : <Sampled ran={trial.ran} />}
             <div className="two-up">
