@@ -14,7 +14,7 @@ import { join } from 'node:path';
 
 import type { Home } from '../../../../../../extension/machine.ts';
 import { FailureError } from '../../../../../../kernel/failure/failure.ts';
-import { from } from '../../../../../../kernel/failure/mode.ts';
+import { from as failure } from '../../../../../../kernel/failure/mode.ts';
 import { guestHome } from '../../../../internal/application/door.ts';
 import type { Run } from '../../../../internal/application/walk.ts';
 import { guestFiles } from '../../../../internal/application/written.ts';
@@ -86,10 +86,11 @@ export function written(home: string, when: keyof typeof moments): Home {
     const [at, both] = moments[when];
     return guestHome(
         'dev',
-        async (context, command) =>
+        async (context, command, input) =>
             await run(
                 context,
                 command.map((word) => word.replace(at, () => both)),
+                input,
             ),
     );
 }
@@ -176,7 +177,7 @@ export async function refusal(asked: Promise<unknown>): Promise<string> {
         await asked;
         return 'kept';
     } catch (error) {
-        return from(error).message;
+        return failure(error).message;
     }
 }
 
