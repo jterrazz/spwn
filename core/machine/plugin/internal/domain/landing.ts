@@ -81,7 +81,7 @@ export const placing = [
     '    was=$(placedAs "$dest")',
     `    if [ -z "$was" ] || [ "$was" = ${untellable} ]; then older; elif ! kept "$dest" "$was"; then echo "~/$at stays: it changed after Spwn placed it" >&2; exit 1; fi`,
     '    free "$dest" "$at"',
-    '    rm -rf "$dest"',
+    '    removed "$dest"',
     'fi',
     'mv "$tmp/new/$path" "$dest"',
 ].join('\n');
@@ -98,6 +98,6 @@ export const unplacing = [
     'if [ -n "$p" ] && [ "$o" = "$p" ]; then',
     '    free "$d" "$1"',
     '    kept "$d" "$(placedAs "$d")" || { echo "~/$1 stays: it is no longer as Spwn placed it"; exit 0; }',
-    '    rm -rf "$d"',
+    '    removed "$d"',
     'fi',
 ].join('\n');

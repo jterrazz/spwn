@@ -7,6 +7,11 @@ import { cleared, laid } from './homes.ts';
 export const xcodeFolder = 'Library/Developer/Xcode/DerivedData';
 export const npmFolder = '.npm/_cacache';
 
+const mac = process.platform === 'darwin';
+
+// value: the list of open files of a Mac, as a tool of the proof calls it.
+const lsof = '/usr/sbin/lsof "$@"';
+
 const locks: string[] = [];
 
 const half =
@@ -106,11 +111,16 @@ const hides = [
     'time.sleep(600)',
 ].join('\n');
 
-// value: a program of the proof that holds a file open and, as Linux lets one, hides its open files from its user.
-export async function hiding(at: string): Promise<void> {
+// value: a program of the proof that hides its open files from its user, and where a shell finds the tools of the look: on
+// Linux one that holds the file open, as Linux lets it; on a Mac, where no program can, a list that names one with no file.
+export async function hiding(at: string): Promise<string> {
+    if (mac) {
+        return tools({ lsof: `echo p1; echo cghost\n${lsof}` });
+    }
     const holder = Bun.spawn(['python3', '-c', hides, at], { stdout: 'pipe' });
     holders.push(holder);
     await holder.stdout.getReader().read();
+    return '/usr/bin:/bin';
 }
 
 function tools(written: Readonly<Record<string, string>>): string {
@@ -135,13 +145,13 @@ const tell = (word: string): string => `echo "${word}" >> "\${0%/*}/told"`;
 // value: a `sleep` that says how long it was asked and ends at once, so a proof of a pause waits for none.
 const pausing = { sleep: tell('pause $1') };
 
-// value: the ways a look is cut short: an `id` that fails, and each of its two listings ended by a signal once it wrote.
+// value: the ways a look is cut short: an `id` that fails, and each of two tools ended by a signal once it wrote: its
+// listings on Linux, the list of open files and what bounds it on a Mac.
 export function cut(): readonly string[] {
-    return [
-        { id: 'exit 1' },
-        { grep: '/usr/bin/grep "$@"\nkill -9 $$' },
-        { ls: '/bin/ls "$@"\nkill -9 $$' },
-    ].map((one) => tools({ ...one, ...pausing }));
+    const ends: readonly Readonly<Record<string, string>>[] = mac
+        ? [{ lsof: `${lsof}\nkill -9 $$` }, { perl: '/usr/bin/perl "$@"\nkill -9 $$' }]
+        : [{ grep: '/usr/bin/grep "$@"\nkill -9 $$' }, { ls: '/bin/ls "$@"\nkill -9 $$' }];
+    return [{ id: 'exit 1' }, ...ends].map((one) => tools({ ...one, ...pausing }));
 }
 
 // value: where a shell finds, before the ones of this computer, tools of a look that show nothing, each told.

@@ -1,4 +1,5 @@
 import { settled } from '@spwn/test/double';
+import { mountedAt, readingMounts } from '@spwn/test/mounted';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -103,9 +104,6 @@ async function held(at: ReturnType<typeof dated>) {
     }
     return { fetch: Number(readFileSync(join(at.home, 'seen'), 'utf8')), script };
 }
-
-// value: the line of a list of mounts for one place.
-const mount = (where: string): string => `30 22 0:21 /mine ${where} rw - ext4 /dev/sda1 rw\n`;
 
 // invariant: a skill an older Spwn placed has a mark with no sum, so its update compares it with the version its mark names.
 describe('dated', () => {
@@ -284,17 +282,15 @@ describe('dated', () => {
         const at = dated();
         at.older();
         const list = join(at.home, 'mounts');
-        writeFileSync(list, mount('/elsewhere'));
-        writeFileSync(join(at.home, 'coming'), mount(`${at.place}/mnt`));
+        writeFileSync(list, mountedAt('/elsewhere'));
+        writeFileSync(join(at.home, 'coming'), mountedAt(`${at.place}/mnt`));
         writeFileSync(
             join(at.home, 'during'),
             `case "$*" in *${at.commit}*) cat "$HOME/coming" >> "$HOME/mounts" ;; esac\n`,
         );
 
         // When - the next version is placed
-        const done = at.places(at.latest, (word) =>
-            word.replaceAll('/proc/self/mountinfo', () => list),
-        );
+        const done = at.places(at.latest, (word) => readingMounts(word, list));
 
         // Then - it is refused, and the first version is there
         expect(done.exit).toBe(1);

@@ -1,4 +1,5 @@
 import { settled } from '@spwn/test/double';
+import { mountedAt, readingMounts } from '@spwn/test/mounted';
 import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { roots } from '../__setup__/shell.ts';
@@ -231,11 +232,11 @@ describe('older', () => {
         home.copy(shared);
         home.copy(codexs);
         const list = home.at('mounts');
-        writeFileSync(list, `30 22 0:21 /mine ${home.at(codexs)}/mnt rw - ext4 /dev/sda1 rw\n`);
+        writeFileSync(list, mountedAt(`${home.at(codexs)}/mnt`));
 
         // When - its step runs
         const plan = await home.plan(['codex']);
-        const exits = plan.run((word) => word.replaceAll('/proc/self/mountinfo', () => list));
+        const exits = plan.run((word) => readingMounts(word, list));
 
         // Then - it is refused, with every file there
         expect(exits).toStrictEqual([1]);

@@ -50,9 +50,15 @@ const twice = [
 // invariant: `lsof` is ended by the alarm it is started under after twenty seconds. An answer cut there, one that did
 // not end well and one that gives a program no file at all do not count; it writes a letter out of ASCII in its own
 // way, so a folder named with one is not told.
+// invariant: a disk of a Mac takes one folder by many spellings, and `lsof` writes the disk's own alone. So `lsof` first
+// names the folder itself, held open for it by a shell, and that name is what is looked for; with none, it is not told.
+const limited = `PATH=$PATH:/usr/bin:/usr/sbin perl -e 'alarm 20; exec @ARGV' lsof -nPw`;
 const mac = [
+    'told=; if [ -d "$here" ] || [ -f "$here" ]; then',
+    `told=$( { sh -c '${limited.replaceAll("'", '"')} -a -p $$ -d 9 -F n; :' 9< "$here"; } 2> /dev/null); fi`,
+    `case "$told" in (*'\nn/'*) here=/\${told#*'\nn/'};; (*) echo "${unsure}"; return;; esac`,
     `case "$here" in (*[!\\ -~]*|*\\\\*) echo "${unsure}";; (*)`,
-    `{ PATH=$PATH:/usr/bin:/usr/sbin perl -e 'alarm 20; exec @ARGV' lsof -nPw +c 0 -a -u "$(id -u)" -F pcn; echo "end $?"; } 2>/dev/null | {`,
+    `{ ${limited} +c 0 -a -u "$(id -u)" -F pcn; echo "end $?"; } 2>/dev/null | {`,
     'seen=; ended=; last=; files=1; blind=; while IFS= read -r line; do case "$line" in',
     `(p*) [ -n "$files" ] || blind=1; files=; pid=\${line#p}; [ "$pid" != "$$" ] || seen=1;;`,
     `(c*) name=\${line#c};;`,

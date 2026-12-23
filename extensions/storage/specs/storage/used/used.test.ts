@@ -1,8 +1,8 @@
 import { newMachine, withheld } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/test/double';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, realpathSync, symlinkSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
 import { storage } from '../../../extension.ts';
 import { plan } from '../../../internal/application/disk.ts';
@@ -130,10 +130,10 @@ describe('used', () => {
     test('a program that hides its open files, or works in the folder with none open, is never read as nobody', async () => {
         // Given - a home whose .cache a program hides that it uses, and one a program works in
         const [hidden, worked] = [cachesHome(), cachesHome()];
-        await hiding(join(hidden, held));
+        const path = await hiding(join(hidden, held));
 
         // When - the night runs its step on the first, then on the second with that program ended
-        const first = await nightly(on(hidden, 'dev', '/usr/bin:/bin'));
+        const first = await nightly(on(hidden, 'dev', path));
         await released();
         working(join(worked, '.cache/tool'));
         const second = await nightly(on(worked));
@@ -150,6 +150,31 @@ describe('used', () => {
             true,
             true,
         ]);
+    });
+
+    // invariant: a disk of a Mac takes one folder by many spellings, and a program in it is told by any of them.
+    test('a night leaves a folder in use whole, its home asked by another spelling', async () => {
+        // Given - a home whose .cache a program holds a file open in, and the other paths to that home
+        const home = realpathSync(cachesHome());
+        const link = join(home, 'again');
+        symlinkSync(home, link);
+        holding(join(home, held));
+        const others = [
+            `${dirname(home)}/${basename(home).toUpperCase()}`,
+            `/System/Volumes/Data${home}`,
+        ];
+        const spelt = [link, ...(process.platform === 'darwin' ? others : [])];
+
+        // When - the night runs its step on each
+        const left: unknown[] = [];
+        for (const one of spelt) {
+            left.push(await nightly(on(one)));
+        }
+
+        // Then - each names the program, and the folder is whole
+        const kept = /^0,sleep is using \/.*\/\.cache, so it was left whole$/u;
+        expect(left.map(String).filter((one) => !kept.test(one))).toStrictEqual([]);
+        expect(existsSync(join(home, held))).toBe(true);
     });
 
     test('on This Mac a free that names no folder is refused with nothing looked at', async () => {

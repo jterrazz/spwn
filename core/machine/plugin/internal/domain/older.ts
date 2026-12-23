@@ -146,7 +146,7 @@ const takingBack = [
     mounts,
     'if [ "$(tell "$@" 2> /dev/null)" != twin ]; then echo "~/$place stays: it is no longer as the plan read it"; exit 0; fi',
     'mounted "$old" || { echo "something is mounted in ~/$place, or what is mounted there could not be read: unmount it, then run it again" >&2; exit 1; }',
-    'rm -rf "$old"',
+    'removed "$old"',
 ].join('\n');
 
 // value: the words such a script is given, ended by every folder of skills Spwn knows.

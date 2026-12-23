@@ -13,6 +13,7 @@
         "./kernel": "./case/kernel.ts",
         "./bin": "./double/src/face.ts",
         "./guard": "./run/guard.ts",
+        "./mounted": "./double/src/mounted.ts",
         "./run": "./run/folder.ts",
         "./specification": "./specification/specification.ts",
         "./systems": "./double/src/services.ts",
