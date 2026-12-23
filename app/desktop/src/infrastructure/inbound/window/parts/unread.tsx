@@ -2,7 +2,9 @@ import { Dot } from '@spwn/components/graphite';
 import { createContext, useContext, useEffect } from 'react';
 import type { ReactElement } from 'react';
 
+import { isOlder } from '../../../../application/fleet/read.ts';
 import type { Read } from '../../../../application/fleet/read.ts';
+import { Older } from './older.tsx';
 
 // value: the calls whose failure a part of the page says itself, until what it returns gives the call back.
 export const Owning = createContext<(call: string) => () => void>(() => () => undefined);
@@ -29,6 +31,9 @@ export function Unread({
     readonly read?: Read<unknown>;
     readonly said: string;
 }): ReactElement {
+    if (read !== undefined && isOlder(read)) {
+        return <Older />;
+    }
     return (
         <div className="row" role="status">
             <Dot tone="bad" />

@@ -32,10 +32,11 @@ const sealed = [
     'GIT_SSH_COMMAND=ssh -o BatchMode=yes',
 ] as const;
 
-// value: an address git reaches over https or ssh, as the Go's expression says it, whose `\s` is the space of ASCII
-// alone: a tab, a new line, a form feed, a return and a space.
+// invariant: git takes an address as a word, and hands it as a word to the program that speaks https or ssh, so every
+// program of this Mac can read it: one that may hold a secret is refused. That is a user part over https, a password over
+// ssh, a query and a fragment. The space is the one of ASCII alone: a tab, a new line, a form feed, a return and a space.
 const reached =
-    /^(?:https:\/\/[^\t\n\f\r /@]+\/[^\t\n\f\r ]+|ssh:\/\/[^\t\n\f\r ]+|[\w.-]+@[A-Za-z0-9.-]+:[^\t\n\f\r ]+)$/u;
+    /^(?:https:\/\/[^\t\n\f\r /@?#]+\/[^\t\n\f\r ?#]+|ssh:\/\/(?:[\w.-]+@)?[^\t\n\f\r /@?#]+\/[^\t\n\f\r ?#]+|[\w.-]+@[A-Za-z0-9.-]+:[^\t\n\f\r ]+)$/u;
 const commit = /^[0-9a-f]{40,64}$/u;
 
 // value: the lock git takes on the index of a copy, by its path in the copy, and the most of it read before it is
@@ -43,7 +44,9 @@ const commit = /^[0-9a-f]{40,64}$/u;
 const indexLock = '.git/index.lock';
 const lockMost = 2 ** 30;
 
-export const errAddress = new Error('an address git reaches over https or ssh alone');
+export const errAddress = new Error(
+    'an address git reaches over https or ssh alone, with no user nor password over https, no password over ssh, no query and no fragment: any program of this Mac could read them',
+);
 export const errCopy = new Error('a copy is a folder named by an absolute path');
 export const errCommit = new Error('a commit is named by its whole hash');
 

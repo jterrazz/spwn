@@ -1,4 +1,4 @@
-import { component } from '@jterrazz/test';
+import { button, component } from '@jterrazz/test';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
@@ -196,6 +196,29 @@ describe('specimen', () => {
             'rgb(255, 255, 255)',
             'rgb(139, 75, 0)',
         ]);
+    });
+
+    test('a primary action keeps its words under the pointer in the light theme', async () => {
+        // Given - the light specimen, the pointer on its primary action
+        const drawn: string[] = [];
+        await component.render(
+            <>
+                <style>{[tokens, light, base, components].join('\n')}</style>
+                <Specimen />
+            </>,
+            async (visitor) => {
+                await visitor.hover(button('Primary'));
+                const primary = document.querySelector('.btn.pri');
+                await Promise.all(
+                    primary?.getAnimations().map(async (one) => await one.finished) ?? [],
+                );
+                const style = primary === null ? undefined : getComputedStyle(primary);
+                drawn.push(style?.color ?? '', style?.backgroundColor ?? '');
+            },
+        );
+
+        // Then - white words on a dark ground
+        expect(drawn).toStrictEqual(['rgb(255, 255, 255)', 'rgb(39, 39, 42)']);
     });
 
     test.each(TOKENS)('the token row %s resolves to UI-SPEC §7', async (row, expected) => {

@@ -125,7 +125,7 @@ export function passwordsOf(state: Mutable, place: string): Served<readonly Secr
           ];
 }
 
-// value: a place's serving, as the demo's Servers tab draws it (p-machine.js `mServers`): 99.98 % up over 30 days,
+// value: a place's serving, as the demo's Servers tab draws it (p-machine.js `mServers`): 99.98% up over 30 days,
 // value: answers in 12 ms, last asked 20 s ago.
 export function serversOf(state: Mutable, place: string, now: number): Served<Serving> {
     if (state.machines[place] === undefined) {

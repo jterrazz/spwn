@@ -2,7 +2,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { nameHeld, running } from '../../../contract/modes.ts';
 import { fetched, nextGuestOf } from '../../domain/image.ts';
 import { foundAt, removed, sight } from './found.ts';
-import type { Claims, Naming } from './found.ts';
+import type { Claims, Naming, Sight } from './found.ts';
 import type { ImageRecord } from './record.ts';
 import { attempt } from './undo.ts';
 import { allowed, blocked, judged } from './verdict.ts';
@@ -28,6 +28,21 @@ export async function unproved(context: Context, at: Naming, name: string): Prom
     return blocked(`${name} is updated in ${copy}`, copy, one);
 }
 
+// value: what stands under the name of a copy, by the identity its record kept; a machine of that name is no copy.
+export async function copySight(
+    context: Context,
+    at: Naming,
+    name: string,
+    next: ImageRecord,
+): Promise<Sight['proof']> {
+    const copy = nextGuestOf(name);
+    if ((await at.holds?.(context, copy)) === 'machine') {
+        return 'absent';
+    }
+    const { proof } = await sight(context, at.opened, copy, next.guest ?? '');
+    return proof;
+}
+
 // invariant: a copy goes with its image only when its identity proves it. A guest that is not proved is left whole, and
 // its record with it, which is what names it to the owner. It answers whether the name of the copy is free now.
 export async function nextRemoved(context: Context, at: Naming, name: string): Promise<boolean> {
@@ -36,14 +51,12 @@ export async function nextRemoved(context: Context, at: Naming, name: string): P
         return true;
     }
     const copy = nextGuestOf(name);
-    const kept = next.guest ?? '';
-    const machine = (await at.holds?.(context, copy)) === 'machine';
-    const { proof } = machine ? { proof: 'absent' } : await sight(context, at.opened, copy, kept);
+    const proof = await copySight(context, at, name, next);
     if (proof === 'other' || proof === 'unproved') {
         return false;
     }
     if (proof === 'same') {
-        await removed(context, at, copy, kept);
+        await removed(context, at, copy, next.guest ?? '');
     }
     await at.book.delete(context, copy);
     return true;

@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { homed } from '../../__setup__/homes.ts';
@@ -32,6 +32,27 @@ export function realHome(place: Place): string {
         { mode: 0o700 },
     );
     return home;
+}
+
+// value: the emulated guest whose shell runs for real, in the home given, a script that holds the text given, as a word
+// or on its input; every other run is the emulated shell's, its input as it came.
+export function runsForReal(
+    place: Place,
+    text: string,
+    on: { readonly home: string; readonly path: string },
+): void {
+    const shell = join(place.machines, 'programs/sh');
+    const fed = join(homed(), 'fed');
+    const real = `/usr/bin/sed '1{/^spwn-input$/d;}' '${fed}' > '${fed}.whole'; HOME='${on.home}' PATH='${on.path}' exec /bin/sh "$@" < '${fed}.whole'`;
+    writeFileSync(
+        shell,
+        [
+            `/bin/cat > '${fed}'`,
+            `case "$2 $(/bin/cat '${fed}')" in *'${text}'*) ${real} ;; esac`,
+            `exec < '${fed}'`,
+            readFileSync(shell, 'utf8'),
+        ].join('\n'),
+    );
 }
 
 // value: a shared source `own` that holds a Machinefile for each name given, of the settings given.

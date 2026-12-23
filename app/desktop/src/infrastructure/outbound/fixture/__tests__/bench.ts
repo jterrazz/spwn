@@ -75,6 +75,19 @@ export function fieldsOf(held: unknown): Readonly<Record<string, unknown>> {
         : {};
 }
 
+// value: a value of the demo's recording with its percentages written the one way the window writes them.
+export function tight(held: unknown): unknown {
+    if (typeof held === 'string') {
+        return held.replaceAll(/(?<=\d)[ \u00A0\u202F]%/gu, '%');
+    }
+    if (Array.isArray(held)) {
+        return held.map((one: unknown) => tight(one));
+    }
+    return typeof held === 'object' && held !== null
+        ? Object.fromEntries(Object.entries(held).map(([key, one]) => [key, tight(one)]))
+        : held;
+}
+
 // value: the demo's values of each id named, read from one of its tables.
 export const pick = (table: unknown, ids: readonly string[]): readonly unknown[] =>
     ids.map((id) => fieldsOf(table)[id] ?? null);
