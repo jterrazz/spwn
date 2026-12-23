@@ -498,32 +498,16 @@
         "phone21.h": 16,
         "phone22.x": 162,
         "phone22.y": 858,
-        "phone22.w": 60,
+        "phone22.w": 196,
         "phone22.h": 16,
-        "phone23.x": 230,
-        "phone23.y": 858,
-        "phone23.w": 60,
-        "phone23.h": 16,
-        "phone24.x": 298,
-        "phone24.y": 858,
-        "phone24.w": 60,
-        "phone24.h": 16,
-        "phone25.x": 162,
-        "phone25.y": 922,
-        "phone25.w": 60,
-        "phone25.h": 16,
-        "phone26.x": 230,
-        "phone26.y": 922,
-        "phone26.w": 60,
-        "phone26.h": 16,
-        "phone27.x": 298,
-        "phone27.y": 922,
-        "phone27.w": 60,
-        "phone27.h": 16
+        "phone23.x": 162,
+        "phone23.y": 922,
+        "phone23.w": 196,
+        "phone23.h": 16
     },
     "size": {
         "height": 844,
         "width": 390
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Machines Find or do… ⌘K Machines 9 machines Spawn a computer State State: Running State: Stopped State: Not answering State: Away Checks Checks: Failing Checks: Can't check Checks: All pass Device Device: Mac mini Device: MacBook Pro Device: Mac mini (old) Select Machine State Checks Load Memory Disk Mac mini Online 8/9 28% Load 28% Mem 70% Disk 86% development-linux Running 15/16 21% Stop Load 21% Mem 45% Disk 59% development-macos Running 8/10 8% Stop Load 8% Mem 55% Disk 59% tmp-bench4 Stopped 7/7 — — Start Load — Mem — Disk 60% tmp-desktop1-build Not answering Can't check — — Restart Load — Mem — Disk 59% Select Machine State Checks Load MacBook Pro Online 8/9 14% Load 14% Mem 42% Disk 68% web-server Running 5/5 5% Stop Load 5% Mem 50% Disk 60% Select Machine State Checks Load Mac mini (old) Away since Dec 10 Can't check — Load — Mem — Disk — studio-infrastructure Away Can't check — Load — Mem — Disk —"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Machines Find or do… ⌘K Machines 9 machines Spawn a computer State State: Running State: Stopped State: Not answering State: Away Checks Checks: Failing Checks: Can't check Checks: All pass Device Device: Mac mini Device: MacBook Pro Device: Mac mini (old) Select Machine State Checks Load Memory Disk Mac mini Online 8/9 28% Load 28% Mem 70% Disk 86% development-linux Running 15/16 21% Stop Load 21% Mem 45% Disk 59% development-macos Running 8/10 8% Stop Load 8% Mem 55% Disk 59% tmp-bench4 Stopped 7/7 — — Start Load — Mem — Disk 60% tmp-desktop1-build Not answering Can't check — — Restart Load — Mem — Disk 59% Select Machine State Checks Load MacBook Pro Online 8/9 14% Load 14% Mem 42% Disk 68% web-server Running 5/5 5% Stop Load 5% Mem 50% Disk 60% Select Machine State Checks Load Mac mini (old) Away since Dec 10 Can't check — — studio-infrastructure Away Can't check — —"
 }

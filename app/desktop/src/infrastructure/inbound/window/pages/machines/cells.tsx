@@ -9,6 +9,11 @@ import type { Checked, Row } from './rows.ts';
 
 const DASH = <span className="none nil">—</span>;
 
+const NOTHING = 'Load, memory and disk: unknown';
+
+const nothing = ({ cpu, disk, memory }: Load): boolean =>
+    cpu === undefined && disk === undefined && memory === undefined;
+
 const width = (share: number): string => `${String(Math.min(1, share) * 100)}%`;
 
 // invariant: in a fleet what is normal is silent (F1 A), and a machine alone says it: a lone dot answers nothing.
@@ -152,9 +157,9 @@ export function LoadCell({
     readonly load: Load;
 }): ReactElement {
     // invariant: a row nothing is measured on says so once, under the first of its three figures.
-    if (load.cpu === undefined && load.memory === undefined && load.disk === undefined) {
+    if (nothing(load)) {
         return (
-            <span className="load" title="Load, memory and disk: unknown">
+            <span className="load" title={NOTHING}>
                 <CpuPart cpu={undefined} />
             </span>
         );
@@ -217,6 +222,16 @@ export function PhoneCell({
     readonly load: Load;
     readonly shown: boolean;
 }): ReactElement {
+    // invariant: the first row keeps its three marks even with nothing measured: their names head the rows under it.
+    if (nothing(load) && !shown) {
+        return (
+            <td className="pm">
+                <span className="pmt off all" title={NOTHING}>
+                    {DASH}
+                </span>
+            </td>
+        );
+    }
     return (
         <td className="pm">
             <Phone gauge={cpuGauge(load.cpu)} label="Load" shown={shown} />

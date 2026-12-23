@@ -226,6 +226,10 @@
     .pmt i b.hi {
         background: var(--warn);
     }
+    /* invariant: one mark for three figures stands under the first of them, and holds the room of all three. */
+    .pmt.all {
+        width: calc(180px + 2 * var(--sp2));
+    }
     .kid .nbtn {
         padding-left: 0;
     }

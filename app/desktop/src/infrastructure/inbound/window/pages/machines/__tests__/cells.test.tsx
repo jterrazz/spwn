@@ -11,6 +11,7 @@ describe('cells', () => {
         // Given - the Machines page, with a machine on a Mac that is away
         globalThis.history.replaceState(null, '', '#/machines');
         const said: string[] = [];
+        const marks: string[] = [];
         const result = await component.render(
             <Overlaying seen={[]}>
                 <Composed
@@ -25,11 +26,14 @@ describe('cells', () => {
                 await visitor.see(heading('Machines'));
                 const states = document.querySelectorAll('.grps .blk:last-child td.stc');
                 said.push(...[...states].map((state) => state.textContent));
+                const figures = document.querySelectorAll('.grps .blk:last-child td:is(.ldc, .pm)');
+                marks.push(...[...figures].map((figure) => figure.textContent));
             },
         );
 
-        // Then - the date on the Mac's row alone, and one mark on each row for its three unknown figures
+        // Then - the date on the Mac's row alone, and one mark on each row for its three unknown figures, on a phone too
         expect(said).toStrictEqual(['Away since Dec 10', 'Away']);
-        expect(result.html.text.match(/title="Load, memory and disk: unknown"/gu)).toHaveLength(2);
+        expect(marks).toStrictEqual(['—', '—', '—', '—']);
+        expect(result.html.text.match(/title="Load, memory and disk: unknown"/gu)).toHaveLength(4);
     });
 });
