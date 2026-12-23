@@ -39,33 +39,7 @@
       ".npm",
       "new-cache"
     ],
-    "exit": 78,
-    "after": "move 5"
-  },
-  {
-    "argv": [
-      "/bin/sh",
-      "-c",
-      "/usr/bin/diff -r -- \"$f\" \"$n\" > /dev/null || { /bin/rm -rf -- \"$n\"; exit 81; }",
-      "spwn-door",
-      ".npm",
-      "new-cache"
-    ],
-    "exit": 80,
-    "becomes": "move 5",
-    "after": "move 4"
-  },
-  {
-    "argv": [
-      "/bin/sh",
-      "-c",
-      "/usr/bin/diff -r -- \"$f\" \"$n\" > /dev/null || { /bin/rm -rf -- \"$n\"; exit 81; }",
-      "spwn-door",
-      ".npm",
-      "new-cache"
-    ],
     "exit": 72,
-    "becomes": "move 4",
     "after": "move 3"
   },
   {

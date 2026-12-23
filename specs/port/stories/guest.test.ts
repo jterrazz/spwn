@@ -41,6 +41,7 @@ const fixtures = [
     'storage/changed',
     'storage/move-closed',
     'storage/move-refused',
+    'storage/move-taken',
     'storage/nearly-full',
     'storage/occupied',
     'storage/plans',

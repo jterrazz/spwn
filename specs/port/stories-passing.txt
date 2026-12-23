@@ -253,6 +253,7 @@ extensions/storage/specs/stories/elsewhere-linux.spec.yaml
 extensions/storage/specs/stories/folder-refused-linux.spec.yaml
 extensions/storage/specs/stories/move-closed-linux.spec.yaml
 extensions/storage/specs/stories/move-refused-linux.spec.yaml
+extensions/storage/specs/stories/move-taken-linux.spec.yaml
 extensions/storage/specs/stories/nearly-full-linux.spec.yaml
 extensions/storage/specs/stories/not-open.spec.yaml
 extensions/storage/specs/stories/occupied-linux.spec.yaml
