@@ -6,6 +6,8 @@ import { boolOf, heardAt, takenAt, textOf } from './asked.ts';
 // value: how long an answer of a linked Mac stands before a page that opens asks it again.
 const STANDS = 60_000;
 
+const unsent = (): void => undefined;
+
 // value: what is known of a linked Mac: whether it answered the last time it was asked, the build it runs, and when it
 // value: last answered this window. Nothing is known of one that was never asked, or whose question got no answer.
 export type Met = {
@@ -57,11 +59,18 @@ function dialled(link: Link, name: string, over: (told: Told) => void): () => vo
     });
 }
 
+type Question = { stop: () => void };
+
+function drop(asking: Map<string, Question>, name: string): void {
+    asking.get(name)?.stop();
+    asking.delete(name);
+}
+
 // invariant: asking a linked Mac dials it over SSH. It is asked when a page about it opens or its person tries again,
 // invariant: once at a time, never in a loop, and it holds no page: a question past its limit leaves it unknown.
 export function reachingOf(link: Link): Reaching {
     const met = new Map<string, Met>();
-    const asking = new Map<string, () => void>();
+    const asking = new Map<string, Question>();
     const asked = new Map<string, number>();
     const listeners = new Set<() => void>();
     const { waits: _, ...quiet } = link;
@@ -71,13 +80,10 @@ export function reachingOf(link: Link): Reaching {
         }
     };
     function ask(name: string): void {
-        let stop: (() => void) | undefined;
         // invariant: held before it is sent, since an answer that comes at once lets it go.
-        asking.set(name, () => {
-            stop?.();
-            asking.delete(name);
-        });
-        stop = dialled(quiet, name, (told) => {
+        const question: Question = { stop: unsent };
+        asking.set(name, question);
+        question.stop = dialled(quiet, name, (told) => {
             asking.delete(name);
             asked.set(name, heardAt(link));
             met.set(name, metOf(link, told, met.get(name)));
@@ -94,7 +100,7 @@ export function reachingOf(link: Link): Reaching {
         keep: (names) => {
             for (const name of [...met.keys(), ...asking.keys()]) {
                 if (names?.includes(name) === false) {
-                    asking.get(name)?.();
+                    drop(asking, name);
                     asked.delete(name);
                     met.delete(name);
                 }
@@ -110,7 +116,7 @@ export function reachingOf(link: Link): Reaching {
         },
         met,
         tried: (name, answered) => {
-            asking.get(name)?.();
+            drop(asking, name);
             met.set(name, pressedOf(answered, heardAt(link), met.get(name)));
             if (!answered) {
                 asked.set(name, heardAt(link));
