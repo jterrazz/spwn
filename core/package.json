@@ -22,6 +22,7 @@
         "./engine/permissions": "./engine/permissions/composition.ts",
         "./engine/system": "./engine/system/composition.ts",
         "./engine/system/contract": "./engine/system/contract/local.ts",
+        "./engine/system/contract/errors": "./engine/system/contract/errors.ts",
         "./engine/vault": "./engine/vault/composition.ts",
         "./extension": "./extension/index.ts",
         "./machine/image/contract/*": "./machine/image/contract/*.ts",

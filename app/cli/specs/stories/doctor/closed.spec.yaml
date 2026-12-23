@@ -5,5 +5,5 @@ runs:
       exit: 0
       stdout: |
           findings
-          open	Spwn{{any}} is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked	open Spwn{{any}}, then run doctor again
+          open	Spwn{{any}} is not open, so the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked	open Spwn{{any}}, then run doctor again
       stderr: ''

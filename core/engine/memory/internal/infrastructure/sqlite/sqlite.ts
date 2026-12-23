@@ -2,7 +2,7 @@ import type { Database } from 'bun:sqlite';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
-import { planned } from '../../../../../kernel/record/record.ts';
+import { planned } from '../../../../../kernel/record/planned.ts';
 import type { Move, Row, Shelf as Shelved } from '../../../../../kernel/record/record.ts';
 import { unopened } from '../../../contract/memory.ts';
 import type { Found, Place } from '../../../contract/memory.ts';

@@ -127,6 +127,7 @@ app/cli/specs/stories/needs/closed-permissions.spec.yaml
 app/cli/specs/stories/needs/manual-repair-linux.spec.yaml
 app/cli/specs/stories/needs/preview-warning-linux.spec.yaml
 app/cli/specs/stories/needs/unknown-id-linux.spec.yaml
+app/cli/specs/stories/open/no-mac-linux.spec.yaml
 app/cli/specs/stories/open/not-started.spec.yaml
 app/cli/specs/stories/open/read-as-every-command.spec.yaml
 app/cli/specs/stories/open/starts-the-app.spec.yaml
@@ -199,6 +200,7 @@ app/cli/specs/stories/upkeep/hour.spec.yaml
 app/cli/specs/stories/use/closed.spec.yaml
 app/cli/specs/stories/use/no-terminal.spec.yaml
 app/cli/specs/stories/vault/add-refused.spec.yaml
+app/cli/specs/stories/vault/book-unread-linux.spec.yaml
 app/cli/specs/stories/vault/not-open.spec.yaml
 app/cli/specs/stories/vault/preview-grant-linux.spec.yaml
 app/cli/specs/stories/vault/preview-linux.spec.yaml

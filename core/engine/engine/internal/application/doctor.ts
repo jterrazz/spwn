@@ -1,9 +1,10 @@
 import { app, program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { FailureError } from '../../../../kernel/failure/failure.ts';
-import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Doctor, Finding } from '../../contract/life.ts';
 import type { Process } from './gateway/process.ts';
+import { sentence } from './sentence.ts';
+import { unreadIn } from './unread.ts';
+import type { Damaged } from './unread.ts';
 
 // value: what an engine that died left and Spwn could not settle by itself, each with its way out.
 export type Left = (
@@ -20,30 +21,14 @@ export type Broken = (
 // value: what is said while what runs the machines is still being put in place; none when it is not.
 export type Preparing = (context: Context) => Promise<string | undefined>;
 
-// value: what the doctor asks of the machines.
+// value: what the doctor asks of the machines and of the memory.
 type Asked = {
     readonly broken?: Broken | undefined;
+    readonly damaged?: Damaged | undefined;
     readonly left?: Left | undefined;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly preparing?: Preparing | undefined;
 };
-
-// value: a failure as a person reads it in a finding: its sentence, what it is about, then why, a cause that is a
-// failure itself told by its own sentence, and never by its code. Every word a tool or a caller wrote is screened.
-export function sentence(error: unknown): string {
-    if (!(error instanceof FailureError)) {
-        return kept(error instanceof Error ? error.message : String(error));
-    }
-    let said = error.mode.when;
-    if (error.subject !== '') {
-        said += `: ${kept(error.subject)}`;
-    }
-    const cause = error.unwrap();
-    if (cause !== undefined) {
-        said += `: ${sentence(cause)}`;
-    }
-    return said;
-}
 
 // invariant: a PATH is judged only when the caller sent one: the command line sends the terminal's (plan amendment
 // 121 (a)), and a caller that sends none, as the desktop app or a terminal that sets no PATH, is told nothing of it,
@@ -100,7 +85,7 @@ async function unopened(running: Process): Promise<readonly Finding[]> {
               ]),
         {
             check: 'open',
-            says: `${app} is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked`,
+            says: `${app} is not open, so the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked`,
             repair: `open ${app}, then run doctor again`,
         },
     ];
@@ -174,10 +159,10 @@ async function machinesOf(context: Context, given: Asked): Promise<Doctor> {
 
 // invariant: the doctor writes nothing, and starts no program but the one that runs the machines, asked to list them
 // by the engine alone: it reads the place of the program's state, the program the caller's terminal finds first by
-// its name in the PATH the caller sends, never the PATH of the process that answers, then, in the engine, whether the
-// program that runs the machines answers and what an interrupted build or update of an image left, and otherwise whether
-// an engine answers. It says each thing that is wrong
-// with its repair, in the order of the checks.
+// its name in the PATH the caller sends, never the PATH of the process that answers, then, in the engine, which records
+// of the memory cannot be read, whether the program that runs the machines answers and what an interrupted build or
+// update of an image left, and otherwise whether an engine answers. It says each thing that is wrong with its repair, in
+// the order of the checks.
 export async function doctor(
     context: Context,
     input: { readonly path: string },
@@ -200,6 +185,7 @@ export async function doctor(
     if (running.held?.() !== true) {
         return { findings: [...findings, ...(await unopened(running))] };
     }
+    const records = await unreadIn(context, given.damaged);
     const machines = await machinesOf(context, given);
-    return { ...machines, findings: [...findings, ...machines.findings] };
+    return { ...machines, findings: [...findings, ...records, ...machines.findings] };
 }

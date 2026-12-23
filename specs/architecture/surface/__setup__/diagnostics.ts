@@ -177,6 +177,8 @@ const guidance = new Map(
             'A second hard link could lead outside the folder. The operation refuses the file.',
         'vault.already-granted':
             'The vault already records your approval for this machine, which holds the value from its next start by Spwn.',
+        'vault.book-unread':
+            'One record holds every name and grant, so none can be told until it is set aside. The values stay in the keychain.',
         'vault.no-field':
             'No input field could be shown. It needs macOS and the account at the console of this Mac.',
         'vault.no-keychain':

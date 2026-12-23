@@ -21,6 +21,7 @@ import {
     badName,
     benchDenied,
     blank,
+    bookUnread,
     duplicate,
     far,
     keychainLocked,
@@ -163,7 +164,7 @@ export const bookOf = new Document({
 
 export const list: Reads<typeof listInput, Listing> = {
     answers: listing,
-    errors: [far],
+    errors: [far, bookUnread],
     example: 'vault list',
     inputs: listInput,
     mark: 'reads',
@@ -176,6 +177,7 @@ export const add: Plans<typeof addInput, Row> = {
     answers: row,
     errors: [
         far,
+        bookUnread,
         badName,
         badKind,
         duplicate,
@@ -204,7 +206,7 @@ export const remove: Plans<typeof removeInput, Removed> = {
     confirm: (input) => ({
         consequence: `the secret ${input.secret}, kept nowhere else, and every grant made from it`,
     }),
-    errors: [far, unknown, keychainLocked, keychainUntrusted, noKeychain],
+    errors: [far, bookUnread, unknown, keychainLocked, keychainUntrusted, noKeychain],
     example: 'vault remove deploy-token --yes',
     inputs: removeInput,
     mark: 'plans',
@@ -219,6 +221,7 @@ export const grant: Plans<typeof grantInput, Granted> = {
     answers: granted,
     errors: [
         far,
+        bookUnread,
         unknown,
         unknownMachine,
         benchDenied,
@@ -247,7 +250,7 @@ export const revoke: Plans<typeof revokeInput, Revoked> = {
     confirm: (input) => ({
         consequence: `your approval for ${input.from} to use ${input.secret}, until you grant it again`,
     }),
-    errors: [far, unknown, notGranted],
+    errors: [far, bookUnread, unknown, notGranted],
     example: 'vault revoke deploy-token --from build --yes',
     inputs: revokeInput,
     mark: 'plans',

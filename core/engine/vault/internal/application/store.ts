@@ -1,6 +1,9 @@
 import { marshal } from '../../../../kernel/call/json.ts';
-import { declare, kept, open } from '../../../../kernel/record/record.ts';
-import type { Shelf, Book as Stored } from '../../../../kernel/record/record.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
+import { damaged, declare, kept, Book as Stored } from '../../../../kernel/record/record.ts';
+import type { Shelf } from '../../../../kernel/record/record.ts';
+import { bookUnread } from '../../contract/modes.ts';
 import { bookOf } from '../../contract/vault.ts';
 import type { BookDocument, Entry, Row } from '../../contract/vault.ts';
 import { grantee } from '../domain/book.ts';
@@ -13,8 +16,29 @@ export const bookKey = 'book';
 
 const encoder = new TextEncoder();
 
+// invariant: a book that cannot be read is refused by the vault's own words, naming the record and quoting nothing of
+// it; the mark of a removal says all it has to by being there, so one that cannot be read still holds back its grants.
+class Vaulted extends Stored<BookDocument> {
+    override async get(
+        context: Context,
+        key: string,
+    ): Promise<readonly [BookDocument | undefined, boolean]> {
+        try {
+            return await super.get(context, key);
+        } catch (error) {
+            if (held(error)?.mode !== damaged) {
+                throw error;
+            }
+            if (key === bookKey) {
+                throw bookUnread.of(`${store.name}/${key}`);
+            }
+            return [undefined, true];
+        }
+    }
+}
+
 export function openBook(shelf: Shelf): Stored<BookDocument> {
-    return open(store, bookOf, shelf);
+    return new Vaulted(store, bookOf, shelf);
 }
 
 // value: the book as the memory keeps it: its kind, then its secrets in the order kept.

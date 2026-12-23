@@ -852,7 +852,7 @@
                     "blocks": [
                         {
                             "kind": "notice",
-                            "detail": "run `activity show dev`, then stop what works too hard on it",
+                            "detail": "run `activity show --on dev`, then stop what works too hard on it",
                             "title": "dev · dev is overloaded: its last 3 samples keep more than 90% of its processors busy",
                             "tone": "warn"
                         },

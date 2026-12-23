@@ -170,10 +170,11 @@ describe('reset', () => {
         );
         expect(planned[1]).toContain('Whether something is still set outside');
         expect(dropped).toStrictEqual([0, `{"emptied":["${record}"]}`, '']);
-        expect([left[1].includes('outside.word'), left[1].includes('switches')]).toStrictEqual([
-            false,
-            true,
-        ]);
+        expect([
+            left[1].includes(`"store":"memory.aside","key":"${record}"`),
+            left[1].includes('"store":"outside.word"'),
+            left[1].includes('switches'),
+        ]).toStrictEqual([true, false, true]);
     });
 
     test('a fresh start planned names every store it empties and what each kept, and is refused as it would be', async () => {

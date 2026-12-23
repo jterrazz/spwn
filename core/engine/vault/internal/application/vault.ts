@@ -28,7 +28,7 @@ import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gatewa
 import { Handing, waiting } from './handing.ts';
 import type { Road } from './handing.ts';
 import { Items } from './items.ts';
-import { listed } from './listed.ts';
+import { listed, unlisted } from './listed.ts';
 import { bookKey, rfc3339, rowOf, written } from './store.ts';
 import {
     addSteps,
@@ -100,7 +100,9 @@ export class Vault {
 
     async list(context: Context): Promise<Listing> {
         here(context, 'the secrets');
-        const book = await this.#read(context);
+        const book = await this.#read(context).catch(async (error: unknown) => {
+            throw await unlisted(this.#items, context, error);
+        });
         const from = { given: this.#given, handing: this.#handing, items: this.#items };
         return await listed(from, context, book);
     }

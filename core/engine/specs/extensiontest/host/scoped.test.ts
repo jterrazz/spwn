@@ -1,4 +1,5 @@
 import { example } from '@spwn/extensions/example';
+import { existsSync } from 'node:fs';
 
 import type { Extension } from '../../../../extension/extension.ts';
 import {
@@ -12,7 +13,7 @@ import type { AdminPlan, Machine } from '../../../../extension/machine.ts';
 import { writes } from '../../../../extension/vocabulary.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { known } from '../../../../kernel/secret/value.ts';
-import { keeps, scoped } from '../../../host/host.ts';
+import { keeps, notGranted, scoped, refused as unheld } from '../../../host/host.ts';
 import { newMachine } from '../__setup__/machine.adapter.ts';
 
 async function said(promise: Promise<unknown>): Promise<string> {
@@ -196,5 +197,16 @@ describe('scoped', () => {
         expect(asked).toContain('system.root-refused');
         expect(other).toBe('extension.not-granted: example: the admin plan cool');
         expect(refused).toBe('extension.not-granted: example: run-as-root');
+    });
+
+    test('the repair of an extension refused names the file it is declared in, which is there', () => {
+        // Given - the two refusals of an extension, and the specimen
+        const declared = 'extensions/<name>/extension.ts';
+        const file = declared.replace('<name>', example().name);
+
+        // Then - each names that file, and the specimen has one
+        expect(unheld.repair).toContain(`\`${declared}\``);
+        expect(notGranted.repair).toContain(`\`${declared}\``);
+        expect(existsSync(new URL(`../../../../../${file}`, import.meta.url))).toBe(true);
     });
 });

@@ -1,0 +1,2 @@
+{"kind":"vault-book","secrets":[{"name":"example","kind":7,"granted":[]}]}
+{"kind":"vault-removing","name":"old"}

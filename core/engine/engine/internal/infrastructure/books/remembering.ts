@@ -1,4 +1,5 @@
 import type { Extension } from '../../../../../extension/extension.ts';
+import { program } from '../../../../../kernel/configuration/place.ts';
 import type { Store } from '../../../../../kernel/record/record.ts';
 import { compose, disk } from '../../../../memory/composition.ts';
 import type { Given, Memory, Place } from '../../../../memory/composition.ts';
@@ -18,13 +19,41 @@ function placeOf(folder: Held, uid: number): Place {
     return { at: stat, here, made, names, path, remove, renamed, uid };
 }
 
-// value: the memory on the disk over the stores handed, told which of the parts' histories a reset leaves.
+// value: the stores of the bricks whose rows each stand alone, with what is lost when one that cannot be read is set
+// aside: what a plugin installed on one machine, a source followed, and the vault's book, whose values stay in the
+// keychain.
+const alone: NonNullable<Given['lasting']> = [
+    {
+        loses: 'Spwn no longer knows what that plugin installed on that machine, so it takes none of it away: remove by hand what you do not want there. The other machines and plugins keep theirs',
+        store: 'plugins.installs',
+    },
+    {
+        loses: `this computer no longer follows that source, and no other one changes: add it again with \`${program} sources add\``,
+        store: 'sources.followed',
+    },
+    {
+        // invariant: a mark of a removal is never set aside: the grants it holds back would stand again.
+        instead: (key) =>
+            key === 'book'
+                ? undefined
+                : `\`${program} vault remove ${key.replace(/^removing\./u, '')} --yes\`, which finishes that removal`,
+        loses: 'the vault lists no secret and gives none to a machine until you add them again: the values stay in the keychain, and a machine that runs keeps the copies it holds until it stops',
+        store: 'vault.book',
+    },
+];
+
+// value: the memory on the disk over the stores handed, told which of them a reset leaves and sets aside row by row.
 export function keeping(
     parts: readonly Extension[],
     stores: readonly Store[],
     forgetting: Pick<Given, 'forget'>,
 ): Memory {
-    return compose({ driver: disk, lasting: lastWords(parts), stores, ...forgetting });
+    return compose({
+        driver: disk,
+        lasting: [...lastWords(parts), ...alone],
+        stores,
+        ...forgetting,
+    });
 }
 
 export function remembering(memory: Memory): Remembering {

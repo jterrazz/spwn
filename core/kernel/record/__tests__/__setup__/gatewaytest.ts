@@ -1,5 +1,6 @@
 import { held, keyed } from '../../record.ts';
 import type { Move, Shelf } from '../../record.ts';
+import { rekeyedInto } from './into.ts';
 import { bytes, code, context, every, listed, put, said, thrown } from './rows.ts';
 import type { Seen } from './rows.ts';
 
@@ -285,5 +286,9 @@ export const cases: readonly (readonly [string, (shelf: Shelf) => Promise<Seen>]
     [
         'a rekey onto a key that stays, two rows onto one key, or a move that fails, moves nothing',
         rekeyRefused,
+    ],
+    [
+        'a rekey into another store takes the row out of its own, and one onto a key kept there moves nothing',
+        rekeyedInto,
     ],
 ];

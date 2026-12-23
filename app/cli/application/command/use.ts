@@ -13,7 +13,8 @@ import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held } from '@spwn/core/kernel/failure/failure';
 
-import type { Output } from '../gateway/output.ts';
+import { UnopenedError } from '../gateway/engine.ts';
+import type { Message, Output } from '../gateway/output.ts';
 import { BrokenError, terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
 import { known } from './existing.ts';
@@ -213,6 +214,13 @@ function causeOf(refused: unknown): string {
     return typeof refused === 'string' ? refused : '';
 }
 
+// value: what the command line says of an app that did not start, with what to do when what refused it says so.
+function repaired(says: Message | undefined, refused: unknown): Message | undefined {
+    return says === undefined || !(refused instanceof UnopenedError)
+        ? says
+        : { ...says, repair: refused.repair };
+}
+
 // invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
 // app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it,
 // screened, when it could not be started; a program the folder names is said, and is not the one asked. Words that
@@ -250,7 +258,7 @@ export async function opened(
         return answered === 'helped' ? 0 : answered;
     }
     if (refused !== undefined) {
-        return say(out, notOpened, 'failed', causeOf(refused));
+        return say(out, repaired(notOpened, refused), 'failed', causeOf(refused));
     }
     out.answer({ call: '', document: undefined, words: `${opening?.says ?? ''}\n` });
     return opening?.exit ?? 0;

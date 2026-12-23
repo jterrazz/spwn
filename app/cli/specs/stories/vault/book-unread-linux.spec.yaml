@@ -1,0 +1,31 @@
+description: a vault book that cannot be read is refused with a way out, and hides no unfinished removal
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/book-unread/]
+
+runs:
+    - command: vault list
+      exit: 1
+      stdout: ''
+      stderr: |
+          the book of the vault, which names each secret and the machines it is granted to, cannot be read, so nothing was listed, given or changed: vault.book/book; a removal is not finished either: old
+            repair: `spwn-next memory dump --store vault.book` prints the names it holds, never a value. Then `spwn-next memory reset --record vault.book/book` sets it aside alone: the values stay in the keychain, so remove each name with `spwn-next vault remove <name> --yes` and add it again
+
+    - command: memory reset --record vault.book/book --confirm reset
+      exit: 0
+      stdout: |
+          emptied
+          vault.book/book
+
+    - command: vault list
+      exit: 0
+      stdout: |
+          secrets
+          none
+          unfinished
+          old	its removal is not finished: run `spwn vault remove old --yes` again
+      stderr: ''
+
+    - command: memory dump --store memory.aside
+      exit: 0
+      stdout: |
+          memory.aside	vault.book/book	{"kind":"vault-book","secrets":[{"name":"example","kind":7,"granted":[]}]}

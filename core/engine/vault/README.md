@@ -160,6 +160,13 @@ give `vault.not-granted`.
 channel's keychain items last. Check the reported leftovers if the keychain
 could not be reached.
 
+### What if the book cannot be read?
+
+Every command that needs it answers `vault.book-unread` and quotes nothing of it.
+`spwn vault list` still names each removal that began and did not end.
+The values stay in the keychain. Its repair says how to set the book aside and add
+the names again. The mark of a removal is never set aside. Run that removal again.
+
 ### What if one write fails?
 
 An add stores the item first, then records it with no grants. If the

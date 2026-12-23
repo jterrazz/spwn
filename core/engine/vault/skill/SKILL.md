@@ -22,6 +22,7 @@ Usage: `spwn-next vault list [--json]`
 When it fails:
 
 - `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
+- `vault.book-unread` (failed, exit 1): the book of the vault, which names each secret and the machines it is granted to, cannot be read, so nothing was listed, given or changed. Repair: `spwn memory dump --store vault.book` prints the names it holds, never a value. Then `spwn memory reset --record vault.book/book` sets it aside alone: the values stay in the keychain, so remove each name with `spwn vault remove <name> --yes` and add it again.
 
 ## vault add
 
@@ -40,6 +41,7 @@ Usage: `spwn-next vault add <name> [--kind <kind>] [--plan] [--json]`
 When it fails:
 
 - `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
+- `vault.book-unread` (failed, exit 1): the book of the vault, which names each secret and the machines it is granted to, cannot be read, so nothing was listed, given or changed. Repair: `spwn memory dump --store vault.book` prints the names it holds, never a value. Then `spwn memory reset --record vault.book/book` sets it aside alone: the values stay in the keychain, so remove each name with `spwn vault remove <name> --yes` and add it again.
 - `vault.bad-name` (refused, exit 2): a secret is named with small letters, digits and dashes, a letter first, 63 at most. Repair: name the secret again, as `deploy-token`.
 - `vault.bad-kind` (refused, exit 2): a secret is a password, a token or a key. Repair: say --kind password, --kind token or --kind key, or leave it out for a token.
 - `vault.duplicate` (refused, exit 2): the vault already keeps a secret of that name. Repair: remove the secret of that name first, or keep this one under another name.
@@ -68,6 +70,7 @@ Usage: `spwn-next vault remove <secret> [--plan] [--yes] [--json]`
 When it fails:
 
 - `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
+- `vault.book-unread` (failed, exit 1): the book of the vault, which names each secret and the machines it is granted to, cannot be read, so nothing was listed, given or changed. Repair: `spwn memory dump --store vault.book` prints the names it holds, never a value. Then `spwn memory reset --record vault.book/book` sets it aside alone: the values stay in the keychain, so remove each name with `spwn vault remove <name> --yes` and add it again.
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
 - `keychain.locked` (failed, exit 1): this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed. Repair: unlock it in Keychain Access, then run again.
 - `keychain.untrusted` (failed, exit 1): this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change. Repair: remove the item in Keychain Access, then run again.
@@ -90,6 +93,7 @@ Usage: `spwn-next vault grant <secret> [--to <to>] [--plan] [--json]`
 When it fails:
 
 - `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
+- `vault.book-unread` (failed, exit 1): the book of the vault, which names each secret and the machines it is granted to, cannot be read, so nothing was listed, given or changed. Repair: `spwn memory dump --store vault.book` prints the names it holds, never a value. Then `spwn memory reset --record vault.book/book` sets it aside alone: the values stay in the keychain, so remove each name with `spwn vault remove <name> --yes` and add it again.
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
 - `vault.unknown-machine` (not-found, exit 2): this Mac runs no machine of that name, and only a machine of this Mac can be approved for its secrets. Repair: run `spwn machines list` to read the name of each machine of this Mac.
 - `vault.bench-denied` (refused, exit 2): the rule for benches keeps this machine from every secret, so nothing was recorded. Repair: choose a kept machine for this account.
@@ -121,5 +125,6 @@ Usage: `spwn-next vault revoke <secret> [--from <from>] [--plan] [--yes] [--json
 When it fails:
 
 - `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
+- `vault.book-unread` (failed, exit 1): the book of the vault, which names each secret and the machines it is granted to, cannot be read, so nothing was listed, given or changed. Repair: `spwn memory dump --store vault.book` prints the names it holds, never a value. Then `spwn memory reset --record vault.book/book` sets it aside alone: the values stay in the keychain, so remove each name with `spwn vault remove <name> --yes` and add it again.
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
 - `vault.not-granted` (refused, exit 2): no approval of that machine for that secret is recorded. Repair: approve it with `spwn vault grant <secret> --to <machine>`, asked at this Mac.

@@ -79,6 +79,9 @@ and I-08. A repository check alone does not run the toolchain's checks.
   digests. A refusal says the file and the line, never the name, and
   gives the invented ones to write. A name joined from two strings by a
   program is not seen.
+- [I-39](__setup__/rules/commands.ts) refuses a sentence of `core/` or
+  `app/cli/` that shows a command a brick publishes without its program.
+  It does not read the words declared in a `contract/` or a `new Mode`.
 
 ### What must a call declare?
 

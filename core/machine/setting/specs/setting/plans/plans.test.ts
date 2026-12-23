@@ -246,7 +246,7 @@ describe('plans', () => {
             steps: [
                 'Choose "paris" as timezone for every machine, none so far',
                 'Set timezone to "paris" on This Mac, which has no value of it',
-                'Leave dev, which is stopped, until `settings refresh timezone --on dev` once it runs',
+                'Leave dev, which is stopped, until `spwn-next settings refresh timezone --on dev` once it runs',
                 'Leave lab as it is, at "utc"',
             ],
             writes: [
