@@ -28,7 +28,9 @@ own file system, without following links. An absent folder can have no row.
 An unreadable or slow folder has a reason instead of a size. For host images
 the [local reader](internal/infrastructure/local/folder.ts) counts a link
 itself and checks for cancellation between entries. A missing path can
-give a total of zero.
+give a total of zero. That folder holds no image of a machine: `spwn images list`
+says the size of those. The host's answer names the `volume` it read, as that
+list does, so both can tell whether `used` holds them.
 
 `storage.images` selects the folder to count. The default `.spwn/images`
 is relative to the engine's working directory. The reader counts unrelated

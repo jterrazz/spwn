@@ -18,9 +18,15 @@ export function anImage(name: string): boolean {
     return imageName.test(name);
 }
 
-// value: a guest as its hypervisor says it is now: its name, whether it runs, and the size of its disk in gigabytes,
-// zero when the hypervisor said none.
-export type Guest = { readonly disk: number; readonly name: string; readonly running: boolean };
+// value: a guest as its hypervisor says it is now: its name, whether it runs, the size its disk may grow to in
+// gigabytes, zero when the hypervisor said none, and the megabytes it takes on this Mac's disk, left out when the
+// hypervisor said none.
+export type Guest = {
+    readonly disk: number;
+    readonly name: string;
+    readonly running: boolean;
+    readonly taken?: number;
+};
 
 // value: what a guest is given to run: processors, memory in megabytes and disk in gigabytes; zero leaves each as it
 // is.

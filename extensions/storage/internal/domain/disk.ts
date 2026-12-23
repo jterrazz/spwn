@@ -2,6 +2,8 @@
 export type Disk = {
     readonly used: number;
     readonly free: number;
+    // value: the volume it was read on, by the name of its device, left out when it has none.
+    readonly volume?: string;
 };
 
 const unsaid = 'the disk did not say what it holds';
@@ -23,7 +25,12 @@ export function read(printed: string): Disk {
     if (fields.length < 4 || used === undefined || free === undefined) {
         throw new Error(unsaid);
     }
-    return { free: Math.trunc(free / 1024), used: Math.trunc(used / 1024) };
+    const [device = ''] = fields;
+    return {
+        free: Math.trunc(free / 1024),
+        used: Math.trunc(used / 1024),
+        ...(device.startsWith('/dev/') ? { volume: device } : {}),
+    };
 }
 
 // value: the folder each system's disk is read on, by the system its facts name. A Mac's is the volume its data is on,
