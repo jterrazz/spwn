@@ -90,7 +90,14 @@ function accountOf(value: unknown): Account | undefined {
     const said = state === undefined ? undefined : signedOf(state, who ?? '');
     return id === undefined || name === undefined || said === undefined
         ? undefined
-        : { id, name, said, signedIn: state === 'signed-in' };
+        : {
+              id,
+              name,
+              said,
+              signedIn: state === 'signed-in',
+              ...(boolOf(value, 'terminal') === true ? { terminal: true } : {}),
+              ...(state === 'unread' ? { unknown: true } : {}),
+          };
 }
 
 // value: the sign-ins of a machine as accounts.list answers them (extensions/accounts/contract/signins.ts, `signIns`).

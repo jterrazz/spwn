@@ -331,7 +331,7 @@ guests removed and each one that was not, with why, and gives the observed
 change when available. No capacity is inferred from a guest's logical disk size.
 
 A cleanup asks nobody a name. A throwaway whose guest is not proved to be
-the one Spwn made stays and is named in `left`. The answer is whole, and the
+the one Spwn made stays and is named in `left`, with why. The answer is whole, and the
 command ends 1 with [`call.some-not-done`](../../kernel/call/undone.ts), since
 something it was asked to remove is still there.
 

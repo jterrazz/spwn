@@ -34,6 +34,9 @@ const choices: NonNullable<Fleet['choices']> = (read) => {
     return () => undefined;
 };
 
+// value: what a result leads on to, in a window that neither copies nor acts.
+const LEADING = { copy: () => undefined, images: undefined, perform: () => undefined };
+
 function Page() {
     const overlays = useOverlays();
     return (
@@ -125,7 +128,7 @@ function Result({ source, store }: { source: Fleet; store: (ran: Ran) => void })
             >
                 Rebuild
             </button>
-            {result(() => undefined)}
+            {result(LEADING)}
         </>
     );
 }
@@ -148,7 +151,7 @@ function Checks({ source, store }: { source: Fleet; store: (ran: Ran) => void })
                     {`Check ${machine}`}
                 </button>
             ))}
-            {result(() => undefined)}
+            {result(LEADING)}
         </>
     );
 }

@@ -1,6 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { standing } from '../../../composition.ts';
 import { silent, tartMissing, tartUntrusted, unplaced } from '../../../contract/modes.ts';
+import { Runner } from '../../__setup__/runner.adapter.ts';
+import { disk } from '../__setup__/disk.adapter.ts';
 import { HeldInstalls } from '../__setup__/installs.adapter.ts';
 import { binary, data } from '../__setup__/places.ts';
 import { hosting, ownTart } from '../__setup__/told.ts';
@@ -8,7 +10,20 @@ import { hosting, ownTart } from '../__setup__/told.ts';
 const context = background();
 const named = 'tart, the program that runs the machines,';
 
-const over = (installs: HeldInstalls) => standing({ data, hosting, installs });
+const over = (installs: HeldInstalls) =>
+    standing(
+        {
+            data,
+            folder: async () => {
+                const empty = await disk();
+                return empty.files;
+            },
+            hosting,
+            installs,
+            runner: new Runner({}),
+        },
+        { placing: async () => await Promise.resolve(false) },
+    ).broken;
 
 const failing = new HeldInstalls({});
 failing.installed = async () => await Promise.reject(new Error('EACCES'));
@@ -48,8 +63,12 @@ describe('standing', () => {
         const found = await asked(context, silent.because('the list', why));
         const other = await asked(context, silent.of('dev'));
 
-        // Then - the first is missing, with the repair of a placing that failed, and the second is not tart's
-        expect(found).toStrictEqual({ repair: unplaced.repair, says: `${named} is missing`, why });
+        // Then - the first could not be put in place, with the repair of a placing that failed, and the second is not tart's
+        expect(found).toStrictEqual({
+            repair: unplaced.repair,
+            says: `${named} could not be put in place`,
+            why,
+        });
         expect(other).toBeUndefined();
     });
 });

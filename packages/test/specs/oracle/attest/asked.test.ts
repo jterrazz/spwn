@@ -1,8 +1,13 @@
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
 import { packageData } from '../../../case/own.ts';
 import type { Standing } from '../../../double/src/asked.ts';
 import { attesting } from '../../../double/src/attesting.ts';
 import type { Host } from '../../../double/src/attesting.ts';
 import { settled } from '../../../double/src/settle.ts';
+import { committed, git } from './__setup__/committed.ts';
 
 const file = 'programs/true/cases/answers.spec.yaml';
 const signed = 'programs/git/cases/include.spec.yaml';
@@ -13,6 +18,8 @@ const ready: Standing = {
     committed: true,
     has: () => true,
     left: [],
+    listens: false,
+    made: undefined,
     marker: 'tmp-bench3 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01\n',
     request: `${file}\n`,
     system: 'ubuntu-24.04',
@@ -23,7 +30,7 @@ function computer(): Host & { readonly asked: string[] } {
     const asked: string[] = [];
     return {
         asked,
-        home: (files) => {
+        home: ({ files }) => {
             asked.push(`home of ${String(Object.keys(files).length)}`);
             return {
                 ask: (program) => {
@@ -130,6 +137,22 @@ describe('asked', () => {
         ]);
     });
 
+    test('a container the run made for itself needs no marker, and may start the listeners of a case alone', () => {
+        // Given - a container, a case that starts from a listener, and one that starts from a state
+        const made = { listens: true, made: 'ubuntu:24.04', marker: undefined };
+        const listening = 'programs/ss/cases/listening.spec.yaml';
+        const given = 'programs/df/emulated/root-seeded-on-darwin.spec.yaml';
+
+        // Then - the first runs, and the state is still refused
+        expect([
+            refused({ ...made, request: listening }).some((one) => one.startsWith('case:')),
+            refused({ ...made, request: given, system: 'macos' }),
+        ]).toStrictEqual([
+            false,
+            [`case: ${given} starts from a service or a state this runner does not supply`],
+        ]);
+    });
+
     test('an administrator, a case that needs one, and a runner no commit holds are refused', () => {
         // Given - a case run behind sudo
         const root = 'programs/sudo/cases/apt-get-install-of-a-held-package.spec.yaml';
@@ -144,6 +167,54 @@ describe('asked', () => {
             [`case: ${root} needs the administrator, whom a real run never asks for`],
             ['runner: no commit holds packages/test as it is here'],
         ]);
+    });
+
+    test('a file git ignores beside the cases, and a repository the caller names, are no way around the commit', () => {
+        // Given - a repository whose package is committed, then the same with an ignored file in a fixture
+        const at = mkdtempSync(join(tmpdir(), 'committed-'));
+        const held = join(
+            at,
+            'packages/test/systems/programs/rm/cases/__fixtures__/held/notes.txt',
+        );
+        mkdirSync(dirname(held), { recursive: true });
+        writeFileSync(held, 'one');
+        writeFileSync(join(at, '.gitignore'), '*.log\n');
+        git(['init', '-q'], at);
+        git(['add', '.'], at);
+        git(['-c', 'user.name=a', '-c', 'user.email=a@a.invalid', 'commit', '-qm', 'one'], at);
+        const clean = committed(at);
+        const named = committed(at, { ...process.env, GIT_DIR: join(at, 'elsewhere') });
+        writeFileSync(join(dirname(held), 'extra.log'), 'two');
+        const beside = committed(at);
+        rmSync(at, { force: true, recursive: true });
+
+        // Then - only the ignored file is a difference, and the variable changes nothing
+        expect([clean, named, beside]).toStrictEqual([true, true, false]);
+    });
+
+    test('a run stopped from outside takes its homes away with the program it waits on', async () => {
+        // Given - a run whose program says where its homes are, then waits
+        const run = Bun.spawn(
+            [
+                process.execPath,
+                join(import.meta.dir, '__setup__/supervised.ts'),
+                'bash',
+                '-c',
+                'echo "$TMPDIR"; sleep 30',
+            ],
+            { stdout: 'pipe' },
+        );
+        const { value } = await run.stdout.getReader().read();
+        const homes = Buffer.from(value ?? [])
+            .toString()
+            .trim();
+        const stood = existsSync(homes);
+
+        // When - it is stopped
+        run.kill('SIGTERM');
+
+        // Then - it ends in failure, and the folder that stood is gone
+        expect([await run.exited, stood, existsSync(homes)]).toStrictEqual([1, true, false]);
     });
 
     test('everything missing is named at once', () => {
