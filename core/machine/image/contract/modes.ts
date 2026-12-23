@@ -24,9 +24,9 @@ export const occupied = new Mode({
 
 export const unproved = new Mode({
     code: 'image.unproved',
-    repair: 'rename that guest with Tart first, to keep it',
+    repair: 'rename that guest with Tart first, to keep it; at a terminal or in the window, Spwn asks its name',
     type: refused,
-    when: 'Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that',
+    when: 'Spwn cannot tell whether it made that guest, so it deletes nothing until a person types its name for that',
 });
 
 export const noRoom = new Mode({

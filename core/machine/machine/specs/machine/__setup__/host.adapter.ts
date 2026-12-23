@@ -83,6 +83,10 @@ export class Host implements Port {
         if (this.#fleet.some((one) => one.id === id && one.state === 'running')) {
             throw running.of(id);
         }
+        const failing = this.fails.get(id);
+        if (failing !== undefined) {
+            throw failing.of(id);
+        }
         this.#fleet = this.#fleet.filter((one) => one.id !== id);
         await Promise.resolve();
     }
