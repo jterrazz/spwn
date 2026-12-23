@@ -237,3 +237,8 @@ A status alone, or only a closed-app refusal, leaves a gap in
 [command coverage](../../specs/__setup__/told.ts). Check the
 [forms](specs/command/forms/forms.test.ts) against the document, including
 the fields the text deliberately shortens. Keep business decisions out of the view.
+
+Show each act done by at least one story, with what goes and what stays. An act
+that needs a Mac, a person or a whole machine names the spec that does it, and
+why, in the [other places](specs/stories/elsewhere.txt). The
+[same test](specs/command/reference/proved.test.ts) refuses an act with neither.

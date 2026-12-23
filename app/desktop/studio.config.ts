@@ -12,6 +12,8 @@ export default defineConfig({
                     'loaded by the page of a build of development, in place of `src/macos.ts`; no script imports it',
                 'specs/website/__setup__/proof.ts':
                     'loaded by `proof.html`, the page of the window in the proof build; no script imports it',
+                'specs/website/__setup__/ran.ts':
+                    'run by `make stories`, the check that every story ran; no script imports it',
                 'specs/website/window/__setup__/record.ts':
                     'run by `pnpm run stories:record`, the recorder of the references of the window; no script imports it',
             },
