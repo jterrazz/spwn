@@ -191,6 +191,7 @@ export type OwnFleet = Fleet &
         readonly wake: () => void;
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
+        readonly markable: (context: Context, name: string, clears: boolean) => Promise<void>;
         readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
         readonly spell: (context: Context) => Promise<void>;
@@ -265,6 +266,7 @@ export function own(given: Owned): OwnFleet {
         ...fleet,
         ...claimsOf(host.book),
         mark: host.mark.bind(host),
+        markable: host.markable.bind(host),
         benches: host.benches,
         looking,
         wake: host.changes.wake,

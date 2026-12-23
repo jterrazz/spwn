@@ -24,7 +24,7 @@ import {
     prepared,
     sealedFor,
 } from './boot.ts';
-import { created, marked } from './create.ts';
+import { created, markable, marked } from './create.ts';
 import { deleted, proofOf, renamed } from './deleting.ts';
 import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
@@ -259,6 +259,11 @@ export class Host {
 
     async mark(context: Context, name: string, image: string): Promise<void> {
         await marked(context, this, await this.open(context), { image, name });
+    }
+
+    // value: the refusal of `mark`, with nothing written; `clears` says the guest of an interrupted build goes first.
+    async markable(context: Context, name: string, clears: boolean): Promise<void> {
+        await markable(context, this, await this.open(context), { clears, name });
     }
 
     async unmark(context: Context, name: string): Promise<void> {
