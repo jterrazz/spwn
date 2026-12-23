@@ -100,9 +100,7 @@ export async function foreseeHeld(
         ...ways.map((one) => one.installedIf),
     ];
     reads.foresee(
-        signs
-            .filter((one): one is InstalledIf => one !== undefined)
-            .flatMap(signProbes),
+        signs.filter((one): one is InstalledIf => one !== undefined).flatMap(signProbes),
         probed,
     );
     return library;

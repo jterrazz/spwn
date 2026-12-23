@@ -88,9 +88,7 @@ export function miseAnswers(held: Set<string>, argv: readonly string[]): Ran | u
     if (program !== 'mise' && ![used, moved, read, looked].includes(true)) {
         return undefined;
     }
-    return looked
-        ? linksOf(held, argv.slice(4))
-        : miseHeld(held, argv, { moved, read, used });
+    return looked ? linksOf(held, argv.slice(4)) : miseHeld(held, argv, { moved, read, used });
 }
 
 // value: what mise answers of its own words and of Spwn's steps, by what the machine holds of it.
@@ -123,7 +121,10 @@ function linksOf(held: ReadonlySet<string>, words: readonly string[]): Ran {
     const at = words.indexOf('--');
     const taken = words.slice(0, at).filter((name) => held.has(`taken:${name}`));
     const missing = words.slice(at + 1).filter((tool) => held.has(`mise-unlinked:${tool}`));
-    const lines = [...taken.map((one) => `taken ${one}\n`), ...missing.map((one) => `missing ${one}\n`)];
+    const lines = [
+        ...taken.map((one) => `taken ${one}\n`),
+        ...missing.map((one) => `missing ${one}\n`),
+    ];
     return { exit: 0, output: lines.join('') };
 }
 

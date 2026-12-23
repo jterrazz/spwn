@@ -24,10 +24,7 @@ function madeHome(): string {
 
 // value: a command run as a guest's agent runs it: through this computer's `/bin/sh`, with the agent's PATH, which holds
 // none of the user's folders, and a home of the proof's own.
-function asTheAgent(
-    home: string,
-    command: readonly string[],
-): { exit: number; output: string } {
+function asTheAgent(home: string, command: readonly string[]): { exit: number; output: string } {
     const done = Bun.spawnSync([...inGuest(command)], {
         env: { HOME: home, PATH: '/usr/sbin:/usr/bin:/sbin:/bin' },
         stderr: 'pipe',

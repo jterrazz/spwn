@@ -47,17 +47,20 @@ describe('node', () => {
     test.each([
         ['with apt', []],
         ['without apt', ['no-apt']],
-    ])('a Linux %s that has the library installs Node alone and asks apt nothing', async (_case, held) => {
-        // Given - a Linux whose library another put there
-        const library = 'path:/usr/lib/aarch64-linux-gnu/libatomic.so.1';
+    ])(
+        'a Linux %s that has the library installs Node alone and asks apt nothing',
+        async (_case, held) => {
+            // Given - a Linux whose library another put there
+            const library = 'path:/usr/lib/aarch64-linux-gnu/libatomic.so.1';
 
-        // When - Node by mise is planned
-        const { apt, does, exit } = await plannedOn('linux', library, ...held);
+            // When - Node by mise is planned
+            const { apt, does, exit } = await plannedOn('linux', library, ...held);
 
-        // Then - nothing but Node is planned
-        expect([exit, apt]).toStrictEqual([0, false]);
-        expect(does).toStrictEqual([node]);
-    });
+            // Then - nothing but Node is planned
+            expect([exit, apt]).toStrictEqual([0, false]);
+            expect(does).toStrictEqual([node]);
+        },
+    );
 
     test('a Linux without apt that lacks the library is refused with its name', async () => {
         // Given - a Linux with no apt

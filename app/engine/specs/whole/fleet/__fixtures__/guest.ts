@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs';
 
 // value: what one run of a program of the guest answers: its status and what it printed.
@@ -600,8 +601,30 @@ function homeSet(held: string[], path: string, text?: string): void {
     }
 }
 
-// invariant: the guest's home keeps a whole file a plugin placed, with its mark, and forgets both once taken back; a
-// block answers as done and keeps nothing, as a server written does.
+// value: a text with no lines between two markers, the markers themselves gone too.
+function unblocked(text: string, begin: string, end: string): string {
+    const [from, to] = [text.indexOf(`${begin}\n`), text.indexOf(`${end}\n`)];
+    return from === -1 || to < from ? text : text.slice(0, from) + text.slice(to + end.length + 1);
+}
+
+// value: the guest's home once a plugin's block is kept at the end of a file of its owner, or taken back from it.
+function blockHome(held: string[], line: string, args: readonly string[]): void {
+    const [rel = '', begin = '', end = ''] = args;
+    const rest = unblocked(textOf(held, rel) ?? '', begin, end);
+    if (line.startsWith('act=file-block\n')) {
+        const [body = '', , , mark = '', plugin = '', sum = ''] = args.slice(3);
+        const holds = createHash('sha256').update(`${body}\n`).digest('hex');
+        homeSet(held, rel, `${rest}${begin}\n${body}\n${end}\n`);
+        homeSet(held, mark, `${plugin} ${sum} ${holds} block ${rel}\n`);
+    }
+    if (line.startsWith('act=file-unblock\n')) {
+        homeSet(held, rel, rest === '' ? undefined : rest);
+        homeSet(held, args[3] ?? '');
+    }
+}
+
+// invariant: the guest's home keeps a whole file a plugin placed and its block in a file of its owner, each with its mark,
+// and forgets both once taken back.
 function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
     const [program, flag, line = '', , ...args] = argv;
     if ((program !== 'sh' && program !== '/bin/sh') || flag !== '-c' || !line.startsWith('act=file-')) {
@@ -616,6 +639,7 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
         homeSet(held, rel);
         homeSet(held, mark);
     }
+    blockHome(held, line, args);
     return { exit: 0, output: '' };
 }
 

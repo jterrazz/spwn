@@ -66,7 +66,10 @@ describe('terminal', () => {
 
         // Then - neither says it
         expect(plans.map(([exit]) => exit)).toStrictEqual([0, 0]);
-        expect(plans.map(([, said]) => said.includes('Your terminal'))).toStrictEqual([false, false]);
+        expect(plans.map(([, said]) => said.includes('Your terminal'))).toStrictEqual([
+            false,
+            false,
+        ]);
     });
 
     test('on This Mac the line names the file to run, and a shell that does not answer says nothing', async () => {
@@ -85,7 +88,9 @@ describe('terminal', () => {
             [
                 'Your terminal does not look in ~/.local/bin yet. Add @spwn/zsh, or run ~/.local/bin/tool.',
             ],
-            ['Your terminal does not look in ~/.bun/bin yet. Add @spwn/zsh, or run ~/.bun/bin/tool.'],
+            [
+                'Your terminal does not look in ~/.bun/bin yet. Add @spwn/zsh, or run ~/.bun/bin/tool.',
+            ],
             [],
         ]);
     });
