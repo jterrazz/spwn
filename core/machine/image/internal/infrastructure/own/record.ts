@@ -137,3 +137,23 @@ export async function reserve(
         throw occupied.of(guest);
     }
 }
+
+// invariant: the record of a make that failed goes with its guest. One whose guest could not be removed is kept with no
+// end, so it is no image, and with the identity of that guest, so its own delete takes it.
+export async function dropped(
+    context: Context,
+    book: Book<ImageRecord>,
+    at: string,
+    stands: string | undefined,
+): Promise<void> {
+    if (stands === undefined) {
+        await book.delete(context, at);
+        return;
+    }
+    await book.amend(context, at, (was) => {
+        if (was === undefined) {
+            throw new Error(`The record of ${at} is gone.`);
+        }
+        return written({ ...was, fetched: '', guest: stands });
+    });
+}

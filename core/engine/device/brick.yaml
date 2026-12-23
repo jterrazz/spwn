@@ -50,6 +50,8 @@ publishes:
                 device.duplicate,
                 device.door-closed,
                 device.bad-target,
+                device.changed,
+                confirmation.mismatch,
                 device.unattended,
                 device.unreached,
                 device.rolled-back,
@@ -70,6 +72,7 @@ publishes:
                 device.bad-name,
                 device.bad-key,
                 device.bad-channels,
+                device.changed,
                 device.duplicate,
                 device.own-key,
                 device.no-key,
@@ -78,8 +81,13 @@ publishes:
                 device.unchecked,
                 device.rolled-back,
             ]
-        devices.forget: [device.ambiguous, device.unknown, device.unchecked, device.rolled-back]
+        devices.forget:
+            [device.ambiguous, device.changed, device.unknown, device.unchecked, device.rolled-back]
     questions:
+        devices.link:
+            title: 'Link this Mac?'
+            detail: 'Spwn connects over SSH to the host of device-target in preferences.yaml.'
+            loses: 'Nothing is lost. The way to the other Mac is kept here only if it answers.'
         devices.forget:
             title: 'Forget this device?'
             detail: 'For a linked Mac, remove the outbound route. For a paired device, revoke its access to this Mac through Spwn.'

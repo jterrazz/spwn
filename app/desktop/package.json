@@ -14,7 +14,8 @@
         "build:proof": "vite build --mode proof",
         "tauri": "tauri",
         "test": "node ../../packages/test/run/unmoved.ts vitest --run --project unit --project component",
-        "test:stories": "vite build --mode proof && vitest --run --project website",
+        "test:stories": "vite build --mode proof && node ../../packages/test/run/unmoved.ts vitest --run --project website",
+        "test:stories:ran": "node specs/website/__setup__/ran.ts",
         "stories:record": "vite build --mode proof && node specs/website/window/__setup__/record.ts"
     },
     "dependencies": {
