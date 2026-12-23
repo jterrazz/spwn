@@ -1,4 +1,4 @@
-description: an interrupted fetch never locks a name
+description: an interrupted fetch never locks a name for good, and a guest nothing proves waits for a person
 
 fixture: [../__fixtures__/open/, ./__fixtures__/leftovers/]
 
@@ -12,7 +12,7 @@ runs:
       exit: 2
       stderr: |
           something that is not a whole image Spwn made has that name on this Mac, so nothing was deleted or replaced: macos
-            repair: try `spwn-next images delete macos --confirm macos --unproved macos`, or read what `spwn-next images list` says of that name, then ask again; the machines made from an image keep their own disks
+            repair: try `spwn-next images delete macos --confirm macos`, or read what `spwn-next images list` says of that name, then ask again; the machines made from an image keep their own disks
     - command: images delete macos
       exit: 2
       stderr: |
@@ -21,22 +21,8 @@ runs:
     - command: images delete macos --confirm macos
       exit: 2
       stderr: |
-          Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that: macos: Spwn kept no identity of the guest it made there, so the guest macos may not be Spwn's. It would go for good with its disk of 50 GB
-            repair: try `spwn-next images delete macos --confirm macos --unproved macos` if nothing of yours is in it, or rename that guest with Tart first, to keep it
-    - command: images delete macos --confirm macos --unproved macos
-      exit: 0
-      stdout: |
-          name	macos
-    - command: images update macos
-      exit: 1
-      stderr: |
-          Spwn could not read or update the images on this Mac: macos: Check macos manually before trying again. Its guest may remain. tart clone: the tart of the stories is not asked this: clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd macos
-            repair: check the reported cause and run `doctor` before trying again
-    - command: images delete macos --confirm macos
-      exit: 2
-      stderr: |
-          this build knows no image of that name, or this Mac does not hold it: macos
-            repair: name an image as `spwn-next images list` names it
+          Spwn cannot tell whether it made that guest, so it deletes nothing until a person types its name for that: macos: Spwn kept no identity of the guest it made there, so the guest macos may not be Spwn's. It would go for good with its disk of 50 GB
+            repair: rename that guest with Tart first, to keep it; at a terminal or in the window, Spwn asks its name
     - command: images build machines/dev.yaml
       exit: 2
       stderr: |
@@ -45,4 +31,4 @@ runs:
     - command: memory dump --store machine.images --json
       exit: 0
       stdout: |
-          {"data":{"rows":[]},"citation":null,"machine":null}
+          {"data":{"rows":[{"store":"machine.images","key":"macos","document":"{\"kind\":\"image-record\",\"name\":\"macos\",\"source\":\"ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd\",\"fetched\":\"\"}"}]},"citation":null,"machine":null}

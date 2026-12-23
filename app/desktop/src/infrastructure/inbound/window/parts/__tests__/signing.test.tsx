@@ -153,7 +153,7 @@ describe('signing', () => {
     test('a look that finds another check wrong keeps the computer ready, and says so beside', async () => {
         // Given - an owner who signed in, on a computer whose disk filled meanwhile
         const here = mac();
-        let end = '';
+        let [end, at] = ['', ''];
         await visited(here, async (visitor) => {
             await visitor.click(button('Sign in to Claude'));
             await visitor.see(content('Waiting for you to finish in Terminal.'));
@@ -161,13 +161,66 @@ describe('signing', () => {
             faulty.add(LAB);
             here.back();
             await visitor.see(content('disk-used needs a look.'));
-            await visitor.see(button('See the checks'));
             end = document.querySelector('main')?.textContent ?? '';
+            await visitor.click(button('See the checks'));
+            await visitor.gone(button('See the checks'));
+            at = globalThis.location.hash;
         });
 
-        // Then - the page is the same one, with the account signed in
+        // Then - the page is the same one, with the account signed in, and its link opens the checks
+        expect(at).toBe(`#/machine/${LAB}/machinefile`);
         expect(end).toContain('Ready.');
         expect(end).toContain('Signed in');
         expect(end).not.toContain('Waiting for you');
+    });
+
+    test('a look that ends after its owner left the page does not bring it back', async () => {
+        // Given - an owner who comes back twice, then opens the full page before the look has its answer
+        const here = mac();
+        const looks: number[] = [];
+        let end = '';
+        await visited(here, async (visitor, looked) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            looks.push(looked());
+            here.back();
+            here.back();
+            document.querySelector<HTMLButtonElement>('details.quiet button')?.click();
+            await visitor.gone(content('Programs and details'));
+            await visitor.click(button('Library'));
+            await visitor.see(content('Build software.'));
+            globalThis.history.back();
+            await visitor.see(button('Open terminal'));
+            looks.push(looked());
+            end = document.querySelector('main')?.textContent ?? '';
+        });
+
+        // Then - the look that ran is the last, and the full page stands
+        const [before = 0, after = 0] = looks;
+        expect(after - before).toBe(1);
+        expect(end).not.toContain('Programs and details');
+    });
+
+    test('a page opened again after its checks looks once more, and its line goes once all is in order', async () => {
+        // Given - an owner who follows the line to the checks, and sees to what was wrong
+        const here = mac();
+        let end = '';
+        await visited(here, async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            faulty.add(LAB);
+            here.back();
+            await visitor.click(button('See the checks'));
+            await visitor.gone(button('See the checks'));
+            faulty.delete(LAB);
+            globalThis.history.back();
+            await visitor.see(content('Programs and details'));
+            await visitor.gone(content('disk-used needs a look.'));
+            end = document.querySelector('main')?.textContent ?? '';
+        });
+
+        // Then - the computer is ready, and nothing else needs its owner
+        expect(end).toContain('Ready.');
+        expect(end).not.toContain('needs a look');
     });
 });

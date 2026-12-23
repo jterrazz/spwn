@@ -1,9 +1,11 @@
-import type { Plan } from '../../../../kernel/call/meta.ts';
+import type { Marked, Plan } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Entry, ForgetInput, PairInput } from '../../contract/device.ts';
 import { ambiguous, duplicate, unchecked, unknown } from '../../contract/modes.ts';
 import { Book, next } from '../domain/book.ts';
 import { channels, named, publicOf, read } from '../domain/key.ts';
+import type { Crypto } from '../domain/key.ts';
+import { seenOf } from './shown.ts';
 import type { Given, Standing, Trust } from './trust.ts';
 
 // value: the step of a plan whose act makes this Mac's key.
@@ -36,6 +38,11 @@ function restarting({ book, changed }: Standing): readonly string[] {
 // invariant: the sheet of a pairing says all the owner accepts by it, a list that starts again first.
 export function asking({ entry, standing }: Admitting): string {
     return [...restarting(standing), letting(entry)].join('; ');
+}
+
+// value: what a pairing is about, for the word that answers it.
+export function pairSeen(crypto: Crypto, pairing: Admitting): Marked {
+    return seenOf(crypto, pairing.entry.name, asking(pairing));
 }
 
 // value: a pairing before its owner is asked: the book it would write, the entry it adds, the book as it stands, and
@@ -89,8 +96,10 @@ export async function pairPlan(
     context: Context,
     input: PairInput,
 ): Promise<Plan> {
-    const { entry, keyed, standing } = await admitting(given, trust, context, input);
+    const pairing = await admitting(given, trust, context, input);
+    const { entry, keyed, standing } = pairing;
     return {
+        seen: pairSeen(given.crypto, pairing).seen,
         steps: [
             ...restarting(standing),
             ...(keyed ? [] : [makesKey]),
@@ -113,20 +122,29 @@ export async function keyPlan(trust: Trust, context: Context): Promise<Plan> {
         : { steps: ['find the key this Mac holds', shows], writes: [] };
 }
 
+type Taken = { readonly channels: readonly string[]; readonly left: Book };
+
+// value: what a forgetting takes, none for a route alone, and what its person is asked about.
+export type Forgetting = Marked & { readonly taken: Taken | undefined };
+
 // value: what a forgetting would take: the route of a linked Mac, or a paired device and the book left without it.
 export async function forgetting(
     given: Given,
     trust: Trust,
     context: Context,
     name: string,
-): Promise<undefined | { readonly channels: readonly string[]; readonly left: Book }> {
+): Promise<Forgetting> {
     const standing = await trust.stand(context);
     const paired = standing.book.devices.find((row) => row.name === name);
     if (await given.routes.has(context, name)) {
         if (paired !== undefined) {
             throw ambiguous.of(name);
         }
-        return undefined;
+        const [route] = await given.routes.book.get(context, name);
+        return {
+            ...seenOf(given.crypto, name, `the way to ${route?.target ?? ''} goes`),
+            taken: undefined,
+        };
     }
     if (standing.unchecked) {
         throw unchecked.of(name);
@@ -138,10 +156,18 @@ export async function forgetting(
     if (!forgot) {
         throw unknown.of(name);
     }
+    const { channels: opened = [], fingerprint = '' } = paired ?? {};
     return {
-        channels: paired?.channels ?? [],
-        left: rest.with(next(standing.head.generation)),
+        ...seenOf(given.crypto, name, `${fingerprint} is let in by ${opened.join(', ')}`),
+        taken: { channels: opened, left: rest.with(next(standing.head.generation)) },
     };
+}
+
+// value: the mark of what a forgetting would take, for the question that asks its name; none for a forgetting that will
+// be refused, which its act says once the name is typed.
+export async function forgetAsked(asked: Promise<Forgetting>): Promise<Marked> {
+    const { seen } = await asked.catch(() => ({ seen: '' }));
+    return { now: '', seen };
 }
 
 // invariant: the plan of a forgetting says which of the two it is, a route or an admission, and changes neither.
@@ -151,14 +177,16 @@ export async function forgetPlan(
     context: Context,
     input: ForgetInput,
 ): Promise<Plan> {
-    const taken = await forgetting(given, trust, context, input.device);
+    const { seen, taken } = await forgetting(given, trust, context, input.device);
     const unchanged = 'SSH access is unchanged, on both sides';
     return taken === undefined
         ? {
+              seen,
               steps: [`forget the way from this Mac to ${input.device}`, unchanged],
               writes: [`the address of ${input.device}`],
           }
         : {
+              seen,
               steps: [
                   `stop ${input.device} from reaching this Mac by ${taken.channels.join(', ')}`,
                   'it is let in again only by a new pairing, asked at this Mac',

@@ -8,7 +8,7 @@ import { Technology } from '../../../../hypervisor/specs/__setup__/technology.ad
 import { own } from '../../../composition.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
 import { image } from '../__setup__/gateway.ts';
-import { keep, made } from '../__setup__/owned.ts';
+import { keep, keepOwn, made } from '../__setup__/owned.ts';
 
 const context = background();
 
@@ -41,14 +41,22 @@ function fleetOf() {
     const shelf = inProcess();
     const technology = new Technology(
         { name: 'dev', running: true },
-        { disk: 40, name: 'rest' },
-        { name: 'tmp-1' },
+        { disk: 40, identity: 'rest-guest', name: 'rest' },
+        { identity: 'tmp-1-guest', name: 'tmp-1' },
         { name: 'tmp-2', running: true },
     );
     keep(shelf, 'dev', 'linux', 'Work');
-    keep(shelf, 'rest', 'linux', 'Rest');
+    keepOwn(shelf, 'rest', 'rest-guest', 'Rest');
     for (const id of ['tmp-1', 'tmp-2']) {
-        const record = { ephemeral: true, id, image, made: '2026-11-30T09:00:00Z', name: id };
+        const guest = `${id}-guest`;
+        const record = {
+            ephemeral: true,
+            guest,
+            id,
+            image,
+            made: '2026-11-30T09:00:00Z',
+            name: id,
+        };
         shelf.plant(store.name, id, written({ ...record, system: 'linux' }));
     }
     return over(shelf, technology);
