@@ -144,9 +144,21 @@
                                                 "x-spwn-role": "effect"
                                             },
                                             "path": {
-                                                "description": "The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere.",
-                                                "minLength": 1,
-                                                "type": "string",
+                                                "description": "The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere. Of a list, any one is enough.",
+                                                "oneOf": [
+                                                    {
+                                                        "minLength": 1,
+                                                        "type": "string"
+                                                    },
+                                                    {
+                                                        "items": {
+                                                            "minLength": 1,
+                                                            "type": "string"
+                                                        },
+                                                        "minItems": 1,
+                                                        "type": "array"
+                                                    }
+                                                ],
                                                 "x-spwn-role": "effect"
                                             },
                                             "script": {
@@ -236,9 +248,21 @@
                             "x-spwn-role": "effect"
                         },
                         "path": {
-                            "description": "The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere.",
-                            "minLength": 1,
-                            "type": "string",
+                            "description": "The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere. Of a list, any one is enough.",
+                            "oneOf": [
+                                {
+                                    "minLength": 1,
+                                    "type": "string"
+                                },
+                                {
+                                    "items": {
+                                        "minLength": 1,
+                                        "type": "string"
+                                    },
+                                    "minItems": 1,
+                                    "type": "array"
+                                }
+                            ],
                             "x-spwn-role": "effect"
                         },
                         "script": {
@@ -665,6 +689,12 @@
         },
         "title": {
             "description": "The name a person reads, when the file name is not it.",
+            "minLength": 1,
+            "type": "string",
+            "x-spwn-role": "label"
+        },
+        "why": {
+            "description": "Why the plugins that require it need it, in one sentence: its steps say it, and so does the refusal of a machine nothing can install it on.",
             "minLength": 1,
             "type": "string",
             "x-spwn-role": "label"

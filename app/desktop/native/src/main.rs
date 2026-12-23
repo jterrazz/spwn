@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod calls;
+mod chosen;
 mod engine_child;
 mod link;
 mod login;
@@ -85,7 +86,8 @@ fn panel(_app: &AppHandle) {}
 // invariant: child. Beside it, it starts only what the owner asks of a machine from the window (plan amendment 140
 // invariant: (c)): Terminal by macOS's `open`, on an opener it writes, of a session or of a sign-in, and one command by the bundle's command line. It
 // invariant: installs nothing, updates nothing and writes no other file but, on the owner's yes, the memory set aside
-// invariant: beside itself when the engine refused its shape (plan amendment 178); it registers itself to open at
+// invariant: beside itself when the engine refused its shape (plan amendment 178); what the owner turns off in Settings
+// invariant: goes in the app's own preferences, which macOS keeps; it registers itself to open at
 // invariant: login only at the owner's press of that switch. `footprint_test.rs` holds it to that.
 fn main() {
     tauri::Builder::default()
@@ -93,6 +95,8 @@ fn main() {
         .manage(Arc::new(next::Calls::default()))
         .manage(window::Shown::default())
         .invoke_handler(tauri::generate_handler![
+            chosen::chosen_read,
+            chosen::chosen_set,
             login::login_show,
             next::next_ask,
             next::next_hang,
