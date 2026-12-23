@@ -80,6 +80,7 @@ function checkedOf(guests: readonly Guest[], at: number) {
             machinefile: file,
             observed: {},
             rows: [],
+            verdict: { differ: 0, says: 'No observations', unread: 0 },
         })),
     };
 }
@@ -89,11 +90,10 @@ function listOf(guests: readonly Guest[], legacy: boolean) {
     return {
         machines: [
             { id: MAC, kind: 'this-mac', name: MAC, state: 'running', title: 'Mac Mini' },
-            ...guests.map(({ disk, ephemeral = false, id, state, system }) => ({
+            ...guests.map(({ disk, ephemeral, id, state, system }) => ({
                 disk,
-                ephemeral,
+                ...(ephemeral === true ? { ephemeral } : {}),
                 id,
-                kind: 'machine',
                 name: id,
                 state,
                 ...(legacy ? {} : { system }),
@@ -115,7 +115,14 @@ export function macsOf(
         answered = true;
         return link === 'silent'
             ? undefined
-            : { answers, build: answers ? '0.11.0' : '', device: STUDIO };
+            : {
+                  answers,
+                  at: new Date(now()).toISOString(),
+                  name: STUDIO,
+                  ...(answers
+                      ? { build: '0.11.0' }
+                      : { says: 'Open Spwn on the other Mac and check SSH access.' }),
+              };
     };
     return (call, input) => {
         switch (call) {

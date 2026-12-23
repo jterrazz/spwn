@@ -397,6 +397,9 @@ button.mx:hover {
     align-items: center;
     gap: var(--sp2);
 }
+.room-info .beyond {
+    color: var(--warn);
+}
 .room-info svg {
     width: 15px;
     height: 15px;

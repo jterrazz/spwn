@@ -23,7 +23,16 @@ function mac(machines: readonly Machine[], more: Partial<Device> = {}): Device {
     return { ...MAC, kept: UNSERVED, machines, memory: 32, ...more };
 }
 
-describe('givenOf', () => {
+// value: the names on the bar, in its order, of machines by the colour each was given: those of `k6` are off.
+function order(colours: readonly string[]) {
+    const machines = colours.map((colour, at) => {
+        const power = colour === 'k6' ? 'stopped' : 'running';
+        return machine(`${colour}${String(at)}`, { colour: `--${colour}`, power });
+    });
+    return givenOf(mac(machines), [])?.parts.map((one) => one.name);
+}
+
+describe('given', () => {
     test('counts the machines that run, the throwaways last, and not those that are off', () => {
         // Given - a throwaway listed first, a machine and one that is off
         const device = mac([
@@ -32,25 +41,25 @@ describe('givenOf', () => {
             machine('books', { memory: 16, power: 'stopped' }),
         ]);
 
-        // Then - each its part of the Mac, and their sum
+        // Then - each its part of the Mac, and their sum in words
         expect(givenOf(device, [])).toMatchObject({
             parts: [
                 { name: 'dev', share: 0.25 },
                 { name: 'try', share: 0.125 },
             ],
-            said: `12${NB}GB given of 32${NB}GB`,
-            total: 12,
+            sum: { figure: '12', unit: `GB given of 32${NB}GB` },
         });
     });
 
     test('fills the bar and no more when the machines were given more than the Mac has', () => {
         // Given - 48 GB given on a Mac of 32
-        const device = mac([machine('dev', { memory: 32 }), machine('charts', { memory: 16 })]);
-        const given = givenOf(device, []);
+        const dev = machine('dev', { memory: 32 });
+        const given = givenOf(mac([dev, machine('charts', { memory: 16 })]), []);
 
         // Then - the parts share the whole bar, and the sum is still the true one
         expect(given?.parts.map((one) => one.share)).toStrictEqual([32 / 48, 16 / 48]);
-        expect(given?.total).toBe(48);
+        expect(given).toMatchObject({ over: true, sum: { figure: '48' } });
+        expect(givenOf(mac([dev]), [])).not.toHaveProperty('over');
     });
 
     test('says no sum while the memory of a running machine is unread', () => {
@@ -59,7 +68,18 @@ describe('givenOf', () => {
 
         // Then - the part known is drawn, and the sum is not to be said
         expect(givenOf(device, [])).toMatchObject({ parts: [{ name: 'dev' }] });
-        expect(givenOf(device, [])).not.toHaveProperty('said');
+        expect(givenOf(device, [])).not.toHaveProperty('sum');
         expect(givenOf(mac([], { memory: UNSERVED }), [])).toBeUndefined();
+    });
+
+    test('moves the segment and never the colour where a machine that is off leaves two alike side by side', () => {
+        // Given - machines by the colour each was given, the one between two alike off
+        const still = order(['k1', 'k6', 'k2', 'k1']);
+
+        // Then - nothing moves without need, a later one goes between two alike, or the second goes back between others
+        expect(still).toStrictEqual(['k10', 'k22', 'k13']);
+        expect(order(['k1', 'k6', 'k1', 'k2'])).toStrictEqual(['k10', 'k23', 'k12']);
+        expect(order(['k1', 'k2', 'k3', 'k6', 'k3'])).toStrictEqual(['k10', 'k34', 'k21', 'k32']);
+        expect(order(['k1', 'k6', 'k1'])).toStrictEqual(['k10', 'k12']);
     });
 });

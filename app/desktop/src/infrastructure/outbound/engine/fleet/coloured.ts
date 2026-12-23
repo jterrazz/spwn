@@ -1,39 +1,64 @@
+import type { Colours } from '../watched.ts';
 import type { Listed } from './listed.ts';
 
-// invariant: two colours of one pair are the ones a colour-blind person can take for each other, so machines that
-// invariant: follow each other are never drawn from the same pair.
-const PAIRS = [
-    ['--k1', '--k3'],
-    ['--k2', '--k4'],
-] as const;
+// value: the colours a machine can be given, in the order a new window gives them. None is the amber, red or green of a
+// value: state, and a colour-blind person tells any two of them apart.
+const PALETTE: readonly string[] = ['--k1', '--k2', '--k3', '--k4', '--k5', '--k6'];
 
-// value: a number a name always gives, so a machine keeps its colour from one opening to the next.
-function numberOf(id: string): number {
-    let number = 7;
-    for (const byte of new TextEncoder().encode(id)) {
-        number = (number * 31 + byte) % 1_000_003;
-    }
-    return number;
+// value: how many machines a window remembers the colour of. The ones no longer listed longest are forgotten first.
+const REMEMBERED = 64;
+
+export type Coloured = (machines: readonly Listed[]) => ReadonlyMap<string, string>;
+
+// value: the colour the fewest machines listed have and neither neighbour has, the first of the palette among equals.
+function leastUsed(used: readonly string[], beside: readonly (string | undefined)[]): string {
+    const counted = PALETTE.filter((one) => !beside.includes(one)).map((colour) => ({
+        colour,
+        count: used.filter((one) => one === colour).length,
+    }));
+    return counted.toSorted((a, b) => a.count - b.count)[0]?.colour ?? '--k1';
 }
 
-// invariant: every machine has a colour, running or not, so starting one repaints no other. The throwaways come after
-// invariant: those that are kept, so making one repaints none of them. Four machines have four colours.
-export function coloursOf(machines: readonly Listed[]): ReadonlyMap<string, string> {
+function chosen(ids: readonly string[], known: ReadonlyMap<string, string>) {
     const colours = new Map<string, string>();
-    const uses = new Map<string, number>();
-    let last: number | undefined;
-    for (const { id } of machines.toSorted(
-        (a, b) => Number(a.ephemeral === true) - Number(b.ephemeral === true),
-    )) {
-        const number = numberOf(id);
-        const pair = last === undefined ? number % 2 : 1 - last;
-        const [one, other] = PAIRS[pair === 0 ? 0 : 1];
-        const [used, unused] = [uses.get(one) ?? 0, uses.get(other) ?? 0];
-        const first = used === unused ? number % 4 < 2 : used < unused;
-        const colour = first ? one : other;
-        colours.set(id, colour);
-        uses.set(colour, (uses.get(colour) ?? 0) + 1);
-        last = pair;
+    for (const id of ids) {
+        const colour = known.get(id);
+        if (colour !== undefined) {
+            colours.set(id, colour);
+        }
+    }
+    for (const [at, id] of ids.entries()) {
+        if (!colours.has(id)) {
+            const beside = [ids[at - 1], ids[at + 1]].map((one) => colours.get(one ?? ''));
+            colours.set(id, leastUsed([...colours.values()], beside));
+        }
     }
     return colours;
+}
+
+// invariant: a machine keeps the colour it was given, from one opening to the next: a machine made, stopped or deleted
+// invariant: repaints no other, and one the list misses for a moment comes back in its own.
+// invariant: only a machine with no colour yet is given one. Where the window lost what it kept, all are chosen again.
+export function colouring(store?: Colours): Coloured {
+    let mine: ReadonlyMap<string, string> = new Map();
+    return (machines) => {
+        const kept = Object.entries(store?.kept() ?? {}).filter(([, one]) => PALETTE.includes(one));
+        const known = new Map([...mine, ...kept]);
+        const ids = machines
+            .toSorted((a, b) => Number(a.ephemeral === true) - Number(b.ephemeral === true))
+            .map((one) => one.id);
+        const colours = chosen(ids, known);
+        if (ids.some((id) => !known.has(id))) {
+            const absent = [...known].filter(([id]) => !colours.has(id));
+            const room = Math.max(REMEMBERED - colours.size, 0);
+            mine = new Map([
+                ...absent.slice(absent.length - Math.min(room, absent.length)),
+                ...colours,
+            ]);
+            store?.keep(Object.fromEntries(mine));
+        } else {
+            mine = known;
+        }
+        return colours;
+    };
 }

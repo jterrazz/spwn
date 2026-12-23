@@ -1,5 +1,6 @@
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { capital } from '../../../../../application/fleet/said.ts';
 import { iconNamed } from '../../parts/machine-icon.ts';
 
 export const shortName = (entry: LibraryEntry): string => entry.name.replace(/^@spwn\//u, '');
@@ -21,7 +22,7 @@ function titled(entry: LibraryEntry): string {
         .map((word) => (entry.kind === 'machinefile' ? spelled(word) : word))
         .join(' ')
         .trim();
-    return words ? words.charAt(0).toUpperCase() + words.slice(1) : entry.name;
+    return words ? capital(words) : entry.name;
 }
 
 export function identity(entry: LibraryEntry) {
@@ -37,7 +38,7 @@ export function identity(entry: LibraryEntry) {
 
 // value: how a machine names the Machinefile it follows: by its title in the Library, or by the name of its own file.
 export function followedName(file: string, library: readonly LibraryEntry[]): string {
-    const entry = library.find((one) => one.id === file);
+    const entry = library.find((one) => one.id === file && one.kind === 'machinefile');
     return entry === undefined ? fileName(file) : identity(entry).title;
 }
 

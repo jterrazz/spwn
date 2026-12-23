@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { libraryOf } from '../../../infrastructure/outbound/engine/fleet/documents.ts';
-import { ago, asOf, checkNamed, NB, needsNamed, stamp, stampOf } from '../said.ts';
+import { ago, asOf, capital, checkNamed, NB, needsNamed, stamp, stampOf } from '../said.ts';
 import { pinnedToUtc } from './zone.ts';
 
 // value: the proof harness's clock, 2026-12-13 10:00 UTC; the hours are said in UTC, which the suite pins.
@@ -27,6 +27,24 @@ const TITLED = {
 };
 
 describe('said', () => {
+    test('a sentence starts with a capital, and a name that has one inside keeps its own spelling', () => {
+        // Given - words, and the names of two systems at the start of others
+        const words = [
+            "software developer's computer",
+            "macOS app developer's computer",
+            'iOS build',
+            '',
+        ];
+
+        // Then - never MacOS nor IOS
+        expect(words.map(capital)).toStrictEqual([
+            "Software developer's computer",
+            "macOS app developer's computer",
+            'iOS build',
+            '',
+        ]);
+    });
+
     pinnedToUtc();
 
     test('an age is said as the demo says it: now, seconds, minutes, hours, then the day it was', () => {

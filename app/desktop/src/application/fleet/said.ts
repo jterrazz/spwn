@@ -5,6 +5,11 @@ import { TITLES } from './titled.ts';
 // value: the narrow no-break space between a number and its unit.
 export const NB = ' ';
 
+// value: words with a capital first, except a name spelled its own way, as macOS is.
+export function capital(said: string): string {
+    return /^[a-z]+[A-Z]/u.test(said) ? said : `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
+}
+
 // value: a share as every page writes it.
 export const percent = (value: number): string => `${String(Math.round(value))}%`;
 

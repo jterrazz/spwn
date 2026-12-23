@@ -9,13 +9,11 @@ import { deviceName, placed } from '../../../../application/fleet/viewed.ts';
 import { Icon } from '../parts/icons.tsx';
 import type { IconName } from '../parts/icons.tsx';
 import { machineIcon } from '../parts/machine-icon.ts';
-
-const SLOTS: readonly Slot[] = ['k1', 'k2', 'k3', 'k4'];
+import { slotAt, slotNamed } from '../parts/slots.ts';
 
 // value: the data slot a machine is drawn in: its own colour when the source serves one, else the next in turn.
 export function slotOf(colour: string | undefined, at: number): Slot {
-    const named = colour?.replace(/^--/u, '');
-    return SLOTS.find((one) => one === named) ?? SLOTS[at % SLOTS.length] ?? 'rest';
+    return slotNamed(colour) ?? slotAt(at);
 }
 
 function kindOf(view: View, id: string): IconName {

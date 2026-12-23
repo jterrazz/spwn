@@ -10,6 +10,7 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { lastReadOf, latest } from '../../parts/activity.ts';
 import type { Strain } from '../../parts/activity.ts';
 import { useNow } from '../../parts/aged.ts';
+import { OVER } from '../../parts/given.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { identified, useActivity } from '../../parts/readings.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -18,9 +19,14 @@ import { roomOf } from './post.ts';
 import type { Room } from './post.ts';
 import { Spark } from './spark.tsx';
 
-function Given({ said }: { readonly said: string | undefined }): null | ReactElement {
-    return said === undefined ? null : (
-        <span title="Memory given to the machines that run">{said}</span>
+function Given({ room }: { readonly room: Room }): ReactElement {
+    return (
+        <>
+            {room.given === undefined ? null : (
+                <span title="Memory given to the machines that run">{room.given}</span>
+            )}
+            {room.over === true ? <span className="beyond">{OVER}</span> : null}
+        </>
     );
 }
 
@@ -29,10 +35,10 @@ function Readings({
     dated,
     memory,
     device,
-    given,
+    room,
     strain,
 }: {
-    readonly given: string | undefined;
+    readonly room: Room;
     readonly strain: Strain | undefined;
     readonly dated: string | undefined;
     readonly cpu: Series | undefined;
@@ -68,7 +74,7 @@ function Readings({
                         {machines.length}
                     </span>
                 )}
-                <Given said={given} />
+                <Given room={room} />
             </div>
         </>
     );
@@ -160,8 +166,8 @@ function RoomCard({
                     cpu={cpu}
                     dated={dated}
                     device={device}
-                    given={room.given}
                     memory={memory}
+                    room={room}
                     strain={strain}
                 />
             )}

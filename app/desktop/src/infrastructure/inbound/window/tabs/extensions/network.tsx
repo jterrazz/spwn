@@ -4,10 +4,10 @@ import type { ReactElement } from 'react';
 
 import type { Owed, Network as Reached, Shared } from '../../../../../application/fleet/exposed.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
+import { capital } from '../../../../../application/fleet/said.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { CommandLine } from '../../parts/line.tsx';
 import { Exposed } from './exposed.tsx';
-import { capital } from './here.tsx';
 import type { Here } from './here.tsx';
 import { ANYONE, Open, STILL, Stop } from './open.tsx';
 

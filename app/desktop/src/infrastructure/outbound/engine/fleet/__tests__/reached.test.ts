@@ -17,7 +17,7 @@ function linked() {
         engine
             .of('devices.reach')
             .at(-1)
-            ?.tell(line({ answer: { device: 'studio', ...value } }));
+            ?.tell(line({ answer: { name: 'studio', ...value } }));
     };
     const seen = () => {
         const mac = valueOf(last(reads)).find((one) => one.linked === true);

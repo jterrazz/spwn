@@ -58,14 +58,16 @@ describe('machine', () => {
             const entry = { ...shipped, id: '@spwn/developer', name: '@spwn/developer', title };
             const listed = 'machines/nightly-tests.yaml';
             const { title: _, ...own } = { ...shipped, id: listed, name: listed };
+            const check = { ...entry, id: '@spwn/disk', kind: 'check', title: 'Free disk' };
             const word = stateOf({ ...place, machine }, undefined);
-            return factsOf({ ...place, machine }, word, [entry, own])
+            return factsOf({ ...place, machine }, word, [check, entry, own])
                 .slice(0, 2)
                 .map((fact) => (fact.kind === 'text' ? fact.text : fact.label));
         };
 
         // Then - no source name and no folder is read
         expect(facts('@spwn/developer', 'Developer')).toStrictEqual(['Developer', 'macOS']);
+        expect(facts('@spwn/disk', 'Developer')).toStrictEqual(['disk', 'macOS']);
         expect(facts('machines/ios-build.yaml', 'Developer')).toStrictEqual([
             'ios-build.yaml',
             'macOS',

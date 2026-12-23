@@ -5,6 +5,7 @@ import { shared } from '../visible.ts';
 import { breaking } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 import { everyOf, heardAt, isObject, textOf, unreadOf, whenAvailable } from './asked.ts';
+import { colouring } from './coloured.ts';
 import { detailsOf } from './details.ts';
 import { devicesOf, peersIn } from './drawn.ts';
 import type { Beside, Rows } from './drawn.ts';
@@ -259,6 +260,7 @@ type Details = Beside & {
 // invariant: what the window knows is set before any reader hears it, so no act slips in on a list not read again.
 export function observed(link: Link, known: Seen, reaching: Reaching): Follow<readonly Device[]> {
     let last: Devices = { kind: 'waiting' };
+    const coloured = colouring(link.colours);
     const follow: Follow<readonly Device[]> = (heard) =>
         devicesFollowed(
             link,
@@ -267,7 +269,10 @@ export function observed(link: Link, known: Seen, reaching: Reaching): Follow<re
                 last = fleet
                     ? {
                           ...fleet,
-                          value: devicesOf(fleet.value, shown, remote, beside),
+                          value: devicesOf(fleet.value, shown, remote, {
+                              ...beside,
+                              coloured,
+                          }),
                           ...(refresh ? { refresh } : {}),
                       }
                     : keptOf(last, state, remote, beside);

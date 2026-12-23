@@ -1,6 +1,6 @@
 import type { Device, Machine } from '../../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
-import { coloursOf } from './coloured.ts';
+import type { Coloured } from './coloured.ts';
 import type { Files } from './followed.ts';
 import { THIS_DEVICE } from './listed.ts';
 import type { Listed, Shown } from './listed.ts';
@@ -109,12 +109,12 @@ export function devicesOf(
     fleet: readonly Listed[],
     shown: ReadonlyMap<string, Shown>,
     remote: Rows | undefined,
-    { files, met }: Beside,
+    { coloured, files, met }: Beside & { readonly coloured: Coloured },
 ): readonly Device[] {
     const here = fleet.find((one) => one.kind === THIS_DEVICE);
     const id = here?.id ?? THIS_DEVICE;
     const guests = fleet.filter((one) => one !== here);
-    const colours = coloursOf(guests);
+    const colours = coloured(guests);
     const machines = guests.map((one) =>
         machineOf(one, id, {
             colour: colours.get(one.id),

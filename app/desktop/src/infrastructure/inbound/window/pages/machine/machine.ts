@@ -44,8 +44,6 @@ export const idOf = (seat: Seat): string =>
 export const nameOf = (seat: Seat): string =>
     seat.kind === 'device' ? seat.device.name : seat.machine.name;
 
-export const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
-
 export const runningOn = (operations: readonly Operation[], id: string): Operation | undefined =>
     operations.find((one) => one.target === id && one.ended === undefined);
 

@@ -74,15 +74,17 @@ describe('post', () => {
         expect(JSON.stringify([room.free, room.given])).not.toContain('free');
     });
 
-    test('the room says no sum with nothing given, with a size unread, or where the share kept is known', () => {
-        // Given - an empty Mac, one with a size not read yet, and one that says what it keeps
+    test('the room says no sum with nothing given or with a size unread, and says what is free where the share kept is known', () => {
+        // Given - an empty Mac, one with a size not read yet, or none read at all
         const rooms = [
             mac([]),
             mac([DEV, { ...CHARTS, memory: UNSERVED }]),
-            mac([DEV], { kept: 12 }),
+            mac([{ ...DEV, memory: UNSERVED }]),
         ].map((device) => roomOf(device, []).given);
 
-        // Then - none of them says a sum
+        // Then - none of them says a sum, and one that says what it keeps says what is free instead
         expect(rooms).toStrictEqual([undefined, undefined, undefined]);
+        const known = roomOf(mac([DEV], { kept: 12 }), []);
+        expect([known.free, known.given]).toStrictEqual([`44${NB}GB memory free`, undefined]);
     });
 });

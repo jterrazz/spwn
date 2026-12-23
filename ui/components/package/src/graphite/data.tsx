@@ -28,7 +28,7 @@ export function Meter({
     );
 }
 
-export type Slot = 'k1' | 'k2' | 'k3' | 'k4' | 'rest';
+export type Slot = 'k1' | 'k2' | 'k3' | 'k4' | 'k5' | 'k6' | 'rest';
 
 export type Share = { readonly name: string; readonly share: number };
 
