@@ -1,8 +1,9 @@
 import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import { changed } from '../../../kernel/confirmation/known.ts';
 import { libraryName } from '../../machinefile/contract/machinefile.ts';
 import { built, deleted, image, images, updated } from './documents.ts';
 import type { Built, Deleted, Image, Images, Updated } from './documents.ts';
-import { buildInput, deleteInput, imageInput, noInput, updateInput } from './inputs.ts';
+import { buildInput, imageInput, noInput, updateInput } from './inputs.ts';
 import {
     buildFailed,
     buildLeft,
@@ -116,24 +117,15 @@ function lost(name: string): string {
 }
 
 // value: Go's `Delete`, named `remove` here since `delete` is a word of the language.
-export const remove: Confirms<typeof deleteInput, Deleted> = {
+export const remove: Confirms<typeof imageInput, Deleted> = {
     answers: deleted,
     confirm: (input) => ({ consequence: lost(input.image) }),
-    errors: [noImage, buildLeft, running, occupied, unproved, hostFailed],
+    errors: [noImage, buildLeft, running, occupied, unproved, changed, hostFailed],
     example: 'images delete macos --confirm macos',
     far: true,
-    inputs: deleteInput,
+    inputs: imageInput,
     mark: 'confirm',
     name: 'images.delete',
     names: 'image',
     summary: 'Delete an image from this Mac; the machines made from it keep their own disks.',
 };
-
-// value: the refusals a face with a person asks the name of the image for, then calls again with it: the name each
-// refusal opens with.
-export const asking = [update, build, remove].map(({ name }) => ({
-    call: name,
-    input: 'unproved',
-    names: (subject: string) => subject.split(': ', 1)[0] ?? '',
-    refused: unproved,
-}));

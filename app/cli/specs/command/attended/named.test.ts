@@ -34,9 +34,9 @@ const doubted = (name: string, seen: string): void => {
     }
 };
 
-const imageDoubted = ({ image, unproved: said }: { image: string; unproved?: string }) => {
-    if (image === 'build-lab' && said !== image) {
-        throw doubtfulImage.of('build-lab: so the guest build-lab may not be Spwn’s');
+const imageDoubted = (name: string, seen: string): void => {
+    if (name === 'build-lab' && seen !== mark) {
+        throw doubtfulImage.asking('build-lab: the guest build-lab may not be Spwn’s', mark);
     }
 };
 
@@ -70,13 +70,13 @@ function holding(home: string): { readonly ran: string[][]; readonly stop: () =>
     const image = bind(
         removeImage,
         async (context, input) => {
-            imageDoubted(input);
-            ran.push([input.image, wordOf(context), input.unproved ?? '']);
+            imageDoubted(input.image, shownOf(context));
+            ran.push([input.image, wordOf(context), shownOf(context)]);
             return await Promise.resolve({ name: input.image });
         },
         async (context, input) => {
             if (asksPerson(context)) {
-                imageDoubted(input);
+                imageDoubted(input.image, '');
             }
             return await Promise.resolve('');
         },
@@ -103,14 +103,14 @@ function holding(home: string): { readonly ran: string[][]; readonly stop: () =>
         },
         async () => await Promise.resolve({ steps: ['Reset it'], writes: [] }),
     );
-    const update = bind(updateImage, async (_context, input) => {
-        imageDoubted({ image: input.image ?? '', unproved: input.unproved });
-        ran.push([input.image ?? '', input.unproved ?? '']);
+    const update = bind(updateImage, async (context, input) => {
+        imageDoubted(input.image ?? '', shownOf(context));
+        ran.push([input.image ?? '', wordOf(context), shownOf(context)]);
         return await Promise.resolve({ current: [], fetched: [] });
     });
-    const build = bind(buildImage, async (_context, input) => {
-        imageDoubted({ image: 'build-lab', unproved: input.unproved });
-        ran.push([basename(input.machinefile), input.unproved ?? '']);
+    const build = bind(buildImage, async (context, input) => {
+        imageDoubted('build-lab', shownOf(context));
+        ran.push([basename(input.machinefile), wordOf(context), shownOf(context)]);
         return await Promise.resolve({ built: [], current: [] });
     });
     return { ran, stop: answering(home, [known, image, update, build, reset]) };
@@ -157,25 +157,25 @@ describe('named', () => {
             'images delete build-lab',
             'build-lab',
             'the guest build-lab may not be Spwn’s',
-            ['build-lab', 'build-lab', 'build-lab'],
+            ['build-lab', 'build-lab', mark],
         ],
         [
             'images update build-lab',
             'build-lab',
             'the guest build-lab may not be Spwn’s',
-            ['build-lab', 'build-lab'],
+            ['build-lab', 'build-lab', mark],
         ],
         [
             'images build machines/lab.yaml',
             'build-lab',
             'the guest build-lab may not be Spwn’s',
-            ['lab.yaml', 'build-lab'],
+            ['lab.yaml', 'build-lab', mark],
         ],
         [
             'images delete build-lab --confirm build-lab',
             'build-lab',
             'the guest build-lab may not be Spwn’s',
-            ['build-lab', 'build-lab', 'build-lab'],
+            ['build-lab', 'build-lab', mark],
         ],
     ] as const)(
         '`%s` says what goes, and the name typed goes on',

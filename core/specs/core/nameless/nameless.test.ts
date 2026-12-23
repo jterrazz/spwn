@@ -98,9 +98,10 @@ describe('nameless', () => {
         ];
 
         // Then - each time it is refused by what it waits for, and nothing changed
+        const after = await on.rows();
         const codes = said.map((one) => /"code":"(?<code>[^"]+)"/u.exec(one)?.groups?.code ?? one);
         expect(codes.filter((code) => !waits.has(code))).toStrictEqual([]);
-        await expect(on.rows()).resolves.toStrictEqual(before);
+        expect(after).toStrictEqual(before);
         expect(on.asked.flat().filter((word) => changing.has(word))).toStrictEqual([]);
     });
 });

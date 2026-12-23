@@ -2,7 +2,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { bookOn, code, devFile, older, pinned, plant, plantAt } from '../__setup__/images.ts';
-import { engine, fetchedAt, held, listed, names } from './__setup__/replaced.ts';
+import { answering, engine, fetchedAt, held, listed, names } from './__setup__/replaced.ts';
 
 const context = background();
 
@@ -43,7 +43,11 @@ describe('proved', () => {
             const said = [
                 await code(sure.images.judged(context, { image: name })),
                 await code(doubtful.images.judged(context, { image: name })),
-                await code(doubtful.images.judged(context, { image: name, unproved: name })),
+                await code(
+                    answering(name, async (asked) => {
+                        await doubtful.images.judged(asked, { image: name });
+                    }),
+                ),
                 await code(doubtful.images.judged(context, { image: 'ghost' })),
             ];
 
@@ -122,7 +126,9 @@ describe('proved', () => {
                 await technology.identity(context, next),
                 await technology.identity(context, name),
             ];
-            const deleted = await code(images.delete(context, { image: next, unproved: next }));
+            const deleted = await code(
+                answering(next, async (asked) => await images.delete(asked, { image: next })),
+            );
             await technology.delete(context, next);
             const image = await technology.identity(context, name);
             const again = await code(ask(name));
@@ -146,7 +152,12 @@ describe('proved', () => {
         // When - macos is updated, that guest deleted by its name, then with Tart, and macos updated again
         const said = [
             await code(ask('macos')),
-            await code(images.delete(context, { image: 'next-macos', unproved: 'next-macos' })),
+            await code(
+                answering(
+                    'next-macos',
+                    async (asked) => await images.delete(asked, { image: 'next-macos' }),
+                ),
+            ),
         ];
         await technology.delete(context, 'next-macos');
         said.push(await code(ask('macos')));

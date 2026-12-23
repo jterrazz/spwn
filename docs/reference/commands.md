@@ -113,13 +113,13 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## images
 
-| Command                           | Call            | Link eligibility | Takes              | Options                                     |
-| --------------------------------- | --------------- | ---------------- | ------------------ | ------------------------------------------- |
-| `spwn images build`               | `images.build`  | Yes              | `<machinefile...>` | `--unproved <unproved>`                     |
-| `spwn images delete`              | `images.delete` | Yes              | `<image>`          | `--unproved <unproved>` `--confirm <image>` |
-| `spwn images list`, `spwn images` | `images.list`   | Yes              |                    |                                             |
-| `spwn images show`                | `images.show`   | Yes              | `<image>`          |                                             |
-| `spwn images update`              | `images.update` | Yes              | `[<image>]`        | `--unproved <unproved>`                     |
+| Command                           | Call            | Link eligibility | Takes              | Options             |
+| --------------------------------- | --------------- | ---------------- | ------------------ | ------------------- |
+| `spwn images build`               | `images.build`  | Yes              | `<machinefile...>` |                     |
+| `spwn images delete`              | `images.delete` | Yes              | `<image>`          | `--confirm <image>` |
+| `spwn images list`, `spwn images` | `images.list`   | Yes              |                    |                     |
+| `spwn images show`                | `images.show`   | Yes              | `<image>`          |                     |
+| `spwn images update`              | `images.update` | Yes              | `[<image>]`        |                     |
 
 ## journal
 
@@ -441,7 +441,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | [`image.occupied`](../../core/machine/image/contract/modes.ts)                         | 2    | What has the name is not a whole image Spwn made: a guest made by hand, or what an interrupted first fetch or build left. Deleting the image removes it. Machines keep their own disks.                                                                                                                             |
 | [`image.running`](../../core/machine/image/contract/modes.ts)                          | 2    | A running image guest can block deletion or replacement. Recheck the guest and its saved identity.                                                                                                                                                                                                                  |
 | [`image.unpinned`](../../core/machine/image/contract/modes.ts)                         | 2    | The base must use `<repository>@sha256:<digest>` before fetching.                                                                                                                                                                                                                                                   |
-| [`image.unproved`](../../core/machine/image/contract/modes.ts)                         | 2    | Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that                                                                                                                                                                                                                 |
+| [`image.unproved`](../../core/machine/image/contract/modes.ts)                         | 2    | Spwn cannot tell whether it made that guest, so it deletes nothing until a person types its name for that                                                                                                                                                                                                           |
 | [`journal.bad-since`](../../primitives/journal/contract/journal.ts)                    | 2    | Use one to six digits with no leading zero followed by `m`, `h` or `d`.                                                                                                                                                                                                                                             |
 | [`journal.unread`](../../primitives/journal/contract/journal.ts)                       | 1    | the journal could not be read from the memory of the program                                                                                                                                                                                                                                                        |
 | [`keychain.locked`](../../core/engine/vault/contract/modes.ts)                         | 1    | The keychain refused access as locked. Verify the items and the book before retrying.                                                                                                                                                                                                                               |
