@@ -4,13 +4,14 @@ import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { shownAddress, shownWords } from '../../../../kernel/secret/address.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import { addressIn } from '../domain/bounded.ts';
-import { aptCache, curl, dpkgQuery } from '../domain/pathed.ts';
+import { aptCache, aptGet, curl, dpkgQuery } from '../domain/pathed.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
 import { refreshing, refreshingAnew } from './archive.ts';
 import { probing } from './foreseeing.ts';
 import { lookup } from './held.ts';
+import { looking } from './terminal.ts';
 
 // value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
 // the words of a step for the one the real guest's manager answers.
@@ -44,6 +45,14 @@ const listings = new Set([
     spelt(['brew', 'list', '--formula']),
     spelt(['brew', 'list', '--cask']),
     spelt(['mas', 'list']),
+]);
+
+// value: what is looked for in a home beside its files: the links of a manager's commands, and the folders the account's
+// own shell finds. A blank guest has no link and no name taken. Its shell is its image's, so a preview says nothing of
+// it: the plan of the machine does.
+const looked = new Set([
+    looking,
+    ...[...providers.values()].flatMap((one) => one.links?.asks([], [])[2] ?? []),
 ]);
 
 function archive(command: readonly string[]): Ran | undefined {
@@ -85,7 +94,7 @@ function served(command: readonly string[], input: Value): string | undefined {
         : undefined;
 }
 
-// value: the single reads of whether a program or a path is there, on a guest that holds neither. Another, the
+// value: the single reads of whether a program or a path is there, on a guest that holds neither, but its apt. Another, the
 // look-up of a program (`lookup`), says `absent` in words, so that a guest that answers nothing is never read as one
 // that lacks it.
 const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"', 'test -e "$1"']);
@@ -94,19 +103,24 @@ const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"', 'test -e "$1"']
 // Any other is unanswered, so a kind it was not taught leaves the preview uncoverable.
 const looks = new Set(['command', 'home', 'path']);
 
-function presence(command: readonly string[]): Ran | undefined {
+// value: what macOS itself ships, of the paths a plugin of the store is seen by: a Mac that does not exist yet has it.
+const shipped = new Set(['/System/Library/Fonts']);
+
+function presence(command: readonly string[], mac: boolean): Ran | undefined {
     const [program, flag, line = ''] = command;
+    const there = (name: string): Ran => (mac && shipped.has(name) ? done : absent);
     if (spelt(command) === spelt(lookup(command.at(-1) ?? ''))) {
-        return { exit: 0, output: 'absent\n' };
+        return command.at(-1) === aptGet ? done : { exit: 0, output: 'absent\n' };
     }
     const shell = program === '/bin/sh' && flag === '-c';
     if (shell && line === probing) {
-        const kinds = command.slice(4).filter((_, at) => at % 2 === 0);
-        return kinds.every((kind) => looks.has(kind))
-            ? { exit: 0, output: `${String(absent.exit)}\n`.repeat(kinds.length) }
-            : undefined;
+        const asked = command.slice(4);
+        const kinds = asked.filter((_, at) => at % 2 === 0);
+        const names = asked.filter((_, at) => at % 2 === 1);
+        const says = names.map((name) => `${String(there(name).exit)}\n`).join('');
+        return kinds.every((kind) => looks.has(kind)) ? { exit: 0, output: says } : undefined;
     }
-    return shell && probes.has(line) ? absent : undefined;
+    return shell && probes.has(line) ? there(command.at(-1) ?? '') : undefined;
 }
 
 // value: what stands for the account of a Mac, and for the folder of a program its root finds: each is the machine's to
@@ -136,14 +150,14 @@ function homeFile(command: readonly string[]): string | undefined {
 }
 
 // value: what the closed table answers of a read, and nothing for one outside it.
-function tabled(command: readonly string[]): Ran | undefined {
+function tabled(command: readonly string[], mac: boolean): Ran | undefined {
     return (
         archive(command) ??
         rehearsal(command) ??
-        presence(command) ??
+        presence(command, mac) ??
         emptyHome(command) ??
         (detected.has(spelt(command)) ? missing : undefined) ??
-        (listings.has(spelt(command)) ? done : undefined)
+        (listings.has(spelt(command)) || looked.has(command[2] ?? '') ? done : undefined)
     );
 }
 
@@ -177,7 +191,7 @@ function servedTo(unanswered: Map<string, Unanswered['kind']>): Machine['runGive
 }
 
 // invariant: a blank guest answers from this closed table alone, and touches nothing: no guest, no hypervisor and no
-// network is asked. It answers what makes a plan say the most: nothing is installed, no file is in its home, and `git`
+// network is asked. It answers what makes a plan say the most: nothing is installed but what a Mac ships (`shipped`), no file is in its home, and `git`
 // and `jq` are there, since a plan that lacks them leaves steps out. A read outside the table is answered as a program
 // the guest lacks and kept as unanswered, so what only the guest knows is named and never guessed.
 export function blank(facts: Traits): Blank {
@@ -212,7 +226,7 @@ export function blank(facts: Traits): Blank {
                 );
                 return await Promise.resolve(noSuchFile);
             }
-            const answered = tabled(command);
+            const answered = tabled(command, facts.system === 'macos');
             if (answered === undefined) {
                 unanswered.set(
                     `what the command ${shownWords(command).join(' ').slice(0, 120)} answers`,

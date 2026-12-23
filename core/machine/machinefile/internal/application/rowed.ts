@@ -1,4 +1,4 @@
-import { leavingUnread } from '../../../../extension/filed.ts';
+import { comparing, leavingUnread } from '../../../../extension/filed.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { changed, check, item, verdictOf } from '../../../overview/contract/rows.ts';
@@ -21,9 +21,9 @@ export async function changingOf(
         ...new Set(flat(await planned(asked)).map((one) => one.key)),
     ];
     try {
-        return { changing: await read(context) };
+        return { changing: await read(comparing(context)) };
     } catch (error) {
-        const changing = await read(leavingUnread(context)).catch(() => []);
+        const changing = await read(leavingUnread(comparing(context))).catch(() => []);
         return { changing, refused: errorOf(error).message };
     }
 }

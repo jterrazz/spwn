@@ -194,11 +194,9 @@ describe('acts', () => {
         expect(act.title).toBe('Rebuild');
         expect(act.typed).toBeUndefined();
         expect(act.blocked).toBe(true);
-        expect(act.body).toBe(
-            'rebuild is not available yet: it needs identity-bound hypervisor ports',
-        );
+        expect(act.body).toBe('Not available yet.');
         expect(act.command).toStrictEqual({
-            waits: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+            waits: 'Not available yet.',
         });
     });
 
