@@ -1,7 +1,7 @@
 import { progressOf } from '../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { behind, identityOf } from '../../contract/hypervisor.ts';
+import { behind, identityOf, pinned } from '../../contract/hypervisor.ts';
 import type {
     Hypervisor as Contract,
     Expected,
@@ -17,7 +17,7 @@ import { unaddressed, unguarded, unlocked, unpinned, unstopped } from '../../con
 import { meaningful } from '../domain/console.ts';
 import { proved } from '../domain/proof.ts';
 import type { Proof } from '../domain/proof.ts';
-import { pinned, shared } from '../domain/source.ts';
+import { shared } from '../domain/source.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
 import type { Technology } from './gateway/technology.ts';

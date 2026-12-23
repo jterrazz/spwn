@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { pinned } from '../../contract/hypervisor.ts';
 import type { Guest, Made, Network, Ran, Share, Size, System } from '../../contract/hypervisor.ts';
 import {
     halted,
@@ -16,7 +17,6 @@ import type {
     Technology as Port,
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
-import { pinned } from '../../internal/domain/source.ts';
 import { heldOf, hostKey, keeping, madeOf, moved, Neighbourhood, resized, shared } from './held.ts';
 import type { Held, Inside } from './held.ts';
 

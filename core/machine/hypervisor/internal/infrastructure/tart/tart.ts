@@ -2,7 +2,7 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
-import { bridged, verified } from '../../../contract/hypervisor.ts';
+import { bridged, pinned, verified } from '../../../contract/hypervisor.ts';
 import type {
     Expected,
     Guest,
@@ -16,7 +16,6 @@ import type {
 import { missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
 import type { Neighbour } from '../../domain/fresh.ts';
-import { pinned } from '../../domain/source.ts';
 import { keptIn, recalledIn } from './boots.ts';
 import { beforeDispatch, cloned, rolledBack } from './cloning.ts';
 import { Consoles } from './consoles.ts';

@@ -12,7 +12,7 @@ import {
     taken,
 } from '../../../internal/infrastructure/own/interrupted.ts';
 import { base, builder, code, devFile, devGuest, from, plant } from '../__setup__/images.ts';
-import { answering } from './__setup__/replaced.ts';
+import { answering } from '../__setup__/replaced.ts';
 
 const context = background();
 // value: the row of that guest, and the repair of it by what is known: nothing, or that it is another one.
