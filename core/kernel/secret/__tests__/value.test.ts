@@ -1,4 +1,4 @@
-import { hold, marker, Value } from '../value.ts';
+import { ending, givenPrivately, hold, known, marker, sameInput, Value } from '../value.ts';
 
 const plain = 'hunter2-the-plain-text';
 const bytes = new TextEncoder().encode(plain);
@@ -103,5 +103,49 @@ describe('value', () => {
 
         // Then - the value opens to what was handed
         expect(new TextDecoder().decode(value.reveal())).toBe('typed');
+    });
+
+    test('two inputs are the same when their bytes are, none and an empty one alike', () => {
+        // Given - a short secret held twice, two others, one of its length and one longer
+        const [one, twin, other, longer] = ['7391', '7391', '7392', '73910'].map((said) =>
+            hold('', new TextEncoder().encode(said)),
+        );
+
+        // Then - alike only for the same bytes
+        expect([
+            sameInput(one, twin),
+            sameInput(one, other),
+            sameInput(one, longer),
+            sameInput(one, undefined),
+            sameInput(hold('', undefined), undefined),
+        ]).toStrictEqual([true, false, false, false, true]);
+    });
+
+    test('a digest ends with its engine once one of its inputs is a secret', () => {
+        // Given - one text, as a secret and as an input a person is shown whole
+        const said = Buffer.from('7391');
+
+        // Then - the secret alone does not last
+        expect(
+            [known(said), hold('', said), hold('', undefined)].map((one) => one.lasting()),
+        ).toStrictEqual([true, false, true]);
+        expect([
+            ending([known(said), undefined]),
+            ending([known(said), hold('', said)]),
+        ]).toStrictEqual([false, true]);
+    });
+
+    test('a command handed an input says so and never what it holds', () => {
+        // Given - a command with an input, an empty one and none
+        const said = [hold('', bytes), hold('', undefined), undefined].map((one) =>
+            givenPrivately('curl -K -', one),
+        );
+
+        // Then - the first alone says it
+        expect(said).toStrictEqual([
+            'curl -K - (its input given privately)',
+            'curl -K -',
+            'curl -K -',
+        ]);
     });
 });

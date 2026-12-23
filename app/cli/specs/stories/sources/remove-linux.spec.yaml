@@ -1,0 +1,36 @@
+description: a source no longer followed leaves the one of a close name, and deletes no file
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/followed/]
+
+runs:
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          studio	https://example.com/studio.git		aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          studio-two	https://example.com/studio-two.git		bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    - command: sources remove studio
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: the files the source studio alone gives
+            repair: read what it does, then run it again with --yes
+    - command: sources remove studio --yes
+      exit: 0
+      stdout: |
+          name	studio
+          pointed
+          none
+      files:
+          .home/.local/share/spwn-next/sources/studio/plugins/lint.yaml:
+              equals: |
+                  kind: plugin
+                  summary: Lint.
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          studio-two	https://example.com/studio-two.git		bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    - command: memory dump --store sources.followed
+      exit: 0
+      stdout: |
+          sources.followed	studio-two	{"kind":"source","name":"studio-two","address":"https://example.com/studio-two.git","commit":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","folder":""}

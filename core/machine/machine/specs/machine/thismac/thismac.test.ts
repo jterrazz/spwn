@@ -27,9 +27,9 @@ function madeHome(): string {
 function asTheAgent(
     home: string,
     command: readonly string[],
-    seated = false,
+    way: Parameters<typeof inGuest>[1] = 'plain',
 ): { exit: number; output: string } {
-    const done = Bun.spawnSync([...inGuest(command, seated)], {
+    const done = Bun.spawnSync([...inGuest(command, way)], {
         env: { HOME: home, PATH: '/usr/sbin:/usr/bin:/sbin:/bin' },
         stderr: 'pipe',
         stdout: 'pipe',
@@ -321,8 +321,8 @@ describe('this Mac', () => {
                 ['sh', '-c', 'exit 255'],
                 ['sh', '-c', 'kill -INT $$'],
                 ['ext-g1-nothing-has-this-name'],
-            ].map((command) => asTheAgent(home, command, true).exit);
-            const literal = asTheAgent(home, ['printf', '%s|', '$(id)', '*', "it's"], true);
+            ].map((command) => asTheAgent(home, command, 'seated').exit);
+            const literal = asTheAgent(home, ['printf', '%s|', '$(id)', '*', "it's"], 'seated');
 
             // Then - 255 alone is changed, and no word is read by the shell
             expect([exits, literal.output]).toStrictEqual([[0, 7, 254, 130, 127], "$(id)|*|it's|"]);

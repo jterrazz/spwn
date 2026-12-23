@@ -950,6 +950,8 @@ export type Machine = {
     readonly name: () => string;
     readonly facts: () => Traits;
     readonly run: (context: Context, ...command: readonly string[]) => Promise<Ran>;
+    readonly runGiven: (context: Context, input: Secret, ...command: readonly string[]) => Promise<Ran>;
+    readonly mark: (input: Secret) => string;
     readonly entries: (context: Context, kind: string) => Promise<readonly Entry[]>;
     readonly configuration: () => Values;
     readonly remember: (context: Context, history: string, document: string) => Promise<void>;
@@ -1302,6 +1304,7 @@ type Lasting = {
 type NoWord = {
     readonly confirm?: never;
     readonly erases?: never;
+    readonly knows?: never;
     readonly names?: never;
     readonly when?: never;
     readonly word?: never;
@@ -1324,6 +1327,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
 };
 type Worded = {
     readonly erases?: string;
+    readonly knows?: string;
     readonly names?: string;
     readonly when?: string;
     readonly word?: string;
@@ -1381,6 +1385,7 @@ export type Meta = {
     readonly follows: boolean;
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
+    readonly knows?: string | undefined;
     readonly lasts?: 'operation';
     readonly name: string;
     readonly names: string;
@@ -1394,7 +1399,10 @@ export type Meta = {
     readonly word: string;
     readonly yesFor?: readonly string[];
 };
+
+file core/kernel/call/plan.ts
 export type Plan = {
+    readonly seen?: string;
     readonly steps: readonly string[];
     readonly writes: readonly string[];
 };
@@ -1459,7 +1467,11 @@ export declare class FailureError extends Error {
     readonly mode: Mode;
     readonly subject: string;
     readonly repair: string;
-    constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string);
+    readonly seen: string;
+    constructor(mode: Mode, subject: string, cause?: unknown, more?: {
+        readonly seen?: string;
+        readonly suggestion?: string;
+    });
     adding(more: string): FailureError;
     error(): string;
     said(): string;
@@ -1487,6 +1499,7 @@ export declare class Mode {
         readonly when: string;
     });
     of(subject: string, suggestion?: string): FailureError;
+    asking(subject: string, seen: string): FailureError;
     because(subject: string, cause: unknown): FailureError;
 }
 
@@ -2080,6 +2093,23 @@ export type Shape = {
     readonly words: readonly Meaning[];
 };
 
+file core/kernel/secret/value.ts
+export declare class Value {
+    #private;
+    constructor(name?: string, plain?: Uint8Array, shown?: boolean);
+    reveal(): Uint8Array | undefined;
+    empty(): boolean;
+    size(): number;
+    lasting(): boolean;
+    wipe(): void;
+    toString(): string;
+    goString(): string;
+    toJSON(): string;
+    [Symbol.toPrimitive](): string;
+    unmarshalJSON(_raw: string): void;
+    unmarshalText(_raw: string): void;
+}
+
 file core/kernel/step/mounts.ts
 export declare const mountedIn = 4;
     = 4
@@ -2094,8 +2124,11 @@ export declare class Step {
     static writes(does: string, run: readonly string[], files: readonly string[]): Step;
     static writesUnknown(does: string, run: readonly string[], why: string): Step;
     asRoot(): Step;
+    given(input: Value): Step;
+    saying(does: string): Step;
     does(): string;
     run(): string[];
+    input(): undefined | Value;
     root(): boolean;
     files(): string[];
     unknown(): readonly [

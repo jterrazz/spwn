@@ -5,18 +5,19 @@ import { fieldsOf, flag, text } from './document.ts';
 import { noTarget, twoTargets } from './modes.ts';
 
 // value: a call asked of a program that runs in another process, as one line: its name, its input, the thing it is
-// made on when a face names it apart, whether the yes was given, the text typed after `--confirm`, and whether its
-// plan is asked instead. An input not given is the empty text.
+// made on when a face names it apart, whether the yes was given, the text typed after `--confirm`, whether its
+// plan is asked instead, and the mark of what the face showed when it asked. An input not given is the empty text.
 export type Asked = {
     readonly call: string;
     readonly confirmed: boolean;
     readonly input: string;
     readonly planned: boolean;
+    readonly seen?: string;
     readonly target: string;
     readonly typed: string;
 };
 
-const askedNames = ['call', 'input', 'target', 'confirmed', 'typed', 'planned'] as const;
+const askedNames = ['call', 'input', 'target', 'confirmed', 'typed', 'planned', 'seen'] as const;
 
 // invariant: a line asked is read as Go decodes it: its input as it was written, the other fields by their kind, a
 // field of another kind refused, and a key it does not name passed over.
@@ -27,6 +28,7 @@ export function askedOf(line: string): Asked {
         confirmed: flag(fields.confirmed, 'confirmed'),
         input: fields.input ?? '',
         planned: flag(fields.planned, 'planned'),
+        seen: text(fields.seen, 'seen'),
         target: text(fields.target, 'target'),
         typed: text(fields.typed, 'typed'),
     };
@@ -47,6 +49,7 @@ export function askedLine(asked: Asked): string {
         asked.confirmed ? '"confirmed":true' : '',
         asked.typed === '' ? '' : `"typed":${quote(asked.typed)}`,
         asked.planned ? '"planned":true' : '',
+        (asked.seen ?? '') === '' ? '' : `"seen":${quote(asked.seen ?? '')}`,
     ];
     return `{${written.filter((one) => one !== '').join(',')}}`;
 }

@@ -1,6 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest, Hypervisor, Proof } from '../../../../hypervisor/contract/hypervisor.ts';
 import { folded } from '../../domain/name.ts';
 import { forgetOf } from './forget.ts';
 import type { Host } from './host.ts';
@@ -30,10 +30,37 @@ function instant(value: string, claim: boolean): number {
     return value === (claim ? iso.replace('.000Z', 'Z') : iso) ? time : Number.NaN;
 }
 
-async function matches(opened: Hypervisor, context: Context, row: Entry) {
+async function proofOf(opened: Hypervisor, context: Context, row: Entry): Promise<Proof> {
+    return row.ephemeral
+        ? provedBy(row.guest ?? '', await identityOf(opened, context, row.id))
+        : 'same';
+}
+
+// value: what stands under the id of a row now, and whether its guest is gone for good.
+type Found = {
+    readonly gone: boolean;
+    readonly guest: Guest | undefined;
+    readonly proof: Proof;
+};
+
+// invariant: with nobody to ask, a guest is gone only when its identity was kept and no folder holds its mark; what
+// cannot be read is not gone.
+async function goneFrom(opened: Hypervisor, context: Context, row: Entry): Promise<boolean> {
+    if (!row.ephemeral || row.guest === '' || opened.bearer === undefined) {
+        return false;
+    }
+    const now = await opened.bearer(context, row.id, row.guest).catch(() => undefined);
+    return now === '';
+}
+
+// value: whether a record is still the one of that creation, its permission to delete withdrawn.
+function retired(kept: Record, one: Identity): boolean {
     return (
-        !row.ephemeral ||
-        provedBy(row.guest ?? '', await identityOf(opened, context, row.id)) === 'same'
+        kept.id === one.id &&
+        kept.made === one.made &&
+        kept.completed === undefined &&
+        kept.guest === undefined &&
+        kept.ephemeral === true
     );
 }
 
@@ -109,8 +136,9 @@ export class Benches {
     }
 
     // invariant: once the original guest is lost, its name cannot prove the identity of a replacement.
-    // Withdraw only this creation's completion evidence. Keep its record and creation id across restarts.
-    async #retire(context: Context, one: Identity): Promise<void> {
+    // Withdraw only this creation's completion evidence. Keep its record and creation id across restarts, and the identity
+    // of its guest until a removal begins, so a delete still knows another guest from one nothing can tell.
+    async #retire(context: Context, one: Identity, removing = true): Promise<void> {
         this.#seen.delete(one.id);
         if ((one.completed ?? '') === '') {
             return;
@@ -126,7 +154,7 @@ export class Benches {
             ) {
                 throw new Error('The bench changed before deletion.');
             }
-            return written({ ...kept, guest: '', completed: '' });
+            return written({ ...kept, completed: '', ...(removing ? { guest: '' } : {}) });
         });
     }
 
@@ -146,6 +174,20 @@ export class Benches {
         }
     }
 
+    // value: a row as the night judges it, beside the guest its id has now: whether it may go, and why it stays.
+    #judged(row: Entry, { gone, guest, proof }: Found) {
+        const exact = proof === 'same';
+        const stopped = exact && guest?.running === false;
+        return {
+            ...row,
+            gone,
+            manual: row.ephemeral && !exact && !gone,
+            other: row.ephemeral && proof === 'other',
+            stopped,
+            eligible: exact && this.#old(row) && stopped,
+        };
+    }
+
     async #observed(context: Context, claims: Claims) {
         const host = this.#host;
         const opened = await host.open(context);
@@ -156,20 +198,14 @@ export class Benches {
         const checked = [];
         for (const row of rows) {
             const guest = unique.get(row.id);
-            const exact =
-                guest?.name === row.id &&
-                !images.has(row.id) &&
-                (await matches(opened, context, row));
-            if (!exact && row.ephemeral) {
-                await this.#retire(context, row);
+            const sure = guest?.name === row.id && !images.has(row.id);
+            const proof = sure ? await proofOf(opened, context, row) : 'unproved';
+            if (proof !== 'same' && row.ephemeral) {
+                await this.#retire(context, row, false);
             }
-            const stopped = exact && !guest.running;
-            checked.push({
-                ...row,
-                manual: row.ephemeral && !exact,
-                stopped,
-                eligible: exact && this.#old(row) && stopped,
-            });
+            const gone =
+                guest === undefined && !ambiguous && (await goneFrom(opened, context, row));
+            checked.push(this.#judged(row, { gone, guest, proof }));
         }
         if (ambiguous) {
             throw new Error('The local guest inventory is ambiguous.');
@@ -182,25 +218,34 @@ export class Benches {
         return checked;
     }
 
+    // invariant: a record another make wrote since is left whole.
+    async #forgotten(context: Context, one: Identity, expected: Identity): Promise<void> {
+        context.signal.throwIfAborted();
+        const { book, forget } = this.#host;
+        const [kept] = await book.get(context, one.id);
+        if (kept?.made !== expected.made || kept.guest !== one.guest) {
+            throw new Error('The bench changed before it was forgotten.');
+        }
+        await book.delete(context, one.id);
+        await forgetOf(context, kept, forget);
+    }
+
     // invariant: the caller holds the turn and images exclusively. No name lookup may redirect a deletion.
     async remove(context: Context, expected: Identity, claims: Claims): Promise<void> {
         const host = this.#host;
         const { opened, checked } = await this.#observed(context, claims);
         const one = checked.find((row) => row.id === expected.id);
+        if (one?.gone === true) {
+            await this.#forgotten(context, one, expected);
+            return;
+        }
         if (one?.eligible !== true || !same(one, expected) || context.signal.aborted) {
             throw new Error('The bench is no longer safe to delete.');
         }
         await this.#retire(context, one);
         await opened.delete(context, one.id, one.guest);
         const [kept] = await host.book.get(context, one.id);
-        if (
-            !kept ||
-            kept.id !== one.id ||
-            kept.made !== one.made ||
-            kept.completed !== undefined ||
-            kept.guest !== undefined ||
-            kept.ephemeral !== true
-        ) {
+        if (!kept || !retired(kept, one)) {
             throw new Error('The bench record changed during deletion.');
         }
         await host.book.delete(context, one.id);

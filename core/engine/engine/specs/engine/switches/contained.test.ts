@@ -5,7 +5,7 @@ import { document } from '../../../../../extension/page.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
-import { nowhere } from '../../../../host/calls.ts';
+import { nowhere } from '../../../../host/nowhere.ts';
 import { openSwitches, store } from '../../../internal/application/rows.ts';
 import { Switches } from '../../../internal/application/switches.ts';
 import { composed, listedOn, toldOf } from './__setup__/composed.ts';

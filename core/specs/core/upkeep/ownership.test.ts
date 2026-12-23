@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../kernel/confirmation/context.ts';
+import { held } from '../../../kernel/failure/failure.ts';
 import { fake } from '../../../machine/hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../machine/hypervisor/specs/__setup__/technology.adapter.ts';
 import { own, reclaimable, store } from '../../../machine/image/composition.ts';
@@ -66,6 +67,14 @@ async function setup(present = true) {
         }
         return one.eligible;
     };
+    const look = async () => {
+        const [one] = await host.benches.inspect(context, claims);
+        return one;
+    };
+    const night = async () => {
+        const [one] = await host.benches.inspect(context, claims);
+        return { gone: one?.gone, manual: one?.manual };
+    };
     const remove = async () => {
         try {
             await host.benches.remove(context, bench, claims);
@@ -74,11 +83,15 @@ async function setup(present = true) {
             return false;
         }
     };
+    const another = async () => {
+        const [one] = await host.benches.inspect(context, claims);
+        return one?.other;
+    };
     const state = async () => {
         const [record] = await host.book.get(context, id);
         const [entry] = await images.get(context, id);
         const guests = await opened.guests(context);
-        return [guests.map((one) => one.name), record?.made, entry?.name, forgotten];
+        return [guests.map((one) => one.name), record?.made, entry?.name, [...forgotten]];
     };
     const restart = () => {
         host = reopen();
@@ -87,8 +100,10 @@ async function setup(present = true) {
         await host.delete(context, id);
     };
     return {
+        look,
         list: async () => await host.machines(context),
         advance,
+        another,
         inspect,
         state,
         images,
@@ -97,6 +112,8 @@ async function setup(present = true) {
         restart,
         given,
         manual,
+        night,
+        technology,
     };
 }
 
@@ -263,6 +280,74 @@ async function competing() {
     expect(decisions).toStrictEqual([kept, kept]);
 }
 
+// value: the night's proof alone: a guest that took the name is never offered, whatever its record still grants.
+async function unproven() {
+    const proof = await setup();
+    await proof.inspect();
+    await proof.opened.delete(context, id);
+    await proof.opened.fetch(context, id, pinned);
+    const seen = await proof.look();
+    expect(seen).toMatchObject({ eligible: false, manual: true, stopped: false });
+}
+
+// value: the permission alone: once a night met another guest, the first one back under its name is proved again and
+// still never offered, however long it stays.
+async function withdrawn() {
+    const proof = await setup();
+    await proof.inspect();
+    await proof.opened.rename(context, id, 'another');
+    await proof.inspect();
+    await proof.opened.rename(context, 'another', id);
+    const back = await proof.look();
+    proof.advance();
+    const later = await proof.look();
+    const kept = { eligible: false, manual: false, stopped: true };
+    expect(back).toMatchObject({ ...kept, completed: '' });
+    expect(later).toMatchObject(kept);
+    const removed = await proof.remove();
+    expect(removed).toBe(false);
+}
+
+async function departed() {
+    const proof = await setup();
+    await proof.inspect();
+    await proof.opened.rename(context, id, 'another');
+    const renamed = [await proof.night(), await proof.remove(), await proof.state()];
+    await proof.opened.delete(context, 'another');
+    const { bearer } = proof.technology;
+    Object.assign(proof.technology, {
+        bearer: async () => await Promise.reject(new Error('no answer')),
+    });
+    const unread = [await proof.night(), await proof.remove(), await proof.state()];
+    Object.assign(proof.technology, { bearer });
+    const gone = [await proof.night(), await proof.remove(), await proof.state()];
+    expect([renamed, unread, gone]).toStrictEqual([
+        [{ gone: false, manual: true }, false, [['another'], made, undefined, []]],
+        [{ gone: false, manual: true }, false, [[], made, undefined, []]],
+        [
+            { gone: true, manual: false },
+            true,
+            [[], undefined, undefined, [`${id}@20261201T040000Z`]],
+        ],
+    ]);
+}
+
+async function known() {
+    const proof = await setup();
+    const before = await proof.another();
+    await proof.opened.delete(context, id);
+    await proof.opened.fetch(context, id, pinned);
+    const after = await proof.another();
+    proof.restart();
+    const later = await proof.another();
+    const refused = await proof.manual().then(() => undefined, held);
+    expect([before, after, later]).toStrictEqual([false, true, true]);
+    expect([refused?.mode.code, await proof.state()]).toStrictEqual([
+        'machine.not-ours',
+        [[id], made, undefined, []],
+    ]);
+}
+
 afterEach(settled);
 describe('ownership', () => {
     afterEach(released);
@@ -271,6 +356,14 @@ describe('ownership', () => {
         'a guest missing only during ordinary listing confers no age on its replacement',
         replaced,
     );
+
+    test('a guest that took the name of a throwaway is not proved, and is never offered', unproven);
+
+    test('a permission withdrawn by a night is never given back to the first guest', withdrawn);
+
+    test('a night forgets a throwaway only once its guest is known to be gone', departed);
+
+    test('a night that found another guest leaves a delete able to tell it is another', known);
 
     test('damaged or mismatched image records stop inspection and removal', damaged);
 

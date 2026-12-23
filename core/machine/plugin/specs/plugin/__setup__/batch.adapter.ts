@@ -11,10 +11,8 @@ export function probesIn(argv: readonly string[]): readonly (readonly string[])[
         if (at % 2 === 0) {
             return [];
         }
-        if (kind === 'path') {
-            return [['test', '-e', looked]];
-        }
-        const alone = kind === 'home' ? 'test -e "$HOME/$1"' : 'command -v "$1"';
+        const alone =
+            { home: 'test -e "$HOME/$1"', path: 'test -e "$1"' }[kind ?? ''] ?? 'command -v "$1"';
         return [['/bin/sh', '-c', alone, 'sh', looked]];
     });
 }

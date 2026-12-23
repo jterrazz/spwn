@@ -80,7 +80,7 @@ async function printedKey(context: Context, host: Booting, at: At): Promise<void
     for (let wait = firstWait; ; wait = Math.min(2 * wait, longest)) {
         let why: unknown;
         const ran = await at.opened
-            .exec(context, at.name, print, Math.max(deadline - Date.now(), 1))
+            .exec(context, at.name, print, { within: Math.max(deadline - Date.now(), 1) })
             .catch((error: unknown) => {
                 why = error;
             });

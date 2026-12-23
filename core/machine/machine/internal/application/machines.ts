@@ -10,7 +10,6 @@ import type {
     Detail,
     Fleet,
     Page,
-    Ran,
     Machine as Shown,
 } from '../../contract/documents.ts';
 import type {
@@ -22,13 +21,15 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
-import { cleanup, create, remove, restart, stop } from '../../contract/machines.ts';
+import { cleanup, create, restart, stop } from '../../contract/machines.ts';
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
 import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
-import type { Host, Sized } from './gateway/host.ts';
+import type { Host, Running, Sized } from './gateway/host.ts';
+import { askedOf } from './known.ts';
+import { gone } from './leaving.ts';
 import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
 import { Names } from './names.ts';
@@ -73,6 +74,7 @@ export class Machines {
     async read(context: Context, input: NameInput): Promise<Detail> {
         const machine = await this.machine(context, input.name);
         const { id, name, state } = machine;
+        const asked = await askedOf(context, this.host, machine);
         const leftover = await leftoverOf(this.host, context, machine);
         const { cpus, memory } = await this.host.sized(context, id).catch((): Sized => ({}));
         return {
@@ -82,22 +84,24 @@ export class Machines {
             ...(cpus === undefined ? {} : { cpus }),
             ...(memory === undefined ? {} : { memory }),
             ...leftover,
+            ...asked,
             pages: this.pages.map(ordered),
         };
     }
 
-    async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
+    readonly run: Running = async (context, name, command, input) => {
         const machine = await this.machine(context, name, true);
         runs(machine);
         try {
-            return await this.host.run(context, machine.id, command, machine.system);
+            const { id, system } = machine;
+            return await this.host.run(context, id, command, { input, system });
         } catch (error) {
             const reading = readingWithin(context) !== undefined;
             throw reading && from(error).mode === silent
                 ? error
                 : hostFailed.because(machine.name, error);
         }
-    }
+    };
 
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
         return await listed(this.host, this.#unplaced, context, this.fleet(context, ''));
@@ -250,10 +254,7 @@ export class Machines {
     }
 
     async delete(context: Context, input: NameInput): Promise<Deleted> {
-        const machine = await this.target(context, remove.name, input.name);
-        await hosting(machine.name, this.host.delete(context, machine.id));
-        await this.reaching.spell(context).catch(() => undefined);
-        return { id: machine.id, name: machine.name };
+        return await gone(this, context, input);
     }
 
     // invariant: each read completes before the next host tick. A failed read ends the watch at that tick.
