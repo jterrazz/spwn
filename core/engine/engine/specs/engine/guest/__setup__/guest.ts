@@ -67,8 +67,8 @@ export function swapped(home: string, other = '/bin/mkdir -- "$f"; echo other > 
     );
 }
 
-// value: the moments of a move a program can write in the folder it carries: once its copy is made, once its place
-// was seen free, right before its copy lands there, and right after.
+// value: the moments of a move a program can write in the folder it carries: once its copy is made, right before its
+// place is seen free, right before its copy lands there, and right after; or make a folder at that place itself.
 const copied = '/bin/cp -Rp -- "$f" "$n"';
 const freed = 'if [ -e "$t" ] ||';
 const landed = '/bin/mv -- "$n" "$t"';
@@ -78,9 +78,10 @@ const moments = {
     free: [freed, `${write}; ${freed}`],
     landed: [landed, `{ ${landed} && ${write}; }`],
     landing: [landed, `{ ${write}; ${landed}; }`],
+    taken: [landed, `{ /bin/mkdir -- "$t"; echo theirs > "$t/w"; ${landed}; }`],
 } as const;
 
-// value: the same home, where a program writes in the folder a move carries at one moment of it.
+// value: the same home, where a program writes at one moment of a move.
 export function written(home: string, when: keyof typeof moments): Home {
     const run = shell(home, []);
     const [at, both] = moments[when];

@@ -147,11 +147,14 @@ const acts = {
         `g=$(${dirname} -- "$t"); [ -d "$g" ] || exit 72; n="$g/.$(${basename} -- "$t").moving.$$"`,
         `${cp} -Rp -- "$f" "$n" || { ${rm} -rf -- "$n"; exit 81; }`,
         `n "$f" || { s=$?; ${rm} -rf -- "$n"; exit "$s"; }`,
-        `if [ -e "$t" ] || [ -L "$t" ]; then ${rm} -rf -- "$n"; exit 80; fi`,
-        // invariant: the source is read again last, while its copy still has a name of Spwn's own, which goes with a
-        // refusal. A copy at its place may hold what another program wrote since, so it is never removed.
+        // invariant: the source is read again while its copy still has a name of Spwn's own, which goes with a refusal.
+        // A copy at its place may hold what another program wrote since, so it is never removed.
         `${diff} -r -- "$f" "$n" > /dev/null || { ${rm} -rf -- "$n"; exit 81; }`,
+        `if [ -e "$t" ] || [ -L "$t" ]; then ${rm} -rf -- "$n"; exit 80; fi`,
         `${mv} -- "$n" "$t" || { ${rm} -rf -- "$n"; exit 82; }`,
+        // invariant: a folder made at the place since takes the copy inside it, still under Spwn's own name: the copy goes,
+        // and that folder is another program's.
+        `i="$t/$(${basename} -- "$n")"; if [ -d "$i" ]; then ${rm} -rf -- "$i"; exit 80; fi`,
         `${diff} -r -- "$f" "$t" > /dev/null && n "$f" || exit 90; ${rm} -rf -- "$f"`,
     ],
     read: reading,

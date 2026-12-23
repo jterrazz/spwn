@@ -98,27 +98,37 @@ describe('hostile', () => {
         ]).toStrictEqual([true, 'x', false, false, 'truth', []]);
     });
 
-    test.each(['copied', 'free'] as const)(
-        'a move whose source changes once its copy is %s is refused, the source kept and nothing landed',
-        async (when) => {
-            // Given - a program that writes in the folder after its copy is made, or once the place is seen free
-            const home = madeHome();
-            laid(home, { 'old/a': 'x' });
+    test('a move whose source changes once its copy is made is refused, the source kept and nothing landed', async () => {
+        // Given - a program that writes in the folder after its copy is made
+        const home = madeHome();
+        laid(home, { 'old/a': 'x' });
 
-            // When - it is moved
-            const said = await ended(written(home, when).move(background(), 'old', 'new'));
+        // When - it is moved
+        const said = await ended(written(home, 'copied').move(background(), 'old', 'new'));
 
-            // Then - refused as changed, with the write kept and no copy anywhere
-            expect([
-                said,
-                textOf(home, 'old/late'),
-                existsSync(join(home, 'new')),
-                moving(home, '.'),
-            ]).toStrictEqual(['system.changed', 'late\n', false, []]);
-        },
-    );
+        // Then - refused as changed, with the write kept and no copy anywhere
+        expect([
+            said,
+            textOf(home, 'old/late'),
+            existsSync(join(home, 'new')),
+            moving(home, '.'),
+        ]).toStrictEqual(['system.changed', 'late\n', false, []]);
+    });
 
-    test.each(['landing', 'landed'] as const)(
+    test('a move whose place is taken as its copy lands is refused, and leaves nothing in the folder that took it', async () => {
+        // Given - a program that makes a folder at the place after the last look before the copy lands
+        const home = madeHome();
+        laid(home, { 'old/a': 'x' });
+
+        // When - it is moved
+        const said = await ended(written(home, 'taken').move(background(), 'old', 'new'));
+
+        // Then - refused as taken, the source whole, and the folder of the other program as it made it
+        expect([said, textOf(home, 'old/a')]).toStrictEqual(['system.taken', 'x']);
+        expect([readdirSync(join(home, 'new')), moving(home, '.')]).toStrictEqual([['w'], []]);
+    });
+
+    test.each(['free', 'landing', 'landed'] as const)(
         'a move whose source changes as its copy is %s says where both are, and goes once the copy is aside',
         async (when) => {
             // Given - a program that writes in the folder after the last look before the copy lands
