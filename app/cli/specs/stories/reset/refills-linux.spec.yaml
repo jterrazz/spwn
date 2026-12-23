@@ -1,4 +1,4 @@
-description: a reset empties what Spwn fills again by itself and keeps the records of the machines, their installs and the sources
+description: a reset empties what Spwn fills again, and keeps the machines, their installs and the sources
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/remembered/]
 

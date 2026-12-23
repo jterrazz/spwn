@@ -1,4 +1,4 @@
-description: an approval taken back leaves the secret in the vault, and the approval of the secret of a close name
+description: an approval taken back leaves its secret, and the approval of the one of a close name
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/granted/]
 
