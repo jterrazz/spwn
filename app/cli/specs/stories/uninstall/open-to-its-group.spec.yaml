@@ -1,0 +1,11 @@
+description: an uninstall that cannot trust a folder of the home takes nothing away and says which
+
+fixture: ./__fixtures__/open-to-its-group/
+
+runs:
+    - command: uninstall --confirm uninstall
+      exit: 1
+      stdout: ''
+      stderr: |
+          a part of Spwn could not be taken away; the parts before it are gone, and it stays with the parts after it: {{workdir}}/.home: {{workdir}}/.home/.local may be written by others, mode 0775: every folder the engine's lies in must be yours or root's, and no one else may write in it
+            repair: put right what the cause above names, then run it again: what is already gone is skipped

@@ -97,9 +97,9 @@ Two commands make a real run.
   names, so a new version is a change of that file. CI runs it on every pull
   request but one that [changes only folders it never reads](../../../.github/release/touched.sh).
   The container goes when the run ends, however it ends.
-  One known disagreement is [proved there](../specs/oracle/attest/linux.guest.test.ts)
-  and its case stays pending. For a listener on every interface a real `ss`
-  prints `*:8080` and `*:*`, where the model prints `[::]:8080` and `[::]:*`.
+  The order of several listeners changes from one container to the next, so a
+  case of `ss` starts one, and [one test](../specs/oracle/attest/linux.guest.test.ts)
+  compares three whatever their order.
 - On the designated marked guest, `make attest` runs the cases that
   `.artifacts/attest/ask.txt` names, one path a line. It writes `rows.yaml`
   for the cases that agree and `findings.txt` for the others.
@@ -184,7 +184,7 @@ use of these values.
 - A `listening` process specifies `ADDRESS` and `PORT`. Add `STATUS`
   for HTTP. The guest runner does not start these listeners or
   reproduce its own services in the model. The [Linux listing](programs/ss/)
-  and [Mac listing](programs/lsof/) remain pending. Check actual padding,
+  is compared on Ubuntu; the [Mac listing](programs/lsof/) remains pending. Check actual padding,
   fields and user visibility separately. Without listeners `lsof`
   models exit 1 with empty output. A case has yet to confirm it.
 - [HTTP](../double/src/programs/curl/program.ts) uses `127.0.0.1`

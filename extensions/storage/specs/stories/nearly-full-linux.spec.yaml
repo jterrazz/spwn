@@ -1,0 +1,14 @@
+description: a disk nearly full is a need, with the command that frees space
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/nearly-full/]
+
+runs:
+    - command: needs list
+      exit: 0
+      stdout: |
+          needs
+          ec8c22b5	This Mac	dev	nearly-full	warn	dev is nearly full: 425 MB free of 29587	run `storage free --on dev`	no	no
+          counts
+          dev	1
+          at	{{any}}
+      stderr: ''

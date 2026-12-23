@@ -1,0 +1,4 @@
+755 .local
+755 .local/state
+700 .local/state/spwn-next
+600 .local/state/spwn-next/memory.db

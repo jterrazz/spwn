@@ -1,9 +1,3 @@
-option reset --plan
-option needs fix --plan
-option machines create --ephemeral
-option machines cp --plan
-option machines cp --overwrite
-option vault add --plan
 failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
@@ -23,8 +17,6 @@ failure engine.job-failed
 failure engine.none-before
 failure engine.no-home
 failure engine.use-unkept
-failure engine.unremoved
-failure extension.claimed
 failure extension.no-home
 failure extension.not-granted
 failure extension.refused
@@ -43,7 +35,6 @@ failure hypervisor.unlocked
 failure hypervisor.unpinned
 failure hypervisor.unshared
 failure hypervisor.unstopped
-failure image.running
 failure journal.unread
 failure link.answered
 failure link.bad-frame
@@ -68,18 +59,15 @@ failure machinefile.root-kept
 failure machinefile.root-refused
 failure machinefile.waits-on-itself
 failure memory.closed
-failure memory.unopened
 failure navigation.unlisted
 failure navigation.unsound
 failure permissions.already-granted
 failure permissions.not-opened
-failure plugins.record-unreadable
 failure plugins.record-unwritten
 failure plugins.removal-widens
 failure plugins.root-kept
 failure plugins.root-refused
 failure plugins.unknown-writes
-failure record.damaged
 failure record.held
 failure record.unfit
 failure settings.not-here-yet
@@ -88,34 +76,21 @@ failure system.apart
 failure system.archive-too-large
 failure system.elsewhere
 failure system.escalates
-failure system.hostile-archive
 failure system.interrupted
-failure system.link
 failure system.moved
-failure system.no-door
-failure system.no-folder
 failure system.no-program
-failure system.not-a-file
 failure system.not-admin
 failure system.not-made
-failure system.not-owner
 failure system.open-folder
 failure system.outside
 failure system.root-kept
 failure system.root-refused
-failure system.taken
-failure system.too-large
 failure system.too-much-output
-failure system.two-names
 failure system.unsigned
-failure vault.already-granted
 failure vault.appeared
 failure vault.blank
-failure vault.duplicate
 failure vault.far
 failure vault.no-keychain
 failure vault.no-presence
 failure vault.presence-refused
-failure vault.unknown-machine
 finding a socket is left at the place of the engine, and no engine answers on it: …
-failure library.unkept

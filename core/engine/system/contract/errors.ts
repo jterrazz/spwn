@@ -85,9 +85,9 @@ export const noFile = new Mode({
 
 export const taken = new Mode({
     code: 'system.taken',
-    repair: 'remove what has the name, or land the archive at another one',
+    repair: 'remove what has the name, or choose another one',
     type: refused,
-    when: 'something already has the name an archive lands at, and an archive lands only where nothing is',
+    when: 'something already has the name it would land at, and it lands only where nothing is',
 });
 
 export const hostile = new Mode({

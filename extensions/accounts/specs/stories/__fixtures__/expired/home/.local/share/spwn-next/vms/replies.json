@@ -1,0 +1,13 @@
+[
+  {
+    "argv": [
+      "gh",
+      "api",
+      "user",
+      "--jq",
+      ".login"
+    ],
+    "exit": 1,
+    "output": "gh: Bad credentials (HTTP 401)\n"
+  }
+]

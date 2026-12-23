@@ -1,0 +1,63 @@
+description: samples this build cannot read are a need, and a reset starts them again
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/unread/]
+
+runs:
+    - command: needs list
+      exit: 0
+      stdout: |
+          needs
+          f67c8570	This Mac	dev	overloaded	warn	the samples of dev could not be read	run `activity show --on dev`	no	no
+          5816e308	This Mac	dev	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	no
+          counts
+          dev	2
+          at	{{any}}
+      stderr: ''
+
+    - command: activity show --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          the samples kept of the machine could not be read: dev: samples: json: at holds a number, not a text
+            repair: run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched
+
+    - command: activity cause --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          the samples kept of the machine could not be read: dev: samples: json: at holds a number, not a text
+            repair: run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched
+
+    - command: reset --plan
+      exit: 0
+      stdout: |
+          steps
+          empty activity.samples (1): The samples of a machine's activity, the newest last.
+          writes
+          memory.db
+      stderr: ''
+
+    - command: reset --confirm reset
+      exit: 0
+      stdout: |
+          emptied
+          activity.samples
+          awake.ends
+          checks.last
+          engine.facts
+          engine.operations
+          rules.nights
+          servers.watched
+      stderr: ''
+
+    - command: activity show --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          span	6m
+          samples
+          none
+          rates
+          none
+          limit	90
+      stderr: ''

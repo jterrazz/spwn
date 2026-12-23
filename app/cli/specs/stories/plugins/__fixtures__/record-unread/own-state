@@ -1,0 +1,1 @@
+{"kind":"install","machine":"dev@20261201T000000Z","plugin":"@spwn/git","way":"apt","names":["git"],"added":["-git"],"source":"sha256:0"}

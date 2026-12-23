@@ -8,6 +8,7 @@ import {
     mostCopied,
     mostEntries,
     noFile,
+    nothingThere,
     placer,
     readName,
 } from '../domain/copy.ts';
@@ -50,7 +51,7 @@ async function sourceOf(copier: Copier, context: Context, from: End): Promise<So
     const name = readName(machine, path, base(path.replace(/\/$/u, '')));
     const said = await asked(copier, context, machine, [looker, path, String(mostEntries)]);
     if (said.exit === noFile) {
-        throw badPath.of(`${machine}:${path}`);
+        throw badPath.of(`${machine}:${path}: ${nothingThere}`);
     }
     if (said.exit !== 0) {
         throw hostFailed.because(machine, words(said));

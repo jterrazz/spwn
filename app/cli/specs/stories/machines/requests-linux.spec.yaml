@@ -11,7 +11,7 @@ runs:
     - command: machines cp a b --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.bad-path","type":"refused","subject":"$PROJECT/a","when":"a path of this Mac is outside your home, the home whole, a link, or under a folder whose name starts with a dot or Library at its top, where keys and the files of each Spwn live; or a path names no machine, nothing there, or a folder that holds a link, a device, or more than a copy carries","repair":"copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>"}}
+          {"error":{"code":"machine.bad-path","type":"refused","subject":"$PROJECT/a: a copy reaches a file or a folder below your home alone","when":"one path of the copy cannot be read or written, so nothing was copied","repair":"copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>"}}
       stderr: ''
     - command: machines wake mini --no-packet --json
       exit: 2

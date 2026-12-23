@@ -6,16 +6,17 @@ import { badPath, exists, hostFailed, unpinned, unreached } from '../../contract
 import {
     aFile,
     chunk,
-    copied,
     ended,
     homed,
     landed,
     mostCopied,
     noFile,
+    nothingThere,
     packer,
     reader,
     readName,
     taken,
+    unreachable,
     writer,
 } from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
@@ -76,7 +77,7 @@ async function chunks(
             words: ['sh', '-c', reader, 'sh', at, String(part)],
         });
         if (said.exit === noFile) {
-            throw badPath.of(`${machine}:${at}`);
+            throw badPath.of(`${machine}:${at}: ${nothingThere}`);
         }
         if (said.exit !== 0) {
             throw hostFailed.because(machine, words(said));
@@ -97,7 +98,7 @@ async function fetched(context: Context, shell: Shell, from: End, name: string):
     const { machine, path } = from;
     const said = await ran(context, shell, { machine, words: ['sh', '-c', packer, 'sh', path] });
     if (said.exit === noFile) {
-        throw badPath.of(`${machine}:${path}`);
+        throw badPath.of(`${machine}:${path}: ${nothingThere}`);
     }
     if (said.exit === aFile) {
         const read = await chunks(context, shell, machine, path);
@@ -196,8 +197,9 @@ export class Copier {
         const root = `${home.path.replace(/\/$/u, '')}/`;
         const cleaned = clean(full);
         const below = cleaned.startsWith(root) ? cleaned.slice(root.length) : '';
-        if (!isAbsolute(full) || below === '' || !copied(below)) {
-            throw badPath.of(raw);
+        const refused = unreachable(isAbsolute(full) ? below : '');
+        if (refused !== undefined) {
+            throw badPath.of(`${raw}: ${refused}`);
         }
         let under = true;
         try {
@@ -206,7 +208,7 @@ export class Copier {
             under = true;
         }
         if (under) {
-            throw badPath.of(raw);
+            throw badPath.of(`${raw}: it is a link or lies below one, and a copy follows none`);
         }
         return { machine: '', path: below };
     }

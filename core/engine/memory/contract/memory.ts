@@ -65,7 +65,7 @@ export const unshaped = new Mode({
 
 export const unopened = new Mode({
     code: 'memory.unopened',
-    repair: 'read the cause above, then open Spwn again',
+    repair: 'put right what the cause above names, then open Spwn again. When it says the file is no database, keep a copy of memory.db, move it aside and open Spwn again: Spwn then starts with nothing remembered',
     type: failed,
     when: 'the memory could not be opened, so the engine does not start',
 });
@@ -111,9 +111,9 @@ export const unsettled = new Mode({
 
 export const noRecord = new Mode({
     code: 'memory.no-record',
-    repair: 'write the record as the refusal that names it does, `<store>/<key>`; `memory dump` lists every one',
+    repair: 'write the record as the refusal that names it does, `<store>/<key>`; one that no reset drops alone stays, so report it',
     type: notFound,
-    when: 'no record a reset would leave is kept under that name, so nothing was dropped',
+    when: 'no record that can be dropped alone is kept under that name, so nothing was dropped',
 });
 
 export const readable = new Mode({

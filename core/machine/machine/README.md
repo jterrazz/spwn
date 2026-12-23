@@ -278,7 +278,7 @@ including a guest sharing it. See [mount cases](specs/machine/mount/).
 least one end must be a guest. [Parsing](internal/domain/copy.ts)
 treats a colon before any slash as `<id>:<path>`. An invalid id such
 as `Dev` gives `machine.bad-name`. Empty guest paths, NUL, `..` segments
-and a leading `//` give `machine.bad-path`. Guest paths are absolute
+and a leading `//` give `machine.bad-path`, which says why. Guest paths are absolute
 or relative to the `admin` home. Give the source a name. A final `.`,
 `~` or `/` alone cannot name the item to copy. The guest scripts can
 follow links at the path itself. Use trusted paths.

@@ -123,7 +123,7 @@ export const notFollowed = new Mode({
 
 export const unkept = new Mode({
     code: 'library.unkept',
-    repair: 'open Spwn, then run it again',
+    repair: 'read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `memory dump` to read it, then report it',
     type: failed,
     when: 'the memory could not keep or read the sources this Mac follows',
 });

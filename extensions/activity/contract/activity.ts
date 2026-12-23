@@ -160,7 +160,7 @@ export const configuration = defineConfiguration({
 
 export const unreadable = new Mode({
     code: 'activity.unreadable',
-    repair: 'run it again, and report it if it stays unread: what was kept is not what this build keeps',
+    repair: 'run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched',
     type: failed,
     when: 'the samples kept of the machine could not be read',
 });
@@ -175,7 +175,7 @@ export const unknownSpan = new Mode({
 export const read = {
     answers: activity,
     errors: [unreadable, unknownSpan],
-    example: 'activity show dev --span 1h',
+    example: 'activity show --on dev --span 1h',
     inputs: {
         span: {
             help: 'the span read back from the newest sample: 6m, 1h or 24h',
@@ -193,7 +193,7 @@ export const read = {
 export const cause = {
     answers: caused,
     errors: [unreadable],
-    example: 'activity cause dev',
+    example: 'activity cause --on dev',
     inputs: {},
     mark: 'reads',
     name: 'activity.cause',

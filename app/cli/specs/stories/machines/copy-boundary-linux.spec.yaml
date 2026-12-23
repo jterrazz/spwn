@@ -7,7 +7,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          a path of this Mac is outside your home, the home whole, a link, or under a folder whose name starts with a dot or Library at its top, where keys and the files of each Spwn live; or a path names no machine, nothing there, or a folder that holds a link, a device, or more than a copy carries: $PROJECT/report.txt
+          one path of the copy cannot be read or written, so nothing was copied: $PROJECT/report.txt: a copy reaches a file or a folder below your home alone
             repair: copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>
     - command: machines cp absent:/tmp/example dev:/tmp/doc --overwrite
       exit: 2

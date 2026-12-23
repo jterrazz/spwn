@@ -1,0 +1,18 @@
+description: a link or a folder under the name of a Machinefile is refused, and neither is followed nor read
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/misplaced/]
+
+runs:
+    - command: machinefile apply link.yaml --on dev --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the folder of the project does not give the file: a symbolic link is on the way to the file, and a link is never followed: link.yaml
+            repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`
+
+    - command: machinefile apply folder.yaml --on dev --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the folder of the project does not give the file: the name holds no plain file: a folder, a pipe, a socket or a device: folder.yaml
+            repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`

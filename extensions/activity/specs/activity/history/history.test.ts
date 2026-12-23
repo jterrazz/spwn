@@ -105,7 +105,7 @@ describe('history', () => {
         expect([found, lenient, line]).toStrictEqual([
             [
                 {
-                    repair: 'run `activity show dev`, then stop what works too hard on it',
+                    repair: 'run `activity show --on dev`, then stop what works too hard on it',
                     says: 'dev is overloaded: its last 3 samples keep more than 90% of its processors busy',
                 },
             ],

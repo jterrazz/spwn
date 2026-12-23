@@ -24,7 +24,7 @@ export const unread: readonly Mode[] = [cloneMoved, cloneForeign, unreadable, un
 
 export const list: Reads<typeof listInput, Tree> = {
     answers: tree,
-    errors: [badKind, noSource, cloneMoved, cloneForeign, unreadable],
+    errors: [badKind, noSource, ...unread],
     example: 'library list --source spwn --kind pack',
     inputs: listInput,
     mark: 'reads',
@@ -34,7 +34,7 @@ export const list: Reads<typeof listInput, Tree> = {
 
 export const show: Reads<typeof showInput, Shown> = {
     answers: shown,
-    errors: [badName, noFile, noSource, cloneMoved, cloneForeign, unreadable],
+    errors: [badName, noFile, noSource, ...unread],
     example: 'library show @spwn/agent-ready',
     inputs: showInput,
     mark: 'reads',
@@ -57,7 +57,7 @@ export const create: Acts<typeof newInput, Made> = {
 
 export const copy: Acts<typeof copyInput, Made> = {
     answers: made,
-    errors: [badName, noFile, noSource, cloneMoved, cloneForeign, exists, unreadable],
+    errors: [badName, noFile, noSource, exists, ...unread],
     example: 'library copy @spwn/agent-ready my-agent-ready',
     inputs: copyInput,
     mark: 'acts',
@@ -78,7 +78,7 @@ export const edit: Reads<typeof editInput, Made> = {
 
 export const validate: Reads<typeof validateInput, Validated> = {
     answers: validated,
-    errors: [badName, noFile, noSource, cloneMoved, cloneForeign, invalid, unreadable],
+    errors: [badName, noFile, noSource, invalid, ...unread],
     example: 'library validate ./my-source',
     inputs: validateInput,
     mark: 'reads',

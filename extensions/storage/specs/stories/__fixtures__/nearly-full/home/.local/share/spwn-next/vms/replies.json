@@ -1,0 +1,11 @@
+[
+  {
+    "argv": [
+      "df",
+      "-Pk",
+      "/"
+    ],
+    "exit": 0,
+    "output": "Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/root         30298176  29862140    436036      99% /\n"
+  }
+]
