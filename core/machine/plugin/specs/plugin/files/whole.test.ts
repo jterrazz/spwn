@@ -117,8 +117,8 @@ describe('whole', () => {
 
         // When - both steps run
         const exits = [
-            run(edited, replacing[0]?.step.run() ?? []),
-            run(appeared, placing[0]?.step.run() ?? []),
+            run(edited, replacing[0]?.step ?? []),
+            run(appeared, placing[0]?.step ?? []),
         ];
 
         // Then - both are refused, and both files are his

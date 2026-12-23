@@ -1,8 +1,10 @@
 import { settled } from '@spwn/test/double';
 
+import { mark } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
 import { recordedOf } from '../../../../../extension/filed.ts';
 import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
 import { Block } from '../../../../../plugin/block.ts';
 import { Effect } from '../../../../../plugin/plugin.ts';
@@ -248,6 +250,24 @@ describe('reviewed', () => {
             expect(Math.max(...shown.map((one) => one.length))).toBeLessThan(512);
         },
     );
+
+    // invariant: a short value is guessed from its plain sum, so what binds a withheld one is the machine's mark of it.
+    test('a withheld value is bound by the mark of its sum, and the sum is said nowhere', async () => {
+        // Given - the step of a value that cannot be shown
+        const { plan } = fixture();
+        const prepared = await plan('motd', 'withheld-words\u202E');
+        const [step] = prepared.steps;
+
+        // When - the sum it is given, its words and what it says are read
+        const sum = step?.input() ?? hold('', new Uint8Array());
+        const hex = Buffer.from(sum.reveal() ?? []).toString('hex');
+        const said = `${step?.does() ?? ''} ${step?.run().join(' ') ?? ''}`;
+
+        // Then - they hold its mark alone
+        expect([hex.length, sum.lasting()]).toStrictEqual([64, false]);
+        expect(said).toEndWith(`(value withheld, mark ${mark(sum)})`);
+        expect(said).not.toContain(hex.slice(0, 16));
+    });
 
     test.each(['nul', 'size', 'marker', 'foreign'])(
         'a proposed block must remain readable after writing (%s)',

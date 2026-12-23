@@ -76,7 +76,7 @@ describe('step', () => {
         ]);
         expect(built.sound()).toBeUndefined();
         expect(built.given(long).sound()?.message).toBe(
-            'its input is past the 65536 bytes a command is handed',
+            'its input is past the 262144 bytes a command is handed',
         );
     });
 });

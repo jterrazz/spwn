@@ -40,10 +40,10 @@ async function following(line: string) {
         extensions: [poem],
         guests: {
             ...booted,
-            answers: (guest, command) =>
+            answers: (guest, command, input) =>
                 command[0] === 'say'
                     ? { errors: '', exit: 0, output: '' }
-                    : booted.answers?.(guest, command),
+                    : booted.answers?.(guest, command, input),
         },
         world: { clock: { now: () => now } },
     });

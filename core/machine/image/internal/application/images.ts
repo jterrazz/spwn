@@ -1,19 +1,21 @@
+import type { Plan } from '../../../../kernel/call/call.ts';
 import { progressOf } from '../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
-import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import type { Built, Deleted, Image, Images as Listed, Updated } from '../../contract/documents.ts';
 import type { ImageInput, NoInput } from '../../contract/inputs.ts';
-import { noImage, noRecipe } from '../../contract/modes.ts';
-import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '../domain/image.ts';
+import { noImage } from '../../contract/modes.ts';
+import { built as builtHere, find, imageOf, locks, shown } from '../domain/image.ts';
 import type { Held, Known, Recipe } from '../domain/image.ts';
 import { besideName } from '../domain/way.ts';
-import { compared, digest } from './digest.ts';
+import { compared } from './digest.ts';
 import { Fetching } from './fetching.ts';
+import { Files } from './files.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
 import { joined, left, marked } from './left.ts';
+import { Plans } from './plans.ts';
 import { renewed } from './renewed.ts';
-import { Bare, fieldsOf, saying } from './said.ts';
+import { Bare, saying } from './said.ts';
 
 // value: what an image holds when nothing is held.
 const empty: Held = { fetched: '', machinefile: '', recipe: '', source: '', system: '' };
@@ -31,6 +33,8 @@ export class Images {
     readonly recipes: Recipes | undefined;
     readonly library: Library | undefined;
     readonly #fetching = new Fetching();
+    readonly #files: Files;
+    readonly #plans: Plans;
 
     constructor(given: {
         readonly known: readonly Known[];
@@ -42,6 +46,9 @@ export class Images {
         this.store = given.store;
         this.recipes = given.recipes;
         this.library = given.library;
+        const { known, library, recipes, store } = this;
+        this.#files = new Files({ known, library, recipes, store });
+        this.#plans = new Plans({ files: this.#files, known, store });
     }
 
     // invariant: an image of the Library is named after the whole last word of its Library name and known by the base
@@ -60,23 +67,13 @@ export class Images {
                 continue;
             }
             names.add(name);
-            const recipe = await this.#recipe(context, file);
+            const recipe = await this.#files.recipe(context, file);
             shelved.push({
                 file,
                 image: { lockdown: false, name, source: recipe.base, system: recipe.system },
             });
         }
         return shelved;
-    }
-
-    // value: the file of the Library an image of that name is shelved as, the first that names it, none for an image
-    // this build fetches; no file of the Library is read to find it.
-    async #shelfFile(context: Context, name: string): Promise<string | undefined> {
-        if (this.library === undefined || this.known.some((one) => one.name === name)) {
-            return undefined;
-        }
-        const files = await saying('the images of the Library', this.library(context));
-        return files.find((file) => imageOf(file) === name);
     }
 
     // invariant: the images this Mac may hold are the ones this build fetches, then the ones built here, by their names;
@@ -163,44 +160,31 @@ export class Images {
         return { current, fetched };
     }
 
+    async updating(context: Context, input: Asked<'image'>): Promise<Plan> {
+        return await this.#plans.updating(context, input.image);
+    }
+
+    async building(context: Context, input: Asked<'machinefile'>): Promise<Plan> {
+        return await this.#plans.building(context, input.machinefile);
+    }
+
     // invariant: an image deleted between the two halves of its swap is still held, by the copy that takes its name.
     async #kept(context: Context, name: string): Promise<boolean> {
         const [, there] = await this.store.held(context, name);
         return there || (await this.store.settle(context, name));
     }
 
-    // invariant: every Machinefile named is read, and its recipe made, before anything is built, so a file that makes
-    // no image refuses the whole call with nothing built. Bare, the images built here are read again from the
-    // Machinefile each was built from, and one whose guest is gone or whose file changed is built again. A build of
-    // an image held replaces it once the new one is whole.
+    // invariant: a build of an image held replaces it once the new one is whole.
     async build(context: Context, input: Asked<'machinefile'>): Promise<Built> {
         const done: string[] = [];
-        const current: string[] = [];
-        const held = await saying('the images built here', this.store.built(context));
-        const recipes: Recipe[] = [];
-        for (const file of fieldsOf(input.machinefile)) {
-            const recipe = await this.#recipe(context, file);
-            const same = recipes.find((one) => one.name === recipe.name);
-            if (same === undefined) {
-                recipes.push(recipe);
-            } else if (same.machinefile !== file) {
-                throw noRecipe.of(
-                    `${file}: ${same.machinefile} names the image ${recipe.name} too`,
-                );
-            }
-        }
-        if (input.machinefile.trim() === '') {
-            for (const name of [...held.keys()].toSorted(compared)) {
-                const kept = held.get(name) ?? empty;
-                const recipe = await this.#recipe(context, kept.machinefile);
-                const [, there] = await saying(name, this.store.held(context, name));
-                if (there && kept.recipe === recipe.digest) {
-                    current.push(name);
-                    continue;
-                }
-                recipes.push(recipe);
-            }
-        }
+        const { current, recipes } = await this.#files.ordered(
+            context,
+            input.machinefile,
+            async (asked, name) => {
+                const [, there] = await this.store.held(asked, name);
+                return there;
+            },
+        );
         const names = recipes.map((one) => one.name);
         const every = { done: 'built', made: done, names } as const;
         const bare = new Bare(context, input.machinefile.trim() === '' ? every : undefined);
@@ -215,20 +199,9 @@ export class Images {
     }
 
     // invariant: an image of the Library is updated by a build of its file, sealed as every build is; it is current, and
-    // built again by nobody, while it is held as that file, read now, builds it. A name the Library holds no image of is
-    // `noImage`, and so is one an image built here from another file has: that image is the one `list` and `show` read,
-    // never built over from the Library (plan amendment 118, SMOKE-FIX's re-check finding 1).
-    // A file of the Library is read for its recipe only when it is the image's own, so one that makes no recipe never
-    // refuses the update of another image.
-    async #shelf(context: Context, input: Asked<'image'>): Promise<Updated> {
-        const { image: name } = input;
-        const file = anImage(name) ? await this.#shelfFile(context, name) : undefined;
-        const built = await saying('the images built here', this.store.built(context));
-        const other = built.get(name)?.machinefile;
-        if (file === undefined || (other !== undefined && other !== file)) {
-            throw noImage.of(name);
-        }
-        const recipe = await this.#recipe(context, file);
+    // built again by nobody, while it is held as that file, read now, builds it.
+    async #shelf(context: Context, { image: name }: Asked<'image'>): Promise<Updated> {
+        const recipe = await this.#files.shelved(context, name);
         const made = await saying(name, this.#built(context, recipe, false));
         return made ? { current: [], fetched: [name] } : { current: [name], fetched: [] };
     }
@@ -245,19 +218,6 @@ export class Images {
         };
         const same = (held: Held): boolean => held.recipe === read;
         return await renewed(context, this.store, { again, make, name, same });
-    }
-
-    async #recipe(context: Context, file: string): Promise<Recipe> {
-        if (this.recipes === undefined) {
-            throw noRecipe.of(`${file}: no Machinefile is read here`);
-        }
-        let declared: ReadonlyMap<string, string>;
-        try {
-            declared = await this.recipes(context, file);
-        } catch (error) {
-            throw noRecipe.because(imagePath(file), error);
-        }
-        return recipeOf(file, declared.get(key), digest(declared));
     }
 
     // invariant: an image this build fetches says by itself whether a machine made from it is locked down; one built

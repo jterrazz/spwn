@@ -1,4 +1,4 @@
-import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import type { Confirms, Plans, Reads } from '../../../kernel/call/call.ts';
 import { changed } from '../../../kernel/confirmation/known.ts';
 import { libraryName } from '../../machinefile/contract/machinefile.ts';
 import { built, deleted, image, images, updated } from './documents.ts';
@@ -49,7 +49,7 @@ export const show: Reads<typeof imageInput, Image> = {
         'Read one image: its system, its source pinned by digest, and whether this Mac holds it.',
 };
 
-export const update: Acts<typeof updateInput, Updated> = {
+export const update: Plans<typeof updateInput, Updated> = {
     answers: updated,
     errors: [
         noImage,
@@ -68,7 +68,7 @@ export const update: Acts<typeof updateInput, Updated> = {
     far: true,
     inputs: updateInput,
     lasts: 'operation',
-    mark: 'acts',
+    mark: 'plans',
     name: 'images.update',
     summary:
         'Fetch the image named, or each one this Mac holds, at the digest this build pins, or build it from its Library file. One already current is left alone. A new copy is made beside the old one, which goes only once the new one is whole.',
@@ -76,7 +76,7 @@ export const update: Acts<typeof updateInput, Updated> = {
 
 // invariant: a build names a path of the Mac that answers when one of its words names no file of the Library, so a far
 // build of a file of the project is refused before it runs.
-export const build: Acts<typeof buildInput, Built> = {
+export const build: Plans<typeof buildInput, Built> = {
     answers: built,
     errors: [
         noRecipe,
@@ -98,7 +98,7 @@ export const build: Acts<typeof buildInput, Built> = {
             .filter((word) => word !== '')
             .some((word) => !libraryName(word)),
     inputs: buildInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'images.build',
     summary:
         'Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is replaced only once the new one is whole.',
