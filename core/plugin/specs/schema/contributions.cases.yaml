@@ -50,11 +50,12 @@
   proves:
       - 'permissions word.screen-recording'
       - 'permissions word.full-disk-access'
+      - 'permissions word.remote-desktop'
   given: |
       kind: plugin
       summary: A clock.
       app: {install: {brew: clock}}
-      permissions: [screen-recording, full-disk-access]
+      permissions: [screen-recording, full-disk-access, remote-desktop]
 - does: 'An app needs a mapping'
   proves:
       - 'app wrong-type'

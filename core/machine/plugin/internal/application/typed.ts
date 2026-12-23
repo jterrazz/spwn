@@ -1,6 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import { appsApart, saidApart } from './apart.ts';
 import { followedPolicies } from './followed.ts';
 import { recorded, recordNamed, sourcedNames } from './naming.ts';
 import { errorOf, read } from './reading.ts';
@@ -97,15 +98,27 @@ export async function typedOf(
         requiring: false,
         wanted,
     }).catch(() => []);
-    const seen = await sightedOf(context, machine, chosen, { records });
+    const beside = await appsApart(context, { handed, machine }, records, wanted);
+    const besides = [...beside.missed, ...beside.apps.map((app) => app.plugin)];
+    const seen = await sightedOf(
+        context,
+        machine,
+        chosen.filter(({ name }) => !besides.includes(name)),
+        { records },
+    );
+    const there = [...seen, ...besides.map((plugin) => ({ plugin }))];
     recorded(
-        [...records, ...seen],
+        [...records, ...there],
         named.map((name) => {
             const at = others.indexOf(name);
-            return at !== -1 && seen.some((one) => one.plugin === wanted[at])
+            return at !== -1 && there.some((one) => one.plugin === wanted[at])
                 ? (wanted[at] ?? name)
                 : name;
         }),
     );
-    return { named: named.filter((name) => !others.includes(name)), seen, unread: [] };
+    return {
+        named: named.filter((name) => !others.includes(name)),
+        seen,
+        unread: [...beside.apps.map(saidApart), ...beside.unread],
+    };
 }

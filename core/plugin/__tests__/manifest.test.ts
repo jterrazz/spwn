@@ -80,7 +80,7 @@ app:
                 'zed.yaml:3:1: `sumary` is no key of a plugin; the nearest is `summary`\n' +
                 'zed.yaml:5:5: `app.format` is no key of an app\n' +
                 'zed.yaml:7:9: `app.install.cak` is no key of a way; the nearest is `cask`\n' +
-                'zed.yaml:8:15: `permissions[0]` is `screen-recordin`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`; the nearest is `screen-recording`\n' +
+                'zed.yaml:8:15: `permissions[0]` is `screen-recordin`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`, `remote-desktop`; the nearest is `screen-recording`\n' +
                 'every key it reads: docs/reference/plugin-manifest.md',
         );
         expect(refusals.list.map((refusal) => refusal.nearest)).toStrictEqual([

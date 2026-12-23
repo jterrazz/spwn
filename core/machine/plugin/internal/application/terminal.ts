@@ -101,7 +101,7 @@ export async function unlooked(
     if (commands.size === 0 || quiet) {
         return [];
     }
-    const ran = await probed(context, machine, ['/bin/sh', '-c', looking], given.wait).catch(
+    const ran = await probed(context, machine, ['/bin/sh', '-c', looking], given).catch(
         () => undefined,
     );
     const lines = ran?.exit === 0 ? ran.output.split('\n') : [];

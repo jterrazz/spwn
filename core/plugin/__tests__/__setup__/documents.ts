@@ -158,7 +158,7 @@ export const cases: readonly Case[] = [
         'a permission that is none',
         `${whole}permissions: [screen-recordin]\n`,
         [
-            '12:15: `permissions[0]` is `screen-recordin`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`; the nearest is `screen-recording`',
+            '12:15: `permissions[0]` is `screen-recordin`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`, `remote-desktop`; the nearest is `screen-recording`',
         ],
     ],
     [
