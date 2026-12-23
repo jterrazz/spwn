@@ -4,7 +4,7 @@ import { servedOf } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import type { Link } from '../watched.ts';
 import { shownOf } from './listed.ts';
-import { placedOf } from './placed.ts';
+import { placedOf, shownAs } from './placed.ts';
 import type { Known } from './placed.ts';
 
 // invariant: the inventory uses the same watch and machine details as the fleet. Unknown identities have no removal action.
@@ -43,6 +43,12 @@ async function verification(link: Link, id: string) {
     return shownOf(told, id)?.leftover;
 }
 
+// value: what may be typed for a disk: the name its question showed, or the id of its machine.
+const namesOf = (known: Known, { shown }: Call, id: string): readonly (string | undefined)[] => [
+    id,
+    shown?.name ?? shownAs(known, id),
+];
+
 export async function objection(
     link: Link,
     known: Known,
@@ -55,10 +61,10 @@ export async function objection(
         if (
             call.name !== 'machines.delete' ||
             answer.kind !== 'typed' ||
-            answer.name !== id ||
+            !namesOf(known, call, id).includes(answer.name) ||
             !local()
         ) {
-            return 'Review this local disk and type the machine ID.';
+            return 'Review this local disk and type the name of its machine.';
         }
         const disk = await verification(link, id);
         const expected = call.reviewedDisk;

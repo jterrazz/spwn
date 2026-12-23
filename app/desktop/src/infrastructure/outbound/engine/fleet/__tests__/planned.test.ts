@@ -109,10 +109,10 @@ describe('planned', () => {
 
         // Then - the confirmation drew no plan: it is closed, and no apply is asked, by its call or the page's
         expect(valueOf(last(reads)).plan?.digest).toBe('6f5fd6b874e3a3ad');
-        expect(act.command).toStrictEqual({ waits: 'not built yet' });
+        expect(act.command).toStrictEqual({ waits: 'Not available yet.' });
         expect([ran, bare]).toStrictEqual([
-            { kind: 'refused', said: 'not built yet' },
-            { kind: 'refused', said: 'not built yet' },
+            { kind: 'refused', said: 'Not available yet.' },
+            { kind: 'refused', said: 'Not available yet.' },
         ]);
         expect(engine.of('machinefile.apply')).toStrictEqual([]);
     });
@@ -130,8 +130,8 @@ describe('planned', () => {
         const ran = await fleet.run(act.call, { kind: 'yes' });
 
         // Then - closed, and nothing asked
-        expect(act.command).toStrictEqual({ waits: 'not built yet' });
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
+        expect(act.command).toStrictEqual({ waits: 'Not available yet.' });
+        expect(ran).toStrictEqual({ kind: 'refused', said: 'Not available yet.' });
         expect(engine.of('machinefile.apply')).toStrictEqual([]);
     });
 

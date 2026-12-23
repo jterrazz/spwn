@@ -68,10 +68,13 @@ export class Runner implements Runs {
     // to read, in a session of its own whose process group it leads, or in this process's; it is asked to stop when its
     // context ends and when it says more than its bound, then killed past a bound; and in a session of its own, its
     // group is ended once its leader exits, so it answers with nothing it started left, even a child that holds its
-    // pipes.
+    // pipes. A context that ended before the start starts nothing: an engine that stops waits for no new program.
     async run(context: Context, command: Command): Promise<Ran> {
         const environment = environmentOf(command);
         const program = await resolved(this.#kernel, command);
+        if (context.signal.aborted) {
+            throw interrupted.of(command.program);
+        }
         const started = await this.#kernel.spawn({
             args: [...(command.args ?? [])],
             environment,
