@@ -18,6 +18,9 @@ const waiting = [
     { inputs: ['machine', 'port', 'to'], name: 'ports.share', word: 'public' },
 ] as const;
 
+// value: how much of what is struck ahead is waited for: a terminal shows no more than its queue holds.
+const held = 1000;
+
 // value: every way a command asks at a terminal: the command, the name its question ends with, and the answer that
 // runs it.
 const asked = [
@@ -81,11 +84,12 @@ async function struck(command: string, label: string, keys: readonly [string, st
             ahead = '';
             seat.shown();
             seat.struck(keyed);
-            await seat.showing(keyed.replaceAll('\n', '\r\n'));
+            await seat.showing(keyed.slice(0, held).replaceAll('\n', '\r\n'));
         }
     });
     const typed = seat.typed(command, '');
-    await seat.showing(`\r\n${label}: `);
+    // invariant: the name comes after the start of a line the terminal echoed, when what was struck ahead ended with one.
+    await seat.showing(`${label}: `);
     seat.struck(after);
     const { exit } = await typed;
     engine.stop();
@@ -141,6 +145,21 @@ describe('ahead', () => {
             const told = await struck(command, label, ['', `${answer}\u0004\u0004`]);
 
             // Then - it ends refused, and nothing ran
+            expect(told).toStrictEqual({ exit: 2, ran: [], taken: true });
+        },
+    );
+
+    // value: a paste of 20 KB, five times what the terminal's queue holds.
+    test.each(asked)(
+        '`%s` runs nothing on 20 KB of answers pasted before its question showed',
+        async (command, label, answer) => {
+            // Given - a person who pastes lines of the answer ahead, more than the terminal holds at once
+            const paste = `${answer}\n`.repeat(Math.ceil(20_000 / (answer.length + 1)));
+
+            // When - they only press Enter at the question
+            const told = await struck(command, label, [paste, '\n']);
+
+            // Then - it was asked, and nothing ran
             expect(told).toStrictEqual({ exit: 2, ran: [], taken: true });
         },
     );

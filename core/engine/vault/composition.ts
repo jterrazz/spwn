@@ -1,5 +1,6 @@
 import { bind, bindPlan } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
+import { foreseen } from '../../kernel/call/foreseen.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { FieldDoor, KeychainDoor, Runner } from '../system/contract/local.ts';
@@ -132,6 +133,8 @@ export function compose(given: Given): Vault {
                 remove,
                 async (context, input) => await vault.remove(context, input),
                 async (context, input) => await vault.removePlan(context, input),
+                async (context, input) =>
+                    await foreseen(context, async (on) => await vault.removePlan(on, input)),
             ),
             bindPlan(
                 grant,
@@ -142,6 +145,8 @@ export function compose(given: Given): Vault {
                 revoke,
                 async (context, input) => await vault.revoke(context, input),
                 async (context, input) => await vault.revokePlan(context, input),
+                async (context, input) =>
+                    await foreseen(context, async (on) => await vault.revokePlan(on, input)),
             ),
         ],
         forget: async (context) => await vault.forget(context),

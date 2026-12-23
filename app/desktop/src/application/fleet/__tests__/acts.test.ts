@@ -181,6 +181,27 @@ describe('acts', () => {
         });
     });
 
+    test('an unlink says what ends here: a route alone, or the way in too', () => {
+        // Given - the old Mac mini, with no machine, as each kind of device
+        const asked = [true, false].map((linked) => {
+            const devices = view.devices.map((one) =>
+                one.id === 'mac-mini-old' ? { ...one, linked, machines: [] } : one,
+            );
+            const unlink = { inputs: { device: 'mac-mini-old' }, name: 'devices.forget' };
+            return actOf(unlink, { ...view, devices }, every);
+        });
+
+        // Then - each half only when it is true, and no line for a setting nobody inherits
+        expect(asked.map((act) => act.body)).toStrictEqual([
+            'This Mac forgets Mac mini (old). SSH stays as it is.',
+            'Mac mini (old) can no longer reach Spwn on this Mac, and this Mac forgets it. SSH stays as it is.',
+        ]);
+        expect(asked.map((act) => [act.consequences, act.blocked])).toStrictEqual([
+            [[], false],
+            [[], false],
+        ]);
+    });
+
     test('a stale rebuild has no command or typed approval', () => {
         // Given - the fleet this proof reads
         // When - a rebuild is formed on the engine's calls

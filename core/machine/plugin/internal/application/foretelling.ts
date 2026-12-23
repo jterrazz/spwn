@@ -16,6 +16,22 @@ export type Foresees = {
     readonly update: (context: Context, input: UpdateInput) => Promise<Plan>;
 };
 
+type Planned = {
+    readonly [Name in keyof Foresees]: (
+        context: Context,
+        machine: Machine,
+        input: Parameters<Foresees[Name]>[1],
+    ) => Promise<Plan>;
+};
+
+// value: the plan of each act, read for the machine it is on, by which a call plans and a person is asked.
+export const plansOf = (foreseeing: (machine: Machine) => Foresees): Planned => ({
+    install: async (context, machine, input) => await foreseeing(machine).install(context, input),
+    move: async (context, machine, input) => await foreseeing(machine).move(context, input),
+    remove: async (context, machine, input) => await foreseeing(machine).remove(context, input),
+    update: async (context, machine, input) => await foreseeing(machine).update(context, input),
+});
+
 // value: what reading a plan writes itself: the lists of apt, in the user's caches, when a step asks apt for a name.
 function readInto(acts: readonly Act[]): readonly string[] {
     return acts.some((act) => act.exact?.way === 'apt') ? [`~/${listsFolder}`] : [];

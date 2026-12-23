@@ -46,6 +46,8 @@ export type Act = {
     readonly taking?: {
         readonly record: Install;
         readonly names: readonly string[];
+        // value: the packages apt takes with them, which their install brought.
+        readonly along?: readonly string[];
         // value: the copy that takes its place, which has to stand when this one goes.
         readonly instead?: { readonly way: string; readonly names: readonly string[] };
     };
@@ -63,6 +65,8 @@ export type Planned = {
     readonly notices: readonly Notice[];
     // value: the notices of the copies of a person an install replaces or takes into use, which its answer says too.
     readonly besides?: readonly Notice[] | undefined;
+    // value: the notices of what stands in the place of what a tool needs, which its answer says too.
+    readonly stands?: readonly Notice[] | undefined;
     // value: the tools already there that no record names, which the plan leaves.
     readonly seen?: readonly LeftCopy[];
     // value: the plugins it installs whose app needs what only a person allows.
@@ -212,7 +216,7 @@ export async function installs(
             }
         }
         const after = { ...given, acts, chosen };
-        const { agented, linking } = await ensued(context, handed, reads.machine, after);
+        const { agented, linking, stands } = await ensued(context, handed, reads.machine, after);
         acts.push(...linking.acts);
         notices.push(...linking.notices);
         const at = { handed, lists: archive, machine: reads.machine, update: false };
@@ -225,7 +229,7 @@ export async function installs(
         noted(context, chosen, acts);
         const needed = chosen.map(({ name }) => name);
         const provides = promised(chosen);
-        return { acts, allows, besides, needed, notices, provides, records, seen };
+        return { acts, allows, besides, needed, notices, provides, records, seen, stands };
     });
 }
 
@@ -244,6 +248,7 @@ export async function removals(
     const removing: Install[] = [];
     const left: Left[] = [];
     const kept: Notice[] = [];
+    const besides: Notice[] = [];
     const others = [
         ...given.records.filter((one) => !given.names.includes(one.plugin)),
         ...(given.incoming ?? []),
@@ -261,6 +266,7 @@ export async function removals(
         }
         left.push(...took.stays);
         own.push(...took.acts);
+        besides.push(...took.notices);
         const receipts = (record.receipts ?? []).filter((one) => needed(one.name));
         removing.push(withReceipts(record, receipts));
     }
@@ -272,7 +278,7 @@ export async function removals(
         acts,
         mute: kept,
         needed: [],
-        notices: [...kept, ...taking.notices, ...says],
+        notices: [...kept, ...taking.notices, ...besides, ...says],
         records: removing,
     };
 }

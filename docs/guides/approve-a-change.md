@@ -25,7 +25,7 @@ refusal, even alongside a bare `--yes`. Put options before `--`. Words after it 
 
 **At a terminal, a missing name, word or yes is asked for once.** The command says what
 goes, then waits for you to type it. A missing `--yes` is asked for the same way:
-type `yes`, then Enter. What you typed before the question showed is dropped. Anything
+type `yes`, then Enter. What you typed or pasted before the question showed is dropped. Anything
 else changes nothing. A script gets exit 2 and gives
 `--confirm` or `--yes`.
 

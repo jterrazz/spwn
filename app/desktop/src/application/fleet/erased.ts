@@ -86,25 +86,27 @@ export function deleted(view: View, id: string, shown?: Shown): Said {
     );
 }
 
-// value: what forgetting a device leaves: each machine that runs there with the way to clear it, each extension set
-// value: there.
+// value: what forgetting a device costs: each machine that runs there with the way to clear it, each extension set
+// value: there that one of them inherits. Nothing is said of what costs nothing.
 function leaving(view: View, id: string): readonly Consequence[] {
     const machines = servedOf(placed(view, id).device?.machines) ?? [];
-    const extensions = view.extensions ?? [];
-    const set = extensions.filter((one) => servedOf(one.levels)?.devices[id] !== undefined);
-    const inherit = `${plural(machines.length, 'machine')} inherit${machines.length === 1 ? 's' : ''} it`;
+    const set = (view.extensions ?? []).flatMap((one) => {
+        const levels = servedOf(one.levels);
+        const heirs = machines.filter(({ id: machine }) => levels?.machines[machine] === undefined);
+        return levels?.devices[id] === undefined || heirs.length === 0
+            ? []
+            : [{ heirs: heirs.length, name: one.name }];
+    });
     return [
-        ...(machines.length > 0
-            ? machines.map((one) => ({
-                  route: `machine/${one.id}/overview`,
-                  text: `${one.id} runs here`,
-                  tone: 'warn' as const,
-                  verb: 'Move or delete it',
-              }))
-            : [{ text: 'No machine runs here', tone: 'ok' as const }]),
-        ...set.map((one) => ({
-            text: `${one.name} is set here; ${inherit}`,
-            tone: machines.length > 0 ? ('warn' as const) : ('ok' as const),
+        ...machines.map((one) => ({
+            route: `machine/${one.id}/overview`,
+            text: `${one.id} runs here`,
+            tone: 'warn' as const,
+            verb: 'Move or delete it',
+        })),
+        ...set.map(({ heirs, name }) => ({
+            text: `${name} is set here; ${plural(heirs, 'machine')} inherit${heirs === 1 ? 's' : ''} it`,
+            tone: 'warn' as const,
         })),
     ];
 }
@@ -112,6 +114,7 @@ function leaving(view: View, id: string): readonly Consequence[] {
 // value: an unlink, blocked while machines run on the device.
 export function unlinked(view: View, name: string, id = name): Said {
     const { device } = placed(view, id);
+    const shown = device?.name ?? id;
     const ambiguous = view.devices.filter((one) => !one.local && one.name === name).length > 1;
     return plain(
         id,
@@ -119,14 +122,14 @@ export function unlinked(view: View, name: string, id = name): Said {
             body: ambiguous
                 ? 'device.ambiguous: a route and an admission share this name. SSH access is unchanged.'
                 : device?.linked === true
-                  ? 'Remove the outbound route to this Mac. SSH access is unchanged.'
-                  : 'Revoke this device’s admission to Spwn on this Mac. SSH access is unchanged.',
-            title: `Unlink ${device?.name ?? id}?`,
+                  ? `This Mac forgets ${shown}. SSH stays as it is.`
+                  : `${shown} can no longer reach Spwn on this Mac, and this Mac forgets it. SSH stays as it is.`,
+            title: `Unlink ${shown}?`,
             verb: 'Unlink',
         },
         {
             blocked: ambiguous || (servedOf(device?.machines) ?? []).length > 0,
-            consequences: servedOf(device?.machines) === undefined ? [] : leaving(view, id),
+            consequences: leaving(view, id),
             danger: true,
             typed: name,
         },
