@@ -21,7 +21,7 @@ const none = async () => await Promise.resolve(new Set<string>());
 function ground(
     there: readonly { identity: string; name: string }[],
     ephemeral = true,
-    guest = spwns,
+    identity = spwns,
 ) {
     const technology = new Technology({ disk: 10, name: 'base' }, ...there);
     const shelf = inProcess();
@@ -30,7 +30,7 @@ function ground(
     const lay = (kept: { readonly guest?: string; readonly made?: string }) => {
         shelf.plant(store.name, 'dev', written({ ...one, ...kept }));
     };
-    lay(guest === '' ? {} : { guest });
+    lay(identity === '' ? {} : { guest: identity });
     const host = owned(technology, shelf);
     const forgotten: string[] = [];
     host.forget = {
@@ -116,7 +116,8 @@ describe('gone', () => {
 
         // Then - it waits for the name when that can forget it, and nothing changed
         expect(said).toMatchObject({ code });
-        await expect(kept()).resolves.toStrictEqual(before);
+        const after = await kept();
+        expect(after).toStrictEqual(before);
     });
 
     test.each(['the list', 'the folders'])(

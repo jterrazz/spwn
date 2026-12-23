@@ -109,7 +109,9 @@ async function stamped(context: Context, opened: Hypervisor, id: string): Promis
 // guest already is.
 export async function deleted(host: Deleting, context: Context, name: string): Promise<void> {
     const fleet = await host.machines(context);
-    const machine = guestNamed(fleet, name) ?? (await goneOf(host, context, name))?.machine;
+    const here = guestNamed(fleet, name);
+    const left = here === undefined ? await goneOf(host, context, name) : undefined;
+    const machine = here ?? left?.machine;
     if (machine === undefined) {
         throw noMachine.of(name);
     }

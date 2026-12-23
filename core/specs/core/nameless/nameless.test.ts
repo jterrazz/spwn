@@ -107,15 +107,17 @@ describe('nameless', () => {
     });
 
     test('a machine whose guest is gone is asked its name at a terminal, and the name forgets it', async () => {
-        // Given - the record of a machine Spwn made, and no guest of it
+        // Given - the record of a machine Spwn made and no guest of it, beside dev
         const image = 'macos';
         const lost = { guest: 'mark/1/10/1/20', id: 'lost', image, name: 'lost', system: 'macos' };
         const document = written({ ...lost, made: '2026-12-01T00:00:00Z' });
-        const on = await fleet([], { planted: [{ document, key: 'lost', store: store.name }] });
+        const planted = [{ document, key: 'lost', store: store.name }];
+        const on = await fleet([{ name: 'dev', running: false }], { planted });
+        const seen = shownOf(personAsked(background()));
         const line = { call: 'machines.delete', input: { name: 'lost' } };
 
         // When - a terminal asks its delete with no name, then with the name a person typed
-        const asked = await told(on, { ...line, seen: shownOf(personAsked(background())) });
+        const asked = await told(on, { ...line, seen });
         const typed = await told(on, { ...line, typed: 'lost' });
 
         // Then - the first waits for the name, and the second forgets it with no act on a guest
