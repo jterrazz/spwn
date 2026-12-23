@@ -9,6 +9,7 @@ app/cli/specs/stories/bare/permissions.spec.yaml
 app/cli/specs/stories/completion/no-shell.spec.yaml
 app/cli/specs/stories/devices/forget-unknown.spec.yaml
 app/cli/specs/stories/devices/key-unavailable-linux.spec.yaml
+app/cli/specs/stories/devices/link-asked.spec.yaml
 app/cli/specs/stories/devices/link-planned.spec.yaml
 app/cli/specs/stories/devices/none-paired.spec.yaml
 app/cli/specs/stories/devices/not-open.spec.yaml
