@@ -43,10 +43,7 @@ async function say(context: Context, book: Book<Record>, id: string, word: Word)
 
 // value: what keeps the machines of this host running: their records, what runs them read anew each time, and what this
 // Mac says of itself; with no programs nothing of it is read, so nothing is started.
-export function upholdingOn(
-    host: Host,
-    given: Pick<Upholds, 'start' | 'warn'> & Reads,
-): Upholding {
+export function upholdingOn(host: Host, given: Pick<Upholds, 'start' | 'warn'> & Reads): Upholding {
     const { journal, mac, start, warn } = given;
     return new Upholding({
         asked: async (context) => await askedIn(context, host.book),

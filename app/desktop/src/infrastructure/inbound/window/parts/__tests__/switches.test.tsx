@@ -1,17 +1,17 @@
 import { component, content, heading, testId } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
-import type { Hypervisor } from '../../../../../../application/fleet/model.ts';
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
+import type { Hypervisor } from '../../../../../application/fleet/model.ts';
 import type {
     Choices,
     Chosen,
     Granted,
     Granting,
     Shell,
-} from '../../../../../../application/gateway/shell.ts';
-import { fixture, flat, hosted, NOW } from '../../journal/__tests__/hosted.tsx';
-import { module } from '../page.tsx';
+} from '../../../../../application/gateway/shell.ts';
+import { fixture, flat, hosted, NOW } from '../../pages/journal/__tests__/hosted.tsx';
+import { module } from '../../pages/settings/page.tsx';
 
 // value: each switch of the page, in order, true when it says it is on.
 const states = (html: string): boolean[] =>
