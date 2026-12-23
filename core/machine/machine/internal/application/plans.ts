@@ -88,8 +88,8 @@ export async function judged(
     context: Context,
     input: NameInput,
 ): Promise<void> {
-    const { gone, machine } = await leaving(machines, context, input.name);
-    if (gone) {
+    const { left, machine } = await leaving(machines, context, input.name);
+    if (left !== undefined) {
         return;
     }
     deletable(machine);
@@ -113,9 +113,13 @@ export async function deletion(
     context: Context,
     input: NameInput,
 ): Promise<Plan> {
-    const { gone, machine } = await leaving(machines, context, input.name);
-    if (gone) {
-        const step = `Forget ${titled(machine)}, whose machine is already gone`;
+    const { left, machine } = await leaving(machines, context, input.name);
+    if (left !== undefined) {
+        const why =
+            left === 'gone'
+                ? 'whose machine is already gone'
+                : 'as no machine of that name is found any more';
+        const step = `Forget ${titled(machine)}, ${why}`;
         return { steps: [step], writes: [recordOf(machine)] };
     }
     deletable(machine);

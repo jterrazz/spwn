@@ -107,9 +107,9 @@ async function stamped(context: Context, opened: Hypervisor, id: string): Promis
 
 // invariant: only a stopped guest can be deleted. Its record stays until the guest is gone, and goes alone when the
 // guest already is.
-export async function deleted(context: Context, host: Deleting, name: string): Promise<void> {
+export async function deleted(host: Deleting, context: Context, name: string): Promise<void> {
     const fleet = await host.machines(context);
-    const machine = guestNamed(fleet, name) ?? (await goneOf(host, context, name));
+    const machine = guestNamed(fleet, name) ?? (await goneOf(host, context, name))?.machine;
     if (machine === undefined) {
         throw noMachine.of(name);
     }

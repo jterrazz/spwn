@@ -73,7 +73,7 @@ export const fleet = wire.document('Fleet', { machines: wire.list(machine) });
 export type Deleted = {
     readonly id: string;
     readonly name: string;
-    // value: said when there was no guest left to delete, only what Spwn kept of it.
+    // value: said when no guest was found to delete, only what Spwn kept of it.
     readonly note?: string;
 };
 

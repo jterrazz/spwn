@@ -363,6 +363,10 @@ folder of that name, and no guest that holds the mark Spwn kept. A guest
 renamed with Tart is `machine.renamed-outside`: its new name is said and
 nothing is forgotten.
 
+An older machine has no mark kept, so Spwn cannot tell a deleted guest from
+a renamed one. Its delete says only that no machine of that name is found
+any more, and the nightly clean-up leaves its record alone.
+
 If deletion reports “some of its records kept”, the guest may be gone while
 grants or dismissals remain. [Check grants before reusing the id](../../engine/vault/README.md#before-reusing-a-machine-id).
 Read [bench specs](specs/machine/benches/) and [the rules](../../engine/rules/README.md)
