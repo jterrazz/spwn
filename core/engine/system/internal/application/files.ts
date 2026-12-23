@@ -153,8 +153,8 @@ export class Files implements Door {
         await tightened(this.#reach, name);
     }
 
-    async erase(context: Context, folder: string): Promise<void> {
-        await this.discard(context, folder);
+    async erase(context: Context, folder: string, identity?: Identity): Promise<void> {
+        await discarded(this.#reach, context, folder, identity);
     }
 
     async move(context: Context, from: string, to: string): Promise<void> {

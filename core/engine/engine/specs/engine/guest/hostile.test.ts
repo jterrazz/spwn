@@ -1,8 +1,16 @@
 import { settled } from '@spwn/test/double';
-import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    renameSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { guestHome } from '../../../internal/application/door.ts';
 import {
     beside,
     cleared,
@@ -13,6 +21,7 @@ import {
     many,
     moving,
     planted,
+    shell,
     swapped,
     textOf,
 } from './__setup__/guest.ts';
@@ -62,6 +71,7 @@ describe('hostile', () => {
             'mkdir',
             'mv',
             'rm',
+            'stat',
             'wc',
         ];
         planted(
@@ -125,6 +135,48 @@ describe('hostile', () => {
             'x',
         ]);
         expect(readdirSync(home).filter((name) => name.includes('.erased.'))).toStrictEqual([]);
+    });
+
+    test('a folder is told by what it is and never by what it holds, and an erase of one shown takes no other', async () => {
+        // Given - a folder of two guests of one image, whose creation alone tells them apart
+        const home = madeHome();
+        laid(home, { '.npm/a': 'x' });
+        const [first, again] = ['first', 'again'].map((made) =>
+            guestHome('dev', shell(home, []), made),
+        );
+        const shown = (await first?.identity(background(), '.npm')) ?? '';
+        const remade = (await again?.identity(background(), '.npm')) ?? '';
+
+        // When - it holds more, then another takes its place, and each is erased as the one shown
+        laid(home, { '.npm/b': 'y' });
+        const more = await first?.identity(background(), '.npm');
+        const other = await ended(again?.erase(background(), '.npm', shown) ?? Promise.resolve());
+        renameSync(join(home, '.npm'), join(home, 'aside'));
+        laid(home, { '.npm/c': 'z' });
+        const placed = await ended(first?.erase(background(), '.npm', shown) ?? Promise.resolve());
+
+        // Then - what it holds changes nothing, and neither another guest nor another folder is erased
+        expect([more === shown, remade === shown, other, placed]).toStrictEqual([
+            true,
+            false,
+            'system.changed',
+            'system.changed',
+        ]);
+        expect([textOf(home, '.npm/c'), textOf(home, 'aside/a')]).toStrictEqual(['z', 'x']);
+    });
+
+    test('the folder shown is erased, and a folder that is not there has no identity', async () => {
+        // Given - a folder, and what tells it
+        const home = madeHome();
+        laid(home, { '.npm/a': 'x' });
+        const { home: door } = homed(home);
+        const shown = await door.identity(background(), '.npm');
+
+        // When - it is erased as the one shown
+        const said = await ended(door.erase(background(), '.npm', shown));
+
+        // Then - it went, and nothing tells it any more
+        expect([said, await door.identity(background(), '.npm')]).toStrictEqual(['kept', '']);
     });
 
     test('a move whose source changes after its copy landed keeps the source', async () => {

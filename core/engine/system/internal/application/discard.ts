@@ -1,6 +1,8 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { changed, failed, notOwner, otherDisk } from '../../contract/errors.ts';
 import type { Answer } from '../../contract/kernel.ts';
+import type { Identity } from '../../contract/local.ts';
+import { same } from './identity.ts';
 import { hold, ownFolder } from './named.ts';
 import type { Reach } from './reach.ts';
 
@@ -109,10 +111,19 @@ export async function removeAt(reach: Reach, dir: number, name: string): Promise
 
 // invariant: a folder goes in two steps once judged whole: it is renamed away under its own folder, which frees its
 // name at once, then emptied through the descriptor that was judged, so nothing swapped in at its name is reached.
-export async function discarded(reach: Reach, context: Context, folder: string): Promise<void> {
+// invariant: With an identity, the folder held open is of that one, or nothing goes.
+export async function discarded(
+    reach: Reach,
+    context: Context,
+    folder: string,
+    identity?: Identity,
+): Promise<void> {
     const { base, dir, fd, stat } = await reach.entered(folder);
     const numbers = reach.door.constants;
     try {
+        if (identity !== undefined && !same(identity, stat)) {
+            throw changed.of(folder);
+        }
         const parent = await reach.fstat(dir, folder);
         if (stat.uid !== reach.kernel.self.uid) {
             throw notOwner.of(folder);
@@ -127,7 +138,7 @@ export async function discarded(reach: Reach, context: Context, folder: string):
                 throw changed.because(folder, reach.named(renamed.errno));
             }
             const moved = await reach.door.fstatat(dir, away, numbers.AT_SYMLINK_NOFOLLOW);
-            if ('errno' in moved || moved.value.dev !== stat.dev || moved.value.ino !== stat.ino) {
+            if ('errno' in moved || !same(moved.value, stat)) {
                 await reach.door.renameat(dir, away, base, numbers.RENAME_EXCLUSIVE);
                 throw changed.of(folder);
             }

@@ -1,4 +1,4 @@
-import type { Context, Machine } from '@spwn/core/extension';
+import type { Context, Machine, Sight } from '@spwn/core/extension';
 
 import type { Ports as Answered } from '../../contract/answered.ts';
 import {
@@ -21,6 +21,7 @@ import { Networks } from './networks.ts';
 import { Plans } from './plans.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
+import { asShown, markOf } from './shown.ts';
 import { answer, others, save, tableOf } from './table.ts';
 import { still } from './tailscale.ts';
 
@@ -74,6 +75,19 @@ export class Ports {
     async through(context: Context, machine: Machine): Promise<string | undefined> {
         const server = await this.#networks.server(context, machine);
         return server === machine ? undefined : server.name();
+    }
+
+    // value: the mark of what a share to the internet would open, which its question carries, or that who reaches the
+    // port now could not be read.
+    async shown(context: Context, machine: Machine, input: { port: string }): Promise<Sight> {
+        const shared = portOf(input.port);
+        const server = await this.#networks.server(context, machine);
+        try {
+            const table = await tableOf(context, machine);
+            return { seen: markOf({ current: table.share(shared), machine, server, shared }) };
+        } catch {
+            return 'Spwn could not read who reaches this port now, so it cannot tell if that changes before you answer';
+        }
     }
 
     // invariant: `off` serves every private share of the machine, those made after it included, over plain http, and
@@ -211,6 +225,9 @@ export class Ports {
             return this.#answer(machine, table);
         }
         const server = await serverOf(this.#asking, context, machine, asked);
+        if (to === audience.public) {
+            asShown(context, { current, machine, server, shared });
+        }
         if (current?.entry !== undefined) {
             if (!(await this.#networks.removed(context, machine, current.entry))) {
                 throw still(name, current, this.#networks.through(current.entry));

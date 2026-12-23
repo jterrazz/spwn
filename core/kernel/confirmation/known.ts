@@ -17,9 +17,9 @@ export const shared = new Mode({
 
 export const changed = new Mode({
     code: 'confirmation.changed',
-    repair: 'look at it as it is now, then type the name it has now',
+    repair: 'look again, then answer for what is there now',
     type: needsConfirmation,
-    when: 'nothing ran: what the question was about was renamed or made again since, so it is asked again',
+    when: 'nothing ran: this changed since you read it',
 });
 
 // value: a thing a person knows by its name and every program by its id, as it is now: the ids of the others that have
@@ -34,19 +34,20 @@ export type Known = {
 // value: a thing found by its id, and what more its fleet says of it.
 export type Found = Partial<Known> & Pick<Known, 'id'>;
 
-function digest(parts: readonly string[]): string {
+// value: the mark of a thing, from the words that tell it from any other, and never from what it holds.
+export function marked(parts: readonly string[]): string {
     return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
 }
 
 export function markOf(creation: string, name: string): string {
-    return digest([creation, name]);
+    return marked([creation, name]);
 }
 
 const doubting = 'doubt:';
 
 // value: the mark of a guest nothing proves, as it is read now.
 export function doubtOf(...parts: readonly string[]): string {
-    return `${doubting}${digest(parts)}`;
+    return `${doubting}${marked(parts)}`;
 }
 
 // value: the doubt the word given now answers, by its mark: any word one judged before, or that very name when it is
@@ -88,4 +89,13 @@ export function recognised(context: Context, known: Known): Context {
         return named(context, typed);
     }
     throw mismatch.of(`${typed}, where the command acts on ${known.name}`);
+}
+
+// invariant: a call that destroys a thing no name tells from the next holds it, as it is now, against the mark its
+// question showed: another mark asks again, about what is there now. A word that came with no mark keeps what it gives.
+export function unchanged(context: Context, subject: string, seen: string): void {
+    const shown = shownOf(context);
+    if (shown !== '' && shown !== seen) {
+        throw changed.asking(subject, seen);
+    }
 }

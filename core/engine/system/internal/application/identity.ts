@@ -4,7 +4,7 @@ import type { Identity } from '../../contract/local.ts';
 import { openedFile } from './named.ts';
 import type { Reach } from './reach.ts';
 
-function same(left: Identity, right: Identity): boolean {
+export function same(left: Identity, right: Identity): boolean {
     return left.dev === right.dev && left.ino === right.ino;
 }
 

@@ -1,6 +1,6 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
-import { mountedIn } from '@spwn/core/extension';
+import { changed, mountedIn } from '@spwn/core/extension';
 import type { Extension } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 import { symlinkSync } from 'node:fs';
@@ -247,14 +247,17 @@ function moves(e: Extension): readonly Outcome[] {
 }
 
 // value: what of a call's declared outcomes no outcome proves: its success, its question when it asks one, and each
-// failure it declares.
+// failure of its own it declares. A command line gives no mark back, so the one that answers a mark is proved on the
+// wire, in `shown`.
 function unproven(e: Extension, on: Machine, proven: ReadonlySet<string>): readonly string[] {
     return (e.calls ?? []).flatMap((call) => {
         const meta = call(on).meta();
         const owed = [
             `${meta.name} done`,
             ...(meta.confirms ? [`${meta.name} confirmation.needed`] : []),
-            ...meta.errors.map((mode) => `${meta.name} ${mode.code}`),
+            ...meta.errors
+                .filter((mode) => mode !== changed)
+                .map((mode) => `${meta.name} ${mode.code}`),
         ];
         return owed.filter((named) => !proven.has(named));
     });
