@@ -250,7 +250,7 @@ refuses with `plugins.needed-by-hand` and the same sentence.
   repository references or archive paths. uv takes one project name.
 - A skill repository uses `owner/name`. Neither component can be `.`
   or `..`. Give the skill path from its repository without traversal.
-  Git [fetches it](internal/domain/cloned.ts) without your Git configuration, since keys such as
+- Git [fetches a skill](internal/domain/cloned.ts) without your Git configuration, since keys such as
   `core.fsmonitor` name programs it would run. Only `credential.*` and
   `http.*` are kept: a private source needs your credential helper, your
   proxy and your certificates. The Git that runs is the system's, never
