@@ -67,8 +67,8 @@ function parsed(line: string): Sequence {
     return written(read) ? read : { ground: '', observe: null, seed: -1, steps: [], system: '' };
 }
 
-// value: the steps whose answer the TypeScript system gives otherwise than the Go kit on purpose, each a row of
-// `specs/port/divergences.md` under "The emulator's macOS double" (plan amendment 42): what a Mac answers is what a real
+// value: the steps whose answer the TypeScript system gives otherwise than the Go kit on purpose, each named
+// here (plan amendment 42): what a Mac answers is what a real
 // Mac answered, and the Go kit's double is not.
 
 const goHead = 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n';
@@ -108,7 +108,7 @@ function excusedBy(
 
 // invariant: every sequence the Go kit answered is asked again of the TypeScript system, from the same system and
 // ground, held to no attestation as the Go kit is; each step's exit, streams and refusal, and what the machine reads
-// at the end, are the Go's, byte for byte, but for the steps a row of divergences.md names, which are counted by row.
+// at the end, are the Go's, byte for byte, but for the steps `divergences` names, which are counted by row.
 // A difference is said with its seed and its step.
 
 function replay(text: string): {
@@ -192,7 +192,7 @@ describe('fuzz', () => {
         const zipped = readFileSync(frozen);
         const replayed = replay(new TextDecoder().decode(Bun.gunzipSync(zipped)));
 
-        // Then - the TypeScript system says the same, step by step, and differs by the rows of divergences.md alone
+        // Then - the TypeScript system says the same, step by step, and differs by the named divergences alone
         expect(replayed.differences.slice(0, 10)).toStrictEqual([]);
         expect(replayed.divergences).toStrictEqual({
             'df on a Mac': 55,

@@ -20,7 +20,7 @@ const unnamed = 'a body no page of its unit names: a coded page is declared, and
 
 // value: the oracle's fixtures of P-01 (`p01_paged_test.go`), under their names. Its last three, TypeScript of an
 // extension outside its coded pages and the two of a presenter in Go under `page/`, have no meaning in a tree whose
-// extensions are TypeScript: a row of `specs/port/divergences.md` says so.
+// extensions are TypeScript.
 export const fixturesP01: readonly Fixture[] = [
     {
         rule: 'P-01',

@@ -100,7 +100,7 @@ export function moved(
 }
 
 // value: what a refused engine moved in its home: a new path but the folder of its state, its lock and the folder its
-// door is loaded from (`divergences.md`, "The files left"), and a pid written in its lock.
+// door is loaded from, and a pid written in its lock.
 export function left(place: Place, before: ReadonlyMap<string, Entry>): readonly string[] {
     const kept = new Set(
         [place.state, place.lock, join(place.state, 'door')].map((one) =>

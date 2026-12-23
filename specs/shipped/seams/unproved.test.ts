@@ -84,12 +84,12 @@ describe('unproved', () => {
     });
 
     test('refuses the harness of the port', () => {
-        // Given - a build that took the differential harness of the port
-        const meta = metafile(['specs/port/differential/engine.ts']);
+        // Given - a build that took the engine of the port's replay
+        const meta = metafile(['specs/port/replay/__setup__/engine.ts']);
 
         // Then - the harness is refused
         expect(unproved(engine, meta)).toStrictEqual([
-            `refused: ${engine} was built from specs/port/differential/engine.ts, a seam of a proof, which no shipped program carries`,
+            `refused: ${engine} was built from specs/port/replay/__setup__/engine.ts, a seam of a proof, which no shipped program carries`,
         ]);
     });
 

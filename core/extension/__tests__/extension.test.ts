@@ -29,8 +29,8 @@ const beside = new Set([
     'values.ts',
 ]);
 
-// value: the names of api.txt that left the API: the four of the Agent and OS spaces (divergences.md, "The two APIs",
-// dropped by beta 1.0) and `API`, its number, since a build is told from another by the mark of its surface and
+// value: the names of api.txt that left the API: the four of the Agent and OS spaces (dropped by
+// beta 1.0) and `API`, its number, since a build is told from another by the mark of its surface and
 // nothing carries a number; and the values the face gives beyond the Go's: the makers of the page vocabulary, which Go wrote as struct
 // literals; `wire` and `Mode`, the declared values a document and a failure are made with; `strict`, the reader of a
 // document by its declared value (design/API.md changes 1 and 3); `defineExtension`, the one entry a program lists,
@@ -115,7 +115,7 @@ const beyond = new Set([
     'mountsUnread',
 ]);
 // value: the fields a type of the port gives beyond its Go struct: `Page.emptyWhen`, the refusals of its call a page
-// reads as its empty state (divergences.md, "The two APIs", plan amendment 143 (a)); `Extension.adapters`, the parts
+// reads as its empty state (plan amendment 143 (a)); `Extension.adapters`, the parts
 // that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, `Job.acts`, and
 // `Machine.facts`, what a machine says it is (plan amendment 159, `design/EXTENSION-ADAPTERS.md`); `Machine.address`,
 // where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); `Machine.now`, the

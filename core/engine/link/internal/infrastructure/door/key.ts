@@ -27,8 +27,7 @@ export function signing(): readonly string[] {
 
 // invariant: the door and its dialer speak only these key exchanges, ciphers and MACs: a library default never widens
 // the link, since every list is set here and none is left empty for the library to fill. The Go link's
-// `mlkem768x25519-sha256` and `chacha20-poly1305@openssh.com` are not among them: ssh2 on Bun speaks neither
-// (`specs/port/divergences.md`, "The link's transport").
+// `mlkem768x25519-sha256` and `chacha20-poly1305@openssh.com` are not among them: ssh2 on Bun speaks neither.
 export function algorithms(serverHostKey: readonly string[]): Algorithms {
     return {
         cipher: ['aes256-gcm@openssh.com', 'aes128-gcm@openssh.com'],

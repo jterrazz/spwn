@@ -19,12 +19,8 @@ export const released = ['released', 'Spwn'].join(' ');
 export const words = new RegExp(`(?<![A-Za-z])${stood}|${released}`, 'iu');
 
 // value: the files that hold recorded bytes, which the rule never reads (plan amendment 119 (d)): the recording the
-// value: desktop replays, and the differential's record of the oracle. A prose file that quotes one of their answers whole
-// value: is judged on its own words, the recorded answer left out of it.
-export const recorded: readonly string[] = [
-    'app/desktop/specs/pages/engine.json',
-    'specs/port/differential/__fixtures__/oracle.json',
-];
+// value: desktop replays. A prose file that quotes one of its answers whole is judged on its own words, the recorded answer left out of it.
+export const recorded = 'app/desktop/specs/pages/engine.json';
 
 // value: the folders the rule never reads, each at its own place from the root: the drafts, and the two builds the
 // value: desktop and the door write; and the folders a run or an install writes, at any
@@ -61,21 +57,13 @@ function toldOf(entry: unknown): unknown {
     return typeof entry === 'object' && entry !== null ? Reflect.get(entry, 'told') : undefined;
 }
 
-// invariant: the answers the recorded files keep that name the old program, each whole as the oracle told it: the
-// told answers of the differential's record as written, and those of the recording as one line of JSON.
+// invariant: the answers the recording keeps that name the old program, each whole as one line of JSON.
 function answersOf(files: Files): readonly string[] {
-    const told = toldOf(parsed(files.read(recorded[1] ?? '')));
-    const record: readonly unknown[] =
-        typeof told === 'object' && told !== null ? Object.values(told) : [];
-    const recording = parsed(files.read(recorded[0] ?? ''));
-    const replayed = Array.isArray(recording)
+    const recording = parsed(files.read(recorded));
+    const told = Array.isArray(recording)
         ? recording.map((entry) => JSON.stringify(toldOf(entry)) ?? '')
         : [];
-    return [...record, ...replayed].flatMap((answer) =>
-        typeof answer === 'string' && answer.trim().startsWith('{') && words.test(answer)
-            ? [answer.trim()]
-            : [],
-    );
+    return told.filter((answer) => answer.startsWith('{') && words.test(answer));
 }
 
 function naming(files: Files, path: string, answers: readonly string[]): boolean {
@@ -140,7 +128,7 @@ export const unnamed: Rule = {
         const { files } = tree;
         const { kept, refused } = listed(files);
         const paths = new Set(kept.map((one) => one.path));
-        const allowed = new Set([listFile, lotsFile, ...recorded]);
+        const allowed = new Set([listFile, lotsFile, recorded]);
         const answers = answersOf(files);
         const named = filesOf(files, '').filter(
             (path) => !allowed.has(path) && naming(files, path, answers),

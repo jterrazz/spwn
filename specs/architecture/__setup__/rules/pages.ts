@@ -70,7 +70,7 @@ function drawing(tree: Tree): readonly string[] {
 }
 
 // value: the command line's terminal, whose own `Block` and `Cell` are cells of a table drawn in a terminal and no
-// page's (the P-03 row of `specs/port/divergences.md`).
+// page's.
 const terminal = 'app/cli/presentation/ui/view.ts';
 
 function terminals(file: string, own: string): boolean {

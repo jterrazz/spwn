@@ -214,7 +214,7 @@ export function markOf(p: Scan): Mark {
 }
 
 // value: the deepest a document nests, brackets and indentation each: go-yaml reads 10,000 of either, and the port
-// stops here so that no reading rests on the depth of the call stack (`specs/port/divergences.md`, "The schema").
+// stops here so that no reading rests on the depth of the call stack.
 export const deepest = 256;
 
 // invariant: thrown where go-yaml returns false: the problem is already written on the scan.

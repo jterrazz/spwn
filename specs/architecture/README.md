@@ -137,8 +137,7 @@ reads it where the branch last took `origin/main`. If the file is absent there,
   ceiling counts crossings. Pending CLI and extension stories include
   obligations covered only by a closed-app result.
 - Ceilings for outstanding work, including untranslated calls and tests,
-  can fall. The floors for compared calls and passing story files can
-  rise. Do not reverse a direction or remove a count still measured.
+  can fall. The floor for passing story files can rise. Do not reverse a direction or remove a count still measured.
   The sum of ordinary debt cannot grow, even across renames.
 - [Exceptions](__setup__/debts.ts) let specified counts of
   dropped cases, stories, entries and documented differences rise with

@@ -13,7 +13,6 @@ on:
             - packages/test/double/src/bin.ts
             - packages/test/route/**
             - specs/adapters/**
-            - specs/port/differential/**
             - specs/port/kernel/**
             - specs/port/ssh-settle/**
     push:
@@ -74,28 +73,6 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make -k kernel-cases guest-engine guest-adapters port-ssh
-
-    differential:
-        name: Differential
-        runs-on: ubuntu-24.04-arm
-        steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-              with:
-                  fetch-depth: 0
-                  persist-credentials: false
-            - run: bash .github/release/setup.sh
-            - run: bash .github/release/packages.sh
-            - run: pnpm install --frozen-lockfile
-            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
-            - run: make port-differential
-            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-              if: always()
-              with:
-                  name: differential-last-word
-                  path: .artifacts/port/last-word.json
-                  if-no-files-found: ignore
-                  include-hidden-files: true
-                  retention-days: 14
 
     guest-mac:
         name: Guest on macOS

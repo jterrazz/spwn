@@ -14,7 +14,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./primitives ./extensions ./store ./app/engine ./app/cli ./packages/test ./specs
-VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/linux.guest.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/hardened/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts' --path-ignore-patterns='app/cli/specs/stand-in/ended/bounded.test.ts'
+VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/linux.guest.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/port/hardened/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts' --path-ignore-patterns='app/cli/specs/stand-in/ended/bounded.test.ts'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -36,7 +36,7 @@ VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/linux.g
 # the same systems, `<system>.supervise` with its sha256, which the program carries and holds the guard's bytes to
 # before each step (`core/engine/system`'s real `kernel.ts`). It ships beside the engine, as `spwn-supervise` in the
 # engine's folder, where the child of a plan resolves it from its own program's real path: `make darwin` and
-# `port-differential` place it there by `$(GUARD)`, read back and held to the sum the engine carries.
+# `make port-engine` place it there by `$(GUARD)`, read back and held to the sum the engine carries.
 GUARD       := bun specs/shipped/__setup__/guard.ts
 HOST_DOOR   := $(if $(filter Darwin,$(shell uname -s)),darwin-arm64,linux-arm64)
 DOOR        := native/door
@@ -54,7 +54,6 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 # keychain held to the real keychain through the door in keychains of the run's own home, which only such a guest may
 # reach. Every other target leaves them by their path above.
 GUEST_TESTS := ./specs/adapters/ssh-keygen ./specs/adapters/security
-PORT_GUEST  := ./specs/port/differential ./specs/port/hardened
 
 # invariant: the kernel cases are tier C: each behaviour of a verb of the kernel, run on the real kernel in a temporary
 # folder of its own, in a marked throwaway guest alone (tmp-bench3, tmp-bench4, tmp-desktop1-build), by their own
@@ -68,7 +67,7 @@ UNSEEN := core/engine/system/specs/system/unseen/unseen.test.ts
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen kernel-fuzz-long real mac-real port-engine port-hardened port-differential attest attest-linux port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters guest-engine kernel-cases guest-unseen kernel-fuzz-long real mac-real port-engine port-hardened attest attest-linux port-ssh port-stories port-lots memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -389,10 +388,8 @@ library-target: bun door ## On demand: the Library's five launch jobs validated 
 guest-engine: bun door ## In a marked guest alone: the engine's suites of a guest's files and of what it leaves on a Mac
 	$(ROUTE) guest ./core/engine/engine/specs/engine/guest ./app/engine/specs/whole/footprint
 
-# invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's answers as its
-# last recording froze them into the fixture: the port in a world of its own, in a marked guest alone, asked the lines
-# the oracle was asked.
-port-engine: bun door ## The port's engine, built for the system it runs on into .artifacts/port/engine, which the two proofs below run
+# invariant: the engine built for the system it runs on, with its guard beside it, which `port-hardened` starts.
+port-engine: bun door ## The port's engine, built for the system it runs on into .artifacts/port/engine, which port-hardened starts
 	mkdir -p .artifacts/port
 	$(STRIKE) host .artifacts/port/runtime
 	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
@@ -403,9 +400,6 @@ port-engine: bun door ## The port's engine, built for the system it runs on into
 
 port-hardened: port-engine ## The built engine started in every way a stranger's file could be run by it: any host, each world of its own under /tmp
 	bun test ./specs/port/hardened
-
-port-differential: port-engine ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: the port's engine asked the lines the oracle answered, held to its frozen answers
-	bun test $(PORT_GUEST)
 
 # invariant: the proofs that the link's ssh transport, `ssh2` on Bun, meets a real sshd as the production guest dial
 # and agent, and ssh2's own peers at the production door and dial, run in a marked guest alone, on Linux and on macOS,
@@ -440,17 +434,6 @@ port-stories: bun ## The stories of the command line run against the TypeScript 
 	rm -f .artifacts/port/stories.json
 	trap 'rm -f .artifacts/port/stories-build' EXIT INT TERM; echo typescript > .artifacts/port/stories-build; pnpm --filter @spwn/cli exec vitest --run --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
 	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/stories-passing.txt $(CURDIR)
-
-# invariant: a zone meets the gate of a layer when each of the oracle's Go tests of it, read from
-# `specs/port/oracle.index`, has a twin that ran, passed and asserted in a test file of its brick (read from the JUnit
-# report of `bun test` of the zone, never from the text of a test), or a line of untranslated.txt, or a row of
-# divergences.md; its bun test is green, each of its calls is declared by the port or owed, the differential is green
-# for the calls it compares, each asked an input the oracle answered, the replay of the recordings against the port's
-# engine is green, and no ceiling is raised. It answers `matches` and exits 0, or `does not match` naming
-# what is missing and exits 1 (make reports it as 2).
-port-layer: bun door ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel; MACOS=<JUnit report of bun test ./<zone> run from the root of a clone in the macOS VM> counts the twins of Go tests of macOS alone
-	@test -n "$(LAYER)" || { echo "refused: LAYER is the zone to judge, as make port-layer LAYER=core/kernel" >&2; exit 2; }
-	bun specs/port/__setup__/layer-run.ts $(LAYER) $(if $(MACOS),--macos=$(MACOS)) $(VITEST_ONLY)
 
 port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
 	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }

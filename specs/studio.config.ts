@@ -17,8 +17,6 @@ export default defineConfig({
                     'the harness of the ssh transport as a program, which compiled.guest.test.ts builds with bun build --compile and runs',
                 'port/__setup__/stories-run.ts':
                     'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
-                'port/__setup__/layer-run.ts':
-                    'the answer to whether a zone meets the gate of a layer, which `make port-layer` runs',
                 'port/__setup__/plan.ts':
                     'the generator `make port-lots` runs to write lots.txt from the plan and its merges',
                 'extensions/adapters/__setup__/generate.ts':

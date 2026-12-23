@@ -193,8 +193,8 @@ Ubuntu 24.04 for arm64. `make port-hardened` builds the port's engine and tries 
 stranger's file run through it.
 
 Two more workflows run on every push to `main`, and on a pull request that changes what they prove.
-[Real](../../.github/workflows/real.yaml) marks its own throwaway runners. It runs `make real` and
-`make port-differential` on Linux, `make mac-real` on macOS, and the suites of a marked guest on both.
+[Real](../../.github/workflows/real.yaml) marks its own throwaway runners. It runs `make real` on
+Linux, `make mac-real` on macOS, and the suites of a marked guest on both.
 [Mac](../../.github/workflows/mac.yaml) runs `make mac-bundle`,
 `make mac-native` and `make mac-menubar` on a virtual Mac, with no signing identity.
 

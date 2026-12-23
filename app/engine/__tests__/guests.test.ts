@@ -57,7 +57,7 @@ async function readOf(guest: Guest): Promise<string> {
 describe('guests', () => {
     // invariant: a guest's program is shipped only beside the sum its build recorded, its bytes held to it when read;
     // one with no sum or a name that is not `<os>-<arch>` is left out, and one whose bytes differ is refused when read
-    // (plan amendment 173, a DIVERGENT row of specs/port/divergences.md: the oracle left it out at the start).
+    // (plan amendment 173).
     test('testAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded', async () => {
         // Given - the files a build embedded: one program held to its sum, one swapped, one with no sum, one misnamed
         const files = [

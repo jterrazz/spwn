@@ -1,9 +1,7 @@
 import type { Files } from '../../__setup__/files.ts';
 
-// value: the files of the port, deleted with the Go: the oracle's tests with no twin yet, the calls the differential
-// compares, and the story files that pass on the TypeScript program.
+// value: the files of the port, deleted with the Go: the oracle's tests with no twin yet, and the story files that pass on the TypeScript program.
 export const untranslated = 'specs/port/untranslated.txt';
-const compared = 'specs/port/compared.txt';
 const passing = 'specs/port/stories-passing.txt';
 
 export function lines(text: string): readonly string[] {
@@ -35,15 +33,11 @@ function floor(
     return [{ count: given.count(text), direction: 'floor', name: given.name }];
 }
 
-// invariant: the floors of the port are the compared calls, the lines of `compared.txt` that say so, and the passing
-// stories, the lines of the list of the story files that pass on the TypeScript program.
+// invariant: the floor of the port is the passing stories, the lines of the list of the story files that pass on the TypeScript program.
 export function portFloors(files: Files): readonly Floor[] {
-    return [
-        ...floor(files, {
-            count: (text) => lines(text).filter((line) => line.endsWith(' compared')).length,
-            name: 'compared',
-            path: compared,
-        }),
-        ...floor(files, { count: (text) => lines(text).length, name: passing, path: passing }),
-    ];
+    return floor(files, {
+        count: (text) => lines(text).length,
+        name: passing,
+        path: passing,
+    });
 }

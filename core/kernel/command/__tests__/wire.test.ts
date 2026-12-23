@@ -132,7 +132,7 @@ const targets = [
 const tidied = '"input":{"name":"letter","machine":"dev","Remove":"true"}';
 
 // value: the lines of `word_test.go:17`; its lines 23 and 24 write `name` twice, which the port refuses at the decode
-// as bad input (WIRE-ONE-KEY, `specs/port/divergences.md`), where the oracle answered a mismatch and the answer.
+// as bad input (WIRE-ONE-KEY), where the oracle answered a mismatch and the answer.
 const matched = [
     [
         '{"call":"specimen.erase","target":"letter","named":true}',

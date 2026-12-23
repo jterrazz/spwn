@@ -238,8 +238,8 @@ function listCount(files: Files, path: string): Measured {
 
 // invariant: the counts of the tree: the lines of every pending or debt list, a stories list's with the lines a
 // not-open run alone stands for; the crossings each rules' baseline owes; and, while the
-// port lives, its untranslated call lines and other lines and the Go tests its divergences excuse (three ceilings), its
-// compared calls (a floor) and the story files that pass on the TypeScript program (a floor).
+// port lives, its untranslated call lines and other lines and the recorded lines it lets differ (three ceilings), and the
+// story files that pass on the TypeScript program (a floor).
 export function measure(files: Files): readonly Measured[] {
     const listed = found(files, '').map((path) => listCount(files, path));
     return [

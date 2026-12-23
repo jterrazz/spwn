@@ -17,7 +17,7 @@ T1-LINK carries these seven, from amendment 12:
 4. The link ships `curve25519-sha256` alone, or `curve25519-sha256@libssh.org` is tested first.
 5. A throwing or slow enclave signature closes that connection, never the engine, within a bound.
 6. Every link asserts its negotiated tuple.
-7. The lost exchange `mlkem768x25519-sha256` is a row of `specs/port/divergences.md`, with a dated lot PQ-KEX to try ML-KEM on Bun.
+7. The lost exchange `mlkem768x25519-sha256` is a row of `specs/port/divergences.md` (kept in git, retired with the differential on 2026-12-23), with a dated lot PQ-KEX to try ML-KEM on Bun.
 
 ## Context
 

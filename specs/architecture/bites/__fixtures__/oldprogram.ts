@@ -13,7 +13,7 @@ const held = {
 // value: an answer of the oracle that names the old program, as its record keeps it (plan amendment 119 (d)).
 export const recordedAnswer = `{"answer":{"summary":"what runs the machines: released, the ${released}'s, read only"}}`;
 export const record = {
-    'specs/port/differential/__fixtures__/oracle.json': `${JSON.stringify({ told: { '{"call":"configuration.show","input":{}}': `${recordedAnswer}\n` } }, null, 4)}\n`,
+    'app/desktop/specs/pages/engine.json': `[\n    {"call": "configuration.show", "told": ${recordedAnswer}}\n]\n`,
 };
 
 export const fixturesI34: readonly Fixture[] = [
@@ -39,7 +39,7 @@ export const fixturesI34: readonly Fixture[] = [
         rule: 'I-34',
         breaks: 'a prose file that names the old program as a word the record keeps where no document was told',
         patch: {
-            'specs/port/differential/__fixtures__/oracle.json': `${JSON.stringify({ told: { '{"call":"configuration.show","input":{}}': `${stood}\n` } }, null, 4)}\n`,
+            'app/desktop/specs/pages/engine.json': `[\n    {"call": "configuration.show", "told": "${stood}"}\n]\n`,
             'specs/port/notes.md': `The ${stood} answered it.\n`,
         },
         says: [`specs/port/notes.md: ${unlisted}`],
@@ -48,9 +48,9 @@ export const fixturesI34: readonly Fixture[] = [
         rule: 'I-34',
         breaks: 'a file of answers beside the record that the rule does not name',
         patch: {
-            'specs/port/differential/__fixtures__/other.json': `{"told":{"x":"${recordedAnswer.replaceAll('"', '\\"')}"}}\n`,
+            'app/desktop/specs/pages/other.json': `{"told":{"x":"${recordedAnswer.replaceAll('"', '\\"')}"}}\n`,
         },
-        says: [`specs/port/differential/__fixtures__/other.json: ${unlisted}`],
+        says: [`app/desktop/specs/pages/other.json: ${unlisted}`],
     },
     {
         rule: 'I-34',
