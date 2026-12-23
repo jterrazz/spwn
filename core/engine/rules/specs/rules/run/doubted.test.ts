@@ -136,7 +136,12 @@ describe('doubted', () => {
 
     test('one whose guest is gone is forgotten with no word of a failure', async () => {
         // Given - a throwaway whose guest is known to be gone
-        const one = { ...bench('box', 'Build Box', false), eligible: false, gone: true, stopped: false };
+        const one = {
+            ...bench('box', 'Build Box', false),
+            eligible: false,
+            gone: true,
+            stopped: false,
+        };
 
         // When - the night cleans up
         const { gone, lines } = await night([one]);
