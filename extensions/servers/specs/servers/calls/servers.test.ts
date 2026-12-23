@@ -216,9 +216,9 @@ describe('servers', () => {
         const everywhere = await listed(machine);
         const own = await enabled(machine, '');
 
-        // Then - only its own switch has it kept
+        // Then - only the yes to that one has it kept
         expect([
-            everywhere.includes('"kept":"everywhere"'),
+            everywhere.includes('"kept":"unapproved"'),
             own.includes('"kept":"kept"'),
         ]).toStrictEqual([true, true]);
     });
@@ -267,11 +267,11 @@ describe('servers', () => {
         expect([runs?.length, stopped]).toStrictEqual([1, []]);
     });
 
-    test('testAFileAloneKeepsNothingRunning: a server by its file is not kept until its owner enables it here', async () => {
+    test('testAFileAloneKeepsNothingRunning: a server by its file is not kept until a person enables it', async () => {
         // Given - a machine whose file says it is a server
         const machine = web().follows('Machinefile', true);
 
-        // When - it is listed, enabled here, then listed again
+        // When - it is listed, enabled, then listed again
         const before = await listed(machine);
         await enabled(machine, '');
         const after = await listed(machine);
@@ -316,12 +316,12 @@ describe('servers', () => {
         ]);
     });
 
-    test('testTheFileTheMachineFollowsDecides: a file that says off refuses an enable, one that says on refuses a disable and keeps a check', async () => {
+    test('testTheFileTheMachineFollowsDecides: a file that says off refuses an enable, one that says on keeps a check, and a disable that takes the yes back and says the file still asks', async () => {
         // Given - a machine whose file says off, and one whose file says on
         const off = web().follows('Machinefile', false);
         const on = web().follows('Machinefile', true);
 
-        // When - the first is enabled and listed, the second disabled and enabled
+        // When - the first is enabled and listed, the second enabled then disabled
         const refusedOn = await off.command(
             'servers',
             'enable',
@@ -334,21 +334,26 @@ describe('servers', () => {
         );
         const offListed = await listed(off);
         const offKept = await off.history(background(), 'check');
-        const refusedOff = await on.command('servers', 'disable', '--on', 'web', '--yes');
         const kept = await enabled(on, 'db.invalid:5432');
+        const [, disabled] = await on.command('servers', 'disable', '--on', 'web', '--yes');
+        const words = [
+            '"server":true',
+            '"kept":"unapproved"',
+            'Machinefile still says `servers: on`, which starts nothing until a person runs `servers enable`',
+        ];
 
         // Then - each refusal names the file, the refused enable keeps no check, and the file that says on keeps the check
         expect([
             refusedOn,
             offListed,
             offKept,
-            refusedOff,
+            words.filter((word) => !disabled.includes(word)),
             kept.includes('"server":true,"check":"db.invalid:5432"'),
         ]).toStrictEqual([
             [2, '', 'servers.declared: Machinefile: servers: off'],
             none,
             [],
-            [2, '', 'servers.declared: Machinefile: servers: on'],
+            [],
             true,
         ]);
     });

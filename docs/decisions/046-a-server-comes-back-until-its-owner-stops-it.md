@@ -20,10 +20,15 @@ means when Spwn opens, which its login item decides.
 - The machine's record keeps the last word of its owner, written before the
   act: `running` by a start or a restart, `stopped` by a stop. Only `running`
   is ever started. A record with no word is started by nobody.
-- Only the machine's own switch, turned on here by its owner, asks for it. A choice
-  made for every machine starts none. Neither does `servers: on` in a followed file,
-  which a commit or another device can write: it marks the machine, and
-  `servers enable`, confirmed here, approves it. `servers: off` there still wins.
+- Only a person's yes to `servers enable`, for that one machine, has it started. The
+  person may give it on this Mac or on a Mac paired with it, by the machine's name.
+  A Machinefile, a repository, a choice for every machine or a switch turned with no
+  question never can: they only mark the machine. An agent answers the question only
+  with a person's yes. Spwn cannot tell the two apart in one shell.
+- The yes is a row of its own. `servers disable` takes it back whatever the file
+  says. It ends when its switch is turned off, when the engine sees `off` in its file,
+  and when the machine is deleted. On again needs a new yes. An `off` that
+  came and went while Spwn was closed was not seen, and ends nothing.
 - A machine that does not stay up is tried at once, then after 1, 5, 15 and 30 minutes, then every
   hour. Its owner is told once and the need stands. Ten minutes up clear it.
 - A low battery or too little memory is waited out without spending a try.

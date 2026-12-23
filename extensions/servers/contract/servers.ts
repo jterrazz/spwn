@@ -26,13 +26,12 @@ export const unset = 'unset';
 export const unreached = 'unreached';
 
 // value: how a server is kept running: it is started again whenever it stops by itself; it is not, since its owner
-// stopped it; since its owner did not ask it to run yet; since it is a server only by a choice made for every machine;
-// since the file it follows alone says so, which its owner has not approved here; since it is this Mac; or since it is
-// a server no longer.
+// stopped it; since its owner did not ask it to run yet; since nobody said yes to it for that machine, which only
+// `servers.enable` asks, whatever marks it: its switch, its file or a choice for every machine; since it is this Mac; or
+// since it is a server no longer.
 export const keptUp = 'kept';
 export const stopped = 'stopped';
 export const unasked = 'unasked';
-export const everywhere = 'everywhere';
 export const unapproved = 'unapproved';
 export const never = 'never';
 export const off = 'off';
@@ -50,9 +49,9 @@ export const badCheck = new Mode({
 
 export const declared = new Mode({
     code: 'servers.declared',
-    repair: 'set `servers` to `on` or `off` under `extensions` in the followed file, then check `spwn servers list --on <machine>`',
+    repair: 'set `servers` to `on` under `extensions` in the followed file, then check `spwn servers list --on <machine>`',
     type: refused,
-    when: 'the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed',
+    when: 'the Machinefile the machine follows says under `extensions:` that it is no server, and the file wins, which Spwn never rewrites, so nothing changed',
 });
 
 export const notAServer = new Mode({
@@ -99,9 +98,9 @@ export const disable = {
     answers: server,
     confirm: () => ({
         consequence:
-            'the machine is no longer marked as a server; it keeps running, nothing starts it again when it stops, and its check and its data are kept',
+            'nothing starts the machine again when it stops, whatever its Machinefile says, until a person enables it again; it is no longer marked as a server, unless its Machinefile marks it; it keeps running, and its check and its data are kept',
     }),
-    errors: [notAServer, declared],
+    errors: [notAServer],
     example: 'servers disable --on mini-web --yes',
     far: true,
     inputs: {},

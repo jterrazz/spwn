@@ -41,7 +41,7 @@ describe('serving', () => {
         ],
         [
             { kept: 'unapproved', next: '', runs: true, why: '' },
-            'Not kept running: its Machinefile asks for it, and you have not approved it here. Run `spwn servers enable` to approve it.',
+            'Not kept running: nobody approved it for this machine. Run `spwn servers enable` to approve it.',
         ],
         [
             { kept: 'stopped', next: '', runs: false, why: '' },

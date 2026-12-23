@@ -38,9 +38,9 @@ export const runAsRoot: Grant = 'run-as-root';
 // value: read and remove plain files of the folders of the home the extension names in `home`, and say whether a
 // program is installed at a path, through the handle and the one door of files of the machine.
 export const homeFiles: Grant = 'home-files';
-// value: ask the engine to keep running each machine the extension is turned on for by that machine's own switch or by
-// the file it follows, never by a choice made for every machine: the engine starts it as it opens and again after it
-// stopped by itself, unless the last word its owner said of it is a stop.
+// value: ask the engine to keep running each machine the extension is on for and a person said yes to keep, never one its
+// switch, the file it follows or a choice for every machine alone names: the engine starts it as it opens and again
+// after it stopped by itself, unless the last word its owner said of it is a stop.
 export const keepRunning: Grant = 'keep-running';
 
 // value: a page an outline will give: its id, and the title, the icon and the place the tree lists it under, as a

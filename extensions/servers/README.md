@@ -50,16 +50,24 @@ restarts, set Spwn to open at login.
 ## Which switch wins?
 
 A followed Machinefile takes precedence over the saved switch. Under `extensions`,
-`servers: off` blocks enable. With `servers: on`, enable can replace the check
-but disable refuses. Change the declaration in the file to change that choice.
+`servers: off` blocks enable, and `servers: on` marks the machine and asks its check.
 Without a declaration or a saved choice, the switch is off. There is no
-server flag on `machines create`. Enable asks for `--confirm dev` for a machine
-named `dev`. Disable asks for bare `--yes`. Neither changes the Machinefile,
+server flag on `machines create`. Neither command changes the Machinefile,
 needs admin rights or runs a command to change the machine.
 
-A file can change by a commit or from another device, so `servers: on` there marks
-the machine and asks its check, but starts nothing. `servers list` says it is not
-approved until `spwn servers enable` is confirmed for that machine on this Mac.
+## Who can have a machine started?
+
+Only a person's yes to `spwn servers enable`, for that one machine: enable asks for
+`--confirm dev` for a machine named `dev`. It can be given on this Mac or on a Mac
+paired with it. A Machinefile, a repository, a choice for every machine or a plain
+`extensions on` can mark the machine but never have it started. `servers list` then
+says `unapproved`. An agent needs your yes before it answers the question. Spwn
+cannot tell its answer from yours when it uses your shell.
+
+`spwn servers disable` takes the yes back, whatever the file says. It asks for a bare
+`--yes`. When the file still says `on`, the answer says so, and the machine stays marked.
+The yes also ends when Spwn sees `servers` off on the machine, at its look each minute,
+and when the machine is deleted. Turning it on again needs a new yes.
 
 ## What does a check tell me?
 

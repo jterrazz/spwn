@@ -88,7 +88,7 @@ async function crashedLab() {
     const said = [
         await on.run('vault', 'add', 'token'),
         await on.run('vault', 'grant', 'token', '--to', 'lab'),
-        await on.run('extensions', 'on', 'keeper', '--machine', 'lab'),
+        await on.run('servers', 'enable', '--on', 'lab', '--confirm', 'lab'),
         await on.run('machines', 'start', 'lab'),
     ];
     expect(said.map(([exit]) => exit)).toStrictEqual([0, 0, 0, 0]);

@@ -99,11 +99,12 @@ export class Upholding {
         }
     }
 
-    // value: the machines to keep: their owner last asked them to run, and a switch of their own keeps them.
+    // invariant: every machine is asked about, one its owner stopped too: what ends a yes is seen on each.
+    // value: the machines to keep: a yes keeps them, and their owner last asked them to run.
     async #wanted(context: Context, asks: Asks): Promise<readonly Asked[]> {
         const kept: Asked[] = [];
         for (const one of await this.#given.asked(context)) {
-            if (one.word === 'running' && (await asks(context, one.id))) {
+            if ((await asks(context, one.id)) && one.word === 'running') {
                 kept.push(one);
             }
         }
@@ -141,12 +142,7 @@ export class Upholding {
         if (!there || !still.some((each) => each.creation === one.creation)) {
             return;
         }
-        const sized = async (id: string) =>
-            await this.#given.sized(context, id).catch(() => undefined);
-        const waits = waitsFor(await this.#given.ground(context), {
-            running: await Promise.all([...running].map(sized)),
-            wanted: await sized(one.id),
-        });
+        const waits = await this.#waiting(context, running, one.id);
         if (waits !== undefined) {
             this.#tried.set(one.creation, { ...this.#of(one), waits });
             return;
@@ -197,9 +193,25 @@ export class Upholding {
         return this.#given.clock().getTime();
     }
 
+    // value: what a start of a machine would wait for now, none when nothing holds it.
+    async #waiting(
+        context: Context,
+        running: ReadonlySet<string>,
+        id: string,
+    ): Promise<string | undefined> {
+        const sized = async (each: string) =>
+            await this.#given.sized(context, each).catch(() => undefined);
+        return waitsFor(await this.#given.ground(context), {
+            running: await Promise.all([...running].map(sized)),
+            wanted: await sized(id),
+        });
+    }
+
+    // invariant: what holds a start is read as it is asked, before any look too, so none is promised that would wait.
     // value: how a machine is kept, as its extension shows it; with `keep`, one that runs is said wanted running.
     async upheld(context: Context, id: string, keep: boolean): Promise<Omit<Upheld, 'asked'>> {
-        const runs = runningOf(await this.#given.machines(context)).has(id);
+        const running = runningOf(await this.#given.machines(context));
+        const runs = running.has(id);
         if (keep && runs) {
             await this.#given.say(context, id, 'running');
         }
@@ -209,10 +221,11 @@ export class Upholding {
         if (runs || word !== 'running') {
             return { next: '', runs, why: '', word };
         }
+        const waits = await this.#waiting(context, running, id);
         return {
-            next: tried.waits === undefined ? this.#nextOf(tried) : '',
+            next: waits === undefined ? this.#nextOf(tried) : '',
             runs,
-            why: tried.waits ?? reasonOf(tried),
+            why: waits ?? reasonOf(tried),
             word,
         };
     }

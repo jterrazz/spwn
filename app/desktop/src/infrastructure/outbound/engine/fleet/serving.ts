@@ -17,14 +17,10 @@ type Keeps = { readonly says: string; readonly tone: 'off' | 'ok' | 'warn' };
 
 // value: how a server is kept running, in a sentence, by the word servers.list says, the same whether it runs or not.
 const KEEPS: Readonly<Record<string, Keeps>> = {
-    everywhere: {
-        says: 'Not kept running: it is a server by a choice made for every machine. Make this one a server by itself.',
-        tone: 'off',
-    },
     never: { says: 'Not kept running: Spwn never starts this Mac.', tone: 'off' },
     stopped: { says: 'You stopped it, so Spwn leaves it stopped until you start it.', tone: 'off' },
     unapproved: {
-        says: 'Not kept running: its Machinefile asks for it, and you have not approved it here. Run `spwn servers enable` to approve it.',
+        says: 'Not kept running: nobody approved it for this machine. Run `spwn servers enable` to approve it.',
         tone: 'off',
     },
     unasked: { says: 'Kept running from the next time you start it.', tone: 'off' },

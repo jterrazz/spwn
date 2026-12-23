@@ -5,7 +5,6 @@ import {
     answers,
     badCheck,
     declared,
-    everywhere,
     keptUp,
     never,
     notAServer,
@@ -50,17 +49,21 @@ function whyDown({ next, runs, why }: Upheld): string {
     return !runs && why === '' && next === '' ? soon : why;
 }
 
+// value: why a machine marked with nobody's yes is not kept, where a file is what marks it.
+async function whyMarked(context: Context, machine: Machine): Promise<string> {
+    const file = await machine.fileNaming(context);
+    return file === ''
+        ? ''
+        : `${file} still says \`servers: on\`, which starts nothing until a person runs \`servers enable\``;
+}
+
 // value: whether a machine is kept running, and why not when it is not.
-async function keptAs(
-    context: Context,
-    machine: Machine,
-    { asked: own, word }: Upheld,
-): Promise<string> {
+function keptAs(machine: Machine, { asked: approved, word }: Upheld): string {
     if (machine.name() === thisMac) {
         return never;
     }
-    if (!own) {
-        return (await machine.fileNaming(context)) === '' ? everywhere : unapproved;
+    if (!approved) {
+        return unapproved;
     }
     return { '': unasked, running: keptUp, stopped }[word];
 }
@@ -81,7 +84,7 @@ export async function asked(context: Context, machine: Machine, check: string): 
 // invariant: a server answers when a command runs on it; its check is asked only then, from the machine itself, and
 // a check that does not answer is said, never acted on. The check is asked whole and answered cut before its query and
 // its fragment (`shown`), so what one may hold never leaves the engine.
-async function read(context: Context, machine: Machine, keep = false): Promise<Server> {
+async function read(context: Context, machine: Machine, keep?: true): Promise<Server> {
     const check = await checked(context, machine);
     const held = await machine.upheld(context, keep);
     let up = false;
@@ -94,7 +97,8 @@ async function read(context: Context, machine: Machine, keep = false): Promise<S
         }
     }
     const health = up ? await asked(context, machine, check) : unreached;
-    const how = await keptAs(context, machine, held);
+    const how = keptAs(machine, held);
+    const why = how === unapproved ? await whyMarked(context, machine) : '';
     return {
         machine: machine.name(),
         server: true,
@@ -104,7 +108,7 @@ async function read(context: Context, machine: Machine, keep = false): Promise<S
         runs: held.runs,
         kept: how,
         next: how === keptUp ? held.next : '',
-        why: how === keptUp ? whyDown(held) : '',
+        why: how === keptUp ? whyDown(held) : why,
     };
 }
 
@@ -120,7 +124,7 @@ export async function list(context: Context, machine: Machine): Promise<{ server
 // invariant: a check that is none is refused before anything changes, said by the machine it was given for, never by
 // its own words, which may hold a secret. A machine whose file names the extension is
 // refused when the file says off, and changes nothing; when the file says on, it is a server already, and only its
-// check is kept, and its owner's word to keep it running here. The check is kept once the switch is on, never before. A
+// check is kept, and the yes to keep it running. The check is kept once the switch is on, never before. A
 // machine that runs is asked to stay up, as a start of it asks. One that stopped by itself since its owner started it is
 // started at the engine's next look; one its owner stopped, or never started, is left so and kept from its next start.
 export async function enable(
@@ -175,18 +179,22 @@ function keeping(name: string, held: Upheld): string {
     }
     if (held.word === 'running') {
         const why = whyDown(held);
-        return why === soon ? soon : `It is stopped, and Spwn goes on trying to start it: ${why}`;
+        if (why === soon) {
+            return soon;
+        }
+        return held.next === ''
+            ? `It is stopped. Spwn starts it once this has changed: ${why}`
+            : `It is stopped, and Spwn goes on trying to start it: ${why}`;
     }
     return `Start nothing now: ${name} is stopped, and is kept running from its next start`;
 }
 
-function wording(name: string, { runs, word }: Upheld): readonly string[] {
-    return runs && word !== 'running' ? [`the last word on ${name}: run`] : [];
-}
-
-// value: the switch an enable writes: none where it is written, nor on This Mac, never kept, once marked.
-function switching(name: string, { asked: held }: Upheld, marked: boolean): readonly string[] {
-    return held || (marked && name === thisMac) ? [] : [`the switch of servers on ${name}: on`];
+// value: what an enable writes of how a machine is kept: the yes, where none stands, and its owner's last word.
+function wording(name: string, { asked: approved, runs, word }: Upheld): readonly string[] {
+    return [
+        ...(approved || name === thisMac ? [] : [`the yes to keep ${name} running`]),
+        ...(runs && word !== 'running' ? [`the last word on ${name}: run`] : []),
+    ];
 }
 
 // invariant: an enable foretold is refused where the enable is: by a check that is none, and by a file that says off.
@@ -216,24 +224,23 @@ export async function enabling(
             keeping(name, held),
         ],
         writes: [
-            ...switching(name, held, on && own),
+            ...(on && own ? [] : [`the switch of servers on ${name}: on`]),
             ...wording(name, held),
             ...(input.check === '' ? [] : [`servers.${checks}/${name}`]),
         ],
     };
 }
 
-// invariant: a disable turns the switch off and changes nothing else: the machine keeps running, it is only read, and
-// its check and every history are kept. A machine that is no server, and one whose file says it is, are refused, and
-// nothing changes.
+// invariant: a disable is the last word of who says it: the yes to keep the machine running is taken back first, then its
+// switch is turned off, where no file decides it. A file that says on still marks the machine, and the answer says so;
+// nothing starts it. The machine keeps running, and its check and every history are kept.
 export async function disable(context: Context, machine: Machine): Promise<Server> {
-    if (!(await machine.turnedOn(context))) {
+    const on = await machine.turnedOn(context);
+    await machine.upheld(context, false);
+    if (!on) {
         throw notAServer.of(machine.name());
     }
     const file = await machine.turn(context, false);
-    if (file !== '') {
-        throw declared.of(`${file}: servers: on`);
-    }
     const server = await read(context, machine);
-    return { ...server, server: false, kept: off, next: '', why: '' };
+    return file === '' ? { ...server, server: false, kept: off, next: '', why: '' } : server;
 }

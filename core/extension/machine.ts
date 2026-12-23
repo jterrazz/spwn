@@ -93,8 +93,8 @@ export type Traits = {
 
 // value: how the engine keeps a machine running, as it last saw it: whether it runs; the last thing its owner asked of
 // it, that it run or be stopped, empty where neither was asked since Spwn keeps that word; whether this extension is
-// on for it with its owner's word given here, its own switch turned on, which alone has it kept, never the line of a
-// file by itself; and while it is down, when it is tried next, in ISO 8601, UTC, and why it is not up, each empty when
+// on for it and a person said yes to keep that machine, which alone has it kept, never a switch or the line of a file
+// by itself; and while it is down, when it is tried next, in ISO 8601, UTC, and why it is not up, each empty when
 // there is none.
 export type Upheld = {
     readonly asked: boolean;
@@ -150,8 +150,9 @@ export type Machine = {
     // a wider choice or its default, and `turn` would write the machine its own record. It is read, and nothing is written.
     readonly turnedHere: (context: Context) => Promise<boolean>;
     // invariant: how the engine keeps the machine running, to an extension that declares the grant `keep-running`. With
-    // `keep`, a machine that runs is first said wanted running, as its owner's own start says it; one that is stopped
-    // is left so, and nothing is started. This Mac is never kept.
+    // `keep` true, which an extension passes only after its question was answered, the yes of a person is kept for this
+    // machine, and one that runs is said wanted running, as its owner's own start says it; one that is stopped is left
+    // so. With `keep` false the yes is taken back. Nothing is started here, and This Mac is never kept.
     readonly upheld: (context: Context, keep?: boolean) => Promise<Upheld>;
     // invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
     // that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.

@@ -1,9 +1,10 @@
+import { servers } from '@spwn/extensions/servers';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { defineExtension, keepRunning } from '../../../extension/extension.ts';
 import { leaf } from '../../../kernel/configuration/place.ts';
 import { background, withMaintenance } from '../../../kernel/confirmation/context.ts';
+import type { Laid } from './laid.ts';
 import { debian } from './library.ts';
 import { fleet } from './machines.ts';
 import type { Fleet } from './machines.ts';
@@ -11,15 +12,6 @@ import { devAndLab } from './steps.ts';
 import { listed } from './tart.ts';
 
 const minute = 60_000;
-
-// value: an extension that keeps a machine running, off until it is turned on, as servers is.
-export const keeper = defineExtension({
-    grants: [keepRunning],
-    name: 'keeper',
-    opt: true,
-    space: 'machine',
-    summary: 'Keep a machine running.',
-});
 
 // value: what a Mac of 64 GB says of its power, on its battery below 100.
 export const mac = (percent: number): ((line: string) => string | undefined) => {
@@ -43,19 +35,19 @@ export function sizedAll(on: Fleet, guests: readonly { readonly name: string }[]
     }
 }
 
-type Adds = Pick<
-    NonNullable<Parameters<typeof fleet>[1]>,
-    'besides' | 'extensions' | 'guests' | 'world'
->;
+type Adds = Pick<NonNullable<Parameters<typeof fleet>[1]>, 'besides' | 'guests' | 'world'> & {
+    // value: the machines laid in place of dev and lab.
+    readonly laid?: readonly Laid[];
+};
 
 type Kept = { readonly on: Fleet; readonly tick: (minutes?: number) => Promise<void> };
 
 // value: `dev` running and `lab` stopped on a Mac of 64 GB, with what a proof adds, and a tick of the engine's beats on a
 // clock moved by hand.
-export async function kept(percent = 100, more: Adds = {}): Promise<Kept> {
+export async function kept(percent = 100, { laid = devAndLab, ...more }: Adds = {}): Promise<Kept> {
     let at = Date.parse('2026-12-22T12:00:00Z');
-    const on = await fleet(devAndLab, {
-        extensions: [keeper],
+    const on = await fleet(laid, {
+        extensions: [servers()],
         ...more,
         guests: {
             ...debian([]),
@@ -64,7 +56,7 @@ export async function kept(percent = 100, more: Adds = {}): Promise<Kept> {
         },
         world: { ...more.world, clock: { now: () => new Date(at) } },
     });
-    sizedAll(on, devAndLab);
+    sizedAll(on, laid);
     return {
         on,
         tick: async (minutes = 1) => {
@@ -83,3 +75,9 @@ export function crashed(on: Fleet, name: string): void {
 // value: the machines the hypervisor itself says run.
 export const running = (on: Fleet): readonly string[] =>
     devAndLab.map((one) => one.name).filter((name) => listed(on.double, name) === true);
+
+// value: a person's yes to keep lab running, by its name.
+export async function enable(on: Fleet): Promise<string> {
+    const [, out] = await on.run('servers', 'enable', '--on', 'lab', '--confirm', 'lab');
+    return out;
+}

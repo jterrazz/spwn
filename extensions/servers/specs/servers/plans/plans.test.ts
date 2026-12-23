@@ -4,6 +4,8 @@ import { servers } from '@spwn/extensions/servers';
 
 const keeping =
     'Keep web running from now on: start it when Spwn opens and when it stops by itself, until it is stopped from Spwn';
+const mark = 'the switch of servers on web: on';
+const yes = 'the yes to keep web running';
 const word = 'the last word on web: run';
 
 async function planned(machine: Machine, ...given: readonly string[]): Promise<unknown> {
@@ -23,21 +25,21 @@ describe('plans', () => {
         const on = await machine.turnedOn();
 
         // Then - each says what is asked and when it is started, and nothing ran or was kept
-        expect(checked).toStrictEqual({
+        expect(checked).toMatchObject({
             steps: [
                 'Mark web as a server',
                 'Ask https://web.example/health from web every minute while it runs',
                 keeping,
             ],
-            writes: ['the switch of servers on web: on', word, 'servers.check/web'],
+            writes: [mark, yes, word, 'servers.check/web'],
         });
-        expect(bare).toStrictEqual({
+        expect(bare).toMatchObject({
             steps: [
                 'Mark web as a server',
                 'Ask it no check: whether it answers is all Spwn says of it',
                 keeping,
             ],
-            writes: ['the switch of servers on web: on', word],
+            writes: [mark, yes, word],
         });
         expect([on, machine.ran]).toStrictEqual([false, []]);
     });
@@ -80,7 +82,7 @@ describe('plans', () => {
                 'Ask it no check: whether it answers is all Spwn says of it',
                 keeping,
             ],
-            writes: ['the switch of servers on web: on', word],
+            writes: [mark, yes, word],
         });
         expect(again).toMatchObject({ writes: [] });
         expect([before, after]).toStrictEqual([false, true]);
@@ -106,9 +108,31 @@ describe('plans', () => {
         // Then - both say it starts, in the same sentence
         expect(plan).toMatchObject({
             steps: ['Mark web as a server', expect.any(String), soon],
-            writes: ['the switch of servers on web: on'],
+            writes: [mark, yes],
         });
         expect(JSON.parse(answered)).toMatchObject({ kept: 'kept', runs: false, why: soon });
+    });
+
+    test('a machine whose start waits is promised none: the plan and the answer say what is waited for', async () => {
+        // Given - a machine asked to run, stopped, whose start waits for the power
+        const machine = newMachine('web', servers());
+        const why = 'this Mac is on its battery, at 20% or less';
+        machine.turning.stopped({ why, word: 'running' });
+
+        // When - an enable is foretold, then made
+        const plan = await planned(machine);
+        const enable = ['servers', 'enable', '--on', 'web', '--confirm', 'web'];
+        const [, answered] = await machine.command(...enable);
+
+        // Then - both say it, and neither says within a minute
+        expect(plan).toMatchObject({
+            steps: [
+                'Mark web as a server',
+                expect.any(String),
+                `It is stopped. Spwn starts it once this has changed: ${why}`,
+            ],
+        });
+        expect(JSON.parse(answered)).toMatchObject({ kept: 'kept', runs: false, why });
     });
 
     test('a machine its owner stopped is foretold left stopped, and kept from its next start', async () => {
@@ -126,7 +150,7 @@ describe('plans', () => {
                 'Ask it no check: whether it answers is all Spwn says of it',
                 'Start nothing now: web is stopped, and is kept running from its next start',
             ],
-            writes: ['the switch of servers on web: on'],
+            writes: [mark, yes],
         });
     });
 
@@ -151,7 +175,7 @@ describe('plans', () => {
                 'Ask it no check: whether it answers is all Spwn says of it',
                 keeping,
             ],
-            writes: ['the switch of servers on web: on', word],
+            writes: [yes, word],
         });
     });
 });

@@ -113,8 +113,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Turn off this rule?',
     },
     'servers.disable': {
-        detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it when it stops, nor asks its check.',
-        loses: 'Its mark as a server; its check is kept for the next enable.',
+        detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it when it stops, whatever its Machinefile says.',
+        loses: 'Your yes to keep it running, and its mark as a server unless its Machinefile marks it; its check is kept for the next enable.',
         title: 'Disable this server?',
     },
     'servers.enable': {

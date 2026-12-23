@@ -135,8 +135,8 @@ whether shutdown already began.
 ### What keeps a machine running?
 
 Only an extension with the grant `keep-running` asks for it, such as
-[servers](../../../extensions/servers/README.md), and only by the machine's own switch, turned on
-here by its owner. A line of its file alone starts nothing. The record keeps the last word of the owner: Start and Restart write
+[servers](../../../extensions/servers/README.md), and only once a person said
+yes to it for that machine. A switch or a line of its file alone starts nothing. The record keeps the last word of the owner: Start and Restart write
 `running`, Stop and a quit that stops the machines write `stopped` before
 anything stops. A machine with no word yet is started by nobody but its owner.
 

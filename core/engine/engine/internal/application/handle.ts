@@ -20,7 +20,7 @@ import type { Files } from '../../../system/contract/files.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
 import { guestDoor, guestHome } from './door.ts';
 import type { Histories, Place } from './gateway/histories.ts';
-import { approved, keptBy, unkept } from './keeping.ts';
+import { keptBy, unkept } from './keeping.ts';
 import type { Upholding } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
@@ -174,21 +174,25 @@ export function handle(given: Handed): Machine {
         runGiven: async (context, input, ...command) =>
             await fleet.run(context, machine, command, input),
         ...switching(given),
-        upheld: async (context, keep = false) => await upheldOf(context, given, keep),
+        upheld: async (context, keep) => await upheldOf(context, given, keep),
     };
     return opened;
 }
 
-async function upheldOf(context: Context, given: Handed, keep: boolean): Promise<Upheld> {
+async function upheldOf(
+    context: Context,
+    given: Handed,
+    keep: boolean | undefined,
+): Promise<Upheld> {
     const { fleet, machine, of, switches } = given;
     if (machine === thisMac) {
         return { ...unkept, asked: false };
     }
-    if (keep) {
-        await approved(switches, of.name, { context, machine });
+    if (keep !== undefined) {
+        await switches.chosen.approve(context, { machine, name: of.name }, keep);
     }
     return {
-        ...(await fleet.upheld(context, machine, keep)),
+        ...(await fleet.upheld(context, machine, keep === true)),
         asked: await keptBy(switches, of.name)(context, machine),
     };
 }

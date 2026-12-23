@@ -14,7 +14,6 @@ import type { Badge, Document } from '@spwn/core/extension';
 
 import {
     answers,
-    everywhere,
     keptUp,
     servers as listed,
     never,
@@ -33,10 +32,9 @@ const health: ReadonlyMap<string, Badge> = new Map([
 ]);
 
 const words: ReadonlyMap<string, string> = new Map([
-    [everywhere, 'no: turn it on for this machine alone'],
     [never, 'no: this Mac is not started by Spwn'],
     [stopped, 'no: you stopped it'],
-    [unapproved, 'no: its Machinefile asks for it, approve it with `servers enable`'],
+    [unapproved, 'no: nobody approved it, run `servers enable`'],
     [unasked, 'from its next start'],
 ]);
 

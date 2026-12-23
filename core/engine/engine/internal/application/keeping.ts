@@ -14,29 +14,27 @@ type First = ReturnType<typeof settling>;
 // value: a machine nothing keeps running, as This Mac is and as every machine of a space that keeps none.
 export const unkept: Omit<Upheld, 'asked'> = { next: '', runs: true, why: '', word: '' };
 
-// invariant: a machine is kept by its own switch, turned on here by its owner, never by a choice made for every machine
-// nor by a line of the file it follows alone: that file changes by a commit or from another device, and nothing its
-// owner has not approved here starts a machine with nobody watching. A file that says off still wins.
+// invariant: a machine is kept by a person's yes to that machine alone, and while its extension is on there. No choice
+// for every machine, no switch turned with no question and no line of a file is one.
 export function keptBy(switches: Switches, name: string): Asks {
     return async (context, machine) =>
-        (await switches.turnedOn(context, machine, name)) &&
-        (await switches.chosen.at(context, 'switch', machine, name).catch(() => false)) === true;
+        (await switches.chosen.approved(context, machine, name)) &&
+        (await switches.turnedOn(context, machine, name));
 }
 
-// invariant: an extension that asks a machine to be kept, after its question, has its owner's word for it: the switch of
-// that machine is written on beside the line of a file that says on, which writes none by itself.
-export async function approved(
-    switches: Switches,
-    name: string,
-    at: { readonly context: Context; readonly machine: string },
-): Promise<void> {
-    const { context, machine } = at;
-    if (
-        (await switches.turnedOn(context, machine, name)) &&
-        !(await keptBy(switches, name)(context, machine))
-    ) {
-        await switches.chosen.keep(context, 'switch', { machine, name }, true);
-    }
+// invariant: a yes ends the first time its extension is seen off on the machine, by its file or by its switch: turned on
+// again, it needs another. A file that cannot be read is no off.
+function lookedBy(switches: Switches, name: string): Asks {
+    return async (context, machine) => {
+        if (!(await switches.chosen.approved(context, machine, name))) {
+            return false;
+        }
+        const on = await switches.turnedOn(context, machine, name);
+        if (!on) {
+            await switches.chosen.approve(context, { machine, name }, false);
+        }
+        return on;
+    };
 }
 
 // value: the machines kept running, as the beats and the needs reach them: a look at them, and what one that is stopped
@@ -57,21 +55,22 @@ export function keepingOf(
     if (keepers.length === 0) {
         return undefined;
     }
-    const asks: Asks = async (context, machine) => {
-        for (const { name } of keepers) {
-            if (await keptBy(switches, name)(context, machine).catch(() => false)) {
-                return true;
+    const any =
+        (by: typeof keptBy): Asks =>
+        async (context, machine) => {
+            const each = [];
+            for (const { name } of keepers) {
+                each.push(await by(switches, name)(context, machine).catch(() => false));
             }
-        }
-        return false;
-    };
+            return each.includes(true);
+        };
     return {
         down: async (context, machine) =>
-            (await asks(context, machine))
+            (await any(keptBy)(context, machine))
                 ? ((await upholding()?.down(context, machine)) ?? [])
                 : [],
         tick: async (context, tell) => {
-            await upholding()?.tick(context, asks, tell);
+            await upholding()?.tick(context, any(lookedBy), tell);
         },
     };
 }

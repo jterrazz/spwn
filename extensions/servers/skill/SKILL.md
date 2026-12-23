@@ -44,7 +44,7 @@ Usage: `spwn-next servers enable [--on <machine>] [--check <check>] [--plan] [--
 When it fails:
 
 - `servers.bad-check` (refused, exit 2): the check is neither an http or https URL with a host, nor a host and a port from 1 to 65535, so nothing changed. Repair: give `--check` a URL such as `https://web.example/health`, or a host and a port such as `web:5432`.
-- `servers.declared` (refused, exit 2): the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed. Repair: set `servers` to `on` or `off` under `extensions` in the followed file, then check `spwn servers list --on <machine>`.
+- `servers.declared` (refused, exit 2): the Machinefile the machine follows says under `extensions:` that it is no server, and the file wins, which Spwn never rewrites, so nothing changed. Repair: set `servers` to `on` under `extensions` in the followed file, then check `spwn servers list --on <machine>`.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -64,6 +64,5 @@ Usage: `spwn-next servers disable [--on <machine>] [--yes] [--json]`
 When it fails:
 
 - `servers.not-a-server` (refused, exit 2): the machine is no server, so there is nothing to disable. Repair: nothing to do: `spwn servers list` names the servers.
-- `servers.declared` (refused, exit 2): the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed. Repair: set `servers` to `on` or `off` under `extensions` in the followed file, then check `spwn servers list --on <machine>`.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
