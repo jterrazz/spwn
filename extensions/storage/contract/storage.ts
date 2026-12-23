@@ -128,7 +128,7 @@ export const homeless = new Mode({
 
 export const untold = new Mode({
     code: 'storage.untold',
-    repair: 'look at the folder yourself, then run the erase with --confirm and the name of the plugin',
+    repair: 'look at the folder, then erase it by hand',
     type: refused,
     when: 'the disk does not say when the folder was made, so Spwn cannot tell it from another put at its place, and nothing was erased',
 });

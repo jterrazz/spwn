@@ -4,6 +4,7 @@ import { settled } from '@spwn/test/double';
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { untold } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
 import { erase } from '../../../internal/application/acts.ts';
 import {
@@ -173,23 +174,37 @@ describe('shown', () => {
         expect(command[2]).toStartWith('storage.no-home: dev');
     });
 
-    test('a folder its disk does not tell surely is never held to an answer, and goes only to its name typed alone', async () => {
+    test('a folder its disk does not tell from another is never erased, however it is asked', async () => {
         // Given - a home whose disk does not say when a folder was made
         const root = laid(npmHome);
         const here = await homedWith(storage(), root, unsure);
 
-        // When - the erase is asked with no word, answered with a mark, then given its name alone
-        const first = said(await erased(here, {}));
-        const answered = said(await erased(here, { seen: '0123456789abcdef', typed: 'npm' }));
-        const kept = existsSync(join(root, '.npm'));
-        const [alone] = said(await erased(here, { typed: 'npm' }));
+        // When - the erase is asked with no word, answered with a mark, given its name alone, and commanded with --confirm
+        const wire = [{}, { seen: '0123456789abcdef', typed: 'npm' }, { typed: 'npm' }];
+        const codes: string[] = [];
+        for (const word of wire) {
+            const [code] = said(await erased(here, word));
+            codes.push(code);
+        }
+        const command = ['storage', 'erase', '--on', mac, 'npm'];
+        const asking = await here.command(...command);
+        const confirmed = await here.command(...command, '--confirm', 'npm');
 
-        // Then - the first two say the doubt and keep the folder, and the last erases it
-        expect([first, answered, kept]).toStrictEqual([
-            ['storage.untold', ''],
-            ['storage.untold', ''],
-            true,
+        // Then - each says the same doubt, and the folder is kept whole
+        expect(codes).toStrictEqual(['storage.untold', 'storage.untold', 'storage.untold']);
+        expect([asking, confirmed]).toStrictEqual([
+            [2, '', 'storage.untold: .npm'],
+            [2, '', 'storage.untold: .npm'],
         ]);
-        expect([alone, existsSync(join(root, '.npm'))]).toStrictEqual(['', false]);
+        expect(existsSync(join(root, '.npm', '_logs', 'a.log'))).toBe(true);
+    });
+
+    test('no way out of a folder its disk does not tell offers a name typed', () => {
+        // Given - the refusal of such a folder
+        const { repair } = untold;
+
+        // Then - it says to erase the folder by hand, and never --confirm
+        expect(repair).toContain('by hand');
+        expect(repair).not.toContain('--confirm');
     });
 });

@@ -51,37 +51,29 @@ async function identityOf(
 // value: a folder an erase takes, and what tells it from another put at its name.
 type Found = { readonly folder: string; readonly identity: string };
 
-// value: what an erase takes: its folders that are there, the mark of them all, and the first one the disk does not
-// tell surely, empty when there is none.
-type Erasable = {
-    readonly doubted: string;
-    readonly folders: readonly Found[];
-    readonly home: Home;
-    readonly seen: string;
-};
-
 // invariant: an erase takes a plugin's folders of the table through the home of the door alone. Every folder is
-// judged before any goes: one that is a link, or behind one, refuses the whole erase, and a folder not there is no
-// folder to erase. The mark tells the machine and each folder of the table by what it is, never by what it holds.
+// judged before any goes: one that is a link, or behind one, or that its disk does not tell from another, refuses the
+// whole erase, however it is asked, and a folder not there is no folder to erase. The mark tells the machine and each
+// folder of the table by what it is, never by what it holds.
 export async function erasable(
     context: Context,
     machine: Machine,
     input: PluginInput,
-): Promise<Erasable> {
+): Promise<{ readonly folders: readonly Found[]; readonly home: Home; readonly seen: string }> {
     const kept = keeps.find((one) => one.plugin === input.plugin);
     if (kept === undefined) {
         throw noData.of(input.plugin);
     }
     const home = await homeOf(context, machine);
     const all: Found[] = [];
-    let doubted = '';
     for (const folder of kept.folders) {
         const { is, sure } = await identityOf(context, home, folder);
+        if (!sure) {
+            throw untold.of(folder);
+        }
         all.push({ folder, identity: is });
-        doubted ||= sure ? '' : folder;
     }
     return {
-        doubted,
         folders: all.filter((one) => one.identity !== ''),
         home,
         seen: marked([machine.name(), ...all.flatMap((one) => [one.folder, one.identity])]),
@@ -95,25 +87,8 @@ export async function shown(
     machine: Machine,
     input: PluginInput,
 ): Promise<Sight> {
-    const { doubted, seen } = await erasable(context, machine, input);
-    if (doubted !== '') {
-        throw untold.of(doubted);
-    }
+    const { seen } = await erasable(context, machine, input);
     return { seen };
-}
-
-// invariant: an answer to a question is held to its mark, and one about a folder the disk does not tell surely is held
-// to none, so it is refused. A name typed with no question, as a script does, takes what is there.
-function answersTo(context: Context, subject: string, { doubted, seen }: Erasable): void {
-    if (doubted === '') {
-        unchanged(context, subject, seen);
-        return;
-    }
-    try {
-        unchanged(context, subject, '');
-    } catch {
-        throw untold.of(doubted);
-    }
 }
 
 // value: how an erase that failed is said: another folder that took the place is there, whole, and else what is left.
@@ -135,12 +110,11 @@ export async function erase(
     machine: Machine,
     input: PluginInput,
 ): Promise<Erased> {
-    const found = await erasable(context, machine, input);
-    const { folders, home } = found;
-    answersTo(
+    const { folders, home, seen } = await erasable(context, machine, input);
+    unchanged(
         context,
         `what ${input.plugin} keeps in the home of ${machine.name()}: ${listed(input.plugin)}`,
-        found,
+        seen,
     );
     const erased: string[] = [];
     for (const one of folders) {

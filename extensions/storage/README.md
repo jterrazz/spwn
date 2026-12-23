@@ -166,10 +166,13 @@ before cleanup finishes. Check what remains after a failure.
 An erase takes the folder its question showed. If another folder stands at
 that name when you answer, or the machine was made again, Spwn asks again
 with `confirmation.changed` and erases nothing. New files in the same folder
-do not ask again. If Spwn cannot read the folder, or its disk does not say
-when it was made, Spwn refuses instead of asking. With `--confirm npm`
-alone, as in a script, Spwn erases what is there when the command runs, but
-never a folder it cannot read.
+do not ask again. With `--confirm npm` alone, as in a script, Spwn erases
+what is there when the command runs.
+
+Spwn never erases a folder it cannot read, or one it cannot tell from
+another because the disk does not say when it was made. It refuses before
+it asks, and with `--confirm` too. Look at such a folder, then erase it by
+hand.
 
 ### What does a move need?
 
