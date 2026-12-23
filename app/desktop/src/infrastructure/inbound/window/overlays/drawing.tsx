@@ -113,7 +113,7 @@ export function Drawing({
     return (
         <div aria-hidden="true" className="dia">
             <div className="drow">
-                <Tile className={was ? 'on' : 'off'} icon={icon} name={diagram.machine} />
+                <Tile className={was ? 'on' : 'off'} icon={icon} name={diagram.name} />
                 <span className="arr">
                     <Icon name="fwd" />
                 </span>
@@ -121,7 +121,7 @@ export function Drawing({
                     className={takes ? 'on' : className}
                     icon={icon}
                     label={label}
-                    name={diagram.machine}
+                    name={diagram.name}
                 />
             </div>
             {bar}

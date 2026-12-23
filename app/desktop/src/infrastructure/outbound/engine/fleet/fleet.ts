@@ -2,6 +2,7 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../../application/fleet/model.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
+import { text } from '../../../../application/fleet/viewed.ts';
 import { engineLine } from '../engine.ts';
 import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
@@ -16,11 +17,12 @@ import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
 import { plansOf } from './foreseen.ts';
 import { gateOf } from './gate.ts';
+import { imageKnownOf, knownOf } from './identified.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { lingering } from './lingering.ts';
 import { healthOf, rulesOf } from './observed.ts';
-import { goneOf, placedOf, targetsOf } from './placed.ts';
+import { goneOf, placedOf, shownAs, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import { keeping, renewed, SIGNS } from './renewed.ts';
@@ -223,6 +225,17 @@ export function engineFleet(source: Link): Fleet {
             what: 'the hypervisor',
         }),
         journal: journalOf(link),
+        known: async (call) => {
+            if (call.inputs.image !== undefined) {
+                return await imageKnownOf(link, text(call, 'image'));
+            }
+            const machine = text(call, 'name');
+            const now = await knownOf(link, machine);
+            if (now?.name !== undefined && now.name !== shownAs(known, machine)) {
+                link.acts?.answered('machines.delete');
+            }
+            return now;
+        },
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),

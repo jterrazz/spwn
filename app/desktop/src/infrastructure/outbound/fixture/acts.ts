@@ -1,4 +1,4 @@
-import { rebuildUnavailable } from '../../../application/fleet/commands.ts';
+import { unavailable } from '../../../application/fleet/commands.ts';
 import type { Ran } from '../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../application/fleet/model.ts';
 import { hm } from '../../../application/fleet/said.ts';
@@ -135,11 +135,11 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
 // no act for is refused as not built.
 export async function ran(run: Running): Promise<Ran> {
     if (run.call.name === 'machines.rebuild') {
-        return { kind: 'refused', said: rebuildUnavailable };
+        return { kind: 'refused', said: unavailable };
     }
     const act = ACTS[run.call.name];
     if (act === undefined) {
-        return { kind: 'refused', said: 'not built yet' };
+        return { kind: 'refused', said: 'Not available yet.' };
     }
     const machine = text(run.call, 'machine');
     const target =

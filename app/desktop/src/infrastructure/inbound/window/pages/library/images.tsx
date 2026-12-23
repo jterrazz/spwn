@@ -15,7 +15,7 @@ import type { Refused } from '../../parts/refused.tsx';
 import { Head } from './head.tsx';
 import { stateOf } from './state.ts';
 import { Stated } from './stated.tsx';
-import { systemOf } from './systems.ts';
+import { meant, systemOf } from './systems.ts';
 
 // value: what a row acts through: the act it asks, the list read once more, and the page's own list asked again.
 type Acting = {
@@ -36,32 +36,32 @@ const on = (name: string, image: Image): Call => ({
     ...(image.unproved && { unproved: true }),
 });
 
-// invariant: what an interrupted build or update left has the button its own `repair` names: the deletion of that name
-// alone, or the update that finishes its whole copy, which is never deleted. A repair that names another image, or
-// neither act, has none. A guest whose maker is unknown is never put in place: its own deletion is its one way out.
+const CUT = 'It was cut short. Start over removes it and makes it again.';
+
+// value: the two updates that end what was left.
+const ENDS = {
+    again: { verb: 'Start over…', words: CUT },
+    finish: { verb: 'Finish…', words: 'The new copy is whole. Finish puts it in place.' },
+} as const;
+
+// invariant: what an interrupted build or update left has the button its own `way` names: the deletion of that name
+// invariant: alone, or the update that finishes its whole copy, which is never deleted. A row with no way, or one on
+// invariant: another name, has none: what is there is not Spwn's to delete.
 export function wayOutOf(image: Image): undefined | WayOut {
     if (image.state === 'older') {
         return { call: on('images.update', image), verb: 'Update…' };
     }
-    const deletion = {
-        call: on('images.delete', image),
-        verb: 'Delete…',
-        words: 'Check that nothing of yours is in it, then delete it. Your images and machines stay.',
-    };
-    if (image.state === 'interrupted' && image.unproved) {
-        return deletion;
+    const { way } = image;
+    if (way !== undefined && way.act !== 'delete' && way.image === meant(image.name)) {
+        return { ...ENDS[way.act], call: { inputs: { image: way.image }, name: 'images.update' } };
     }
-    const named = /`\S+ images (?<act>delete|update) (?<name>[^\s`]+)/u.exec(
-        image.repair ?? '',
-    )?.groups;
-    if (named?.act === 'update' && named.name === image.name.replace(/^next-/u, '')) {
-        return {
-            call: { inputs: { image: named.name }, name: 'images.update' },
-            verb: 'Finish…',
-            words: 'The new copy is whole. Finish puts it in place.',
-        };
-    }
-    return named?.act === 'delete' && named.name === image.name ? deletion : undefined;
+    return way?.act === 'delete' && way.image === image.name
+        ? {
+              call: on('images.delete', image),
+              verb: 'Delete…',
+              words: 'Check that nothing of yours is in it, then delete it. Your images and machines stay.',
+          }
+        : undefined;
 }
 
 // value: what is said under a row, if anything: that its maker is unknown, before any press; and the way out of what was
@@ -75,7 +75,7 @@ function Under({
     readonly words: string | undefined;
 }): null | ReactElement {
     const said = [
-        ...(unproved ? ['Spwn cannot tell whether it made this one.'] : []),
+        ...(unproved ? ['Spwn cannot be sure it made this one.'] : []),
         ...(repair === undefined ? [] : [words ?? repair.replaceAll('`', '')]),
     ];
     const command = words === undefined ? undefined : repair?.split('`')[1];

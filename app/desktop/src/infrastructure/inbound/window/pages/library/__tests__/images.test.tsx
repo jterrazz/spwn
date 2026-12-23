@@ -20,15 +20,30 @@ import { module } from '../page.tsx';
 import { stateOf } from '../state.ts';
 import { systemOf } from '../systems.ts';
 
-type Row = { readonly name: string; readonly repair?: string; readonly state: string };
+type Row = {
+    readonly doubt?: string;
+    readonly name: string;
+    readonly repair?: string;
+    readonly state: string;
+    readonly unproved?: string;
+    readonly way?: object;
+};
 
 const LEFT =
     'If nothing of yours is in build-dev, run `spwn images delete build-dev --confirm build-dev`. It removes that guest alone. Your images and machines stay.';
 
+const BUILT = {
+    name: 'build-dev',
+    repair: LEFT,
+    state: 'interrupted',
+    way: { act: 'delete', image: 'build-dev' },
+};
+
 const listed = (...images: Row[]) =>
     line({ answer: { images: images.map((one) => ({ system: '', ...one })) } });
 
-const copied = (repair: string) => listed({ name: 'next-macos', repair, state: 'interrupted' });
+const copied = (act: string, image: string) =>
+    listed({ name: 'next-macos', state: 'interrupted', way: { act, image } });
 
 // value: the window at an address, on an engine that answers later and whose acts are wired.
 function windowAt(hash: string) {
@@ -59,7 +74,7 @@ describe('images', () => {
         const seen: string[] = [];
         const row: (string | undefined)[] = [];
         await component.render(drawn, async (visitor) => {
-            tell('images.list', listed({ name: 'build-dev', repair: LEFT, state: 'interrupted' }));
+            tell('images.list', listed(BUILT));
             await visitor.see(content('Unfinished build of dev'));
             const cell = document.querySelector('.way[colspan]');
             row.push(
@@ -67,9 +82,10 @@ describe('images', () => {
                 cell?.querySelector('details .mono')?.textContent,
             );
             await visitor.click(button('Delete…'));
-            again('images.list', listed({ name: 'build-dev', repair: LEFT, state: 'interrupted' }));
+            again('images.list', listed(BUILT));
             await visitor.see(content('Delete the unfinished build of dev?'));
             seen.push(document.querySelector('#ovl')?.textContent ?? '');
+            again('images.list', listed(BUILT));
             await visitor.fill(field('Type build-dev to confirm'), 'build-dev');
             await visitor.click(button('Delete', { exact: true }));
             tell('images.delete', line({ answer: { name: 'build-dev' } }));
@@ -92,13 +108,13 @@ describe('images', () => {
     test('a whole copy is finished, never deleted', async () => {
         // Given - an update interrupted after its new copy was whole
         const { drawn, engine, tell } = windowAt('#/library/images');
-        const repair = 'Run `spwn images update macos`, which finishes it.';
         let offered = '';
         await component.render(drawn, async (visitor) => {
-            tell('images.list', listed({ name: 'next-macos', repair, state: 'interrupted' }));
+            tell('images.list', copied('finish', 'macos'));
             await visitor.click(button('Finish…'));
             offered = page();
             await visitor.see(content('Finish updating macos?'));
+            tell('images.list', copied('finish', 'macos'));
             await visitor.click(button('Finish', { exact: true }));
         });
 
@@ -110,13 +126,11 @@ describe('images', () => {
     test('a copy that became whole since the list was read is shown so, never deleted', async () => {
         // Given - a copy the list says to delete, whole by the time its button is pressed
         const { again, drawn, engine, tell } = windowAt('#/library/images');
-        const half = 'Run `spwn images delete next-macos --confirm next-macos`.';
-        const whole = 'Run `spwn images update macos`, which finishes it.';
         let asked = '';
         await component.render(drawn, async (visitor) => {
-            tell('images.list', copied(half));
+            tell('images.list', copied('delete', 'next-macos'));
             await visitor.click(button('Delete…'));
-            again('images.list', copied(whole));
+            again('images.list', copied('finish', 'macos'));
             await visitor.see(button('Finish…'));
             asked = document.querySelector('#ovl')?.textContent ?? '';
         });
@@ -136,7 +150,7 @@ describe('images', () => {
         let [drawnNow, dimmed] = ['', true];
         let tone: null | string | undefined;
         await component.render(drawn, async (visitor) => {
-            tell('images.list', listed({ name: 'build-dev', repair: LEFT, state: 'interrupted' }));
+            tell('images.list', listed(BUILT));
             await visitor.click(button('Delete…'));
             again('images.list', listed({ name: 'dev', state: 'here' }));
             await visitor.see(
@@ -159,9 +173,9 @@ describe('images', () => {
     test('a list that could not be read again is drawn as old, and can be asked once more', async () => {
         // Given - a list whose second reading fails at the press
         const { again, drawn, engine, tell } = windowAt('#/library/images');
-        const left = listed({ name: 'build-dev', repair: LEFT, state: 'interrupted' });
+        const left = listed(BUILT);
         const dimmed: boolean[] = [];
-        let title: null | string | undefined = '';
+        let [title, dated]: (null | string | undefined)[] = [];
         const old = () => dimmed.push(document.querySelector('.tscroll.kept') !== null);
         await component.render(drawn, async (visitor) => {
             tell('images.list', left);
@@ -171,33 +185,25 @@ describe('images', () => {
             old();
             title = document.querySelector('.sxh')?.textContent;
             await visitor.click(button('Try again'));
+            old();
+            dated = document.querySelector('.sxh')?.textContent;
             again('images.list', left);
-            await visitor.gone(content('Nothing was deleted.', { exact: false }));
+            await visitor.gone(content('Last read', { exact: false }));
             old();
         });
 
-        // Then - old while unread, dated on the line of its title, and fresh once read
+        // Then - old and dated on the line of its title while unread and while asked again, and fresh once read
         expect(title).toMatch(/^System imagesLast read \d+\ss ago$/u);
-        expect(dimmed).toStrictEqual([true, false]);
+        expect(dated).toMatch(/^System imagesLast read/u);
+        expect(dimmed).toStrictEqual([true, true, false]);
         expect(engine.of('images.delete')).toHaveLength(0);
     });
 
     test('a guest whose maker is unknown is deleted only by the name typed under that sentence', async () => {
         // Given - a build guest the engine cannot tell the maker of
         const { again, drawn, engine, tell } = windowAt('#/library/images');
-        const rows = line({
-            answer: {
-                images: [
-                    {
-                        name: 'build-dev',
-                        repair: LEFT,
-                        state: 'interrupted',
-                        system: '',
-                        unproved: 'unkept',
-                    },
-                ],
-            },
-        });
+        const doubt = 'doubt:0123456789abcdef';
+        const rows = listed({ ...BUILT, doubt, unproved: 'unkept' });
         let shown = '';
         await component.render(drawn, async (visitor) => {
             tell('images.list', rows);
@@ -205,17 +211,16 @@ describe('images', () => {
             shown = page();
             await visitor.click(button('Delete…'));
             again('images.list', rows);
-            await visitor.see(
-                content('Spwn cannot tell whether it made this one.', { exact: false }),
-            );
+            await visitor.see(content('Spwn cannot be sure it made', { exact: false }));
+            again('images.list', rows);
             await visitor.fill(field('Type build-dev to confirm'), 'build-dev');
             await visitor.click(button('Delete', { exact: true }));
         });
 
-        // Then - the row said it before the press, and the name goes as the word and as the answer to the doubt
-        expect(shown).toContain('Spwn cannot tell whether it made this one.');
+        // Then - the row said it before the press, and the name goes with the mark of that doubt
+        expect(shown).toContain('Spwn cannot be sure it made this one.');
         expect(engine.of('images.delete')).toMatchObject([
-            { input: { unproved: 'build-dev' }, word: { typed: 'build-dev' } },
+            { input: {}, word: { seen: doubt, typed: 'build-dev' } },
         ]);
     });
 
@@ -223,28 +228,21 @@ describe('images', () => {
         ['next-macos', 'macos-xcode'],
         ['next-macos', 'next-macos'],
         ['macos', 'macos-xcode'],
-    ])('a row %s whose sentence names %s has no button', (name, named) => {
-        // Given - a sentence that would finish another image than the row's own
-        const repair = `Run \`spwn images update ${named}\`, which finishes it.`;
+    ])('a row %s whose way names %s has no button', (name, named) => {
+        // Given - a way that would finish another image than the row's own
+        const way = { act: 'finish' as const, image: named };
         const image = { name, size: UNSERVED, state: 'interrupted', system: '', usedBy: UNSERVED };
 
         // Then - the sentence alone
-        expect(wayOutOf({ ...image, repair, state: 'interrupted' })).toBeUndefined();
+        expect(wayOutOf({ ...image, state: 'interrupted', way })).toBeUndefined();
     });
 
-    test('a copy whose maker is unknown is never put in place, only deleted by its own name', () => {
-        // Given - a sentence that would finish it
-        const image = { name: 'next-macos', size: UNSERVED, system: '', usedBy: UNSERVED };
-        const repair = 'Run `spwn images update macos`, which finishes it.';
-        const way = wayOutOf({ ...image, repair, state: 'interrupted', unproved: true });
+    test('a row with a sentence and no way is not Spwn’s: the sentence alone', () => {
+        // Given - a guest the engine only describes
+        const image = { name: 'build-dev', size: UNSERVED, system: '', usedBy: UNSERVED };
 
-        // Then - the deletion of that copy, with the doubt said
-        expect(way?.verb).toBe('Delete…');
-        expect(way?.call).toStrictEqual({
-            inputs: { image: 'next-macos' },
-            name: 'images.delete',
-            unproved: true,
-        });
+        // Then - no button, whatever its sentence says
+        expect(wayOutOf({ ...image, repair: LEFT, state: 'interrupted' })).toBeUndefined();
     });
 
     test('on a phone the name of an image is in sight beside the button that deletes it', async () => {
@@ -252,8 +250,7 @@ describe('images', () => {
         const { drawn, tell } = windowAt('#/library/images');
         const boxes: (DOMRect | undefined)[] = [];
         await component.viewport({ height: 844, width: 390 }).render(drawn, async (visitor) => {
-            const left = { name: 'build-dev', repair: LEFT, state: 'interrupted' };
-            tell('images.list', listed({ name: 'macos', state: 'here' }, left));
+            tell('images.list', listed({ name: 'macos', state: 'here' }, BUILT));
             await visitor.see(button('Delete…'));
             const verb = document.querySelector('main .tbl .btn');
             verb?.scrollIntoView({ inline: 'nearest' });
@@ -279,6 +276,8 @@ describe('images', () => {
         await component.render(drawn, async (visitor) => {
             tell('images.list', listed({ name: 'macos', state: 'older' }));
             await visitor.click(button('Update…'));
+            await visitor.see(content('Update macos?'));
+            tell('images.list', listed({ name: 'macos', state: 'older' }));
             await visitor.click(button('Update', { exact: true }));
             tell(
                 'images.update',

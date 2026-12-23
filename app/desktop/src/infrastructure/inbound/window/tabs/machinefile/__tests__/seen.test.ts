@@ -35,7 +35,7 @@ describe('seen', () => {
         expect(verb).toStrictEqual({
             kind: 'unavailable',
             label: 'Rebuild…',
-            reason: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+            reason: 'Not available yet.',
         });
     });
 

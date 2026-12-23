@@ -199,14 +199,15 @@ type Drawn = {
 // invariant: shares no class with the top bar's `.top`, so it covers the whole window. One voice says what they say.
 function useWindow(props: Drawn) {
     const { children, clock, ...app } = props;
-    const [fleet, result, report, withdraw] = useResults(props.fleet);
+    const [source, result, report, withdraw] = useResults(props.fleet);
     const [asked, again] = useReducer((count: number) => count + 1, 0);
-    const around = useAround(fleet, clock, useHere(), asked);
+    const around = useAround(source, clock, useHere(), asked);
     const latest = useLatest(around);
     const layering = useLayering();
     const [toasts, toast] = useToasts();
     const voice = useVoice();
-    const acting = useActing(fleet, latest, layering, voice.announce);
+    const acting = useActing(source, latest, layering, voice.announce);
+    const { fleet } = acting;
     const [paletted, palette, shut] = usePaletted(layering);
     const loose = useMemo(() => ({ again, palette, toast }), [again, palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
@@ -233,7 +234,7 @@ function useWindow(props: Drawn) {
         app: { ...app, pages },
         clock,
         fleet,
-        result: result({ copy: layered.copy, images: around.view.images, perform: acting.perform }),
+        result: result({ images: around.view.images, perform: acting.perform }),
         voice,
         acting,
         palette,

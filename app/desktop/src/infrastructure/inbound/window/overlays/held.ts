@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 
 import type { Act, Ask } from '../../../../application/fleet/acts.ts';
 import type { Answer, Fleet } from '../../../../application/fleet/gateway.ts';
+import { knowing } from '../../../../application/fleet/known.ts';
 import type { Call, LibraryEntry } from '../../../../application/fleet/model.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { working } from '../../../../application/gateway/work.ts';
@@ -126,15 +127,19 @@ export function useActing(
     around: RefObject<Around>,
     layering: Layering,
     announce: (said: string) => void,
-): Acting {
+): Acting & { readonly fleet: Fleet } {
     const { remember, shown } = layering;
-    const ask = useCallback<Ask>(
+    const shows = useCallback<Ask>(
         async (act) =>
             await new Promise<Answer | undefined>((resolve) => {
                 remember();
                 shown({ act, kind: 'confirm', settle: resolve });
             }),
         [remember, shown],
+    );
+    const { ask, run } = useMemo(
+        () => knowing({ ask: shows, source: fleet, view: () => around.current.view }),
+        [around, fleet, shows],
     );
     const { begin } = useMemo(
         () =>
@@ -143,8 +148,9 @@ export function useActing(
             }),
         [announce],
     );
-    const perform = usePerform({ announce, ask, begin, fleet }, around);
-    return { ask, begin, perform };
+    const asking = useMemo(() => ({ ...fleet, run }), [fleet, run]);
+    const perform = usePerform({ announce, ask, begin, fleet: asking }, around);
+    return { ask, begin, fleet: asking, perform };
 }
 
 // value: the spawn sheet as it opens: on the Machinefile asked or the first that fits, on the device asked or the one

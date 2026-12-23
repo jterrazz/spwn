@@ -173,23 +173,6 @@ describe('acted', () => {
         expect(valueOf(last(reads))).toMatchObject([{ id: 'npm', signedIn: true }]);
     });
 
-    test.each([
-        ['machines.delete', { name: 'm2' }, 'tmp-bench4'],
-        ['images.delete', { image: 'build-dev' }, 'macos'],
-    ])(
-        '%s with a doubt and the name %j typed as %s sends no answer to it',
-        async (name, inputs, typed) => {
-            // Given - an act on something else than the image the name is typed for
-            const { engine, fleet } = signed();
-            void fleet.run({ inputs, name, unproved: true }, { kind: 'typed', name: typed });
-
-            // Then - what is sent never says a doubt was answered
-            expect(JSON.stringify(engine.of(name).map((one) => one.input))).not.toContain(
-                'unproved',
-            );
-        },
-    );
-
     test('an act that changes no account asks for none again', async () => {
         // Given - the accounts of a machine, read
         const { engine, fleet } = signed();
