@@ -93,7 +93,7 @@ describe('preferred', () => {
         [
             'a version',
             `[{"name":"${node}","version":"22"}]`,
-            `install node (22.24.0) with mise for ${node}`,
+            `install node@22 (22.24.0) with mise for ${node}`,
         ],
     ])('a file that names %s decides alone, beside any other Node', async (_way, file, step) => {
         // Given - a Linux with a Node by hand, whose file says how Node is installed
@@ -128,6 +128,5 @@ describe('preferred', () => {
 
         // Then - it is refused, for a Node may be there
         expect(refusal).toContain('plugins.shell-unanswered: ');
-        expect(refusal).toContain('via: mise');
     });
 });

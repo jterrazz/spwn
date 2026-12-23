@@ -14,12 +14,18 @@ const tool =
 // value: a Linux that holds mise and what is given, whose Library has a tool that needs Node 22.19, and whose file
 // names what is given.
 function linux(held: readonly string[], file = '[]') {
+    return moving(file, held).dev;
+}
+
+// value: the same machine, with its file, which the proof may write again.
+function moving(plugins: string, held: readonly string[] = []) {
     const beside = new Map([[plugin, tool]]);
-    const dev = inWorld('linux', { beside, store: true }, undefined, following({ plugins: file }));
+    const file = { plugins };
+    const dev = inWorld('linux', { beside, store: true }, undefined, following(file));
     for (const one of ['mise', 'path:/usr/lib/aarch64-linux-gnu/libatomic.so.1', ...held]) {
         dev.held.add(one);
     }
-    return dev;
+    return { dev, file };
 }
 
 // value: what refuses the plan of the tool on that machine.
@@ -36,7 +42,7 @@ describe('oldest', () => {
     // invariant: a program is never installed beside a Node too old to start it: the plan says both versions and one way
     // out, and nothing ran.
     test.each([
-        ['apt', 'apt:nodejs', '"18.19.1" at "/usr/bin/node"', byApt],
+        ['apt', 'apt:nodejs', '"18.19.1" at "/usr/bin/node"', 'Run `sudo apt-get remove nodejs` on dev'],
         [
             'nvm',
             'nvm:v18.20.0',
@@ -62,6 +68,20 @@ describe('oldest', () => {
             `plugins.node-too-old: ${plugin} needs Node 22.19.0 or newer, and dev has ${found}. ${out}`,
         );
         expect([...dev.held].some((one) => one.startsWith('mise:'))).toBe(false);
+    });
+
+    test('a Node Spwn installed by apt, too old, is refused with the move to mise', async () => {
+        // Given - a Linux whose file asked apt for Node, then no longer does
+        const { dev, file } = moving('[{"name":"@spwn/node","via":"apt"}]');
+        await dev.command(...installing('@spwn/node'));
+        file.plugins = '[]';
+
+        // When - the tool is planned
+        const refusal = await refusalOf(dev);
+
+        // Then - the refusal names the two commands that move it
+        expect(refusal).toContain('has "18.19.1" at "/usr/bin/node"');
+        expect(refusal).toContain(byApt);
     });
 
     test('a Node that says no version, or an odd one, is refused as a doubt', async () => {

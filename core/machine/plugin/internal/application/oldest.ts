@@ -29,7 +29,11 @@ function mostOf({ acts, chosen }: Given): Need | undefined {
     let most: Need | undefined;
     for (const { manifest, name } of chosen) {
         const oldest = manifest.needs?.node;
-        if (oldest !== undefined && planned.has(name) && older(most?.oldest ?? '0.0.0', oldest) === true) {
+        if (
+            oldest !== undefined &&
+            planned.has(name) &&
+            older(most?.oldest ?? '0.0.0', oldest) === true
+        ) {
             most = { oldest, plugin: name };
         }
     }
@@ -64,6 +68,9 @@ function managed(name: string, node: Chosen, at: string): string | undefined {
     return its ? words.get(by) : undefined;
 }
 
+// value: the line that takes the system's own Node away, which only the person types.
+const systems = { repair: 'sudo apt-get remove nodejs' };
+
 // value: what a person does to have a newer Node, by who put there the one that is found: one of nvm first, since it is
 // theirs whatever Spwn keeps, then Spwn's, then one of the system.
 function wayOut(machine: Machine, node: Chosen | undefined, at: string, { oldest }: Need): string {
@@ -77,7 +84,7 @@ function wayOut(machine: Machine, node: Chosen | undefined, at: string, { oldest
         return `Run \`${words}\`${words.startsWith(program) ? '' : there}`;
     }
     return machine.guest() && at === '/usr/bin/node'
-        ? `Run \`sudo apt-get remove nodejs\`${there}`
+        ? `Run \`${systems.repair}\`${there}`
         : byHand;
 }
 

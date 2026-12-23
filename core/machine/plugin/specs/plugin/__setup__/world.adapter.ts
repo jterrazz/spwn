@@ -6,7 +6,7 @@ import { translated } from '../../../../../engine/specs/extensiontest/__setup__/
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
-import { batchAnswers, probesIn } from './batch.adapter.ts';
+import { batchAnswers, probesIn, stable } from './batch.adapter.ts';
 import { archiveRead, cask } from './bench.ts';
 import { bunAnswers, heard } from './bun.adapter.ts';
 import { Copies, poured } from './copies.adapter.ts';
@@ -31,7 +31,7 @@ const managed: readonly (readonly [RegExp, (name: string) => string])[] = [
     [
         /^brew info --formula --json=v2 (?<name>\S+)$/u,
         (name) =>
-            `{"formulae":[{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}],"casks":[]}\n`,
+            `{"formulae":[{"name":"${name}","full_name":"${name}","versions":{"stable":"${stable(name)}"}}],"casks":[]}\n`,
     ],
 ];
 

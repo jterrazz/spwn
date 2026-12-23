@@ -39,7 +39,7 @@ export const neededByHand = new Mode({
 
 export const shellUnanswered = new Mode({
     code: 'plugins.shell-unanswered',
-    repair: 'name the way in the Machinefile, as `{ name: "@spwn/node", via: mise }`, then ask again',
+    repair: 'name the way under `plugins:` in the Machinefile, as `{ name: "@spwn/node", via: mise }`, then ask again',
     type: refused,
     when: "the account's own shell did not answer, so Spwn cannot tell whether a copy is already there, which it would leave",
 });

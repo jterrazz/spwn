@@ -175,7 +175,7 @@ function bunFolders(state: State, body: string, named: readonly string[]): Ran {
 function bun(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, body = '', , ...named] = argv;
     const shell =
-        program === '/bin/sh' &&
+        (program === '/bin/sh' || program === 'sh') &&
         ((flag === '-c' && argv[3] === 'bun') || (flag === '-ec' && named[0] === 'bun'));
     if (program !== 'bun' && !shell) {
         return undefined;
@@ -706,7 +706,7 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
 function ofBun(argv: readonly string[]): readonly string[] {
     const [program, , body = '', , asked = ''] = argv;
     const verb = /^bun (?<verb>add|remove) -g "\$1" \|\| exit \$\?$/mu.exec(body)?.groups?.verb;
-    return program === '/bin/sh' && argv.length === 5 && verb !== undefined
+    return (program === '/bin/sh' || program === 'sh') && argv.length === 5 && verb !== undefined
         ? ['bun', verb, '-g', asked]
         : argv;
 }

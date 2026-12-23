@@ -85,11 +85,17 @@ describe('bunlinks', () => {
     });
 
     test.each([
-        ['a file', 'their file', (at: string) => {
+        [
+            'a file',
+            'their file',
+            (at: string) => {
                 writeFileSync(at, 'mine');
             },
         ],
-        ['a link that leads nowhere', '/nowhere', (at: string) => {
+        [
+            'a link that leads nowhere',
+            '/nowhere',
+            (at: string) => {
                 symlinkSync('/nowhere', at);
             },
         ],

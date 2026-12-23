@@ -1,5 +1,6 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from 'node:assert/strict';
 
+import { chosen } from './chosen.ts';
 import type { Ground, Machine } from './machine.ts';
 import { pkg, placed, server } from './machine.ts';
 
@@ -227,17 +228,7 @@ export const trials = new Map<string, (input: Input) => Promise<void>>([
             );
         },
     ],
-    [
-        'Add a global Bun package',
-        async (input) => {
-            await installed(
-                input,
-                { held: ['bun'] },
-                [['bun', 'add', '-g', 'clock@1.0.0']],
-                ['bun:clock@1.0.0'],
-            );
-        },
-    ],
+    ...chosen,
     [
         'Install a Python tool',
         async (input) => {

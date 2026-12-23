@@ -136,7 +136,8 @@ export type Resolved = {
 
 // invariant: an item neither a record nor a manager's globals hold is resolved once by the policy, then, where the
 // system's manager the policy did not pick holds it installed by hand (`handHeld`), again as held by that one, so a
-// policy that refused it or picked another keeps it there; otherwise the first resolution stands, or its refusal.
+// policy that refused it or picked another keeps it there; otherwise the first resolution stands, or its refusal. An app
+// installed by its own word is not asked so: `stays` leaves any copy as it is, apt's too, with no step.
 async function sticky(
     context: Context,
     item: {
@@ -157,7 +158,7 @@ async function sticky(
     }
     const picked = first?.method.manager ?? '';
     const hand =
-        facts.held === undefined
+        facts.held === undefined && first?.alone !== true
             ? await handHeld(context, item.ways, { ...given, picked })
             : undefined;
     if (hand !== undefined) {

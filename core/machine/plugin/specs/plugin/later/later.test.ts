@@ -104,6 +104,13 @@ async function keyed(
     return [prepared, carried];
 }
 
+// value: an Ubuntu with a Node of the person, which agent-browser needs, so its plan brings Bun alone.
+function ubuntu(): ReturnType<typeof inWorld> {
+    const dev = inWorld('linux');
+    dev.held.add('node:v22.19.0');
+    return dev;
+}
+
 describe('later', () => {
     afterEach(settled);
 
@@ -112,7 +119,7 @@ describe('later', () => {
     // amendment 199, EXACT-LATER).
     test('a plugin by Bun plans on a fresh Ubuntu with no Bun: its exact name is checked once Bun is installed', async () => {
         // Given - a fresh Ubuntu of the world, which holds no Bun
-        const dev = inWorld('linux');
+        const dev = ubuntu();
 
         // When - agent-browser is planned on it
         const [exit, answered, refused] = await planOf(dev, browser);
@@ -129,7 +136,7 @@ describe('later', () => {
     // installs the package at the version the manager answered then; the digest of the plan binds the steps shown.
     test('the apply installs Bun, then asks it for the exact name, then installs agent-browser at the version it answered', async () => {
         // Given - the plan of agent-browser on a fresh Ubuntu, and its digest
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         const [, planned] = await planOf(dev, browser);
         const ran = dev.ran.length;
 
@@ -157,7 +164,7 @@ describe('later', () => {
     // with the words and the mode a plan refuses it with: nothing of that step runs, what ran before is kept.
     test('a name Bun does not hold exactly stops the apply before its step, Bun installed and its record kept', async () => {
         // Given - a fresh Ubuntu whose Bun, once installed, answers another package for agent-browser, and its plan
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         dev.registry.set('agent-browser', another);
         const [planExit, planned] = await planOf(dev, browser);
         const ran = dev.ran.length;
@@ -183,7 +190,7 @@ describe('later', () => {
     // names the package at the version it answers, and a name it does not hold exactly refuses the plan.
     test('with Bun installed before, agent-browser is asked of Bun at plan time, and a name it does not hold refuses the plan', async () => {
         // Given - a fresh Ubuntu on which Bun alone was installed
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         await withBun(dev);
         const ran = dev.ran.length;
 
@@ -207,7 +214,7 @@ describe('later', () => {
     // amendment 204 (c), MF day M1); only a successful list can show it absent.
     test('once agent-browser is installed, Bun lists it among its global packages and a plan of it holds no step (plan amendment 204)', async () => {
         // Given - a fresh Ubuntu on which agent-browser, and so Bun, was installed
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         const [, first] = await planOf(dev, browser);
         await dev.command(...installOf(digestOf(first)));
         const ran = dev.ran.length;
@@ -228,7 +235,7 @@ describe('later', () => {
 
     test('a failed global listing cannot authorize another install', async () => {
         // Given - the tool is installed but Bun cannot list it
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         await withBun(dev);
         dev.held.add('bun:agent-browser@1.0.0');
         dev.listExit = 1;
@@ -246,7 +253,7 @@ describe('later', () => {
         ['a scoped package of the same last name', 'bun:@vercel/agent-browser@1.0.0', 0],
     ])('a plugin by Bun is planned when Bun lists %s', async (_what, listed, exit) => {
         // Given - a fresh Ubuntu with Bun, whose global list holds the package given, read with the exit given
-        const dev = inWorld('linux');
+        const dev = ubuntu();
         await withBun(dev);
         dev.held.add(listed);
         dev.listExit = exit;
@@ -265,8 +272,8 @@ describe('later', () => {
     // the step, and a refusal stops the carry there, saying what ran.
     test('the key of a Machinefile checks the exact name just before the step, and a refusal says what ran', async () => {
         // Given - two fresh Ubuntus, the second one's Bun answering another package for agent-browser
-        const dev = inWorld('linux');
-        const odd = inWorld('linux');
+        const dev = ubuntu();
+        const odd = ubuntu();
         odd.registry.set('agent-browser', another);
 
         // When - the key `plugins` of a file naming agent-browser is prepared and carried on each

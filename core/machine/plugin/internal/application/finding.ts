@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { shims } from '../domain/providers/links.ts';
 import { probed } from './system.ts';
 import type { Waiting } from './system.ts';
 import { account, limit, opening } from './terminal.ts';
@@ -24,7 +25,8 @@ function asking(name: string): string {
 // account that opens no terminal finds nothing in one.
 export function lookingFor(name: string): string {
     return [
-        `(PATH="$PATH:/usr/local/bin:/snap/bin:$HOME/.local/share/mise/shims"; ${asking(name)}) 2>/dev/null`,
+        `${shims}`,
+        `(PATH="$PATH:/usr/local/bin:/snap/bin:$s"; ${asking(name)}) 2>/dev/null`,
         account,
         '[ -n "$s" ] || s=/bin/sh',
         `case "$s" in */nologin|*/false) echo "${opens}"; echo "${closes}"; exit 0 ;; esac`,

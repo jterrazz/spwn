@@ -10,7 +10,7 @@ import { said } from './read.ts';
 const folder = '$HOME/.local/bin';
 
 // value: mise's folder of shims, as mise names it, in the shell's `s`.
-const shims = String.raw`s=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"shims": "\([^"]*\)".*/\1/p')`;
+export const shims = String.raw`s=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"shims": "\([^"]*\)".*/\1/p')`;
 
 // value: the commands a tool gives, as mise names them, one a line; none from a mise that cannot say them.
 function commands(asked: string): string {
