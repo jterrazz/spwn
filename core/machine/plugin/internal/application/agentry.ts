@@ -1,7 +1,7 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { Manifest } from '../../../../plugin/manifest.ts';
+import type { Manifest, Skill } from '../../../../plugin/manifest.ts';
 import { stepFailed } from '../../contract/modes.ts';
 import { isSaid, placeOf, plain, says } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
@@ -14,7 +14,7 @@ import type { Kept } from '../domain/taken.ts';
 import { heldElsewhere, heldOf } from './holders.ts';
 import type { Held } from './holders.ts';
 import { changedSince, movings, olderGone, oldersOf } from './older.ts';
-import { goneOf, leftBehind, ownedOf } from './owning.ts';
+import { goneOf, leftBehind, ownedOf, unnamed } from './owning.ts';
 import { serverSteps } from './serving.ts';
 import { skillSteps } from './skills.ts';
 
@@ -231,11 +231,15 @@ export function agentSteps(
 }
 
 // invariant: a plugin taken back takes back what Spwn placed of it and nothing else, by what the machine says alone:
-// each skill whose mark names it, each JSON entry its ledger gives it, each TOML block that says it; an item another
+// each skill whose mark names it, one of its file whose mark names nothing any more, only named, each JSON entry its ledger gives it, each TOML block that says it; an item another
 // plugin placed, under the same name or not, is left.
 export function agentRemovals(
     plugin: string,
-    given: { readonly agents: readonly Agent[]; readonly home: Home },
+    given: {
+        readonly agents: readonly Agent[];
+        readonly home: Home;
+        readonly skills?: readonly Skill[] | undefined;
+    },
 ): readonly Step[] {
     const agents = readersOf(given.agents);
     const found = ownedOf(plugin, agents, given.home);
@@ -244,5 +248,8 @@ export function agentRemovals(
         ...agents.flatMap((agent) =>
             leftBehind(plugin, agent, goneOf(found, agent, {}), given.home),
         ),
+        ...agents
+            .filter((agent) => agent.readers.length > 0)
+            .flatMap((agent) => unnamed(plugin, agent, given.skills ?? [], given.home)),
     ];
 }

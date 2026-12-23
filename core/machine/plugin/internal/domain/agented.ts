@@ -1,13 +1,11 @@
-import { mounts } from '../../../../kernel/step/mounts.ts';
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Skill, Source } from '../../../../plugin/manifest.ts';
 import { ledgerOf, markersOf } from './agents.ts';
 import type { Agent } from './agents.ts';
-import { fetchingSkill, signingIn } from './cloned.ts';
 import { heard, whole } from './handed.ts';
-import { keeping, skillMark } from './kept.ts';
-import { ownGit, ownPath } from './pathed.ts';
+import { placing, unplacing } from './landing.ts';
+import { ownPath } from './pathed.ts';
 
 // value: the plugin an item Spwn placed came from, and the sum of that plugin's file it was placed from: what a skill's
 // mark, a JSON entry's ledger and a TOML block keep on the machine, so a plugin of skills and servers alone, which keeps
@@ -28,10 +26,11 @@ export function markLine(from: Source, owner: Owner): string {
     return `${markOf(from)} ${owner.plugin} ${owner.sum}`;
 }
 
-// value: a mark read: what it holds, and the plugin and sum it was placed from, none for a mark that names none.
+// value: a mark read: what it holds, empty where it no longer names a repository, a folder and a commit, as a mark a person
+// emptied, and the plugin and sum it was placed from, none for a mark that names none.
 export function markRead(text: string): { readonly holds: string; readonly owner?: Owner } {
     const [url = '', path = '', commit = '', plugin, sum] = text.trim().split(/\s+/u);
-    const holds = `${url} ${path} ${commit}`;
+    const holds = commit === '' ? '' : `${url} ${path} ${commit}`;
     return plugin === undefined || sum === undefined
         ? { holds }
         : { holds, owner: { plugin, sum } };
@@ -56,60 +55,6 @@ export function placeOf(agent: Agent, skill: Skill): string {
 }
 
 const sh = '/bin/sh';
-
-// invariant: a folder of a skill goes only while nothing is mounted in it, for its removal would reach what is.
-const unmounted = [
-    mounts,
-    `free() { mounted "$1" || { echo "something is mounted in ~/$2, or what is mounted there could not be read: unmount it, then run it again" >&2; exit 1; }; }`,
-];
-
-// invariant: a skill is the folder of one commit, fetched by its full id and checked to be that commit, so its files
-// are the very bytes the id names; it holds a `SKILL.md` whose `name:` is the skill's. It lands whole by a rename in its
-// parent folder, over a folder only when that one holds Spwn's mark, so a skill of the owner's is never written over; nor
-// is one whose mark says what was placed and that changed since. A mark with no such record is written over.
-const placing = [
-    ownPath,
-    'set -eu',
-    ...unmounted,
-    ...keeping,
-    ...ownGit,
-    '[ -n "$git" ] || { echo "this machine has no Git that Spwn can use. On a Mac, xcode-select --install brings one" >&2; exit 1; }',
-    'url=$1 commit=$2 path=$3 name=$4 dest="$HOME/$5" plugin=$6 sum=$7',
-    'parent=$(dirname "$dest")',
-    'mkdir -p "$parent"',
-    'tmp=$(mktemp -d "$parent/.spwn-skill.XXXXXX")',
-    'trap \'rm -rf "$tmp"\' EXIT',
-    'unset GIT_DIR GIT_WORK_TREE GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS',
-    'export GIT_CEILING_DIRECTORIES="$parent" GIT_TERMINAL_PROMPT=0',
-    ...signingIn,
-    'export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$tmp/gitconfig"',
-    '"$git" init -q --template= "$tmp/repo"',
-    ...fetchingSkill,
-    'test "$("$git" -C "$tmp/repo" rev-parse FETCH_HEAD)" = "$commit"',
-    '"$git" -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
-    'test -f "$tmp/$path/SKILL.md"',
-    `grep -Eq "^name:[[:space:]]*[\\"']?$name[\\"']?[[:space:]]*$" "$tmp/$path/SKILL.md"`,
-    'held=$(digest "$tmp/$path")',
-    `printf '%s %s %s %s %s %s\\n' "$url" "$path" "$commit" "$plugin" "$sum" "$held" > "$tmp/$path/${skillMark}"`,
-    `if [ -e "$dest" ]; then test -f "$dest/${skillMark}"; free "$dest" "$5"; was=$(placedAs "$dest"); [ -z "$was" ] || kept "$dest" "$was" || { echo "~/$5 stays: it changed after Spwn placed it" >&2; exit 1; }; rm -rf "$dest"; fi`,
-    'mv "$tmp/$path" "$dest"',
-].join('\n');
-
-// invariant: a skill is taken back only where its folder holds Spwn's mark and that mark, read when the step runs,
-// names the plugin it is taken back for: a skill another plugin placed there since the plan was read stays. So does one
-// that is no longer what the mark says was placed, and the step ends well.
-const unplacing = [
-    ownPath,
-    ...unmounted,
-    ...keeping,
-    'd="$HOME/$1" p=$2 o=',
-    `if [ -f "$d/${skillMark}" ]; then read -r _u _f _c o _s < "$d/${skillMark}" || :; fi`,
-    'if [ -n "$p" ] && [ "$o" = "$p" ]; then',
-    '    free "$d" "$1"',
-    '    kept "$d" "$(placedAs "$d")" || { echo "~/$1 stays: it is no longer as Spwn placed it"; exit 0; }',
-    '    rm -rf "$d"',
-    'fi',
-].join('\n');
 
 export function placesSkill(owner: Owner, agent: Agent, skill: Skill, from: Source): Step {
     const place = placeOf(agent, skill);
@@ -276,9 +221,11 @@ export function plain(step: Step): Given {
     return { step };
 }
 
-// value: a step that writes again, otherwise, what Spwn placed before, its words saying so.
-export function replacing(step: Step): Step {
-    return step.saying(`${step.does()}, over the one Spwn placed before`);
+// value: a step that writes again, otherwise, what Spwn placed before, its words saying so, and that it looks first where
+// only the step can tell whether a person changed it (`told` is false).
+export function replacing(step: Step, told = true): Step {
+    const looks = told ? '' : ', kept if you changed it';
+    return step.saying(`${step.does()}, over the one Spwn placed before${looks}`);
 }
 
 // value: a line of the plan that runs nothing: what the plan leaves out, and why.

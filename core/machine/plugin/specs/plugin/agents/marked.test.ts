@@ -1,6 +1,8 @@
 import { settled } from '@spwn/test/double';
 
+import { strict } from '../../../../../extension/strict.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
+import { changed } from '../../../contract/documents.ts';
 import {
     carried,
     commit,
@@ -8,10 +10,13 @@ import {
     dev,
     later,
     loreSteps,
+    noRoot,
+    prepared,
     skilled,
     sourceOf,
     sumOf,
 } from '../__setup__/agented.ts';
+import { installing } from '../__setup__/asked.ts';
 
 // invariant: an engine before this one marked what it placed with the sum of every byte of the plugin. A home it marked is
 // read by that sum, so a new engine places nothing again for the mark alone.
@@ -32,10 +37,49 @@ describe('marked', () => {
         // When - the same file is planned, then one with a comment more
         const same = await loreSteps(machine, documents);
         machine.library.set('@fleet/lore', `# what it is for\n${lore}`);
-        const changed = await loreSteps(machine, documents);
+        const other = await loreSteps(machine, documents);
 
         // Then - the same file plans nothing, and any byte is a change to a mark that knows no better
-        expect([same, changed.length]).toStrictEqual([[], 1]);
+        expect([same, other.length]).toStrictEqual([[], 1]);
+    });
+
+    // invariant: a step that ends well and leaves a skill says so, and what it says reaches the person: at the end of an
+    // apply, and of an update run by itself.
+    test('a skill its step left is said once the step ran', async () => {
+        // Given - a skill an older engine placed at another commit, then edited
+        const machine = dev(skilled(commit), ['claude']);
+        const place = '.claude/skills/lore';
+        machine.homeFiles.set(place, null);
+        machine.homeFiles.set(`${place}/SKILL.md`, 'mine\n');
+        machine.homeFiles.set(
+            `${place}/.spwn-skill`,
+            `https://github.com/someone/lore.git skills/lore ${later}\n`,
+        );
+
+        // When - the file is carried, then the plugin installed by itself
+        const plan = await prepared(machine, { plugins: '["@fleet/claude","@fleet/lore"]' });
+        const [, failed, applied = []] = (await plan?.carry?.(given(context), noRoot)) ?? [[]];
+        const [exit, output] = await machine.command(...installing('@fleet/claude', '@fleet/lore'));
+
+        // Then - each names it and why
+        const says = `@fleet/lore: ~/${place} stays: it changed after Spwn placed it`;
+        expect([failed, applied, exit]).toStrictEqual([undefined, [says], 0]);
+        expect(strict(output, changed).notices).toStrictEqual([says]);
+    });
+
+    test('a plugin taken back names its skill whose mark was emptied', async () => {
+        // Given - a skill of the plugin, its mark emptied by a person
+        const machine = dev(skilled(commit), ['claude']);
+        machine.homeFiles.set('.claude/skills/lore', null);
+        machine.homeFiles.set('.claude/skills/lore/.spwn-skill', '');
+
+        // When - the file drops the plugin
+        const plan = await prepared(machine, { plugins: '["@fleet/claude"]' }, ['@fleet/lore']);
+
+        // Then - the plan says where it stays
+        expect(plan?.notices).toStrictEqual([
+            '@fleet/lore: ~/.claude/skills/lore stays, since its .spwn-skill no longer says what Spwn placed there: the agents still read it',
+        ]);
     });
 
     test('an older copy that stays, marked by an older engine, makes no change of words alone', async () => {

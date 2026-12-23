@@ -20,3 +20,20 @@ export function takesSkill(plugin: string, placed: Placed, kept: Kept): Step {
     const reader = command === '' ? 'the agents still read' : `${command} still reads`;
     return says(plugin, `~/${place} stays, since ${why}: ${reader} the skill ${name} there`);
 }
+
+// value: what the steps that place or take back skills say, once they ran, of the folders they left as they are: each such
+// line of theirs, under its plugin's name.
+export function keptBy(
+    ran: readonly { readonly does: string; readonly output: string }[],
+): readonly string[] {
+    return ran.flatMap(({ does, output }) => {
+        const plugin = /^(?<plugin>\S+): (?:place|take back) the skill /u.exec(does)?.groups
+            ?.plugin;
+        return plugin === undefined
+            ? []
+            : output
+                  .split('\n')
+                  .filter((line) => /^~\/\S+ stays: /u.test(line))
+                  .map((line) => `${plugin}: ${line}`);
+    });
+}

@@ -23,17 +23,16 @@ import type { Home } from './agentry.ts';
 function remarked(
     owner: Owner,
     from: Source,
-    text: string,
-    placed: () => readonly Given[],
+    read: ReturnType<typeof markRead>,
+    { placed, told }: { readonly placed: () => readonly Given[]; readonly told: boolean },
 ): readonly Given[] {
-    const read = markRead(text);
     if (read.holds === markOf(from) && sameOwner(read.owner, owner)) {
         return [];
     }
     return placed().map((given) =>
         isSaid(given.step)
             ? given
-            : { changed: markLine(from, owner), step: replacing(given.step) },
+            : { changed: markLine(from, owner), step: replacing(given.step, told) },
     );
 }
 
@@ -41,8 +40,10 @@ function remarked(
 // another plugin or sum, the latter a change of what Spwn placed, marked so; one that holds the mark of this commit,
 // plugin and sum plans nothing. Only the plugin that holds the skill over the whole file plans it, so a mark of any
 // other plugin is written over, never left to freeze what no manifest pins; but a skill changed after Spwn placed it is
-// left, and so is a folder without the mark, the owner's, and the plan says so. A skill that names no repository is placed
-// by nothing yet, and the plan says so; so is one a machine without `git` would have to fetch.
+// left, and so is one whose mark no longer says what it was placed from, and a folder without the mark, the owner's, and
+// the plan says so. One whose mark holds no sum of what was placed is compared by its step, and the plan says it may stay.
+// A skill that names no repository is placed by nothing yet, and the plan says so; so is one a machine without `git` would
+// have to fetch.
 export function skillSteps(owner: Owner, agent: Agent, skill: Skill, home: Home): readonly Given[] {
     const { plugin } = owner;
     const from = sourceOf(skill);
@@ -73,13 +74,19 @@ export function skillSteps(owner: Owner, agent: Agent, skill: Skill, home: Home)
                   ),
               ];
     if (mark?.kind === 'file') {
-        const steps = remarked(owner, from, mark.text, placed);
-        return steps.length > 0 && home.skills.get(place) === 'changed'
+        const read = markRead(mark.text);
+        const kept = home.skills.get(place);
+        const steps = remarked(owner, from, read, { placed, told: kept !== undefined });
+        const why =
+            read.holds === ''
+                ? `its ${skillMark} no longer says what Spwn placed there`
+                : 'it changed after Spwn placed it';
+        return steps.length > 0 && (kept === 'changed' || read.holds === '')
             ? [
                   plain(
                       says(
                           plugin,
-                          `~/${place} stays, since it changed after Spwn placed it: the skill ${skill.name} is not placed again for ${agent.command}`,
+                          `~/${place} stays, since ${why}: the skill ${skill.name} is not placed again for ${agent.command}`,
                       ),
                   ),
               ]

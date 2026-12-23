@@ -259,13 +259,18 @@ refuses with `plugins.needed-by-hand` and the same sentence.
   [Homebrew's Git](internal/domain/pathed.ts), or asks you to install the tools
   with `xcode-select --install`. It never opens their install window to find out. An `insteadOf` address is not followed.
   Those keys can hold an address with a token, so Git reads them from a file only
-  you can read, gone with the fetch. None is a word of a command.
+  you can read, gone with the fetch, also when you stop it. If the system kills
+  the fetch, the next one removes what it left. None is a word of a command.
 - Spwn takes back a skill only while it is [what it placed](internal/domain/kept.ts).
   The `.spwn-skill` file beside it holds a sum of its files, their names and
   what each may run. One you edited stays when its plugin is removed or drops it,
   no update writes over it, and the plan names the folder. One an older Spwn
-  placed has no such sum: it stays too, and the plan says Spwn cannot tell. The
-  next version of the skill replaces that one and records its sum.
+  placed has no such sum: when its plugin goes it stays too, and the plan says
+  Spwn cannot tell. An update fetches the version it was placed from and compares
+  the whole folder: untouched, it is replaced and its sum recorded. Changed, or
+  with a version that cannot be fetched any more, it stays and the update says so.
+  The plan says beforehand it is kept if you changed it. The Finder's `.DS_Store`
+  is never a change. A `.spwn-skill` you emptied leaves its skill where it is, named.
 - Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. A
   [copy an older Spwn placed](internal/domain/older.ts) in `~/.codex/skills`
   or `~/.gemini/skills` is taken back once the new one stands and holds the

@@ -1,0 +1,174 @@
+import { settled } from '@spwn/test/double';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { owner, roots } from '../__setup__/shell.ts';
+import { dated } from './__setup__/dated.ts';
+
+const stays = '~/.claude/skills/lore stays: ';
+
+// value: whether a program still runs.
+function runs(pid: number): boolean {
+    try {
+        return process.kill(pid, 0);
+    } catch {
+        return false;
+    }
+}
+
+// value: a placing held back in its fetch, and the number of that fetch.
+async function held(at: ReturnType<typeof dated>) {
+    writeFileSync(join(at.home, 'slow'), '');
+    const script = at.begin();
+    while (!existsSync(join(at.home, 'seen'))) {
+        await Bun.sleep(5);
+    }
+    return { fetch: Number(readFileSync(join(at.home, 'seen'), 'utf8')), script };
+}
+
+// invariant: a skill an older Spwn placed has a mark with no sum, so its update compares it with the version its mark names.
+describe('dated', () => {
+    afterEach(settled);
+
+    afterAll(() => {
+        for (const root of roots.splice(0)) {
+            rmSync(root, { force: true, recursive: true });
+        }
+    });
+
+    test('an untouched skill of an older Spwn is updated, and its mark now holds a sum', () => {
+        // Given - the first version, as an older Spwn left it, opened in the Finder
+        const at = dated();
+        at.older();
+        writeFileSync(join(at.place, '.DS_Store'), 'icons');
+
+        // When - the next version is placed
+        const done = at.places();
+
+        // Then - it is there, nothing is said, and the next edit will be known by the sum
+        expect([done, readFileSync(join(at.place, 'SKILL.md'), 'utf8')]).toStrictEqual([
+            { exit: 0, says: '' },
+            '---\nname: lore\n---\nMore.\n',
+        ]);
+        const mark = at.mark();
+        expect(mark.slice(0, -1)).toStrictEqual([
+            at.url,
+            'skills/lore',
+            at.latest,
+            owner.plugin,
+            owner.sum,
+        ]);
+        expect(mark.at(-1)).toMatch(/^[0-9a-f]{64}$/u);
+        expect(at.skills()).toStrictEqual(['lore']);
+    });
+
+    test.each([
+        ['a file changed', 'SKILL.md'],
+        ['a file added', 'notes.md'],
+    ])('a skill of an older Spwn with %s stays, and the update names it', (_what, file) => {
+        // Given - the first version, as an older Spwn left it, then edited
+        const at = dated();
+        at.older();
+        writeFileSync(join(at.place, file), 'mine\n');
+
+        // When - the next version is placed, twice
+        const first = at.places();
+        const mark = at.mark();
+        const second = at.places();
+
+        // Then - the person's words are there, and the mark still names the first version, now with its sum
+        expect(first).toStrictEqual({
+            exit: 0,
+            says: `${stays}it changed after Spwn placed it\n`,
+        });
+        expect(readFileSync(join(at.place, file), 'utf8')).toBe('mine\n');
+        expect([mark[2], mark.length, second.exit]).toStrictEqual([at.commit, 6, 1]);
+        expect(at.skills()).toStrictEqual(['lore']);
+    });
+
+    test.each([
+        ['is gone', 'e'.repeat(40)],
+        ['is no commit', '--upload-pack=x'],
+        ['is not named', ''],
+    ])(
+        'a skill of an older Spwn whose version %s stays, and the update names it',
+        (_what, named) => {
+            // Given - the first version, untouched, its mark naming what cannot be fetched
+            const at = dated();
+            at.older(named);
+            const before = readFileSync(join(at.place, '.spwn-skill'), 'utf8');
+
+            // When - the next version is placed
+            const done = at.places();
+
+            // Then - it is doubted, not written over, and its mark is as it was
+            expect(done).toStrictEqual({
+                exit: 0,
+                says: `${stays}the version Spwn placed there cannot be fetched any more, so Spwn cannot tell whether you changed it\n`,
+            });
+            expect([
+                readFileSync(join(at.place, 'SKILL.md'), 'utf8'),
+                readFileSync(join(at.place, '.spwn-skill'), 'utf8'),
+            ]).toStrictEqual(['---\nname: lore\n---\nLore.\n', before]);
+        },
+    );
+
+    test.each(['SIGHUP', 'SIGINT', 'SIGTERM'] as const)(
+        'a fetch stopped by %s ends, and leaves no file that may hold a token',
+        async (signal) => {
+            // Given - a fetch that never ends
+            const at = dated();
+            const { fetch, script } = await held(at);
+
+            // When - the script is stopped
+            script.kill(signal);
+            const exit = await script.exited;
+            const left = runs(fetch);
+            if (left) {
+                process.kill(fetch, 'SIGKILL');
+            }
+
+            // Then - git ended with it, and its folder is gone
+            expect([exit, left, at.skills()]).toStrictEqual([1, false, []]);
+        },
+    );
+
+    test('what a killed fetch left goes at the next one, and nothing else', async () => {
+        // Given - a killed script's folder, a person's named alike, one of a fetch that runs, a dead one a person wrote in
+        const at = dated();
+        const { fetch, script } = await held(at);
+        script.kill('SIGKILL');
+        await script.exited;
+        process.kill(fetch, 'SIGKILL');
+        rmSync(join(at.home, 'slow'));
+        const before = at.skills().length;
+        const made = (name: string, files: Readonly<Record<string, string>>): void => {
+            mkdirSync(join(at.home, '.claude/skills', name));
+            for (const [file, text] of Object.entries(files)) {
+                writeFileSync(join(at.home, '.claude/skills', name, file), text);
+            }
+        };
+        made('.spwn-skill.person', { 'notes.md': 'mine\n' });
+        made('.spwn-skill.living', { gitconfig: 'token', pid: `${process.pid}\n` });
+        made('.spwn-skill.shared', { gitconfig: 'token', 'notes.md': 'mine\n', pid: `${fetch}\n` });
+
+        // When - the skill is placed
+        const done = at.places();
+
+        // Then - the dead one is gone, the token with it, and every file of a person's is there
+        const has = (file: string): boolean => existsSync(join(at.home, '.claude/skills', file));
+        expect([before, done]).toStrictEqual([1, { exit: 0, says: '' }]);
+        expect(at.skills()).toStrictEqual([
+            '.spwn-skill.living',
+            '.spwn-skill.person',
+            '.spwn-skill.shared',
+            'lore',
+        ]);
+        expect([
+            has('.spwn-skill.living/gitconfig'),
+            has('.spwn-skill.person/notes.md'),
+            has('.spwn-skill.shared/gitconfig'),
+            has('.spwn-skill.shared/notes.md'),
+        ]).toStrictEqual([true, true, false, true]);
+    });
+});

@@ -77,6 +77,9 @@ function placed(
     if (home.has(place) && !home.has(`${place}/.spwn-skill`)) {
         return { exit: 1, output: '' };
     }
+    if (home.get(`${place}/SKILL.md`) === 'mine\n') {
+        return { exit: 0, output: `~/${place} stays: it changed after Spwn placed it\n` };
+    }
     home.set(place, null);
     home.set(`${place}/.spwn-skill`, `${url} ${path} ${commit} ${plugin} ${sum}\n`);
     return { exit: 0, output: '' };

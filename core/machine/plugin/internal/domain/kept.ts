@@ -3,6 +3,9 @@
 // which a mark of an older Spwn lacks. A folder without it is the owner's, never written over nor taken back.
 export const skillMark = '.spwn-skill';
 
+// value: the file the Finder writes by itself in a folder a person opens: how it draws that folder, and nothing of theirs.
+export const finders = '.DS_Store';
+
 const summing =
     'if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d" " -f1';
 
@@ -10,6 +13,7 @@ const holding = [
     `sum() { ${summing}; }`,
     'for f; do',
     `    if [ "$f" = "./${skillMark}" ]; then [ ! -L "$f" ]`,
+    `    elif [ "\${f##*/}" = ${finders} ] && [ ! -L "$f" ] && [ -f "$f" ]; then :`,
     `    elif [ -L "$f" ]; then to=$(readlink "$f") && printf "l %s %s\\n" "$f" "$to"`,
     `    elif [ -d "$f" ]; then printf "d %s\\n" "$f"`,
     `    elif [ -f "$f" ] && [ -r "$f" ]; then is=f; if [ -x "$f" ]; then is=x; fi; printf "%s %s %s\\n" "$is" "$f" "$(sum < "$f")"`,
@@ -18,8 +22,9 @@ const holding = [
 ].join('\n');
 
 // invariant: a skill's folder is as Spwn placed it only while it is a folder, no link to one, and holds the very same
-// folders, links and files, of the same bytes, that run or do not. `digest` prints one sum of them all but Spwn's mark;
-// `placedAs` prints the one the mark of a folder was given, and `kept` compares the two. A folder that cannot be read
+// folders, links and files, of the same bytes, that run or do not. `digest` prints one sum of them all but Spwn's mark
+// and the Finder's plain files; `placedAs` prints the one the mark of a folder was given, and `kept` compares the two. A
+// folder that cannot be read
 // whole has no sum, so it is never as placed.
 export const keeping = [
     `digest() ( found=$(cd -P -- "$1" && find . -exec /bin/sh -c '${holding}' sh {} +) || exit 1; printf '%s\\n' "$found" | LC_ALL=C sort | ${summing} )`,

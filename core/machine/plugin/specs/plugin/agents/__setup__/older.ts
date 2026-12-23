@@ -59,6 +59,12 @@ function digestOf(folder: string): string {
     return Bun.spawnSync(['/bin/sh', '-c', taking, 'sh', folder]).stdout.toString();
 }
 
+// value: the steps that take the plugin back from a home as it was read.
+function removed(home: Parameters<typeof agentRemovals>[1]['home']): readonly Given[] {
+    const { skills } = manifest;
+    return agentRemovals(owner.plugin, { agents, home, skills }).map((step) => ({ step }));
+}
+
 // value: a home of this computer's own whose folders of the skill `lore` are written, linked and read by the real shell.
 export function lair() {
     const { home } = world();
@@ -112,8 +118,7 @@ export function lair() {
         // value: what the plugin taken back holds, by what the home says alone.
         removal: async () => {
             const seen = await homeOf(background(), machine, pathsOf([{}], agents));
-            const gone = agentRemovals(owner.plugin, { agents, home: seen });
-            return planned(gone.map((step) => ({ step })));
+            return planned(removed(seen));
         },
         stands: (path: string): boolean =>
             lstatSync(at(path), { throwIfNoEntry: false }) !== undefined,

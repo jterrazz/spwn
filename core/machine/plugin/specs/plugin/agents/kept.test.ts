@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
-import { chmodSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { roots } from '../__setup__/shell.ts';
-import { bare, claudes, lair, mark, shared } from './__setup__/older.ts';
+import { bare, claudes, commit, lair, mark, shared } from './__setup__/older.ts';
 import type { Lair } from './__setup__/older.ts';
 
 const later = 'fedcba9876543210fedcba9876543210fedcba98';
@@ -131,6 +131,47 @@ describe('kept', () => {
         },
     );
 
+    test.each(cases)('the Finder’s file in %s counts for nothing when %s', async (...given) => {
+        // Given - the skill, the file the Finder writes in a folder, and a link and a folder of that name
+        const [place, , command, plan] = given;
+        const [finder, link, folder] = [lair(), lair(), lair()];
+        for (const home of [finder, link, folder]) {
+            home.copy(place);
+        }
+        writeFileSync(finder.at(`${place}/.DS_Store`), 'icons');
+        writeFileSync(finder.at(`${place}/scripts/.DS_Store`), 'icons');
+        symlinkSync('SKILL.md', link.at(`${place}/.DS_Store`));
+        mkdirSync(folder.at(`${place}/.DS_Store`));
+
+        // When - each take-back is planned and runs
+        const stands: boolean[] = [];
+        for (const home of [finder, link, folder]) {
+            const gone = await plan(home, command);
+            gone.run();
+            stands.push(home.stands(place));
+        }
+
+        // Then - the file goes with the skill, and what is not the Finder's keeps it
+        expect(stands).toStrictEqual([false, true, true]);
+    });
+
+    test('a skill whose mark was emptied stays, and is named by an update and by a removal', async () => {
+        // Given - the skill, its mark emptied by a person
+        const home = lair();
+        home.copy(claudes);
+        writeFileSync(home.at(`${claudes}/.spwn-skill`), '');
+
+        // When - its plugin is planned, then taken back
+        const plans = [await home.plan(['claude']), await home.removal()];
+
+        // Then - no step touches it, and each says where it is and why
+        const why = `@fleet/lore: ~/${claudes} stays, since its .spwn-skill no longer says what Spwn placed there: `;
+        expect(plans.map(({ does, says }) => [does, says])).toStrictEqual([
+            [[], [`${why}the skill lore is not placed again for claude`]],
+            [[], [`${why}the agents still read it`]],
+        ]);
+    });
+
     test('a skill edited between the plan and its step stays', async () => {
         // Given - a take-back planned for the skill as it was placed
         const home = lair();
@@ -157,14 +198,19 @@ describe('kept', () => {
         const plan = await home.plan(['claude']);
         const over = await older.plan(['claude']);
 
-        // Then - the edited one is left and named; the other, which says nothing, is placed again as it always was
+        // Then - the edited one is left and named; the other's step says it looks first
         expect([plan.does, plan.says]).toStrictEqual([
             [],
             [
                 `@fleet/lore: ~/${claudes} stays, since it changed after Spwn placed it: the skill lore is not placed again for claude`,
             ],
         ]);
-        expect([over.does.length, over.says]).toStrictEqual([1, []]);
+        expect([over.does, over.says]).toStrictEqual([
+            [
+                `@fleet/lore: place the skill lore for claude in ~/${claudes}, from someone/lore skills/lore at ${commit}, over the one Spwn placed before, kept if you changed it`,
+            ],
+            [],
+        ]);
     });
 
     test('a skill of this commit plans nothing, edited or marked by an older Spwn', async () => {

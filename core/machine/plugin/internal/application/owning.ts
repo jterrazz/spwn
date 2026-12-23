@@ -1,6 +1,13 @@
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { Manifest } from '../../../../plugin/manifest.ts';
-import { blockOwner, blocksServer, markRead, says, unentersServer } from '../domain/agented.ts';
+import type { Manifest, Skill } from '../../../../plugin/manifest.ts';
+import {
+    blockOwner,
+    blocksServer,
+    markRead,
+    placeOf,
+    says,
+    unentersServer,
+} from '../domain/agented.ts';
 import type { Owner, Placed } from '../domain/agented.ts';
 import { blockIn, blockNames, ledgerOf, unpaired } from '../domain/agents.ts';
 import type { Agent, Reader } from '../domain/agents.ts';
@@ -126,6 +133,28 @@ export function takesServer(
                   `the machine has no \`jq\`, which takes back the MCP server ${name} from ~/${agent.config}: its entry stays until a plugin that provides \`jq\` brings it`,
               ),
           ];
+}
+
+// value: what a removal says of each skill of the plugin whose mark a person emptied: it names no plugin any more, so no
+// step takes it back.
+export function unnamed(
+    plugin: string,
+    agent: Agent,
+    skills: readonly Skill[],
+    home: Home,
+): readonly Step[] {
+    return skills
+        .map((skill) => placeOf(agent, skill))
+        .filter((place) => {
+            const mark = home.at.get(`${place}/${skillMark}`);
+            return mark?.kind === 'file' && markRead(mark.text).holds === '';
+        })
+        .map((place) =>
+            says(
+                plugin,
+                `~/${place} stays, since its ${skillMark} no longer says what Spwn placed there: the agents still read it`,
+            ),
+        );
 }
 
 // value: the steps that take back what Spwn placed of the plugin for one agent and its file no longer gives, the

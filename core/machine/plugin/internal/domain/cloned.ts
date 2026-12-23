@@ -21,21 +21,65 @@ export const signingIn = [
     ')',
 ];
 
-// invariant: a fetch of a skill ends within five minutes and 512 MiB, watched beside it since git has no such limits.
+// invariant: a shell just forked may still hold the traps of this one, and would lose a TERM, so the watch is ended by
+// KILL alone, then waited for: a script never waits for its watch as long as its limit.
+const unwatched = '{ kill -KILL "$watch" && wait "$watch"; } 2> /dev/null || :';
+
+// invariant: a fetch of a skill ends within five minutes and 512 MiB, watched beside it since git has no such limits, and
+// ends well only once it holds the very commit asked.
 export const fetchingSkill = [
-    '"$git" -C "$tmp/repo" fetch -q --depth 1 "$url" "$commit" & pid=$!',
-    '(',
-    '    left=300',
-    `    while [ "$left" -gt 0 ] && size=$(du -sk "$tmp/repo" | cut -f1) && [ "\${size:-0}" -le 524288 ]; do`,
-    '        sleep 1',
-    '        left=$((left - 1))',
+    'fetched() {',
+    '    "$git" -C "$tmp/repo" fetch -q --depth 1 "$1" "$2" & pid=$!',
+    '    (',
+    '        left=300',
+    `        while [ "$left" -gt 0 ] && size=$(du -sk "$tmp/repo" | cut -f1) && [ "\${size:-0}" -le 524288 ]; do`,
+    '            sleep 1',
+    '            left=$((left - 1))',
+    '        done',
+    '        : > "$tmp/over"',
+    '        kill "$pid"',
+    '    ) > /dev/null 2>&1 & watch=$!',
+    '    got=0',
+    '    wait "$pid" 2> /dev/null || got=$?',
+    '    pid=',
+    `    ${unwatched}`,
+    '    watch=',
+    '    if [ -e "$tmp/over" ]; then echo "$1 could not be fetched whole within 5 minutes and 512 MiB" >&2; return 1; fi',
+    '    [ "$got" = 0 ] && [ "$("$git" -C "$tmp/repo" rev-parse FETCH_HEAD)" = "$2" ]',
+    '}',
+    // value: the folder of the commit just fetched, written whole in a folder of the step's own.
+    'extracted() { mkdir "$tmp/$1" && "$git" -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$2" 2> /dev/null | tar -x -C "$tmp/$1" 2> /dev/null; }',
+];
+
+// value: how the folder a fetch is made in is named, beside the skill it is for.
+const fetches = '.spwn-skill';
+
+// invariant: what no trap can take, the folder of a fetch the system killed, goes at the next one: only a folder named so,
+// of this person, that holds the files of a fetch, whose shell is gone or that is an hour old. Only the files Spwn itself
+// writes there go, then the folder if nothing else is in it. It never fails the fetch that sweeps.
+const sweeping = [
+    'swept() (',
+    `    for old in "$parent"/${fetches}.??????; do`,
+    '        if [ -L "$old" ] || [ ! -d "$old" ] || [ ! -O "$old" ]; then continue; fi',
+    '        if [ ! -f "$old/gitconfig" ] && [ ! -f "$old/pid" ]; then continue; fi',
+    '        by=; if [ -f "$old/pid" ]; then read -r by < "$old/pid" || :; fi',
+    '        case $by in *[!0-9]*) by= ;; esac',
+    '        if [ -z "$by" ] || kill -0 "$by"; then [ -n "$(find "$old" -prune -mmin +60)" ] || continue; fi',
+    '        mounted "$old" || continue',
+    '        for one in gitconfig pid mark over repo new was; do rm -rf "$old/$one"; done',
+    '        rmdir "$old"',
     '    done',
-    '    : > "$tmp/over"',
-    '    kill "$pid"',
-    ') > /dev/null 2>&1 & watch=$!',
-    'got=0',
-    'wait "$pid" || got=$?',
-    'kill "$watch" 2>/dev/null || :',
-    'if [ -e "$tmp/over" ]; then echo "$url could not be fetched whole within 5 minutes and 512 MiB" >&2; exit 1; fi',
-    '[ "$got" = 0 ] || exit 1',
+    ') > /dev/null 2>&1',
+];
+
+// invariant: a script stopped by a signal ends its fetch, and its folder goes with the file that may hold a token: a shell
+// need not run what waits for its exit when a signal ends it.
+export const fetchingFolder = [
+    ...sweeping,
+    'swept || :',
+    'tmp= pid= watch=',
+    `trap '[ -z "$tmp" ] || rm -rf "$tmp"' EXIT`,
+    `trap 'if [ -n "$pid" ]; then kill "$pid" 2> /dev/null || :; wait "$pid" 2> /dev/null || :; fi; [ -z "$watch" ] || kill -KILL "$watch" 2> /dev/null || :; exit 1' HUP INT TERM`,
+    `tmp=$(mktemp -d "$parent/${fetches}.XXXXXX")`,
+    'echo "$$" > "$tmp/pid"',
 ];

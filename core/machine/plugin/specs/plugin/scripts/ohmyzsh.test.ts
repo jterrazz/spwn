@@ -301,4 +301,31 @@ describe('ohmyzsh', () => {
             expect([exit, left, readdirSync(join(home, 'tmp'))]).toStrictEqual([1, false, []]);
         },
     );
+
+    test('what a killed script left goes at the next one, and nothing else', () => {
+        // Given - a private folder whose script is gone, one whose script runs, and one without the name Spwn gives
+        const { home, run } = fixture('', ':');
+        const { pid } = Bun.spawnSync(['/bin/sh', '-c', ':']);
+        for (const [folder, by] of [
+            ['dead', pid],
+            ['living', process.pid],
+            ['person', undefined],
+        ] as const) {
+            mkdirSync(join(home, 'tmp', folder));
+            writeFileSync(join(home, 'tmp', folder, 'credentials'), 'token');
+            if (by !== undefined) {
+                writeFileSync(join(home, 'tmp', folder, '.spwn-ohmyzsh'), `${by}\n`);
+            }
+        }
+
+        // When - it is installed
+        const { exit, says } = run();
+
+        // Then - only the dead one is gone
+        expect([exit, says, readdirSync(join(home, 'tmp')).toSorted()]).toStrictEqual([
+            0,
+            '',
+            ['living', 'person'],
+        ]);
+    });
 });

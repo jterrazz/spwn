@@ -5,6 +5,7 @@ import type { Install } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
 import type { Requirement } from '../domain/record.ts';
 import { names } from '../domain/steps.ts';
+import { keptBy } from '../domain/taken.ts';
 import { confirmed, confirming } from './confirming.ts';
 import type { Confirming } from './confirming.ts';
 import { still } from './exact.ts';
@@ -17,9 +18,8 @@ import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
 import type { Policies } from './resolving.ts';
 import { asked, carry, onMac } from './running.ts';
-import type { Carried } from './running.ts';
 import { saidLeft, saidStays } from './saying.ts';
-import { put, settled } from './settling.ts';
+import { put, ranOf, settled } from './settling.ts';
 import { droppedOf } from './sighted.ts';
 import { unlooked } from './terminal.ts';
 import type { Beside } from './whole.ts';
@@ -30,13 +30,6 @@ export type Asked = {
     readonly wanted: readonly string[] | undefined;
     readonly gone: readonly string[];
 };
-
-function done(carried: Carried): readonly Done[] {
-    return carried.changed.steps.map((step, at) => ({
-        does: step.does,
-        output: carried.outputs[at] ?? '',
-    }));
-}
 
 type Plan = {
     readonly confirming: Confirming;
@@ -65,7 +58,7 @@ async function carriedOut(
     const { begun, left } = yes;
     const ran: Done[] = yes.ran.map((act) => ({ does: act.step.does(), output: '' }));
     const refreshing = await carry(context, given, refresh);
-    ran.push(...done(refreshing));
+    ran.push(...ranOf(refreshing));
     if (refreshing.failed) {
         return [ran, refreshing.failed, left];
     }
@@ -73,14 +66,14 @@ async function carriedOut(
         await still(context, machine, rest);
         await put(context, handed, begun);
         const installed = await carry(context, given, rest, begun);
-        ran.push(...done(installed));
+        ran.push(...ranOf(installed));
         await settled(context, given, installed);
         const took = await carry(context, given, plan.taking.acts);
-        ran.push(...done(took));
+        ran.push(...ranOf(took));
         await settled(context, given, took, plan.taking);
-        return [ran, undefined, [...left, ...plan.terminal]];
+        return [ran, undefined, [...left, ...plan.terminal, ...keptBy(ran)]];
     } catch (error) {
-        return [ran, errorOf(error), left];
+        return [ran, errorOf(error), [...left, ...keptBy(ran)]];
     }
 }
 
