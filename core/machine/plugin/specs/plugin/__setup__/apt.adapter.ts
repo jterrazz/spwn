@@ -66,6 +66,11 @@ export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined
             .join('');
         return { exit: 0, output };
     }
+    if (program === 'dpkg-query' && args[0] === '-S') {
+        return args[1] === '/usr/bin/node' && state.held.has('apt:nodejs')
+            ? { exit: 0, output: 'nodejs: /usr/bin/node\n' }
+            : { exit: 1, output: '' };
+    }
     if (
         program === 'dpkg-query' &&
         args[1]?.includes('Version') === true &&

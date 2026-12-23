@@ -16,7 +16,7 @@ face core/plugin/manifest.ts
     Install  core/plugin/app.ts
     InstalledIf  core/plugin/app.ts
     Kind  core/plugin/defaults.ts
-    Manager  core/plugin/app.ts
+    Manager  core/plugin/manager.ts
     Manifest  core/plugin/manifest.ts
     Mcp  core/plugin/contents.ts
     Pkg  core/plugin/app.ts
@@ -288,6 +288,7 @@ export type App = {
     readonly updates?: 'self' | undefined;
     readonly sudo?: boolean;
     readonly 'installed-if'?: InstalledIf;
+    readonly prefer?: Preferred;
     readonly install?: Install;
 };
 export type Install = {
@@ -305,10 +306,6 @@ export type InstalledIf = {
     readonly command?: string;
     readonly path?: readonly string[];
     readonly script?: string;
-};
-export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mas' | 'mise' | 'uv';
-export type Manager = {
-    readonly keys: readonly Managed[];
 };
 export type Pkg = {
     readonly url: string;
@@ -415,11 +412,21 @@ export type Default = {
 export type Kind = 'bool' | 'float' | 'int' | 'string';
 export type Restart = 'ControlCenter' | 'Dock' | 'Finder' | 'SystemUIServer';
 
+file core/plugin/manager.ts
+export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mas' | 'mise' | 'uv';
+export type Manager = {
+    readonly keys: readonly Managed[];
+};
+export type Preferred = {
+    readonly linux?: 'mise';
+};
+
 file core/plugin/manifest.ts
 export declare const document: Document<Manifest>;
 export type Manifest = {
     readonly provides?: readonly string[];
     readonly requires?: readonly string[];
+    readonly needs?: Needs;
     readonly permissions?: readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[];
     readonly app?: App;
     readonly manager?: Manager;
@@ -436,6 +443,11 @@ export type Manifest = {
     readonly why?: string;
     readonly summary: string;
     readonly internal: boolean;
+};
+
+file core/plugin/needs.ts
+export type Needs = {
+    readonly node?: string;
 };
 
 file core/plugin/plugin.ts

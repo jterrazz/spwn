@@ -73,7 +73,7 @@ function installedBy(body: string): string | undefined {
 const done: Ran = { exit: 0, output: '' };
 
 // value: what a manager answers of the names it is asked for, one or several in one read: the one package of each very
-// name, at a version, as Homebrew prints them.
+// name, at a version, as Homebrew prints them: Node's is a real one (2026-12-23), which plugins count from.
 const managed: readonly (readonly [RegExp, (names: readonly string[]) => string])[] = [
     [
         /^brew info --cask --json=v2 (?<names>\S+(?: \S+)*)$/u,
@@ -83,7 +83,7 @@ const managed: readonly (readonly [RegExp, (names: readonly string[]) => string]
     [
         /^brew info --formula --json=v2 (?<names>\S+(?: \S+)*)$/u,
         (names) =>
-            `{"formulae":[${names.map((name) => `{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}`).join(',')}],"casks":[]}\n`,
+            `{"formulae":[${names.map((name) => `{"name":"${name}","full_name":"${name}","versions":{"stable":"${name === 'node' ? '26.3.1' : '1.0'}"}}`).join(',')}],"casks":[]}\n`,
     ],
 ];
 
@@ -356,7 +356,7 @@ function found(state: State, argv: readonly string[]): Ran | undefined {
 function miseUse(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, body = '', , asked = ''] = argv;
     const shell = (program === '/bin/sh' || program === 'sh') && flag === '-c';
-    const reads = shell && argv.length === 3 && body.endsWith(' exec mise -C / ls --json');
+    const reads = shell && [3, 4].includes(argv.length) && body.endsWith(' exec mise -C / ls --json');
     const uses =
         shell && argv.length === 5 && body.includes(' use --path "$d/conf.d/spwn.toml" "$1" || exit $?');
     const looks = ['s=$(mise -C / doctor --json ', 'u=$(/usr/bin/id -un)\ns=$(/usr/bin/dscl '];

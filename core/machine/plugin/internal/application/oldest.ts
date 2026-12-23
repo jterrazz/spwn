@@ -5,6 +5,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { nodeTooOld } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import { older, pinnedOlder } from '../domain/older.ts';
+import { dpkgQuery } from '../domain/pathed.ts';
 import { unchosen } from '../domain/versioned.ts';
 import { quoted } from '../domain/written.ts';
 import { finding } from './finding.ts';
@@ -12,6 +13,7 @@ import type { Found } from './finding.ts';
 import type { Act } from './planning.ts';
 import type { Chosen } from './reading.ts';
 import type { Policies } from './resolving.ts';
+import { probed } from './system.ts';
 import type { Waiting } from './system.ts';
 
 type Given = {
@@ -68,13 +70,28 @@ function managed(name: string, node: Chosen, at: string): string | undefined {
     return its ? words.get(by) : undefined;
 }
 
-// value: the line that takes the system's own Node away, which only the person types.
-const systems = { repair: 'sudo apt-get remove nodejs' };
+// value: the words that take a package of apt away, which only the person types.
+const removing = { repair: 'sudo apt-get remove' };
+
+// value: the package of apt that put a file there, by dpkg, which alone knows it: another system, a file of nobody's and a
+// package of another name are never guessed.
+async function packageOf(context: Context, machine: Machine, at: string, wait: Waiting) {
+    if (!at.startsWith('/usr/bin/')) {
+        return undefined;
+    }
+    const ran = await probed(context, machine, [dpkgQuery, '-S', at], wait).catch(() => undefined);
+    const owner = /^(?<name>[a-z0-9][a-z0-9+.-]*)(?::[a-z0-9]+)?: /u.exec(ran?.output ?? '');
+    return ran?.exit === 0 ? owner?.groups?.name : undefined;
+}
 
 // value: what a person does to have a newer Node, by who put there the one that is found: one of nvm first, since it is
 // theirs whatever Spwn keeps, then Spwn's, then one of the system.
-function wayOut(machine: Machine, node: Chosen | undefined, at: string, { oldest }: Need): string {
-    const name = machine.name();
+function wayOut(
+    name: string,
+    node: Chosen | undefined,
+    { at, owner }: { readonly at: string; readonly owner: string | undefined },
+    { oldest }: Need,
+): string {
     const there = name === thisMac ? '' : ` on ${name}`;
     if (at.includes('/.nvm/')) {
         return `Run \`nvm install ${oldest} && nvm alias default ${oldest}\`${there}`;
@@ -83,9 +100,7 @@ function wayOut(machine: Machine, node: Chosen | undefined, at: string, { oldest
     if (words !== undefined) {
         return `Run \`${words}\`${words.startsWith(program) ? '' : there}`;
     }
-    return machine.guest() && at === '/usr/bin/node'
-        ? `Run \`${systems.repair}\`${there}`
-        : byHand;
+    return owner === undefined ? byHand : `Run \`${removing.repair} ${owner}\`${there}`;
 }
 
 function refused({ oldest, plugin }: Need, but: string, out: string): Error {
@@ -144,7 +159,10 @@ export async function oldEnough(
     const bad = found.find((one) => older(one.version, need.oldest) !== false);
     if (bad !== undefined) {
         const pinned = given.policies?.pins.has(node?.name ?? '') === true;
-        const out = pinned ? inFile(node?.name ?? '') : wayOut(machine, node, bad.at, need);
+        const owner = await packageOf(context, machine, bad.at, given.wait);
+        const out = pinned
+            ? inFile(node?.name ?? '')
+            : wayOut(machine.name(), node, { at: bad.at, owner }, need);
         throw refused(need, said(machine, bad), out);
     }
     if (found.length === 0) {

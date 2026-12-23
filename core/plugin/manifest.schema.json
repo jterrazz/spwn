@@ -276,6 +276,21 @@
                     "type": "object",
                     "x-spwn-role": "effect"
                 },
+                "prefer": {
+                    "additionalProperties": false,
+                    "description": "The manager that installs it where no copy is there and no file names a way: a copy already there, whoever put it, stays.",
+                    "properties": {
+                        "linux": {
+                            "description": "The manager that installs it on Linux.",
+                            "enum": ["mise"],
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        }
+                    },
+                    "required": [],
+                    "type": "object",
+                    "x-spwn-role": "effect"
+                },
                 "sudo": {
                     "description": "Whether installing runs as an administrator, whatever the manager.",
                     "type": "boolean",
@@ -291,7 +306,7 @@
             "required": [],
             "type": "object",
             "x-spwn-role": "effect",
-            "x-spwn-rules": ["installs-or-is-seen", "package-is-seen"]
+            "x-spwn-rules": ["installs-or-is-seen", "prefers-its-own", "package-is-seen"]
         },
         "checks": {
             "description": "States of a machine it reads and never sets, each expected by a Machinefile under `checks:`.",
@@ -510,6 +525,21 @@
                 }
             },
             "required": ["from"],
+            "type": "object",
+            "x-spwn-role": "effect"
+        },
+        "needs": {
+            "additionalProperties": false,
+            "description": "The oldest version it runs on of what another plugin gives, as its makers say it: the plan is refused before anything is installed on a machine that has an older one.",
+            "properties": {
+                "node": {
+                    "description": "The oldest Node.js its command runs on, the one the `engines` of its own package names.",
+                    "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$",
+                    "type": "string",
+                    "x-spwn-role": "effect"
+                }
+            },
+            "required": [],
             "type": "object",
             "x-spwn-role": "effect"
         },

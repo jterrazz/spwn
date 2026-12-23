@@ -46,11 +46,11 @@ function digestOf(answered: string): string {
 const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
 
 // value: what the machine ran of Bun, of its installer and of the fetch of a script, in order, without the one read of
-// the account's own shell.
+// the account's own shell nor the looks at the links of its commands, which `links` and `bunlinks` prove.
 function bunRan(world: Pick<World, 'ran'>, from = 0): readonly string[] {
     return world.ran
         .slice(from)
-        .filter((line) => !line.includes('/usr/bin/dscl'))
+        .filter((line) => !line.includes('/usr/bin/dscl') && !line.includes('echo "missing $p"'))
         .filter(
             (line) =>
                 line.startsWith('bun ') ||

@@ -20,133 +20,133 @@ Fields present on each [extension](extension-api.md), including the grants it re
 
 Top-level keys written in each [manifest](plugin-manifest.md), including identifying fields such as `kind`. A listed key does not establish support for every nested option. For proof of individual properties, see [schema coverage](schema-coverage.md).
 
-| Plugin                                                                      | Keys                                                                          |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [actionlint](../../store/plugins/actionlint.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [age](../../store/plugins/age.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
-| [agent-browser](../../store/plugins/agent-browser.yaml)                     | `app`, `kind`, `permissions`, `provides`, `requires`, `skills`, `summary`     |
-| [agent-desktop](../../store/plugins/agent-desktop.yaml)                     | `app`, `kind`, `permissions`, `provides`, `summary`                           |
-| [analyst-skills](../../store/plugins/analyst-skills.yaml)                   | `kind`, `requires`, `skills`, `summary`                                       |
-| [ansible-lint](../../store/plugins/ansible-lint.yaml)                       | `app`, `kind`, `provides`, `summary`                                          |
-| [ansible](../../store/plugins/ansible.yaml)                                 | `app`, `kind`, `provides`, `summary`                                          |
-| [ast-grep](../../store/plugins/ast-grep.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [authorized-key](../../store/plugins/authorized-key.yaml)                   | `kind`, `settings`, `summary`                                                 |
-| [automatic-updates](../../store/plugins/automatic-updates.yaml)             | `checks`, `kind`, `summary`                                                   |
-| [bat](../../store/plugins/bat.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
-| [bitwarden](../../store/plugins/bitwarden.yaml)                             | `app`, `kind`, `summary`                                                      |
-| [bookkeeper-sample](../../store/plugins/bookkeeper-sample.yaml)             | `files`, `kind`, `requires`, `skills`, `summary`                              |
-| [bookkeeper-skills](../../store/plugins/bookkeeper-skills.yaml)             | `kind`, `requires`, `skills`, `summary`                                       |
-| [browser-libraries](../../store/plugins/browser-libraries.yaml)             | `app`, `kind`, `summary`                                                      |
-| [browser-shell](../../store/plugins/browser-shell.yaml)                     | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                    |
-| [browser-use](../../store/plugins/browser-use.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [build-essential](../../store/plugins/build-essential.yaml)                 | `app`, `kind`, `provides`, `summary`                                          |
-| [bun](../../store/plugins/bun.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                   |
-| [ccusage](../../store/plugins/ccusage.yaml)                                 | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [chart-python](../../store/plugins/chart-python.yaml)                       | `app`, `kind`, `summary`                                                      |
-| [claude-code](../../store/plugins/claude-code.yaml)                         | `app`, `kind`, `provides`, `summary`                                          |
-| [claude-desktop](../../store/plugins/claude-desktop.yaml)                   | `app`, `kind`, `summary`                                                      |
-| [clock-synced](../../store/plugins/clock-synced.yaml)                       | `checks`, `kind`, `summary`                                                   |
-| [cocoapods](../../store/plugins/cocoapods.yaml)                             | `app`, `kind`, `provides`, `summary`                                          |
-| [compressor](../../store/plugins/compressor.yaml)                           | `app`, `kind`, `requires`, `summary`                                          |
-| [coreutils](../../store/plugins/coreutils.yaml)                             | `app`, `kind`, `summary`                                                      |
-| [developer-sample](../../store/plugins/developer-sample.yaml)               | `app`, `files`, `kind`, `provides`, `requires`, `skills`, `summary`           |
-| [developer-skills](../../store/plugins/developer-skills.yaml)               | `kind`, `requires`, `skills`, `summary`                                       |
-| [dia](../../store/plugins/dia.yaml)                                         | `app`, `kind`, `summary`                                                      |
-| [difftastic](../../store/plugins/difftastic.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [discord](../../store/plugins/discord.yaml)                                 | `app`, `kind`, `summary`                                                      |
-| [disk-used](../../store/plugins/disk-used.yaml)                             | `checks`, `kind`, `summary`                                                   |
-| [dock](../../store/plugins/dock.yaml)                                       | `kind`, `settings`, `summary`                                                 |
-| [docker](../../store/plugins/docker.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
-| [duckdb](../../store/plugins/duckdb.yaml)                                   | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [eza](../../store/plugins/eza.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
-| [fd](../../store/plugins/fd.yaml)                                           | `app`, `kind`, `provides`, `summary`                                          |
-| [ffmpeg](../../store/plugins/ffmpeg.yaml)                                   | `app`, `checks`, `kind`, `provides`, `summary`                                |
-| [filevault](../../store/plugins/filevault.yaml)                             | `checks`, `kind`, `summary`                                                   |
-| [final-cut-pro](../../store/plugins/final-cut-pro.yaml)                     | `app`, `kind`, `requires`, `summary`                                          |
-| [firewall](../../store/plugins/firewall.yaml)                               | `kind`, `settings`, `summary`                                                 |
-| [font-jetbrains-mono](../../store/plugins/font-jetbrains-mono.yaml)         | `app`, `kind`, `summary`                                                      |
-| [fonts](../../store/plugins/fonts.yaml)                                     | `app`, `checks`, `kind`, `summary`                                            |
-| [gatekeeper](../../store/plugins/gatekeeper.yaml)                           | `checks`, `kind`, `summary`                                                   |
-| [gh](../../store/plugins/gh.yaml)                                           | `app`, `checks`, `kind`, `provides`, `summary`                                |
-| [ghostty](../../store/plugins/ghostty.yaml)                                 | `app`, `kind`, `summary`                                                      |
-| [git-filter-repo](../../store/plugins/git-filter-repo.yaml)                 | `app`, `kind`, `provides`, `summary`                                          |
-| [git-identity](../../store/plugins/git-identity.yaml)                       | `kind`, `requires`, `settings`, `summary`                                     |
-| [git-signing](../../store/plugins/git-signing.yaml)                         | `kind`, `requires`, `settings`, `summary`                                     |
-| [git](../../store/plugins/git.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
-| [github-mcp](../../store/plugins/github-mcp.yaml)                           | `kind`, `mcp`, `summary`                                                      |
-| [google-chrome](../../store/plugins/google-chrome.yaml)                     | `app`, `kind`, `summary`                                                      |
-| [gotestsum](../../store/plugins/gotestsum.yaml)                             | `app`, `kind`, `provides`, `summary`                                          |
-| [gpg](../../store/plugins/gpg.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
-| [hcloud](../../store/plugins/hcloud.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
-| [helm](../../store/plugins/helm.yaml)                                       | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [helmfile](../../store/plugins/helmfile.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [herdr-app](../../store/plugins/herdr-app.yaml)                             | `app`, `kind`, `summary`                                                      |
-| [homebrew](../../store/plugins/homebrew.yaml)                               | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                   |
-| [hushlogin](../../store/plugins/hushlogin.yaml)                             | `files`, `kind`, `summary`                                                    |
-| [hyperfine](../../store/plugins/hyperfine.yaml)                             | `app`, `kind`, `provides`, `summary`                                          |
-| [hyperframes-chrome](../../store/plugins/hyperframes-chrome.yaml)           | `app`, `kind`, `requires`, `summary`                                          |
-| [hyperframes-quiet](../../store/plugins/hyperframes-quiet.yaml)             | `app`, `files`, `kind`, `requires`, `summary`                                 |
-| [hyperframes](../../store/plugins/hyperframes.yaml)                         | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                    |
-| [infisical](../../store/plugins/infisical.yaml)                             | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [job-agent-browser](../../store/plugins/job-agent-browser.yaml)             | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                    |
-| [job-node](../../store/plugins/job-node.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [job-uv](../../store/plugins/job-uv.yaml)                                   | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [job-workspace](../../store/plugins/job-workspace.yaml)                     | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                    |
-| [jq](../../store/plugins/jq.yaml)                                           | `app`, `kind`, `provides`, `summary`                                          |
-| [jump-desktop-connect](../../store/plugins/jump-desktop-connect.yaml)       | `app`, `kind`, `summary`                                                      |
-| [jump-desktop](../../store/plugins/jump-desktop.yaml)                       | `app`, `kind`, `summary`                                                      |
-| [jupyterlab](../../store/plugins/jupyterlab.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [k3d](../../store/plugins/k3d.yaml)                                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [kubeconform](../../store/plugins/kubeconform.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [kubectl](../../store/plugins/kubectl.yaml)                                 | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [libreoffice](../../store/plugins/libreoffice.yaml)                         | `app`, `kind`, `provides`, `summary`                                          |
-| [logic-pro](../../store/plugins/logic-pro.yaml)                             | `app`, `kind`, `requires`, `summary`                                          |
-| [mas](../../store/plugins/mas.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                   |
-| [mise](../../store/plugins/mise.yaml)                                       | `app`, `kind`, `manager`, `provides`, `summary`                               |
-| [never-sleeps](../../store/plugins/never-sleeps.yaml)                       | `kind`, `settings`, `summary`                                                 |
-| [node-libraries](../../store/plugins/node-libraries.yaml)                   | `app`, `internal`, `kind`, `summary`, `why`                                   |
-| [node](../../store/plugins/node.yaml)                                       | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [notebook-sample](../../store/plugins/notebook-sample.yaml)                 | `app`, `checks`, `files`, `kind`, `provides`, `requires`, `skills`, `summary` |
-| [notion](../../store/plugins/notion.yaml)                                   | `app`, `kind`, `summary`                                                      |
-| [office-python](../../store/plugins/office-python.yaml)                     | `app`, `kind`, `summary`                                                      |
-| [office-skills](../../store/plugins/office-skills.yaml)                     | `kind`, `requires`, `skills`, `summary`                                       |
-| [ohmyzsh](../../store/plugins/ohmyzsh.yaml)                                 | `app`, `kind`, `requires`, `summary`                                          |
-| [passepartout](../../store/plugins/passepartout.yaml)                       | `app`, `kind`, `summary`                                                      |
-| [pending-updates](../../store/plugins/pending-updates.yaml)                 | `checks`, `kind`, `summary`                                                   |
-| [pipifier](../../store/plugins/pipifier.yaml)                               | `app`, `kind`, `requires`, `summary`                                          |
-| [playwright-mcp](../../store/plugins/playwright-mcp.yaml)                   | `kind`, `mcp`, `summary`                                                      |
-| [poppler](../../store/plugins/poppler.yaml)                                 | `app`, `kind`, `provides`, `summary`                                          |
-| [postgresql-client](../../store/plugins/postgresql-client.yaml)             | `app`, `kind`, `provides`, `summary`                                          |
-| [qmd](../../store/plugins/qmd.yaml)                                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [qrencode](../../store/plugins/qrencode.yaml)                               | `app`, `kind`, `provides`, `summary`                                          |
-| [raindrop](../../store/plugins/raindrop.yaml)                               | `app`, `kind`, `requires`, `summary`                                          |
-| [rclone](../../store/plugins/rclone.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
-| [remote-login](../../store/plugins/remote-login.yaml)                       | `checks`, `kind`, `summary`                                                   |
-| [remotion-skills](../../store/plugins/remotion-skills.yaml)                 | `kind`, `requires`, `skills`, `summary`                                       |
-| [restart-after-power-cut](../../store/plugins/restart-after-power-cut.yaml) | `kind`, `settings`, `summary`                                                 |
-| [ripgrep](../../store/plugins/ripgrep.yaml)                                 | `app`, `kind`, `provides`, `summary`                                          |
-| [rtk](../../store/plugins/rtk.yaml)                                         | `app`, `kind`, `provides`, `summary`                                          |
-| [rustup](../../store/plugins/rustup.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
-| [screen-lock](../../store/plugins/screen-lock.yaml)                         | `checks`, `kind`, `summary`                                                   |
-| [sevenzip](../../store/plugins/sevenzip.yaml)                               | `app`, `kind`, `summary`                                                      |
-| [shellcheck](../../store/plugins/shellcheck.yaml)                           | `app`, `kind`, `provides`, `summary`                                          |
-| [sip](../../store/plugins/sip.yaml)                                         | `checks`, `kind`, `summary`                                                   |
-| [ssh-key](../../store/plugins/ssh-key.yaml)                                 | `checks`, `kind`, `summary`                                                   |
-| [starship](../../store/plugins/starship.yaml)                               | `app`, `kind`, `provides`, `summary`                                          |
-| [support-sample](../../store/plugins/support-sample.yaml)                   | `files`, `kind`, `requires`, `skills`, `summary`                              |
-| [support-skills](../../store/plugins/support-skills.yaml)                   | `kind`, `requires`, `skills`, `summary`                                       |
-| [system](../../store/plugins/system.yaml)                                   | `kind`, `settings`, `summary`                                                 |
-| [terraform](../../store/plugins/terraform.yaml)                             | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [tesseract](../../store/plugins/tesseract.yaml)                             | `app`, `kind`, `provides`, `summary`                                          |
-| [time-machine](../../store/plugins/time-machine.yaml)                       | `checks`, `kind`, `summary`                                                   |
-| [tmux](../../store/plugins/tmux.yaml)                                       | `app`, `kind`, `provides`, `summary`                                          |
-| [uv](../../store/plugins/uv.yaml)                                           | `app`, `kind`, `manager`, `provides`, `summary`                               |
-| [video-sample](../../store/plugins/video-sample.yaml)                       | `app`, `checks`, `files`, `kind`, `provides`, `requires`, `skills`, `summary` |
-| [watchman](../../store/plugins/watchman.yaml)                               | `app`, `kind`, `provides`, `summary`                                          |
-| [x](../../store/plugins/x.yaml)                                             | `kind`, `provides`, `service`, `summary`                                      |
-| [xcodegen](../../store/plugins/xcodegen.yaml)                               | `app`, `kind`, `provides`, `summary`                                          |
-| [yt-dlp](../../store/plugins/yt-dlp.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
-| [zed](../../store/plugins/zed.yaml)                                         | `app`, `files`, `kind`, `requires`, `summary`                                 |
-| [zoxide](../../store/plugins/zoxide.yaml)                                   | `app`, `kind`, `provides`, `summary`                                          |
-| [zsh](../../store/plugins/zsh.yaml)                                         | `app`, `files`, `kind`, `provides`, `summary`                                 |
-| [zstd](../../store/plugins/zstd.yaml)                                       | `app`, `kind`, `provides`, `summary`                                          |
+| Plugin                                                                      | Keys                                                                               |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [actionlint](../../store/plugins/actionlint.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [age](../../store/plugins/age.yaml)                                         | `app`, `kind`, `provides`, `summary`                                               |
+| [agent-browser](../../store/plugins/agent-browser.yaml)                     | `app`, `kind`, `needs`, `permissions`, `provides`, `requires`, `skills`, `summary` |
+| [agent-desktop](../../store/plugins/agent-desktop.yaml)                     | `app`, `kind`, `permissions`, `provides`, `summary`                                |
+| [analyst-skills](../../store/plugins/analyst-skills.yaml)                   | `kind`, `requires`, `skills`, `summary`                                            |
+| [ansible-lint](../../store/plugins/ansible-lint.yaml)                       | `app`, `kind`, `provides`, `summary`                                               |
+| [ansible](../../store/plugins/ansible.yaml)                                 | `app`, `kind`, `provides`, `summary`                                               |
+| [ast-grep](../../store/plugins/ast-grep.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [authorized-key](../../store/plugins/authorized-key.yaml)                   | `kind`, `settings`, `summary`                                                      |
+| [automatic-updates](../../store/plugins/automatic-updates.yaml)             | `checks`, `kind`, `summary`                                                        |
+| [bat](../../store/plugins/bat.yaml)                                         | `app`, `kind`, `provides`, `summary`                                               |
+| [bitwarden](../../store/plugins/bitwarden.yaml)                             | `app`, `kind`, `summary`                                                           |
+| [bookkeeper-sample](../../store/plugins/bookkeeper-sample.yaml)             | `files`, `kind`, `requires`, `skills`, `summary`                                   |
+| [bookkeeper-skills](../../store/plugins/bookkeeper-skills.yaml)             | `kind`, `requires`, `skills`, `summary`                                            |
+| [browser-libraries](../../store/plugins/browser-libraries.yaml)             | `app`, `kind`, `summary`                                                           |
+| [browser-shell](../../store/plugins/browser-shell.yaml)                     | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                         |
+| [browser-use](../../store/plugins/browser-use.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [build-essential](../../store/plugins/build-essential.yaml)                 | `app`, `kind`, `provides`, `summary`                                               |
+| [bun](../../store/plugins/bun.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                        |
+| [ccusage](../../store/plugins/ccusage.yaml)                                 | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [chart-python](../../store/plugins/chart-python.yaml)                       | `app`, `kind`, `summary`                                                           |
+| [claude-code](../../store/plugins/claude-code.yaml)                         | `app`, `kind`, `provides`, `summary`                                               |
+| [claude-desktop](../../store/plugins/claude-desktop.yaml)                   | `app`, `kind`, `summary`                                                           |
+| [clock-synced](../../store/plugins/clock-synced.yaml)                       | `checks`, `kind`, `summary`                                                        |
+| [cocoapods](../../store/plugins/cocoapods.yaml)                             | `app`, `kind`, `provides`, `summary`                                               |
+| [compressor](../../store/plugins/compressor.yaml)                           | `app`, `kind`, `requires`, `summary`                                               |
+| [coreutils](../../store/plugins/coreutils.yaml)                             | `app`, `kind`, `summary`                                                           |
+| [developer-sample](../../store/plugins/developer-sample.yaml)               | `app`, `files`, `kind`, `provides`, `requires`, `skills`, `summary`                |
+| [developer-skills](../../store/plugins/developer-skills.yaml)               | `kind`, `requires`, `skills`, `summary`                                            |
+| [dia](../../store/plugins/dia.yaml)                                         | `app`, `kind`, `summary`                                                           |
+| [difftastic](../../store/plugins/difftastic.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [discord](../../store/plugins/discord.yaml)                                 | `app`, `kind`, `summary`                                                           |
+| [disk-used](../../store/plugins/disk-used.yaml)                             | `checks`, `kind`, `summary`                                                        |
+| [dock](../../store/plugins/dock.yaml)                                       | `kind`, `settings`, `summary`                                                      |
+| [docker](../../store/plugins/docker.yaml)                                   | `app`, `kind`, `provides`, `summary`                                               |
+| [duckdb](../../store/plugins/duckdb.yaml)                                   | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [eza](../../store/plugins/eza.yaml)                                         | `app`, `kind`, `provides`, `summary`                                               |
+| [fd](../../store/plugins/fd.yaml)                                           | `app`, `kind`, `provides`, `summary`                                               |
+| [ffmpeg](../../store/plugins/ffmpeg.yaml)                                   | `app`, `checks`, `kind`, `provides`, `summary`                                     |
+| [filevault](../../store/plugins/filevault.yaml)                             | `checks`, `kind`, `summary`                                                        |
+| [final-cut-pro](../../store/plugins/final-cut-pro.yaml)                     | `app`, `kind`, `requires`, `summary`                                               |
+| [firewall](../../store/plugins/firewall.yaml)                               | `kind`, `settings`, `summary`                                                      |
+| [font-jetbrains-mono](../../store/plugins/font-jetbrains-mono.yaml)         | `app`, `kind`, `summary`                                                           |
+| [fonts](../../store/plugins/fonts.yaml)                                     | `app`, `checks`, `kind`, `summary`                                                 |
+| [gatekeeper](../../store/plugins/gatekeeper.yaml)                           | `checks`, `kind`, `summary`                                                        |
+| [gh](../../store/plugins/gh.yaml)                                           | `app`, `checks`, `kind`, `provides`, `summary`                                     |
+| [ghostty](../../store/plugins/ghostty.yaml)                                 | `app`, `kind`, `summary`                                                           |
+| [git-filter-repo](../../store/plugins/git-filter-repo.yaml)                 | `app`, `kind`, `provides`, `summary`                                               |
+| [git-identity](../../store/plugins/git-identity.yaml)                       | `kind`, `requires`, `settings`, `summary`                                          |
+| [git-signing](../../store/plugins/git-signing.yaml)                         | `kind`, `requires`, `settings`, `summary`                                          |
+| [git](../../store/plugins/git.yaml)                                         | `app`, `kind`, `provides`, `summary`                                               |
+| [github-mcp](../../store/plugins/github-mcp.yaml)                           | `kind`, `mcp`, `summary`                                                           |
+| [google-chrome](../../store/plugins/google-chrome.yaml)                     | `app`, `kind`, `summary`                                                           |
+| [gotestsum](../../store/plugins/gotestsum.yaml)                             | `app`, `kind`, `provides`, `summary`                                               |
+| [gpg](../../store/plugins/gpg.yaml)                                         | `app`, `kind`, `provides`, `summary`                                               |
+| [hcloud](../../store/plugins/hcloud.yaml)                                   | `app`, `kind`, `provides`, `summary`                                               |
+| [helm](../../store/plugins/helm.yaml)                                       | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [helmfile](../../store/plugins/helmfile.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [herdr-app](../../store/plugins/herdr-app.yaml)                             | `app`, `kind`, `summary`                                                           |
+| [homebrew](../../store/plugins/homebrew.yaml)                               | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                        |
+| [hushlogin](../../store/plugins/hushlogin.yaml)                             | `files`, `kind`, `summary`                                                         |
+| [hyperfine](../../store/plugins/hyperfine.yaml)                             | `app`, `kind`, `provides`, `summary`                                               |
+| [hyperframes-chrome](../../store/plugins/hyperframes-chrome.yaml)           | `app`, `kind`, `requires`, `summary`                                               |
+| [hyperframes-quiet](../../store/plugins/hyperframes-quiet.yaml)             | `app`, `files`, `kind`, `requires`, `summary`                                      |
+| [hyperframes](../../store/plugins/hyperframes.yaml)                         | `app`, `kind`, `needs`, `provides`, `requires`, `skills`, `summary`                |
+| [infisical](../../store/plugins/infisical.yaml)                             | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [job-agent-browser](../../store/plugins/job-agent-browser.yaml)             | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                         |
+| [job-node](../../store/plugins/job-node.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [job-uv](../../store/plugins/job-uv.yaml)                                   | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [job-workspace](../../store/plugins/job-workspace.yaml)                     | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                         |
+| [jq](../../store/plugins/jq.yaml)                                           | `app`, `kind`, `provides`, `summary`                                               |
+| [jump-desktop-connect](../../store/plugins/jump-desktop-connect.yaml)       | `app`, `kind`, `summary`                                                           |
+| [jump-desktop](../../store/plugins/jump-desktop.yaml)                       | `app`, `kind`, `summary`                                                           |
+| [jupyterlab](../../store/plugins/jupyterlab.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [k3d](../../store/plugins/k3d.yaml)                                         | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [kubeconform](../../store/plugins/kubeconform.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [kubectl](../../store/plugins/kubectl.yaml)                                 | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [libreoffice](../../store/plugins/libreoffice.yaml)                         | `app`, `kind`, `provides`, `summary`                                               |
+| [logic-pro](../../store/plugins/logic-pro.yaml)                             | `app`, `kind`, `requires`, `summary`                                               |
+| [mas](../../store/plugins/mas.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`                        |
+| [mise](../../store/plugins/mise.yaml)                                       | `app`, `kind`, `manager`, `provides`, `summary`                                    |
+| [never-sleeps](../../store/plugins/never-sleeps.yaml)                       | `kind`, `settings`, `summary`                                                      |
+| [node-libraries](../../store/plugins/node-libraries.yaml)                   | `app`, `internal`, `kind`, `summary`, `why`                                        |
+| [node](../../store/plugins/node.yaml)                                       | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [notebook-sample](../../store/plugins/notebook-sample.yaml)                 | `app`, `checks`, `files`, `kind`, `provides`, `requires`, `skills`, `summary`      |
+| [notion](../../store/plugins/notion.yaml)                                   | `app`, `kind`, `summary`                                                           |
+| [office-python](../../store/plugins/office-python.yaml)                     | `app`, `kind`, `summary`                                                           |
+| [office-skills](../../store/plugins/office-skills.yaml)                     | `kind`, `requires`, `skills`, `summary`                                            |
+| [ohmyzsh](../../store/plugins/ohmyzsh.yaml)                                 | `app`, `kind`, `requires`, `summary`                                               |
+| [passepartout](../../store/plugins/passepartout.yaml)                       | `app`, `kind`, `summary`                                                           |
+| [pending-updates](../../store/plugins/pending-updates.yaml)                 | `checks`, `kind`, `summary`                                                        |
+| [pipifier](../../store/plugins/pipifier.yaml)                               | `app`, `kind`, `requires`, `summary`                                               |
+| [playwright-mcp](../../store/plugins/playwright-mcp.yaml)                   | `kind`, `mcp`, `summary`                                                           |
+| [poppler](../../store/plugins/poppler.yaml)                                 | `app`, `kind`, `provides`, `summary`                                               |
+| [postgresql-client](../../store/plugins/postgresql-client.yaml)             | `app`, `kind`, `provides`, `summary`                                               |
+| [qmd](../../store/plugins/qmd.yaml)                                         | `app`, `kind`, `needs`, `provides`, `requires`, `summary`                          |
+| [qrencode](../../store/plugins/qrencode.yaml)                               | `app`, `kind`, `provides`, `summary`                                               |
+| [raindrop](../../store/plugins/raindrop.yaml)                               | `app`, `kind`, `requires`, `summary`                                               |
+| [rclone](../../store/plugins/rclone.yaml)                                   | `app`, `kind`, `provides`, `summary`                                               |
+| [remote-login](../../store/plugins/remote-login.yaml)                       | `checks`, `kind`, `summary`                                                        |
+| [remotion-skills](../../store/plugins/remotion-skills.yaml)                 | `kind`, `requires`, `skills`, `summary`                                            |
+| [restart-after-power-cut](../../store/plugins/restart-after-power-cut.yaml) | `kind`, `settings`, `summary`                                                      |
+| [ripgrep](../../store/plugins/ripgrep.yaml)                                 | `app`, `kind`, `provides`, `summary`                                               |
+| [rtk](../../store/plugins/rtk.yaml)                                         | `app`, `kind`, `provides`, `summary`                                               |
+| [rustup](../../store/plugins/rustup.yaml)                                   | `app`, `kind`, `provides`, `summary`                                               |
+| [screen-lock](../../store/plugins/screen-lock.yaml)                         | `checks`, `kind`, `summary`                                                        |
+| [sevenzip](../../store/plugins/sevenzip.yaml)                               | `app`, `kind`, `summary`                                                           |
+| [shellcheck](../../store/plugins/shellcheck.yaml)                           | `app`, `kind`, `provides`, `summary`                                               |
+| [sip](../../store/plugins/sip.yaml)                                         | `checks`, `kind`, `summary`                                                        |
+| [ssh-key](../../store/plugins/ssh-key.yaml)                                 | `checks`, `kind`, `summary`                                                        |
+| [starship](../../store/plugins/starship.yaml)                               | `app`, `kind`, `provides`, `summary`                                               |
+| [support-sample](../../store/plugins/support-sample.yaml)                   | `files`, `kind`, `requires`, `skills`, `summary`                                   |
+| [support-skills](../../store/plugins/support-skills.yaml)                   | `kind`, `requires`, `skills`, `summary`                                            |
+| [system](../../store/plugins/system.yaml)                                   | `kind`, `settings`, `summary`                                                      |
+| [terraform](../../store/plugins/terraform.yaml)                             | `app`, `kind`, `provides`, `requires`, `summary`                                   |
+| [tesseract](../../store/plugins/tesseract.yaml)                             | `app`, `kind`, `provides`, `summary`                                               |
+| [time-machine](../../store/plugins/time-machine.yaml)                       | `checks`, `kind`, `summary`                                                        |
+| [tmux](../../store/plugins/tmux.yaml)                                       | `app`, `kind`, `provides`, `summary`                                               |
+| [uv](../../store/plugins/uv.yaml)                                           | `app`, `kind`, `manager`, `provides`, `summary`                                    |
+| [video-sample](../../store/plugins/video-sample.yaml)                       | `app`, `checks`, `files`, `kind`, `provides`, `requires`, `skills`, `summary`      |
+| [watchman](../../store/plugins/watchman.yaml)                               | `app`, `kind`, `provides`, `summary`                                               |
+| [x](../../store/plugins/x.yaml)                                             | `kind`, `provides`, `service`, `summary`                                           |
+| [xcodegen](../../store/plugins/xcodegen.yaml)                               | `app`, `kind`, `provides`, `summary`                                               |
+| [yt-dlp](../../store/plugins/yt-dlp.yaml)                                   | `app`, `kind`, `provides`, `summary`                                               |
+| [zed](../../store/plugins/zed.yaml)                                         | `app`, `files`, `kind`, `requires`, `summary`                                      |
+| [zoxide](../../store/plugins/zoxide.yaml)                                   | `app`, `kind`, `provides`, `summary`                                               |
+| [zsh](../../store/plugins/zsh.yaml)                                         | `app`, `files`, `kind`, `provides`, `summary`                                      |
+| [zstd](../../store/plugins/zstd.yaml)                                       | `app`, `kind`, `provides`, `summary`                                               |
