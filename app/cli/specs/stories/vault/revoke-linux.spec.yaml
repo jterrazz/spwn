@@ -1,0 +1,32 @@
+description: an approval taken back leaves its secret, and the approval of the one of a close name
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/granted/]
+
+runs:
+    - command: vault list
+      exit: 0
+      stdout: |
+          secrets
+          deploy	token	dev	2026-12-01T00:00:00Z
+          deploy-two	token	dev	2026-12-01T00:00:00Z
+    - command: vault revoke deploy --from dev
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: your approval for dev to use deploy, until you grant it again
+            repair: read what it does, then run it again with --yes
+    - command: vault revoke deploy --from dev --yes
+      exit: 0
+      stdout: |
+          secret	deploy
+          from	dev
+    - command: vault list
+      exit: 0
+      stdout: |
+          secrets
+          deploy	token		2026-12-01T00:00:00Z
+          deploy-two	token	dev	2026-12-01T00:00:00Z
+    - command: vault revoke deploy --from dev --yes
+      exit: 2
+      stderr: |
+          no approval of that machine for that secret is recorded: deploy to dev
+            repair: approve it with `spwn-next vault grant <secret> --to <machine>`, asked at this Mac
