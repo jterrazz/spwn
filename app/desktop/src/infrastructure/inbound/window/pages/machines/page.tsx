@@ -18,7 +18,8 @@ import type { Card } from './cards.ts';
 import { Filters } from './filters.tsx';
 import { useActing, useFleetwide } from './reads.ts';
 import { countOf, rowsOf } from './rows.ts';
-import type { Row, Seen } from './rows.ts';
+import type { Row } from './rows.ts';
+import type { Seen } from './seen.ts';
 import { FleetTable } from './table.tsx';
 import type { Acts, Selecting } from './table.tsx';
 

@@ -3,6 +3,7 @@ import { button, component, content, field } from '@jterrazz/test';
 import type { Shell } from '../../../../../application/gateway/shell.ts';
 import { module as library } from '../../pages/library/page.tsx';
 import { module as machine } from '../../pages/machine/page.tsx';
+import { module as machinefile } from '../../tabs/machinefile/tab.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { workstation } from './oneclick.ts';
 
@@ -57,7 +58,7 @@ export async function spawn(
             clock={() => 0}
             fleet={fleet}
             pages={[library, machine]}
-            tabs={[]}
+            tabs={[machinefile]}
             {...(shell === undefined ? {} : { shell })}
         />,
         async (visitor) => {

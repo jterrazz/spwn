@@ -147,7 +147,7 @@ export async function prepareUpdate(
     handed: Handed,
     machine: Machine,
 ): Promise<Prepared> {
-    const at = { apart: true, handed, machine };
+    const at = { asker: 'file' as const, handed, machine };
     const { left, moving, seen } = await sorted(context, handed, machine);
     const rooted = new Set<string>();
     const sift = sifting(context, at, { moving, rooted });
