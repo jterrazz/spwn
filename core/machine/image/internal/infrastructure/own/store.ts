@@ -81,12 +81,13 @@ export class Images {
     }
 
     async #naming(context: Context): Promise<Naming> {
-        const { holds, underway, unfinished, unmark } = this.#builds;
+        const { holds, markable, underway, unfinished, unmark } = this.#builds;
         return {
             book: this.#book,
             holds,
             opened: await this.#open(context),
             unmark,
+            ...(markable && { markable }),
             ...(underway && { underway }),
             ...(unfinished && { unfinished }),
         };

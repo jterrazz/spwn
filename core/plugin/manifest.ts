@@ -90,6 +90,7 @@ export type Manifest = {
     readonly servers?: readonly Server[];
     readonly service?: Service;
     readonly title?: string;
+    readonly why?: string;
     readonly summary: string;
     readonly internal: boolean;
 };
@@ -108,6 +109,11 @@ const plugin: Type<Manifest> = object(
             bool(),
             false,
             'Plumbing: a plugin the others require, which nobody picks from the store.',
+            label,
+        ),
+        why: optional(
+            filled,
+            'Why the plugins that require it need it, in one sentence: its steps say it, and so does the refusal of a machine nothing can install it on.',
             label,
         ),
         provides: optional(names, 'The commands a machine has once the plugin is on it.', effect),

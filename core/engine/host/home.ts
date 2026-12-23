@@ -5,7 +5,7 @@ import { held, refused } from '../../kernel/failure/failure.ts';
 import { Mode } from '../../kernel/failure/mode.ts';
 import { changed, noFile, noFolder } from '../system/contract/errors.ts';
 import type { Files } from '../system/contract/files.ts';
-import type { Identity } from '../system/contract/local.ts';
+import type { FolderIdentity } from '../system/contract/local.ts';
 
 export const homeless = new Mode({
     code: 'extension.no-home',
@@ -104,18 +104,23 @@ async function holds(context: Context, files: Files, folder: string): Promise<bo
     }
 }
 
-function told(identity: Identity): string {
-    return `${String(identity.dev)}:${String(identity.ino)}`;
+function told({ born, dev, ino }: FolderIdentity): string {
+    return `${String(dev)}:${String(ino)}:${String(born)}`;
 }
 
-// invariant: a folder is told by its device and its number, and one not there by nothing; a link is an error, as
-// `holds` answers it.
-async function identityOf(context: Context, files: Files, folder: string): Promise<string> {
+// invariant: a folder is told by its device, its number and when it was made, less surely where the disk does not say
+// when, and one not there by nothing; a link is an error, as `holds` answers it.
+async function identityOf(
+    context: Context,
+    files: Files,
+    folder: string,
+): Promise<{ readonly is: string; readonly sure: boolean }> {
     try {
-        return told(await files.identity(context, folder));
+        const found = await files.identity(context, folder);
+        return { is: told(found), sure: found.born > 0n };
     } catch (error) {
         if (said(error, noFolder.code)) {
-            return '';
+            return { is: '', sure: true };
         }
         throw error;
     }

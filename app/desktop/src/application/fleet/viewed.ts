@@ -14,7 +14,7 @@ import type {
 } from './model.ts';
 import type { Served } from './read.ts';
 import { servedOf, UNSERVED } from './read.ts';
-import { gb } from './said.ts';
+import { checkNamed, gb } from './said.ts';
 
 // value: one line of what an act changes: what is kept, reset or erased, with its tone, and the verb that clears it
 // value: (a call, or a page to open) when there is one.
@@ -281,9 +281,11 @@ export function checked(call: Call, view: View): Said {
             verb: 'Check now',
         });
     }
+    const found = (servedOf(view.machinefiles?.[machine]?.checks ?? []) ?? []).find(
+        (one) => one.id === only,
+    );
     const name =
-        (servedOf(view.machinefiles?.[machine]?.checks ?? []) ?? []).find((one) => one.id === only)
-            ?.name ?? only;
+        found?.area === 'Programs' ? found.name : checkNamed(found?.name ?? only, view.library);
     return plain(machine, {
         body: `Spwn reads this setting on ${machine} once more. Nothing on it changes.`,
         title: `Check ${name} again?`,

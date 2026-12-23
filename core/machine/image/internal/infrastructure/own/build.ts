@@ -26,6 +26,8 @@ export type Handed = {
     readonly holds?: (context: Context, guest: string) => Promise<'build' | 'machine' | undefined>;
     readonly bake: (context: Context, guest: string, machinefile: string) => Promise<void>;
     readonly mark: (context: Context, guest: string, base: string) => Promise<void>;
+    // value: the refusal of `mark`, with nothing written; `clears` says the guest an interrupted build left goes first.
+    readonly markable?: (context: Context, guest: string, clears: boolean) => Promise<void>;
     readonly seal: (context: Context, guest: string, system: System) => Promise<void>;
     readonly unmark: (context: Context, guest: string) => Promise<void>;
     // value: the identity of the guest made, kept with its record; the builds whose record stands, and what this engine

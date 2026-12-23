@@ -227,4 +227,23 @@ describe('acted', () => {
         expect(held?.hung()).toBe(true);
         expect(waits.at(-1)?.acting).toBeUndefined();
     });
+
+    test('a check asked again is told by the name its owner reads, and asked by its id', async () => {
+        // Given - one check of a guest, under the title its row shows
+        const { engine, fleet } = signed();
+        const run = fleet.run(
+            {
+                inputs: { machine: 'm1', only: 'clock-synced' },
+                name: 'checks.run',
+                windowCheck: 'Clock check',
+            },
+            { kind: 'yes' },
+        );
+        const [ask] = engine.of('checks.run');
+        ask?.tell(line({ answer: { machine: 'm1', rows: [], verdict: { says: '1 differs' } } }));
+
+        // Then - no short name in what is said
+        expect(ask?.input).toStrictEqual({ machine: 'm1', only: 'clock-synced' });
+        await expect(run).resolves.toMatchObject({ said: 'm1 Clock check · 1 differs' });
+    });
 });

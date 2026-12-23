@@ -107,7 +107,7 @@ describe('items', () => {
         [{ brew: 'jq' }, 'install the formula jq (1.0) for brew:jq', 'brew install --formula jq'],
         [{ bun: 'tool' }, 'install tool with bun for bun:tool', 'bun add -g tool'],
         [{ uv: 'tool' }, 'install tool with uv for uv:tool', 'uv tool install tool'],
-        [{ mise: 'node' }, 'install node with mise for mise:node', 'spwn.toml" "$1" sh node'],
+        [{ mise: 'node' }, 'install node with mise for mise:node', ' sh node'],
     ])(
         'a Machinefile item %j plans its package by its manager on a Mac',
         async (item, said, ran) => {

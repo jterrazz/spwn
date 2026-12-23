@@ -1,0 +1,21 @@
+import type { Aimed } from '../../../../application/fleet/gateway.ts';
+import { once } from '../deadline.ts';
+import type { Link } from '../watched.ts';
+import { everyOf, listOf, unreadOf } from './asked.ts';
+
+// value: the step of a link's plan that says the host it goes to (core/engine/device, `linkPlan`).
+const STEP = /^connect to (?<host>\S+) over SSH and ask /u;
+
+export function hostOf(plan: unknown): string | undefined {
+    const steps = everyOf(listOf(plan, 'steps'), (step) =>
+        typeof step === 'string' ? step : undefined,
+    );
+    return steps?.map((step) => STEP.exec(step)?.groups?.host).find((host) => host !== undefined);
+}
+
+// invariant: asked with no word, a link is its plan: the door marks it so, and the engine reaches and keeps nothing.
+export async function aimedAt(link: Link, name: string): Promise<Aimed> {
+    const told = await once(link, { call: 'devices.link', input: { name }, word: {} });
+    const host = told.kind === 'answer' ? hostOf(told.answer) : undefined;
+    return host === undefined ? { said: unreadOf(told, 'a link') } : { host };
+}

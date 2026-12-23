@@ -77,17 +77,26 @@ describe('erase', () => {
                 const shown = await files.identity(context, '.npm');
                 const other = await files.identity(context, '.cache');
 
-                // When - the cache folder is erased as the other, then as itself
-                const refused = await code(async () => {
-                    await files.erase(context, '.npm', other);
-                });
+                // When - the cache folder is erased as the other, as one made before it under its number, then as itself
+                const refused: string[] = [];
+                for (const one of [other, { ...shown, born: shown.born - 1n }]) {
+                    refused.push(
+                        await code(async () => {
+                            await files.erase(context, '.npm', one);
+                        }),
+                    );
+                }
                 const kept = await files.list(context, '.npm');
                 await files.erase(context, '.npm', shown);
                 return [refused, kept, await files.list(context, '.')];
             });
 
-            // Then - the first is refused whole, and the second went
-            expect(result.value).toStrictEqual(['system.changed', ['_cacache'], ['.cache']]);
+            // Then - the first two are refused whole, and the last went
+            expect(result.value).toStrictEqual([
+                ['system.changed', 'system.changed'],
+                ['_cacache'],
+                ['.cache'],
+            ]);
         },
     );
 

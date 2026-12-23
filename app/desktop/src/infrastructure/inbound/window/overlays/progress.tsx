@@ -195,7 +195,9 @@ export function SetupHeader(props: Props): ReactNode {
     const file = machinefiles?.[machine.id];
     const id = (file && servedOf(file.file)) ?? job?.file;
     const entry = library.find((one) => one.id === id);
-    const arrived = { entry, file: id, library, machine, more: <More machine={machine} />, step };
+    const more = <More machine={machine} />;
+    const { turns } = journey;
+    const arrived = { entry, file: id, library, machine, more, step, turns };
     return (
         <div className="setup-overview">
             {setup && status.ready === true ? (

@@ -13,7 +13,11 @@ export interface Stat {
     readonly uid: number;
 }
 
-export type Described = Stat & { readonly mtime: number; readonly rdev: bigint };
+export type Described = Stat & {
+    readonly born: bigint;
+    readonly mtime: number;
+    readonly rdev: bigint;
+};
 
 // value: the one device every file of the machine is on.
 const device = 1n;
@@ -40,6 +44,7 @@ export function stated(files: Files, numbers: Numbers, inode: number): Described
               ? new TextEncoder().encode(node.target).length
               : node.bytes.length;
     return {
+        born: BigInt(node.born),
         dev: device,
         ino: BigInt(inode),
         kind,

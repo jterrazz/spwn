@@ -5,7 +5,19 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 
 import { storage } from '../../../extension.ts';
-import { cleared, laid, mac, npmHome, npmNow, npmSettled, sums } from '../__setup__/homes.ts';
+import { markOf, movable } from '../../../internal/application/acts.ts';
+import {
+    cleared,
+    homedWith,
+    laid,
+    mac,
+    npmHome,
+    npmNow,
+    npmSettled,
+    sums,
+    unsure,
+} from '../__setup__/homes.ts';
+import { context } from '../__setup__/said.ts';
 import { alone, cachesHome, released, shellOf, unlocked } from '../__setup__/shell.adapter.ts';
 
 function on(home: string, name = 'dev'): Machine {
@@ -102,5 +114,17 @@ describe('planned', () => {
             '',
             true,
         ]);
+    });
+
+    test('a disk that does not tell a folder from another gives a free and a move no mark', async () => {
+        // Given - a home whose disk does not say when a folder was made
+        const here = await homedWith(storage(), laid(npmSettled(npmHome)), unsure);
+
+        // When - what each plan would carry is read
+        const freeing = await markOf(context, here, ['.npm']);
+        const { seen, to } = await movable(context, here, { plugin: 'npm' });
+
+        // Then - neither has one, and the place of the move is still said
+        expect([freeing, seen, to]).toStrictEqual(['', '', npmNow]);
     });
 });

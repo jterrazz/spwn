@@ -34,7 +34,11 @@ const targets = [
 
 const homes: string[] = [];
 
-function fixture(plugin: string, file: string) {
+function fixture(
+    plugin: string,
+    file: string,
+    shortened: (body: string) => string = (body) => body,
+) {
     const home = mkdtempSync(join(tmpdir(), 'installer-'));
     homes.push(home);
     const bin = join(home, 'bin');
@@ -52,7 +56,7 @@ exit 81
             { mode: 0o755 },
         );
     }
-    const body = readFileSync(join(folder, plugin, 'scripts/install.sh'), 'utf8');
+    const body = shortened(readFileSync(join(folder, plugin, 'scripts/install.sh'), 'utf8'));
     const run = () => {
         const result = Bun.spawnSync(
             plugin === 'rustup' ? ['/bin/bash', '--posix', '-c', body] : ['/bin/sh', '-c', body],
@@ -306,7 +310,7 @@ describe('conversion', () => {
         writeFileSync(join(home, '.oh-my-zsh/mine'), 'owner');
         writeFileSync(
             join(home, 'bin/git'),
-            '#!/bin/sh\nmkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh"\n',
+            '#!/bin/sh\ncase " $* " in *" clone "*) mkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh" ;; esac\n',
             { mode: 0o755 },
         );
 

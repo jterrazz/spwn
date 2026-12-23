@@ -21,6 +21,18 @@ function direct(
     return [{ call: call.name, input, target: '', said: Object.values(input).join(' '), word }];
 }
 
+// value: one check asked by its id, and said by the name its owner reads.
+function looking(call: Call): readonly Asking[] | undefined {
+    if (call.inputs.only === undefined) {
+        return direct(call, ['machine']);
+    }
+    const name = call.windowCheck ?? text(call, 'only');
+    return direct(call, ['machine', 'only'])?.map((one) => ({
+        ...one,
+        said: `${text(call, 'machine')} ${name}`,
+    }));
+}
+
 // invariant: apply requires one reviewed digest per target, in order.
 function applying(call: Call, mine: Mine): readonly Asking[] | undefined {
     const [machines, seen] = [list(call, 'machines'), list(call, 'seen')];
@@ -141,12 +153,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
             : undefined,
     'checks.run': (call, mine) =>
         text(call, 'machine') === 'this-mac'
-            ? direct(
-                  { ...call, inputs: { ...call.inputs, machine: 'This Mac' } },
-                  call.inputs.only === undefined ? ['machine'] : ['machine', 'only'],
-              )
+            ? looking({ ...call, inputs: { ...call.inputs, machine: 'This Mac' } })
             : mine(text(call, 'machine')) || text(call, 'machine') === 'This Mac'
-              ? direct(call, call.inputs.only === undefined ? ['machine'] : ['machine', 'only'])
+              ? looking(call)
               : undefined,
     'devices.link': (call) => direct(call, ['name'], 'yes'),
     'devices.reach': (call) => direct(call, ['device']),

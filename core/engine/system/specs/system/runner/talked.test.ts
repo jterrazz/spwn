@@ -51,6 +51,7 @@ function echoing(): {
             stat: async () =>
                 await Promise.resolve({
                     value: {
+                        born: 0n,
                         dev: 0n,
                         ino: 0n,
                         kind: 'file',

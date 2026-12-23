@@ -3,8 +3,17 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { from } from '../../../../../kernel/failure/mode.ts';
-import { cleared, laid, listing, madeHome, mountedAt, swapped, textOf } from './__setup__/guest.ts';
+import {
+    bothKept,
+    cleared,
+    laid,
+    listing,
+    madeHome,
+    mountedAt,
+    refusal,
+    swapped,
+    textOf,
+} from './__setup__/guest.ts';
 
 const context = background();
 
@@ -20,15 +29,6 @@ function home(): { readonly at: string; readonly list: string } {
     const at = madeHome();
     laid(at, { '.npm/a': 'x', '.npm/mnt/theirs': 'theirs' });
     return { at, list: join(at, 'mounts') };
-}
-
-async function refusal(asked: Promise<unknown>): Promise<string> {
-    try {
-        await asked;
-        return 'kept';
-    } catch (error) {
-        return from(error).message;
-    }
 }
 
 function hidden(at: string): readonly string[] {
@@ -106,9 +106,9 @@ describe('mounted', () => {
         writeFileSync(list, root + mountedAt(join(at, '.npm/mnt')));
         const copy = '/bin/cp -Rp -- "$f" "$n"';
         const copying = listing(at, list, [copy, `echo copied > "$h/copied"; ${copy}`]);
-        const landed = '/usr/bin/diff -r -- "$f" "$t" > /dev/null || exit 81';
+        const landed = '&& n "$f" || exit 90';
         const mount = mountedAt('$f/mnt').trim();
-        const late = listing(at, list, [landed, `${landed}; echo "${mount}" >> '${list}'`]);
+        const late = listing(at, list, [landed, `&& echo "${mount}" >> '${list}' ${landed}`]);
 
         // When - it is moved under each
         const first = await refusal(copying.move(context, '.npm', 'moved'));
@@ -119,7 +119,7 @@ describe('mounted', () => {
         // Then - nothing was copied under the first, and the second kept the source whole
         expect([first, copied]).toStrictEqual([inMoved, false]);
         expect([second, textOf(at, '.npm/mnt/theirs')]).toStrictEqual([
-            'system.changed: dev: .npm moved',
+            bothKept('.npm', 'moved'),
             'theirs',
         ]);
     });

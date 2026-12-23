@@ -111,6 +111,9 @@ export function waitsOf() {
     return { ...lossesOf(), dates, update, waiting };
 }
 
+// value: the calls of the engine's acts that only look.
+const LOOKS = new Set(['checks.run', 'devices.reach']);
+
 export function acts({ call, input, word }: Request): boolean {
     if (word?.planned === true) {
         return false;
@@ -122,9 +125,13 @@ export function acts({ call, input, word }: Request): boolean {
             Object.keys(word ?? {}).length > 0
         );
     }
+    // invariant: a link asked with no word on purpose is its plan, which the door marks so; any other link is an act.
+    if (call === 'devices.link' && word !== undefined) {
+        return Object.keys(word).length > 0;
+    }
     return (
         call === 'permissions.tell' ||
         call === 'setup.init' ||
-        (ENGINE_ACTS.has(call) && call !== 'checks.run' && call !== 'devices.reach')
+        (ENGINE_ACTS.has(call) && !LOOKS.has(call))
     );
 }

@@ -2,26 +2,23 @@ use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
 use serde_json::{json, Value};
 
 use super::{answer, ask, launch, refusal, socket, story, told, Heard, Source, ASKED, STORIES};
+use crate::scratch::folder;
 
 const PATIENT: Duration = Duration::from_secs(5);
 
 fn socket_path() -> PathBuf {
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, Ordering::SeqCst);
-    std::env::temp_dir().join(format!("menubar-{}-{n}.sock", std::process::id()))
+    folder("menubar").join("engine.sock")
 }
 
 // value: an engine that reads one asked line, hands it back, writes `lines`, then holds the connection `held` long.
 fn engine(lines: &'static str, held: Duration) -> (PathBuf, thread::JoinHandle<Value>) {
     let path = socket_path();
-    let _ = std::fs::remove_file(&path);
     let listener = UnixListener::bind(&path).expect("a test socket binds");
     let serving = thread::spawn(move || {
         let (mut stream, _) = listener.accept().expect("the menu bar connects");

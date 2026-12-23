@@ -940,7 +940,10 @@ export type Home = {
     readonly holds: (context: Context, folder: string) => Promise<boolean>;
     readonly make: (context: Context, folder: string) => Promise<void>;
     readonly erase: (context: Context, folder: string, identity?: string) => Promise<void>;
-    readonly identity: (context: Context, folder: string) => Promise<string>;
+    readonly identity: (context: Context, folder: string) => Promise<{
+        readonly is: string;
+        readonly sure: boolean;
+    }>;
     readonly move: (context: Context, from: string, to: string) => Promise<void>;
     readonly read: (context: Context, file: string) => Promise<readonly [
         Uint8Array,

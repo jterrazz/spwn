@@ -25,11 +25,12 @@ const anywhere = 'absolute or from `~/`, climbs nowhere and holds no control let
 function signSaid(sign: InstalledIf | undefined, whose: string): readonly string[] {
     const { command, path } = sign ?? {};
     return [
-        ...(path === undefined || probed(path)
-            ? []
-            : [
-                  `${whose} is seen at ${quoted(path)}, which is no path a probe reads alike everywhere: a path it is seen at is ${anywhere}`,
-              ]),
+        ...(path ?? [])
+            .filter((one) => !probed(one))
+            .map(
+                (one) =>
+                    `${whose} is seen at ${quoted(one)}, which is no path a probe reads alike everywhere: a path it is seen at is ${anywhere}`,
+            ),
         ...(command === undefined || commandWord(command)
             ? []
             : [

@@ -1,6 +1,7 @@
 import type { Connection } from './connection.ts';
 import type { EnclaveDoor } from './enclave.ts';
 import type { FieldDoor } from './field.ts';
+import type { Told } from './told.ts';
 
 export type { Connection };
 
@@ -71,9 +72,8 @@ export type Stat = {
     readonly uid: number;
 };
 
-// value: a file described with no door: what a stat says, when its bytes last changed, in milliseconds since the epoch,
-// and the device it stands for, when it is one (a terminal's, which a session is known by).
-export type Described = Stat & { readonly mtime: number; readonly rdev: bigint };
+// value: a file described with no door: what a stat says, with its times and the device it stands for.
+export type Described = Stat & Told;
 
 // value: the account this process runs as, as the system's list of users holds it for its real user, the one
 // `KernelSelf.uid` names and the Go's `user.Current` reads: its name and its home. No variable of the environment is

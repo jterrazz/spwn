@@ -81,7 +81,7 @@ export class Foretold {
         const { from, seen, to } = await movable(context, machine, input);
         const size = sizeSaid(await this.#sized(context, machine, from));
         return {
-            seen,
+            ...(seen === '' ? {} : { seen }),
             steps: [
                 `Copy ${from} to ${to} in the home of ${machine.name()}: ${size}`,
                 `Check each file at ${to}, then delete ${from}`,
