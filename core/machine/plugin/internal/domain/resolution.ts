@@ -213,8 +213,9 @@ function resolved(name: string, app: App, facts: Facts, policy: Policy): Resolut
     }
     let picks: string;
     try {
-        picks = chosen(name, fitting, { ...facts, held: undefined, prefers: undefined }, policy)
-            .method.manager;
+        // value: the app's own word keeps the manager it named, and moves nothing kept by another.
+        const prefers = facts.prefers === kept.manager ? facts.prefers : undefined;
+        picks = chosen(name, fitting, { ...facts, held: undefined, prefers }, policy).method.manager;
     } catch {
         picks = '';
     }
