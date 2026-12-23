@@ -129,7 +129,7 @@ export type Cause = {
 
 // value: the fleet as the new window reads it, one subscription per read: the fixture answers it in memory, the engine
 // value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source, and
-// value: so does `usual`, how long an act usually takes, which only the fixture says (the demo's durations). What an
+// value: so does `usual`, how long an act usually takes, while the journal last read holds too few of its runs. What an
 // value: extension exposes on one place (its accounts, its awake, its network, its passwords, its serving, its storage,
 // value: its usage) is read by the place's id, a device's or a machine's.
 export type CreationDefaults = Partial<Record<'cpus' | 'disk' | 'image' | 'memory', string>>;

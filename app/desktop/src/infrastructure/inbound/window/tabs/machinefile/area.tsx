@@ -17,9 +17,20 @@ function Extras({
     readonly machine: string;
     readonly pressed: Pressed;
 }): ReactElement {
+    // invariant: Spwn removes what it left by the whole plan, never one by its name: such a row has no button.
+    const left = extras.filter(({ plugin }) => plugin !== undefined);
+    const byHand = extras.filter(({ plugin }) => plugin === undefined);
     return (
         <>
-            {extras.map((extra) => (
+            {left.length === 0 ? null : (
+                <div className="extra">
+                    <span className="tx">
+                        Left over, no longer in its Machinefile:{' '}
+                        <b>{left.map(({ name }) => name).join(', ')}</b>
+                    </span>
+                </div>
+            )}
+            {byHand.map((extra) => (
                 <div className="extra" key={extra.name}>
                     <span className="tx">
                         Also on this machine, not declared: <b>{extra.name}</b>{' '}

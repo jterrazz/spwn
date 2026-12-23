@@ -78,6 +78,18 @@ export function dur(ms: number): string {
     return `${Math.floor(ms / 60_000)}${NB}min ${Math.round((ms % 60_000) / 1000)}${NB}s`;
 }
 
+// value: how long a whole act usually takes, rounded as far as such a time can be trusted. One nobody waits for has none.
+export function usually(ms: number | undefined): string | undefined {
+    if (ms === undefined || ms < 5000) {
+        return undefined;
+    }
+    const about =
+        ms < 55_000
+            ? `${Math.round(ms / 5000) * 5}${NB}s`
+            : `${Math.max(1, Math.round(ms / 60_000))}${NB}min`;
+    return `Usually takes about ${about}`;
+}
+
 // value: how long an operation has run, on the engine's clock, in mono.
 export function elapsed(ms: number): string {
     if (ms < 60_000) {

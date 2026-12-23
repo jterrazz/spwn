@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import type { Pending } from '../../../../../../application/fleet/read.ts';
 import { libraryOf } from '../../../../../outbound/engine/fleet/documents.ts';
 import { placedOf, rowVerb } from '../fixes.ts';
 import { seenOf } from '../seen.ts';
@@ -54,6 +55,23 @@ describe('seen', () => {
         });
         expect(seen.change).toBe(false);
         expect(seen.checkNow).toStrictEqual({ label: 'Check now', off: false });
+    });
+
+    test('the ring line keeps its figures and says only that it is read again, or why it could not be', () => {
+        // Given - the Mac mini read once, being read again, then not answering
+        const { machinefile, ...view } = joinedOf('mac-mini');
+        if (machinefile.kind !== 'read') {
+            throw new Error('missing Machinefile');
+        }
+        const again = (refresh: Pending) =>
+            seenOf({ ...view, machinefile: { ...machinefile, kept: true, refresh } });
+        const waiting = again({ acting: 'Reading it again.', kind: 'waiting' });
+        const failed = again({ kind: 'unread', said: 'It did not answer.' });
+
+        // Then - the figures stay with their age, which is not said twice
+        expect(waiting).toMatchObject({ line: { pass: 8 }, reread: 'Reading it again.' });
+        expect(waiting.kept).toBeUndefined();
+        expect(failed).toMatchObject({ line: { pass: 8 }, reread: 'It did not answer.' });
     });
 
     test('passing settings of the Machinefile fold into their area, failing and extension settings stay open', () => {

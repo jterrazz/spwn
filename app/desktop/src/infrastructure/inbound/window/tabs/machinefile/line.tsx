@@ -34,14 +34,21 @@ function RingFacts({
     );
 }
 
-function LineFacts({
-    kept,
-    line,
-}: {
-    readonly kept: string | undefined;
-    readonly line: Line;
-}): ReactElement {
-    const stamped = kept === undefined ? null : <span className="mono t3">{kept}</span>;
+// value: how old the answer drawn is, or that it is being read again.
+function agedBy({ kept, reread }: Pick<Seen, 'kept' | 'reread'>): null | ReactElement {
+    if (reread !== undefined) {
+        return (
+            <span className="t3" role="status">
+                {reread}
+            </span>
+        );
+    }
+    return kept === undefined ? null : <span className="mono t3">{kept}</span>;
+}
+
+function LineFacts({ seen }: { readonly seen: Seen }): ReactElement {
+    const { line } = seen;
+    const stamped = agedBy(seen);
     switch (line.kind) {
         case 'ring': {
             return <RingFacts line={line} stamped={stamped} />;
@@ -98,7 +105,7 @@ export function RingLine({
     const check: Call = { inputs: { machine: seen.machine }, name: 'checks.run' };
     return (
         <div className="mfline">
-            <LineFacts kept={seen.kept} line={seen.line} />
+            <LineFacts seen={seen} />
             <div className="acts">
                 {seen.checkNow.off ? (
                     <button className="btn sm" disabled type="button">

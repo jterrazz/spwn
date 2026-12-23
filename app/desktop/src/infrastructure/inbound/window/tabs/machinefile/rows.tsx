@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
 import { Icon } from '../../parts/icons.tsx';
@@ -36,7 +37,7 @@ function CheckOf({ said }: { readonly said: Said }): ReactElement {
                 <span className="ck">
                     <i className="dot" data-tone="warn" />
                     <span className="w">
-                        <b>Failed</b>
+                        <b>{said.word ?? 'Failed'}</b>
                         {said.read === undefined ? null : (
                             <>
                                 {' '}
@@ -68,8 +69,26 @@ function DetailOf({
     readonly detail: Detail;
     readonly pressed: Pressed;
 }): ReactElement {
+    if (detail.facts !== undefined) {
+        return (
+            <dl className="sdet">
+                {detail.facts.map(([name, said]) => (
+                    <Fragment key={name}>
+                        <dt>{name}</dt>
+                        <dd>{said}</dd>
+                    </Fragment>
+                ))}
+            </dl>
+        );
+    }
     return (
         <dl className="sdet">
+            {detail.why === undefined ? null : (
+                <>
+                    <dt>Why</dt>
+                    <dd>{detail.why}</dd>
+                </>
+            )}
             <dt>Expected</dt>
             <dd>{detail.expected}</dd>
             <dt>Read</dt>
@@ -93,6 +112,29 @@ function DetailOf({
                 {detail.verb === undefined ? null : <VerbOf pressed={pressed} verb={detail.verb} />}
             </div>
         </dl>
+    );
+}
+
+function OriginOf({
+    pressed,
+    setting,
+}: {
+    readonly pressed: Pressed;
+    readonly setting: Setting;
+}): ReactElement {
+    return (
+        <button
+            aria-haspopup="dialog"
+            aria-label={setting.origin.label}
+            className={setting.origin.glyph === 'pen' ? 'og here' : 'og'}
+            onClick={(event) => {
+                pressed.why(setting, event.currentTarget);
+            }}
+            title={setting.origin.label}
+            type="button"
+        >
+            <Icon name={setting.origin.glyph} />
+        </button>
     );
 }
 
@@ -124,18 +166,9 @@ export function SettingRow({
                 </button>
                 <span className="sv">
                     <ValueOf value={setting.value} />
-                    <button
-                        aria-haspopup="dialog"
-                        aria-label={setting.origin.label}
-                        className={setting.origin.glyph === 'pen' ? 'og here' : 'og'}
-                        onClick={(event) => {
-                            pressed.why(setting, event.currentTarget);
-                        }}
-                        title={setting.origin.label}
-                        type="button"
-                    >
-                        <Icon name={setting.origin.glyph} />
-                    </button>
+                    {setting.detail.facts === undefined ? (
+                        <OriginOf pressed={pressed} setting={setting} />
+                    ) : null}
                 </span>
                 <CheckOf said={setting.check} />
                 <span className="sverb">

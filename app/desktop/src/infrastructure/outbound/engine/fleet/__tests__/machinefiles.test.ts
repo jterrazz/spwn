@@ -1,0 +1,110 @@
+import { describe, expect, test } from 'vitest';
+
+import { FLEET, heard, last, line, valueOf } from './bench.ts';
+import { app, installs, listing, SETTING } from './drift.ts';
+import { told } from './told.ts';
+
+const [DEV, ASLEEP] = ['m1', 'm2'];
+const LISTED = line({ answer: listing([app('bun', 'absent')]) });
+const planned = (...steps: readonly object[]) =>
+    line({ answer: { digest: 'aaaaaaaaaaaaaaaa', steps } });
+const powered = (state: string) =>
+    line({ each: { machines: FLEET.machines.map((one) => ({ ...one, state })) } });
+
+const aloneOf = (...steps: readonly object[]) => {
+    const { engine, fleet } = told();
+    const reads = heard(fleet.machinefile(DEV));
+    engine.of('machinefile.list')[0]?.tell(LISTED);
+    engine.of('machinefile.plan')[0]?.tell(planned(...steps));
+    return valueOf(last(reads)).plan?.alone;
+};
+
+describe('machinefiles', () => {
+    test('a machine is read once for all who draw it, and no machine is read before one is opened', () => {
+        // Given - the fleet known, and nothing opened
+        const { engine, fleet } = told();
+        const before = engine.of('machinefile.list').length;
+
+        // When - a page and its tab both ask the same machine
+        heard(fleet.machinefile(DEV));
+        heard(fleet.machinefile(DEV));
+
+        // Then - the engine is asked for that one, once
+        expect(before).toBe(0);
+        expect(engine.of('machinefile.list').map((one) => one.input)).toStrictEqual([
+            { machine: DEV },
+        ]);
+    });
+
+    test('a machine at rest is asked nothing, and is read once it runs', () => {
+        // Given - a machine that is not running
+        const { engine, fleet } = told();
+        const reads = heard(fleet.machinefile(ASLEEP));
+        expect(last(reads)).toMatchObject({ kind: 'unread', said: /not running/u });
+        expect(engine.of('machinefile.list')).toHaveLength(0);
+
+        // When - it runs
+        engine.of('machines.watch')[0]?.tell(powered('running'));
+
+        // Then - it is read
+        expect(engine.of('machinefile.list')).toHaveLength(1);
+    });
+
+    test('a machine that goes to rest keeps its last answer, with its age and no plan to apply', () => {
+        // Given - a machine read with a plan
+        const { engine, fleet, timer } = told();
+        const reads = heard(fleet.machinefile(DEV));
+        engine.of('machinefile.list')[0]?.tell(LISTED);
+        engine.of('machinefile.plan')[0]?.tell(planned(installs('bun')));
+        const before = last(reads);
+
+        // When - it stops, a minute later
+        timer.pass(60_000);
+        engine.of('machines.watch')[0]?.tell(powered('stopped'));
+
+        // Then - the same answer stays, dated when it was read
+        const after = last(reads);
+        expect(after).toMatchObject({
+            at: before?.kind === 'read' ? before.at : 0,
+            kept: true,
+            kind: 'read',
+        });
+        expect(valueOf(after).checks).toStrictEqual(valueOf(before).checks);
+        expect([valueOf(before).plan === undefined, valueOf(after).plan]).toStrictEqual([
+            false,
+            undefined,
+        ]);
+    });
+
+    test('while a machine is read again its last answer stays and says so', () => {
+        // Given - a machine read, that stopped
+        const { engine, fleet } = told();
+        const reads = heard(fleet.machinefile(DEV));
+        engine.of('machinefile.list')[0]?.tell(LISTED);
+        engine.of('machines.watch')[0]?.tell(powered('stopped'));
+
+        // When - it runs again and has not answered yet
+        engine.of('machines.watch')[0]?.tell(powered('running'));
+
+        // Then - its last answer is drawn, being read again
+        expect(engine.of('machinefile.list')).toHaveLength(2);
+        expect(last(reads)).toMatchObject({
+            kept: true,
+            kind: 'read',
+            refresh: { acting: 'Reading it again.', kind: 'waiting' },
+        });
+    });
+
+    test('a step key belongs to one app only when every step of it is about that app', () => {
+        // Given - a plan about one app, then about two, then with a step nobody can name
+        const unnamed = { does: 'refresh the packages', key: 'plugins' };
+
+        // Then - one app is tied to its key, two apps or a step about nobody known tie none
+        expect(aloneOf(installs('bun'), SETTING)).toStrictEqual({
+            key: 'plugins',
+            plugin: '@spwn/bun',
+        });
+        expect(aloneOf(installs('bun'), installs('jq'))).toBeUndefined();
+        expect(aloneOf(installs('bun'), unnamed)).toBeUndefined();
+    });
+});

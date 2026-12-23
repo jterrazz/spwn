@@ -9,7 +9,7 @@ import type {
     Need,
 } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import type { Read } from '../../../../../application/fleet/read.ts';
+import type { Pending, Read } from '../../../../../application/fleet/read.ts';
 import { ago, day, hm, stampOf } from '../../../../../application/fleet/said.ts';
 import { joined, placedOf } from './fixes.ts';
 import type { Placed } from './fixes.ts';
@@ -29,6 +29,8 @@ export type Origin = {
 
 // value: the verb of a setting: an act asked through the confirmation, the place the owner fixes it himself, the
 // value: Apply or Keep choice of a program that differs, or the sheet that edits an extension's value here.
+// value: `repair` is one app put right through the only step key of the plan that is about it alone.
+export type Repair = { readonly key: string; readonly name: string; readonly plugin: string };
 export type Verb =
     | { readonly call: Call; readonly hover: boolean; readonly kind: 'act'; readonly label: string }
     | {
@@ -39,6 +41,7 @@ export type Verb =
       }
     | { readonly kind: 'pick'; readonly name: string }
     | { readonly kind: 'place'; readonly route?: string; readonly where: string }
+    | { readonly kind: 'repair'; readonly label: string; readonly repair: Repair }
     | { readonly kind: 'unavailable'; readonly label: string; readonly reason: string };
 
 export type Value =
@@ -49,19 +52,22 @@ export type Value =
 // value: or failed with what it read.
 export type Said =
     | { readonly kind: 'checking' }
-    | { readonly kind: 'fail'; readonly read?: string }
+    | { readonly kind: 'fail'; readonly read?: string; readonly word?: string }
     | { readonly kind: 'pass'; readonly title: string }
     | { readonly kind: 'unread'; readonly said: string };
 
+// value: `facts` stand in place of a check's own when the row is an app, which is no check to run again.
 export type Detail = {
     readonly again: Call;
     readonly againOff: boolean;
     readonly declared: string;
     readonly expected: string;
+    readonly facts?: readonly (readonly [string, string])[];
     readonly how: string;
     readonly read: string;
     readonly verb?: Verb;
     readonly when: string;
+    readonly why?: string;
 };
 
 export type Setting = {
@@ -108,6 +114,7 @@ export type Seen = {
     readonly library?: string;
     readonly line: Line;
     readonly machine: string;
+    readonly reread?: string;
     readonly technical?: readonly string[];
 };
 
@@ -178,6 +185,7 @@ function checked(
     const lines = entry === undefined ? undefined : yamlOf(entry, checks);
     const formed: Formed = {
         canRetry: listed.checked !== undefined,
+        alone: listed.plan?.alone,
         drift: servedOf(listed.drift) ?? [],
         ...(entry === undefined ? {} : { entry }),
         joinedIn,
@@ -225,6 +233,12 @@ function listedOf(joinedIn: Joined, listed: MachineMachinefile, change: boolean)
         : checked(joinedIn, listed, checks, place);
 }
 
+// value: the ring line says the age of what it draws, so a second read under way or failed only adds its own words.
+function rereadOf({ refresh }: { readonly refresh?: Pending }): Pick<Seen, 'reread'> {
+    const reread = refresh?.kind === 'unread' ? refresh.said : refresh?.acting;
+    return reread === undefined ? {} : { reread };
+}
+
 // invariant: the tab draws what machinefile.list answered, once per open: "Checking…" until it answers, the engine's
 // sentence when it could not be read or refused, and its checks unmeasured while the source does not serve them.
 export function seenOf(joinedIn: Joined): Seen {
@@ -237,7 +251,10 @@ export function seenOf(joinedIn: Joined): Seen {
     if (machinefile.kind === 'unread') {
         return bare(machine, refusedOf(machinefile.said, place?.isDevice === true), change);
     }
-    const kept = stampOf(machinefile, now);
     const seen = listedOf(joinedIn, machinefile.value, change);
+    if (seen.line.kind === 'ring' && seen.line.iso !== '') {
+        return { ...seen, ...rereadOf(machinefile) };
+    }
+    const kept = stampOf(machinefile, now);
     return kept === undefined ? seen : { ...seen, kept };
 }

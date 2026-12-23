@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Ask } from '../../../../../application/fleet/acts.ts';
@@ -13,7 +13,7 @@ import type {
     Need,
     Operation,
 } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
+import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
@@ -29,7 +29,10 @@ import type { Chosen } from './picked.ts';
 import { usePicks } from './picks.tsx';
 import type { Picks } from './picks.tsx';
 import type { Pressed, Unfolded } from './pressed.ts';
+import { NoFile, Reading, restedOf, Resting, restingOf } from './resting.tsx';
+import { useReview } from './review.tsx';
 import { seenOf } from './seen.ts';
+import type { Repair, Seen } from './seen.ts';
 import { Selection } from './selection.tsx';
 
 import sheet from './machinefile.css?inline';
@@ -66,6 +69,8 @@ function useUnfolded(): Unfolded {
         };
     }, [open, toggle]);
 }
+
+const none = (): void => undefined;
 
 const NO_DEVICES: readonly Device[] = [];
 const NO_EXTENSIONS: readonly Extension[] = [];
@@ -113,6 +118,7 @@ type Pressing = {
     readonly open: (route: Route) => void;
     readonly openers: Openers;
     readonly picks: Picks;
+    readonly repair: (repair: Repair) => void;
 };
 
 function pressedOf(pressing: Pressing): Pressed {
@@ -133,6 +139,7 @@ function pressedOf(pressing: Pressing): Pressed {
             picks.pick(machine, name, apply);
         },
         picked: (name) => appliedOf([name], chosen).length > 0,
+        repair: pressing.repair,
         why: (setting, opener) => {
             const { extension } = setting.origin;
             openers.why(
@@ -164,6 +171,10 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
 function useChecked(machine: string, file: Read<MachineMachinefile>): Read<MachineMachinefile> {
     const { fleet } = usePage();
     const health = useRead(fleet.health);
+    // invariant: checks read live beside the apps are newer than the last ones a background run observed.
+    if (file.kind === 'read' && fleet.source === 'engine' && !isUnserved(file.value.checks)) {
+        return { ...file, value: { ...file.value, checked: file.at } };
+    }
     const last =
         health.kind === 'read'
             ? servedOf(health.value)?.find((one) => one.machine === machine)
@@ -173,85 +184,92 @@ function useChecked(machine: string, file: Read<MachineMachinefile>): Read<Machi
         : file;
 }
 
-function NoFile({ machine }: { readonly machine: string }): ReactElement {
-    const { open } = usePage();
-    return (
-        <section className="unchecked">
-            <h2>{machine} follows no Machinefile.</h2>
-            <p className="t2">A Machinefile describes what to install and check.</p>
-            <button
-                className="btn"
-                onClick={() => {
-                    open({ page: 'library', query: {} });
-                }}
-                type="button"
-            >
-                Browse Machinefiles
-            </button>
-        </section>
-    );
-}
+type Drawn = {
+    readonly chosen: Chosen;
+    readonly file: Read<MachineMachinefile>;
+    readonly machinefile: MachineMachinefile | undefined;
+    readonly named: string;
+    readonly picks: Picks;
+    readonly resting: string | undefined;
+    readonly seen: Seen;
+    readonly view: View;
+};
 
-// value: the file by its name while it is read again, and what its plan waits for.
-function Reading({ file }: { readonly file: Read<MachineMachinefile> }): ReactNode {
-    if (file.kind !== 'read' || !file.refresh) {
-        return null;
-    }
-    const { acting } = file.refresh;
-    return (
-        <>
-            <p className="t2">{servedOf(file.value.file)}</p>
-            {acting === undefined ? null : (
-                <p className="t3" role="status">
-                    {acting}
-                </p>
-            )}
-        </>
-    );
-}
-
-function LocalTab({ machine }: { readonly machine: string }): ReactElement {
-    const { announce, ask, begin, clock, fleet, open } = usePage();
-    const { drawn, openers } = useOpeners();
+function useDrawn(machine: string): Drawn {
+    const { clock, fleet } = usePage();
     const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
     const file = useRead<MachineMachinefile>(listed);
     const machinefile = useChecked(machine, file);
     const reads = useReads(fleet);
     const picks = usePicks();
     const chosen = picks.chosen(machine);
-    const unfolded = useUnfolded();
     const now = clock();
-    const seen = seenOf({ ...reads, chosen, machine, machinefile, now });
-    const view: View = {
-        ...reads,
-        ...(machinefile.kind === 'read' ? { machinefiles: { [machine]: machinefile.value } } : {}),
-        now,
-        usual: fleet.usual,
+    const formed = seenOf({ ...reads, chosen, machine, machinefile, now });
+    const resting = fleet.source === 'engine' ? restingOf(reads.devices, machine) : undefined;
+    const seen = resting === undefined ? formed : restedOf(formed);
+    const value = machinefile.kind === 'read' ? machinefile.value : undefined;
+    return {
+        chosen,
+        file,
+        machinefile: value,
+        named: reads.library.find((one) => one.id === seen.library)?.name ?? '—',
+        picks,
+        resting,
+        seen,
+        view: {
+            ...reads,
+            ...(value === undefined ? {} : { machinefiles: { [machine]: value } }),
+            now,
+            usual: fleet.usual,
+        },
     };
-    const act = (call: Call): void => {
-        begin(async () => {
-            await asked({ announce, ask, fleet }, call, view);
-        });
-    };
-    if (file.kind === 'read' && file.value.follows === false) {
+}
+
+function LocalTab({ machine }: { readonly machine: string }): ReactElement {
+    const { announce, ask, begin, fleet, open } = usePage();
+    const { drawn, openers } = useOpeners();
+    const { file, machinefile, resting, seen, view, ...pressing } = useDrawn(machine);
+    const unfolded = useUnfolded();
+    const [advice, explain] = useState('');
+    const { expired, review } = useReview(machine, explain, none, view);
+    if (machinefile?.follows === false) {
         return <NoFile machine={machine} />;
     }
-    const named = reads.library.find((one) => one.id === seen.library)?.name ?? '—';
-    const pressed = pressedOf({ act, chosen, fleet, machine, named, open, openers, picks });
+    const pressed = pressedOf({
+        ...pressing,
+        act: (call) => {
+            begin(async () => {
+                await asked({ announce, ask, fleet }, call, view);
+            });
+        },
+        fleet,
+        machine,
+        open,
+        openers,
+        repair: (one) => {
+            review(one.key, false, one);
+        },
+    });
     return (
         <>
             <style href="window-machinefile" precedence="tab">
                 {sheet}
             </style>
-            <Reading file={file} />
-            <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
-            {machinefile.kind === 'read' && machinefile.value.plan !== undefined ? (
+            {seen.reread === undefined ? <Reading file={file} /> : null}
+            {expired || advice === '' ? null : <p role="alert">{advice}</p>}
+            {resting !== undefined && machinefile === undefined ? (
+                <Resting name={resting} />
+            ) : (
+                <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
+            )}
+            {machinefile?.plan === undefined ? null : (
                 <Selection
-                    key={machinefile.value.plan.digest}
+                    key={machinefile.plan.digest}
                     machine={machine}
-                    plan={machinefile.value.plan}
+                    plan={machinefile.plan}
+                    view={view}
                 />
-            ) : null}
+            )}
             {drawn}
         </>
     );

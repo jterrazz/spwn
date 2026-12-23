@@ -1,5 +1,7 @@
-import type { Drift, Extra, LibraryEntry } from '../../../../../application/fleet/model.ts';
+import { appNamed } from '../../../../../application/fleet/apps.ts';
+import type { Drift, Extra, LibraryEntry, Plan } from '../../../../../application/fleet/model.ts';
 import { checkNamed, plural, stamp } from '../../../../../application/fleet/said.ts';
+import { factsOfApp, isApp, repairOf, saidOfApp, valueOfApp } from './apps.ts';
 import { originOf, rowVerb } from './fixes.ts';
 import type { Placed, Row } from './fixes.ts';
 import { appliedOf } from './picked.ts';
@@ -8,6 +10,9 @@ import type { Area, Joined, Said, Setting, Value } from './seen.ts';
 import { declaredAt } from './yaml.ts';
 
 function saidOf(row: Row, now: number): Said {
+    if (isApp(row)) {
+        return saidOfApp(row, now);
+    }
     switch (row.state) {
         case 'checking': {
             return { kind: 'checking' };
@@ -25,6 +30,9 @@ function saidOf(row: Row, now: number): Said {
 }
 
 function valueOf(row: Row, drift: readonly Drift[]): Value {
+    if (isApp(row)) {
+        return valueOfApp(row);
+    }
     if (row.state === 'fail' && row.area === 'Programs') {
         const program = drift.find((one) => one.name === row.name);
         return { have: program?.have ?? row.have, kind: 'diff', want: program?.want ?? row.want };
@@ -33,6 +41,7 @@ function valueOf(row: Row, drift: readonly Drift[]): Value {
 }
 
 export type Formed = {
+    readonly alone: Plan['alone'];
     readonly canRetry: boolean;
     readonly drift: readonly Drift[];
     readonly entry?: LibraryEntry;
@@ -42,7 +51,11 @@ export type Formed = {
 };
 
 const nameOf = (row: Row, library: readonly LibraryEntry[]): string =>
-    row.area === 'Programs' ? row.name : checkNamed(row.name, library);
+    row.app === undefined
+        ? row.area === 'Programs'
+            ? row.name
+            : checkNamed(row.name, library)
+        : appNamed(row.app.plugin, library);
 
 // invariant: where a failing check is met is said in its row, which never leaves, and not a second time under it.
 function verbUnder(row: Row, verb: ReturnType<typeof rowVerb>): ReturnType<typeof rowVerb> {
@@ -54,10 +67,10 @@ function verbUnder(row: Row, verb: ReturnType<typeof rowVerb>): ReturnType<typeo
 }
 
 function settingOf(row: Row, formed: Formed): Setting {
-    const { drift, entry, joinedIn, lines, place } = formed;
+    const { alone, drift, entry, joinedIn, lines, place } = formed;
     const { library, machine, now } = joinedIn;
     const name = nameOf(row, library);
-    const verb = rowVerb(row, place, joinedIn);
+    const verb = isApp(row) ? repairOf(row, alone, library) : rowVerb(row, place, joinedIn);
     const unread = row.state === 'unread';
     const under = verbUnder(row, verb);
     return {
@@ -67,9 +80,11 @@ function settingOf(row: Row, formed: Formed): Setting {
             againOff: unread && !formed.canRetry,
             declared: declaredAt(entry, lines, row) ?? '—',
             expected: row.want,
+            ...(isApp(row) ? { facts: factsOfApp(row, now) } : {}),
             how: row.check,
             read: unread ? '—' : row.have,
             ...(under === undefined ? {} : { verb: under }),
+            ...(row.why === undefined ? {} : { why: row.why }),
             when: unread ? lastChecked(row.at, now) : stamp(row.at, now),
         },
         id: row.id,
@@ -88,13 +103,19 @@ export function areasOf(
     extras: readonly Extra[],
     formed: Formed,
 ): readonly Area[] {
-    const titles = [...new Set(rows.map((one) => one.area))];
-    const { chosen } = formed.joinedIn;
+    const titles = [
+        ...new Set([...rows.map((one) => one.area), ...(extras.length > 0 ? ['Programs'] : [])]),
+    ];
+    const { chosen, library } = formed.joinedIn;
+    const others = extras.map((one) =>
+        one.plugin === undefined ? one : { ...one, name: appNamed(one.plugin, library) },
+    );
     return titles.map((title) => {
         const inArea = rows.filter((one) => one.area === title);
         const folded = inArea.filter((one) => one.state === 'pass' && one.extension === undefined);
         const open = inArea.filter((one) => !folded.includes(one));
         const programs = title === 'Programs';
+        const wrong = inArea.filter((one) => isApp(one) && one.state === 'fail').length;
         const differ = formed.drift.length;
         const picked = appliedOf(
             formed.drift.map((one) => one.name),
@@ -103,8 +124,10 @@ export function areasOf(
         return {
             ...(programs && differ > 0
                 ? { chosen: `${plural(differ, 'difference')} · ${String(picked)} chosen` }
-                : {}),
-            extras: programs ? extras : [],
+                : wrong > 0
+                  ? { chosen: plural(wrong, 'difference') }
+                  : {}),
+            extras: programs ? others : [],
             folded: folded.map((one) => settingOf(one, formed)),
             open: open.map((one) => settingOf(one, formed)),
             title,

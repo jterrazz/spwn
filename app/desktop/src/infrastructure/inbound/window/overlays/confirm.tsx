@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import type { Act } from '../../../../application/fleet/acts.ts';
 import type { Answer } from '../../../../application/fleet/gateway.ts';
+import { usually } from '../../../../application/fleet/said.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
 import { CommandLine, Keycap } from './command.tsx';
 import { Drawing } from './drawing.tsx';
@@ -96,6 +97,12 @@ function Said({ act }: { readonly act: Act }): ReactElement {
     ) : (
         <p id="sh-d">{shown}</p>
     );
+}
+
+// value: how long this act took on this machine before, when enough of its runs are known.
+function Usual({ act }: { readonly act: Act }): null | ReactElement {
+    const said = usually(act.usual);
+    return said === undefined ? null : <p className="hint">{said}</p>;
 }
 
 // invariant: steps said plainly keep the engine's exact words and the command one press away.
@@ -256,6 +263,7 @@ export function Confirmation({
                     )}
                     <Said act={act} />
                     <Consequences items={act.consequences} meet={meet} />
+                    <Usual act={act} />
                     {act.typed === undefined ? null : (
                         <Typed act={act} field={refs.field} setTyped={setTyped} typed={typed} />
                     )}

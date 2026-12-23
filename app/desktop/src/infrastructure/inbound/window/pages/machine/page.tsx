@@ -2,8 +2,13 @@ import { program } from '@spwn/core/extension/display';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Device, MachineMachinefile } from '../../../../../application/fleet/model.ts';
-import type { Follow } from '../../../../../application/fleet/read.ts';
+import type {
+    Device,
+    MachineChecks,
+    MachineMachinefile,
+} from '../../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
+import type { Follow, Served } from '../../../../../application/fleet/read.ts';
 import { askedBy } from '../../../../../application/fleet/rules.ts';
 import { needsNamed } from '../../../../../application/fleet/said.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
@@ -16,7 +21,7 @@ import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
-import { differOf } from '../../tabs/machinefile/picked.ts';
+import { differOf, plannedOf } from '../../tabs/machinefile/picked.ts';
 import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
 import { useActing, valueOf } from './acting.ts';
 import { Bar } from './bar.tsx';
@@ -65,20 +70,40 @@ const UNASKED: Follow<MachineMachinefile> = (heard) => {
     return () => undefined;
 };
 
-// invariant: the machine's Machinefile is read by its page only while its header offers Apply, so that the
-// invariant: confirmation says the programs it changes (machinefile.list is slow: asked once, when the programs
-// invariant: differ, never polled, and never for a machine whose checks pass).
-function useMachinefiles(machine: string, differs: boolean): View['machinefiles'] {
+// invariant: a Machinefile is read for the open machine alone, never polled. An engine's plan is what says that a
+// invariant: machine differs, so its page asks it. The fixture says it by its checks, and is asked once they differ.
+function useMachinefiles(machine: string, asks: boolean): View['machinefiles'] {
     const { fleet } = usePage();
     const listed = useMemo(
-        () => (differs ? fleet.machinefile(machine) : UNASKED),
-        [fleet, machine, differs],
+        () => (asks ? fleet.machinefile(machine) : UNASKED),
+        [fleet, machine, asks],
     );
     const read = useRead(listed);
     return useMemo(
-        () => (differs && read.kind === 'read' ? { [machine]: read.value } : undefined),
-        [differs, machine, read],
+        () => (asks && read.kind === 'read' ? { [machine]: read.value } : undefined),
+        [asks, machine, read],
     );
+}
+
+// value: what a place differs by: its live Machinefile and plan from an engine, its checks from the fixture. A device
+// value: has no Apply in its header, so its page asks nothing.
+function useFile(
+    machine: string,
+    device: boolean,
+    health: Served<readonly MachineChecks[]> | undefined,
+) {
+    const { fleet } = usePage();
+    const real = fleet.source === 'engine';
+    const opened = !device && fleet.canReview?.(machine) !== false;
+    const differs = differOf(health, machine, {}).count > 0;
+    const machinefiles = useMachinefiles(machine, real ? opened : differs);
+    const file = real ? machinefiles?.[machine] : undefined;
+    const live = servedOf(file?.checks)?.filter((one) => one.state === 'fail').length;
+    return {
+        failing: live ?? failingOf(health, machine),
+        machinefiles,
+        planned: real ? plannedOf(file) : undefined,
+    };
 }
 
 // value: what a machine's page reads beside its devices, and how it acts from them.
@@ -89,7 +114,10 @@ function useAround(devices: readonly Device[], machine: string) {
     const extensions = valueOf(useRead(fleet.extensions)) ?? [];
     const library = valueOf(useRead(fleet.library)) ?? [];
     const needs = needsNamed(valueOf(useRead(fleet.needs)) ?? [], library);
-    const machinefiles = useMachinefiles(machine, differOf(health, machine, {}).count > 0);
+    const device = devices.some((one) => one.id === machine);
+    const { failing, machinefiles, planned } = useFile(machine, device, health);
+    // invariant: read so that an act can say how long it usually takes. Nothing here draws it.
+    useRead(fleet.journal);
     const now = clock();
     const view = useMemo<View>(
         () => ({
@@ -104,9 +132,19 @@ function useAround(devices: readonly Device[], machine: string) {
         [devices, extensions, library, machinefiles, now, operations, fleet],
     );
     const { acting, refused } = useActing(view, machine);
-    const failing = failingOf(health, machine);
-    const asks = askedBy(needs, machine, failing > 0);
-    return { acting, asks, extensions, failing, health, library, needs, operations, refused };
+    const asks = askedBy(needs, machine, failingOf(health, machine) > 0);
+    return {
+        acting,
+        asks,
+        extensions,
+        failing,
+        health,
+        library,
+        needs,
+        operations,
+        planned,
+        refused,
+    };
 }
 
 // value: a listed tab: its own module's, or the generic one of an extension the fleet serves with no module.
@@ -159,7 +197,7 @@ function Placed({
                 <Head
                     acting={acting}
                     asks={around.asks}
-                    differ={differOf(health, machine, chosen(machine))}
+                    differ={around.planned ?? differOf(health, machine, chosen(machine))}
                     library={library}
                     operation={operation}
                     seat={seat}

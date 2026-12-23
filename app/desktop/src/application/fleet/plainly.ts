@@ -1,3 +1,4 @@
+import { appNamed } from './apps.ts';
 import type { LibraryEntry } from './model.ts';
 import type { Part, Plan } from './plan.ts';
 import type { Consequence } from './viewed.ts';
@@ -7,20 +8,11 @@ const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word
 // value: the engine's word for a version its manager picks, said as it is: no newer one is promised.
 const CHOSEN = 'chosen at install';
 
-// value: a plugin by its title in the Library. A program with none keeps its own spelling.
-function nameOf(plugin: string, library: readonly LibraryEntry[]): string {
-    const short = plugin.replace('@spwn/', '');
-    const title = library.find(
-        ({ kind, name }) => kind === 'plugin' && name.replace('@spwn/', '') === short,
-    )?.title;
-    return title ?? (short.includes('-') ? capital(short.replaceAll('-', ' ')) : short);
-}
-
 function lineOf(
     { plugin, root, says, script, version }: Part,
     library: readonly LibraryEntry[],
 ): Consequence {
-    const name = plugin === undefined ? undefined : nameOf(plugin, library);
+    const name = plugin === undefined ? undefined : appNamed(plugin, library);
     const at =
         version === CHOSEN ? `, version ${CHOSEN}` : version === undefined ? '' : ` ${version}`;
     const text =

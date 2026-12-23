@@ -1,3 +1,4 @@
+import type { App } from './apps.ts';
 import type { Disk } from './exposed.ts';
 import type { Plan } from './plan.ts';
 import type { Served } from './read.ts';
@@ -112,9 +113,12 @@ export type Need = {
 export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
 
 // value: how a failing setting is fixed: a verb Spwn runs, or a place where the owner fixes it.
-export type Fix = { readonly tab?: string; readonly where: string } | { readonly verb: string };
+export type Fix =
+    | { readonly account?: string; readonly verb: string }
+    | { readonly tab?: string; readonly where: string };
 
 export type Check = {
+    readonly app?: App;
     readonly area: string;
     readonly at: number;
     readonly check: string;
@@ -124,6 +128,7 @@ export type Check = {
     readonly name: string;
     readonly state: CheckState;
     readonly want: string;
+    readonly why?: string;
 };
 
 export type Drift = {
@@ -133,8 +138,8 @@ export type Drift = {
     readonly want: string;
 };
 
-// value: a program installed by hand that the Machinefile does not declare.
-export type Extra = { readonly have: string; readonly name: string };
+// value: a program its Machinefile does not declare: installed by hand, or left by Spwn, which then names its plugin.
+export type Extra = { readonly have: string; readonly name: string; readonly plugin?: string };
 
 // value: the Machinefile one machine follows, as its tab reads it: the file, whether the machine matches it, its
 // value: checks, the programs that differ and the ones installed by hand.
@@ -277,6 +282,7 @@ export type OperationStep = { readonly name: string; readonly usual: Served<numb
 // value: an act that lasts: its target, its label while it runs, its steps, the one it is on, when each started, when
 // value: the act ended, what the live line said, and whether it may be cancelled.
 export type Operation = {
+    readonly asked?: Call;
     readonly state?: string;
     readonly cancellable: boolean;
     readonly ended?: number;

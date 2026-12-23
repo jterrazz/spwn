@@ -72,7 +72,7 @@ export type Said = {
 };
 
 // value: what an act is said from: the fleet as it was last read, and how long each act usually takes as the source
-// value: says (the fixture alone says it).
+// value: says.
 export type View = {
     readonly devices: readonly Device[];
     readonly extensions?: readonly Extension[];

@@ -131,6 +131,19 @@ export function VerbOf({
                 </button>
             );
         }
+        case 'repair': {
+            return (
+                <button
+                    className="btn sm"
+                    onClick={() => {
+                        pressed.repair(verb.repair);
+                    }}
+                    type="button"
+                >
+                    {verb.label}
+                </button>
+            );
+        }
         case 'pick': {
             return <Pick name={verb.name} pressed={pressed} />;
         }
