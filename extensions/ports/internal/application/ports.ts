@@ -21,7 +21,7 @@ import { Networks } from './networks.ts';
 import { Plans } from './plans.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
-import { asShown, markOf } from './shown.ts';
+import { asShown, markOf, unreadOf } from './shown.ts';
 import { answer, others, save, tableOf } from './table.ts';
 import { still } from './tailscale.ts';
 
@@ -78,7 +78,7 @@ export class Ports {
     }
 
     // value: the mark of what a share to the internet would open, which its question carries, or that who reaches the
-    // port now could not be read.
+    // port now could not be read: once it can be, the word typed for that asks again.
     async shown(context: Context, machine: Machine, input: { port: string }): Promise<Sight> {
         const shared = portOf(input.port);
         const server = await this.#networks.server(context, machine);
@@ -86,7 +86,10 @@ export class Ports {
             const table = await tableOf(context, machine);
             return { seen: markOf({ current: table.share(shared), machine, server, shared }) };
         } catch {
-            return 'Spwn could not read who reaches this port now, so it cannot tell if that changes before you answer';
+            return {
+                now: 'Spwn could not read who reaches this port now, so it cannot tell if that changes before you answer',
+                seen: unreadOf(machine, shared),
+            };
         }
     }
 

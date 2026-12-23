@@ -25,6 +25,7 @@ import {
 import { Runner } from './internal/application/runner.ts';
 import { Sessions } from './internal/application/sessions.ts';
 import { Codesign } from './internal/application/signatures.ts';
+import { typing } from './internal/application/typing.ts';
 import { booted } from './internal/infrastructure/local/booted.ts';
 import { looked } from './internal/infrastructure/local/housed.ts';
 import { guardDigest } from './internal/infrastructure/local/kernel.ts';
@@ -62,6 +63,7 @@ export function createSystem(kernel: Kernel): System {
         programs: new Runner(kernel),
         sessions: sessions(kernel, async () => await aside(kernel)),
         standing: async (state, home) => await standing(kernel, state, home),
+        typing: async () => await typing(kernel, async () => await aside(kernel)),
     };
 }
 

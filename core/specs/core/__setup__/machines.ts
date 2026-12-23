@@ -105,6 +105,7 @@ function systemOf(found: Installed, programs: Runner): System {
         programs,
         sessions: system.sessions,
         standing: async (state, home) => await system.standing(state, home),
+        typing: system.typing,
     };
 }
 

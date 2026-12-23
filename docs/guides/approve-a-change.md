@@ -25,7 +25,8 @@ refusal, even alongside a bare `--yes`. Put options before `--`. Words after it 
 
 **At a terminal, a missing name, word or yes is asked for once.** The command says what
 goes, then waits for you to type it. A missing `--yes` is asked for the same way:
-type `yes`. Anything else changes nothing. A script gets exit 2 and gives
+type `yes`, then Enter. What you typed before the question showed is dropped. Anything
+else changes nothing. A script gets exit 2 and gives
 `--confirm` or `--yes`.
 
 ### Install a plugin
@@ -177,5 +178,6 @@ spwn rules list
 
 Look for `no` on both rows. To review a rule before enabling it, run
 `spwn rules enable images` or `spwn rules enable old-benches` without consent.
-Each stops with its warning. Enabling either requires a separate local command with a bare
-`--yes`. See [ADR-044](../decisions/044-upkeep-rules.md) for the checks before deletion.
+At a terminal, each says its warning and asks for `yes`: press Enter alone to
+leave the rule off. In a script, each stops with its warning, and enabling takes a local command
+with a bare `--yes`. See [ADR-044](../decisions/044-upkeep-rules.md) for the checks before deletion.

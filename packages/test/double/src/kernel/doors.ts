@@ -140,6 +140,7 @@ export function doorOf(
         keychain,
         openat: async (dir: number, name: string, flags: number, mode: number) =>
             await answered('openat', () => openat(way, dir, name, { flags, mode })),
+        tcflush: async (_fd: number) => await Promise.resolve(unheld('tcflush')),
         peercred: async (_connection: object) => await Promise.resolve(unheld('peercred')),
         peerpid: async (_connection: object) => await Promise.resolve(unheld('peerpid')),
     };
