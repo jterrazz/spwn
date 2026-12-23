@@ -31,8 +31,11 @@ export const notApplied = new Mode({
     when: 'a step of the setting did not succeed on the machine, and the value was not kept',
 });
 
-// value: a file of the home Spwn cannot manage as it stands, with the way out of what it is.
+// value: a file of the home Spwn cannot manage as it stands, with the way out of what it is, which shows the paths of
+// that home as they are.
 export class Unmanaged extends Mode {
+    override readonly repair: string;
+
     constructor(repair: string) {
         super({
             code: notApplied.code,
@@ -40,6 +43,7 @@ export class Unmanaged extends Mode {
             type: notApplied.type,
             when: 'Spwn cannot manage the file as it is, and left it untouched',
         });
+        this.repair = repair;
     }
 }
 

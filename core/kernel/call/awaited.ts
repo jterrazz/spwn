@@ -3,7 +3,6 @@ import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import type { FailureError } from '../failure/failure.ts';
 import type { Mode } from '../failure/mode.ts';
-import { typed } from '../program/typed.ts';
 import { decode } from './inputs.ts';
 import { badInput, field, worded } from './meta.ts';
 import type { Marked, Meta } from './meta.ts';
@@ -62,7 +61,7 @@ export function awaited(
     if (action.shows === true) {
         return undefined;
     }
-    const about = typed(action.consequence);
+    const about = action.consequence;
     if (word && !isNamed(context)) {
         return [wordNeeded, `${meta.word}: ${about}`];
     }

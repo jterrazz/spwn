@@ -60,6 +60,20 @@ describe('awaited', () => {
         expect([seeing.did, blind.did]).toStrictEqual([['looked'], ['looked']]);
     });
 
+    test('a question keeps a name a person gave, one written as a command included', async () => {
+        // Given - a call whose question names what a person typed
+        const asked = bind(
+            { ...empty, confirm: () => ({ consequence: 'the machine spwn mini is emptied' }) },
+            async () => await Promise.resolve({ text: 'done' }),
+        );
+
+        // When - it is asked with no yes
+        const said = await refusal(asked);
+
+        // Then - the name is the one that was typed
+        expect(said).toBe('confirmation.needed: the machine spwn mini is emptied');
+    });
+
     test('a call that sees the mark of what it is about asks with that mark, and with none when it cannot tell it', async () => {
         // Given - one call that tells what it is about, and one that cannot
         const [telling, blind] = [emptying({ seen: 'mark' }), emptying({ seen: '' })];

@@ -87,8 +87,13 @@ and I-08. A repository check alone does not run the toolchain's checks.
   `reset --record`. A `contract/`, a `new Mode` and the `question` of a call
   write `spwn`, which [the name of the program](../../core/kernel/program/README.md)
   fills. Any other sentence writes `${program}`, so a literal `spwn` before a
-  command is refused there. It reads what is written, never a command a
-  function returns.
+  command is refused there. A `fix` or a `repair` that is a command whole is
+  read as one. It reads what is written, never a command a function returns.
+- [I-40](__setup__/rules/referenced.ts) refuses a command shown after the
+  program's name, in those same sentences and in the plugins of the store,
+  when the [reference](../../docs/reference/commands.md) has no such command or
+  no such option of it. A command the command line lists for a developer is
+  known by its name alone.
 
 ### What must a call declare?
 

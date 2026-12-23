@@ -37,6 +37,12 @@ export const fixturesI39: readonly Fixture[] = [
     },
     {
         rule: 'I-39',
+        breaks: 'a row whose fix is a command whole, with no program',
+        patch: { ...board, 'core/kernel/call/told.ts': "export const row = { fix: 'board post' };\n" },
+        says: [bare('core/kernel/call/told.ts', 1, 'board post')],
+    },
+    {
+        rule: 'I-39',
         breaks: 'a sentence that shows a command of one word with no program, alone or with its options',
         patch: {
             ...listed,
@@ -80,6 +86,59 @@ export const fixturesI39: readonly Fixture[] = [
         ],
     },
 ];
+
+const page = {
+    'docs/reference/commands.md':
+        '| `spwn board post`, `spwn board` | `board.post` | No |  | `--on <machine>` |\n| `spwn reset` | `memory.reset` | No |  | `--record <record>` |\n',
+};
+
+const absent = (file: string, line: number, shown: string, wrong: string): string =>
+    `${file}: line ${String(line)} shows \`spwn ${shown}\`, which ${wrong} of docs/reference/commands.md: show one a person can run`;
+
+export const fixturesI40: readonly Fixture[] = [
+    {
+        rule: 'I-40',
+        breaks: 'a command shown that the reference does not have, whole, composed or in a plugin of the store',
+        patch: {
+            ...page,
+            'core/kernel/call/told.ts':
+                "const program = 'spwn';\nexport const told = (id: string) => ({ fix: `${program} board status ${id}` });\nexport const again = `run \\`${program} post\\``;\n",
+            'store/plugins/board.yaml': "checks:\n    - fix: 'run `spwn board drop`'\n",
+        },
+        says: [
+            absent('core/kernel/call/told.ts', 2, 'board status …', 'is no command'),
+            absent('core/kernel/call/told.ts', 3, 'post', 'is no command'),
+            absent('store/plugins/board.yaml', 2, 'board drop', 'is no command'),
+        ],
+    },
+    {
+        rule: 'I-40',
+        breaks: 'a command shown with an option it does not read',
+        patch: {
+            ...page,
+            'core/kernel/call/contract/post.ts':
+                "export const says = 'run `spwn reset --fresh`';\n",
+        },
+        says: [
+            absent(
+                'core/kernel/call/contract/post.ts',
+                1,
+                'reset --fresh',
+                'has no option --fresh',
+            ),
+        ],
+    },
+];
+
+// value: what the rule of the reference leaves alone: a command it has, by its name or its call, with its options and
+// those every command reads, a group alone, a value, and what is handed to another program.
+export const referencedKept: Readonly<Record<string, string>> = {
+    ...page,
+    'core/kernel/call/contract/post.ts':
+        "export const says = 'run `spwn board --json`, `spwn memory reset --record <record>` or `spwn memory`';\n",
+    'core/kernel/call/told.ts':
+        "const program = 'spwn';\nexport const told = (on: string) => `run \\`${program} board post${on} --on dev -- ls --all\\``;\n",
+};
 
 // value: what the rule of the commands leaves alone: one shown with its program, one a contract or a declared failure
 // writes as the release's, words that are no command, and one in a comment.

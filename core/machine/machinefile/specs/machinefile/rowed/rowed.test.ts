@@ -38,7 +38,7 @@ const inOrder: Judges = async () =>
 
 // value: the row of a key whose plan would change the machine.
 const key = (item: string): string =>
-    `{"fix":"machinefile apply","item":"${item}","kind":"key","state":"changed","why":"its plan would change the machine"}`;
+    `{"fix":"spwn-next machinefile apply --on dev","item":"${item}","kind":"key","state":"changed","why":"its plan would change the machine"}`;
 
 async function mixedDrift(): Promise<void> {
     const project = await projectOf({ Machinefile: 'plugins: hello\nsettings: a\n' });

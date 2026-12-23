@@ -13,12 +13,12 @@ import type { Lined } from '../refused.ts';
 // value: repairs as the process read it by the refusal's code.
 const OTHER_SHAPED: Refusal = {
     fresh: true,
-    said: "the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9\n  repair: start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory",
+    said: "the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9\n  repair: start fresh: quit Spwn, move memory.db, with memory.db-wal and memory.db-shm when they stand beside it, out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory",
 };
 
 // value: the sentence the window says of that refusal.
 const OTHER_SHAPE_SAID =
-    "Spwn's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9. To repair it: start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory.";
+    "Spwn's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9. To repair it: start fresh: quit Spwn, move memory.db, with memory.db-wal and memory.db-shm when they stand beside it, out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory.";
 
 // value: what an engine that refused its start because the old Spwn stands in its home wrote on its stream of errors.
 async function oldInstall(): Promise<Refusal> {

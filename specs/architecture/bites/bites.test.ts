@@ -17,7 +17,7 @@ import {
     packageDoor,
 } from './__fixtures__/borders.ts';
 import { fixturesI29 } from './__fixtures__/builtins.ts';
-import { fixturesI39 } from './__fixtures__/commands.ts';
+import { fixturesI39, fixturesI40 } from './__fixtures__/commands.ts';
 import { fixturesK01, fixturesK02, fixturesK05 } from './__fixtures__/configured.ts';
 import {
     fixturesI01,
@@ -121,6 +121,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI37,
     ...fixturesI38,
     ...fixturesI39,
+    ...fixturesI40,
     ...fixturesV01,
     ...fixturesV02,
     ...fixturesK01,

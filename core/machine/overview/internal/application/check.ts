@@ -1,3 +1,4 @@
+import { typed } from '../../../../kernel/program/typed.ts';
 import type { Check } from '../../../../plugin/manifest.ts';
 import { asExpected, check, needsALook, unknown } from '../../contract/rows.ts';
 import type { Row } from '../../contract/rows.ts';
@@ -68,6 +69,11 @@ export const firewall: Check = {
 // a machine runs to read a check.
 const carried = '@spwn/';
 
+// value: a check of the store, whose fix shows the commands of the program that runs.
+function filled(given: Check): Check {
+    return { ...given, fix: typed(given.fix) };
+}
+
 // invariant: a check is given by one plugin of the Library, and nothing shadows another: a name two plugins give is
 // refused with both named, never settled by an order between them, so no source answers for a check of the store. The
 // words a machine runs to read a check, run with no plan and no consent at every read, are only ever those of this
@@ -86,7 +92,9 @@ export function givenBy(name: string, givers: readonly Giver[]): Check | undefin
             `the check ${name} is given by ${givers.map((one) => one.plugin).join(' and ')}: one plugin of the Library gives a check, and none answers for another's`,
         );
     }
-    const { check: given, plugin } = first;
+    const { plugin } = first;
+    // invariant: a plugin of another source is a person's, and its words are kept.
+    const given = plugin.startsWith(carried) ? filled(first.check) : first.check;
     if (given.read === undefined) {
         return given;
     }
