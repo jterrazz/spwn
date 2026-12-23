@@ -133,6 +133,37 @@ describe('images', () => {
         },
     );
 
+    test('the mark of a doubt and the way out are read as the engine says them', () => {
+        // Given - a copy to finish, a build of a Machinefile, and a way of a later engine
+        const image = { name: 'next-macos', state: 'interrupted', system: '' };
+        const doubt = 'doubt:0123456789abcdef';
+        const ways = [
+            { act: 'finish', image: 'macos' },
+            { act: 'again', image: 'dev', machinefile: 'machines/dev.yaml' },
+            { act: 'hop', image: 'macos' },
+        ];
+        const read = imagesIn({
+            images: [
+                { ...image, doubt, unproved: 'unread' },
+                ...ways.map((way) => ({ ...image, way })),
+            ],
+        });
+
+        // Then - the mark on its own row, and only a way this window has an act for
+        expect(read?.map((one) => one.doubt)).toStrictEqual([
+            doubt,
+            undefined,
+            undefined,
+            undefined,
+        ]);
+        expect(read?.map((one) => one.way)).toStrictEqual([
+            undefined,
+            ways[0],
+            undefined,
+            undefined,
+        ]);
+    });
+
     test.each([
         ['nobody at the socket', { at: '/x/engine.sock', kind: 'absent', said: 'no' }],
         ['a refusal', line({ failure: { code: 'machine.no-machine', when: 'no such machine' } })],

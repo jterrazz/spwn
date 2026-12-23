@@ -193,6 +193,27 @@ describe('page', () => {
         expect(result.content.text).toContain('Nothing uses it');
     });
 
+    test.each([
+        [390, '"Used by "'],
+        [1440, 'none'],
+    ])('at %i px the machines of an image say what they are, whole', async (width, label) => {
+        // Given - the System images, one of which two machines are made from
+        at('#/library/images');
+        const drawnAt = component.viewport({ height: 844, width });
+        let [said, clipped] = ['', true];
+        await drawnAt.render(library(asking()), async (visitor) => {
+            await visitor.see(content('development-macos, tmp-desktop1-build'));
+            const used = [...document.querySelectorAll('main .tbl td')].find((one) =>
+                one.textContent.startsWith('development-macos'),
+            );
+            said = used === undefined ? '' : getComputedStyle(used, '::before').content;
+            clipped = used === undefined || used.scrollWidth > used.clientWidth;
+        });
+
+        // Then - a phone, which has no titles of columns, labels them
+        expect([said, clipped]).toStrictEqual([label, false]);
+    });
+
     test('a Machinefile says what the agent gets, its proof, its plan, what it checks and who follows it', async () => {
         // Given - the developer's Machinefile
         at('#/library/webdev');
