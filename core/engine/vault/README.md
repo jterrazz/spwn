@@ -35,15 +35,15 @@ before you keep a real value.
 
 ## How does a machine hold a value?
 
-| Question            | Answer                                                                                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| When is it handed?  | Once you approve, if the machine runs. Then after every start or restart Spwn makes, at night too, with nobody asked.                                                        |
-| By which road?      | The [input](../../extension/machine.ts) of one [fixed command](internal/domain/placing.ts). The value is never a word of it, nor a variable. The secret's name is a word.     |
-| Where is it?        | In a file only the machine's user can read, in a folder of `/dev/shm` that is that user's own. Its administrator can read it too.                                            |
-| For how long?       | Until you revoke it, remove the secret or stop the machine. A machine restarted from inside loses it until Spwn restarts it.                                                 |
-| Is it on a disk?    | Spwn writes it in memory and refuses a machine whose swap is on. Swap turned on later, a `tart suspend` you run yourself, or the swap of this Mac can put that memory on disk. |
-| Which machine?      | A Linux machine of this Mac that is [proved to be Spwn's own](../../machine/machine/README.md). The proof is read again just before the value goes.                         |
-| And a paired Mac?   | Nothing leaves this Mac. A start asked from another device hands nothing. Restart the machine here.                                                                          |
+| Question           | Answer                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| When is it handed? | Once you approve, if the machine runs. Then after every start or restart Spwn makes, at night too, with nobody asked.                                                          |
+| By which road?     | The [input](../../extension/machine.ts) of one [fixed command](internal/domain/placing.ts). The value is never a word of it, nor a variable. The secret's name is a word.      |
+| Where is it?       | In a file only the machine's user can read, in a folder of `/dev/shm` that is that user's own. Its administrator can read it too.                                              |
+| For how long?      | Until you revoke it, remove the secret or stop the machine. A machine restarted from inside loses it until Spwn restarts it.                                                   |
+| Is it on a disk?   | Spwn writes it in memory and refuses a machine whose swap is on. Swap turned on later, a `tart suspend` you run yourself, or the swap of this Mac can put that memory on disk. |
+| Which machine?     | A Linux machine of this Mac that is [proved to be Spwn's own](../../machine/machine/README.md). The proof is read again just before the value goes.                            |
+| And a paired Mac?  | Nothing leaves this Mac. A start asked from another device hands nothing. Restart the machine here.                                                                            |
 
 A value that could not be handed never stops a machine from starting. A locked
 keychain is one reason: macOS is asked with its prompts off, so nobody has to be
@@ -130,12 +130,12 @@ Change the secret at its service to end that.
 
 ## What survives a change?
 
-| Successful change          | Result                                                            |
-| -------------------------- | ----------------------------------------------------------------- |
-| Revoke one grant           | Delete that machine's copy. Keep the value and the other grants.  |
-| Remove an entry            | Delete the copies, the keychain item, then the book entry.        |
-| Rename a machine           | Keep grants under the stable machine id.                          |
-| Clean up a deleted machine | Drop grants for its unused machine id.                            |
+| Successful change          | Result                                                           |
+| -------------------------- | ---------------------------------------------------------------- |
+| Revoke one grant           | Delete that machine's copy. Keep the value and the other grants. |
+| Remove an entry            | Delete the copies, the keychain item, then the book entry.       |
+| Rename a machine           | Keep grants under the stable machine id.                         |
+| Clean up a deleted machine | Drop grants for its unused machine id.                           |
 
 A [rename](../../machine/machine/internal/infrastructure/own/host.ts) changes
 the display name. The [fleet](../../machine/machine/internal/application/fleet.ts)
