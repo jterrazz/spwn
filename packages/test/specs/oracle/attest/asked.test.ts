@@ -241,7 +241,8 @@ describe('asked', () => {
         // Given - runs whose homes hold many files, so a stop comes after their program is gone
         const at = mkdtempSync(join(tmpdir(), 'again-'));
         const ended: (readonly [number, string, readonly string[]])[] = [];
-        const many = 'cd "$TMPDIR" && seq 2000 | xargs touch && echo ready && sleep 30';
+        const files = 'for ((n = 0; n < 2000; n += 1)); do : > "$n"; done';
+        const many = `cd "$TMPDIR" && ${files} && echo ready && sleep 30`;
 
         // When - each is asked to stop until it ended
         for (let runs = 0; runs < 5; runs += 1) {
