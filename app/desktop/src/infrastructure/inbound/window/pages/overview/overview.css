@@ -235,6 +235,12 @@
     color: var(--t2);
     box-shadow: inset 0 -1px var(--hair);
 }
+@container pg (min-width: 480px) and (max-width: 680px) {
+    .tbl.mtx th.gh {
+        padding-block: var(--sp1);
+        white-space: normal;
+    }
+}
 .tbl.mtx th.kh,
 .tbl.mtx td:not(.cn) {
     width: 28px;

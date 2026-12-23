@@ -86,7 +86,7 @@ describe('acts', () => {
         );
 
         // Then - it is refused, not built
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
+        expect(ran).toStrictEqual({ kind: 'refused', said: 'Not available yet.' });
     });
 
     test.each([

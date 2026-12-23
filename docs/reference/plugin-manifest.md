@@ -27,6 +27,7 @@ The document of a plugin, its `<name>.yaml`: everything a plugin may hold and de
 | `summary`     | text, never empty                                                                                   | required                      | One sentence, which the store shows.                                                                                                                                                                         |
 | `title`       | text, never empty                                                                                   | optional                      | The name a person reads, when the file name is not it.                                                                                                                                                       |
 | `internal`    | `true` or `false`                                                                                   | optional, `false` when absent | Plumbing: a plugin the others require, which nobody picks from the store.                                                                                                                                    |
+| `why`         | text, never empty                                                                                   | optional                      | Why the plugins that require it need it, in one sentence: its steps say it, and so does the refusal of a machine nothing can install it on.                                                                  |
 | `provides`    | list of text, each once, lowercase letters, digits and dashes                                       | optional                      | The commands a machine has once the plugin is on it.                                                                                                                                                         |
 | `requires`    | list of text, each once, a Library name, bare or `@<source>/<name>`                                 | optional                      | The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn.                                                                                        |
 | `permissions` | list of one of `accessibility`, `screen-recording`, `full-disk-access`, `remote-desktop`, each once | optional                      | What its app needs allowed on a Mac before it works. The plan says it, and the install says where in System Settings: macOS lets only a person allow it.                                                     |
@@ -56,11 +57,11 @@ The one app a plugin installs.
 
 How Spwn sees that the app is already on the machine, one way of three; it never installs.
 
-| Key       | Holds             | Presence       | What it is                                                                                          |
-| --------- | ----------------- | -------------- | --------------------------------------------------------------------------------------------------- |
-| `command` | text, never empty | one of a group | The command the app answers to on the PATH: one word, with no `/` and no space.                     |
-| `path`    | text, never empty | one of a group | The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere. |
-| `script`  | text, never empty | one of a group | A script that answers 0 once the app is there; Spwn does not run it before the owner consents.      |
+| Key       | Holds                                                            | Presence       | What it is                                                                                                                        |
+| --------- | ---------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `command` | text, never empty                                                | one of a group | The command the app answers to on the PATH: one word, with no `/` and no space.                                                   |
+| `path`    | list of text, at least 1, or one item written alone, never empty | one of a group | The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere. Of a list, any one is enough. |
+| `script`  | text, never empty                                                | one of a group | A script that answers 0 once the app is there; Spwn does not run it before the owner consents.                                    |
 
 It is seen by one `command` on the PATH, one `path` on the machine or one `script` that answers 0: exactly one of `command`, `path`, `script`.
 

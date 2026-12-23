@@ -14,7 +14,7 @@ import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
 import { masAnswers } from './mas.adapter.ts';
 import { miseAnswers, pkgAnswers } from './mise.adapter.ts';
-import { pathAnswers, shellAnswers } from './sh.adapter.ts';
+import { pathAnswers, shellAnswers, terminalAnswers } from './sh.adapter.ts';
 import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
@@ -76,8 +76,7 @@ export function served(address: string): string {
 // value: the address Homebrew's installer is served at, for a plugin of the proofs that installs it on a Mac.
 export const brewInstaller = 'https://brew.example/install.sh';
 
-// value: the addresses the makers of Bun and of mise serve their install scripts at, as the store's `@spwn/bun` and
-// `@spwn/mise` name them.
+// value: the addresses of the install scripts of Bun and mise, as the store's `@spwn/bun` and `@spwn/mise` name them.
 export const bunInstaller = 'https://bun.sh/install';
 export const miseInstaller = 'https://mise.run';
 
@@ -226,6 +225,7 @@ function managerAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
     return (
         managerAnswers(state, argv) ??
+        terminalAnswers(state.held, argv) ??
         homeAnswers(state.homeFiles, state.held, argv) ??
         scriptAnswers(state, argv) ??
         pathAnswers(state, argv) ??

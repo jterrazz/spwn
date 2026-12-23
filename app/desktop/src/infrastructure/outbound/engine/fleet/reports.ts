@@ -4,8 +4,28 @@ import type { Link } from '../watched.ts';
 import { askedOnce, everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 
+// value: why a clean-up of throwaways stopped at a machine: nothing proves its guest, or it is another's.
+const DOUBTED = new Set<unknown>([refusals.doubtful, refusals.left]);
+const STRANGE = new Set<unknown>([refusals.leftStrange, refusals.strange]);
+
+// invariant: a guest that is another's is never said to be deleted, nor is anything asked of its owner: Spwn leaves it
+// invariant: alone either way.
+function leftOf(item: Record<string, unknown>): string | undefined {
+    const strange = STRANGE.has(item.failure);
+    if (item.call !== 'machines.cleanup' || !(strange || DOUBTED.has(item.failure))) {
+        return undefined;
+    }
+    const left = textOf(item, 'target') ?? '';
+    const what = left === '' ? 'a stopped machine' : left;
+    const many = / and \d+ others?$/u.test(left);
+    return strange
+        ? `It left ${what}: Spwn did not make what is there now`
+        : `It left ${what}: Spwn cannot be sure it made what is there. Delete ${many ? 'the ones' : 'it if'} you do not need${many ? '' : ' it'}`;
+}
+
 function details(item: Record<string, unknown>) {
     const reason =
+        leftOf(item) ??
         textOf(item, 'sentence') ??
         (item.failure === refusals.badMachinefile ? 'Its Machinefile is not valid.' : undefined);
     return {

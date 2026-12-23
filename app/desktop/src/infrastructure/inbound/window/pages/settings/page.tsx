@@ -1,9 +1,8 @@
 import { Button, Dot, PageHead, Section } from '@spwn/components/graphite';
-import type { Tone } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 import { useId } from 'react';
 
-import type { Permission } from '../../../../../application/fleet/model.ts';
+import type { Hypervisor, Permission } from '../../../../../application/fleet/model.ts';
 import { engineName } from '../../../../../application/fleet/rules.ts';
 import { named } from '../../../../../application/gateway/shell.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -12,11 +11,12 @@ import { ReadNote } from '../journal/note.tsx';
 import { FOUND, LABELS, LOCAL_NETWORK, PRESSES, useNetwork } from './network.ts';
 import type { Asking } from './network.ts';
 import { useNoSensor } from './sensor.ts';
-import { SWITCHES, useSwitches } from './switches.ts';
+import { GENERAL, NOTICES, useSwitches } from './switches.ts';
+import type { Row, Switched, Switches } from './switches.ts';
+import { TRUSTS } from './trusts.ts';
+import type { Seen } from './trusts.ts';
 
 import sheet from './settings.css?inline';
-
-type Seen = { readonly does?: string; readonly tone: Tone; readonly word: string };
 
 // value: a permission's state as the page says it: granted is Allowed, denied is Denied, and what is not asked or not
 // value: needed says Not asked; any other word is capitalised and left off.
@@ -47,41 +47,78 @@ const NO_SENSOR: Seen = {
     word: 'No sensor',
 };
 
+// value: the trust of a hypervisor the engine could not read, or said in a word the page does not know.
+const UNREAD: Seen = { tone: 'off', word: 'Not read' };
+
 function Switch({
-    at,
     detail,
     flip,
-    measured,
+    id: which,
     on,
     title,
+    unread,
 }: {
-    readonly at: number;
-    readonly detail: string;
+    readonly detail?: string | undefined;
     readonly flip: () => void;
-    readonly measured: boolean;
+    readonly id: Switched;
     readonly on: boolean;
     readonly title: string;
+    readonly unread: string | undefined;
 }): ReactElement {
     const id = useId();
+    const why = useId();
+    const under = unread ?? detail;
     return (
         <div className="setrow">
             <div className="tx">
                 <b id={id}>{title}</b>
-                <span>{detail}</span>
+                {under === undefined ? null : <span id={why}>{under}</span>}
             </div>
             <button
                 aria-labelledby={id}
                 className="swt"
-                data-testid={`switch-${at}`}
+                data-testid={`switch-${which}`}
                 onClick={flip}
                 role="switch"
                 type="button"
-                {...(measured
+                {...(unread === undefined
                     ? { 'aria-checked': on }
-                    : { 'aria-checked': 'mixed', 'aria-disabled': true, 'data-unmeasured': '' })}
+                    : {
+                          'aria-checked': 'mixed',
+                          'aria-describedby': why,
+                          'aria-disabled': true,
+                          'data-unmeasured': '',
+                      })}
             />
         </div>
     );
+}
+
+function Rows({
+    app,
+    rows,
+    switches,
+}: {
+    readonly app: string;
+    readonly rows: readonly Row[];
+    readonly switches: Switches;
+}): ReactElement[] {
+    const said = (text: string | undefined) => (text === undefined ? undefined : named(text, app));
+    return rows.map(({ detail, id, title }) => (
+        <Switch
+            detail={said(detail)}
+            flip={() => {
+                if (switches.unread(id) === undefined) {
+                    switches.flip(id);
+                }
+            }}
+            id={id}
+            key={id}
+            on={switches.on(id)}
+            title={title}
+            unread={said(switches.unread(id))}
+        />
+    ));
 }
 
 // invariant: Local Network is said as the last ask of the app found it, which macOS says to no read: that macOS asks
@@ -161,11 +198,36 @@ function Permissions({ app }: { readonly app: string }): null | ReactElement {
     );
 }
 
+// invariant: the version of the hypervisor is the one its copy says, only where the engine would run that copy.
+function Hypervised({
+    app,
+    shown,
+}: {
+    readonly app: string;
+    readonly shown: Hypervisor;
+}): ReactElement {
+    const seen = TRUSTS[shown.trust] ?? UNREAD;
+    return (
+        <div className="setrow">
+            <div className="tx">
+                <b>{shown.name}</b>
+                {seen.does === undefined ? null : <span>{named(seen.does, app)}</span>}
+            </div>
+            {shown.version === undefined ? null : <span className="mono t2">{shown.version}</span>}
+            <span className="st">
+                <Dot tone={seen.tone} />
+                {seen.word}
+            </span>
+        </div>
+    );
+}
+
 // invariant: the version is the app's own, as its process says it, then the engine's with its own word; whether either
 // invariant: is up to date is no read, so the row never claims it.
 function Version({ app }: { readonly app: string }): ReactElement {
     const { fleet, shell } = usePage();
     const engine = useRead(fleet.engine);
+    const hypervisor = useRead(fleet.hypervisor);
     const line = engine.kind === 'read' ? engine.value : undefined;
     const version = line?.state === 'running' ? line.version : undefined;
     const word =
@@ -181,6 +243,7 @@ function Version({ app }: { readonly app: string }): ReactElement {
                 </div>
                 {version === undefined ? null : <span className="mono t2">{version}</span>}
             </div>
+            {hypervisor.kind === 'read' ? <Hypervised app={app} shown={hypervisor.value} /> : null}
         </Section>
     );
 }
@@ -196,28 +259,12 @@ function Page(): ReactElement {
             </style>
             <PageHead title="Settings" />
             <Section title={app}>
-                {SWITCHES.map(([title, detail], at) => (
-                    <Switch
-                        at={at}
-                        detail={named(detail, app)}
-                        flip={() => {
-                            if (switches.measured(at)) {
-                                switches.flip(at);
-                            }
-                        }}
-                        key={title}
-                        measured={switches.measured(at)}
-                        on={switches.on[at] === true}
-                        title={title}
-                    />
-                ))}
-                <div className="setrow">
-                    <span className="t2">
-                        {named('Scheduled rules can run without asking again.', app)}
-                    </span>
-                </div>
+                <Rows app={app} rows={GENERAL} switches={switches} />
             </Section>
 
+            <Section title="Notices">
+                <Rows app={app} rows={NOTICES} switches={switches} />
+            </Section>
             <Permissions app={app} />
             <Version app={app} />
         </>

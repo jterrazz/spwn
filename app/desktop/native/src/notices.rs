@@ -32,9 +32,11 @@ pub const SOONS: u32 = 60;
 // value: the longest line of the engine the app reads, past which the watch is asked again.
 const LONGEST: usize = 64 << 10;
 
-// value: one notice, in the words the engine wrote, which a notification of the Mac shows as they are.
+// value: one notice, in the words the engine wrote, which a notification of the Mac shows as they are, and its kind,
+// value: which the owner may have turned off; none for the one a launch asks.
 #[derive(Debug, PartialEq)]
 pub struct Notice {
+    pub kind: String,
     pub title: String,
     pub body: String,
 }
@@ -57,6 +59,7 @@ pub fn notice(line: &str) -> Option<Notice> {
     let title = each.get("title")?.as_str()?;
     let body = each.get("body").and_then(Value::as_str).unwrap_or_default();
     (KINDS.contains(&kind) && !title.is_empty()).then(|| Notice {
+        kind: kind.to_owned(),
         title: title.to_owned(),
         body: body.to_owned(),
     })
@@ -75,6 +78,7 @@ pub fn tried(words: &[String]) -> Option<Notice> {
     let at = words.iter().position(|word| word == "--notice")?;
     let body = words.get(at + 1)?;
     Some(Notice {
+        kind: String::new(),
         title: String::from(env!("SPWN_APP")),
         body: body.clone(),
     })
@@ -165,7 +169,7 @@ mod mac {
 
     extern "C" {
         fn spwn_menubar_refresh();
-        fn spwn_notices_post(title: *const c_char, body: *const c_char);
+        fn spwn_notices_post(kind: *const c_char, title: *const c_char, body: *const c_char);
         fn spwn_notices_ask();
     }
 
@@ -178,9 +182,10 @@ mod mac {
     }
 
     fn post(notice: Notice) {
+        let kind = c_text(&notice.kind);
         let title = c_text(&notice.title);
         let body = c_text(&notice.body);
-        unsafe { spwn_notices_post(title.as_ptr(), body.as_ptr()) };
+        unsafe { spwn_notices_post(kind.as_ptr(), title.as_ptr(), body.as_ptr()) };
     }
 
     // invariant: the notices are read from the engine's own socket under the home; a home that places none reads none.

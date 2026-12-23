@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use super::{
     asked, command_line, exec_words, here_words, named, open_words, opener, run, signable, signer, signs, ssh_words,
-    COMMAND_LINE, OPENER, OPENERS, PROGRAM, SIGNER, THIS_MAC,
+    COMMAND_LINE, OPENER, OPENERS, PROGRAM, RUNS, SIGNER, THIS_MAC,
 };
 use crate::engine_child::UNDER_RESOURCES;
 use crate::next::REACHED;
@@ -32,22 +32,44 @@ fn a_machine_is_reached_by_a_name_a_machine_holds() {
     }
 }
 
-// invariant: a terminal opens on the bundle's program as `machines ssh <machine>`, and one command is its words after
-// `--`, each one word, none read by a shell; a command with no word, or a name that is no machine's, runs nothing.
+// value: the sample of a job, the one command of the window.
+const SAMPLE: [&str; 3] = ["sh", "-c", "PATH=\"$HOME/.local/bin:$PATH\" exec job-sample"];
+
+// invariant: a terminal opens on the bundle's program as `machines ssh <machine>`, and the sample is its words after
+// `--`; a name that is no machine's runs nothing.
 #[test]
 fn a_session_and_a_command_are_the_words_of_the_command_line() {
     assert_eq!(ssh_words("dev"), words(&["machines", "ssh", "dev"]));
     assert_eq!(
-        exec_words("dev", &words(&["sh", "-c", "echo $HOME; rm -rf /"])),
-        Ok(words(&["machines", "exec", "dev", "--", "sh", "-c", "echo $HOME; rm -rf /"]))
+        exec_words("dev", &words(&SAMPLE)),
+        Ok(words(&["machines", "exec", "dev", "--", "sh", "-c", "PATH=\"$HOME/.local/bin:$PATH\" exec job-sample"]))
     );
-    assert_eq!(exec_words("dev", &[]), Err(String::from("a command to run was not typed")));
-    assert_eq!(exec_words("dev", &words(&[""])), Err(String::from("a command to run was not typed")));
-    assert_eq!(exec_words("-o", &words(&["uname"])), Err(String::from("-o is no name of a machine of this Mac")));
-    assert_eq!(
-        exec_words("dev", &words(&["a\0b"])),
-        Err(format!("the command holds a word {} cannot pass on", env!("SPWN_APP")))
-    );
+    assert_eq!(exec_words("-o", &words(&SAMPLE)), Err(String::from("-o is no name of a machine of this Mac")));
+}
+
+// invariant: the window runs the sample of a job in a machine and nothing else: another program, another line for the
+// shell, a word more, a word less or a line that only holds the sample never leaves.
+#[test]
+fn a_machine_runs_the_sample_and_no_other_command_of_the_window() {
+    let refused = Err(format!("{} runs no such command in a machine", env!("SPWN_APP")));
+    assert_eq!(RUNS, [SAMPLE.as_slice()]);
+    let line = SAMPLE[2];
+    let others: [&[&str]; 11] = [
+        &[],
+        &[""],
+        &["uname"],
+        &["job-sample"],
+        &["sh", "-c", "echo $HOME; rm -rf /"],
+        &["sh", "-c"],
+        &["bash", "-c", line],
+        &["sh", "-c", line, "more"],
+        &["sh", "-c", &format!("{line}; id")],
+        &["sh", "-c", &format!(" {line}")],
+        &["sh", "-c", &format!("{line}\0")],
+    ];
+    for other in others {
+        assert_eq!(exec_words("dev", &words(other)), refused, "{other:?}");
+    }
 }
 
 // invariant: a refusal of the window's reach names the app as its channel's build names it, which the proofs build as
@@ -56,8 +78,8 @@ fn a_session_and_a_command_are_the_words_of_the_command_line() {
 fn a_refusal_of_the_reach_names_the_app_of_the_build() {
     assert_eq!(env!("SPWN_APP"), "Spwn Next");
     assert_eq!(
-        exec_words("dev", &words(&["a\0b"])),
-        Err(String::from("the command holds a word Spwn Next cannot pass on"))
+        exec_words("dev", &words(&["uname"])),
+        Err(String::from("Spwn Next runs no such command in a machine"))
     );
     assert_eq!(crate::next::UNSAID, "what Spwn Next runs now: the engine did not say in time");
 }
@@ -95,7 +117,7 @@ fn a_machine_is_reached_by_the_command_line_of_the_bundle_never_its_engine() {
 fn the_window_reaches_a_machine_by_a_session_and_a_command() {
     assert_eq!(REACHED, ["machines.exec", "machines.ssh"]);
     assert_eq!(format!("machines.{}", ssh_words("dev")[1]), REACHED[1]);
-    assert_eq!(format!("machines.{}", exec_words("dev", &words(&["ls"])).unwrap()[1]), REACHED[0]);
+    assert_eq!(format!("machines.{}", exec_words("dev", &words(&SAMPLE)).unwrap()[1]), REACHED[0]);
 }
 
 // invariant: the opener of a terminal is the same text whatever the machine, holds no word the window gave, and is
@@ -142,7 +164,7 @@ fn a_terminal_on_this_mac_opens_terminal_on_the_home() {
         assert!(here_words(refused).is_err(), "{refused:?}");
     }
     assert!(!named(THIS_MAC));
-    assert!(exec_words(THIS_MAC, &words(&["uname"])).is_err());
+    assert!(exec_words(THIS_MAC, &words(&SAMPLE)).is_err());
 }
 
 // invariant: the opener, run as Terminal runs it, runs the program it names with `machines ssh` and the machine of its

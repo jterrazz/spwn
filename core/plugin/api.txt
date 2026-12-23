@@ -304,7 +304,7 @@ export type Install = {
 };
 export type InstalledIf = {
     readonly command?: string;
-    readonly path?: string;
+    readonly path?: readonly string[];
     readonly script?: string;
 };
 export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mas' | 'mise' | 'uv';
@@ -434,6 +434,7 @@ export type Manifest = {
     readonly servers?: readonly Server[];
     readonly service?: Service;
     readonly title?: string;
+    readonly why?: string;
     readonly summary: string;
     readonly internal: boolean;
 };
