@@ -343,10 +343,10 @@ describe('engineFleet', () => {
         // Then - nothing asked, refused as not built or as a machine nobody lists, and its form is closed before the press
         const said =
             call.name === 'machines.rebuild'
-                ? 'rebuild is not available yet: it needs identity-bound hypervisor ports'
+                ? 'Not available yet.'
                 : JSON.stringify(call.inputs).includes(FAR) && !call.name.startsWith('settings.')
                   ? `This Mac does not list ${FAR}. It may have been renamed or deleted. Nothing was sent.`
-                  : 'not built yet';
+                  : 'Not available yet.';
         expect(ran).toStrictEqual({ kind: 'refused', said });
         expect(engine.asked.slice(before)).toStrictEqual([]);
         expect(fleet.built(call.name, call)).toBe(false);
@@ -362,7 +362,7 @@ describe('engineFleet', () => {
         const ran = await fleet.run(start, { kind: 'yes' });
 
         // Then - nothing asked, and its form is closed
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
+        expect(ran).toStrictEqual({ kind: 'refused', said: 'Not available yet.' });
         expect(engine.asked).toStrictEqual([]);
         expect(fleet.built(start.name, start)).toBe(false);
     });

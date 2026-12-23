@@ -1,9 +1,11 @@
-import { listDownloading } from '@spwn/core';
+import { cleanupLeft, listDownloading, notOurs } from '@spwn/core';
 import { readTimeout } from '@spwn/core/engine/engine/contract';
 import { unknown } from '@spwn/core/kernel/call/call';
-import { needed } from '@spwn/core/kernel/confirmation/confirmation';
+import { mismatch, needed } from '@spwn/core/kernel/confirmation/confirmation';
+import { changed } from '@spwn/core/kernel/confirmation/known';
 import type { Doubt } from '@spwn/core/machine/image/contract/documents';
-import { noRoom, unproved } from '@spwn/core/machine/image/contract/modes';
+import { buildLeft, noRoom, unproved } from '@spwn/core/machine/image/contract/modes';
+import { unproved as doubtful, strange } from '@spwn/core/machine/machine/contract/guests';
 import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
 import { unseen } from '@spwn/core/machine/machinefile/contract/modes';
 import { notLeft } from '@spwn/extensions/storage/contract/storage';
@@ -23,13 +25,20 @@ const doubts: Readonly<Record<Doubt, true>> = { unkept: true, unread: true };
 export function emitRefusals(): string {
     const codes = {
         badMachinefile: badMachinefile.code,
+        buildLeft: buildLeft.code,
+        changed: changed.code,
+        doubtful: doubtful.code,
         doubts,
         interrupted: interrupted.code,
+        left: cleanupLeft.code,
+        leftStrange: notOurs.code,
         listDownloading: listDownloading.code,
+        mismatch: mismatch.code,
         needed: needed.code,
         noRoom: noRoom.code,
         notLeft: notLeft.code,
         readTimeout: readTimeout.code,
+        strange: strange.code,
         unknownCall: unknown.code,
         unproved: unproved.code,
         unseen: unseen.code,

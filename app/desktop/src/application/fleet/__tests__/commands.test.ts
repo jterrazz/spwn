@@ -197,10 +197,7 @@ describe('commands', () => {
         [call('rules.enable', { rule: '6' }), 'spwn-next rules enable 6'],
         [call('rules.disable', { rule: '1' }), 'spwn-next rules disable 1 --yes'],
         [call('upkeep.set', { at: '03:00' }), 'spwn-next upkeep set --at 03:00'],
-        [
-            call('images.delete', { image: 'macos' }),
-            'spwn-next images delete macos --confirm macos',
-        ],
+        [call('images.delete', { image: 'macos' }), 'spwn-next images delete macos'],
         [call('devices.reach', { device: 'old' }), 'spwn-next devices reach old'],
         [call('devices.forget', { device: 'old' }), 'spwn-next devices forget old --confirm old'],
     ] as const)('%o prints the line its confirmation ends with', (asked, line) => {
@@ -213,7 +210,7 @@ describe('commands', () => {
         // Given - the calls this proof names
         // Then - rebuild, rules and check wait; stop has its line
         expect(commandOf(call('machines.rebuild', { machine: 'dev' }), engine)).toStrictEqual({
-            waits: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+            waits: 'Not available yet.',
         });
         expect(commandOf(call('storage.free', { device: 'dev' }), engine)).toStrictEqual({
             line: 'spwn-next storage free --on dev --yes',
@@ -376,7 +373,7 @@ describe('commands', () => {
         // Then - the level above waits, the machine has its line
         expect(
             commandOf(call('settings.set', { for: 'all', name: 'n', value: 'v' }), oneMachine),
-        ).toStrictEqual({ waits: 'not built yet' });
+        ).toStrictEqual({ waits: 'Not available yet.' });
         expect(
             commandOf(call('settings.set', { for: 'dev', name: 'n', value: 'v' }), oneMachine),
         ).toStrictEqual({ line: 'spwn-next settings set n "v" --on dev' });

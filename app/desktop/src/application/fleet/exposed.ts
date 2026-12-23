@@ -122,10 +122,13 @@ export type Leftover = {
     readonly size: Served<number>;
 };
 
-// value: an image of this Mac: `unproved` when the engine cannot tell whether Spwn made the guest under its name.
+// value: an image of this Mac: `unproved` when the engine cannot tell whether Spwn made the guest under its name, with
+// value: `doubt`, the mark a name typed for that very guest is sent with; and `way`, the act that ends what was left.
+export type ImageWay = { readonly act: 'again' | 'delete' | 'finish'; readonly image: string };
 export type ImageState = 'absent' | 'fetching' | 'here' | 'interrupted' | 'older';
 
 export type Image = {
+    readonly doubt?: string;
     readonly name: string;
     readonly repair?: string;
     readonly size: Served<number>;
@@ -133,4 +136,5 @@ export type Image = {
     readonly unproved?: true;
     readonly system: string;
     readonly usedBy: Served<readonly string[]>;
+    readonly way?: ImageWay;
 };

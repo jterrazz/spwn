@@ -1,15 +1,22 @@
 {
     "badMachinefile": "machine.bad-machinefile",
+    "buildLeft": "image.build-left",
+    "changed": "confirmation.changed",
+    "doubtful": "machine.unproved",
     "doubts": {
         "unkept": true,
         "unread": true
     },
     "interrupted": "machine.interrupted",
+    "left": "rules.machine-unproved",
+    "leftStrange": "rules.machine-not-ours",
     "listDownloading": "plugins.list-downloading",
+    "mismatch": "confirmation.mismatch",
     "needed": "confirmation.needed",
     "noRoom": "image.no-room",
     "notLeft": "storage.not-misplaced",
     "readTimeout": "engine.read-timeout",
+    "strange": "machine.not-ours",
     "unknownCall": "call.unknown",
     "unproved": "image.unproved",
     "unseen": "machinefile.unseen"

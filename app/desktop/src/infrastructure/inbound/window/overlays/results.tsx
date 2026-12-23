@@ -4,17 +4,15 @@ import type { ReactElement } from 'react';
 import type { Answer, Fleet, Offer, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Image } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
-import { CommandLine } from './command.tsx';
 import { Offered } from './offered.tsx';
 import { useRoom } from './room.ts';
 
 // value: what leads on from a result: an act of the window, or a line to run in a terminal.
-type Next = { readonly command?: string | undefined; readonly offer?: Offer | undefined };
+type Next = { readonly offer?: Offer | undefined };
 type Report = (said: string, next?: Next) => void;
 // value: `count` tells one result from the next, though both say the same.
 type Told = Next & { readonly count: number; readonly said: string };
 type Leading = {
-    readonly copy: (line: string) => void;
     readonly images: readonly Image[] | undefined;
     readonly perform: (call: Call) => void;
 };
@@ -61,12 +59,11 @@ function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
 
 // value: what the last act became, with the act that leads on from it when there is one.
 function Notice({
-    copy,
     images,
     perform,
     show,
     source,
-    told: { command, count, offer, said },
+    told: { count, offer, said },
 }: Leading & {
     readonly show: Report;
     readonly source: Fleet;
@@ -76,7 +73,6 @@ function Notice({
     return said === '' ? null : (
         <aside aria-label="Action result" className="act-result" ref={room}>
             <span>{said}</span>
-            {command === undefined ? null : <CommandLine command={{ line: command }} copy={copy} />}
             {offer === undefined ? null : (
                 <Offered
                     images={images}
@@ -139,10 +135,11 @@ export function useResults(
                 const ran = await source.run(call, answer);
                 if (
                     ran.kind === 'done' ||
-                    (ran.seen === undefined && call.name !== 'machines.create')
+                    (ran.seen === undefined &&
+                        ran.again === undefined &&
+                        call.name !== 'machines.create')
                 ) {
                     show(ran.said, {
-                        command: ran.kind === 'refused' ? ran.command : undefined,
                         offer: ran.offer,
                     });
                 }

@@ -20,14 +20,14 @@ function foretold(act: Act, view: View, plan: readonly string[]): Act {
     );
     const plain = act.typed === undefined && act.call.name !== 'storage.free';
     return plain
-        ? { ...act, exact: steps }
-        : { ...act, consequences: steps.map((step) => ({ text: step })) };
+        ? { ...act, exact: steps, plan }
+        : { ...act, consequences: steps.map((step) => ({ text: step })), plan };
 }
 
 export async function reviewed(
     call: Call,
     view: View,
-    fleet: Fleet,
+    fleet: Pick<Fleet, 'built' | 'plan' | 'preview'>,
     attempt?: Attempt,
 ): Promise<Act | undefined> {
     const { plan, preview } = fleet;

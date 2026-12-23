@@ -15,15 +15,6 @@ async function refused(call: Call, failure: object) {
     return await run;
 }
 
-// value: the refusal of a guest nothing can tell, as the engine writes it.
-const doubt = (command: string) => ({
-    code: 'image.unproved',
-    repair: `try \`${command}\` if nothing of yours is in it, or rename that guest with Tart first, to keep it`,
-    subject:
-        "macos: Spwn kept no identity of the guest it made there, so the guest macos may not be Spwn's. It would go for good with its disk of 50 GB",
-    when: 'Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that',
-});
-
 const image = (name: string) => ({ name, state: 'here', system: 'darwin' });
 
 // value: a window whose acts are wired, on an engine that listed its images once.
@@ -102,61 +93,64 @@ describe('offered', () => {
     });
 
     test.each([
-        ['images.delete', 'images delete macos --confirm macos', 'images.delete'],
-        ['images.update', 'images delete macos --confirm macos', 'images.delete'],
-        ['images.update', 'images update macos', 'images.update'],
-    ])('%s of a doubtful guest offers what `%s` does, once', async (name, command, offered) => {
-        // Given - the engine's own refusal, then the same one of the act its offer asks
-        const call = { inputs: { image: 'macos' }, name };
-        const failure = doubt(`spwn ${command} --unproved macos`);
-        const first = await refused(call, failure);
-        const again = await refused({ ...call, unproved: true }, failure);
-
-        // Then - an act on that image which says the doubt, and nothing new the second time
-        expect(first).toMatchObject({
-            offer: { call: { inputs: { image: 'macos' }, name: offered, unproved: true } },
-            said: 'Nothing changed: Spwn cannot tell whether it made macos. Its disk is 50 GB.',
-        });
-        expect(again).toStrictEqual({
-            kind: 'refused',
-            said: 'Nothing changed: even with its name typed, Spwn cannot tell whether it made macos. Its disk is 50 GB. Rename or delete that guest with Tart, then try again.',
-        });
-    });
-
-    test.each([
-        ['another image', 'dev', 'spwn images delete macos --confirm macos'],
-        ['a copy of it', 'macos', 'spwn images delete next-macos --confirm next-macos'],
-        ['a build', 'macos', 'spwn images build machines/macos.yaml'],
-    ])('a doubt that names %s says what to do, with no button', async (_what, asked, command) => {
-        // Given - a refusal the act of the window does not answer
-        const ran = await refused(
-            { inputs: { image: asked }, name: 'images.update' },
-            doubt(command),
-        );
-
-        // Then - the guest, its disk and the command, and no name to type nowhere
-        expect(ran).not.toHaveProperty('offer');
-        expect(ran.said).toMatch(
-            /^Nothing changed: .* made (?:next-)?macos\. Its disk is 50 GB\./u,
-        );
-        expect(ran).toMatchObject({ command });
-        expect(ran.said).toMatch(/run this in a terminal:$/u);
-        expect(ran.said).not.toContain('typed');
-    });
-
-    test('a doubt with no way out of its own says what to do with its guest', async () => {
-        // Given - a refusal that names neither a disk nor a command
+        ['build-dev', 'the unfinished build of dev'],
+        ['next-macos', 'the new copy of macos'],
+    ])('an update held by %s offers to look at it, then to delete it', async (left, said) => {
+        // Given - what an earlier act left, which Spwn cannot prove it made
         const ran = await refused(
             { inputs: { image: 'macos' }, name: 'images.update' },
-            { code: 'image.unproved', when: 'until the name is typed for that' },
+            {
+                code: 'image.build-left',
+                repair: `run \`spwn images delete ${left} --confirm ${left}\` at a terminal`,
+                when: 'an earlier one is in the way',
+            },
         );
 
-        // Then - what is left to do
+        // Then - the deletion of that guest alone, with no answer to its doubt yet
         expect(ran).toStrictEqual({
             kind: 'refused',
-            said: 'Nothing changed: Spwn cannot tell whether it made macos. Rename or delete that guest with Tart, then try again.',
+            offer: {
+                call: { inputs: { image: left }, name: 'images.delete' },
+                verb: 'Delete it…',
+            },
+            said: `Nothing changed: ${said} is in the way, and Spwn cannot be sure it made it.`,
         });
     });
+
+    test('a guest in the way that is not Spwn’s is left to its owner, with no button', async () => {
+        // Given - a refusal whose way out is by hand
+        const ran = await refused(
+            { inputs: { image: 'macos' }, name: 'images.update' },
+            {
+                code: 'image.build-left',
+                repair: 'renaming that guest, or deleting it yourself, with Tart',
+                subject: 'the guest next-macos is there, and no record says Spwn made it',
+                when: 'an earlier one is in the way',
+            },
+        );
+
+        // Then - what is there, and what its owner can do
+        expect(ran).toStrictEqual({
+            kind: 'refused',
+            said: 'Nothing changed: the guest next-macos is there, and no record says Spwn made it. Rename or delete that guest with Tart, then try again.',
+        });
+    });
+
+    test.each(['images.delete', 'images.update'])(
+        '%s refused with nothing to type keeps the way out the engine names',
+        async (name) => {
+            // Given - a doubt with no mark, and the command that works
+            const repair = 'run `spwn images delete macos --confirm macos` at a terminal';
+            const ran = await refused(
+                { inputs: { image: 'macos' }, name },
+                { code: 'image.unproved', repair, when: 'Spwn cannot tell' },
+            );
+
+            // Then - that command, and no other advice
+            expect(ran.said).toContain('spwn images delete macos --confirm macos');
+            expect(ran.said).not.toContain('Tart');
+        },
+    );
 
     test('any other refusal offers nothing', async () => {
         // Given - an image a machine is being made from

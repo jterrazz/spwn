@@ -17,12 +17,14 @@ export type Heard =
  * What a call that acts carries beside its input, as the engine reads it: the `target` it is made on, named once and
  * placed by the engine in its input; the yes, `confirmed`; or the name `typed` to give the word, which the engine holds
  * against the name of what the call destroys. When the owner was shown another name than the target, `shown` is that
- * name: the process holds the text typed against it and gives the engine the target. A read carries none of them.
+ * name: the process holds the text typed against it and gives the engine the target. `seen` is the engine's mark of
+ * what the question showed, which goes back with the name typed. A read carries none of them.
  * A plan is asked with `planned` alone: the engine answers what the call would do and does none of it.
  */
 export type Word = {
     readonly confirmed?: true;
     readonly planned?: true;
+    readonly seen?: string;
     readonly shown?: string;
     readonly target?: string;
     readonly typed?: string;
@@ -46,6 +48,7 @@ export type Failure = {
     readonly code: string;
     readonly repair?: string;
     readonly refused?: boolean;
+    readonly seen?: string;
     readonly subject?: string;
     readonly when: string;
 };
@@ -169,6 +172,7 @@ function failureOf(failure: unknown, depth = 0): Told {
 function details({ code, when }: Failure, failure: object, depth: number): Told {
     const held = depth < 8 ? failureOf(Reflect.get(failure, 'holds'), depth + 1) : undefined;
     const said = 'said' in failure ? failure.said : undefined;
+    const seen = 'seen' in failure ? failure.seen : undefined;
     const subject = 'subject' in failure ? failure.subject : undefined;
     const repair = 'repair' in failure ? failure.repair : undefined;
     return {
@@ -178,6 +182,7 @@ function details({ code, when }: Failure, failure: object, depth: number): Told 
             refused: refusedIn(failure),
             ...(held?.kind === 'failure' ? { holds: held.failure } : {}),
             ...(provided(said) ? { said } : {}),
+            ...(provided(seen) ? { seen } : {}),
             ...(provided(subject) ? { subject } : {}),
             ...(provided(repair) ? { repair } : {}),
         },

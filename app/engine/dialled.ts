@@ -4,8 +4,26 @@ import { dirname } from 'node:path';
 type Wire = {
     readonly chunks: Uint8Array[];
     ended: boolean;
+    readonly unsent: Uint8Array[];
     waiting: ((chunk: Uint8Array | undefined) => void) | undefined;
 };
+
+// invariant: the runtime takes of a write what the system has room for, and says how much; the rest is kept, in order,
+// and written as the socket drains, so a long request arrives whole.
+function flushed(socket: { readonly write: (bytes: Uint8Array) => number }, wire: Wire): void {
+    for (let head = wire.unsent[0]; head !== undefined; head = wire.unsent[0]) {
+        const wrote = socket.write(head);
+        if (wrote < 0) {
+            wire.unsent.length = 0;
+            return;
+        }
+        if (wrote < head.length) {
+            wire.unsent[0] = head.subarray(wrote);
+            return;
+        }
+        wire.unsent.shift();
+    }
+}
 
 function ended(wire: Wire): void {
     wire.ended = true;
@@ -15,9 +33,9 @@ function ended(wire: Wire): void {
 }
 
 // invariant: a connection to the engine's socket is read a chunk at a time, in order, and nothing once the engine has
-// closed it; what is written is handed to the runtime whole, which keeps what it could not write at once.
+// closed it; what is written is sent whole, in order. Closed, it sends nothing more.
 export async function dialled(path: string): Promise<Dialled> {
-    const wire: Wire = { chunks: [], ended: false, waiting: undefined };
+    const wire: Wire = { chunks: [], ended: false, unsent: [], waiting: undefined };
     const socket = await Bun.connect({
         socket: {
             close: () => {
@@ -32,6 +50,9 @@ export async function dialled(path: string): Promise<Dialled> {
                     waiting(new Uint8Array(chunk));
                 }
             },
+            drain: (one) => {
+                flushed(one, wire);
+            },
             end: () => {
                 ended(wire);
             },
@@ -43,6 +64,7 @@ export async function dialled(path: string): Promise<Dialled> {
     });
     return {
         close: () => {
+            wire.unsent.length = 0;
             socket.end();
         },
         read: async () => {
@@ -55,7 +77,10 @@ export async function dialled(path: string): Promise<Dialled> {
             });
         },
         write: (bytes) => {
-            socket.write(bytes);
+            wire.unsent.push(bytes);
+            if (wire.unsent.length === 1) {
+                flushed(socket, wire);
+            }
         },
     };
 }

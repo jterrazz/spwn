@@ -9,6 +9,7 @@ import type { Heard, Timer, Word } from './watched.ts';
 export const wordSent = (word: Word) => ({
     confirmed: word.confirmed === true,
     planned: word.planned === true,
+    seen: word.seen ?? null,
     shown: word.shown ?? null,
     target: word.target ?? null,
     typed: word.typed ?? null,
