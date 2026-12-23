@@ -64,6 +64,7 @@ const erasingData: Commanded = {
     },
     refuses: [
         'storage.no-data',
+        'storage.machine-off',
         'storage.linked',
         'storage.no-home',
         'storage.untold',
@@ -84,6 +85,7 @@ const movingLeft: Commanded = {
     },
     refuses: [
         'storage.not-misplaced',
+        'storage.machine-off',
         'storage.linked',
         'storage.no-home',
         'storage.unsaid',

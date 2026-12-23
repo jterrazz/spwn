@@ -190,6 +190,35 @@ describe('erase', () => {
     );
 
     test.each(kernels(marked))(
+        `${hazards}: a discard not asked to open what is closed stops at a folder closed to writes, names what is left and keeps it closed (%s)`,
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a folder that holds a folder closed to writes, one file in it
+                const [files, home] = await hazardous(kernelName, machines);
+                await home.lay('cache/closed/a.log', 'log', 0o644);
+                await home.ground.chmod(home.at('cache/closed'), 0o500);
+
+                // When - it is discarded with nothing said of opening
+                const said = await files.discard(context, 'cache').then(() => '', String);
+                const names = await home.names('.');
+                const left = names.find((name) => name.startsWith('.cache.spwn-')) ?? 'none';
+                const closed = `${left}/closed`;
+                const kept = [
+                    said.includes(`cache: what is left of it is ${left}`),
+                    names.includes('cache'),
+                    await home.dataOf(`${closed}/a.log`),
+                    (await home.modeOf(closed)) === 0o500,
+                ];
+                await home.ground.chmod(home.at(closed), 0o700).catch(() => undefined);
+                return kept;
+            });
+
+            // Then - it is refused with the name of what is left, whose closed folder kept its file and its mode
+            expect(result.value).toStrictEqual([true, false, 'log', true]);
+        },
+    );
+
+    test.each(kernels(marked))(
         `${hazards}: a folder is known by what it is: a name under it is under a link to it, and never under a folder it only names (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

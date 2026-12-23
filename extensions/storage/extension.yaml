@@ -55,6 +55,7 @@ commands:
             required: true
       refuses:
           - storage.no-data
+          - storage.machine-off
           - storage.linked
           - storage.no-home
           - storage.untold
@@ -75,6 +76,7 @@ commands:
             required: true
       refuses:
           - storage.not-misplaced
+          - storage.machine-off
           - storage.linked
           - storage.no-home
           - storage.unsaid
