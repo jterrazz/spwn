@@ -25,8 +25,7 @@ function asking(name: string): string {
 // account that opens no terminal finds nothing in one.
 export function lookingFor(name: string): string {
     return [
-        `${shims}`,
-        `(PATH="$PATH:/usr/local/bin:/snap/bin:$s"; ${asking(name)}) 2>/dev/null`,
+        `(${shims}; PATH="$PATH:/usr/local/bin:/snap/bin\${s:+:$s}"; ${asking(name)}) 2>/dev/null`,
         account,
         '[ -n "$s" ] || s=/bin/sh',
         `case "$s" in */nologin|*/false) echo "${opens}"; echo "${closes}"; exit 0 ;; esac`,
