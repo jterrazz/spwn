@@ -6,6 +6,18 @@ import type { Bend } from './__setup__/big.ts';
 
 const systems = ['linux', 'macos'] as const;
 
+// value: how many words of a read of apt come before its names.
+const opening = ['apt-cache', ...pointed, 'show', '--no-all-versions'].length;
+
+// value: says yes the first time it is asked, and no after.
+function once(): (names: number) => boolean {
+    let asked = 0;
+    return () => {
+        asked += 1;
+        return asked === 1;
+    };
+}
+
 // value: the bytes a run keeps of what a guest prints; it drops the rest and says nothing of it.
 const mostKept = 1_048_576;
 
@@ -114,7 +126,7 @@ describe('identity', () => {
     });
 
     test.each(systems)(
-        'on %s a manager whose reads of several names all fail costs two questions more at most',
+        'on %s a manager whose reads of several names all fail costs no question more',
         async (system) => {
             // Given - a machine that fails every grouped read, and one that says it cannot run them
             const failing = bigWorld(system, () => ({ exit: 100, output: '' }));
@@ -123,12 +135,34 @@ describe('identity', () => {
             // When - the file is planned on each
             const [one, other] = [await plannedBy(failing), await plannedBy(single)];
 
-            // Then - the same plan, two questions more for each manager that answers several names
+            // Then - the same plan, for no more questions
             expect(one).toStrictEqual(other);
-            const managers = system === 'linux' ? 1 : 2;
-            expect(failing.dev.ran.length).toBeLessThanOrEqual(
-                single.dev.ran.length + 2 * managers,
+            expect(failing.dev.ran.length).toBeLessThanOrEqual(single.dev.ran.length);
+        },
+    );
+
+    // invariant: a failed read of several names is halved, never asked again name by name, while halves answer.
+    test.each([
+        ['every read of more than ten names', (names: number) => names > 10, 14],
+        ['one read of several names', once(), 8],
+    ] as const)(
+        'a manager that fails %s gives the same plan in a few reads',
+        async (_what, fails, most) => {
+            // Given - an archive that holds every name and fails those reads, and one read name by name
+            const failing = bigWorld('linux', (ran, words) =>
+                words[0] === 'apt-cache' && fails(words.length - opening)
+                    ? { exit: 100, output: '' }
+                    : ran,
             );
+            const single = bigWorld('linux', alone);
+
+            // When - the file is planned on each
+            const [one, other] = [await plannedBy(failing), await plannedBy(single)];
+
+            // Then - the same plan, from a fraction of the reads
+            expect(one).toStrictEqual(other);
+            expect(count(single.dev.ran, 'apt-cache')).toBeGreaterThan(60);
+            expect(count(failing.dev.ran, 'apt-cache')).toBeLessThanOrEqual(most);
         },
     );
 
@@ -156,7 +190,9 @@ describe('identity', () => {
         // Then - every question about a name opens with the locale
         const names = asked.filter((line) => /apt-cache|brew info|bun pm view|latest /u.test(line));
         expect(names.length).toBeGreaterThan(2);
-        expect(names.filter((line) => !line.startsWith('env LC_ALL=C '))).toStrictEqual([]);
+        expect(names.filter((line) => !line.startsWith('/usr/bin/env LC_ALL=C '))).toStrictEqual(
+            [],
+        );
     });
 
     test('a manager that is not there is refused as it is alone, and is not asked again for each name', async () => {
@@ -167,7 +203,7 @@ describe('identity', () => {
             Object.defineProperty(dev, 'run', {
                 value: async (...given: Parameters<typeof run>) => {
                     const ran = await run(...given);
-                    return given.includes('apt-cache') ? { exit: 127, output: '' } : ran;
+                    return given.includes('/usr/bin/apt-cache') ? { exit: 127, output: '' } : ran;
                 },
             });
         }

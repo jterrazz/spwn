@@ -1,6 +1,7 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Dumped, Provider } from '../../../contract/provider.ts';
 import { unheard, within } from '../bounded.ts';
+import { curl } from '../pathed.ts';
 import { exactly, held, printed, text } from './read.ts';
 
 const written = ['.local/share', '.local/bin'];
@@ -32,7 +33,7 @@ const holding = [
     'uv tool list || exit 1',
     'root=$(uv tool dir) && [ -n "$root" ] || exit 1',
     'for one in "$root"/*/; do',
-    '    [ ! -d "$one" ] || echo "folder/$(basename "$one")"',
+    '    [ ! -d "$one" ] || echo "folder/$(/usr/bin/basename "$one")"',
     'done',
 ].join('\n');
 
@@ -73,7 +74,7 @@ export const uv: Provider = {
     detect: ['uv', '--version'],
     dump: { asks: ['uv', 'tool', 'list'], holds: listed },
     exact: {
-        asks: (name) => ['curl', '-fsSL', '--globoff', ...within(index), indexOf(name)],
+        asks: (name) => [curl, '-fsSL', '--globoff', ...within(index), indexOf(name)],
         unheard: (name, { exit }) => unheard(indexOf(name), exit, index),
         holds,
     },

@@ -4,16 +4,16 @@ import type { Ground, Machine } from './machine.ts';
 import { pkg, placed, server } from './machine.ts';
 
 const refresh = ['apt-get', 'update', '-qq'];
-const inC = ['env', 'LC_ALL=C'];
-const messages = ['env', 'LANGUAGE=C'];
+const inC = ['/usr/bin/env', 'LC_ALL=C'];
+const messages = ['/usr/bin/env', 'LANGUAGE=C'];
 const apt = [...messages, 'apt-get', 'install', '-y', '-qq', '--no-remove', 'clock=1.0'];
-const quiet = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1'];
+const quiet = ['/usr/bin/env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1'];
 const brew = [...messages, ...quiet, 'brew', 'install'];
 const sh = ['/bin/sh', '-c', 'install-clock'];
 const address = 'https://example.org/clock.sh';
 const secured = ['--proto', '=https', '--proto-redir', '=https'];
 const bounded = ['--connect-timeout', '20', '--max-time', '60', '--max-filesize', '131072'];
-const fetch = ['curl', '-fsSL', '--globoff', ...secured, ...bounded];
+const fetch = ['/usr/bin/curl', '-fsSL', '--globoff', ...secured, ...bounded];
 const bash = ['/bin/bash', '-c', `echo the installer served at ${address}\n`];
 const command = ['/bin/sh', '-c', 'command -v "$1"', 'sh', 'clock'];
 const path = ['/bin/sh', '-c', 'test -e "$HOME/$1"', 'sh', '.clock'];
@@ -68,13 +68,13 @@ async function checkedProbe(
         deepStrictEqual(ran, []);
         equal(record, undefined);
         deepStrictEqual(
-            asked.filter(([program]) => program === 'curl'),
+            asked.filter(([program]) => program === '/usr/bin/curl'),
             [],
         );
     } else if (steps.includes(bash)) {
         deepStrictEqual(
-            asked.filter(([program]) => program === 'curl'),
-            [[...fetch, address]],
+            asked.filter(([program]) => program === '/usr/bin/curl'),
+            [[...fetch, '-K', '-', '<', `url = "${address}"`]],
         );
         ok(ran.some((argv) => Bun.deepEquals(argv, bash)));
         deepStrictEqual(record?.names, [address]);

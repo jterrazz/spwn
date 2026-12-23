@@ -3,6 +3,7 @@ import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import type { Transport } from '../../../../outbound/engine/watched.ts';
+import { accounted } from './accounts.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
 import { refusalOf } from './refusing.ts';
@@ -67,13 +68,10 @@ function explanation(key: string, fault: string, changed: boolean) {
     return { machine: 'This Mac', file, values: [{ key, from: file, value: keys[key] }] };
 }
 
-// value: the computers whose owner signed in to Claude in their terminal.
-export const signedIn = new Set<string>();
-
 // value: how the engine says a job, its sample and its skills, and an older one that serves only what it names.
 function shown(fault: string) {
     const names = ['@spwn/ruff'];
-    return ['held', 'sign-in'].includes(fault)
+    return ['held', 'sign-in', 'sign-in here'].includes(fault)
         ? {
               names,
               start: { waits: ['claude'], sample: 'Fixes a small program.' },
@@ -82,26 +80,12 @@ function shown(fault: string) {
         : { names };
 }
 
-const claude = {
-    kind: 'check',
-    item: 'claude-auth',
-    state: 'needs a look',
-    have: 'signed-out',
-    want: 'signed-in',
-    fix: 'In the machine run `claude auth login`.',
-};
-
 function checks(fault: string, machine: string) {
     if (fault === 'unverified') {
         return { machine, rows: [], verdict: { says: '1 not read', differ: 0, unread: 1 } };
     }
-    if (fault === 'sign-in') {
-        const says = signedIn.has(machine) ? 'In order' : '1 differs';
-        const rows = [
-            { kind: 'item', item: 'ruff', state: 'present' },
-            ...(signedIn.has(machine) ? [] : [claude]),
-        ];
-        return { machine, rows, verdict: { says, differ: rows.length - 1, unread: 0 } };
+    if (fault.startsWith('sign-in')) {
+        return accounted(fault, machine);
     }
     const item =
         fault === 'only checks'

@@ -4,6 +4,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unfinished } from '../../../../kernel/confirmation/counting.ts';
 import { sharedOf } from '../../../../kernel/confirmation/sharing.ts';
 import { listDownloading, stepFailed } from '../../contract/modes.ts';
+import { ownPath } from '../domain/pathed.ts';
 import { kept, progressOf, staleOf, unrefreshed } from '../domain/unrefreshed.ts';
 import { readsOf } from './reads.ts';
 import { addressed, hearing, passed, silent, skipping, trusted } from './silence.ts';
@@ -97,6 +98,7 @@ const refreshingFor = (why: keyof typeof keeping): string =>
     [
         'umask 077; export LC_ALL=C',
         '[ -n "$HOME" ] || { echo "E: this user has no home"; exit 1; }',
+        ownPath,
         `d="$HOME/${listsFolder}"`,
         'case "$(realpath -m "$d")" in "$(realpath "$HOME")"/*) ;; *) echo "E: $d leads out of the home by a link: remove the link, then plan again"; exit 1 ;; esac',
         'mkdir -p "$d/lists/partial" "$d/cache/archives/partial" 2>/dev/null',

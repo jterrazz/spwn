@@ -1,9 +1,13 @@
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Default } from '../../../../plugin/manifest.ts';
-import { prelude } from './placed.ts';
+import { asFound } from './placed.ts';
 
 const sh = '/bin/sh';
+
+// invariant: the scripts of a default keep the PATH they are run with (`asFound`), unlike every other script of Spwn's:
+// their specs put stand-ins for `defaults` and `killall` first on it, and a fixed path would run the real ones, on the
+// settings and the Dock of whoever runs the specs.
 
 // value: what one key of a domain holds, as `defaults read-type` names it: one of the four kinds a plugin writes,
 // `none` where the key is absent, `other` for a kind no plugin writes (an array, a dictionary, a date, bytes).
@@ -45,7 +49,7 @@ const before = `case $(sed -n 2p "$m") in "restarts "*) b=3 ;; *) b=2 ;; esac`;
 // its place (L4b's layout: the header, then what the key held) is read from its second line, since no kind is `restarts`.
 const writing = [
     'act=default-write',
-    ...prelude,
+    ...asFound,
     kind,
     'd=$1 k=$2 ty=$3 v=$4 m="$HOME/$5" p=$6 s=$7 was=$8 r=$9',
     `command -v defaults >/dev/null 2>&1 || fail "the machine has no defaults: it is no Mac"`,
@@ -67,7 +71,7 @@ const writing = [
 // either way.
 const unwriting = [
     'act=default-unwrite',
-    ...prelude,
+    ...asFound,
     kind,
     'd=$1 k=$2 m="$HOME/$3" p=$4',
     '[ -f "$m" ] || exit 0',

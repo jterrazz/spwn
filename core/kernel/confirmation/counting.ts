@@ -1,3 +1,4 @@
+import type { Value } from '../secret/value.ts';
 import { value, withValue } from './context.ts';
 import type { Context } from './context.ts';
 
@@ -68,16 +69,26 @@ function programOf(command: readonly string[]): string {
 }
 
 type Runs<T> = {
-    readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<T>;
+    readonly run: (
+        context: Context,
+        machine: string,
+        command: readonly string[],
+        input?: Value,
+    ) => Promise<T>;
 };
 
 // invariant: a command is counted by its program alone, never by its words, which may hold what is the owner's.
 export function counted<T, R extends Runs<T>>(reached: R): R {
     return {
         ...reached,
-        run: async (context: Context, machine: string, command: readonly string[]) => {
+        run: async (
+            context: Context,
+            machine: string,
+            command: readonly string[],
+            input?: Value,
+        ) => {
             const kept = value(context, answers);
-            const ran = reached.run(context, machine, command);
+            const ran = reached.run(context, machine, command, input);
             return kept instanceof Answers
                 ? await kept.waited(machine, programOf(command), ran)
                 : await ran;

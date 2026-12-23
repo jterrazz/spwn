@@ -3,15 +3,28 @@ import { createHash } from 'node:crypto';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan as Foretold } from '../../../../kernel/call/call.ts';
 import { byBytes, Raw } from '../../../../kernel/call/json.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { fitsEcho } from '../../../../kernel/failure/failure.ts';
+import { ending } from '../../../../kernel/secret/value.ts';
 import { changed, present } from '../../contract/documents.ts';
 import type { Given, Plan, Row, Step as Shown, Value } from '../../contract/documents.ts';
-import { planChanged, previewTooLarge, unseen, updateChanged } from '../../contract/modes.ts';
+import {
+    planChanged,
+    planUnread,
+    previewTooLarge,
+    unseen,
+    updateChanged,
+    updateUnread,
+} from '../../contract/modes.ts';
 import { digested, phaseOf, told, under } from '../domain/machinefile.ts';
 import type { Pin } from './chain.ts';
 import type { Selection } from './picking.ts';
-import { flat, noticesOf, shown, summed } from './planning.ts';
+import { flat, noticesOf, shown } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
+import { summed } from './summing.ts';
+
+// value: the machine a digest names, which marks the inputs its steps are handed.
+export type Marking = Pick<Machine, 'mark' | 'name'>;
 
 // invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine, whether it is a plan or an
 // update, the file and every step in its order with its command as a list of words, written as JSON, so two plans that
@@ -19,7 +32,7 @@ import type { Keyed, Planned } from './planning.ts';
 // source the chain read is summed by the commit it was read at.
 export function digest(
     of: {
-        readonly machine: string;
+        readonly machine: Marking;
         readonly file: string;
         readonly selection?: Selection | undefined;
         readonly phase?: string | undefined;
@@ -29,7 +42,11 @@ export function digest(
     pins: readonly Pin[] = [],
 ): string {
     const { machine, file, selection } = of;
-    const raw = digested({ machine, file, what }, summed(steps), pins);
+    const raw = digested(
+        { machine: machine.name(), file, what },
+        summed(steps, (input) => machine.mark(input)),
+        pins,
+    );
     const phase = phaseOf(of.phase ?? '');
     const bytes = phase === 'apply' ? raw : JSON.stringify([phase, raw]);
     const hash = createHash('sha256');
@@ -41,7 +58,7 @@ export function digest(
 }
 
 export function planDocument(
-    machine: string,
+    machine: Marking,
     file: string,
     phase: string,
     read: {
@@ -52,7 +69,7 @@ export function planDocument(
 ): Plan {
     const steps = flat(read.keys);
     return {
-        machine,
+        machine: machine.name(),
         file,
         steps: shown(steps),
         digest: digest(
@@ -94,7 +111,17 @@ type Unseen = Pick<Read, 'file' | 'keys'> & {
 
 function namedOf(machine: Machine, read: Unseen, what: 'plan' | 'update'): string {
     const { file, keys, phase, pins, selection } = read;
-    return digest({ file, machine: machine.name(), phase, selection }, flat(keys), what, pins);
+    return digest({ file, machine, phase, selection }, flat(keys), what, pins);
+}
+
+const refusals = {
+    plan: { changed: planChanged, unread: planUnread },
+    update: { changed: updateChanged, unread: updateUnread },
+} as const;
+
+function refusedAs(read: Unseen, what: 'plan' | 'update', seen: string): FailureError {
+    const again = ending(flat(read.keys).map(({ step }) => step.input()));
+    return refusals[what][again ? 'unread' : 'changed'].of(seen);
 }
 
 // invariant: the plan of an apply or of an update says the very steps it runs, in their order, and the digest it is
@@ -107,7 +134,7 @@ export function foretold(
 ): Foretold {
     const named = namedOf(machine, read, what);
     if (seen !== null && seen !== named) {
-        throw (what === 'update' ? updateChanged : planChanged).of(seen);
+        throw refusedAs(read, what, seen);
     }
     const steps = flat(read.keys);
     const says = steps.map(({ key, removes, step }) => {
@@ -150,7 +177,7 @@ export function seenOf(
         }
     }
     if (seen !== null && seen !== named) {
-        throw (what === 'update' ? updateChanged : planChanged).of(seen);
+        throw refusedAs(read, what, seen);
     }
     return { ...read, digest: named, said };
 }

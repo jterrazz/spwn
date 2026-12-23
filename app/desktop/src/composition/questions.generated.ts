@@ -17,6 +17,11 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'Only the route or the pairing is removed. SSH access is unchanged.',
         title: 'Forget this device?',
     },
+    'devices.link': {
+        detail: 'Spwn connects over SSH to the host of device-target in preferences.yaml.',
+        loses: 'Nothing is lost. The way to the other Mac is kept here only if it answers.',
+        title: 'Link this Mac?',
+    },
     'engine.quit': {
         detail: 'The program stops, and its machines stop with it only when that is asked.',
         loses: 'What is running and was not saved.',

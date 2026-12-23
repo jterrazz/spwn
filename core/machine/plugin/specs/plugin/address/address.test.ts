@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { Witness, witnessed } from '../../../../../engine/host/told.ts';
+import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import {
@@ -271,7 +272,7 @@ describe('address', () => {
         const { dev, root } = serving('');
         const before = await dev.command(...planning('fetched'));
         const packages = [whole, `${address}?k=other`].map((url) =>
-            stepsDigest('mac', [{ plugin: 'app', step: packaged('app', { url }) }]),
+            stepsDigest(machineOf(), [{ plugin: 'app', step: packaged('app', { url }) }]),
         );
 
         // When - the secret alone changes
@@ -355,7 +356,11 @@ describe('address', () => {
 
         // Then - planned and failed, the step handed the whole address, the secret in neither answer
         expect([plan[0], told[0] === 0]).toStrictEqual([0, false]);
-        expect(mac.ran.some((line) => line.endsWith(` sh ${from}`))).toBe(true);
+        expect(
+            mac.ran.some((line) =>
+                line.endsWith(` sh https://get.example/app.pkg?withheld < url = "${from}"`),
+            ),
+        ).toBe(true);
         expect(JSON.stringify([plan, told])).not.toContain(planted);
         expect(plan[1]).toContain('https://get.example/app.pkg?withheld');
     });

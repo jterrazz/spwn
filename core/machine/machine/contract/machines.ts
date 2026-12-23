@@ -1,4 +1,6 @@
 import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
+import { undoneIn } from '../../../kernel/call/undone.ts';
+import { changed } from '../../../kernel/confirmation/known.ts';
 import {
     cleaned,
     copied,
@@ -20,6 +22,7 @@ import type {
     Reached,
 } from './documents.ts';
 import { ofThisMac } from './ends.ts';
+import { strange, unproved } from './guests.ts';
 import {
     cleanupInput,
     copyInput,
@@ -191,6 +194,11 @@ export const cleanup: Plans<typeof cleanupInput, Cleaned> = {
     name: 'machines.cleanup',
     summary:
         'Delete every throwaway machine that is stopped, or only those named, and name the ones that run, which stay.',
+    undone: undoneIn(
+        cleaned,
+        '`machines delete` with the name of each one left, which says why it was left and what removes it',
+        ({ left = [] }) => left.map((one) => one.machine),
+    ),
 };
 
 export const stop: Plans<typeof machineInput, Machine> = {
@@ -213,10 +221,11 @@ export const remove: Plans<typeof nameInput, Deleted> = {
     confirm: (input) => ({
         consequence: `the machine ${input.name}, its disk and everything on it`,
     }),
-    errors: [badName, noMachine, running, hostFailed],
+    errors: [badName, noMachine, running, strange, unproved, changed, hostFailed],
     example: 'machines delete dev --confirm dev',
     far: true,
     inputs: nameInput,
+    knows: 'name',
     mark: 'plans',
     name: 'machines.delete',
     names: 'name',

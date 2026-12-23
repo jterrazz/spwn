@@ -1,5 +1,6 @@
 import { guardAt } from '@spwn/test/guard';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import {
     chmodSync,
     mkdtempSync,
@@ -10,7 +11,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import { GUARD } from '../../__setup__/built.js';
@@ -99,6 +100,35 @@ function startedByFile(): 'no guard' | null | number {
     return spawnSync(guard, ['--alone', join(at, 'open')]).status;
 }
 
+// value: what a program says that asks for the networks of the computer, as it is or under the guard that hides them.
+function networks(guard?: string): string {
+    const asks =
+        "try { require('os').networkInterfaces(); console.log('told') } catch { console.log('not told') }";
+    const asked = [process.execPath, '-e', asks];
+    const start = guard === undefined ? asked : [guard, '--unmoved', ...asked];
+    return spawnSync('/usr/bin/env', start, { encoding: 'utf8' }).stdout;
+}
+
+const UNMOVED = resolve(import.meta.dirname, '../../../../../packages/test/run/unmoved.ts');
+
+// value: how a program ends, and what it said, when the starter alone is asked to end once the program is up.
+async function askedToEnd(): Promise<{ readonly code: null | number; readonly said: string }> {
+    const program =
+        "process.on('SIGTERM', () => { console.log('ended'); process.exit(4) }); console.log('up'); setInterval(() => {}, 1000)";
+    const starter = spawn(process.execPath, [UNMOVED, process.execPath, '-e', program], {
+        stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    const said: string[] = [];
+    starter.stdout.on('data', (part: Buffer) => {
+        if (said.length === 0) {
+            starter.kill('SIGTERM');
+        }
+        said.push(part.toString());
+    });
+    await once(starter, 'close');
+    return { code: starter.exitCode, said: said.join('') };
+}
+
 describe('bounded', () => {
     test.each([
         ['by its path', '/usr/bin/id', '/usr/bin/id'],
@@ -141,6 +171,23 @@ describe('bounded', () => {
 
         // Then - the start is refused where a guard stands, and the program goes on
         expect(status).toBe(process.platform === 'linux' ? 7 : 'no guard');
+    });
+
+    test('tells a program nothing of the networks of the computer where it is asked to', () => {
+        // Given - a program that asks for them, as it is and under the guard that hides them
+        const guard = guardAt(GUARD);
+
+        // Then - it is told as it is, and refused under the guard; it goes on in both
+        expect(networks()).toBe('told\n');
+        expect(networks(guard)).toBe(guard === undefined ? 'told\n' : 'not told\n');
+    });
+
+    test('asks the program to end when its starter is asked, and ends as it did', async () => {
+        // Given - a program that says so and answers 4 when it is asked to end, its starter alone asked
+        const run = await askedToEnd();
+
+        // Then - the program was asked, and the starter waited for it
+        expect(run).toStrictEqual({ code: 4, said: 'up\nended\n' });
     });
 
     test('lets a ground start the one program it names, and no other', () => {

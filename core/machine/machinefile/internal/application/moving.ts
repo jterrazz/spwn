@@ -11,12 +11,13 @@ import type { Pin } from './chain.ts';
 import { flat, noticed } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { digest } from './shown.ts';
+import type { Marking } from './shown.ts';
 
 // invariant: the digest of the update the night runs, none when it moves nothing; one that holds an admin step is
 // refused, `machinefile.night-refused`, since nobody is there to give the rights.
 export function nightDigest(given: {
     readonly file: string;
-    readonly machine: string;
+    readonly machine: Marking;
     readonly keys: readonly Keyed[];
     readonly pins: readonly Pin[];
 }): string {
@@ -25,7 +26,7 @@ export function nightDigest(given: {
         return '';
     }
     if (steps.some((one) => one.step.root())) {
-        throw nightRefused.of(`${given.file} on ${given.machine}`);
+        throw nightRefused.of(`${given.file} on ${given.machine.name()}`);
     }
     return digest({ file: given.file, machine: given.machine }, steps, 'update', given.pins);
 }

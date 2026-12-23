@@ -262,7 +262,7 @@ describe('cleanup', () => {
         const failed = await code(store.build(context, recipe));
         const [, kept] = await book.get(context, recipe.name);
 
-        // Then - no stranger is stopped or deleted, including one arriving after the build guest was removed
+        // Then - no stranger is stopped or deleted, and one that took the place of dev keeps a record that names it
         const changes = argsOf(runner).filter(([verb]) => verb === 'delete' || verb === 'stop');
         const early = [
             'base',
@@ -289,7 +289,7 @@ describe('cleanup', () => {
         ].includes(when);
         expect([failed, kept, changes, boots]).toStrictEqual([
             buildFailed.code,
-            false,
+            when === 'replaced image',
             expected,
             beforeBoot ? 0 : 1,
         ]);
