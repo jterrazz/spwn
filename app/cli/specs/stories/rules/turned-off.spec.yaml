@@ -1,0 +1,47 @@
+description: a rule turned off stops, and the other rule turned on goes on
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: rules enable security
+      exit: 0
+      stdout: |
+          id	security
+          kind	acts
+          sentence	Install security updates nightly with DNF or security-only unattended APT where authorized. Skip Homebrew and unsupported managers.
+          on	yes
+    - command: rules enable difference
+      exit: 0
+      stdout: |
+          id	difference
+          kind	reports
+          sentence	A machine that differs from its Machinefile raises a need.
+          on	yes
+    - command: rules disable security
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: Turn off this rule: Install security updates nightly with DNF or security-only unattended APT where authorized. Skip Homebrew and unsupported managers.
+            repair: read what it does, then run it again with --yes
+    - command: rules disable security --yes
+      exit: 0
+      stdout: |
+          id	security
+          kind	acts
+          sentence	Install security updates nightly with DNF or security-only unattended APT where authorized. Skip Homebrew and unsupported managers.
+          on	no
+    - command: rules list
+      exit: 0
+      stdout: |
+          rules
+          difference	reports	A machine that differs from its Machinefile raises a need.	yes
+          security	acts	Install security updates nightly with DNF or security-only unattended APT where authorized. Skip Homebrew and unsupported managers.	no
+          old-benches	acts	Delete stopped throwaway benches older than a day. Some file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.	no
+          disk	blocks	Block a new machine if its disk would leave less than 15% free.	no
+          accounts	blocks	Keep vault accounts off throwaway benches.	no
+          images	acts	Free unused system images on Sunday. Some file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.	no
+          upkeep	03:00
+    - command: rules disable ghost --yes
+      exit: 2
+      stderr: |
+          the rule id is unknown: ghost
+            repair: choose an id from rules list

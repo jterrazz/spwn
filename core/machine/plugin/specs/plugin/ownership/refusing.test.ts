@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { carries, changed } from '../../../contract/documents.ts';
 import { installing, updating } from '../__setup__/asked.ts';
 import { following, inWorld } from '../__setup__/store.ts';
@@ -44,6 +45,7 @@ describe('refusing', () => {
         // Given - a package of apt Spwn installed, and a tool of uv the file names
         const dev = ubuntu([tree, one], ...given.marks);
         const [installed] = await dev.command(...installing(tree));
+        await dev.shelf.aged(background());
         dev.ran.splice(0);
 
         // When - everything is updated

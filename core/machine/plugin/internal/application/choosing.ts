@@ -1,11 +1,13 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Install } from '../../contract/documents.ts';
 import type { MoveInput, UpdateInput } from '../../contract/inputs.ts';
 import { notInstalled, noWay } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import { followedPolicies } from './followed.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recordNamed } from './naming.ts';
+import type { Act } from './planning.ts';
 import { recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { saidLeft } from './saying.ts';
@@ -19,6 +21,13 @@ type At = { readonly handed: Handed; readonly machine: Machine };
 
 export function words(given: string): readonly string[] {
     return given.split(/\s+/u).filter((one) => one !== '');
+}
+
+// value: whether a step asks for the very version its record holds: the copy is still Spwn's, so it would change nothing.
+function current(records: readonly Install[], { exact, plugin }: Act): boolean {
+    const record = records.find((one) => one.plugin === plugin);
+    const held = record?.versions?.find((one) => one.name === exact?.name);
+    return held !== undefined && held.version === exact?.version;
 }
 
 // value: what an update of the names typed, or of every record, would run, what it leaves, and what it says beside: the
@@ -44,9 +53,12 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
     const { here, left: gone } = await unlessGone(context, handed, machine, chosen);
     const { acts, besides, left } = await updatedAll(
         context,
-        at,
+        { ...at, asker: typed.length === 0 ? 'all' : 'named' },
         here,
-        async (all) => await rightful(context, at, here, all),
+        async (all) => {
+            const mine = await rightful(context, at, here, all);
+            return { ...mine, acts: mine.acts.filter((act) => !current(here, act)) };
+        },
     );
     const there = seen.filter((one) => keys.length === 0 || keys.includes(one.way));
     const told = async () => [

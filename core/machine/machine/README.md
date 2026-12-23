@@ -217,7 +217,9 @@ A failed update triggers a stop attempt.
 machine with a pinned host key. [Login](internal/domain/login.ts)
 uses `/usr/bin/ssh` with Spwn's configuration and `--` before the id.
 Exec needs a command. It rejects NUL and quotes each word separately
-in one shell line. The engine's [internal pipe](../../../app/engine/piped.ts)
+in one shell line. Write no secret in that command: any program of this
+Mac and of the guest can read its words while it runs. Give it on the
+command's input instead. The engine's [internal pipe](../../../app/engine/piped.ts)
 carries traffic to port 22. SSH verifies the host. See the [device
 key and agent](../../engine/link/README.md#how-does-a-guest-login-differ).
 
@@ -335,6 +337,8 @@ the one Spwn made stays and is named in `left`, with why. The answer is whole, a
 command ends 1 with [`call.some-not-done`](../../kernel/call/undone.ts), since
 something it was asked to remove is still there.
 
+### What does `machines show` say of a delete?
+
 `machines show --json` says beforehand what a delete will do, in `proof`:
 
 | `proof`    | What it means                                  | What the delete does          |
@@ -350,6 +354,20 @@ back as `seen` with the name typed, it deletes that guest alone.
 It is a hint: the delete proves again. It takes one read of the record, two
 looks at the guest's files and one read of its mark, and no command of
 Tart. `machines list` leaves it out.
+
+### What if the guest is already gone?
+
+When the guest of a machine is already gone, deleted with Tart for
+example, `machines delete` forgets what Spwn kept of it and says so. The
+nightly clean-up does the same for a throwaway whose identity was kept, and
+never for a kept machine. Both need Tart's list whole, no guest and no
+folder of that name, and no guest that holds the mark Spwn kept. A guest
+renamed with Tart is `machine.renamed-outside`: its new name is said and
+nothing is forgotten.
+
+An older machine has no mark kept, so Spwn cannot tell a deleted guest from
+a renamed one. Its delete says only that no machine of that name is found
+any more, and the nightly clean-up leaves its record alone.
 
 If deletion reports “some of its records kept”, the guest may be gone while
 grants or dismissals remain. [Check grants before reusing the id](../../engine/vault/README.md#before-reusing-a-machine-id).

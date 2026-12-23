@@ -54,9 +54,9 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['brew list --cask', { exit: 0, output: '' }],
             ['brew list --formula', { exit: 0, output: '' }],
             ['test -x /opt/homebrew/bin/brew', { exit: 0, output: '' }],
-            ['test -e /opt/homebrew/bin/brew', { exit: 0, output: '' }],
-            ['test -e /bin/zsh', { exit: 0, output: '' }],
-            ['test -e /System/Library/Fonts', { exit: 0, output: '' }],
+            ['/bin/sh -c test -e "$1" sh /opt/homebrew/bin/brew', { exit: 0, output: '' }],
+            ['/bin/sh -c test -e "$1" sh /bin/zsh', { exit: 0, output: '' }],
+            ['/bin/sh -c test -e "$1" sh /System/Library/Fonts', { exit: 0, output: '' }],
         ]),
     ],
     [
@@ -142,12 +142,20 @@ function runInstaller(state: Held, body: string): Ran {
     return { exit: 0, output: '' };
 }
 
+// value: the address a fetch of a script reads on its input; none for any other command.
+function fetchedAt([program, ...args]: readonly string[]): string | undefined {
+    return program === 'curl' && args[3] === '=https' && args[5] === '=https'
+        ? /^url = "(?<at>.*)"$/u.exec(args.at(-1) ?? '')?.groups?.at
+        : undefined;
+}
+
 // value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
 // ends well, and the store's written script of Bun puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
-    if (program === 'curl' && args.length === 13 && args[3] === '=https' && args[5] === '=https') {
-        return { exit: 0, output: served(args[12] ?? '') };
+    const from = fetchedAt(argv);
+    if (from !== undefined) {
+        return { exit: 0, output: served(from) };
     }
     if (
         (program === '/bin/sh' || program === '/bin/bash') &&
@@ -161,7 +169,12 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 
 function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const brewed = argv[0] === 'env' ? argv.slice(3) : argv;
-    if (state.bare && /^test -[ex] \/opt\/homebrew\/bin\/brew$/u.test(brewed.join(' '))) {
+    if (
+        state.bare &&
+        /^(?:test -x|\/bin\/sh -c test -e "\$1" sh) \/opt\/homebrew\/bin\/brew$/u.test(
+            argv.join(' '),
+        )
+    ) {
         return { exit: state.held.has('brew') ? 0 : 1, output: '' };
     }
     if (!state.bare || brewed[0] !== 'brew') {

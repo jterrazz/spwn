@@ -122,22 +122,21 @@ function mkdir(where: Where, argv: readonly string[]): Ran | undefined {
     });
 }
 
-// value: what git answers of a key it is asked to write: to the global file of the home, written; to a file named
-// from where the run started, written there.
-function git(where: Where, argv: readonly string[]): Ran | undefined {
-    const [program, verb, scope, file = ''] = argv;
-    if (program !== 'git' || verb !== 'config') {
-        return undefined;
-    }
-    if (scope === '--global') {
-        return done;
-    }
-    return scope === '--file'
+// value: what the shell answers of the file of the identity it writes from its input, named from where the run started.
+function identity(where: Where, argv: readonly string[]): Ran | undefined {
+    const [program, , line = '', , file = ''] = argv;
+    return program === '/bin/sh' && line.includes('the identity did not come whole')
         ? placed(where, file, {
-              exit: 255,
-              output: `error: could not lock config file ${file}: No such file or directory\n`,
+              exit: 1,
+              output: `mktemp: failed to create file via template '${file}.XXXXXX'\n`,
           })
         : undefined;
+}
+
+// value: what git answers of a key it is asked to write in the global file of the home: written.
+function git(argv: readonly string[]): Ran | undefined {
+    const [program, verb, scope] = argv;
+    return program === 'git' && verb === 'config' && scope === '--global' ? done : undefined;
 }
 
 // value: what `bun pm ls -g` prints of the global packages given, as Bun 1.4.4 printed it on a bench (2026-12-07).
@@ -452,20 +451,33 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
+// value: the address curl reads on its input, as the engine hands it: past the line the guest's shell takes first.
+function addressRead(): string {
+    return /^url = "(?<at>.*)"$/mu.exec(readFileSync(0, 'utf8'))?.groups?.at ?? '';
+}
+
+// value: the text a step reads on its input, past the line the guest's shell takes first, without the one that ends it.
+function textRead(): string {
+    return readFileSync(0, 'utf8')
+        .replace(/^spwn-input\n/u, '')
+        .replace(/\nspwn-end$/u, '');
+}
+
 // value: what a script answers: fetched from an address, the installer it serves; run, it ends well, and an installer
 // puts its program on the guest. Ubuntu's `sh` is dash, which refuses a script of bash alone before it runs a line of
 // it, as it refused Claude Code's installer on MF day M1 (exit 2); a Mac's `sh` is bash.
 function script(state: State, argv: readonly string[]): Ran | undefined {
     const [named, ...args] = argv;
     const program = named?.replace(/^\/bin\//u, '');
-    if (program === 'curl' && args.length === 13 && args[3] === '=https' && args[5] === '=https') {
-        return { exit: 0, output: served(args[12] ?? '') };
+    if (program === 'curl' && args.length === 14 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(addressRead()) };
     }
     if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
-        if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {
+        const body = args[1]?.startsWith('set -- "$(/bin/cat)"') === true ? textRead() : (args[1] ?? '');
+        if (program === 'sh' && state.system === 'linux' && bashOnly(body)) {
             return { exit: 2, output: 'sh: 2: Syntax error: "(" unexpected (expecting "then")\n' };
         }
-        const installer = installedBy(args[1] ?? '');
+        const installer = installedBy(body);
         if (installer !== undefined) {
             state.held.push(installer);
         }
@@ -500,6 +512,9 @@ function created(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, probe = ''] = argv;
     if (program === 'test' && (flag === '-e' || flag === '-x')) {
         return { exit: shipped[state.system].has(probe) ? 0 : 1, output: '' };
+    }
+    if (program === '/bin/sh' && flag === '-c' && probe === 'test -e "$1"') {
+        return { exit: shipped[state.system].has(argv[4] ?? '') ? 0 : 1, output: '' };
     }
     const reads =
         (program === 'sh' || program === '/bin/sh') &&
@@ -566,12 +581,12 @@ function agentHome(held: string[], argv: readonly string[]): Ran | undefined {
         });
         return { exit: 0, output: `${parts.join('')}\n==spwn-home== git file\n` };
     }
-    if (line.includes('git init')) {
+    if (line.includes(' init -q --template=')) {
         const [url = '', commit = '', path = '', , place = '', plugin = '', sum = ''] = args;
         held.push(`${homeKept}${place}/.spwn-skill\n${url} ${path} ${commit} ${plugin} ${sum}\n`);
         return { exit: 0, output: '' };
     }
-    return line.includes('--argjson') || line.includes('awk -v b=') ? { exit: 0, output: '' } : undefined;
+    return line.includes('asking ') || line.includes('awk -v b=') ? { exit: 0, output: '' } : undefined;
 }
 
 // value: the guest's home with what it held at a path replaced by the text given, or forgotten when none is.
@@ -594,8 +609,9 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
     }
     const [rel = '', mark = ''] = args;
     if (line.startsWith('act=file-place\n')) {
-        homeSet(held, rel, args[5] ?? '');
-        homeSet(held, mark, `${args[4] ?? ''}\n`);
+        const [, said = '', ...text] = textRead().split('\n');
+        homeSet(held, rel, text.join('\n'));
+        homeSet(held, mark, `${said}\n`);
     }
     if (line.startsWith('act=file-unplace\n')) {
         homeSet(held, rel);
@@ -634,11 +650,25 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
 // value: how `env` asks a read, and an install as root, for messages in English.
 const inEnglish = ['env LC_ALL=C ', 'env LANGUAGE=C '];
 
+// value: the programs asked for by their whole path, each known here by its name.
+const whole = new Set([
+    '/usr/bin/apt-cache',
+    '/usr/bin/apt-get',
+    '/usr/bin/apt-mark',
+    '/usr/bin/dpkg-query',
+    '/usr/bin/env',
+]);
+
+function byName([program = '', ...args]: readonly string[]): readonly string[] {
+    return [whole.has(program) ? program.slice('/usr/bin/'.length) : program, ...args];
+}
+
 // value: the words `env` runs once it has read its own.
 function unlocated(argv: readonly string[]): readonly string[] {
-    const line = argv.join(' ');
+    const named = byName(argv);
+    const line = named.join(' ');
     const said = inEnglish.find((one) => line.startsWith(one));
-    return said === undefined ? argv : argv.slice(said.split(' ').length - 1);
+    return said === undefined ? named : byName(named.slice(said.split(' ').length - 1));
 }
 
 function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
@@ -659,7 +689,8 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         aptRemoved(state, argv) ??
         apt(state, argv) ??
         mkdir(where, argv) ??
-        git(where, argv) ??
+        identity(where, argv) ??
+        git(argv) ??
         fileHome(state.held, argv) ??
         agentHome(state.held, argv) ??
         created(state, argv) ??

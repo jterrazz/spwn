@@ -2,6 +2,29 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Doubted, Way } from '../../../contract/documents.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 
+// value: a make to judge before it is asked: the image, as a call asks it, the recipe of one that is built, and whether
+// one this Mac does not hold is left so.
+export type Asked = {
+    readonly again: boolean;
+    readonly disk?: number | undefined;
+    readonly name: string;
+    readonly onlyHeld: boolean;
+    readonly recipe?: Recipe;
+    readonly same: (held: Held) => boolean;
+};
+
+// value: what that make would do: whether a person is asked first, whether it finishes a swap left halfway, the guests
+// an interrupted make left that it takes away, and whether it makes the image, first or beside the one held, with the
+// gigabytes that copy may take and those free, none when they cannot be read.
+export type Foretold = {
+    readonly asks: boolean;
+    readonly clears: readonly string[];
+    readonly finishes: boolean;
+    readonly held: boolean;
+    readonly makes: 'beside' | 'first' | 'none';
+    readonly room?: { readonly disk: number; readonly free: number | undefined };
+};
+
 // value: where the images of this Mac are held, whatever the technology.
 export type Store = {
     // invariant: an image is held when its guest is there and its record says it was fetched; a guest with no record,
@@ -28,11 +51,18 @@ export type Store = {
     // invariant: it finishes a swap an earlier engine left halfway and says so, and forgets a copy that was never made.
     // A guest under the copy's name that is not proved to be it is refused, with nothing removed.
     readonly settle: (context: Context, name: string) => Promise<boolean>;
+    // invariant: it judges a make in the order the make does, refuses what it refuses, and changes nothing.
+    readonly foretold: (context: Context, asked: Asked) => Promise<Foretold>;
+    // value: what is held under a name, as `held` reads it, with nothing written; none when nothing is.
+    readonly standing: (context: Context, name: string) => Promise<Held | undefined>;
     // invariant: it returns once the image's guest and its record are gone, the guest first, so a delete that fails
     // leaves the image known; one whose guest runs is `running`, and never stopped for it. What an interrupted fetch or
     // build left goes too. It answers whether there was anything under the name.
     // A guest that is not proved to be Spwn's is refused, until the context holds its name typed for that very guest.
     readonly delete: (context: Context, name: string) => Promise<boolean>;
+    // invariant: it refuses what the delete would refuse, as the delete does, and removes nothing. It answers whether
+    // anything of Spwn's has the name.
+    readonly judged: (context: Context, name: string) => Promise<boolean>;
     // value: what interrupted builds and updates left, each under the name its way out takes, with the source it was made
     // from; none for one that runs.
     readonly left: (context: Context) => Promise<

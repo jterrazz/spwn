@@ -8,6 +8,9 @@ type Socket = Raw<unknown>;
 // how long a connection closed with bytes waiting lingers, in milliseconds.
 export type Bounds = { readonly linger: number; readonly most: number };
 
+// value: how much a connection keeps of what no one read yet before its socket is read no further, in bytes.
+const unread = 256 * 1024;
+
 // value: the bounds of a connection of the engine: 8 MiB, past any answer the engine writes whole, and 5 s.
 export const bounds: Bounds = { linger: 5000, most: 8 * 1024 * 1024 };
 
@@ -17,6 +20,7 @@ type Wire = {
     ended: boolean;
     held: number;
     lingering: ReturnType<typeof setTimeout> | undefined;
+    paused: boolean;
     readonly pending: Uint8Array[];
     readonly settled: PromiseWithResolvers<undefined>;
     waiting: ((chunk: Uint8Array | undefined) => void) | undefined;
@@ -50,25 +54,32 @@ function ended(wire: undefined | Wire): void {
         return;
     }
     wire.ended = true;
-    wire.settled.resolve(undefined);
-    clearTimeout(wire.lingering);
-    wire.lingering = undefined;
     const { waiting } = wire;
     wire.waiting = undefined;
     waiting?.(undefined);
 }
 
+// invariant: a connection is over once its socket is closed, not when its other end only stopped sending: what waits
+// for that end is still held, and still cut once its linger has passed.
+function over(wire: Wire): void {
+    wire.pending.length = 0;
+    wire.held = 0;
+    clearTimeout(wire.lingering);
+    wire.lingering = undefined;
+    ended(wire);
+    wire.settled.resolve(undefined);
+}
+
 // invariant: a reader that does not read is never waited for without bound: its connection is cut, what waited for
 // it dropped and its reads ended, with nothing more written to it.
 function cut(socket: Socket, wire: Wire): void {
-    wire.pending.length = 0;
-    wire.held = 0;
     wire.closing = true;
-    ended(wire);
+    over(wire);
     socket.terminate();
 }
 
-function received(wire: undefined | Wire, chunk: Uint8Array): void {
+// invariant: a socket whose bytes no one reads is read no further, so its sender waits and the engine keeps no more.
+function received(socket: Socket, wire: undefined | Wire, chunk: Uint8Array): void {
     if (wire === undefined) {
         return;
     }
@@ -76,6 +87,10 @@ function received(wire: undefined | Wire, chunk: Uint8Array): void {
     wire.waiting = undefined;
     if (waiting === undefined) {
         wire.chunks.push(new Uint8Array(chunk));
+        if (!wire.paused && wire.chunks.reduce((sum, one) => sum + one.length, 0) > unread) {
+            wire.paused = true;
+            socket.pause();
+        }
     } else {
         waiting(new Uint8Array(chunk));
     }
@@ -89,16 +104,23 @@ function accepted(socket: Socket, wire: Wire, kept: Bounds): Accepted {
             if (!wire.closing) {
                 wire.closing = true;
                 flushed(socket, wire);
-                if (wire.pending.length > 0 && !wire.ended) {
+                if (wire.pending.length > 0) {
                     wire.lingering = setTimeout(() => {
                         cut(socket, wire);
                     }, kept.linger);
                 }
             }
         },
+        cut: () => {
+            cut(socket, wire);
+        },
         raw: socket,
         read: async () => {
             const chunk = wire.chunks.shift();
+            if (wire.paused && wire.chunks.length === 0) {
+                wire.paused = false;
+                socket.resume();
+            }
             if (chunk !== undefined || wire.ended) {
                 return chunk;
             }
@@ -106,6 +128,10 @@ function accepted(socket: Socket, wire: Wire, kept: Bounds): Accepted {
                 wire.waiting = resolve;
             });
         },
+        settled: async () => {
+            await wire.settled.promise;
+        },
+        waiting: () => wire.held,
         write: (bytes) => {
             if (wire.closing || wire.ended) {
                 return;
@@ -132,13 +158,13 @@ function handlers(
     return {
         close: (socket) => {
             const wire = wires.get(socket);
-            ended(wire);
             if (wire !== undefined) {
+                over(wire);
                 open.delete(wire);
             }
         },
         data: (socket, chunk) => {
-            received(wires.get(socket), chunk);
+            received(socket, wires.get(socket), chunk);
         },
         drain: (socket) => {
             const wire = wires.get(socket);
@@ -159,6 +185,7 @@ function handlers(
                 ended: false,
                 held: 0,
                 lingering: undefined,
+                paused: false,
                 pending: [],
                 settled: Promise.withResolvers<undefined>(),
                 waiting: undefined,
@@ -173,7 +200,7 @@ function handlers(
 // value: the end of every connection closed with bytes still waiting: each settles once they are handed to the
 // system, or once it is cut, its linger passed.
 async function drainedOf(open: ReadonlySet<Wire>): Promise<void> {
-    const closing = [...open].filter((wire) => wire.closing && !wire.ended);
+    const closing = [...open].filter((wire) => wire.closing);
     await Promise.all(
         closing.map(async (wire) => {
             await wire.settled.promise;

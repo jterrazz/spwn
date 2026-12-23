@@ -6,6 +6,7 @@ import { keeps, recording } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { applied, applies, diff, plan, record } from '../../../contract/documents.ts';
@@ -188,6 +189,25 @@ describe('carried', () => {
             ),
         ]).toStrictEqual([1, true]);
         expect([root.ran, await recorded(dev)]).toStrictEqual([['apt-get install lift'], []]);
+    });
+
+    test('an admin step of the same words that is handed another input than the one shown never reaches root', async () => {
+        // Given - a key whose step takes an input the plan never showed, the moment root is authorized
+        const project = await projectOf({ Machinefile: 'carried: [lift]\n' });
+        const key = new Carrier({ late: true });
+        const root = new Held();
+        root.authorized = () => {
+            const input = hold('', new TextEncoder().encode('other'));
+            key.plan[0] = key.plan[0]?.given(input) ?? writes('no step', []);
+        };
+        const dev = machineOf('dev', compose(project.files, [key.key()], root.port));
+
+        // When - its plan is applied
+        const [exit, , refused] = await approved(dev);
+
+        // Then - it is refused and nothing ran as root
+        expect([exit, root.ran]).toStrictEqual([1, []]);
+        expect(refused).toContain('install lift as root: no admin step of the plan that was read');
     });
 
     test('testACarriedKeysPlanChangedAfterTheAuthorizationChangesNothing: what the key still holds of its steps never reaches root', async () => {

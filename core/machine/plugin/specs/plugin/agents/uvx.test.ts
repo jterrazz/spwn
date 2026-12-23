@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { carried, dev, jsonAt, mcp, sumOf } from './__setup__/agented.ts';
+import { carried, dev, jsonAt, mcp, sumOf } from '../__setup__/agented.ts';
 
 describe('uvx', () => {
     afterEach(settled);

@@ -1,9 +1,10 @@
 import { Key, phaseImage } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
-import { bind } from '../../kernel/call/call.ts';
+import { bind, bindPlan } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { marshal } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import { asksPerson } from '../../kernel/confirmation/known.ts';
 import { open as opened } from '../../kernel/record/record.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
@@ -52,9 +53,26 @@ export function over(
     return [
         bind(list, async (context, input) => await known.list(context, input)),
         bind(show, async (context, input) => await known.show(context, input)),
-        bind(update, async (context, input) => await known.update(context, input)),
-        bind(build, async (context, input) => await known.build(context, input)),
-        bind(remove, async (context, input) => await known.delete(context, input)),
+        bindPlan(
+            update,
+            async (context, input) => await known.update(context, input),
+            async (context, input) => await known.updating(context, input),
+        ),
+        bindPlan(
+            build,
+            async (context, input) => await known.build(context, input),
+            async (context, input) => await known.building(context, input),
+        ),
+        bind(
+            remove,
+            async (context, input) => await known.delete(context, input),
+            async (context, input) => {
+                if (asksPerson(context)) {
+                    await known.judged(context, input);
+                }
+                return '';
+            },
+        ),
     ];
 }
 

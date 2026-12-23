@@ -40,9 +40,14 @@ async function pressed(
     return { ...world, said: await covered(world.on, digest) };
 }
 
+// value: the plugin tool given a line that runs nothing.
+function annotated({ shelf }: Pressing): void {
+    shelf.plugin.set('tool', `${shelf.plugin.get('tool') ?? ''}# a note\n`);
+}
+
 // invariant: one press does not stop because a source of packages is slow: on a machine it made and nothing touched
-// since, whose steps are the ones previewed, a silent source is said and is no difference. Any other step, or a machine of
-// another press, and it is one.
+// since, whose plan is the one previewed, a silent source is said and is no difference. Any other difference, or a
+// machine of another press, and it is one.
 describe('silent', () => {
     afterEach(released);
 
@@ -85,6 +90,19 @@ describe('silent', () => {
         // Then - the step and the source are both named
         expect(said.covered).toBe(false);
         expect(said.changes.map((one) => one.kind)).toStrictEqual(['source', 'command', 'notice']);
+        expect(said.differences.at(-1)).toContain(notAsked);
+    });
+
+    // invariant: a person who has to read the plan again is shown all it holds that the preview did not.
+    test('a plan not covered for its sources alone names the silent source among its differences', async () => {
+        // Given - a machine just made with a preview, one source silent, whose plugin gains a line that runs nothing
+
+        // When - its plan is held to the preview
+        const { said } = await pressed(passedOver, annotated, alone);
+
+        // Then - its steps are the previewed ones, and both reasons are named
+        expect(said.covered).toBe(false);
+        expect(said.changes.map((one) => one.kind)).toStrictEqual(['source', 'notice']);
         expect(said.differences.at(-1)).toContain(notAsked);
     });
 

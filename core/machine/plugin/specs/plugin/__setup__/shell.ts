@@ -15,6 +15,8 @@ import type { homeOf } from '../../../internal/application/agentry.ts';
 import { ownerLine, placesSkill } from '../../../internal/domain/agented.ts';
 import { agents } from '../../../internal/domain/agents.ts';
 import type { Agent } from '../../../internal/domain/agents.ts';
+import { ownPath } from '../../../internal/domain/pathed.ts';
+import { stdinOf, wordsOf } from './stdin.ts';
 
 const path = '/usr/bin:/bin';
 
@@ -35,15 +37,26 @@ function agentOf(command: string): Agent {
 export const claude = agentOf('claude');
 export const codex = agentOf('codex');
 
-// value: words run in this computer's own `/bin/sh` world from `/`, with the home given: the exit.
-export function ran(home: string, words: readonly string[]): number {
-    const done = Bun.spawnSync([...words], {
+// value: words, or a step with what it is handed, run in this computer's own `/bin/sh` world from `/`, with the home and
+// the PATH given: the exit.
+export function ran(home: string, step: readonly string[] | Step, bin = path): number {
+    const done = Bun.spawnSync(wordsOf(step), {
+        ...stdinOf(step),
         cwd: '/',
-        env: { HOME: home, PATH: path },
+        env: { HOME: home, PATH: bin },
         stderr: 'pipe',
         stdout: 'pipe',
     });
     return done.exitCode;
+}
+
+// value: the words of a script of Spwn's own, which finds its programs in the folders given in place of the system's; one
+// that names no folders of its own is refused, so a proof never runs the system's programs believing it stands for them.
+export function finding(words: readonly string[], folders: string): readonly string[] {
+    if (!words.some((word) => word.includes(ownPath))) {
+        throw new Error('the script names no folders of its own');
+    }
+    return words.map((word) => word.replace(ownPath, () => `PATH=${folders}; export PATH`));
 }
 
 // value: a machine whose one run is this computer's own, from `/`, with the home and the PATH given.

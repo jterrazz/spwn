@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
 import { resolveLevel } from '../../../../application/fleet/levels.ts';
-import { isUnserved, servedOf } from '../../../../application/fleet/read.ts';
+import { isOlder, isUnserved, servedOf } from '../../../../application/fleet/read.ts';
+import type { Read } from '../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../fleet.ts';
 import { clock, fieldsOf, itemAt, value } from './bench.ts';
 import DEMO from './demo.json' with { type: 'json' };
@@ -124,10 +125,7 @@ describe('world', () => {
 
         // When - its reads are read
         const reads = [
-            value(fleet.health),
-            value(fleet.rules),
             value(fleet.journal),
-            value(fleet.usage('development-linux', 'cpu', '1h')),
             value(fleet.machinefile('development-linux')).checks,
             ...value(fleet.extensions).map((one) => one.levels),
             ...value(fleet.library).flatMap((one) => [one.tags, one.proof]),
@@ -135,5 +133,22 @@ describe('world', () => {
 
         // Then - each is unserved
         expect(reads.map((read) => isUnserved(read))).toStrictEqual(reads.map(() => true));
+    });
+
+    test('the engine-shaped variant is older than the calls of the checks, the rules and the activity', () => {
+        // Given - the variant `unserved`
+        const fleet = fixtureFleet({ timer: clock(), variant: 'unserved' });
+        const older: boolean[] = [];
+        const note = (read: Read<unknown>): void => {
+            older.push(isOlder(read));
+        };
+
+        // When - each is read
+        fleet.health(note);
+        fleet.rules(note);
+        fleet.usage('development-linux', 'cpu', '1h')(note);
+
+        // Then - each says so
+        expect(older).toStrictEqual([true, true, true]);
     });
 });

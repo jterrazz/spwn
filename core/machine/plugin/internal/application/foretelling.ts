@@ -2,6 +2,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { InstallInput, MoveInput, PluginsInput, UpdateInput } from '../../contract/inputs.ts';
+import { listsFolder } from './archive.ts';
 import { asUser } from './guarding.ts';
 import type { Act } from './planning.ts';
 import type { Handed } from './reading.ts';
@@ -14,6 +15,11 @@ export type Foresees = {
     readonly remove: (context: Context, input: PluginsInput) => Promise<Plan>;
     readonly update: (context: Context, input: UpdateInput) => Promise<Plan>;
 };
+
+// value: what reading a plan writes itself: the lists of apt, in the user's caches, when a step asks apt for a name.
+function readInto(acts: readonly Act[]): readonly string[] {
+    return acts.some((act) => act.exact?.way === 'apt') ? [`~/${listsFolder}`] : [];
+}
 
 // invariant: a step is said as the act says it once run, with its plugin, whether it runs as root, and why its writes
 // cannot be said; a plan the guard would refuse before any step is refused here in the same words.
@@ -32,6 +38,6 @@ export async function foretold(
     });
     return {
         steps: [...steps, ...notices],
-        writes: [...new Set(acts.flatMap(({ step }) => step.files()))],
+        writes: [...new Set([...acts.flatMap(({ step }) => step.files()), ...readInto(acts)])],
     };
 }

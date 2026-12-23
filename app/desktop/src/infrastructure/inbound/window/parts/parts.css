@@ -109,6 +109,7 @@
     width: 12px;
     height: 12px;
 }
+/* invariant: a pointer that only passes opens nothing, so the list never moves under it; one that rests does. */
 /* invariant: the sentence opens inside its own row, under a first line that does not move, so it hides no other row and
    no button leaves the pointer. */
 .row.need {
@@ -120,6 +121,10 @@
 .row.need .tx {
     min-height: var(--row);
     justify-content: center;
+}
+/* invariant: a held need says why on a line of its own. */
+.row.need.two .tx {
+    min-height: var(--row2);
 }
 /* invariant: a long need takes a second line before its fact is cut. */
 .row.need .tx b {
@@ -160,7 +165,16 @@
         max-height: 12em;
         padding-bottom: var(--sp3);
         opacity: 1;
-        transition-delay: 0.15s;
+        transition-delay: 0.6s;
+    }
+}
+/* invariant: reduced motion drops the movement, not the rest it waits for: without it a passing pointer moves the list. */
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+    .row.need:hover .tip {
+        transition:
+            max-height 0s 0.6s,
+            padding 0s 0.6s,
+            opacity 0s 0.6s !important;
     }
 }
 @media (hover: none) {

@@ -103,7 +103,7 @@ describe('fleet', () => {
         });
     });
 
-    test('a paired device whose reach the engine does not serve is drawn Remote and unmeasured, never Unreachable', async () => {
+    test('a paired device whose reach the engine does not serve is drawn Remote and unmeasured, never Away', async () => {
         // Given - the engine adapter, its watch telling this device and devices.list one paired device
         const engine = holding();
         const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
@@ -145,7 +145,7 @@ describe('fleet', () => {
             <Tree at="#/overview" devices={view.devices} open={() => undefined} />,
         );
 
-        // Then - the paired device is unmeasured with no machine rows, drawn Remote with no Unreachable mark
+        // Then - the paired device is unmeasured with no machine rows, drawn Remote with no Away mark
         expect(
             view.devices.map((device) => [device.name, device.reach, device.machines.length]),
         ).toStrictEqual([
@@ -153,7 +153,7 @@ describe('fleet', () => {
             ['macbook-pro', 'unmeasured', 0],
         ]);
         expect(result.content.text).toMatch(/macbook-proRemote/u);
-        expect(result.html.text).not.toContain('Unreachable');
+        expect(result.html.text).not.toContain('Away');
         expect(result.html.text).not.toContain('ni host away');
     });
 

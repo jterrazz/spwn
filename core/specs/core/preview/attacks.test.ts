@@ -71,7 +71,7 @@ const edits: readonly (readonly [string, (pressed: Pressing) => void, readonly s
         },
         [
             'the plugin setup changed since the preview',
-            'run the install script of setup: the preview showed it with a difference in its words, its command',
+            'run the install script of setup: the preview showed it with a difference in its words, what it is handed',
         ],
     ],
     [

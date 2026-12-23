@@ -1,10 +1,14 @@
-import type { Device, MachineChecks } from '../../../../../application/fleet/model.ts';
+import type {
+    Device,
+    LibraryEntry,
+    MachineChecks,
+} from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { checkRows } from '../../../../../application/fleet/rules.ts';
 import type { IconName } from '../../parts/icons.tsx';
+import { machineIcon } from '../../parts/machine-icon.ts';
 
-// value: a column of the matrix: a computer, the glyph of its kind (a device, a macOS or a Linux virtual machine) and
-// value: the kind's name its head's tooltip says.
+// value: a column of the matrix: a computer, its icon and the name of its kind, which its head's tooltip says.
 export type Column = {
     readonly icon: IconName;
     readonly id: string;
@@ -28,23 +32,21 @@ export type MatrixRow = {
 
 export type Matrix = { readonly groups: readonly Group[]; readonly rows: readonly MatrixRow[] };
 
-function machineColumn(id: string, name: string, system: string | undefined): Column {
-    if (system === 'macos') {
-        return { icon: 'vmmac', id, kind: 'macOS virtual machine', name };
-    }
-    if (system === 'linux') {
-        return { icon: 'vmlin', id, kind: 'Linux virtual machine', name };
-    }
-    return { icon: 'cube', id, kind: 'Virtual machine', name };
-}
+const KINDS: Readonly<Record<string, string>> = {
+    linux: 'Linux virtual machine',
+    macos: 'macOS virtual machine',
+};
 
-function groupOf(device: Device): Group {
+function groupOf(device: Device, library: readonly LibraryEntry[]): Group {
     return {
         columns: [
             { icon: 'host', id: device.id, kind: 'Device', name: device.name },
-            ...(servedOf(device.machines) ?? []).map((machine) =>
-                machineColumn(machine.id, machine.name, servedOf(machine.system)),
-            ),
+            ...(servedOf(device.machines) ?? []).map((machine) => ({
+                icon: machineIcon(machine, library),
+                id: machine.id,
+                kind: KINDS[servedOf(machine.system) ?? ''] ?? 'Virtual machine',
+                name: machine.name,
+            })),
         ],
         name: device.name,
     };
@@ -52,8 +54,12 @@ function groupOf(device: Device): Group {
 
 // invariant: the matrix (F10 A) holds a row per check by the fleet's counting rule, failing first, and a column per
 // computer grouped under its device; a cell is empty where the check is not declared.
-export function matrixOf(devices: readonly Device[], health: readonly MachineChecks[]): Matrix {
-    const groups = devices.map(groupOf);
+export function matrixOf(
+    devices: readonly Device[],
+    health: readonly MachineChecks[],
+    library: readonly LibraryEntry[],
+): Matrix {
+    const groups = devices.map((device) => groupOf(device, library));
     const columns = groups.flatMap((group) => group.columns);
     const rows = checkRows(health).map((row) => ({
         cells: columns.map((column): Mark => {

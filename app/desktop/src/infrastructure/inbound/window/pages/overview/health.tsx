@@ -183,6 +183,7 @@ export function Health(): ReactElement {
     const now = useNow();
     const health = served(useRead(fleet.health));
     const devices = valueOf(useRead(fleet.devices)) ?? [];
+    const library = valueOf(useRead(fleet.library)) ?? [];
     if (health === undefined) {
         return (
             <>
@@ -213,7 +214,7 @@ export function Health(): ReactElement {
                 title="Health"
             />
             <Section description={LEGEND} title="By check">
-                <Table matrix={matrixOf(devices, health)} open={open} />
+                <Table matrix={matrixOf(devices, health, library)} open={open} />
             </Section>
         </>
     );

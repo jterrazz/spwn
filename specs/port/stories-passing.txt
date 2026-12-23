@@ -7,6 +7,7 @@ app/cli/specs/stories/bare/needs.spec.yaml
 app/cli/specs/stories/bare/pages-linux.spec.yaml
 app/cli/specs/stories/bare/permissions.spec.yaml
 app/cli/specs/stories/completion/no-shell.spec.yaml
+app/cli/specs/stories/devices/forget-linked-linux.spec.yaml
 app/cli/specs/stories/devices/forget-unknown.spec.yaml
 app/cli/specs/stories/devices/key-unavailable-linux.spec.yaml
 app/cli/specs/stories/devices/link-asked.spec.yaml
@@ -35,6 +36,7 @@ app/cli/specs/stories/images/closed-image-management.spec.yaml
 app/cli/specs/stories/images/fetch-linux.spec.yaml
 app/cli/specs/stories/images/inventory-linux.spec.yaml
 app/cli/specs/stories/images/leftovers-linux.spec.yaml
+app/cli/specs/stories/images/plans-linux.spec.yaml
 app/cli/specs/stories/images/recipes-linux.spec.yaml
 app/cli/specs/stories/images/unknown-image-linux.spec.yaml
 app/cli/specs/stories/init/names-this-mac.spec.yaml
@@ -91,6 +93,7 @@ app/cli/specs/stories/machines/create-input-linux.spec.yaml
 app/cli/specs/stories/machines/create-inputs-linux.spec.yaml
 app/cli/specs/stories/machines/create-sizes-linux.spec.yaml
 app/cli/specs/stories/machines/delete-asks-the-name.spec.yaml
+app/cli/specs/stories/machines/delete-gone-linux.spec.yaml
 app/cli/specs/stories/machines/edit-sizes-linux.spec.yaml
 app/cli/specs/stories/machines/exec-not-open.spec.yaml
 app/cli/specs/stories/machines/identity-linux.spec.yaml
@@ -141,10 +144,12 @@ app/cli/specs/stories/quit/not-open.spec.yaml
 app/cli/specs/stories/quit/plans.spec.yaml
 app/cli/specs/stories/quit/stops-machines.spec.yaml
 app/cli/specs/stories/reset/not-open.spec.yaml
+app/cli/specs/stories/reset/refills-linux.spec.yaml
 app/cli/specs/stories/reset/word-linux.spec.yaml
 app/cli/specs/stories/restart/plans.spec.yaml
 app/cli/specs/stories/restart/same-process.spec.yaml
 app/cli/specs/stories/rules/automatic-deletion.spec.yaml
+app/cli/specs/stories/rules/turned-off.spec.yaml
 app/cli/specs/stories/settings/closed-timezone.spec.yaml
 app/cli/specs/stories/settings/damaged-linux.spec.yaml
 app/cli/specs/stories/settings/inaccessible-linux.spec.yaml
@@ -152,9 +157,11 @@ app/cli/specs/stories/settings/not-open.spec.yaml
 app/cli/specs/stories/settings/plans-linux.spec.yaml
 app/cli/specs/stories/settings/target-linux.spec.yaml
 app/cli/specs/stories/settings/unset-consent.spec.yaml
+app/cli/specs/stories/settings/unset-linux.spec.yaml
 app/cli/specs/stories/settings/values-linux.spec.yaml
 app/cli/specs/stories/sources/closed-source-management.spec.yaml
 app/cli/specs/stories/sources/folder-linux.spec.yaml
+app/cli/specs/stories/sources/remove-linux.spec.yaml
 app/cli/specs/stories/sources/remove-unknown-linux.spec.yaml
 app/cli/specs/stories/status/engine-lost.spec.yaml
 app/cli/specs/stories/status/not-open.spec.yaml
@@ -169,12 +176,14 @@ app/cli/specs/stories/vault/add-refused.spec.yaml
 app/cli/specs/stories/vault/not-open.spec.yaml
 app/cli/specs/stories/vault/preview-grant-linux.spec.yaml
 app/cli/specs/stories/vault/preview-linux.spec.yaml
+app/cli/specs/stories/vault/revoke-linux.spec.yaml
 app/cli/specs/stories/vault/unknown.spec.yaml
 extensions/accounts/specs/stories/closed.spec.yaml
 extensions/accounts/specs/stories/guest.spec.yaml
 extensions/accounts/specs/stories/not-open.spec.yaml
 extensions/accounts/specs/stories/provider.spec.yaml
 extensions/accounts/specs/stories/sessions-linux.spec.yaml
+extensions/accounts/specs/stories/sign-out-linux.spec.yaml
 extensions/accounts/specs/stories/stopped-linux.spec.yaml
 extensions/accounts/specs/stories/unsupported.spec.yaml
 extensions/activity/specs/stories/closed.spec.yaml
@@ -198,6 +207,8 @@ extensions/ports/specs/stories/retained-linux.spec.yaml
 extensions/ports/specs/stories/routes.spec.yaml
 extensions/ports/specs/stories/share.spec.yaml
 extensions/ports/specs/stories/signed-out-linux.spec.yaml
+extensions/ports/specs/stories/undeclare-linux.spec.yaml
+extensions/ports/specs/stories/unshare-linux.spec.yaml
 extensions/servers/specs/stories/closed.spec.yaml
 extensions/servers/specs/stories/health.spec.yaml
 extensions/servers/specs/stories/policy.spec.yaml

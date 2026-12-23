@@ -37,6 +37,7 @@ runs:
           /usr
           /etc
           /var/lib/dpkg
+          ~/.cache/spwn-next/apt
     - command: plugins list --on dev --all --json
       exit: 0
       stdout: |

@@ -10,7 +10,7 @@ const STATES: readonly Option[] = [
     ['running', 'Running'],
     ['stopped', 'Stopped'],
     ['silent', 'Not answering'],
-    ['away', 'Unreachable'],
+    ['away', 'Away'],
 ];
 
 const CHECKS: readonly Option[] = [
