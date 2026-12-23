@@ -29,7 +29,7 @@ artifacts. The Mac VM can also build locally. A test of that local library alone
 misses differences in the one linked on Linux.
 
 Run `make door-test` for the native tests on the system running Cargo.
-[The VM checks](../../docs/guides/test.md#what-needs-a-macos-vm) include a separate run
+[The VM checks](../../docs/guides/test-on-a-real-system.md#what-needs-a-macos-vm) include a separate run
 of the system brick with the library linked on Linux.
 [Trust boundaries](../../docs/concepts/trust.md) explains the limits of these proofs.
 

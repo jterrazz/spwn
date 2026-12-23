@@ -31,9 +31,9 @@ the separate [device-key transport](../link/README.md).
 1. Open the matching app on the destination Mac. Its account must be reachable
    through batch SSH with a host key you already trust. The probe allows no
    prompts or forwarding and gets no inherited SSH agent environment.
-2. Edit the preferences file directly on the Mac making the request. The
-   [shipped CLI](../../../app/cli/README.md#what-works-with-the-app-closed) cannot
-   open the editor. The [file](../../kernel/configuration/place.ts)
+2. On the Mac making the request, edit the preferences with
+   [`spwn preferences edit`](../../../app/cli/README.md#what-works-with-the-app-closed).
+   The [file](../../kernel/configuration/place.ts)
    is `~/.config/spwn/preferences.yaml` for Spwn and
    `~/.config/spwn-next/preferences.yaml` for Spwn Next. Use `spwn-next`
    throughout for Next. Set a host name without a user, port or options.
@@ -41,7 +41,7 @@ the separate [device-key transport](../link/README.md).
    and 63 per label. Use ASCII letters, digits and internal dashes.
 
     ```yaml
-    device-target: studio.local
+    device-target: mini.local
     ```
 
 3. Choose an unused label of up to 63 lowercase letters, digits and dashes,
