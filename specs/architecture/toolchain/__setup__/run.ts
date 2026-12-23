@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 
 import { fieldOf, manifestOf, textOf } from '../../__setup__/fields.ts';
-import { foldersOf, unitsOf, unread, untyped } from './unread.ts';
+import { foldersOf, unitsOf, unlisted, unread, untyped } from './unread.ts';
 import type { Unit } from './unread.ts';
 
 const root = resolve(import.meta.dir, '../../../..');
@@ -67,38 +67,53 @@ async function types(tracked: readonly string[]): Promise<readonly string[]> {
         apart.map(async (path) => await ran([compiler, '--noEmit', '-p', path])),
     );
     const listed = await Promise.all(
-        configs.map(async (path) => await said([compiler, '--listFilesOnly', '-p', path])),
+        configs.map(async (path) => {
+            const { code, text } = await ran([compiler, '--listFilesOnly', '-p', path]);
+            return { code, path, text };
+        }),
     );
-    const typed = listed.flatMap((text) => text.split('\n')).map((path) => relative(root, path));
+    const failed = listed.filter(({ code }) => code !== 0);
+    const typed = listed
+        .filter(({ code }) => code === 0)
+        .flatMap(({ text }) => text.split('\n'))
+        .map((path) => relative(root, path));
     return [
-        ...checked.filter(({ code }) => code !== 0).map(({ text }) => text),
+        ...failed.map(({ path, text }) => unlisted(path, text)),
+        ...checked
+            .filter(({ code, text }) => code !== 0 && !text.includes('TS18003'))
+            .map(({ text }) => text),
         ...untyped(tracked, typed),
     ];
 }
 
 // invariant: the toolchain reads the tree with gitleaks where it finds it, and with a few patterns of its own where it
 // invariant: does not, without a word. A run of CI owes the whole; a person's computer is told what it did not read.
-// value: the commits read are those `main` does not hold.
+function owed(line: string): readonly string[] {
+    if (process.env.CI === 'true') {
+        return [line];
+    }
+    process.stdout.write(`${line}\n`);
+    return [];
+}
+
+// value: the commits read are those `origin/main` does not hold, as this clone last fetched it.
 async function secrets(): Promise<readonly string[]> {
-    const owed = process.env.CI === 'true';
     if (Bun.which('gitleaks') === null) {
-        const line = 'gitleaks is not installed: only a few patterns were read for secrets.';
-        if (!owed) {
-            process.stdout.write(`${line}\n`);
-        }
-        return owed ? [line] : [];
+        return owed('gitleaks is not installed: only a few patterns were read for secrets.');
     }
     const base = await ran(['git', 'rev-parse', '--verify', 'origin/main']);
     if (base.code !== 0) {
-        return owed ? ['origin/main is not here: no commit was read for secrets.'] : [];
+        return owed('origin/main is not here: no commit was read for secrets.');
     }
     const options = ['--no-banner', '--redact', '--verbose', '--log-opts=origin/main..HEAD'];
     const { code, text } = await ran(['gitleaks', 'git', ...options]);
-    return code === 0 ? [] : [text];
+    const from = base.text.trim().slice(0, 10);
+    const range = `The commits read for secrets are origin/main..HEAD, origin/main being ${from} here.`;
+    return code === 0 ? [] : [text, `${range} An old one brings in commits already public.`];
 }
 
-const listed = await said(['git', 'ls-files', '-co', '--exclude-standard']);
-const tracked = listed.split('\n').filter((path) => existsSync(join(root, path)));
+const listed = await said(['git', 'ls-files', '-zco', '--exclude-standard']);
+const tracked = listed.split('\0').filter((path) => existsSync(join(root, path)));
 const found = await Promise.all([layers(tracked), types(tracked), secrets()]);
 const lines = found.flat();
 if (lines.length > 0) {

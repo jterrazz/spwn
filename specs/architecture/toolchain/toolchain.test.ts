@@ -1,4 +1,4 @@
-import { foldersOf, unitsOf, unread, untyped } from './__setup__/unread.ts';
+import { foldersOf, unitsOf, unlisted, unread, untyped } from './__setup__/unread.ts';
 
 const TREE = [
     '.github/release.ts',
@@ -40,6 +40,20 @@ describe('toolchain', () => {
             'app/desktop: the layer check reads 1 of its 2 sources, not specs/page.spec.ts',
         );
         expect(unread(unit, ['specs/page.spec.ts', 'src/page.tsx'])).toBeUndefined();
+    });
+
+    test('a program that holds no source is a sentence, and any other failure the words of the compiler', () => {
+        // Given - what the compiler answers of a new package, and of a config it cannot parse
+        const empty =
+            "error TS18003: No inputs were found in config file '/work/app/new/tsconfig.json'.";
+
+        // Then - the first is said in a sentence, the second as it came, each with its config
+        expect(unlisted('app/new/tsconfig.json', empty)).toBe(
+            'app/new/tsconfig.json: this tsconfig holds no source',
+        );
+        expect(unlisted('app/tsconfig.json', "error TS1005: '}' expected.")).toBe(
+            "app/tsconfig.json: error TS1005: '}' expected.",
+        );
     });
 
     test('a source no program types is said, but for a draft and a script of JavaScript', () => {
