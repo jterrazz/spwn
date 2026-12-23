@@ -6,6 +6,8 @@ export type Bench = {
     readonly manual?: boolean;
     // value: one left whose guest is known to be another, not only one nothing can tell.
     readonly other?: boolean;
+    // value: a throwaway whose guest is known to be gone, so only what Spwn kept of it is left to forget.
+    readonly gone?: boolean;
     readonly id: string;
     // value: the name a person knows it by, its id when none is said.
     readonly name?: string;
@@ -18,7 +20,7 @@ export type Bench = {
 };
 
 export function expired(one: Bench): boolean {
-    return one.ephemeral && one.stopped && one.eligible;
+    return one.gone === true || (one.ephemeral && one.stopped && one.eligible);
 }
 
 export function pressure(free: number, total: number, wanted: number): string {

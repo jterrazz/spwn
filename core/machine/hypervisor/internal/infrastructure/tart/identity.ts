@@ -67,3 +67,34 @@ export async function issued(
         throw review(name, error);
     }
 }
+
+// value: the name under which a guest gone from its name stands now, by the mark in its folder, none when no folder
+// holds that mark.
+// invariant: every folder of the store is read, those Tart does not list too. A folder still under the first name, one
+// that cannot be read and a store that is not there are failures, never none.
+export async function bearer(
+    context: Context,
+    files: Files | undefined,
+    name: string,
+    kept: string,
+): Promise<string> {
+    if (!files) {
+        throw new Error('The folders of the guests cannot be read here.');
+    }
+    const store = `${machines}/vms`;
+    const listed = await files.list(context, store);
+    if (listed.includes(name)) {
+        throw new Error(`The folder of ${name} is still there, and Tart lists no such guest.`);
+    }
+    const [mark = ''] = kept.split('/');
+    for (const other of mark === '' ? [] : listed.filter((one) => !one.startsWith('.'))) {
+        const within = await files.list(context, `${store}/${other}`);
+        if (within.includes('.spwn-guest')) {
+            const { seen } = await files.read(context, `${store}/${other}/.spwn-guest`, 64);
+            if (seen.sum === mark) {
+                return other;
+            }
+        }
+    }
+    return '';
+}

@@ -5,6 +5,7 @@ import { document } from '../../../../../plugin/manifest.ts';
 import { runs } from '../../../internal/application/source.ts';
 import { bench, installing, recordOf, updating } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
+import { inWorld } from '../__setup__/store.ts';
 
 const context = background();
 const sentence = "summary: 'A tool.'\n";
@@ -76,6 +77,37 @@ describe('words', () => {
 
         // Then - it is refused, and nothing ran
         expect([told, root.ran.length - ran]).toStrictEqual([refused, 0]);
+    });
+
+    // invariant: only the words of the plugin's own file stop counting. What a script holds is run, and its comments are
+    // bytes of it, whether it is a file beside the plugin's or written in it.
+    test.each([
+        ['kept beside its file', '- from: scripts/install.sh'],
+        ['written in its file', "- run: 'BODY'"],
+    ])('a comment more in a script %s is a change', async (_what, script) => {
+        // Given - a plugin installed by its script, and a comment then written in that script
+        const name = '@fleet/say';
+        const beside = new Map<string, string>();
+        const files = new Map<string, string>();
+        const writes = (text: string) => {
+            files.set('scripts/install.sh', text);
+            beside.set(
+                name,
+                `kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        script:\n            ${script.replace('BODY', text)}\n              installed-if: { path: ~/.it }\n`,
+            );
+        };
+        writes('echo it');
+        const dev = inWorld('linux', { beside, files, store: false });
+        const [first] = await dev.command(...installing(name));
+        writes('echo it # a word');
+        dev.ran.splice(0);
+
+        // When - it is updated by its name
+        const told = await dev.command(...updating(name));
+
+        // Then - it is refused until a person confirms it, and the script did not run
+        expect([first, told[0], told[2]]).toStrictEqual([0, 2, `plugins.source-changed: ${name}`]);
+        expect(dev.ran.filter((line) => line.includes('echo it'))).toStrictEqual([]);
     });
 
     // invariant: a record made before Spwn kept what a plugin does cannot say that only its words moved.

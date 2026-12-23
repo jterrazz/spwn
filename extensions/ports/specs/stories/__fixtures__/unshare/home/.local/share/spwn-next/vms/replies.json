@@ -1,0 +1,100 @@
+[
+  {
+    "argv": [
+      "tailscale",
+      "status"
+    ],
+    "exit": 0,
+    "output": "100.64.0.10 dev ada@ linux -\n"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{\"Web\":{\"dev.example:8000\":{\"Handlers\":{\"/\":{\"Proxy\":\"http://127.0.0.1:8000\"}}}}}\n",
+    "after": "one"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{\"Web\":{\"dev.example:8000\":{\"Handlers\":{\"/\":{\"Proxy\":\"http://127.0.0.1:8000\"}}},\"dev.example:8001\":{\"Handlers\":{\"/\":{\"Proxy\":\"http://127.0.0.1:8001\"}}}}}\n",
+    "after": "both"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{\"Web\":{\"dev.example:8001\":{\"Handlers\":{\"/\":{\"Proxy\":\"http://127.0.0.1:8001\"}}}}}\n",
+    "after": "other"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{}\n"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--bg",
+      "--https",
+      "8000",
+      "http://127.0.0.1:8000"
+    ],
+    "exit": 0,
+    "output": "https://dev.example:8000/\n",
+    "becomes": "one"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--bg",
+      "--https",
+      "8001",
+      "http://127.0.0.1:8001"
+    ],
+    "exit": 0,
+    "output": "https://dev.example:8001/\n",
+    "after": "one",
+    "becomes": "both"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--https",
+      "8000",
+      "off"
+    ],
+    "exit": 0,
+    "after": "both",
+    "becomes": "other"
+  },
+  {
+    "argv": [
+      "ss",
+      "-Hltn"
+    ],
+    "exit": 0,
+    "output": "LISTEN 0 4096 0.0.0.0:22 0.0.0.0:*\nLISTEN 0 4096 0.0.0.0:3000 0.0.0.0:*\nLISTEN 0 4096 127.0.0.1:5432 0.0.0.0:*\n"
+  }
+]
