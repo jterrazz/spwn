@@ -31,15 +31,17 @@ export function foreseeing(
     given: Pick<Foresee, 'blank' | 'unchosen'>,
     creation: Foresee['creation'] | undefined,
     engine: {
+        readonly mark: Foresee['mark'];
         readonly now: Foresee['now'];
         readonly open: (part: Extension) => Followed['open'];
     },
 ): Seer | undefined {
+    const { mark, now } = engine;
     const told: Foresee['told'] = async (context, machine) => {
         const opened = await engine.open(asking)(context, machine);
         return opened.facts();
     };
-    return creation && { ...given, creation, now: engine.now, presses: new Presses(), told };
+    return creation && { ...given, creation, mark, now, presses: new Presses(), told };
 }
 
 // value: the call that holds a machine's plan to its preview; none for a program handed nothing to read one with.
