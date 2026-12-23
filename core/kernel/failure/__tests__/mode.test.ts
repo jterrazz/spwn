@@ -35,4 +35,19 @@ describe('mode', () => {
             'run `spwn machinefile update` again',
         ]);
     });
+
+    test('a refusal made of another keeps its words, a name given to it included', () => {
+        // Given - a refusal whose repair was given a name after its declared words were filled
+        class Named extends Mode {
+            override readonly repair: string;
+
+            constructor(name: string) {
+                super(follows);
+                this.repair = `ask ${name} again`;
+            }
+        }
+
+        // Then - it is said whole, wherever it is carried
+        expect(new Mode(new Named('spwn mini')).repair).toBe('ask spwn mini again');
+    });
 });

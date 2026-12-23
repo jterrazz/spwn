@@ -4,7 +4,7 @@ import { accountsMore, manifest, sound } from '../__fixtures__/sound.ts';
 import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { invented } from '../__setup__/rules/private.ts';
-import { commandsKept } from './__fixtures__/commands.ts';
+import { commandsKept, referencedKept } from './__fixtures__/commands.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
 import { describedKept, pagedKept } from './__fixtures__/described.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
@@ -73,6 +73,14 @@ describe('kept', () => {
 
         // Then - the rule says nothing of it
         expect(said(rules, files, { ...none, rule: 'I-39' })).toStrictEqual([]);
+    });
+
+    test('the rule of the reference leaves alone a command it has, with its options, a value and the words of another program', () => {
+        // Given - the sound tree with each form the rule lets a command be shown in
+        const files = { ...sound(), ...referencedKept };
+
+        // Then - the rule says nothing of it
+        expect(said(rules, files, { ...none, rule: 'I-40' })).toStrictEqual([]);
     });
 
     test('the rule of the nouns leaves alone a call under the name of a brick of the kernel or of a brick it needs, and a noun two bricks share when one needs the other', () => {

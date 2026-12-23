@@ -184,7 +184,7 @@ const opener = new Opener({
     runner: system.programs,
 });
 
-// value: what is said on each stream, drawn for who reads it, its commands named by this program.
+// value: what is said on each stream, drawn for who reads it, the commands a document leads to named by this program.
 function drawnWith(said: ReturnType<typeof messages>, answers: Reader, refusals: Reader): Drawn {
     return new Drawn({
         answers,
@@ -192,7 +192,6 @@ function drawnWith(said: ReturnType<typeof messages>, answers: Reader, refusals:
         err,
         out,
         present: (call, document) => present(call, document, named),
-        program: named,
         refusals,
         said,
     });

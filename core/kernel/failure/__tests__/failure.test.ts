@@ -28,6 +28,16 @@ describe('failure', () => {
         ]);
     });
 
+    test('a suggestion keeps the names in it, one written as a command included', () => {
+        // Given - a failure whose suggestion names a machine a person named
+        const suggestion = 'the name spwn mini';
+
+        // Then - it is said as it was composed
+        expect(full.of('data', suggestion).repair).toBe(
+            'try the name spwn mini, or free some space',
+        );
+    });
+
     test('testAnErrorReadsAsItsCodeSubjectAndCause', () => {
         // Given - a failure about some data, because of a cause
         const error = full.because('data', new Error('no space left'));

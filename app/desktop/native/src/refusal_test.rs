@@ -11,7 +11,7 @@ use crate::scratch::{folder, program};
 const WHEN: &str =
     "the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it";
 const REPAIR: &str =
-    "start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory";
+    "start fresh: quit Spwn, move memory.db, with memory.db-wal and memory.db-shm when they stand beside it, out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory";
 
 // value: a time the proofs set the memory aside at: 2025-12-06 10:15:00 UTC.
 const AT: u64 = 1_765_016_100;

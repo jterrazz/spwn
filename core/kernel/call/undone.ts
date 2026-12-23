@@ -1,10 +1,11 @@
 import { failed } from '../failure/failure.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
+import { typed } from '../program/typed.ts';
 import type { Wired } from '../schema/schema.ts';
 
 // value: what a call for several machines declares of its own answer: the machines it did not do, and what asks
-// them again, said after `try`.
+// them again, said after `try`, declared as `spwn <command>` and filled before any name joins it.
 export type Undone = {
     readonly again: string;
     readonly machines: (answer: unknown) => readonly string[];
@@ -36,5 +37,5 @@ export function undoneOf(undone: undefined | Undone, answer: unknown): FailureEr
     if (undone === undefined || machines.length === 0) {
         return undefined;
     }
-    return someUndone.of(machines.join(', '), undone.again);
+    return someUndone.of(machines.join(', '), typed(undone.again));
 }

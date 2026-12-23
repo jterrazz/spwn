@@ -6,7 +6,14 @@ import { lineOf, nodesOf, productFiles, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the folders whose sentences a person reads: from the engine, the command line or the window.
-const says = ['app/cli/', 'app/desktop/src/', 'app/engine/', 'core/', 'extensions/', 'primitives/'];
+export const says = [
+    'app/cli/',
+    'app/desktop/src/',
+    'app/engine/',
+    'core/',
+    'extensions/',
+    'primitives/',
+];
 
 // value: what stands in a sentence for a value written as it runs.
 const hole = '\u0000';
@@ -49,12 +56,24 @@ function commandIn(shown: string, commands: Commands): string | undefined {
     return commands.one.has(one) ? one : undefined;
 }
 
+// value: whether a text is what a row gives a person to run or to do, its `fix` or its `repair`, written whole.
+export function isAct(node: ts.Node): boolean {
+    const { parent } = node;
+    return ts.isPropertyAssignment(parent) && ['fix', 'repair'].includes(parent.name.getText());
+}
+
 // value: the commands a sentence shows between backquotes with no program before them.
 function bareIn(text: string, commands: Commands): readonly string[] {
     return text
         .split('`')
         .filter((_, index) => index % 2 === 1)
         .flatMap((shown) => commandIn(shown, commands) ?? []);
+}
+
+// value: the command a row gives with no program before it, told from a sentence by its two words.
+function actIn(node: ts.Node, text: string, commands: Commands): readonly string[] {
+    const found = isAct(node) && !text.includes('`') ? commandIn(text, commands) : undefined;
+    return found?.includes(' ') === true ? [found] : [];
 }
 
 // value: the commands a sentence shows after the name of the release, which only the release answers to.
@@ -84,7 +103,7 @@ function wrongIn(file: string, node: ts.Node, commands: Commands): readonly stri
     const text = wordsOf(node);
     const at = `${file}: line ${String(lineOf(node))} shows`;
     const declared = file.includes('/contract/') || isDeclared(node);
-    const bare = bareIn(text, commands).map(
+    const bare = [...bareIn(text, commands), ...actIn(node, text, commands)].map(
         (command) =>
             `${at} \`${command}\` without its program, so it does not work as it is read: write ${declared ? 'spwn' : `\${program}`} before it`,
     );

@@ -1,0 +1,60 @@
+description: a question keeps the name a person gave, even one written as a command of the program
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machines delete spwn
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the machine spwn, its disk and everything on it
+            repair: read what it does, then run it again with --confirm and that name
+    - command: machines delete 'spwn mini'
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the machine spwn mini, its disk and everything on it
+            repair: read what it does, then run it again with --confirm and that name
+    - command: machines delete 'spwn mini' --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"confirmation.name-needed","type":"needs-confirmation","subject":"the machine spwn mini, its disk and everything on it","when":"nothing ran: the call waits for its name typed again after --confirm, to do what follows","repair":"read what it does, then run it again with --confirm and that name"}}
+    - command: machines delete 'spwn machines list'
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the machine spwn machines list, its disk and everything on it
+            repair: read what it does, then run it again with --confirm and that name
+    - command: devices forget 'spwn mini'
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: remove the outbound route to spwn mini if linked, or revoke its access to this Mac through Spwn if paired. SSH access is unchanged.
+            repair: read what it does, then run it again with --confirm and that name
+    - command: devices forget 'spwn mini' --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"confirmation.name-needed","type":"needs-confirmation","subject":"remove the outbound route to spwn mini if linked, or revoke its access to this Mac through Spwn if paired. SSH access is unchanged.","when":"nothing ran: the call waits for its name typed again after --confirm, to do what follows","repair":"read what it does, then run it again with --confirm and that name"}}
+    - command: sources remove 'spwn mini'
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: the files the source spwn mini alone gives
+            repair: read what it does, then run it again with --yes
+    - command: sources remove 'spwn mini' --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"confirmation.needed","type":"needs-confirmation","subject":"the files the source spwn mini alone gives","when":"nothing ran: the call waits for your yes to what it does","repair":"read what it does, then run it again with --yes"}}
+    - command: plugins remove 'spwn mini' --on dev
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: what spwn mini installed is removed from the machine
+            repair: read what it does, then run it again with --confirm and that name
+    - command: plugins remove 'spwn mini' --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"confirmation.name-needed","type":"needs-confirmation","subject":"what spwn mini installed is removed from the machine","when":"nothing ran: the call waits for its name typed again after --confirm, to do what follows","repair":"read what it does, then run it again with --confirm and that name"}}
+    - command: accounts sign-out 'spwn mini' --on dev
+      exit: 2
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: the sign-in to spwn mini on the machine, until it is signed in again
+            repair: read what it does, then run it again with --yes
+    - command: accounts sign-out 'spwn mini' --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"confirmation.needed","type":"needs-confirmation","subject":"the sign-in to spwn mini on the machine, until it is signed in again","when":"nothing ran: the call waits for your yes to what it does","repair":"read what it does, then run it again with --yes"}}

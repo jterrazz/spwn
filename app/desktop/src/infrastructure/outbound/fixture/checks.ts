@@ -113,7 +113,7 @@ const accountOf = ([id, name]: readonly [string, string]): Row => [
     id === 'github' ? 'github' : `acct:${id}`,
     name,
     'Signed in, from the vault',
-    id === 'github' ? 'gh auth status' : `${program} accounts status ${id}`,
+    id === 'github' ? 'gh auth status' : `${program} accounts list --service ${id}`,
     { verb: 'Sign in' },
 ];
 

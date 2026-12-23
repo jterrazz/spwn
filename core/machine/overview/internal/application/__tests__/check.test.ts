@@ -90,6 +90,18 @@ describe('check', () => {
         expect(answered).toBe(said);
     });
 
+    test('the fix of a check of the store names this program, and the fix of a source is kept as it was written', () => {
+        // Given - one check, whose fix shows a command, given by the store and by a person's source
+        const check = { ...named('lock'), fix: 'run `spwn machines list`' };
+
+        // Then - only the words the program ships are filled
+        expect(
+            ['@spwn/lock', '@fleet/lock'].map(
+                (plugin) => givenBy('lock', [{ check, plugin }])?.fix,
+            ),
+        ).toStrictEqual(['run `spwn-next machines list`', 'run `spwn machines list`']);
+    });
+
     test("testAReadThisBuildHoldsIsNeverReplacedByAFile: a check that names a read under such a name is asked by the build's", () => {
         // Given - a check named screen-lock whose file names a read of its own
 

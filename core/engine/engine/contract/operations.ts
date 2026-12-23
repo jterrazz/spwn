@@ -168,7 +168,7 @@ export function readBack(one: Stored): Operation {
 // value: an id no operation of this engine holds.
 export const unknownOperation = new Mode({
     code: 'engine.no-operation',
-    repair: 'run `spwn operations list` to see the operations this engine holds',
+    repair: 'read the operations again: this one is no longer held, or was never one of this engine',
     type: notFound,
     when: 'no operation of this engine holds that id',
 });
@@ -176,7 +176,7 @@ export const unknownOperation = new Mode({
 // value: an operation that ended, or one that cannot be cancelled once it started.
 export const uncancellable = new Mode({
     code: 'engine.uncancellable',
-    repair: 'wait for the operation to end, or follow it with `spwn operations follow <id>`',
+    repair: 'nothing to do if it ended; if it still runs, wait for it to end',
     type: notFound,
     when: 'the operation has ended, or cannot be cancelled now',
 });

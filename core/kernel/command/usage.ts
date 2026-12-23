@@ -1,6 +1,7 @@
 import { brick, told, verb } from '../call/call.ts';
 import type { Handler, Input, Meta } from '../call/call.ts';
 import { exit } from '../failure/failure.ts';
+import { typed as filled } from '../program/typed.ts';
 
 // value: the flag that names the machine a command acts on, `--on <machine>`.
 export const on = 'on';
@@ -97,15 +98,15 @@ export function endingOption(option: string, form: string): string {
     return known ? `${option} needs a value. Usage: ${form}` : strayOption(option, form);
 }
 
-function inputHelp(input: Input): string {
+function inputHelp(program: string, input: Input): string {
     const machine = input.on ? ` <${input.name}>` : '';
     const letter = input.short === '' ? '' : `, -${input.short}`;
-    return `  ${written(input)}${machine}${letter}: ${input.help}\n`;
+    return `  ${written(input)}${machine}${letter}: ${filled(input.help, program)}\n`;
 }
 
-function confirmHelp(meta: Meta): string {
+function confirmHelp(program: string, meta: Meta): string {
     if (meta.confirmationHelp !== undefined) {
-        return `  --confirm: ${meta.confirmationHelp}\n`;
+        return `  --confirm: ${filled(meta.confirmationHelp, program)}\n`;
     }
     if (meta.yesFor !== undefined) {
         return `  --yes: required only for ${meta.yesFor.join(' or ')}. Without it, the call shows what it would do and stops\n`;
@@ -145,10 +146,11 @@ function answering(meta: Meta): string {
 const shared = 'extension.';
 
 // invariant: the help of a command says its usage, what it does, its inputs, an example typed as its usage types it,
-// and the errors a person meets running it; a heading with nothing under it is left out.
+// and the errors a person meets running it; a heading with nothing under it is left out. The commands its sentences
+// show are the ones of the program that says it.
 export function help(program: string, meta: Meta, typed = typedOf(meta)): string {
     const inputs = told(meta.inputs)
-        .map((one) => inputHelp(one))
+        .map((one) => inputHelp(program, one))
         .join('');
     const plan = meta.plans
         ? '  --plan: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new\n'
@@ -160,11 +162,11 @@ export function help(program: string, meta: Meta, typed = typedOf(meta)): string
                 `  ${mode.code} (${mode.type}, exit ${String(exit(mode.type))}): ${mode.when}\n    repair: ${mode.repair}\n`,
         )
         .join('');
-    const read = `${inputs}${plan}${confirmHelp(meta)}`;
+    const read = `${inputs}${plan}${confirmHelp(program, meta)}`;
     const example = meta.example.startsWith(typedOf(meta))
         ? `${typed}${meta.example.slice(typedOf(meta).length)}`
         : meta.example;
-    return `${usage(program, meta, typed)}\n\n${meta.summary}\n${read === '' ? '' : `\nInputs\n${read}`}${answering(meta)}\nExample\n  ${program} ${example}\n${errors === '' ? '' : `\nErrors\n${errors}`}`;
+    return `${usage(program, meta, typed)}\n\n${filled(meta.summary, program)}\n${read === '' ? '' : `\nInputs\n${read}`}${answering(meta)}\nExample\n  ${program} ${example}\n${errors === '' ? '' : `\nErrors\n${errors}`}`;
 }
 
 // value: every command of a program a person types, one a line, by the words it is typed with, after the form they
@@ -177,7 +179,7 @@ export function index(
 ): string {
     const listed = calls.map((handler) => {
         const meta = handler.meta();
-        return `  ${typed(meta)}: ${meta.summary}\n`;
+        return `  ${typed(meta)}: ${filled(meta.summary, program)}\n`;
     });
     return `${program} ${form} <inputs> [--json] [--help]\n\n${listed.join('')}`;
 }

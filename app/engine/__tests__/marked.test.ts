@@ -15,7 +15,7 @@ const came = process.cwd();
 
 // value: the words of `memory.other-shape` as the memory declares them.
 const OTHER_SHAPE = {
-    repair: 'start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory',
+    repair: 'start fresh: quit Spwn, move memory.db, with memory.db-wal and memory.db-shm when they stand beside it, out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory',
     when: 'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it',
 };
 

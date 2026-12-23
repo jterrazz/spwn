@@ -142,7 +142,7 @@ export function declaredOf(
         })),
         ...accounts.map(([id, name]) => ({
             area: 'Accounts',
-            check: id === 'github' ? 'gh auth status' : `${program} accounts status ${id}`,
+            check: id === 'github' ? 'gh auth status' : `${program} accounts list --service ${id}`,
             id: id === 'github' ? 'github' : `acct:${id}`,
             name,
             want: 'Signed in, from the vault',

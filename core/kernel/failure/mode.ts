@@ -5,7 +5,8 @@ import type { Code, Type } from './failure.ts';
 
 // value: one way a call fails, declared once in its brick's contract: the code a program matches, the sentence a
 // person reads, and the repair. A command they show is declared as `spwn <command>` and said by the program that is
-// running, so it works when copied; `declared` keeps both as they were written, for a document of every build.
+// running, so it works when copied; `declared` keeps both as they were written, for a document of every build. Only the
+// words declared are filled: a mode made of another keeps its words as they are.
 export class Mode {
     readonly code: Code;
     readonly type: Type;
@@ -19,12 +20,13 @@ export class Mode {
         readonly type: Type;
         readonly when: string;
     }) {
-        const { repair, when } = declared instanceof Mode ? declared.declared : declared;
-        this.code = declared.code;
-        this.type = declared.type;
-        this.when = typed(when);
-        this.repair = typed(repair);
-        this.declared = { repair, when };
+        const { code, repair, type, when } = declared;
+        const made = declared instanceof Mode;
+        this.code = code;
+        this.type = type;
+        this.when = made ? when : typed(when);
+        this.repair = made ? repair : typed(repair);
+        this.declared = made ? declared.declared : { repair, when };
     }
 
     // invariant: the subject of a failure is screened as it is made, so no secret a caller put in it is held.
