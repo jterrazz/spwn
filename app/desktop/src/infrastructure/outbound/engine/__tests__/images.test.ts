@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Image } from '../../../../application/fleet/model.ts';
+import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { lined } from '../fleet/__tests__/bench.ts';
 import type { Lined } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
@@ -47,6 +48,9 @@ function heardBy(
     });
     return heard;
 }
+
+const usersOf = (more: object) =>
+    imagesIn({ images: [{ name: 'macos', state: 'here', system: 'macos', ...more }] })?.[0]?.usedBy;
 
 describe('images', () => {
     test('the images are asked once by images.list, with no input and no word, the store’s absent ones included (R1, R2)', () => {
@@ -190,4 +194,23 @@ describe('images', () => {
             expect(heard).toStrictEqual([undefined]);
         },
     );
+
+    test('an image is used by the machines the engine names, or by none', () => {
+        // Given - an image three machines were made from, then one no machine was
+        const said = [
+            usersOf({ machines: ['builder', 'photos', 'web'] }),
+            usersOf({ machines: [] }),
+        ];
+
+        // Then - their names, and an empty list
+        expect(said).toStrictEqual([['builder', 'photos', 'web'], []]);
+    });
+
+    test('users the engine did not say, or not in names, are unread, never none', () => {
+        // Given - an older engine, or an engine that could not read them, then two answers that are no names
+        const said = [usersOf({}), usersOf({ machines: 'web' }), usersOf({ machines: [1] })];
+
+        // Then - all three unserved
+        expect(said).toStrictEqual([UNSERVED, UNSERVED, UNSERVED]);
+    });
 });

@@ -1,7 +1,7 @@
 import type { ImageWay } from '../../../application/fleet/exposed.ts';
 import type { Image } from '../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../application/fleet/read.ts';
-import { everyOf, isObject, textOf } from './fleet/asked.ts';
+import { everyOf, isObject, listOf, textOf } from './fleet/asked.ts';
 
 // value: the words an image's state on this Mac is said in, as `images.list` says them.
 const STATES = ['absent', 'fetching', 'here', 'interrupted', 'older'] as const;
@@ -25,6 +25,12 @@ function doubtIn(value: Readonly<Record<string, unknown>>): Pick<Image, 'doubt' 
         : { ...(doubt === undefined ? {} : { doubt }), unproved: true };
 }
 
+// invariant: machines an older engine does not say, or that were not read, are unserved: an image is never said unused
+// invariant: for want of an answer.
+const usersIn = (value: unknown): Image['usedBy'] =>
+    everyOf(listOf(value, 'machines'), (one) => (typeof one === 'string' ? one : undefined)) ??
+    UNSERVED;
+
 // invariant: whatever stands in `unproved` is a doubt: a word this window does not know never hides one.
 function imageIn(value: unknown): Image | undefined {
     const name = textOf(value, 'name');
@@ -46,7 +52,7 @@ function imageIn(value: unknown): Image | undefined {
         state,
         system,
         size: UNSERVED,
-        usedBy: UNSERVED,
+        usedBy: usersIn(value),
     };
 }
 

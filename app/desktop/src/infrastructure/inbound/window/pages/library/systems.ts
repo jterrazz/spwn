@@ -1,6 +1,10 @@
 import type { Image } from '../../../../../application/fleet/model.ts';
 
-const SYSTEMS: Readonly<Record<string, string>> = { darwin: 'macOS', linux: 'Linux' };
+const SYSTEMS: Readonly<Record<string, string>> = {
+    darwin: 'macOS',
+    linux: 'Linux',
+    macos: 'macOS',
+};
 
 // value: the image that something left was meant for, by the name of what was left.
 export const meant = (name: string): string => name.replace(/^(?:build|next)-/u, '');

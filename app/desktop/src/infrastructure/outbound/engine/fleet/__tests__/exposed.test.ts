@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { storageOf } from '../exposed.ts';
 import { heard, last, line, readNow, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
@@ -182,7 +183,7 @@ describe('exposed', () => {
         ]);
     });
 
-    test('servers.list says whether the machine is a server and what its check answered; its uptime and its latency are unserved', () => {
+    test('servers.list says whether the machine is a server and what its check answered', () => {
         // Given - an engine that knows development-linux
         const { engine, fleet } = told();
 
@@ -211,14 +212,11 @@ describe('exposed', () => {
         if (isUnserved(serving)) {
             throw new Error('served');
         }
-        expect([serving.server, serving.health, serving.checked]).toStrictEqual([
+        expect([serving.server, serving.health, serving.tone, serving.checked]).toStrictEqual([
             true,
             'its check answers',
+            'ok',
             Date.parse('2026-12-13T10:00:00Z'),
-        ]);
-        expect([isUnserved(serving.uptime), isUnserved(serving.answersIn)]).toStrictEqual([
-            true,
-            true,
         ]);
         const not = valueOf(last(none));
         expect(isUnserved(not) ? undefined : not.server).toBe(false);
@@ -373,5 +371,18 @@ describe('exposed', () => {
             ':00"',
             ':00"',
         ]);
+    });
+
+    test('the images of a Mac are said beside its disk, never in its total', () => {
+        // Given - a disk of 120 GB, with 58 GB of images, with none, and from an engine that says none
+        const disk = { free: 51_200, rebuilt: [], unread: [], used: 71_680 };
+        const [some, none, unsaid] = [{ images: 59_392 }, { images: 0 }, {}].map((more) =>
+            storageOf({ ...disk, ...more }),
+        );
+
+        // Then - one figure of its own, the disk the same in the three
+        const held = { free: 50, parts: [], rest: { name: 'Used', size: 70 }, total: 120 };
+        expect(some).toStrictEqual({ ...held, images: 58 });
+        expect([none, unsaid]).toStrictEqual([held, held]);
     });
 });

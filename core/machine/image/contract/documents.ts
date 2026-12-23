@@ -24,6 +24,9 @@ const way = wire.document('ImageWay', {
 // not Spwn's has a sentence and no act.
 export type Image = {
     readonly fetched?: string;
+    // value: the names of the machines of this Mac made from it, empty when none is; left out when their records could not
+    // be read, so nobody takes an image in use for one that may go.
+    readonly machines?: readonly string[];
     readonly name: string;
     readonly repair?: string;
     readonly source: string;
@@ -36,6 +39,8 @@ export type Image = {
     readonly way?: Way;
 };
 
+const names = wire.list(wire.text());
+
 export const image = wire.document('Image', {
     name: wire.text(),
     system: wire.text(),
@@ -46,6 +51,7 @@ export const image = wire.document('Image', {
     unproved: wire.sometimes(wire.words('unkept', 'unread')),
     doubt: wire.sometimes(wire.text()),
     way: wire.sometimes(way),
+    machines: wire.sometimes(names),
 });
 
 // value: why nothing can tell whose the guest under a name is, and the mark a person is asked about it by; both or none.

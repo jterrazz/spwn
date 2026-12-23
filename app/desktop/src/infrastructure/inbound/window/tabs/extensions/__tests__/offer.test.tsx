@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest';
 
 import type { BackgroundJob, Serving } from '../../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
-import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module as automations } from '../../automations/tab.tsx';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as servers } from '../../servers/tab.tsx';
@@ -86,12 +85,11 @@ describe('offer', () => {
         const got = heard();
         const { Tab } = servers;
         const waiting = kept({
-            answersIn: UNSERVED,
             checked: 0,
             health: 'its check answers',
             keeps: { says: 'Not kept running until you approve it.', tone: 'off', waits: true },
             server: true,
-            uptime: UNSERVED,
+            tone: 'ok',
         });
         const result = await component.render(
             drawn(<Tab machine="This Mac" />, waiting, got),

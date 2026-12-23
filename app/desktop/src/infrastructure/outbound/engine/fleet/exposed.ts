@@ -9,6 +9,7 @@ import type {
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { hm } from '../../../../application/fleet/said.ts';
 import { boolOf, everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
+import { openedOf } from './open.ts';
 
 // value: megabytes said in GB, to a tenth.
 const gbOf = (megabytes: number): number => Math.round((megabytes / 1024) * 10) / 10;
@@ -33,7 +34,8 @@ function rebuiltOf(answer: unknown) {
 
 // value: what a disk holds as storage.show answers it (extensions/storage/contract/storage.ts, `usage`), megabytes
 // value: said in GB: what its tools rebuild as its caches, everything else it holds, and what is free. The images a
-// value: device keeps are not placed in its disk: the contract does not say they are part of `used`.
+// value: device keeps are said beside its disk, never in it: they are measured by the files in their own folder, which
+// value: the contract does not say is part of `used`.
 export function storageOf(answer: unknown): Storage | undefined {
     const [used, free] = [numberOf(answer, 'used'), numberOf(answer, 'free')];
     const rebuilt = everyOf(listOf(answer, 'rebuilt'), (one) => numberOf(one, 'size'));
@@ -46,8 +48,10 @@ export function storageOf(answer: unknown): Storage | undefined {
     );
     const goes = rebuiltOf(answer);
     const unsized = listOf(answer, 'unread');
+    const images = numberOf(answer, 'images') ?? 0;
     return {
         ...(goes.length === 0 ? {} : { rebuilt: goes }),
+        ...(images > 0 ? { images: gbOf(images) } : {}),
         ...(Array.isArray(unsized) && unsized.length > 0 ? { unsized: unsized.length } : {}),
         free: gbOf(free),
         parts: caches > 0 ? [{ name: 'Caches', size: gbOf(caches) }] : [],
@@ -80,14 +84,22 @@ function sharedOf(value: unknown): Shared | undefined {
         : { link, port, reach, ...(through === undefined ? {} : { through }) };
 }
 
+// invariant: a declared port is never among those that listen, so it is read on its own, and one that cannot be read
+// invariant: makes the document unreadable: no open port is left out in silence.
 // invariant: an unknown reach makes the document unreadable. The listening program is optional, and an engine that
 // invariant: says no shares has none to draw.
 export function networkOf(answer: unknown): Network | undefined {
     const ports = everyOf(listOf(answer, 'listening'), portOf);
     const shares = everyOf(listOf(answer, 'shares') ?? [], sharedOf);
-    return ports === undefined || shares === undefined
+    const open = everyOf(listOf(answer, 'declared') ?? [], openedOf);
+    return ports === undefined || shares === undefined || open === undefined
         ? undefined
-        : { ports, ...(shares.length === 0 ? {} : { shares }), signIn: UNSERVED };
+        : {
+              ...(open.length === 0 ? {} : { open }),
+              ports,
+              ...(shares.length === 0 ? {} : { shares }),
+              signIn: UNSERVED,
+          };
 }
 
 // value: the sentence of a sign-in, by the state accounts.list says (extensions/accounts/internal/domain/signin.ts).

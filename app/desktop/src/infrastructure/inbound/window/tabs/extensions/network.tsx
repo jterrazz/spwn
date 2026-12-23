@@ -6,10 +6,10 @@ import type { Network as Reached, Shared } from '../../../../../application/flee
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { CommandLine } from '../../parts/line.tsx';
-import { DASH, Exposed } from './exposed.tsx';
+import { Exposed } from './exposed.tsx';
 import { capital } from './here.tsx';
 import type { Here } from './here.tsx';
-import { Offer } from './offer.tsx';
+import { ANYONE, Open, Stop } from './open.tsx';
 
 function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElement {
     const programs = ports.some((one) => servedOf(one.program) !== undefined);
@@ -52,7 +52,14 @@ function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElemen
     );
 }
 
-function Listeners({ network }: { readonly network: Reached }): ReactElement {
+// invariant: a port already said above is not among these, so none is said closed while one stands open there.
+function Listeners({
+    besides,
+    network,
+}: {
+    readonly besides: boolean;
+    readonly network: Reached;
+}): ReactElement {
     const local = network.ports.filter((one) => one.reach === 'this machine only');
     const other = network.ports.filter((one) => one.reach !== 'this machine only');
     return (
@@ -66,7 +73,11 @@ function Listeners({ network }: { readonly network: Reached }): ReactElement {
             {other.length > 0 ? (
                 <Listening ports={other} />
             ) : (
-                <div className="empty">No ports are open to other machines.</div>
+                <div className="empty">
+                    {besides
+                        ? 'No other port is open to other machines.'
+                        : 'No ports are open to other machines.'}
+                </div>
             )}
             {local.length > 0 ? (
                 <details>
@@ -80,15 +91,14 @@ function Listeners({ network }: { readonly network: Reached }): ReactElement {
     );
 }
 
-// invariant: a share another machine carries is stopped by the engine from this one, like any other.
 function Shares({
     here,
     shares,
 }: {
     readonly here: Here;
     readonly shares: readonly Shared[];
-}): ReactElement {
-    return (
+}): null | ReactElement {
+    return shares.length === 0 ? null : (
         <Section description="Open beyond this machine." title="Shared">
             {shares.map((one) => (
                 <div className="row" key={one.port}>
@@ -97,16 +107,7 @@ function Shares({
                         <span className="mono">{one.link}</span>
                         <span className="t3">{`Open to ${one.reach}`}</span>
                     </div>
-                    <Offer
-                        call={{
-                            inputs: { on: here.spot.id, port: String(one.port) },
-                            name: 'ports.unshare',
-                        }}
-                        here={here}
-                        row
-                    >
-                        Stop sharing…
-                    </Offer>
+                    <Stop here={here} port={one.port} />
                 </div>
             ))}
         </Section>
@@ -122,18 +123,26 @@ function Reach({
     readonly ip: string | undefined;
     readonly network: Reached;
 }): ReactElement {
+    const signIn = servedOf(network.signIn);
     return (
         <Section pad title="Reach it">
             <dl className="kv">
                 <dt>Address</dt>
                 <dd className="mono">{`${address}${ip === undefined ? '' : ` · ${ip}`}`}</dd>
-                <dt>Sign-in</dt>
-                <dd>{servedOf(network.signIn) ?? DASH}</dd>
+                {signIn === undefined ? null : (
+                    <>
+                        <dt>Sign-in</dt>
+                        <dd>{signIn}</dd>
+                    </>
+                )}
             </dl>
             <CommandLine line={`ssh ${address}`} />
         </Section>
     );
 }
+
+// value: whether a port stands above what listens, open or shared.
+const besidesOf = ({ open = [], shares = [] }: Reached): boolean => open.length + shares.length > 0;
 
 // invariant: how a place is reached is drawn from the devices' read, and what listens on it from its own: an address no
 // invariant: call serves leaves the first out, and the ports are still listed.
@@ -151,17 +160,27 @@ export function Network({ here }: { readonly here: Here }): ReactElement {
         <Exposed follow={follow} unserved={sentence}>
             {(network) => (
                 <>
+                    <Open
+                        here={here}
+                        open={network.open ?? []}
+                        shares={(network.shares ?? []).filter((one) => one.reach === ANYONE)}
+                    />
                     {address === undefined ? null : (
                         <Reach address={address} ip={ip} network={network} />
                     )}
-                    {network.shares === undefined ? null : (
-                        <Shares here={here} shares={network.shares} />
-                    )}
+                    <Shares
+                        here={here}
+                        shares={(network.shares ?? []).filter((one) => one.reach !== ANYONE)}
+                    />
                     <Section title="What listens">
                         {network.ports.length === 0 ? (
-                            <div className="empty">Nothing listens on it.</div>
+                            <div className="empty">
+                                {besidesOf(network)
+                                    ? 'No other port listens on it.'
+                                    : 'Nothing listens on it.'}
+                            </div>
                         ) : (
-                            <Listeners network={network} />
+                            <Listeners besides={besidesOf(network)} network={network} />
                         )}
                     </Section>
                 </>

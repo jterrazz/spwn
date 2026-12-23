@@ -4,9 +4,8 @@ import type { ReactElement } from 'react';
 
 import { leftName } from '../../../../../application/fleet/erased.ts';
 import type { Call, Image } from '../../../../../application/fleet/model.ts';
-import { servedOf, unreadAgain } from '../../../../../application/fleet/read.ts';
+import { unreadAgain } from '../../../../../application/fleet/read.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
-import { gb } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { lastReadAt, useNow } from '../../parts/aged.ts';
 import { fresh } from '../../parts/fresh.ts';
@@ -16,6 +15,7 @@ import { Head } from './head.tsx';
 import { stateOf } from './state.ts';
 import { Stated } from './stated.tsx';
 import { meant, systemOf } from './systems.ts';
+import { UsedBy } from './used.tsx';
 
 // value: what a row acts through: the act it asks, the list read once more, and the page's own list asked again.
 type Acting = {
@@ -81,7 +81,7 @@ function Under({
     const command = words === undefined ? undefined : repair?.split('`')[1];
     return said.length === 0 ? null : (
         <tr>
-            <td className="t3 way" colSpan={6}>
+            <td className="t3 way" colSpan={5}>
                 <div className="note">
                     {said.join(' ')}
                     {command === undefined ? null : (
@@ -147,12 +147,6 @@ function useDeletion(
     ];
 }
 
-// value: the machines made from an image, or none when there is none to name.
-function usedOf({ usedBy }: Image): string | undefined {
-    const used = servedOf(usedBy) ?? [];
-    return used.length === 0 ? undefined : used.join(', ');
-}
-
 function ImageRow({
     acting,
     image,
@@ -164,8 +158,6 @@ function ImageRow({
 }): ReactElement {
     const [checking, press] = useDeletion(acting, image);
     const [tone, word] = stateOf(image);
-    const size = servedOf(image.size);
-    const used = usedOf(image);
     const system = systemOf(image, images);
     const way = wayOutOf(image);
     return (
@@ -185,10 +177,7 @@ function ImageRow({
                         {word}
                     </span>
                 </td>
-                <td className="num" data-none={size === undefined || undefined}>
-                    {size === undefined ? <span className="nil t3">—</span> : gb(size)}
-                </td>
-                <td data-none={used === undefined || undefined}>{used ?? '—'}</td>
+                <UsedBy image={image} />
                 <td className="n1 act">
                     {way === undefined ? null : (
                         <button
@@ -226,30 +215,33 @@ function Listed({
             action={dated === undefined ? undefined : <span className="mono t3">{dated}</span>}
             title="System images"
         >
-            <div className={kept ? 'tscroll noted kept' : 'tscroll noted'}>
-                <table className="tbl imgs">
-                    <thead>
-                        <tr>
-                            <th>Image</th>
-                            <th>System</th>
-                            <th>State</th>
-                            <th className="n1 r">Size</th>
-                            <th>Used by</th>
-                            <th className="n1" />
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {images.map((image) => (
-                            <ImageRow
-                                acting={acting}
-                                image={image}
-                                images={images}
-                                key={image.name}
-                            />
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            {images.length === 0 ? (
+                <div className="empty">No system image is here yet.</div>
+            ) : (
+                <div className={kept ? 'tscroll noted kept' : 'tscroll noted'}>
+                    <table className="tbl imgs">
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>System</th>
+                                <th>State</th>
+                                <th>Used by</th>
+                                <th className="n1" />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {images.map((image) => (
+                                <ImageRow
+                                    acting={acting}
+                                    image={image}
+                                    images={images}
+                                    key={image.name}
+                                />
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </Section>
     );
 }

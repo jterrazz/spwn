@@ -139,6 +139,21 @@ function Disk({ storage }: { readonly storage: Held }): ReactElement {
     );
 }
 
+// invariant: what the images take stands on its own, out of the bar and of its total, which may already hold them.
+function Kept({ images }: { readonly images: number }): ReactElement {
+    return (
+        <Section title="System images">
+            <div className="row">
+                <div className="tx">
+                    <span>Kept to make new machines.</span>
+                    <span className="t3">Not added to the total above.</span>
+                </div>
+                <span className="mono t2">{gb(images)}</span>
+            </div>
+        </Section>
+    );
+}
+
 export function Storage({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.storage(here.spot.id), [fleet, here.spot.id]);
@@ -148,6 +163,7 @@ export function Storage({ here }: { readonly here: Here }): ReactElement {
             {(storage) => (
                 <>
                     <Disk storage={storage} />
+                    {storage.images === undefined ? null : <Kept images={storage.images} />}
                     {storage.rebuilt === undefined ? null : (
                         <Rebuilt here={here} rebuilt={storage.rebuilt} unsized={storage.unsized} />
                     )}
