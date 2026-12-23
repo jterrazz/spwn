@@ -11,6 +11,7 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
+import { needsNamed } from '../../../../../application/fleet/said.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { historyOf, observed } from '../../parts/activity.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
@@ -98,7 +99,7 @@ export function useFleetwide(): Fleetwide {
             devices: known,
             health: valueOf(health),
             library: valueOf(library) ?? [],
-            needs: valueOf(needs) ?? [],
+            needs: needsNamed(valueOf(needs) ?? [], valueOf(library) ?? []),
             now,
             operations: valueOf(operations) ?? [],
             // invariant: freshness is judged each time the page is drawn, never once at the answer.
@@ -113,7 +114,7 @@ export function useFleetwide(): Fleetwide {
             usual: fleet.usual,
         };
         return { checked: checkedOf(health, now), devices, seen, view };
-    }, [devices, known, health, library, operations, usage, now, fleet]);
+    }, [devices, known, health, library, needs, operations, usage, now, fleet]);
 }
 
 // value: an act asked of the owner: `confirmed` is told once he said yes, before the act runs.
