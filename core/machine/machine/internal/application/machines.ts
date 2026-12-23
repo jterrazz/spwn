@@ -39,6 +39,7 @@ import { booted, ended, unsaid } from './running.ts';
 import type { Said } from './running.ts';
 import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import type { Editing } from './shown.ts';
+import type { Keep } from './unkept.ts';
 import { listed } from './unplaced.ts';
 import type { Unplaced } from './unplaced.ts';
 
@@ -48,8 +49,7 @@ export class Machines {
     readonly pages: readonly Page[];
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];
-    // value: bring a new guest to this build by name and system, only on hosts Spwn manages.
-    readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
+    readonly keep: Keep | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
     readonly #said: Said;
@@ -58,7 +58,7 @@ export class Machines {
 
     constructor(given: {
         readonly host: Host;
-        readonly keep?: (context: Context, name: string, system: string) => Promise<void>;
+        readonly keep?: Keep;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
         readonly said?: Said;
@@ -199,8 +199,9 @@ export class Machines {
     async start(context: Context, input: NameInput): Promise<Shown> {
         const started = await this.starting(context, input);
         await this.#said(context, started.id, 'running');
-        await booted(context, this.host, started, this.keep);
-        return shown({ id: started.id, name: started.name, state: started.state });
+        const note = await booted(context, this.host, started, this.keep);
+        const answer = shown({ id: started.id, name: started.name, state: started.state });
+        return note === undefined ? answer : { ...answer, note };
     }
 
     // invariant: a stop says its owner asks the machine to be stopped before anything stops, whatever the stop does.

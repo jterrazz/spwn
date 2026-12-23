@@ -44,7 +44,7 @@ import type { Late } from './internal/application/reach.ts';
 import { readOn, reporting } from './internal/application/reporting.ts';
 import { extensionStores } from './internal/application/rows.ts';
 import { followed } from './internal/application/sources.ts';
-import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
+import type { Reach, Spaces } from './internal/application/spaces.ts';
 import { telling } from './internal/application/telling.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { keeping, remembering } from './internal/infrastructure/books/remembering.ts';
@@ -72,15 +72,7 @@ export type { Port } from './internal/application/handle.ts';
 export { guestHomes, settable } from './internal/application/written.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { fieldOf, loginOf, sheetOf } from './internal/application/installed.ts';
-export type {
-    Deliver,
-    Fleet,
-    Given,
-    Made,
-    Pinned,
-    Reach,
-    Spaces,
-} from './internal/application/spaces.ts';
+export type { Fleet, Given, Made, Pinned, Reach, Spaces } from './internal/application/spaces.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { List } from './internal/application/lists.ts';
 export type { Declared } from './internal/application/switches.ts';
@@ -181,13 +173,12 @@ export function over(
     const clock = world.clock ?? processClock;
     const keychain = keychainOf(world);
     const peers = new Router();
-    const deliver: Deliver = async (...asked) => await secrets.deliver(...asked);
     const late: Late = {};
     const { held, remembered } = holding(world, spaces, extensions, {
         forgetting: forgettingOf(keychain, () => secrets),
         needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
-        reach: reachOf(world, clock, { deliver, follow: following(world.home) }, late),
+        reach: reachOf(world, clock, { follow: following(world.home), vault: () => secrets }, late),
         unnamed: async (context, creation) => await secrets.unnamed(context, creation),
     });
     let families: readonly string[] = [];
@@ -202,6 +193,7 @@ export function over(
         denied: spaces?.denied,
         clock,
         creation: held.creation,
+        guests: held.guests,
         machines: held.machines,
         shelf: remembered.shelf,
         ...vaultDoors(world, keychain),

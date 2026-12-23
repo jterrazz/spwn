@@ -8,6 +8,7 @@ import { groundOf } from './ground.ts';
 import type { Host } from './host.ts';
 import { building, creationIn, unread, written } from './record.ts';
 import type { Record } from './record.ts';
+import { trustedOn } from './trusted.ts';
 import { looking } from './watch.ts';
 
 // value: what keeps the journal's lines, and the programs that say this Mac's power and memory, for the machines kept
@@ -68,10 +69,12 @@ export function upholdingOn(host: Host, given: Pick<Upholds, 'start' | 'warn'> &
 }
 
 // value: what the engine asks of the machines as a whole: one look at them shared by a reading, the owner's ssh files
-// written again or taken back, the machines kept running, and every watch of them woken.
+// written again or taken back, the host keys pinned, the machines kept running, and every watch of them woken.
 export function enginesOf(host: Host, upholding: Upholding) {
     return {
         looking,
+        pinned: host.pinnedKey.bind(host),
+        proved: trustedOn(host).proved,
         spell: host.spell.bind(host),
         unled: host.unled.bind(host),
         upholding,

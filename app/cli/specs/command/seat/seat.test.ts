@@ -16,6 +16,15 @@ type Asked = {
     readonly program: string;
 };
 
+// value: a terminal at which this line is typed.
+const keysOf = (line: string) => async () =>
+    await Promise.resolve({
+        dropped: async () => {
+            await Promise.resolve();
+        },
+        line: async () => await Promise.resolve(line),
+    });
+
 // value: a seat whose door records each program run at the terminal and answers 0.
 function recording(env: readonly string[]): readonly [Terminal, Asked[]] {
     const asked: Asked[] = [];
@@ -33,7 +42,7 @@ function recording(env: readonly string[]): readonly [Terminal, Asked[]] {
         env,
         err: { write: () => undefined },
         here: true,
-        line: async () => await Promise.resolve(''),
+        keys: keysOf(''),
     });
     return [seat, asked];
 }
@@ -96,7 +105,7 @@ describe('seat', () => {
                 },
             },
             here: true,
-            line: async () => await Promise.resolve('macos\n'),
+            keys: keysOf('macos'),
         });
         const input = {
             argument: false,

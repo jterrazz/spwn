@@ -1,4 +1,4 @@
-import { closeSync, constants, openSync, writeSync } from 'node:fs';
+import { closeSync, constants, openSync, read, writeSync } from 'node:fs';
 
 import type { Answer, Signal, Standard } from '../../../contract/kernel.ts';
 import type { Numbering } from './answered.ts';
@@ -26,6 +26,20 @@ export function standard(numbered: Numbering['numbered']): Standard {
             return await promise;
         },
     };
+}
+
+// value: the most bytes one read of what is typed answers, the longest line a terminal holds before it is ended.
+const longest = 4096;
+
+// invariant: what is typed is read by one call of the system for each time it is asked, never by the reader of the
+// standard input, which takes what follows before anyone asks for it.
+export async function typed(numbered: Numbering['numbered']): Promise<Answer<Uint8Array>> {
+    const { promise, resolve } = Promise.withResolvers<Answer<Uint8Array>>();
+    const bytes = new Uint8Array(longest);
+    read(0, bytes, 0, longest, null, (error, count) => {
+        resolve(error === null ? { value: bytes.subarray(0, count) } : { errno: numbered(error) });
+    });
+    return await promise;
 }
 
 // invariant: the terminal is opened by the name the system gives a process its own by, written, and closed at once, so

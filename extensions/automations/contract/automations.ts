@@ -1,4 +1,4 @@
-import { failed, Mode, refused, wire } from '@spwn/core/extension';
+import { changed, failed, Mode, refused, wire } from '@spwn/core/extension';
 
 // value: one job: its label, its group, the app it belongs to when Spwn knows it, how it runs now, the process it
 // runs, none when it waits, and the status its last run exited with.
@@ -84,7 +84,7 @@ export const remove = {
     confirm: (input: { readonly label: string }) => ({
         consequence: `the job ${input.label}, which stops and no longer starts by itself`,
     }),
-    errors: [notYours, spwnsOwn, outside, noJobManager, unreadable, notRemoved],
+    errors: [notYours, spwnsOwn, outside, noJobManager, unreadable, notRemoved, changed],
     example: 'automations remove com.example.sync --on build --confirm com.example.sync',
     inputs: {
         label: { help: 'the label of the job, as automations list names it', how: 'argument' },

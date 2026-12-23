@@ -121,6 +121,8 @@ app/cli/specs/stories/open/starts-the-app.spec.yaml
 app/cli/specs/stories/overview/closed-reads.spec.yaml
 app/cli/specs/stories/overview/disk-warning-linux.spec.yaml
 app/cli/specs/stories/permissions/unknown-name-linux.spec.yaml
+app/cli/specs/stories/plugins/allow-guest-linux.spec.yaml
+app/cli/specs/stories/plugins/allow-linux.spec.yaml
 app/cli/specs/stories/plugins/archive-linux.spec.yaml
 app/cli/specs/stories/plugins/change-record-linux.spec.yaml
 app/cli/specs/stories/plugins/closed-plugin-reads.spec.yaml

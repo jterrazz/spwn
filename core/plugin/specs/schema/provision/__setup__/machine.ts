@@ -57,6 +57,7 @@ export type Machine = (
     readonly prepare: () => Promise<unknown>;
     readonly refuse: () => Promise<readonly unknown[]>;
     readonly elsewhere: () => void;
+    readonly marked: (text: string, ...contents: readonly string[]) => string;
     readonly origin: (text: string, ...contents: readonly string[]) => string;
 };
 // invariant: only the file placement steps run in a disposable home. Every installer and probe stays on the model.

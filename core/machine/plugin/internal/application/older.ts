@@ -137,6 +137,19 @@ export function olderGone(
         });
 }
 
+// value: the marks of the older copies whose new copy, of the same plugin, stands: what each says of its day speaks for
+// nothing the plugin holds now.
+export function outlived(at: ReadonlyMap<string, Seen>): ReadonlySet<string> {
+    return new Set(
+        oldersIn(at)
+            .filter(({ plugin, shared }) => {
+                const mark = at.get(`${shared}/${skillMark}`);
+                return mark?.kind === 'file' && markRead(mark.text).owner?.plugin === plugin;
+            })
+            .map(({ place }) => `${place}/${skillMark}`),
+    );
+}
+
 // invariant: a plugin changed when an item of it on the machine says another sum. An older copy that stays beside the new
 // one says the sum of its own day for ever, so the new one alone speaks for that skill.
 export function changedSince(found: readonly Found[], sum: string): boolean {

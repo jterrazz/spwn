@@ -33,7 +33,8 @@ const shipped: readonly Pick<Release, 'release' | 'stamp'>[] = [
     { release: '0.15', stamp: 1_051_441_738 },
     { release: '0.16', stamp: 1_134_116_455 },
     { release: '0.17', stamp: 1_150_430_136 },
-    { release: '0.18', stamp: 518_740_176 },
+    { release: '0.18', stamp: 331_280_282 },
+    { release: '0.19', stamp: 687_669_638 },
 ];
 
 // value: whether a ledger only adds after what shipped: the same entries first, and no name or stamp said twice, so a
@@ -51,7 +52,7 @@ function appended(over: readonly Release[]): boolean {
 }
 
 function frozen(): void {
-    const next: Release = { release: '0.19', stamp: 12, step: second };
+    const next: Release = { release: '0.20', stamp: 12, step: second };
     const [first, other, ...rest] = releases;
     if (first === undefined || other === undefined) {
         throw new Error('the ledger holds no release');
@@ -107,6 +108,7 @@ function integrated() {
         );
     });
     expect(migrations).toStrictEqual([
+        true,
         true,
         true,
         true,

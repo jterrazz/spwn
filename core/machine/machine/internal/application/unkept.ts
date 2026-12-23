@@ -4,6 +4,9 @@ import { hostFailed } from '../../contract/modes.ts';
 import type { Machine } from '../domain/machine.ts';
 import type { Host } from './gateway/host.ts';
 
+// value: bring a new guest to this build by name and system, and say what whoever asked the start should know.
+export type Keep = (context: Context, name: string, system: string) => Promise<string | undefined>;
+
 // invariant: a machine whose start could not keep its program is stopped, never left running half kept, and its
 // failure says so after the machine's name, beside why.
 export async function unkept(

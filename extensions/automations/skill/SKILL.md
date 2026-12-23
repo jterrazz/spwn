@@ -52,5 +52,6 @@ When it fails:
 - `automations.no-job-manager` (refused, exit 2): the machine has no `launchctl`: only a Mac's jobs are read yet. Repair: list the automations of a Mac.
 - `automations.unreadable` (failed, exit 1): the job manager did not say its jobs as a Mac's says them. Repair: check that the machine is running, then run it again.
 - `automations.not-removed` (failed, exit 1): the job manager did not take the job out, its file could not be deleted, or the file changed since it was read and was left. Repair: run it again; `automations list` says whether the job is still there.
+- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

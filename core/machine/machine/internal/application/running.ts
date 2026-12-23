@@ -4,6 +4,7 @@ import type { Word } from '../domain/upheld.ts';
 import type { Host } from './gateway/host.ts';
 import { hosting } from './shown.ts';
 import { unkept } from './unkept.ts';
+import type { Keep } from './unkept.ts';
 
 // value: what keeps the last word a machine's owner said of it; none is kept where nothing keeps one.
 export type Said = (context: Context, id: string, word: Word) => Promise<void>;
@@ -12,20 +13,20 @@ export const unsaid: Said = async () => {
     await Promise.resolve();
 };
 
-// value: a stopped machine started, then brought to the program this build ships, or stopped again when it cannot be.
+// invariant: every start of a machine, its owner's and the engine's own, is this one: started, brought to the program this
+// build ships and handed the secrets approved for it, or stopped again when it cannot be kept. It answers what whoever
+// asked the start should know.
 export async function booted(
     context: Context,
     host: Host,
     started: Machine,
-    keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined,
-): Promise<void> {
+    keep: Keep | undefined,
+): Promise<string | undefined> {
     await hosting(started.name, host.start(context, started.id));
-    if (keep !== undefined) {
-        try {
-            await keep(context, started.id, started.system ?? '');
-        } catch (error) {
-            throw await unkept(context, host, started, error);
-        }
+    try {
+        return await keep?.(context, started.id, started.system ?? '');
+    } catch (error) {
+        throw await unkept(context, host, started, error);
     }
 }
 

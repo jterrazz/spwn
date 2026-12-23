@@ -202,11 +202,17 @@ describe('exposed', () => {
         ]);
     });
 
-    test('the Passwords tab draws each secret by its name and what it is for, and never anything else of it', async () => {
+    test('the Passwords tab draws each secret by its name, what it is for and what became of its copy, and never anything else of it', async () => {
         // Given - the fixture, then an engine whose secret carries, against the model, a value
         const { Tab } = passwords;
         const leaking = [
-            { kind: 'token', name: 'deploy-token', purpose: UNSERVED, value: 'hunter2' },
+            {
+                held: 'ready on the machine',
+                kind: 'token',
+                name: 'deploy-token',
+                purpose: UNSERVED,
+                value: 'hunter2',
+            },
         ];
 
         // When - each is drawn
@@ -227,13 +233,15 @@ describe('exposed', () => {
             },
         );
 
-        // Then - the demo's three rows; the engine's name and kind, and no value in the page
+        // Then - the demo's three rows; the engine's name, kind and what it read of the copy, and no value in the page
         expect(demo.content.text).toMatch(
             /GitHub token\s*for Accounts\s*npm token\s*for Accounts\s*Tailscale key\s*to join the tailnet/u,
         );
-        expect(real.content.text).toMatch(/deploy-token\s*token/u);
+        expect(real.content.text).toMatch(/deploy-token\s*token · ready on the machine/u);
         expect(real.html.text).not.toContain('hunter2');
-        expect(real.content.text).toContain('No build of Spwn hands the value to a machine yet.');
+        expect(real.content.text).toContain(
+            'An approved machine is given these at each start, in memory only.',
+        );
     });
 
     test('the Servers tab says its three figures; on the engine the unmeasured two are a dash', async () => {

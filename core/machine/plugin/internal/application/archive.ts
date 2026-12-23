@@ -6,6 +6,7 @@ import { sharedOf } from '../../../../kernel/confirmation/sharing.ts';
 import { listDownloading, stepFailed } from '../../contract/modes.ts';
 import { ownPath } from '../domain/pathed.ts';
 import { kept, progressOf, staleOf, unrefreshed } from '../domain/unrefreshed.ts';
+import { answered } from './answered.ts';
 import { readsOf } from './reads.ts';
 import { addressed, hearing, passed, silent, skipping, trusted } from './silence.ts';
 
@@ -43,19 +44,6 @@ function optionsOf(at: string): readonly string[] {
 
 // value: the status the script below ends with while the refresh goes on.
 const goesOn = 75;
-
-// value: what keeps, by the source it names, the second each source last answered whole: an address and a suite, with no
-// word of the file apt asked it for. A source that was refused keeps the second it had, and so does each when a list
-// was lost or apt names an error.
-const answered = [
-    '{ how = $1; sub(/:.*/, "", how); what = $0; sub(/^[^ ]* /, "", what) }',
-    String.raw`FILENAME == "said" { release = sub(/ (InRelease|Release|Release.gpg)( \[[^]]*\])?$/, "", what)`,
-    'if (how == "E") broken = 1',
-    'if (how == "Err") { if (release) lost[what] = 1; else broken = 1 }',
-    'if (release && (how == "Hit" || how == "Get")) came[what] = 1; next }',
-    '{ at[what] = $1 }',
-    'END { for (one in came) if (!broken && !(one in lost)) at[one] = now; for (one in at) print at[one], one }',
-].join('\n');
 
 // value: the servers found silent that a refresh passes over, by the seconds since: those of the hour for a plan. A person
 // who asks for what is new (`plugins update`) has every one asked, so none: one silent in the last ten minutes is first

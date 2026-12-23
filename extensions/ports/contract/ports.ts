@@ -1,4 +1,4 @@
-import { refused as declined, failed, Mode } from '@spwn/core/extension';
+import { changed, refused as declined, failed, Mode } from '@spwn/core/extension';
 
 import { portsDocument } from './answered.ts';
 
@@ -175,6 +175,7 @@ export const share = {
         stillShared,
         refused,
         unreadable,
+        changed,
     ],
     example: 'ports share 3000 --on build --to public --confirm public',
     inputs: {

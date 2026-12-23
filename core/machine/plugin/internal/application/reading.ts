@@ -44,6 +44,7 @@ export type Chosen = {
     readonly name: string;
     readonly manifest: Manifest;
     readonly method: Method | undefined;
+    readonly runs: string;
     readonly source: string;
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
@@ -191,8 +192,8 @@ function chosenOf(
         if (one === undefined || !('manifest' in one)) {
             return [];
         }
-        const { forbidden, manifest, method, moves, source } = one;
-        return [{ forbidden, manifest, method, moves, name, source }];
+        const { forbidden, manifest, method, moves, runs, source } = one;
+        return [{ forbidden, manifest, method, moves, name, runs, source }];
     });
 }
 
@@ -261,4 +262,9 @@ export async function read(
             );
         }
     }
+}
+
+// value: the commands each plugin of a plan promises, by its name.
+export function promised(chosen: readonly Chosen[]): ReadonlyMap<string, readonly string[]> {
+    return new Map(chosen.map(({ manifest, name }) => [name, manifest.provides ?? []] as const));
 }

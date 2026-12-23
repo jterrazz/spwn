@@ -81,7 +81,7 @@ export async function movingOf(
     if (old === undefined) {
         throw notInstalled.of(plugin);
     }
-    const [manifest, found, source] = await handed.library.plugin(context, plugin);
+    const [manifest, found, source, runs] = await handed.library.plugin(context, plugin);
     if (!found || manifest === undefined) {
         throw await missingPlugin(context, handed.library, plugin);
     }
@@ -96,5 +96,5 @@ export async function movingOf(
         await systemOf(context, machine, handed.wait),
     );
     movable(await followedPolicies(context, handed, machine), plugin, way(to));
-    return { app, old, records, source, to };
+    return { app, old, records, runs, source, to };
 }

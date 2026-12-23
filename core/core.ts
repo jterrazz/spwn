@@ -253,6 +253,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         ...(given.root === undefined ? {} : { root: given.root }),
         shelf: reach.shelf,
         ...spelled(grounds, reach),
+        started: reach.started,
         thisMac: here(reach.shelf),
         unplaced,
         warn: reach.tell,
@@ -274,6 +275,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
         ...owned.engines,
+        rooted: hereAlone(owned.rooted),
         ...standing(tartOf(grounds), open),
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>
@@ -285,7 +287,6 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: async (context) => await fleet.names(context),
-        pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
         run: async (...asked) => await said(asked[1], ranOn(...asked)),
         ...disks.opening,

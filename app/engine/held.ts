@@ -185,6 +185,7 @@ export const turned: readonly string[] = [
     'machines.wake',
     'needs.clear',
     'needs.fix',
+    'plugins.allow',
     'plugins.import',
     'plugins.move',
     'plugins.remove',

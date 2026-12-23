@@ -1,0 +1,27 @@
+description: nothing opens on a guest Mac, and nobody is said to be at a terminal where nobody is
+
+fixture: [../__fixtures__/open/, ./__fixtures__/mac/]
+
+runs:
+    - command: plugins allow @spwn/agent-desktop --on one
+      exit: 0
+      stdout: |
+          machine	one
+          opened	no
+          permission	accessibility
+          plugin	@spwn/agent-desktop
+          says
+          At the screen of one, in System Settings, Privacy & Security, turn on the app that runs agent-desktop (your terminal, for instance), so it can control the other apps. Spwn opened nothing. `open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"` opens it, in a terminal there
+          If the app is not in the list, open the app once, then look again
+          macOS does not tell Spwn whether you allowed it
+      stderr: ''
+    - command: plugins allow @spwn/agent-desktop --on one --attended
+      exit: 2
+      stdout: ''
+      stderr: |
+          this needs a person at a terminal, and none is here: run it in a terminal of your own
+    - command: plugins install @spwn/agent-desktop --on one --confirm @spwn/agent-desktop --attended
+      exit: 2
+      stdout: ''
+      stderr: |
+          this needs a person at a terminal, and none is here: run it in a terminal of your own

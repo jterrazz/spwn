@@ -298,6 +298,35 @@ fn a_lock_another_holds_is_an_answer_and_never_a_wait() {
     }
 }
 
+// invariant: what is typed ahead is let go whole, a line not ended with it, and what is typed after is read.
+#[test]
+fn what_was_typed_at_a_terminal_is_let_go() {
+    let held = Held::new();
+    assert_eq!(verbs::tcflush(held.dir), Err(libc::ENOTTY));
+    unsafe {
+        let person = libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY);
+        assert!(person >= 0 && libc::grantpt(person) == 0 && libc::unlockpt(person) == 0);
+        let terminal = libc::open(libc::ptsname(person), libc::O_RDWR | libc::O_NOCTTY);
+        assert!(terminal >= 0);
+        let typed = |keys: &str| {
+            assert_eq!(libc::write(person, keys.as_ptr().cast(), keys.len()), keys.len() as isize);
+            let mut shown = 0;
+            while shown < keys.len() {
+                let mut echo = [0u8; 64];
+                shown += libc::read(person, echo.as_mut_ptr().cast(), echo.len()) as usize;
+            }
+        };
+        typed("no\nye");
+        assert_eq!(verbs::tcflush(terminal), Ok(()));
+        typed("s\n");
+        let mut line = [0u8; 64];
+        let count = libc::read(terminal, line.as_mut_ptr().cast(), line.len());
+        assert_eq!(&line[..count as usize], b"s\n");
+        libc::close(terminal);
+        libc::close(person);
+    }
+}
+
 #[test]
 fn a_mode_is_changed_through_no_link() {
     let held = Held::new();

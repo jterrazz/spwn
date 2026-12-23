@@ -305,6 +305,8 @@ fail authorization because its approved words lacked that version.
     a 4xx) refuses the plan. One that does not answer, or answers 5xx, beside
     others that do is passed over, and a plan says the age of its list once
     it is over a day.
+    A folder of packages with no Release is read too, whichever form its list
+    has; it refuses the plan only when apt found none.
 
     A server apt waited for in vain is not asked again for an hour, so a dead
     one slows one plan and not each. One that refuses at once, or whose name
@@ -383,6 +385,50 @@ in the plan and the answer, with the way out. An install by Bun says it of
 account's own zsh files run. The shell has no input and no terminal, and is
 ended after 5 seconds with what it started. A program those files detach
 into a session of its own stays, as it does when a terminal opens.
+
+### Which apps does Spwn install and then leave to you?
+
+An app of the App Store or of an installer package has no install record.
+`plugins list` [reads them from the Mac](internal/application/apart.ts) each
+time: every app a plugin of the Library installs that way and that is there,
+with its version, where it comes from, and how you update and remove it.
+Nobody is named as the one who installed it. `plugins update` and
+`plugins remove` of such an app run no step and say the same.
+
+- The App Store's apps are the ones `mas list` answers.
+- A package is named by `pkgutil --file-info`, asked of the path or command the
+  plugin is seen by. The version is the one of that package: an app that updated
+  itself since can be newer. When macOS names no package the origin is said not known.
+- A list that was not read is never taken for an empty one. With no mas, or when
+  either program fails, answers half or gives no answer in
+  [5 seconds](internal/application/apart.ts), one line names the list and why, and
+  `plugins list` ends as it does otherwise. Both are asked at once.
+- macOS has no removal of an installer package, and Spwn builds none.
+
+## Who allows what an app needs?
+
+A person, in System Settings. macOS lets no program allow an app, and
+[tells an app about itself alone](https://developer.apple.com/documentation/applicationservices/1460720-axisprocesstrusted).
+So Spwn never says that a permission is given or missing, and never opens the
+database macOS keeps them in.
+
+1. The plan says what the app needs, in plain words.
+2. After the install, Spwn says what to turn on. When you answered its question at a
+   terminal of the Mac it runs on, it also opens the first place.
+3. `plugins allow <plugin>` says it again, or another with `--permission`, and
+   opens the place for a person at a terminal of that Mac.
+
+Nothing opens for a script or an agent (no terminal, `--json`, or a word given by
+`--confirm`), by a Machinefile's apply or by the night. The
+[command line](../../../app/cli/application/command/attending.ts) alone says that a person is there.
+Nothing opens in a guest nor on another Mac either: you get the words, and
+the command to type at that screen.
+
+The [lists](internal/domain/permitted.ts) are named as the macOS of that Mac names
+them: Accessibility is Device Control and Data Access from 27.0, and System & App
+Protection Override [from 27.3](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes).
+A Mac whose version was never read gets the page above the lists. macOS allows a
+command through the app that runs it, so for one the app to turn on is the terminal that runs it.
 
 ## What does a record prove?
 
@@ -544,6 +590,10 @@ The `packs` key waits for `plugins`. Together they plan a union.
 A [build](../image/composition.ts) uses `vm.image.bake` through the plugins
 key. Merely listing a pack for apply does not bake its plugins.
 
+- A plugin's `title`, its comments, each `summary` and the `fix` of a check
+  run nothing, so a change of those alone installs nothing again and keeps
+  no night. A record an earlier engine made takes any byte as a change until
+  the next install.
 - A changed source blocks a direct update that names the plugin, and an install
   that reaches it without its name. An update of everything leaves it, says so
   and moves the others. Review it and name it again for a direct
@@ -558,11 +608,11 @@ key. Merely listing a pack for apply does not bake its plugins.
   file, completed records and a declared `plugins` key. For APT they ask whether the archive's version [orders after](internal/domain/ordering.ts) the recorded one, as dpkg does. Homebrew's differing version counts as newer. An unknown version never does.
   Changed or forbidden installs can be skipped with notices. At night
   a script update and a plugin update with any admin step are left out.
-- The [pack record](internal/application/packs.ts) can retain dropped
-  plugin names across ordinary applies until removal is requested.
-  A plugin already installed by a pack may leave no `plugins` record
-  if that key had no steps. Removal can then depend on the pack record.
-  Check both records before editing the file.
+- The [record of each key](internal/application/packs.ts) keeps a plugin
+  whose line left the file until an apply with `--remove` takes it back.
+  Until then a plan says in one line that it stays installed, with the
+  command that shows its removal. It is no need, and the night neither
+  says it nor removes anything.
 - With `--remove` the keys preserve packages required by incoming
   plugins and packs, including their dependencies. A shared record can leave removal to
   `plugins`. Dropping a plugin does not automatically remove everything

@@ -7,7 +7,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the job demo, which stops and no longer starts by itself
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the job demo, which stops and no longer starts by itself; Spwn could not read this job, so it cannot tell if it changes before you answer
             repair: read what it does, then run it again with --confirm and that name
     - command: automations remove sh.spwn.demo --on dev --confirm sh.spwn.demo
       exit: 2

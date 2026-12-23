@@ -2,9 +2,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 
 import { of } from '../../../../../kernel/channel/channel.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { presenting } from '../../../../device/contract/presented.ts';
 import { channels, compose, guards, over } from '../../../composition.ts';
-import type { Reach } from '../../../composition.ts';
 
 const started = { pid: 0, since: '', socket: '' };
 
@@ -39,16 +37,6 @@ function joined(): ReturnType<typeof compose> {
     const core = compose({ started });
     core.link({ commit: 'c', version: 'v' }, channels(core.calls), core.calls);
     return core;
-}
-
-// value: the words a reach was refused in, none when it answered.
-async function refusal(reach: () => Promise<unknown>): Promise<string> {
-    try {
-        await reach();
-        return '';
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
 }
 
 // value: how many channels the calls describe; a wire that names one document twice throws.
@@ -219,39 +207,6 @@ describe('composed', () => {
 
         // Then - the machines were asked of the host key by its line, and the binding was kept
         expect([pinned, written]).toStrictEqual([['ssh-ed25519'], [0, 0, 0, 1, 6]]);
-    });
-
-    test('the machines are handed the delivery of the vault, which refuses a caller of the link and a machine not of this Mac', async () => {
-        // Given - the engine over a space that keeps what its machines are composed on, and names no machine
-        let reach: Reach | undefined;
-        over(
-            { started },
-            {
-                fleet: (given) => {
-                    reach = given;
-                    return {};
-                },
-            },
-        );
-
-        // When - a secret is delivered to dev, asked through the link, then by this Mac's own engine
-        const said = [
-            await refusal(
-                async () =>
-                    await reach?.deliver(
-                        presenting(background(), 'ssh-ed25519 AAAA'),
-                        'dev',
-                        'token',
-                    ),
-            ),
-            await refusal(async () => await reach?.deliver(background(), 'dev', 'token')),
-        ];
-
-        // Then - the vault refused each in its own words, before any book or keychain was read
-        expect(said.map((one) => one.split(':')[0])).toStrictEqual([
-            'vault.far',
-            'vault.unknown-machine',
-        ]);
     });
 
     test('the channels of security are the four the link guards', () => {

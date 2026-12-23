@@ -137,37 +137,4 @@ describe('secrets', () => {
         expect(code(added.error)).toBe('vault.no-keychain');
         expect(leaks(printed(added.error))).toStrictEqual([]);
     });
-
-    test('a secret delivered prints, formats and marshals as its name alone', async () => {
-        // Given - a vault that keeps a secret granted to build, through the fake door
-        const vault = compose({
-            clock,
-            creation: async () => await Promise.resolve('build@20261130T000000Z'),
-            field: new Field(typed),
-            keychain: keychainFile(new Keys(), file),
-            machines: async () => await Promise.resolve(['build']),
-            presence: new Presence(),
-            shelf: inProcess(),
-        });
-        await ask(vault.calls, given(context), 'vault.add', { name: 'deploy-token' });
-        await ask(vault.calls, given(context), 'vault.grant', {
-            secret: 'deploy-token',
-            to: 'build',
-        });
-
-        // When - it is delivered
-        const delivered = await vault.deliver(context, 'build', 'deploy-token');
-
-        // Then - it opens to the value, and every print of it says its name alone
-        expect(decoder.decode(delivered.reveal())).toBe(clear);
-        expect([
-            String(delivered),
-            JSON.stringify(delivered),
-            Bun.inspect(delivered),
-        ]).toStrictEqual([
-            'vault:deploy-token',
-            '"vault:deploy-token"',
-            'secret.Value("vault:deploy-token")',
-        ]);
-    });
 });

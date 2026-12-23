@@ -36,6 +36,7 @@ handed:
     - root
     - shelf
     - ssh
+    - started
     - state
     - tell
     - thisMac

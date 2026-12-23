@@ -295,6 +295,11 @@ pub fn writer(fd: c_int) -> Answer<c_int> {
     Ok(if lock.l_type == libc::F_UNLCK as _ { 0 } else { lock.l_pid })
 }
 
+// invariant: what was typed at a terminal and not read yet is let go, a line not ended yet with it; nothing written is.
+pub fn tcflush(fd: c_int) -> Answer<()> {
+    done(unsafe { libc::tcflush(fd, libc::TCIFLUSH) })
+}
+
 pub fn getsid(pid: c_int) -> Answer<c_int> {
     ran(unsafe { libc::getsid(pid) })
 }

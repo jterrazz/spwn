@@ -10,9 +10,11 @@ import { refusal, strict } from '../../extension/strict.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
+import { allow } from './contract/allow.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import type { Standing } from './contract/documents.ts';
 import { importOf, installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
+import { allowing } from './internal/application/allowing.ts';
 import { blank, unchosen } from './internal/application/blank.ts';
 import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
@@ -135,8 +137,8 @@ function policyKey(): Key {
 }
 
 // value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
-// `plugins`, its record keeping the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the
-// core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
+// `plugins`, the record of each keeping its plugins until they are taken back, which `recordedPlugins` reads back
+// (`keeps`, a seam of the core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
 // `plugins` is accepted only once each entry reads as a name or a pin. `plugins` carries out the update of every
 // record of the file's plugins, of both keys (`moving`, the same seam), as `machinefile update` and the night ask it.
 function keysOf(handed: Handed): readonly Key[] {
@@ -152,13 +154,18 @@ function keysOf(handed: Handed): readonly Key[] {
     });
     return [
         moving(
-            new Key(plugins, {
-                accepts: (raw) =>
-                    plugins.accepts?.(raw) ??
-                    refusal(() =>
-                        raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)),
-                    ),
-            }),
+            keeps(
+                new Key(plugins, {
+                    accepts: (raw) =>
+                        plugins.accepts?.(raw) ??
+                        refusal(() =>
+                            raw === '' || raw === 'null'
+                                ? []
+                                : namesOf(strict(raw, pluginsDocument)),
+                        ),
+                }),
+                recordedPlugins,
+            ),
             async (context, machine) => await prepareUpdate(context, handed, machine),
         ),
         policyKey(),
@@ -257,6 +264,11 @@ export function composed(given: Given): { readonly part: Extension; readonly sta
                 declaration: importOf,
                 run: async (context, machine, input) =>
                     await importing(context, drafted, machine, input),
+            }),
+            defineCall({
+                declaration: allow,
+                run: async (context, machine, input) =>
+                    await allowing(context, handed, machine, input),
             }),
         ],
         pages: [page],

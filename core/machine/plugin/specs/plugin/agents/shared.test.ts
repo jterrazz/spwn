@@ -18,6 +18,7 @@ import {
     preparedKey,
     skill,
     skilled,
+    sourceOf,
     sumOf,
     writing,
 } from '../__setup__/agented.ts';
@@ -87,7 +88,7 @@ function recorded(pack: string): Dev {
     for (const one of ['claude', 'codex']) {
         machine.shelf.lay(
             `@fleet/${one} on dev`,
-            `{"kind":"install","machine":"dev","plugin":"@fleet/${one}","way":"apt","names":["${one}"],"added":["${one}"],"source":"${sumOf(agent(one))}"}`,
+            `{"kind":"install","machine":"dev","plugin":"@fleet/${one}","way":"apt","names":["${one}"],"added":["${one}"],"source":"${sourceOf(agent(one))}"}`,
         );
     }
     return machine;

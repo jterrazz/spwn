@@ -129,6 +129,7 @@ function calls(used: Ports): readonly Call[] {
                 plan: async (context, machine, input) =>
                     await used.plans.share(context, machine, input),
                 run: async (context, machine, input) => await used.share(context, machine, input),
+                sees: async (context, machine, input) => await used.shown(context, machine, input),
             }),
         ),
         defineCall({

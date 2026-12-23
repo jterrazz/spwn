@@ -114,6 +114,14 @@ run the executable in several terminals at once.
   changes nothing and ends 2. `reset`, `uninstall` and a public `ports share`
   ask for their word the same way, and show it. In a pipe, with `--json` or with
   `--plan`, nothing is asked.
+- A command that waits for `--yes` says what it does and asks for the word yes,
+  once, in the same place. Another answer, or none, changes nothing and ends 2.
+- What was typed before a question is on the screen never answers it, and an
+  answer counts once Enter ends it.
+- Some questions carry a mark of what they showed, as those of `automations remove`,
+  `storage erase` and a public `ports share`. When it changed before the
+  answer, nothing runs and the command says what is there now. A `--yes` or a
+  `--confirm` given with the command carries no mark.
 - `init` with no `--name` asks a person for it once. In a pipe, with `--json` or
   with `--plan`, it is refused and names the option. Three terminals do not tell
   a person from an agent in a pane: an agent gives `--name`, or `--json`, and

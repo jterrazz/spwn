@@ -1,74 +1,7 @@
 import { settled } from '@spwn/test/double';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 
-import { defineExtension, keepRunning } from '../../../extension/extension.ts';
-import { leaf } from '../../../kernel/configuration/place.ts';
-import { background, withMaintenance } from '../../../kernel/confirmation/context.ts';
-import { debian } from '../__setup__/library.ts';
-import { fleet, released } from '../__setup__/machines.ts';
-import type { Fleet } from '../__setup__/machines.ts';
-import { devAndLab } from '../__setup__/steps.ts';
-import { listed } from '../__setup__/tart.ts';
-
-const minute = 60_000;
-
-// value: an extension that keeps a machine running, off until it is turned on, as servers is.
-const keeper = defineExtension({
-    grants: [keepRunning],
-    name: 'keeper',
-    opt: true,
-    space: 'machine',
-    summary: 'Keep a machine running.',
-});
-
-const mac = (percent: number): ((line: string) => string | undefined) => {
-    const source = percent === 100 ? 'AC Power' : 'Battery Power';
-    return (line) =>
-        ({
-            '/usr/bin/pmset -g batt': `Now drawing from '${source}'\n -InternalBattery-0 (id=1)\t${String(percent)}%; discharging; present: true\n`,
-            '/usr/sbin/sysctl -n hw.memsize': '68719476736\n',
-        })[line];
-};
-
-// value: the configuration of a Linux guest of 4 GB, where the engine reads its size.
-const sized = '{"os":"linux","cpuCount":4,"memorySize":4294967296}';
-
-type Kept = { readonly on: Fleet; readonly tick: (minutes?: number) => Promise<void> };
-
-// value: `dev` running and `lab` stopped on a Mac of 64 GB, and a tick of the engine's beats on a clock moved by hand.
-async function kept(percent = 100): Promise<Kept> {
-    let at = Date.parse('2026-12-22T12:00:00Z');
-    const on = await fleet(devAndLab, {
-        extensions: [keeper],
-        guests: {
-            ...debian([]),
-            says: mac(percent),
-        },
-        world: { clock: { now: () => new Date(at) } },
-    });
-    for (const { name } of devAndLab) {
-        const folder = join(on.home, leaf, 'vms/vms', name);
-        mkdirSync(folder, { recursive: true });
-        writeFileSync(join(folder, 'config.json'), sized, { mode: 0o600 });
-    }
-    return {
-        on,
-        tick: async (minutes = 1) => {
-            at += minutes * minute;
-            const context = withMaintenance(background(), () => () => undefined);
-            await on.core.beats.tick(context, at, () => undefined);
-        },
-    };
-}
-
-function crashed(on: Fleet, name: string): void {
-    on.double.run({ argv: ['tart', 'stop', '--timeout', '0', name] });
-}
-
-// value: the machines the hypervisor itself says run.
-const running = (on: Fleet): readonly string[] =>
-    devAndLab.map((one) => one.name).filter((name) => listed(on.double, name) === true);
+import { crashed, kept, running } from '../__setup__/kept.ts';
+import { released } from '../__setup__/machines.ts';
 
 afterEach(settled);
 

@@ -1,6 +1,6 @@
 import { endedWithin, unmade } from '../__setup__/homes.ts';
-import { digestOf, edited, openedOver, started } from './__setup__/fleet.ts';
-import { asked, done, followed, refusal, subject } from './__setup__/repairs.ts';
+import { digestOf, openedOver, started } from './__setup__/fleet.ts';
+import { asked, done, edited, followed, refusal, subject } from './__setup__/repairs.ts';
 
 afterAll(async () => {
     await unmade();

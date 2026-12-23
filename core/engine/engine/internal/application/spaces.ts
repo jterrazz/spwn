@@ -9,11 +9,11 @@ import type { Button } from '../../../../kernel/page/button.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
 import type { Mark } from '../../../../kernel/secret/mark.ts';
-import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import type { Found as Wanting } from '../../../findings/composition.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
+import type { Admin } from '../../../system/contract/root.ts';
 import type { Broken, Left, Preparing } from './doctor.ts';
 import type { Port, Fleet as Reached } from './handle.ts';
 import type { List } from './lists.ts';
@@ -26,10 +26,6 @@ export type Made = (context: Context, machine: string) => Promise<boolean>;
 
 // value: whether a host key, its line `ssh-ed25519` then its key, is pinned for a machine of this Mac.
 export type Pinned = (context: Context, hostKey: string) => Promise<boolean>;
-
-// value: the delivery of a secret of the vault to a machine of this Mac it is granted to; the vault refuses it when the
-// link asks it. No brick of a space is handed it (PLAN-TS amendment 88): it stays the engine's.
-export type Deliver = (context: Context, machine: string, name: string) => Promise<Value>;
 
 // value: a work done once after the engine opened, telling what it did; false asks for it again.
 export type Settle = (context: Context, tell: (said: string) => void) => Promise<boolean>;
@@ -64,6 +60,8 @@ export type Fleet = Partial<Reached> & {
     // record the engine keeps about it is keyed by (plan amendment 206); none keys each by the word.
     readonly creation?: (context: Context, machine: string) => Promise<string>;
     readonly made?: Made;
+    // value: whether the guest of a machine is proved to be the one Spwn made, which nothing but proof says; none proves none.
+    readonly proved?: Made;
     readonly names?: (context: Context) => Promise<readonly string[]>;
     // value: the names the tree lists the machines by, which may name one no other reader of the names meets, or
     // refuse where the names are none; the names when it gives none.
@@ -98,6 +96,8 @@ export type Fleet = Partial<Reached> & {
     // value: the processors and the memory in megabytes what runs a machine holds now, read at each asking (plan
     // amendment 151); none says it holds none.
     readonly sized?: (context: Context, machine: string) => Promise<Sized>;
+    // value: one step run as root in a machine Spwn made, by this Mac's own engine alone; none runs none.
+    readonly rooted?: (context: Context, machine: string, step: Admin) => Promise<void>;
     // value: the system a machine runs, `linux` or `macos`, as its record holds it: what a machine never read is taken
     // to run (plan amendment 159); none says the record holds none, as a build guest's, whose record never reads it.
     readonly system?: (context: Context, machine: string) => Promise<string>;
@@ -139,14 +139,13 @@ export type Given = {
 export type Sized = { readonly cpus?: number; readonly memory?: number };
 
 // value: what the machines of a space are composed on: the shelf of the memory, which refuses every read and write until
-// the engine opened it; the vault's delivery of a secret, which the engine keeps; the one clock; the pages every part
+// the engine opened it; what is told a machine just started, which never fails and answers what whoever started it should know; the one clock; the pages every part
 // shows on a machine; this Mac's device key, its public line and its signature of a message; whether this Mac's book
 // pairs a Mac of that name; a notice told the owner; the carry of every store of the engine whose rows name a machine;
 // what follows a machine renamed outside the memory; every row the memory keeps about a creation of a machine
 // forgotten, answering how many; and the home of This Mac, opened once by the engine.
 export type Reach = {
     readonly carries: readonly Carry[];
-    readonly deliver: Deliver;
     readonly follow: (context: Context, from: string, to: string) => Promise<void>;
     readonly forget: (context: Context, creation: string) => Promise<number>;
     readonly homed: (() => Promise<Home>) | undefined;
@@ -160,6 +159,7 @@ export type Reach = {
         context: Context,
         message: Uint8Array,
     ) => Promise<readonly [line: string, signature: Uint8Array]>;
+    readonly started: (context: Context, machine: string) => Promise<string | undefined>;
     readonly tell: (title: string, body: string) => void;
 };
 
