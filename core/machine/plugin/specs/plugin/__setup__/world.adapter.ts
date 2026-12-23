@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { spoken, translated } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
+import { translated } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
 import { batchAnswers, probesIn } from './batch.adapter.ts';
 import { archiveRead, cask } from './bench.ts';
-import { bunAnswers, bunWords } from './bun.adapter.ts';
+import { bunAnswers, heard } from './bun.adapter.ts';
 import { Copies, poured } from './copies.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
@@ -287,8 +287,7 @@ export class World extends Machine {
         Object.defineProperty(this, 'run', {
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
                 const [, ...words] = given;
-                const { argv: asked, english } = spoken(words);
-                const argv = bunWords(asked);
+                const { argv, english } = heard(words);
                 this.ran.push(argv.join(' '));
                 const ran =
                     this.held.receipt(argv) ??

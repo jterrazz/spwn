@@ -147,6 +147,14 @@ function homeFile(command: readonly string[]): string | undefined {
         : undefined;
 }
 
+// value: what a guest that has neither a program nor a manager says when it is asked where one is.
+function nothingFound(command: readonly string[]): Ran | undefined {
+    if (command[2] === lookingFor(command[4] ?? '')) {
+        return { exit: 0, output: unfound };
+    }
+    return detected.has(spelt(command)) ? missing : undefined;
+}
+
 // value: what the closed table answers of a read, and nothing for one outside it.
 function tabled(command: readonly string[], mac: boolean): Ran | undefined {
     return (
@@ -154,8 +162,7 @@ function tabled(command: readonly string[], mac: boolean): Ran | undefined {
         rehearsal(command) ??
         presence(command, mac) ??
         emptyHome(command) ??
-        (command[2] === lookingFor(command[4] ?? '') ? { exit: 0, output: unfound } : undefined) ??
-        (detected.has(spelt(command)) ? missing : undefined) ??
+        nothingFound(command) ??
         (listings.has(spelt(command)) || looked.has(command[2] ?? '') ? done : undefined)
     );
 }

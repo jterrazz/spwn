@@ -13,21 +13,24 @@ import {
     rule,
 } from '../kernel/schema/schema.ts';
 import type { Fault, Type } from '../kernel/schema/schema.ts';
-import { app, manager } from './app.ts';
-import type { App, Manager } from './app.ts';
+import { app } from './app.ts';
+import type { App } from './app.ts';
 import { check } from './check.ts';
 import type { Check } from './check.ts';
 import { files, mcp, service, setting, skill } from './contents.ts';
 import type { File, Mcp, Server, Service, Setting, Skill } from './contents.ts';
 import { defaults } from './defaults.ts';
 import type { Default } from './defaults.ts';
-import { quoted } from './quote.ts';
+import { manager } from './manager.ts';
+import type { Manager } from './manager.ts';
 import { needs } from './needs.ts';
 import type { Needs } from './needs.ts';
+import { quoted } from './quote.ts';
 import { filled, names, permissions, references } from './words.ts';
 
-export type { App, Install, InstalledIf, Manager, Pkg, Script, Scripted } from './app.ts';
+export type { App, Install, InstalledIf, Pkg, Script, Scripted } from './app.ts';
 export type { Check } from './check.ts';
+export type { Manager } from './manager.ts';
 export type {
     Cookies,
     File,

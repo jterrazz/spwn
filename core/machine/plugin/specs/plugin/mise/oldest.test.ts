@@ -15,16 +15,17 @@ const tool =
 // names what is given.
 function linux(held: readonly string[], file = '[]') {
     const beside = new Map([[plugin, tool]]);
-    const dev = inWorld(
-        'linux',
-        { beside, store: true },
-        undefined,
-        following({ plugins: file }),
-    );
+    const dev = inWorld('linux', { beside, store: true }, undefined, following({ plugins: file }));
     for (const one of ['mise', 'path:/usr/lib/aarch64-linux-gnu/libatomic.so.1', ...held]) {
         dev.held.add(one);
     }
     return dev;
+}
+
+// value: what refuses the plan of the tool on that machine.
+async function refusalOf(dev: ReturnType<typeof linux>): Promise<string> {
+    const answer = await planOf(dev, plugin);
+    return answer[2];
 }
 
 const byApt = `Run \`${program} plugins install @spwn/node @spwn/mise --on dev && ${program} plugins move @spwn/node --to mise --on dev\``;
@@ -35,22 +36,20 @@ describe('oldest', () => {
     // invariant: a program is never installed beside a Node too old to start it: the plan says both versions and one way
     // out, and nothing ran.
     test.each([
-        ['apt', 'apt:nodejs', '18.19.1', '/usr/bin/node', byApt],
+        ['apt', 'apt:nodejs', '"18.19.1" at "/usr/bin/node"', byApt],
         [
             'nvm',
             'nvm:v18.20.0',
-            '18.20.0',
-            '/home/me/.nvm/versions/node/v18.20.0/bin/node',
+            '"18.20.0" at "/home/me/.nvm/versions/node/v18.20.0/bin/node"',
             'Run `nvm install 22.19.0 && nvm alias default 22.19.0` on dev',
         ],
         [
             'hand',
             'node:v22.18.0',
-            '22.18.0',
-            '/usr/local/bin/node',
+            '"22.18.0" at "/usr/local/bin/node"',
             'Spwn did not install it and leaves it: update it the way it was installed, or remove it',
         ],
-    ])('a Node by %s too old is refused with its way out', async (_by, held, version, at, out) => {
+    ])('a Node by %s too old is refused with its way out', async (_by, held, found, out) => {
         // Given - a Linux with that Node
         const dev = linux([held]);
 
@@ -60,7 +59,7 @@ describe('oldest', () => {
         // Then - the refusal says all of it, and the tool is not there
         expect(exit).toBe(2);
         expect(refusal).toContain(
-            `plugins.node-too-old: ${plugin} needs Node 22.19.0 or newer, and dev has "${version}" at "${at}". ${out}`,
+            `plugins.node-too-old: ${plugin} needs Node 22.19.0 or newer, and dev has ${found}. ${out}`,
         );
         expect([...dev.held].some((one) => one.startsWith('mise:'))).toBe(false);
     });
@@ -72,7 +71,7 @@ describe('oldest', () => {
         // When - the tool is planned on each
         const said: string[] = [];
         for (const dev of machines) {
-            const [, , refusal] = await planOf(dev, plugin);
+            const refusal = await refusalOf(dev);
             said.push(refusal);
         }
 
@@ -86,7 +85,7 @@ describe('oldest', () => {
         const dev = linux([], '[{"name":"@spwn/node","via":"apt"}]');
 
         // When - the tool is planned
-        const [, , refusal] = await planOf(dev, plugin);
+        const refusal = await refusalOf(dev);
 
         // Then - the refusal names what the plan would bring, and the line to write
         expect(refusal).toContain('and the plan installs "1.0", a version Spwn cannot read');
@@ -132,7 +131,12 @@ describe('oldest', () => {
         const pins = ['22', '22.18', '22.19', '21'];
 
         // Then - each is told older or not, and one that is no released version is neither
-        expect(whole.map((one) => older(one, '22.19.0'))).toStrictEqual([true, false, false, false]);
+        expect(whole.map((one) => older(one, '22.19.0'))).toStrictEqual([
+            true,
+            false,
+            false,
+            false,
+        ]);
         expect(pins.map((one) => pinnedOlder(one, '22.19.0'))).toStrictEqual([
             false,
             true,

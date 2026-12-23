@@ -14,6 +14,7 @@ import { installDocument, listed as wanted } from './contract/documents.ts';
 import type { Standing } from './contract/documents.ts';
 import { importOf, installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
 import { blank } from './internal/application/blank.ts';
+import { unchosen } from './internal/domain/versioned.ts';
 import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import { importing } from './internal/application/importing.ts';

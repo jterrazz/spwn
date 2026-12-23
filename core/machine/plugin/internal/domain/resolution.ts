@@ -213,7 +213,8 @@ function resolved(name: string, app: App, facts: Facts, policy: Policy): Resolut
     }
     let picks: string;
     try {
-        picks = chosen(name, fitting, { ...facts, held: undefined, prefers: undefined }, policy).method.manager;
+        picks = chosen(name, fitting, { ...facts, held: undefined, prefers: undefined }, policy)
+            .method.manager;
     } catch {
         picks = '';
     }

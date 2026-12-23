@@ -158,7 +158,7 @@ function requiresOf(
         }
         const { method } = one;
         const needs = [
-            ...(one.theirs ? [] : (one.manifest.requires ?? [])),
+            ...(one.theirs === true ? [] : (one.manifest.requires ?? [])),
             ...(method === undefined
                 ? []
                 : bringing({ method, name, seen: one.seen ?? false }, walk, walking)),

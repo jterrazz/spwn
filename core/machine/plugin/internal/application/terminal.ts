@@ -53,11 +53,9 @@ export const account = [
 ].join('\n');
 
 // value: what is asked of the account's own shell; any other than zsh is asked nothing.
-export const looking = [
-    account,
-    'case "$s" in */zsh) ;; *) exit 0 ;; esac',
-    opening(limit),
-].join('\n');
+export const looking = [account, 'case "$s" in */zsh) ;; *) exit 0 ;; esac', opening(limit)].join(
+    '\n',
+);
 
 type Given = {
     readonly planned: Pick<Planned, 'acts' | 'provides' | 'records'>;

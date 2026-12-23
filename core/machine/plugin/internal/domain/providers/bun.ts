@@ -63,21 +63,13 @@ export const bun: Provider = {
     key: 'bun',
     links,
     later: (pkg, plugin, checked) =>
-        writes(
-            `install ${pkg} with bun for ${plugin}${checked}`,
-            adding(pkg),
-            ...written,
-        ),
+        writes(`install ${pkg} with bun for ${plugin}${checked}`, adding(pkg), ...written),
     one: 'package',
     rank: 30,
     records: true,
     remove: (pkgs, plugin) =>
         pkgs.map((pkg) =>
-            writes(
-                `remove ${pkg} with bun for ${plugin}`,
-                removing(pkg),
-                ...written,
-            ),
+            writes(`remove ${pkg} with bun for ${plugin}`, removing(pkg), ...written),
         ),
     runs: { os: ['linux', 'macos'] },
     says: 'Bun',

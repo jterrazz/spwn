@@ -114,7 +114,8 @@ describe('preferred', () => {
         const { does } = await stepsOn(mac);
 
         // Then - Homebrew installs it
-        expect(does).toStrictEqual([expect.stringContaining('install the formula node ')]);
+        expect(does).toHaveLength(1);
+        expect(does[0]).toContain('install the formula node ');
         expect(mac.ran.some((words) => words.includes('command -v node'))).toBe(false);
     });
 

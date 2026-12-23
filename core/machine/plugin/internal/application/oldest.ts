@@ -26,15 +26,14 @@ type Need = { readonly plugin: string; readonly oldest: string };
 
 function mostOf({ acts, chosen }: Given): Need | undefined {
     const planned = new Set(acts.map((act) => act.plugin));
-    return chosen
-        .flatMap(({ manifest, name }) => {
-            const oldest = manifest.needs?.node;
-            return oldest === undefined || !planned.has(name) ? [] : [{ oldest, plugin: name }];
-        })
-        .reduce<Need | undefined>(
-            (most, one) => (most && older(one.oldest, most.oldest) !== false ? most : one),
-            undefined,
-        );
+    let most: Need | undefined;
+    for (const { manifest, name } of chosen) {
+        const oldest = manifest.needs?.node;
+        if (oldest !== undefined && planned.has(name) && older(most?.oldest ?? '0.0.0', oldest) === true) {
+            most = { oldest, plugin: name };
+        }
+    }
+    return most;
 }
 
 // value: the plugin of a plan that gives Node.
@@ -45,49 +44,68 @@ function giving(chosen: readonly Chosen[]): Chosen | undefined {
 const inFile = (name: string): string =>
     `Write \`{ name: '${name}', via: mise }\` under \`plugins:\` in the Machinefile`;
 
-// value: what a person types to have a newer Node, by who put there the one that is found.
+const byHand =
+    'Spwn did not install it and leaves it: update it the way it was installed, or remove it';
+
+// value: what a person types to have a newer Node than the one apt, Homebrew or mise put there for Spwn, none when none
+// of them did.
+function managed(name: string, node: Chosen, at: string): string | undefined {
+    const on = name === thisMac ? '' : ` --on ${name}`;
+    const words = new Map([
+        [
+            'apt',
+            `${program} plugins install ${node.name} @spwn/mise${on} && ${program} plugins move ${node.name} --to mise${on}`,
+        ],
+        ['brew', 'brew upgrade node'],
+        ['mise', `${program} plugins update ${node.name}${on}`],
+    ]);
+    const by = node.method === undefined ? '' : way(node.method);
+    const its = by !== 'mise' || /\/(?:shims|\.local\/bin)\/node$/u.test(at);
+    return its ? words.get(by) : undefined;
+}
+
+// value: what a person does to have a newer Node, by who put there the one that is found: one of nvm first, since it is
+// theirs whatever Spwn keeps, then Spwn's, then one of the system.
 function wayOut(machine: Machine, node: Chosen | undefined, at: string, { oldest }: Need): string {
-    const by = node?.method === undefined ? '' : way(node.method);
-    const here = machine.name() === thisMac;
-    const on = here ? '' : ` --on ${machine.name()}`;
-    const its = here ? '' : ` on ${machine.name()}`;
+    const name = machine.name();
+    const there = name === thisMac ? '' : ` on ${name}`;
     if (at.includes('/.nvm/')) {
-        return `Run \`nvm install ${oldest} && nvm alias default ${oldest}\`${its}`;
+        return `Run \`nvm install ${oldest} && nvm alias default ${oldest}\`${there}`;
     }
-    if (by === 'apt') {
-        const name = node?.name ?? '';
-        return `Run \`${program} plugins install ${name} @spwn/mise${on} && ${program} plugins move ${name} --to mise${on}\``;
+    const words = node && managed(name, node, at);
+    if (words !== undefined) {
+        return `Run \`${words}\`${words.startsWith(program) ? '' : there}`;
     }
-    if (machine.guest() && at === '/usr/bin/node') {
-        return `Run \`sudo apt-get remove nodejs\`${its}`;
-    }
-    if (by === 'brew') {
-        return `Run \`brew upgrade node\`${its}`;
-    }
-    return by === 'mise' && /\/(?:shims|\.local\/bin)\/node$/u.test(at)
-        ? `Run \`${program} plugins update ${node?.name ?? ''}${on}\``
-        : 'Spwn did not install it and leaves it: update it the way it was installed, or remove it';
+    return machine.guest() && at === '/usr/bin/node'
+        ? `Run \`sudo apt-get remove nodejs\`${there}`
+        : byHand;
 }
 
 function refused({ oldest, plugin }: Need, but: string, out: string): Error {
     return nodeTooOld.of(`${plugin} needs Node ${oldest} or newer, and ${but}. ${out}`);
 }
 
+// value: the version of Node an act installs, the pin of one whose manager comes first, none when nothing says it yet.
+function versionOf({ exact, later }: Act): string | undefined {
+    const pin = /@(?<pin>[^@/]+)$/u.exec(later?.name ?? '')?.groups?.pin;
+    const version = exact?.version ?? pin;
+    return version === unchosen ? undefined : version;
+}
+
 // value: whether the plan installs a Node, which it refuses when that one is too old or its version cannot be read. The
 // version of a machine that does not exist yet is not known: its own plan reads it.
-function brings(node: Chosen | undefined, given: Given, need: Need): boolean {
-    const act = given.acts.find(
+function brings(node: Chosen | undefined, { acts }: Given, need: Need): boolean {
+    const act = acts.find(
         (one) => one.plugin === node?.name && (one.exact ?? one.later) !== undefined,
     );
     if (node === undefined || act === undefined) {
         return false;
     }
-    const pin = /@(?<pin>[^@/]+)$/u.exec(act.later?.name ?? '')?.groups?.pin;
-    const version = act.exact?.version ?? pin ?? unchosen;
-    if (version === unchosen) {
+    const version = versionOf(act);
+    if (version === undefined) {
         return true;
     }
-    const old = act.exact ? older(version, need.oldest) : pinnedOlder(version, need.oldest);
+    const old = (act.exact ? older : pinnedOlder)(version, need.oldest);
     if (old !== false) {
         const what = old === undefined ? ', a version Spwn cannot read' : '';
         throw refused(need, `the plan installs ${quoted(version)}${what}`, inFile(node.name));

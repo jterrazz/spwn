@@ -73,23 +73,31 @@ function nodesOf(held: ReadonlySet<string>): readonly (readonly [string, string]
     return [
         ...by('mise:node@').map((one) => ['/home/me/.local/bin/node', `v${one}`] as const),
         ...by('node:').map((one) => ['/usr/local/bin/node', one] as const),
-        ...(held.has('apt:nodejs') ? [['/usr/bin/node', by('apt-node:')[0] ?? 'v18.19.1'] as const] : []),
+        ...(held.has('apt:nodejs')
+            ? [['/usr/bin/node', by('apt-node:')[0] ?? 'v18.19.1'] as const]
+            : []),
     ];
+}
+
+// value: one copy of a program as a shell of the machine says it, or none.
+function block(one: readonly string[] | undefined): string {
+    return ['%% found', ...(one ?? []), '%% end', ''].join('\n');
 }
 
 function foundAnswers(held: ReadonlySet<string>, argv: readonly string[]): Ran | undefined {
     if (argv[2]?.startsWith('(PATH="$PATH:/usr/local/bin') !== true) {
         return undefined;
     }
-    const block = (one: readonly string[] | undefined) =>
-        ['%% found', ...(one ?? []), '%% end', ''].join('\n');
     const [first] = nodesOf(held);
     const nvm = [...held].find((one) => one.startsWith('nvm:'))?.slice('nvm:'.length);
     const own = nvm === undefined ? first : [`/home/me/.nvm/versions/node/${nvm}/bin/node`, nvm];
     const name = argv.at(-1) === 'node';
     return {
         exit: held.has('shell-silent') ? 1 : 0,
-        output: [block(name ? first : []), held.has('shell-silent') ? '' : block(name ? own : [])].join(''),
+        output: [
+            block(name ? first : []),
+            held.has('shell-silent') ? '' : block(name ? own : []),
+        ].join(''),
     };
 }
 

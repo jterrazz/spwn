@@ -11,7 +11,7 @@ const folder = '$HOME/.local/bin';
 export const bin = `b=$(PATH="$PATH:$HOME/.bun/bin" bun pm bin -g 2>/dev/null) || b=; [ "$b" != "${folder}" ] || b=`;
 
 // value: the package a name asks Bun for, with no version, from the shell's `p` to the same.
-const plain = 'case ${p#@} in *@*) p=${p%@*} ;; esac';
+const plain = `case \${p#@} in *@*) p=\${p%@*} ;; esac`;
 
 // value: the lines that run `each` for every command of the package `p` that Bun holds, its name in `n`, its link in `l`.
 function commands(each: string): string {
@@ -39,7 +39,7 @@ export const linking = [
 export const dropped = [
     `for l in "${folder}"/*; do`,
     '[ -L "$l" ] && [ ! -e "$l" ] || continue',
-    '[ "$(/usr/bin/readlink "$l")" != "$b/${l##*/}" ] || /bin/rm -f "$l"',
+    `[ "$(/usr/bin/readlink "$l")" != "$b/\${l##*/}" ] || /bin/rm -f "$l"`,
     'done',
     ':',
 ].join('\n');

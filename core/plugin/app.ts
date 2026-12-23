@@ -14,9 +14,10 @@ import {
     required,
     rule,
     string,
-    unique,
 } from '../kernel/schema/schema.ts';
 import type { Type } from '../kernel/schema/schema.ts';
+import { preferred } from './manager.ts';
+import type { Preferred } from './manager.ts';
 import { filled } from './words.ts';
 
 // value: the installer comes from a URL, a file in the plugin or an inline command.
@@ -74,17 +75,6 @@ export type App = {
     readonly prefer?: Preferred;
     readonly install?: Install;
 };
-
-// value: the manager an app is installed by on a system where nothing of it is there.
-export type Preferred = { readonly linux?: 'mise' };
-
-// value: a manager a plugin brings once its app is installed, by the keys of `install:` it then answers to.
-export type Manager = {
-    readonly keys: readonly Managed[];
-};
-
-// value: a key of `install:` a manager plugin may bring.
-export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mas' | 'mise' | 'uv';
 
 const source = exactlyOne('source', 'uses a `url`, a file `from` the plugin or an inline `run`');
 const installer = string(
@@ -241,16 +231,6 @@ const install: Type<Install> = object(
 
 const updates: Type<'self'> = enumOf({ says: 'the app brings itself up to date', value: 'self' });
 
-const byItself: Type<'mise'> = enumOf({ says: 'mise', value: 'mise' });
-
-const preferred: Type<Preferred> = object(
-    'a preference',
-    'The manager that installs the app on a system, among those its `install:` names.',
-    {
-        linux: optional(byItself, 'The manager that installs it on Linux.', effect),
-    },
-);
-
 export const app: Type<App> = object(
     'an app',
     'The one app a plugin installs.',
@@ -301,24 +281,4 @@ export const app: Type<App> = object(
             ? 'its app is installed by an installer package and says no `installed-if`, how it is seen once installed'
             : '',
     ),
-);
-
-const managed: Type<Managed> = enumOf(
-    { says: 'apt', value: 'apt' },
-    { says: 'the formulae of Homebrew', value: 'brew' },
-    { says: 'the casks of Homebrew', value: 'cask' },
-    { says: 'the App Store, through mas', value: 'mas' },
-    { says: 'Bun', value: 'bun' },
-    { says: 'uv', value: 'uv' },
-    { says: 'mise', value: 'mise' },
-);
-
-const keys: Type<readonly Managed[]> = list(managed, atLeast(1), unique());
-
-export const manager: Type<Manager> = object(
-    'a manager',
-    'The manager a plugin brings: the keys of `install:` the machine answers to once its app is installed.',
-    {
-        keys: required(keys, 'The keys of `install:` it answers to.', effect),
-    },
 );

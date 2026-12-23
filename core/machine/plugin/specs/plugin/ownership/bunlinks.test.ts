@@ -85,8 +85,14 @@ describe('bunlinks', () => {
     });
 
     test.each([
-        ['a file', 'their file', (at: string) => writeFileSync(at, 'mine')],
-        ['a link that leads nowhere', '/nowhere', (at: string) => symlinkSync('/nowhere', at)],
+        ['a file', 'their file', (at: string) => {
+                writeFileSync(at, 'mine');
+            },
+        ],
+        ['a link that leads nowhere', '/nowhere', (at: string) => {
+                symlinkSync('/nowhere', at);
+            },
+        ],
     ])('%s of the person by that name stays, before and after', (_what, kept, lay) => {
         // Given - that name already taken
         const { at, carry, folder } = ground();

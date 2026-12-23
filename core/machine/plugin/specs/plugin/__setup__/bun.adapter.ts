@@ -1,3 +1,4 @@
+import { spoken } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 
 // value: what Bun's answers read of a machine of the world: the programs and packages on it, what its registry answers
@@ -10,13 +11,19 @@ type Bunned = {
 
 // value: the command of Bun that Spwn's step runs in a shell which then puts or takes back the links of its commands, in
 // the place of that shell's words, whatever confines it.
-export function bunWords(argv: readonly string[]): readonly string[] {
+function bunWords(argv: readonly string[]): readonly string[] {
     const at = argv.length - 5;
     const [shell, , body = '', , asked = ''] = argv.slice(Math.max(at, 0));
     const verb = /^bun (?<verb>add|remove) -g "\$1" \|\| exit \$\?$/mu.exec(body)?.groups?.verb;
     return shell === '/bin/sh' && verb !== undefined
         ? [...argv.slice(0, at), 'bun', verb, '-g', asked]
         : argv;
+}
+
+// value: the words a machine of the world answers, in the language they are asked in.
+export function heard(words: readonly string[]): ReturnType<typeof spoken> {
+    const { argv, english } = spoken(words);
+    return { argv: bunWords(argv), english };
 }
 
 // value: what Spwn's look at the links of Bun's commands prints: a name another file has (`taken:<name>`), and a package
