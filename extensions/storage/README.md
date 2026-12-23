@@ -53,8 +53,8 @@ gives their sizes first. It can list a folder it could not size, which
 the cleanup still empties. The [Storage page](internal/application/page.ts)
 offers no Free action on This Mac.
 
-| Command                                          | Folders emptied under that user's home                              |
-| ------------------------------------------------ | ------------------------------------------------------------------- |
+| Command                                               | Folders emptied under that user's home                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------- |
 | `spwn storage free --on dev --yes`                    | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
 | `spwn storage free --on dev --folder .cache --yes`    | `.cache` alone                                                      |
 | `spwn storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder .cache` it is refused             |
@@ -87,11 +87,11 @@ Some programs keep data in `.cache` that they cannot fetch again. For each
 folder, Spwn looks at the files the programs of that user hold open there. On
 Linux it also looks at the folder they work in and the files they have mapped.
 
-| Who is there                 | A program is using the folder                          | Spwn cannot tell                       |
-| ---------------------------- | ------------------------------------------------------ | -------------------------------------- |
-| You, with `spwn storage free`     | The question names the program. Your yes still decides | The question says that it is not known |
-| You, with a Machinefile      | The plan says it beside the steps, outside its digest  | The plan says that it is not known     |
-| Nobody, in a scheduled apply | The folder is left whole, and the night says so        | The folder is left whole too           |
+| Who is there                  | A program is using the folder                          | Spwn cannot tell                       |
+| ----------------------------- | ------------------------------------------------------ | -------------------------------------- |
+| You, with `spwn storage free` | The question names the program. Your yes still decides | The question says that it is not known |
+| You, with a Machinefile       | The plan says it beside the steps, outside its digest  | The plan says that it is not known     |
+| Nobody, in a scheduled apply  | The folder is left whole, and the night says so        | The folder is left whole too           |
 
 A folder left by the night does not fail it. `spwn machinefile list` shows
 what the night left. The next night looks again.

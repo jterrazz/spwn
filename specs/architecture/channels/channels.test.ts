@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 
+import { data, placeOf, preferences, state } from '../../../core/kernel/configuration/place.ts';
 import { channels } from '../../../core/kernel/program/channels.ts';
 import type { Channel } from '../../../core/kernel/program/channels.ts';
-import { data, placeOf, preferences, state } from '../../../core/kernel/configuration/place.ts';
 import { programPath } from '../../../core/machine/machine/internal/domain/program.ts';
 import { Block } from '../../../core/plugin/block.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';

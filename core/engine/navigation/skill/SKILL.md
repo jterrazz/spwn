@@ -35,7 +35,7 @@ Usage: `spwn-next pages list [--json]`
 
 When it fails:
 
-- `navigation.fleet-unread` (failed, exit 1): the machines could not be listed, so no page of a machine could be named. Repair: run `machines list` to read why, then list the pages again.
+- `navigation.fleet-unread` (failed, exit 1): the machines could not be listed, so no page of a machine could be named. Repair: run `spwn machines list` to read why, then list the pages again.
 
 ## pages read
 

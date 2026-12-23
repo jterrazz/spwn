@@ -24,8 +24,8 @@ Each names the machines made from it. If their records cannot be read,
 the `size` its hypervisor counts, in megabytes, and the `volume` it is on.
 What was not measured is left out, never zero.
 
-| Command after `spwn`                  | Effect                                                                                                                                         |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Command after `spwn`                       | Effect                                                                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `spwn images update macos`                 | Fetch the pinned image. One held at another digest is replaced once the new copy is whole.                                                     |
 | `spwn images update`                       | Do the same for each pinned image this Mac already holds. One that is refused holds back no other, and each one not updated is named with why. |
 | `spwn images update ubuntu-24.04`          | Build the Library image if it is missing, or replace the one built from an earlier recipe.                                                     |

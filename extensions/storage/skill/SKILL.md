@@ -24,8 +24,8 @@ Usage: `spwn-next storage show [--on <machine>] [--json]`
 When it fails:
 
 - `storage.unreadable` (failed, exit 1): the disk of the machine, or the folder of its images, could not be read. Repair: check that the machine is running, then run it again.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## storage free
 
@@ -48,8 +48,8 @@ When it fails:
 - `storage.not-freed` (failed, exit 1): a cache folder was not cleared whole, so no space is said freed. Repair: check each folder it names on the machine, then run it again.
 - `storage.home-cache` (refused, exit 2): --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone. Repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## storage erase
 
@@ -69,15 +69,15 @@ Usage: `spwn-next storage erase <plugin> [--on <machine>] [--plan] [--confirm <p
 When it fails:
 
 - `storage.no-data` (not-found, exit 2): the plugin keeps nothing in the home that an erase takes. Repair: name a plugin whose data the Storage page shows.
-- `storage.machine-off` (refused, exit 2): the machine is stopped, so nothing of its home could be read and nothing changed. Repair: start it with `machines start <machine>`, then run it again.
+- `storage.machine-off` (refused, exit 2): the machine is stopped, so nothing of its home could be read and nothing changed. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
 - `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.untold` (refused, exit 2): the disk does not say when the folder was made, so Spwn cannot tell it from another put at its place, and nothing was erased. Repair: look at the folder, then erase it by hand.
 - `storage.replaced` (refused, exit 2): another folder took the place of the one Spwn was about to erase, so it was left there. Repair: look at what is there now, then run it again.
 - `storage.not-erased` (failed, exit 1): the folder could not be erased whole. Repair: check what holds it, then run it again.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## storage move
 
@@ -97,12 +97,12 @@ Usage: `spwn-next storage move <plugin> [--on <machine>] [--plan] [--confirm <pl
 When it fails:
 
 - `storage.not-misplaced` (not-found, exit 2): Spwn found no folder it can move for this plugin. Repair: only npm supports moving data. Check that .npm exists and that .npmrc sets cache to a separate folder under the home.
-- `storage.machine-off` (refused, exit 2): the machine is stopped, so nothing of its home could be read and nothing changed. Repair: start it with `machines start <machine>`, then run it again.
+- `storage.machine-off` (refused, exit 2): the machine is stopped, so nothing of its home could be read and nothing changed. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
 - `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.unsaid` (failed, exit 1): the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved. Repair: set the place in the tool's settings as a path below the home, then run it again.
 - `storage.held` (refused, exit 2): something is already where the tool keeps its folder now, which a move never replaces, so nothing moved. Repair: move or erase what is there yourself, then run it again.
 - `storage.not-moved` (failed, exit 1): the folder could not be moved whole, and what did not land is still where it was. Repair: put right what the cause above names, such as too little free space or a program that holds the folder, then run it again.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.

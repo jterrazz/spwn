@@ -6,14 +6,7 @@ import { lineOf, nodesOf, productFiles, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the folders whose sentences a person reads: from the engine, the command line or the window.
-const says = [
-    'app/cli/',
-    'app/desktop/src/',
-    'app/engine/',
-    'core/',
-    'extensions/',
-    'primitives/',
-];
+const says = ['app/cli/', 'app/desktop/src/', 'app/engine/', 'core/', 'extensions/', 'primitives/'];
 
 // value: what stands in a sentence for a value written as it runs.
 const hole = '\u0000';

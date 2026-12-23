@@ -68,9 +68,9 @@ describe('extensions', () => {
         const rest =
             'dev\tstays on\tits own choice is kept\nstudio\tleft out\ta linked Mac keeps its own choices\n';
         expect([holds, free, unread]).toStrictEqual([
-            `extension\tawake\nThis Mac\tturned off\tstill holds: the lid is still held\n${rest}ask again: \`spwn-next extensions off awake --all\`\n`,
+            `extension\tawake\nThis Mac\tturned off\tstill holds: the lid is still held\n${rest}ask again: \`spwn extensions off awake --all\`\n`,
             `extension\tawake\nThis Mac\tturned off\t\n${rest}`,
-            `extension\tawake\nThis Mac\tunread\tthe file is gone\n${rest}ask again: \`spwn-next extensions off awake --all\`\n`,
+            `extension\tawake\nThis Mac\tunread\tthe file is gone\n${rest}ask again: \`spwn extensions off awake --all\`\n`,
         ]);
     });
 });

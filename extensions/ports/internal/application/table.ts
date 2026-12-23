@@ -64,7 +64,9 @@ export function stillServed(document: string): string | undefined {
         ...table.carried.map((one) => one.entry.port),
     ];
     const said = [...new Set(ports)].toSorted((a, b) => a - b).join(', ');
-    return said === '' ? undefined : `still shared on the network: ${said} (\`${program} ports unshare\`)`;
+    return said === ''
+        ? undefined
+        : `still shared on the network: ${said} (\`${program} ports unshare\`)`;
 }
 
 export async function save(context: Context, machine: Machine, table: Table): Promise<void> {

@@ -1,5 +1,6 @@
 import { failed, needsConfirmation, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { Restated } from '../../../kernel/failure/restated.ts';
 import { Unread } from '../../../kernel/failure/unread.ts';
 
 export const noFile = new Mode({
@@ -184,7 +185,7 @@ export const planChanged = new Mode({
     when: 'the plan is no longer the one you read: the file or the machine changed since, so nothing ran',
 });
 
-export const updateChanged = planChanged.restated({
+export const updateChanged = new Restated(planChanged, {
     repair: 'run `spwn machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes',
 });
 

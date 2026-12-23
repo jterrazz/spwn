@@ -8,7 +8,6 @@ import { createSystem, realKernel, terminal } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
-import { build } from '@spwn/core/kernel/program/channels';
 import {
     here as channelled,
     program as named,
@@ -16,6 +15,7 @@ import {
     version,
 } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { build } from '@spwn/core/kernel/program/channels';
 import { alone, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
 import { extensions } from '@spwn/engine/extensions';

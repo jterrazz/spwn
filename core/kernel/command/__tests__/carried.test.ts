@@ -273,4 +273,21 @@ describe('carried', () => {
         expect(first).toMatchObject({ seen: 'doubt:5e1f0c3a5e1f0c3a', typed: 'Build Box' });
         expect([second].filter((line) => JSON.stringify(line).includes('seen'))).toStrictEqual([]);
     });
+
+    test('a refusal another program said keeps the name that program gave itself', () => {
+        // Given - a refusal that crossed from a program of another name
+        const heard = failureOf({
+            code: 'specimen.heard',
+            repair: 'run `spwn doctor`',
+            type: refused,
+            when: 'said by `spwn engine status`',
+        });
+
+        // Then - its words are those it was given
+        expect([heard.repair, heard.mode.repair, heard.mode.when]).toStrictEqual([
+            'run `spwn doctor`',
+            'run `spwn doctor`',
+            'said by `spwn engine status`',
+        ]);
+    });
 });

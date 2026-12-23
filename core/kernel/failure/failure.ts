@@ -86,7 +86,9 @@ export class FailureError extends Error {
         this.subject = kept(subject);
         this.seen = seen;
         this.repair =
-            suggestion === undefined ? mode.repair : `try ${typed(kept(suggestion))}, or ${mode.repair}`;
+            suggestion === undefined
+                ? mode.repair
+                : `try ${typed(kept(suggestion))}, or ${mode.repair}`;
         this.#cause = cause;
         this.#suggestion = suggestion;
     }

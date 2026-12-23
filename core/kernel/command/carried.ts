@@ -8,8 +8,8 @@ import {
     refused,
 } from '../failure/failure.ts';
 import type { Type } from '../failure/failure.ts';
-import { Mode } from '../failure/mode.ts';
 import { fieldsOf, text } from './document.ts';
+import { Heard } from './heard.ts';
 
 // value: a failure as it crosses from one process to another, whole: its mode, what it is about, the words of its
 // cause, and the failure that cause holds, so that it is told on the other side word for word as it would be here.
@@ -46,18 +46,6 @@ class SaidError extends Error {
     constructor(words: string, holds: FailureError | undefined) {
         super(words, holds === undefined ? undefined : { cause: holds });
         this.name = 'SaidError';
-    }
-}
-
-// value: a refusal another program said: its words are kept as it said them, with the name of that program in them.
-class Heard extends Mode {
-    override readonly repair: string;
-    override readonly when: string;
-
-    constructor(carried: Carried) {
-        super(carried);
-        this.repair = carried.repair;
-        this.when = carried.when;
     }
 }
 

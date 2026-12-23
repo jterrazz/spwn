@@ -1,7 +1,7 @@
-import { channels } from '@spwn/core/kernel/program/channels';
-import type { Channel } from '@spwn/core/kernel/program/channels';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { channels } from '@spwn/core/kernel/program/channels';
+import type { Channel } from '@spwn/core/kernel/program/channels';
 import { followsAnother, noFile } from '@spwn/core/machine/machinefile/contract/modes';
 import { describe, expect, test } from 'vitest';
 
@@ -30,7 +30,7 @@ async function ran(
 const applied = ['machinefile', 'apply', '--on', 'dev'];
 
 const followsRepair =
-    'use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`';
+    'use the followed file or review the new file and its schedule before switching with `spwn-next machinefile follow <file> --on <machine>`';
 const followsWhen =
     'the machine follows another file, and only the file it follows is applied to it';
 

@@ -3,7 +3,6 @@ import type { InputOf, Plans, Reads } from '../../../kernel/call/call.ts';
 import { keychain } from '../../../kernel/configuration/place.ts';
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
-import { folder } from '../../../kernel/program/typed.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 
 // value: one document of the memory as it is printed: its store, its key, and its text, written as it was judged.
@@ -67,7 +66,7 @@ export const unshaped = new Mode({
 
 export const unopened = new Mode({
     code: 'memory.unopened',
-    repair: `quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ${folder}memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run \`chmod 600 ${folder}memory.db\`. For any other cause, put right what it names. Then open Spwn again`,
+    repair: 'quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn/memory.db`. For any other cause, put right what it names. Then open Spwn again',
     type: failed,
     when: 'the memory could not be opened, so the engine does not start',
 });

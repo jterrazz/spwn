@@ -1,5 +1,6 @@
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { Restated } from '../../../kernel/failure/restated.ts';
 import { CpuCount } from './count.ts';
 
 export const notRunning = new Mode({
@@ -65,7 +66,7 @@ export const running = new Mode({
     when: 'the machine runs, and a running machine is not deleted: what it holds would be lost',
 });
 
-export const resizeRunning = running.restated({
+export const resizeRunning = new Restated(running, {
     repair: 'save your work, run `spwn machines stop <machine> --yes`, then retry the edit',
     when: 'the machine must be stopped before you can resize it',
 });

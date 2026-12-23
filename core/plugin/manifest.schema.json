@@ -343,7 +343,7 @@
                         "x-spwn-role": "effect"
                     },
                     "sign-in": {
-                        "description": "The service a person signs in to when it reads `signed-out`, by the name `spwn accounts list` gives it, never a command. The check answers `signed-in` and `signed-out`.",
+                        "description": "The service a person signs in to when it reads `signed-out`, by the name the list of accounts gives it, never a command. The check answers `signed-in` and `signed-out`.",
                         "pattern": "^[a-z][a-z0-9-]*$",
                         "type": "string",
                         "x-spwn-role": "label"

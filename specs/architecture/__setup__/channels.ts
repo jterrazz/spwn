@@ -1,6 +1,6 @@
+import { placeOf } from '../../../core/kernel/configuration/place.ts';
 import { channelOf, channels } from '../../../core/kernel/program/channels.ts';
 import type { Channel } from '../../../core/kernel/program/channels.ts';
-import { placeOf } from '../../../core/kernel/configuration/place.ts';
 import type { Files } from '../../__setup__/files.ts';
 
 // value: the file of the files that still name a channel outside its table, one line `<path> <lot>` each, the lot the

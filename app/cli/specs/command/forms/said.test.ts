@@ -60,7 +60,7 @@ function planSteps(): void {
         'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\n' +
             'plugins\tinstall the formula age (1.4.0) for @spwn/age\n' +
             'settings\trestart Dock, so it reads the defaults written\n' +
-            "apply it: `spwn-next machinefile apply proj/Machinefile --on 'This Mac' --seen b33908733b282f04 --yes`\n",
+            "apply it: `spwn machinefile apply proj/Machinefile --on 'This Mac' --seen b33908733b282f04 --yes`\n",
     );
 }
 
@@ -71,7 +71,7 @@ function emptyPlan(): void {
     const told = [said('machinefile.plan', far).split('\n').at(-2), said('machinefile.plan', none)];
 
     expect(told).toStrictEqual([
-        "apply it: `spwn-next machinefile apply 'my file.yaml' --on 'Dev Linux' --seen b33908733b282f04 --yes`",
+        "apply it: `spwn machinefile apply 'my file.yaml' --on 'Dev Linux' --seen b33908733b282f04 --yes`",
         'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\nnothing to do: the machine is as the file says\n',
     ]);
 }
@@ -87,7 +87,7 @@ function overriddenPin(): void {
     expect(said('machinefile.plan', { ...planned, notices, steps: planned.steps.slice(1) })).toBe(
         `${header}settings\trestart Dock, so it reads the defaults written\n` +
             `plugins\t${says}\n` +
-            `apply it: \`spwn-next machinefile apply proj/Machinefile --on 'This Mac' --seen b33908733b282f04 --yes\`\n`,
+            `apply it: \`spwn machinefile apply proj/Machinefile --on 'This Mac' --seen b33908733b282f04 --yes\`\n`,
     );
 }
 
@@ -118,7 +118,7 @@ function planPhase(): void {
     const told = said('machinefile.plan', boot).split('\n').at(-2);
 
     expect(told).toBe(
-        'apply it: `spwn-next machinefile apply proj/Machinefile --on dev --phase boot --seen b33908733b282f04 --yes`',
+        'apply it: `spwn machinefile apply proj/Machinefile --on dev --phase boot --seen b33908733b282f04 --yes`',
     );
 }
 

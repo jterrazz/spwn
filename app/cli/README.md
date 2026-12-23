@@ -216,11 +216,11 @@ it for the throwaways it leaves because it cannot prove Spwn made them.
 A command that acts on several things, one after another, names in its refusal
 what is done and what is not:
 
-| Command                                                                            | When one fails                                                                                                                                              |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Command                                                                                                | When one fails                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `spwn images update`, `spwn images build`, `spwn sources update` with no name, `spwn machines cleanup` | It tries the others, then fails once: what is done, what is not, and why for each. One of the first three interrupted halfway also names the ones not tried |
-| `spwn quit --stop-machines`                                                             | It stops there, since Spwn stays open: it names the machines already stopped and the ones not asked                                                         |
-| `spwn plugins install`, `spwn plugins update` on one machine                                 | It stops there, since a later step can need the one that failed: it names the plugins not tried                                                             |
+| `spwn quit --stop-machines`                                                                            | It stops there, since Spwn stays open: it names the machines already stopped and the ones not asked                                                         |
+| `spwn plugins install`, `spwn plugins update` on one machine                                           | It stops there, since a later step can need the one that failed: it names the plugins not tried                                                             |
 
 Such a refusal exits by its own type: 1 when something failed, 2 when each was
 only refused.

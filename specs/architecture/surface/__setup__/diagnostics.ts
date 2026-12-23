@@ -213,9 +213,10 @@ export function diagnostics(tree: Tree, shown: readonly Meta[]): string {
         ...errors.map((mode) => [mode.code, String(exit(mode.type))] as const),
     ]);
     const files = new Map(declared.map((mode) => [mode.code, mode.file] as const));
-    const conditions = new Map(
-        [...declared.map((mode) => [mode.code, mode.when] as const), ...errors.map((mode) => [mode.code, mode.declared.when] as const)],
-    );
+    const conditions = new Map([
+        ...declared.map((mode) => [mode.code, mode.when] as const),
+        ...errors.map((mode) => [mode.code, mode.declared.when] as const),
+    ]);
     const rows = [...conditions.keys()].toSorted().map((code) => {
         const name = `\`${code}\``;
         const file = files.get(code);

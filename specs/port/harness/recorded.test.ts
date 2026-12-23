@@ -17,6 +17,11 @@ function said(pid: string, since: string): string {
     return `{"answer":{"open":true,"pid":${pid},"since":${since},"socket":"/tmp/h/s"}}\n`;
 }
 
+// value: a refusal whose repair shows a command.
+function shown(command: string): string {
+    return `{"failure":{"code":"call.unknown","repair":"run \`${command}\`"}}\n`;
+}
+
 describe('recorded', () => {
     test('an answer names its home as the recording does, and the status what no two engines share as it does', () => {
         // Given - a status told by an engine in its own home
@@ -125,8 +130,6 @@ describe('recorded', () => {
 
     test('a command shown under the name of the program is the bare one of the oracle, and any other word still differs', async () => {
         // Given - an oracle that shows a command bare, a port that names itself, and one that shows another command
-        const shown = (command: string): string =>
-            `{"failure":{"code":"call.unknown","repair":"run \`${command}\`"}}\n`;
         const oracle = { [unknown]: shown('machines list') };
         const named = { [unknown]: shown('spwn-next machines list') };
         const other = { [unknown]: shown('spwn-next machines show') };

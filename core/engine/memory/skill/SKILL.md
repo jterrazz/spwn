@@ -23,7 +23,7 @@ Usage: `spwn-next memory dump [--store <store>] [--json]`
 
 When it fails:
 
-- `memory.no-store` (not-found, exit 2): the memory keeps no store of that name. Repair: omit --store to read all saved rows. For a specific store use its exact name, for example `memory dump --store machine.machines`.
+- `memory.no-store` (not-found, exit 2): the memory keeps no store of that name. Repair: omit --store to read all saved rows. For a specific store use its exact name, for example `spwn memory dump --store machine.machines`.
 - `memory.closed` (failed, exit 1): the memory is not open: only the engine opens it, once it holds its folder. Repair: open Spwn, then ask again.
 
 ## memory reset
@@ -45,7 +45,7 @@ When it fails:
 
 - `memory.closed` (failed, exit 1): the memory is not open: only the engine opens it, once it holds its folder. Repair: open Spwn, then ask again.
 - `memory.keychain-kept` (failed, exit 1): the keychain could not be reached, or did not let Spwn's items go, so nothing was emptied. Repair: unlock this Mac's keychain, or remove the items under the service named above in Keychain Access, then start fresh again.
-- `memory.unsettled` (refused, exit 2): Spwn still holds something outside its memory, and only its record says how to take it back, so nothing was emptied. Repair: take back what is named above, then start fresh again. For a record that could not be read, run `memory reset --record <record>` with the name in brackets, which sets that one alone aside.
+- `memory.unsettled` (refused, exit 2): Spwn still holds something outside its memory, and only its record says how to take it back, so nothing was emptied. Repair: take back what is named above, then start fresh again. For a record that could not be read, run `spwn memory reset --record <record>` with the name in brackets, which sets that one alone aside.
 - `memory.half-fresh` (failed, exit 1): Spwn's items are gone from the keychain, but its memory could not be emptied, so its records are still there. Repair: run the same fresh start again: it finishes what is left.
 - `memory.no-record` (not-found, exit 2): no record that can be set aside alone is kept under that name, so nothing was changed. Repair: write the record as the refusal that names it does, `<store>/<key>`; one that no reset sets aside alone stays, so report it.
 - `memory.readable` (refused, exit 2): the record can be read, and only one that cannot is set aside alone, so it was left. Repair: use the command of the extension that keeps it: it can still read the record and take back what it says.

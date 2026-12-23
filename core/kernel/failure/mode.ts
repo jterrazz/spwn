@@ -27,11 +27,6 @@ export class Mode {
         this.declared = { repair, when };
     }
 
-    // value: the same refusal in other words, declared as the first were.
-    restated(words: { readonly repair?: string; readonly when?: string }): Mode {
-        return new Mode({ code: this.code, type: this.type, ...this.declared, ...words });
-    }
-
     // invariant: the subject of a failure is screened as it is made, so no secret a caller put in it is held.
     of(subject: string, suggestion?: string): FailureError {
         return new FailureError(

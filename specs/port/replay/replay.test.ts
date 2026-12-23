@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { divergences, recordedRows, untranslated } from '../../__setup__/ledger.ts';
 import {
+    bare,
     called,
     document,
     field,
@@ -10,7 +11,6 @@ import {
     unshared,
     withoutOperations,
 } from '../__setup__/differential.ts';
-import { bare } from '../__setup__/differential.ts';
 import type { Told } from '../__setup__/differential.ts';
 import { callBy } from '../__setup__/owing.ts';
 import { declaredCalls } from '../__setup__/readers.ts';

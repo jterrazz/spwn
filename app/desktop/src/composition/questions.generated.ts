@@ -119,7 +119,7 @@ export const questions: Readonly<Record<string, Question>> = {
     },
     'servers.enable': {
         detail: 'While Spwn is open, it starts this machine when Spwn opens and when it stops by itself, and asks its check every minute. To leave it stopped, press Stop in Spwn: a shutdown from inside the machine counts as stopping by itself.',
-        loses: 'Nothing: `servers disable` takes the mark back. The mark does not keep the machine: a stopped throwaway can still be deleted, until `machines keep` keeps it.',
+        loses: 'Nothing: `spwn servers disable` takes the mark back. The mark does not keep the machine: a stopped throwaway can still be deleted, until `spwn machines keep` keeps it.',
         title: 'Make this machine a server?',
     },
     'settings.unset': {

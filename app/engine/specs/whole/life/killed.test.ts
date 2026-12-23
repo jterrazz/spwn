@@ -108,7 +108,9 @@ describe('killed', () => {
             up,
             kept,
             listed.includes(`"name":"${name}"`) && listed.includes('"state":"interrupted"'),
-            [listed, doctor].every((said) => said.includes(`spwn-next images delete ${name} --confirm`)),
+            [listed, doctor].every((said) =>
+                said.includes(`spwn-next images delete ${name} --confirm`),
+            ),
             codeOf(refused),
             deleted,
             ends(runs),

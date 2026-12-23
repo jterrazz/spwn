@@ -226,7 +226,7 @@ describe('engine.bin', () => {
             readFileSync(join(folder, 'preferences.yaml'), 'utf8'),
             ended,
         ]).toStrictEqual([
-            '{"answer":{"file":"~/.config/spwn-next/preferences.yaml","found":true,"unread":[{"key":"colour","instead":"nothing: no preference has this name, and spwn-next preferences show lists the ones Spwn reads"}]}}\n',
+            '{"answer":{"file":"~/.config/spwn-next/preferences.yaml","found":true,"unread":[{"key":"colour","instead":"nothing: no preference has this name, and `spwn-next preferences show` lists the ones Spwn reads"}]}}\n',
             ['preferences.yaml'],
             'colour: blue\n',
             0,
