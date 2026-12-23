@@ -5,7 +5,6 @@ import {
     cloned,
     digestOf,
     doesOf,
-    edited,
     keptBy,
     openedOver,
     outcome,
@@ -14,6 +13,7 @@ import {
     started,
 } from './__setup__/fleet.ts';
 import type { Said } from './__setup__/fleet.ts';
+import { edited } from './__setup__/repairs.ts';
 
 afterAll(async () => {
     await unmade();
