@@ -238,7 +238,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         follow: reach.follow,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
-        journal: given.builds.upkeep.journal?.keep,
+        journal: given.builds.upkeep.journal,
         key: reach.own,
         knows: knows(reach.shelf),
         locks: locks(reach.shelf),

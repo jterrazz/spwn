@@ -110,7 +110,7 @@ runs:
             ports declare: Say that a port is made public by something outside Spwn, so it is listed as such.
             ports undeclare: Take a declaration back.
             ports https: Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.
-            servers list: List the machines marked as servers: whether each answers, and whether its health check does.
+            servers list: List the machines marked as servers: whether each answers, whether its health check does, and whether it is kept running.
             servers enable: Mark a machine as a server: Spwn starts it when Spwn opens and when it stops by itself, until you stop it, and asks its check every minute.
             servers disable: Make a server an ordinary machine again: it keeps running, and nothing is deleted.
             storage show: Read what a machine's disk holds and has free, what its tools can rebuild, and what the images folder of this host holds.

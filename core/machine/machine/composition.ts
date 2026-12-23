@@ -185,7 +185,7 @@ export type Owned = {
     readonly warn?: (title: string, body: string) => void;
     // value: what keeps the journal's lines, and the programs that say this Mac's power and memory, for the machines
     // kept running; with no programs none can be read, and none is started.
-    readonly journal?: Upholds['journal'];
+    readonly journal?: undefined | { readonly keep: NonNullable<Upholds['journal']> };
     readonly mac?: Runner;
 };
 

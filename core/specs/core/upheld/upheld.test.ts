@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -69,6 +70,8 @@ function crashed(on: Fleet, name: string): void {
 const running = (on: Fleet): readonly string[] =>
     devAndLab.map((one) => one.name).filter((name) => listed(on.double, name) === true);
 
+afterEach(settled);
+
 describe('upheld', () => {
     afterEach(released);
 
@@ -112,6 +115,20 @@ describe('upheld', () => {
         await tick();
 
         // Then - nothing started it
+        expect(running(on)).toStrictEqual(['dev']);
+    });
+
+    test('testAChoiceForEveryMachineKeepsNone: a machine started and crashed, kept by a choice for all, stays stopped', async () => {
+        // Given - lab, started, under a choice made for every machine
+        const { on, tick } = await kept();
+        await on.run('extensions', 'on', 'keeper', '--all');
+        await on.run('machines', 'start', 'lab');
+        crashed(on, 'lab');
+
+        // When - the engine looks
+        await tick();
+
+        // Then - it is left stopped
         expect(running(on)).toStrictEqual(['dev']);
     });
 

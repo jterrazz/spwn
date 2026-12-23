@@ -30,6 +30,19 @@ function engine(over: Partial<Fleet>): Fleet {
     return { ...fixture('unserved'), ...over };
 }
 
+// value: a server that does not stay up, as an engine that serves its check alone says it.
+const served = {
+    answersIn: UNSERVED,
+    checked: Date.parse('2026-12-13T09:59:00Z'),
+    health: 'its check answers',
+    keeps: {
+        says: 'It started, then stopped again by itself. Next try at 14:05.',
+        tone: 'warn' as const,
+    },
+    server: true,
+    uptime: UNSERVED,
+};
+
 describe('exposed', () => {
     test("the Storage tab draws what the machine's disk holds, part by part, and what is free", async () => {
         // Given - development-linux on the fixture
@@ -204,17 +217,6 @@ describe('exposed', () => {
     test('the Servers tab says its three figures; on the engine the unmeasured two are a dash', async () => {
         // Given - the web server on the fixture, then a machine of this device on an engine that serves its check alone
         const { Tab } = servers;
-        const served = {
-            answersIn: UNSERVED,
-            checked: Date.parse('2026-12-13T09:59:00Z'),
-            health: 'its check answers',
-            keeps: {
-                says: 'It started, then stopped again by itself. Next try at 14:05.',
-                tone: 'warn' as const,
-            },
-            server: true,
-            uptime: UNSERVED,
-        };
 
         // When - each is drawn
         const demo = await component.render(
@@ -243,8 +245,8 @@ describe('exposed', () => {
         );
     });
 
-    test('where Spwn does not open at login, the Servers tab says so with the switch, and says what it changes once on', async () => {
-        // Given - the web server, in an app macOS does not open at login
+    test('where Spwn does not open at login, the Servers tab of a machine of this device says so with the switch, and that of another device does not', async () => {
+        // Given - a server of this device and one of another, in an app macOS does not open at login
         const { Tab } = servers;
         const asked: boolean[] = [];
         const shell: Shell = {
@@ -269,19 +271,36 @@ describe('exposed', () => {
         // When - the tab is drawn, and its switch pressed
         const said: boolean[] = [];
         await component.render(
-            drawn(<Tab machine="web-server" />, fixture(), { ...heard(), shell }),
+            drawn(<Tab machine="development-linux" />, engine({ servers: () => answered(served) }), {
+                ...heard(),
+                shell,
+            }),
             async (visitor) => {
-                await visitor.see(content('Servers come back only while Spwn is open'));
+                await visitor.see(
+                    content(
+                        'Servers come back only while Spwn is open, and it does not open by itself.',
+                    ),
+                );
                 said.push(true);
                 // testId: a switch has the role `switch`, which the visitor does not name
                 await visitor.click(testId('open-at-login'));
-                await visitor.see(content('once you log in'));
+                await visitor.see(
+                    content('Servers come back after this Mac restarts, once you log in.'),
+                );
                 said.push(true);
             },
         );
 
-        // Then - macOS was asked once to open Spwn at login
+        const away = await component.render(
+            drawn(<Tab machine="web-server" />, fixture(), { ...heard(), shell }),
+            async (visitor) => {
+                await visitor.see(content('Spwn starts it again when it stops by itself.'));
+            },
+        );
+
+        // Then - macOS was asked once to open Spwn at login, and the other device's server offers no switch
         expect([asked, said]).toStrictEqual([[true], [true, true]]);
+        expect(away.content.text).not.toContain('Open at login');
     });
 
     test('on the engine, Keep awake says until when from its read, how the device is powered, and never "Awake now" unread', async () => {

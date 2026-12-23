@@ -13,14 +13,12 @@ runs:
           health	unreached
           runs	yes
           kept	kept
-          next	
-          why	
       stderr: ''
     - command: servers list --on dev
       exit: 0
       stdout: |
           servers
-          dev	yes	web:5432	no	unreached
+          dev	yes	web:5432	no	unreached	yes	kept		
       stderr: ''
     - command: servers disable --on dev --yes
       exit: 0
@@ -30,6 +28,8 @@ runs:
           check	web:5432
           up	no
           health	unreached
+          runs	yes
+          kept	off
       stderr: ''
     - command: servers list --on dev
       exit: 0

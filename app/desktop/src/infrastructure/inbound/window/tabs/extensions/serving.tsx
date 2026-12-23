@@ -10,7 +10,7 @@ import { InTerminal } from '../../parts/line.tsx';
 import { useSwitches } from '../../parts/switches.ts';
 import { usePage } from '../../shell/context.tsx';
 import { DASH, Exposed } from './exposed.tsx';
-import { notRead } from './here.tsx';
+import { isLocal, notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
 
@@ -75,7 +75,8 @@ function NoServer({ here }: { readonly here: Here }): ReactElement {
 }
 
 // invariant: a server comes back only while Spwn is open, so where macOS does not open it at login the page says so,
-// invariant: with the switch right there; it stays once pressed, and is not drawn while what macOS holds is not read.
+// invariant: with the switch right there, for a server of this device alone, whose login item it is; it stays once
+// invariant: pressed, and is not drawn while what macOS holds is not read.
 function AtLogin(): null | ReactElement {
     const { announce, begin, fleet, shell } = usePage();
     const login = useSwitches(shell, announce, begin, fleet.source === 'engine');
@@ -113,7 +114,13 @@ function AtLogin(): null | ReactElement {
     );
 }
 
-function Keeping({ serving }: { readonly serving: Serving }): null | ReactElement {
+function Keeping({
+    here,
+    serving,
+}: {
+    readonly here: Here;
+    readonly serving: Serving;
+}): null | ReactElement {
     const keeps = servedOf(serving.keeps);
     return keeps === undefined ? null : (
         <Section title="Kept running">
@@ -123,7 +130,7 @@ function Keeping({ serving }: { readonly serving: Serving }): null | ReactElemen
                     <span className="val">{keeps.says}</span>
                 </div>
             </div>
-            <AtLogin />
+            {isLocal(here) ? <AtLogin /> : null}
         </Section>
     );
 }
@@ -137,7 +144,7 @@ export function Servers({ here }: { readonly here: Here }): ReactElement {
                 serving.server ? (
                     <>
                         <Figures here={here} serving={serving} />
-                        <Keeping serving={serving} />
+                        <Keeping here={here} serving={serving} />
                     </>
                 ) : (
                     <NoServer here={here} />

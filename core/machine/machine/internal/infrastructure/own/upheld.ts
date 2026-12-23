@@ -38,14 +38,21 @@ async function say(context: Context, book: Book<Record>, id: string, word: Word)
 // Mac says of itself; with no programs nothing of it is read, so nothing is started.
 export function upholdingOn(
     host: Host,
-    given: Pick<Upholds, 'journal' | 'start' | 'warn'> & { readonly mac?: Runner | undefined },
+    given: Pick<Upholds, 'start' | 'warn'> & {
+        readonly journal?: undefined | { readonly keep: NonNullable<Upholds['journal']> };
+        readonly mac?: Runner | undefined;
+    },
 ): Upholding {
     const { journal, mac, start, warn } = given;
     return new Upholding({
         asked: async (context) => await askedIn(context, host.book),
         clock: host.clock,
         ground: mac === undefined ? async () => await Promise.resolve({}) : groundOf(mac),
-        journal,
+        journal:
+            journal &&
+            (async (...line) => {
+                await journal.keep(...line);
+            }),
         machines: async (context) => await host.machines(looking(context, false)),
         say: async (context, id, word) => {
             await say(context, host.book, id, word);

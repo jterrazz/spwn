@@ -16,6 +16,8 @@ class Bench {
     percent = 100;
     fails = false;
     readonly events: string[] = [];
+    // value: what happens as the turn is taken, after the look and before everything is read again.
+    taken: () => void = () => undefined;
     readonly guests: Guest[];
     readonly upholding: Upholding;
 
@@ -91,6 +93,7 @@ class Bench {
         const context = withMaintenance(background(), (work) => {
             if (!this.busy) {
                 this.events.push(`turn ${String(work?.includes('kept running'))}`);
+                this.taken();
             }
             return this.busy ? undefined : () => this.events.push('turn over');
         });
@@ -150,19 +153,22 @@ describe('upholding', () => {
         expect([starts, bench.events]).toStrictEqual([0, []]);
     });
 
-    test('testAStopSaidDuringTheLookIsObeyed: the record is read again once the turn is held', async () => {
-        // Given - a machine its owner stops while the engine is held by that stop
+    test.each([
+        ['its owner stopped it', { word: 'stopped' as const }],
+        ['its switch was turned off', { asked: false }],
+        ['its owner started it', { runs: true }],
+    ])('testWhatChangedSinceTheLookIsObeyed: %s as the turn was taken', async (_, changed) => {
+        // Given - a machine due, that changes between the look and the turn
         const bench = new Bench({ id: 'web' });
-        bench.busy = true;
-        const held = await bench.tick();
-        await bench.upholding.said(background(), 'web', 'stopped');
-        bench.busy = false;
+        bench.taken = () => {
+            Object.assign(bench.guest('web'), changed);
+        };
 
-        // When - the engine is free again
-        const after = await bench.tick(1);
+        // When - the engine looks
+        const got = await bench.tick();
 
-        // Then - nothing was started, before nor after
-        expect([held, after]).toStrictEqual([[], []]);
+        // Then - the turn is taken, and nothing is started
+        expect(got).toStrictEqual(['turn true', 'turn over']);
     });
 
     test('testATurnHeldIsNoTry: it is asked again at the next tick, a second later, and no try is spent', async () => {
