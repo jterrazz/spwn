@@ -7,6 +7,7 @@ import type { ImageInput, NoInput } from '../../contract/inputs.ts';
 import { noImage, noRecipe } from '../../contract/modes.ts';
 import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '../domain/image.ts';
 import type { Held, Known, Recipe } from '../domain/image.ts';
+import { besideName } from '../domain/way.ts';
 import { compared, digest } from './digest.ts';
 import { Fetching } from './fetching.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
@@ -17,8 +18,7 @@ import { Bare, fieldsOf, saying } from './said.ts';
 // value: what an image holds when nothing is held.
 const empty: Held = { fetched: '', machinefile: '', recipe: '', source: '', system: '' };
 
-type Asked<Of extends string> = Readonly<Record<Of, string>> & { readonly unproved?: string };
-type Again = { readonly again: boolean; readonly unproved?: string };
+type Asked<Of extends string> = Readonly<Record<Of, string>>;
 
 // value: an image of the Library: its Library name, and the image it makes, as no build has made it yet.
 type Shelved = { readonly file: string; readonly image: Known };
@@ -113,11 +113,16 @@ export class Images {
         return { images: joined(listed, await left(context, this.store)) };
     }
 
+    // invariant: what is left is read only for a name it can have, so an unknown one is said with no hypervisor there.
     async show(context: Context, input: ImageInput): Promise<Image> {
-        const cut = await left(context, this.store);
         const listed = await this.#listed(context);
+        const known = listed.some(({ name }) => name === input.image);
+        if (!known && !besideName(input.image)) {
+            throw noImage.of(input.image);
+        }
+        const cut = await left(context, this.store);
         const one = cut.find(({ name }) => name === input.image);
-        return one !== undefined && !listed.some(({ name }) => name === input.image)
+        return one !== undefined && !known
             ? one
             : marked(await this.#shown(context, find(listed, input.image)), cut);
     }
@@ -149,7 +154,7 @@ export class Images {
                     });
                 };
                 const same = (held: Held): boolean => held.source === source;
-                const wanted = { disk, make, name, same, unproved: input.unproved };
+                const wanted = { disk, make, name, same };
                 const made = await saying(name, renewed(context, this.store, wanted));
                 (made ? fetched : current).push(name);
             });
@@ -201,7 +206,7 @@ export class Images {
         const bare = new Bare(context, input.machinefile.trim() === '' ? every : undefined);
         for (const recipe of recipes) {
             await bare.tried(recipe.name, async () => {
-                await saying(recipe.name, this.#built(context, recipe, { again: true, ...input }));
+                await saying(recipe.name, this.#built(context, recipe, true));
                 done.push(recipe.name);
             });
         }
@@ -224,14 +229,14 @@ export class Images {
             throw noImage.of(name);
         }
         const recipe = await this.#recipe(context, file);
-        const made = await saying(name, this.#built(context, recipe, { again: false, ...input }));
+        const made = await saying(name, this.#built(context, recipe, false));
         return made ? { current: [], fetched: [name] } : { current: [name], fetched: [] };
     }
 
     // invariant: only an update says an image is being fetched (plan amendment 146), so a build asked by its file does
     // not.
-    async #built(context: Context, recipe: Recipe, asked: Again): Promise<boolean> {
-        const [{ digest: read, name }, { again, unproved }] = [recipe, asked];
+    async #built(context: Context, recipe: Recipe, again: boolean): Promise<boolean> {
+        const { digest: read, name } = recipe;
         const make = async (beside: boolean): Promise<void> => {
             const build = async (): Promise<void> => {
                 await this.store.build(context, recipe, beside);
@@ -239,7 +244,7 @@ export class Images {
             await (again ? build() : this.#fetching.during(name, build));
         };
         const same = (held: Held): boolean => held.recipe === read;
-        return await renewed(context, this.store, { again, make, name, same, unproved });
+        return await renewed(context, this.store, { again, make, name, same });
     }
 
     async #recipe(context: Context, file: string): Promise<Recipe> {
@@ -278,9 +283,8 @@ export class Images {
     // invariant: what Spwn made under an image's name is deleted by it, a record without its guest included; nothing
     // there is no image, and a guest that may not be Spwn's is refused.
     async delete(context: Context, input: Asked<'image'>): Promise<Deleted> {
-        const { image, unproved } = input;
-        const typed = unproved === image;
-        if (!anImage(image) || !(await saying(image, this.store.delete(context, image, typed)))) {
+        const { image } = input;
+        if (!anImage(image) || !(await saying(image, this.store.delete(context, image)))) {
             throw noImage.of(image);
         }
         return { name: image };
