@@ -29,6 +29,16 @@ reads one. A Library entry can appear before it has ever been built.
 | `images build machines/dev.yaml`      | Build `dev` from the current project, and replace the image of that name.                                                                      |
 | `images delete macos --confirm macos` | Remove this Mac's image and what an interrupted fetch or build left. Machines made from it keep their disks.                                   |
 
+### What would it do first?
+
+Add `--plan` to `images update` or `images build`. It says what would be
+fetched or built, from which source, the room a new copy may take, and what
+an interrupted one left to finish or delete. It writes and fetches nothing.
+What the command would refuse, its plan refuses the same way. A bare update
+goes on past an image it cannot update, so its plan names that refusal
+beside the rest. Only the fetch or the build itself can find that a source
+is gone or that a recipe fails.
+
 ### How is an image replaced?
 
 **The old image stays usable until the new one is whole.** An update or a

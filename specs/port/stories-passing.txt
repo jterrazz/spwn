@@ -36,6 +36,7 @@ app/cli/specs/stories/images/closed-image-management.spec.yaml
 app/cli/specs/stories/images/fetch-linux.spec.yaml
 app/cli/specs/stories/images/inventory-linux.spec.yaml
 app/cli/specs/stories/images/leftovers-linux.spec.yaml
+app/cli/specs/stories/images/plans-linux.spec.yaml
 app/cli/specs/stories/images/recipes-linux.spec.yaml
 app/cli/specs/stories/images/unknown-image-linux.spec.yaml
 app/cli/specs/stories/init/names-this-mac.spec.yaml
