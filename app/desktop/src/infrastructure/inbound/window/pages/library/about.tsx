@@ -15,12 +15,12 @@ import { planOf } from './planned.ts';
 import { freeTags, sectorOf } from './shelved.ts';
 
 function Proof({ entry }: { readonly entry: LibraryEntry }): ReactNode {
-    const [proof, licence] = [servedOf(entry.proof), servedOf(entry.licence)];
+    const proof = servedOf(entry.proof);
     if (proof === 'proven') {
         return (
             <span className="proof">
                 <Dot tone="ok" />
-                <span>{`Proven: a real spawn passes every check${licence === undefined ? '' : `. Its full promise needs ${licence.toLowerCase()}`}.`}</span>
+                <span>Proven: a real spawn passes every check.</span>
             </span>
         );
     }
@@ -28,7 +28,7 @@ function Proof({ entry }: { readonly entry: LibraryEntry }): ReactNode {
         return (
             <span className="proof">
                 <span className="chip pv">Preview</span>
-                <span>{`Not proven by a real spawn yet${licence === undefined ? '' : `; it needs ${licence.toLowerCase()}`}.`}</span>
+                <span>Not proven by a real spawn yet.</span>
             </span>
         );
     }
@@ -113,11 +113,10 @@ export function What({
     readonly entry: LibraryEntry;
     readonly kind: Kind;
 }): ReactElement {
-    const [programs, accounts, folders, guardrails] = [
+    const [programs, accounts, folders] = [
         servedOf(entry.programs),
         servedOf(entry.accounts),
         servedOf(entry.folders),
-        servedOf(entry.guardrails),
     ];
     const lines = [
         programs !== undefined && programs.length > 0 ? (
@@ -135,18 +134,6 @@ export function What({
         folders !== undefined && folders.length > 0 ? (
             <Line icon="file" key="folders">
                 <b className="w5">Folders</b> <span className="mono t2">{folders.join('  ')}</span>
-            </Line>
-        ) : null,
-        guardrails !== undefined && guardrails.length > 0 ? (
-            <Line icon="lock" key="guardrails">
-                <b className="w5">Guardrails</b>{' '}
-                <span className="t2">
-                    {guardrails.map((one) => (
-                        <span className="guard" key={one}>
-                            {one}
-                        </span>
-                    ))}
-                </span>
             </Line>
         ) : null,
     ].filter((line) => line !== null);

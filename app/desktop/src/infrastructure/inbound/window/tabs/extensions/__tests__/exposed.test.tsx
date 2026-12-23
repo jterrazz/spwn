@@ -8,7 +8,6 @@ import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { module as accounts } from '../../accounts/tab.tsx';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
-import { module as passwords } from '../../passwords/tab.tsx';
 import { module as servers } from '../../servers/tab.tsx';
 import { module as storage } from '../../storage/tab.tsx';
 import { module as usage } from '../../usage/tab.tsx';
@@ -78,9 +77,9 @@ describe('exposed', () => {
             },
         );
 
-        // Then - the demo's legend, and its total
+        // Then - its shares, and its total
         expect(result.content.text).toMatch(
-            /120\sGB in all[\s\S]*Its system\s*14\sGB[\s\S]*Programs\s*22\sGB[\s\S]*Its data\s*28\sGB[\s\S]*Caches\s*7\sGB[\s\S]*Free\s*49\sGB/u,
+            /120\sGB in all[\s\S]*Caches\s*7\sGB[\s\S]*Everything else\s*64\sGB[\s\S]*Free\s*49\sGB/u,
         );
         expect(result.html.text).toContain('class="share big"');
         expect(result.content.text).not.toContain('is not read yet');
@@ -140,16 +139,24 @@ describe('exposed', () => {
     });
 
     test('ports omits columns with no program or description', async () => {
-        // Given - the fixture, then an engine that serves the ports alone
+        // Given - a source that says what each port is for, then an engine that serves the ports alone
         const { Tab } = network;
         const served = {
             ports: [{ port: 5173, program: UNSERVED, reach: 'the tailnet', what: UNSERVED }],
             signIn: UNSERVED,
         };
+        const whole = {
+            ports: [{ port: 5173, program: 'node', reach: 'the tailnet', what: 'Dev server' }],
+            signIn: 'Key only',
+        };
 
         // When - each is drawn
-        const demo = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture(), heard()),
+        const full = await component.render(
+            drawn(
+                <Tab machine="development-linux" />,
+                { ...fixture(), network: () => answered(whole) },
+                heard(),
+            ),
             async (visitor) => {
                 await visitor.see(heading('What listens'));
             },
@@ -165,11 +172,11 @@ describe('exposed', () => {
             },
         );
 
-        // Then - the demo's rows and its sign-in line; the port and its audience alone
-        expect(demo.content.text).toMatch(
-            /Sign-in\s*Key only · its key is pinned[\s\S]*22\s*sshd\s*Sign-in\s*Its host only\s*5173\s*node\s*Dev server\s*The tailnet/u,
+        // Then - every column and the sign-in line; the port and its audience alone
+        expect(full.content.text).toMatch(
+            /Sign-in\s*Key only[\s\S]*5173\s*node\s*Dev server\s*The tailnet/u,
         );
-        expect(demo.content.text).toMatch(/ssh development-linux\.spwn\s*Copy/u);
+        expect(full.content.text).toMatch(/ssh development-linux\.spwn\s*Copy/u);
         expect(real.html.text).toMatch(/<td class="mono n1">5173<\/td><td>The tailnet<\/td>/u);
         expect(real.content.text).not.toContain('sshd');
     });
@@ -201,9 +208,9 @@ describe('exposed', () => {
         ]);
     });
 
-    test('the Passwords tab draws each secret by its name, what it is for and what became of its copy, and never anything else of it', async () => {
+    test('the vault of a machine draws each secret by its name and what became of its copy, and never anything else of it', async () => {
         // Given - the fixture, then an engine whose secret carries, against the model, a value
-        const { Tab } = passwords;
+        const { Tab } = accounts;
         const leaking = [
             {
                 held: 'ready on the machine',
@@ -218,6 +225,7 @@ describe('exposed', () => {
         const demo = await component.render(
             drawn(<Tab machine="development-linux" />, fixture(), heard()),
             async (visitor) => {
+                await visitor.click(button('Vault approvals'));
                 await visitor.see(heading('Vault entries'));
             },
         );
@@ -228,13 +236,14 @@ describe('exposed', () => {
                 heard(),
             ),
             async (visitor) => {
+                await visitor.click(button('Vault approvals'));
                 await visitor.see(heading('Vault entries'));
             },
         );
 
         // Then - the demo's three rows; the engine's name, kind and what it read of the copy, and no value in the page
         expect(demo.content.text).toMatch(
-            /GitHub token\s*for Accounts\s*npm token\s*for Accounts\s*Tailscale key\s*to join the tailnet/u,
+            /GitHub token\s*token\s*npm token\s*token\s*Tailscale key\s*key/u,
         );
         expect(real.content.text).toMatch(/deploy-token\s*token · ready on the machine/u);
         expect(real.html.text).not.toContain('hunter2');

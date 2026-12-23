@@ -133,9 +133,6 @@ function pressedOf(pressing: Pressing): Pressed {
         change: (opener) => {
             openers.change(machine, opener);
         },
-        edit: (verb, opener) => {
-            openers.edit({ extension: verb.extension, level: verb.level }, opener);
-        },
         go: (route) => {
             pressing.open(parsed(`#/${route}`).route);
         },
@@ -146,15 +143,11 @@ function pressedOf(pressing: Pressing): Pressed {
         refused: pressing.refused,
         repair: pressing.repair,
         why: (setting, opener) => {
-            const { extension } = setting.origin;
             openers.why(
                 {
                     declared: setting.detail.declared,
                     expected: setting.detail.expected,
-                    machine,
                     machinefile: pressing.named,
-                    setting: setting.id,
-                    ...(extension === undefined ? {} : { extension }),
                 },
                 opener,
             );

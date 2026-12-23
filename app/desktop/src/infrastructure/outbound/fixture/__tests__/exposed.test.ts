@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { pinnedToUtc } from '../../../../application/fleet/__tests__/zone.ts';
-import { isUnserved } from '../../../../application/fleet/read.ts';
+import { isUnserved, UNSERVED } from '../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../fleet.ts';
 import { clock, value } from './bench.ts';
 
@@ -16,7 +16,7 @@ function served<T>(read: T | { readonly unserved: string }): T {
 describe('exposed', () => {
     pinnedToUtc();
 
-    test("a machine's disk holds the demo's four parts, scaled to its size; a device's its machines, its images and the rest", () => {
+    test('a disk holds the caches it can rebuild and everything else, the only shares a disk is ever read in', () => {
         // Given - the fixture on the demo's hour
         const fleet = fixtureFleet({ timer: clock() });
 
@@ -24,31 +24,22 @@ describe('exposed', () => {
         const machine = served(value(fleet.storage('development-linux')));
         const device = served(value(fleet.storage('mac-mini')));
 
-        // Then - p-machine.js `mStorage`, value for value
+        // Then - the two shares, which make its total with what is free
         expect(machine).toStrictEqual({
             free: 49,
-            parts: [
-                { name: 'Its system', size: 14 },
-                { name: 'Programs', size: 22 },
-                { name: 'Its data', size: 28 },
-                { name: 'Caches', size: 7 },
-            ],
+            parts: [{ name: 'Caches', size: 7 }],
+            rest: { name: 'Everything else', size: 64 },
             total: 120,
         });
         expect([device.parts, device.rest, device.total, device.free]).toStrictEqual([
-            [
-                { name: 'Machine disks', size: 412 },
-                { name: 'System images', size: 96 },
-                { name: 'Caches', size: 58 },
-                { name: 'Kept by Spwn', size: 6 },
-            ],
-            { name: 'macOS and the rest', size: 288 },
+            [{ name: 'Caches', size: 58 }],
+            { name: 'Everything else', size: 802 },
             1000,
             140,
         ]);
     });
 
-    test("what listens is the demo's table, by the place: a device, the web server, any other machine", () => {
+    test('what listens is said by its port, its program and who reaches it, never by a purpose no read knows', () => {
         // Given - the fixture
         const fleet = fixtureFleet({ timer: clock() });
 
@@ -56,31 +47,23 @@ describe('exposed', () => {
         const rows = ['mac-mini', 'web-server', 'development-linux'].map((place) => {
             const network = served(value(fleet.network(place)));
             return [
-                network.signIn,
+                isUnserved(network.signIn) && network.ports.every((one) => isUnserved(one.what)),
                 ...network.ports.map((one) =>
-                    [one.port, one.program, one.reach, one.what].map(String).join(' | '),
+                    [one.port, one.program, one.reach].map(String).join(' | '),
                 ),
             ];
         });
 
-        // Then - p-machine.js `mNetwork`
+        // Then - the demo's table, with no purpose and no way of signing in
         expect(rows).toStrictEqual([
             [
-                'Key only · its key is pinned',
-                '22 | sshd | the tailnet | Remote login',
-                '5000 | ControlCenter | this machine only | AirPlay receiver',
-                '41641 | tailscaled | the tailnet | Tailscale',
+                true,
+                '22 | sshd | the tailnet',
+                '5000 | ControlCenter | this machine only',
+                '41641 | tailscaled | the tailnet',
             ],
-            [
-                'Key only · its key is pinned',
-                '22 | sshd | the tailnet | Sign-in',
-                '8080 | caddy | the tailnet | The preview site',
-            ],
-            [
-                'Key only · its key is pinned',
-                '22 | sshd | its host only | Sign-in',
-                '5173 | node | the tailnet | Dev server',
-            ],
+            [true, '22 | sshd | the tailnet', '8080 | caddy | the tailnet'],
+            [true, '22 | sshd | its host only', '5173 | node | the tailnet'],
         ]);
     });
 
@@ -120,11 +103,11 @@ describe('exposed', () => {
         const machine = served(value(fleet.passwords('development-linux')));
         const bench = served(value(fleet.passwords('tmp-bench4')));
 
-        // Then - p-machine.js `mPasswords`; a secret is a name, a kind and what it is for
+        // Then - p-machine.js `mPasswords`; a secret is a name and a kind, and the vault keeps no purpose
         expect(machine).toStrictEqual([
-            { kind: 'token', name: 'GitHub token', purpose: 'for Accounts' },
-            { kind: 'token', name: 'npm token', purpose: 'for Accounts' },
-            { kind: 'key', name: 'Tailscale key', purpose: 'to join the tailnet' },
+            { kind: 'token', name: 'GitHub token', purpose: UNSERVED },
+            { kind: 'token', name: 'npm token', purpose: UNSERVED },
+            { kind: 'key', name: 'Tailscale key', purpose: UNSERVED },
         ]);
         expect(bench.map((one) => one.name)).toStrictEqual(['Tailscale key']);
     });
@@ -156,10 +139,7 @@ describe('exposed', () => {
         // When - the Mac mini's awake is read, stopped, read again; then the other devices'
         const before = served(value(fleet.awake('mac-mini')));
         const ran = fleet.run(
-            {
-                inputs: { bare: 'yes', for: 'mac-mini', name: 'awake', value: 'off' },
-                name: 'settings.set',
-            },
+            { inputs: { device: 'mac-mini' }, name: 'awake.off' },
             { kind: 'yes' },
         );
         timer.pass(60_000);

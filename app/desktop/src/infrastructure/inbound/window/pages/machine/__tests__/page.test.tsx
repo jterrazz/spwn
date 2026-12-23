@@ -68,7 +68,7 @@ describe('page', () => {
 
         // Then - its facts, Overview and a tab per served extension with a page, its widgets, its last lines
         expect(result.content.text).toMatch(
-            /Software developer's computer[\s\S]*on Mac mini[\s\S]*used by you and 3 agents/u,
+            /Software developer's computer[\s\S]*on Mac mini[\s\S]*up 3/u,
         );
         expect(
             [...result.html.text.matchAll(/data-tab="(?<id>[^"]+)"/gu)]
@@ -144,10 +144,9 @@ describe('page', () => {
             await visitor.see(content('the tab of development-linux'));
         });
 
-        // Then - the address is the tab's, the Machinefile counts one problem, the unset tab says so
+        // Then - the address is the tab's, the Machinefile counts one problem
         expect(globalThis.location.hash).toBe('#/machine/development-linux/storage');
         expect(result.html.text).toContain('aria-label="1 problem"');
-        expect(result.html.text).toContain('title="Not set on this machine"');
     });
 
     test('draws an unreachable device with no terminal and its figures unmeasured', async () => {
@@ -249,8 +248,8 @@ describe('page', () => {
                 tabs={[]}
             />,
             async (visitor) => {
-                // When - the owner presses the header's Apply (the need below it carries the same words)
-                await visitor.see(content('2 programs differ'));
+                // When - the owner presses the header's Apply
+                await visitor.see(button('Apply 2 changes…'));
                 header()?.click();
                 acts.push(await asked.promise);
             },

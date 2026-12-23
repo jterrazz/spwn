@@ -258,9 +258,7 @@ describe('Overlaid', () => {
             await visitor.see(disabled(button('Spawn it', { exact: false })));
             await visitor.fill(field('Name', { exact: false }), 'web-9');
             await visitor.see(
-                content(
-                    'spwn-next machines create web-9 --from software-developer --on macbook-pro',
-                ),
+                content('spwn-next machines create web-9 --from software-developer --on mac-mini'),
             );
             await visitor.press('Enter');
             await visitor.see(content('Spawning…', { exact: false }));

@@ -5,6 +5,7 @@ import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Choice } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import type { SettingLevel } from '../../../../../application/fleet/scope.ts';
+import { looksSecret, settingNamed } from '../../../../../application/fleet/titled.ts';
 import { usePage } from '../../shell/context.tsx';
 
 export function useChange(): (formed: Call) => void {
@@ -47,21 +48,6 @@ function valueAt(choice: Choice, level: SettingLevel) {
         : level.kind === 'all'
           ? choice.all
           : choice.machines.find((row) => row.machine === level.machine)?.value;
-}
-
-// value: a setting as a person names it; any other is its key, in words.
-const TITLES: Readonly<Record<string, string>> = {
-    'authorized-key': 'Key allowed to sign in',
-    'git-identity': 'Name on commits',
-    'git-signing': 'Signed commits',
-    hostname: 'Name on the network',
-    'never-sleeps': 'Never sleeps',
-    timezone: 'Time zone',
-};
-
-export function titleOf(name: string): string {
-    const words = name.replaceAll('-', ' ');
-    return TITLES[name] ?? words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function Level({
@@ -113,7 +99,11 @@ function Editor({ choice }: { readonly choice: Choice }): ReactElement {
                 onChange={(event) => {
                     setValue(event.target.value);
                 }}
-                placeholder={own ?? 'Not set'}
+                placeholder={
+                    own !== undefined && looksSecret(choice.name, own)
+                        ? 'Hidden'
+                        : (own ?? 'Not set')
+                }
                 value={value}
             />
             <button
@@ -154,7 +144,10 @@ export function Form({ rows }: { readonly rows: readonly Choice[] }): null | Rea
             >
                 {rows.map((row) => (
                     <option key={row.name} value={row.name}>
-                        {titleOf(row.name)}
+                        {settingNamed(
+                            row.name,
+                            rows.map((one) => one.name),
+                        )}
                     </option>
                 ))}
             </select>

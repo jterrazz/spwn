@@ -119,9 +119,9 @@ describe('rows', () => {
         // Given - a device, a stopped machine and an unreachable device
         const loads = ['mac-mini', 'tmp-bench4', 'mac-mini-old'].map((id) => said(loadOf(id)));
 
-        // Then - the Mac mini holds what macOS keeps and its running machines take; a stopped machine has its disk alone; an unreachable device nothing
+        // Then - the Mac mini has what it reads in use; a stopped machine has its disk alone; an unreachable device nothing
         expect(loads).toStrictEqual([
-            ['cpu', `45 / 64${NB}GB`, `860 / 1${NB}TB`],
+            ['cpu', `50 / 64${NB}GB`, `860 / 1${NB}TB`],
             [undefined, undefined, `24 / 40${NB}GB`],
             [undefined, undefined, undefined],
         ]);

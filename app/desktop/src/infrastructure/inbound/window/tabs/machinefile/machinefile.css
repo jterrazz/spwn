@@ -254,9 +254,6 @@
     background: var(--s3);
     color: var(--t1);
 }
-.og.here {
-    color: var(--t2);
-}
 .ck.pass {
     color: var(--t3);
 }

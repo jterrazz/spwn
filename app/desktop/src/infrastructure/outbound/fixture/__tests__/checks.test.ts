@@ -49,19 +49,18 @@ describe('checks', () => {
             unread: [...row.unread],
         }));
         const sum = healthOf(list);
+        const failing = new Set(rows.flatMap((row) => row.fail)).size;
 
         // Then - the rows and the summary agree with the demo
         expect(rows).toStrictEqual(tight(DEMO.agg));
-        expect([sum.pass, sum.total, sum.fail, sum.failing, sum.unchecked, sum.line]).toStrictEqual(
-            [
-                DEMO.fleet.pass,
-                DEMO.fleet.n,
-                DEMO.fleet.fail,
-                DEMO.fleet.fm,
-                DEMO.fleet.unread,
-                DEMO.fleet.line,
-            ],
-        );
+        expect([sum.pass, sum.total, sum.fail, failing, sum.unchecked, sum.line]).toStrictEqual([
+            DEMO.fleet.pass,
+            DEMO.fleet.n,
+            DEMO.fleet.fail,
+            DEMO.fleet.fm,
+            DEMO.fleet.unread,
+            DEMO.fleet.line,
+        ]);
     });
 
     test("the programs that differ and the ones installed by hand are the demo's", () => {

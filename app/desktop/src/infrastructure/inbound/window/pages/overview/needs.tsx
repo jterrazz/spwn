@@ -5,10 +5,8 @@ import { verbOf } from '../../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, Need, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { needsOf } from '../../../../../application/fleet/rules.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { Icon } from '../../parts/icons.tsx';
 import { heldOf, NeedRow, ResolvedNeed } from '../../parts/need.tsx';
 import type { Verb } from '../../parts/need.tsx';
 import { usePage } from '../../shell/context.tsx';
@@ -81,20 +79,8 @@ export function NeedLine({
     readonly need: Need;
 }): ReactElement {
     const { fleet } = usePage();
-    const { alternative } = need;
     return (
         <NeedRow
-            alternative={
-                alternative === undefined
-                    ? undefined
-                    : {
-                          label: alternative.label,
-                          press: () => {
-                              around.open(parsed(alternative.route).route);
-                          },
-                      }
-            }
-            now={need.band === 'now'}
             sentence={need.sentence}
             subject={<Subject around={around} need={need} />}
             verb={verbOfNeed(need, around, fleet)}
@@ -103,56 +89,7 @@ export function NeedLine({
     );
 }
 
-// invariant: what can wait folds into one line, "and N later"; unfolded it shows Soon, then Can wait, each band only
-// when it holds a need.
-export function Later({
-    around,
-    needs,
-}: {
-    readonly around: Around;
-    readonly needs: readonly Need[];
-}): null | ReactElement {
-    const [shown, show] = useState(false);
-    const ordered = needsOf(needs);
-    if (ordered.later === 0) {
-        return null;
-    }
-    const toggle = (): void => {
-        show((was) => !was);
-    };
-    if (!shown) {
-        return (
-            <button aria-expanded="false" className="later" onClick={toggle} type="button">
-                <Icon name="chev" />
-                {`${String(ordered.later)} later`}
-            </button>
-        );
-    }
-    const bands = [
-        ['Soon', ordered.soon],
-        ['Can wait', ordered.wait],
-    ] as const;
-    return (
-        <>
-            <button aria-expanded="true" className="later" onClick={toggle} type="button">
-                <Icon name="down" />
-                Hide what can wait
-            </button>
-            {bands.map(([title, list]) =>
-                list.length === 0 ? null : (
-                    <div key={title}>
-                        <div className="band">{title}</div>
-                        {list.map((need) => (
-                            <NeedLine around={around} key={need.id} need={need} />
-                        ))}
-                    </div>
-                ),
-            )}
-        </>
-    );
-}
-
-// invariant: a need of now that leaves the list while the page is drawn stays GONE_MS as a check, then folds; one that
+// invariant: a need that leaves the list while the page is drawn stays GONE_MS as a check, then folds; one that
 // was never drawn never shows as met.
 export function useGone(now: readonly Need[] | undefined): readonly Need[] {
     const last = useRef<readonly Need[] | undefined>(undefined);

@@ -1,9 +1,6 @@
-import { resolveLevel } from '../../../../../application/fleet/levels.ts';
-import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type {
     Call,
     Device,
-    Extension,
     LibraryEntry,
     Machine,
     MachineChecks,
@@ -115,8 +112,7 @@ function whereOf(seat: Seat): readonly Fact[] {
     return parts.length === 0 ? [] : [{ kind: 'text', text: parts.join(' · ') }];
 }
 
-// invariant: the facts line holds its Machinefile, where it runs, how long it has been up while it runs, and who uses
-// it when that is not the owner; a fact the source does not serve is left out whole, never guessed.
+// invariant: the facts line holds its Machinefile, where it runs and how long it has been up while it runs; a fact the source does not serve is left out whole, never guessed.
 export function factsOf(
     seat: Seat,
     state: StateWord,
@@ -124,7 +120,6 @@ export function factsOf(
 ): readonly Fact[] {
     const place = seat.kind === 'device' ? seat.device : seat.machine;
     const up = servedOf(place.up);
-    const user = servedOf(place.user);
     const live = state.key !== 'stopped' && state.key !== 'away';
     return [
         ...machinefileFact(place.machinefile, library, idOf(seat)),
@@ -132,9 +127,6 @@ export function factsOf(
         ...whereOf(seat),
         ...(up !== undefined && live
             ? [{ kind: 'text', text: `up ${up.replace(' ', NB)}` } as const]
-            : []),
-        ...(seat.kind === 'machine' && user !== undefined && user !== 'you'
-            ? [{ kind: 'text', text: `used by ${user}` } as const]
             : []),
     ];
 }
@@ -211,18 +203,4 @@ export function failingOf(
     return (health.find((one) => one.machine === id)?.checks ?? []).filter(
         (one) => one.state === 'fail',
     ).length;
-}
-
-// value: an extension resolved on a place: its value and where it comes from, none when it is not set there or its
-// value: levels are not served.
-export function resolvedOn(extension: Extension | undefined, seat: Seat): Resolved | undefined {
-    const levels = servedOf(extension?.levels);
-    if (extension === undefined || levels === undefined) {
-        return undefined;
-    }
-    return resolveLevel(
-        levels,
-        { device: seat.device.id, id: idOf(seat), isDevice: seat.kind === 'device' },
-        servedOf(extension.deviceOnly) ?? false,
-    );
 }

@@ -112,7 +112,9 @@ async function cleanup({ keys, keep }: { keys: readonly string[]; keep: boolean 
             if (keep) {
                 document.querySelector<HTMLInputElement>('input[type=checkbox]')?.click();
             }
-            await visitor.click(button('Include removals…'));
+            await visitor.click(
+                button(keys.length === 0 ? 'Look for what to remove…' : 'Include removals…'),
+            );
         },
     );
     const only = keep ? 'other' : undefined;
@@ -177,7 +179,7 @@ async function local({ machine, remove }: { machine: string; remove: boolean }) 
     const { tab, seen, calls, fleet } = seats(remove);
     expect(fleet.canReview?.(machine)).toBe(true);
     await component.render(tab(machine), async (visitor) => {
-        await visitor.click(button(remove ? 'Include removals…' : 'Review changes…'));
+        await visitor.click(button(remove ? 'Look for what to remove…' : 'Review changes…'));
     });
     expect([
         seen.failed,
@@ -238,11 +240,11 @@ describe('selection', () => {
     });
 
     test.each([
-        [[], 'Nothing to change.', false],
-        [['apps'], 'Tick what to leave as it is.', true],
+        [[], 'Nothing to change.', 'Look for what to remove…', false],
+        [['apps'], 'Tick what to leave as it is.', 'Include removals…', true],
     ] as const)(
         'with %o planned, says so and offers what can be done',
-        async (keys, said, reviewed) => {
+        async (keys, said, removal, reviewed) => {
             // Given - a plan of a machine, with these groups to change
             const plan = { digest: 'before', keys, steps: keys };
 
@@ -250,7 +252,7 @@ describe('selection', () => {
             const result = await component.render(
                 placed(<Selection machine={host} plan={plan} />, fixture(), heard()),
                 async (visitor) => {
-                    await visitor.see(button('Include removals…'));
+                    await visitor.see(button(removal));
                 },
             );
 

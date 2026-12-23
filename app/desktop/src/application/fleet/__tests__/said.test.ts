@@ -135,7 +135,6 @@ describe('said', () => {
             'their-own is no, and its Machinefile expects yes',
             'clock-synced is a word of this sentence',
         ].map((text, at) => ({
-            band: 'now' as const,
             id: String(at),
             resolution: { kind: 'place' as const, where: '' },
             sentence: '',
@@ -144,9 +143,9 @@ describe('said', () => {
 
         // Then - the title and that it fails, with neither value
         expect(needsNamed(told, library).map((one) => one.text)).toStrictEqual([
-            'Clock check fails',
-            'Browser check fails',
-            'their-own check fails',
+            'The clock check fails',
+            'The browser check fails',
+            'The their-own check fails',
             'clock-synced is a word of this sentence',
         ]);
     });

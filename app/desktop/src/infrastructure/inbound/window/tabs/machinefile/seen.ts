@@ -2,7 +2,6 @@ import type {
     Call,
     Check,
     Device,
-    Extension,
     Extra,
     LibraryEntry,
     MachineMachinefile,
@@ -11,7 +10,7 @@ import type {
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Pending, Read } from '../../../../../application/fleet/read.ts';
 import { ago, day, hm, stampOf } from '../../../../../application/fleet/said.ts';
-import { joined, placedOf } from './fixes.ts';
+import { placedOf } from './fixes.ts';
 import type { Placed } from './fixes.ts';
 import type { Chosen } from './picked.ts';
 import { lastChecked } from './said.ts';
@@ -19,16 +18,15 @@ import { areasOf } from './settings.ts';
 import type { Formed } from './settings.ts';
 import { yamlOf } from './yaml.ts';
 
-// value: where a setting's value comes from, drawn as a glyph: its Machinefile (file), a level above (stack), or a
-// value: value changed here (pen); its words are its tooltip and its accessible name.
+// value: where a setting's value comes from, its Machinefile, drawn as a glyph whose words are its tooltip
+// value: and its accessible name.
 export type Origin = {
-    readonly extension?: string;
-    readonly glyph: 'file' | 'pen' | 'stack';
+    readonly glyph: 'file';
     readonly label: string;
 };
 
 // value: the verb of a setting: an act asked through the confirmation, the place the owner fixes it himself, the
-// value: Apply or Keep choice of a program that differs, or the sheet that edits an extension's value here.
+// value: Apply or Keep choice of a program that differs.
 // value: `doing` is an act under way, or done and not read again yet.
 // value: `elsewhere` is what Spwn does not do from this window, said in plain words.
 // value: `repair` is one app put right through the only step key of the plan that is about it alone.
@@ -36,12 +34,6 @@ export type Repair = { readonly key: string; readonly name: string; readonly plu
 export type Verb =
     | { readonly busy: boolean; readonly kind: 'doing'; readonly said: string }
     | { readonly call: Call; readonly hover: boolean; readonly kind: 'act'; readonly label: string }
-    | {
-          readonly extension: string;
-          readonly kind: 'edit';
-          readonly label: string;
-          readonly level: string;
-      }
     | { readonly kind: 'elsewhere'; readonly said: string }
     | { readonly kind: 'pick'; readonly name: string }
     | { readonly kind: 'place'; readonly route?: string; readonly where: string }
@@ -130,7 +122,6 @@ export type Seen = {
 export type Joined = {
     readonly chosen: Chosen;
     readonly devices: readonly Device[];
-    readonly extensions: readonly Extension[];
     readonly library: readonly LibraryEntry[];
     readonly machine: string;
     readonly machinefile: Read<MachineMachinefile>;
@@ -214,13 +205,11 @@ function checked(
         ...(entry === undefined ? {} : { entry }),
         joinedIn,
         ...(lines === undefined ? {} : { lines }),
-        place,
     };
-    const rows = checks.map((one) => joined(one, joinedIn.extensions, place, machine));
     const line = lineOf(listed, checks, now);
     const checking = checks.some((one) => one.state === 'checking');
     return {
-        areas: areasOf(rows, servedOf(listed.extras) ?? [], formed),
+        areas: areasOf(checks, servedOf(listed.extras) ?? [], formed),
         change: !place.isDevice,
         checkNow: {
             label: checking ? 'Checking…' : 'Check now',

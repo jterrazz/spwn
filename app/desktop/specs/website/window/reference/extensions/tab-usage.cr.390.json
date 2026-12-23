@@ -11,7 +11,7 @@
         "section03.x": 16,
         "section03.y": 692,
         "section03.w": 358,
-        "section03.h": 148,
+        "section03.h": 108,
         "chart01.x": 32,
         "chart01.y": 320,
         "chart01.w": 326,
@@ -33,13 +33,13 @@
         "span03.w": 42,
         "span03.h": 24,
         "origin01.x": 32,
-        "origin01.y": 811,
-        "origin01.w": 152,
+        "origin01.y": 771,
+        "origin01.w": 248,
         "origin01.h": 18
     },
     "size": {
         "height": 844,
         "width": 390
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Activity Find or do… ⌘K development-linux Running Software developer's computer Linux on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Passwords Accounts Activity Storage Ports Servers CPU 6 min 1 h 24 h 1 h max 100% 10:00 Memory 1 h max 16 GB 10:00 Setting Set by the Activity extension; the nearest level wins. Every level Every 2 s while watched, 60 s otherwise From All machines Change for this machine…"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Away since Dec 10 studio-infrastructure Mac mini › development-linux › Activity Find or do… ⌘K development-linux Running Software developer's computer Linux on Mac mini up 3 d Open terminal ⋯ Overview Machinefile 1 Accounts Activity Storage Ports Servers CPU 6 min 1 h 24 h 1 h max 100% 10:00 Memory 1 h max 16 GB 10:00 Activity on development-linux On By default Turn off…"
 }

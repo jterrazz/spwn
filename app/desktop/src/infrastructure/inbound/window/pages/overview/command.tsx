@@ -21,7 +21,7 @@ import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, usePost } from './acting.ts';
 import { Spawn, Summary } from './blocks.tsx';
-import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
+import { GoneLine, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
 import { asking, everyOne, rulesTile, served, valueOf, verdictAge } from './post.ts';
 import { Rooms } from './rooms.tsx';
@@ -60,8 +60,8 @@ function NeedsUnread({ needs }: { readonly needs: Read<readonly Need[]> }): Reac
     );
 }
 
-// invariant: the needs band says only what was read: bones while waiting, the engine's sentence when it could not be
-// read, then the now band, or the calm when nothing needs the owner now and nothing was just met.
+// invariant: the needs say only what was read: bones while waiting, the engine's sentence when it could not be
+// read, then every need in the engine's order, or the calm when nothing needs the owner and nothing was just met.
 function Needs({
     all,
     around,
@@ -77,16 +77,13 @@ function Needs({
     readonly needs: Read<readonly Need[]>;
     readonly now: number;
 }): ReactElement {
-    const list = valueOf(needs);
-    const present = useMemo(() => list?.filter((one) => one.band === 'now'), [list]);
-    const gone = useGone(present);
+    const gone = useGone(valueOf(needs));
     const stamp = agedOf(needs, now);
     if (needs.kind !== 'read') {
         return <NeedsUnread needs={needs} />;
     }
-    const nowBand = present ?? [];
-    if (nowBand.length === 0 && gone.length === 0) {
-        const later = <Later around={around} needs={needs.value} />;
+    const present = needs.value;
+    if (present.length === 0 && gone.length === 0) {
         return (
             <section aria-label="Needs you" className="sx calm">
                 <div className="calmart">
@@ -94,24 +91,20 @@ function Needs({
                     <p className="verdict">{verified ? inOrder(all) : 'Review checks'}</p>
                     <span className="t3">{checked}</span>
                 </div>
-                {needs.value.some((one) => one.band !== 'now') ? (
-                    <div className="blk">{later}</div>
-                ) : null}
             </section>
         );
     }
     return (
         <Section
             description={stamp}
-            title={nowBand.length > 0 ? `Needs you · ${String(nowBand.length)}` : 'Needs you'}
+            title={present.length > 0 ? `Needs you · ${String(present.length)}` : 'Needs you'}
         >
             {gone.map((need) => (
                 <GoneLine around={around} key={`gone-${need.id}`} need={need} />
             ))}
-            {nowBand.map((need) => (
+            {present.map((need) => (
                 <NeedLine around={around} key={need.id} need={need} />
             ))}
-            <Later around={around} needs={needs.value} />
         </Section>
     );
 }

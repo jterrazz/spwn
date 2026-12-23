@@ -10,6 +10,7 @@ import type { Begin } from '../../../../application/gateway/work.ts';
 import type { Changing } from './change.tsx';
 import { MachinefileChange } from './change.tsx';
 import { Confirmation } from './confirm.tsx';
+import type { Copy } from './copy.ts';
 import { opened } from './focus.ts';
 import type { Layer, Layering } from './held.ts';
 import type { Creation } from './journey.tsx';
@@ -30,7 +31,7 @@ export type Around = {
     readonly report: (said: string) => void;
     readonly begin: Begin;
     readonly close: () => void;
-    readonly copy: (line: string) => void;
+    readonly copy: Copy;
     readonly fleet: Fleet;
     readonly perform: (call: Call) => void;
     readonly quit: Quit | undefined;

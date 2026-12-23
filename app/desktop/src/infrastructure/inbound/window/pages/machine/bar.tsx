@@ -22,12 +22,7 @@ function tabOf(item: TabItem): Tab {
         ...(item.icon === undefined ? {} : { icon: <Icon name={item.icon} /> }),
         id: item.id,
         label: item.label,
-        title: item.extension
-            ? item.unset
-                ? 'Not set on this machine'
-                : `Added by the ${item.label} extension`
-            : undefined,
-        unset: item.unset,
+        title: item.extension ? `Added by the ${item.label} extension` : undefined,
     };
 }
 

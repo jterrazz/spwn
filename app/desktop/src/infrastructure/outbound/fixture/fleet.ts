@@ -11,15 +11,24 @@ import type {
     ThisDevice,
 } from '../../../application/fleet/model.ts';
 import type { Follow } from '../../../application/fleet/read.ts';
-import { UNSERVED } from '../../../application/fleet/read.ts';
+import { servedOf, UNSERVED } from '../../../application/fleet/read.ts';
 import { freeMemory } from '../../../application/fleet/rules.ts';
 import { OLDER } from '../engine/fleet/asked.ts';
 import type { Timer } from '../engine/watched.ts';
 import { operationsOf, ran } from './acts.ts';
-import { accountsOf, awakeOf, networkOf, passwordsOf, serversOf, storageOf } from './exposed.ts';
+import {
+    accountsOf,
+    awakeOf,
+    networkOf,
+    passwordsOf,
+    serversOf,
+    storageOf,
+    VOLUME,
+} from './exposed.ts';
 import { needsOf } from './needs.ts';
 import { realFleet } from './real.ts';
 import { seriesOf } from './series.ts';
+import { standingOf } from './standing.ts';
 import { FIXED_NOW, fresh, instantsAt } from './state.ts';
 import type { Mutable } from './state.ts';
 import { usualOf } from './usual.ts';
@@ -41,15 +50,17 @@ export type Options = {
     readonly variant?: Variant;
 };
 
-// value: the images of the demo's System images page (p-library.js), the macOS one older until it is updated.
-function imagesOf(updated: boolean): readonly Image[] {
-    return [
+// value: the images of the demo's System images page (p-library.js), the macOS one older until it is updated, and
+// value: the unused one gone once freed.
+function imagesOf(updated: boolean, freed: boolean): readonly Image[] {
+    const images: readonly Image[] = [
         {
             name: 'ubuntu-24.04',
             size: 4,
             state: 'here',
             system: 'Linux',
             usedBy: ['development-linux', 'tmp-bench4'],
+            volume: VOLUME,
         },
         {
             name: 'macos-tahoe-base',
@@ -57,9 +68,18 @@ function imagesOf(updated: boolean): readonly Image[] {
             state: updated ? 'here' : 'older',
             system: 'macOS',
             usedBy: ['development-macos', 'tmp-desktop1-build'],
+            volume: VOLUME,
         },
-        { name: 'macos-sequoia-base', size: 38, state: 'here', system: 'macOS', usedBy: [] },
+        {
+            name: 'macos-sequoia-base',
+            size: 38,
+            state: 'here',
+            system: 'macOS',
+            usedBy: [],
+            volume: VOLUME,
+        },
     ];
+    return freed ? images.filter((one) => one.name !== 'macos-sequoia-base') : images;
 }
 
 // value: the disk tmp-bench3 left on the Mac mini (demo v9, the free of 41 GB), gone once freed.
@@ -137,7 +157,8 @@ function baseOf(
     if (host === undefined) {
         return (raw?.mem ?? 0) * 0.5;
     }
-    return ((raw?.mem ?? 0) - (freeMemory(host, state.operations) ?? 0)) * 0.9;
+    const kept = raw?.sysmem ?? UNSERVED;
+    return ((raw?.mem ?? 0) - (freeMemory({ ...host, kept }, state.operations) ?? 0)) * 0.9;
 }
 
 type Held = {
@@ -166,6 +187,14 @@ function usageOf(
     return series;
 }
 
+// value: a CPU reading with the disk read beside it, as the engine's own activity gives both.
+function besideDisk(state: Mutable, machine: string, series: Series): Series {
+    const held = servedOf(storageOf(state, machine));
+    return held === undefined
+        ? series
+        : { ...series, disk: { free: held.free, total: held.total } };
+}
+
 export function fixtureFleet(options: Options): Fleet {
     return options.variant === 'real'
         ? realFleet(options.timer, { macs: { held: 'none', linked: 'none' } })
@@ -182,13 +211,20 @@ const openOf =
             : call === 'servers.enable' ||
               call === 'storage.free' ||
               call.startsWith('devices.') ||
-              (call !== 'machines.rebuild' && !PLANNED.has(call));
+              call.startsWith('extensions.') ||
+              (call !== 'machines.rebuild' && !call.startsWith('settings.') && !PLANNED.has(call));
 
 // value: a read of an engine that does not know its call.
 const older = (heard: (read: typeof OLDER) => void): (() => void) => {
     heard(OLDER);
     return () => undefined;
 };
+
+// value: the images as the source lists them: one that serves little sizes none and says no use.
+const listedOf = (state: Mutable, variant: Variant): readonly Image[] =>
+    imagesOf(state.image, state.freed).map((one) =>
+        variant === 'unserved' ? { ...one, size: UNSERVED, usedBy: UNSERVED } : one,
+    );
 
 function demoFleet(options: Options): Fleet {
     const variant = options.variant ?? 'drawn';
@@ -211,14 +247,10 @@ function demoFleet(options: Options): Fleet {
         device: follow(() => THIS_DEVICE),
         devices: follow(() => devicesOf(state, variant, at)),
         engine: follow(() => ({ state: 'running' as const, version: '1.0.0-beta.5' })),
-        extensions: follow(() => extensionsOf(state, variant)),
+        extensions: follow(() => extensionsOf(variant)),
         health: known(() => healthOf(state, variant, at)),
         hypervisor: follow(() => HYPERVISOR),
-        images: follow(() =>
-            imagesOf(state.image).map((one) =>
-                variant === 'unserved' ? { ...one, size: UNSERVED, usedBy: UNSERVED } : one,
-            ),
-        ),
+        images: follow(() => listedOf(state, variant)),
         journal: follow(() => journalOf(variant, at)),
         leftovers: follow(() => (variant === 'unserved' ? UNSERVED : leftoversOf(state.freed))),
         library: follow(() => libraryOf(variant)),
@@ -235,16 +267,15 @@ function demoFleet(options: Options): Fleet {
                 : await ran({ answer, at, call, changed, now, state, timer: options.timer }),
         servers: exposed((place) => serversOf(state, place, now())),
         source: 'fixture',
+        standing: (id, place) =>
+            follow(() => (variant === 'unserved' ? UNSERVED : standingOf(state, id, place))),
         storage: exposed((place) => storageOf(state, place)),
         usage: (machine, metric) =>
-            known(() =>
-                usageOf(
-                    { cached, devices: devicesOf(state, variant, at), state },
-                    machine,
-                    metric,
-                    at.now,
-                ),
-            ),
+            known(() => {
+                const devices = devicesOf(state, variant, at);
+                const series = usageOf({ cached, devices, state }, machine, metric, at.now);
+                return metric === 'cpu' ? besideDisk(state, machine, series) : series;
+            }),
         usual: (call, part = 'whole') =>
             variant === 'unserved' || part !== 'whole' ? UNSERVED : (usualOf(call) ?? UNSERVED),
     };

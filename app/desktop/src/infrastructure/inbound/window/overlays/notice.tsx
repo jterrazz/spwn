@@ -51,15 +51,13 @@ export function Head({
     readonly entry: LibraryEntry;
     readonly says?: string;
 }): ReactElement {
-    const licence = servedOf(entry.licence);
-    const why = `Not proven by a real spawn yet${licence === undefined ? '' : `: needs ${licence.toLowerCase()}`}`;
     const named = (
         <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--sp2)', minWidth: 0 }}>
             <h2 id="sh-t" title={entry.sentence}>
                 {headingOf(entry)}
             </h2>
             {servedOf(entry.proof) === 'preview' ? (
-                <span className="chip pv" title={why}>
+                <span className="chip pv" title="Not proven by a real spawn yet">
                     Preview
                 </span>
             ) : null}

@@ -7,7 +7,7 @@ import { fleetOf, NOW, once } from '../../../pages/machine/__tests__/fixture.tsx
 import { stateOf } from '../../../pages/machine/machine.ts';
 import { roomOf as cardOf } from '../../../pages/overview/post.ts';
 import type { Body } from '../body.ts';
-import { roomOf } from '../levelled.ts';
+import { roomOf } from '../room.ts';
 
 const [MAC] = once(fleetOf().devices);
 
@@ -57,7 +57,7 @@ function bothOf(device: Device) {
     ];
 }
 
-describe('levelled', () => {
+describe('room', () => {
     test('says the same sum as the Command post, and none while a machine is unread or nothing runs', () => {
         // Given - every machine read, a size that is no round number, one unread, both unread, none, and too much given
         const pages = [[8, 16], [7.8125], [8, UNSERVED], [UNSERVED, UNSERVED], [], [48, 32]].map(

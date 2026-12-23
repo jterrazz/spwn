@@ -1,14 +1,13 @@
 import { appNamed } from '../../../../../application/fleet/apps.ts';
 import type { App } from '../../../../../application/fleet/apps.ts';
-import type { LibraryEntry, Plan } from '../../../../../application/fleet/model.ts';
+import type { Check, LibraryEntry, Plan } from '../../../../../application/fleet/model.ts';
 import { stamp } from '../../../../../application/fleet/said.ts';
-import type { Row } from './fixes.ts';
 import type { Said, Value, Verb } from './seen.ts';
 import { updateOf } from './updates.ts';
 
-type AppRow = Row & { readonly app: App };
+type AppRow = Check & { readonly app: App };
 
-export const isApp = (row: Row): row is AppRow => row.app !== undefined;
+export const isApp = (row: Check): row is AppRow => row.app !== undefined;
 
 const WORDS: Readonly<Record<App['state'], string>> = {
     absent: 'Missing',

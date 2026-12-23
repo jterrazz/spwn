@@ -1,6 +1,6 @@
 import type { Call } from '../../../../../application/fleet/model.ts';
 import type { Refused } from '../../parts/refused.tsx';
-import type { Repair, Setting, Verb } from './seen.ts';
+import type { Repair, Setting } from './seen.ts';
 
 // value: what the body does when the owner presses something: ask an act, choose Apply or Keep for a program, repair one app, open
 // value: an overlay it does not own, or another page.
@@ -8,7 +8,6 @@ export type Pressed = {
     readonly act: (call: Call) => void;
     readonly built: (call: Call) => boolean;
     readonly change: (opener: HTMLElement) => void;
-    readonly edit: (verb: Extract<Verb, { kind: 'edit' }>, opener: HTMLElement) => void;
     readonly go: (route: string) => void;
     readonly pick: (name: string, apply: boolean) => void;
     readonly picked: (name: string) => boolean;

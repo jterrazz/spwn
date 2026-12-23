@@ -23,7 +23,6 @@ function machine(id: string): Machine {
         purpose: UNSERVED,
         system: UNSERVED,
         up: UNSERVED,
-        user: UNSERVED,
     };
 }
 
@@ -46,7 +45,6 @@ const device: Device = {
     reach: UNSERVED,
     system: UNSERVED,
     up: UNSERVED,
-    user: UNSERVED,
     version: UNSERVED,
 };
 
@@ -55,11 +53,9 @@ const webdev: LibraryEntry = {
     disk: UNSERVED,
     file: '@spwn/webdev',
     folders: UNSERVED,
-    guardrails: UNSERVED,
     icon: UNSERVED,
     id: 'webdev',
     kind: 'machine',
-    licence: UNSERVED,
     life: UNSERVED,
     memory: UNSERVED,
     name: 'Web development',

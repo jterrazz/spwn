@@ -46,7 +46,6 @@ export type Mutable = {
         string,
         undefined | { readonly all: boolean; readonly ids: readonly string[] }
     >;
-    extOverrides: Record<string, Record<string, string | undefined>>;
     extraDone: Set<string>;
     fixedProg: Record<string, string[]>;
     freed: boolean;
@@ -57,6 +56,7 @@ export type Mutable = {
     rules: boolean[];
     sequence: number;
     signed: boolean;
+    turned: Record<string, 'off' | 'on'>;
     upkeep: string;
 };
 
@@ -80,7 +80,6 @@ export function fresh(calm: boolean): Mutable {
         servers: new Set(['web-server', 'studio-infrastructure']),
         calm,
         checking: {},
-        extOverrides: {},
         extraDone: new Set(),
         fixedProg: {},
         freed: false,
@@ -91,6 +90,7 @@ export function fresh(calm: boolean): Mutable {
         rules: RULES.map((one) => one.on === 1),
         sequence: 0,
         signed: false,
+        turned: {},
         upkeep: UPKEEP_AT,
     };
 }

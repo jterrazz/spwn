@@ -25,8 +25,6 @@ export const PREVIEWS: readonly RawFile[] = [
             ['dkim', 'Sending domain', 'SPF and DKIM set', 'dig txt'],
             ['cap', 'Daily sends', 'Under the cap', `${program} check send-cap`],
         ],
-        guard: ['A daily send limit', 'A person approves each new template'],
-        lic: 'Sales Navigator and enrichment',
         file: '@spwn/sales-prospecting.yaml',
     },
     {
@@ -51,8 +49,6 @@ export const PREVIEWS: readonly RawFile[] = [
         ],
         dirs: ['~/sources', '~/notes', '~/briefs'],
         work: [['src', 'Every brief', 'Has its sources', `${program} check sources ~/briefs`]],
-        guard: ['Every visited address is logged'],
-        lic: 'News and database subscriptions',
         file: '@spwn/researcher.yaml',
     },
     {
@@ -80,8 +76,6 @@ export const PREVIEWS: readonly RawFile[] = [
             ['fonts', 'Brand fonts', 'Installed', 'fc-list'],
             ['brand', 'Brand folder', 'Matches its hash list', `${program} check hashes ~/Brand`],
         ],
-        guard: ['The brand folder is read only', 'Exports is the only output'],
-        lic: 'Adobe or Affinity',
         file: '@spwn/graphic-designer.yaml',
     },
     {
@@ -107,8 +101,6 @@ export const PREVIEWS: readonly RawFile[] = [
         work: [
             ['sync', 'Matter folders', 'Never synced outside', `${program} check sync ~/Matters`],
         ],
-        guard: ['Every file read is logged', 'A person reviews before any filing'],
-        lic: 'Microsoft 365 and practice management',
         file: '@spwn/paralegal.yaml',
     },
     {
@@ -129,8 +121,6 @@ export const PREVIEWS: readonly RawFile[] = [
         ],
         dirs: ['~/roles', '~/resumes'],
         work: [['crit', 'Each role', 'Has its criteria', `${program} check criteria ~/roles`]],
-        guard: ['It ranks and drafts, never rejects'],
-        lic: 'LinkedIn Recruiter and an applicant tracker',
         file: '@spwn/recruiter.yaml',
     },
     {
@@ -157,7 +147,6 @@ export const PREVIEWS: readonly RawFile[] = [
             ['stg', 'Staging', 'Reachable', 'curl -fsS $STAGING'],
             ['pii', 'Test data', 'No real personal data', `${program} check pii ~/runs`],
         ],
-        guard: ['Staging credentials only, never production', 'Recording on by default'],
         file: '@spwn/qa-tester.yaml',
     },
     {
@@ -185,7 +174,6 @@ export const PREVIEWS: readonly RawFile[] = [
             ['keys', 'SSH keys', 'In the vault, not on disk', `${program} check keys`],
             ['audit', 'Every command', 'Appends to the audit log', `${program} check audit`],
         ],
-        guard: ['Read-only roles by default', 'Every write waits for a person'],
         file: '@spwn/it-admin.yaml',
     },
 ];

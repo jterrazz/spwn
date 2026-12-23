@@ -38,6 +38,61 @@ const follow: NonNullable<Fleet['choices']> = (read) => {
     return () => undefined;
 };
 
+type Row = { readonly unknown?: boolean; readonly value?: string };
+
+// value: the settings given, drawn, each by its machines' values, and what its rows say folded then unfolded.
+async function shown(given: Readonly<Record<string, readonly Row[]>>) {
+    const value = Object.entries(given).map(([name, rows]) => ({
+        name,
+        machines: rows.map((row, at) => ({
+            machine: `m${at + 1}`,
+            from: row.value === undefined ? 'none' : 'machine',
+            pending: false,
+            unknown: row.unknown ?? false,
+            ...(row.value === undefined ? {} : { resolved: row.value, value: row.value }),
+        })),
+    }));
+    const { fleet } = told();
+    const page: { folded: (null | string)[][]; hint: string; unfolded: (null | string)[] } = {
+        folded: [],
+        hint: '',
+        unfolded: [],
+    };
+    await component.render(
+        drawn(
+            <Choices
+                follow={(read) => {
+                    read({ kind: 'read', at: 1, kept: false, value });
+                    return () => undefined;
+                }}
+            />,
+            fleet,
+            heard(),
+        ),
+        async (visitor) => {
+            const all = [...document.querySelectorAll<HTMLElement>('.choice > summary')];
+            page.folded = all
+                .slice(0, -1)
+                .map((one) => [...one.querySelectorAll('b, .now')].map((part) => part.textContent));
+            for (const one of all) {
+                one.click();
+            }
+            await visitor.see(button('Set…'));
+            page.unfolded = [...document.querySelectorAll('.choice .row .tx > b + span')].map(
+                (one) => one.textContent,
+            );
+            const select = document.querySelector<HTMLSelectElement>('select[aria-label="Level"]');
+            if (select !== null) {
+                select.value = 'machine:m1';
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            await visitor.see(button('Remove…'));
+            page.hint = document.querySelector<HTMLInputElement>('input')?.placeholder ?? '';
+        },
+    );
+    return page;
+}
+
 async function choose({ name, set }: { name: string; set: boolean }) {
     const { fleet, engine } = told();
     engine.of('machines.watch')[0]?.tell(
@@ -68,7 +123,7 @@ async function choose({ name, set }: { name: string; set: boolean }) {
         }
     });
     const act = seen.asked[0];
-    expect(act?.title).toBe(`${set ? 'Set' : 'Remove'} timezone for machine ${name}?`);
+    expect(act?.title).toBe(`${set ? 'Set' : 'Remove'} Time zone for machine ${name}?`);
     expect(act?.command).toStrictEqual({
         line: set
             ? `spwn-next settings set timezone "Paris" --on ${name}`
@@ -143,9 +198,9 @@ describe('choices', () => {
         const result = await component.render(
             drawn(<Choices follow={given} />, fleet, heard()),
             async (visitor) => {
-                document.querySelector<HTMLElement>('.held > summary')?.click();
+                document.querySelector<HTMLElement>('.choice > summary')?.click();
                 await visitor.see(button('Changed here, on-machine'));
-                named = [...document.querySelectorAll('.held .row button')].map((one) => [
+                named = [...document.querySelectorAll('.choice .row button')].map((one) => [
                     one.textContent,
                     one.getAttribute('aria-label'),
                 ]);
@@ -164,6 +219,57 @@ describe('choices', () => {
         // Then - the setting nobody set has no row, and is a choice of the form in words
         expect(result.html.text.match(/class="key"/gu)).toHaveLength(1);
         expect(result.html.text).toContain('>Restart after power cut</option>');
+    });
+
+    test.each([
+        [['UTC', 'UTC'], 'UTC'],
+        [['UTC', 'Paris'], 'UTC · Paris'],
+        [['UTC', 'Paris', 'Tokyo'], 'Differs by machine'],
+    ])('folded, the values %j are said as %s', async (values, said) => {
+        // Given - one setting of these machines
+        const page = await shown({ timezone: values.map((value) => ({ value })) });
+
+        // Then - two at most are said, and each is there once unfolded
+        expect(page.folded).toStrictEqual([['Time zone', said]]);
+        expect(page.unfolded).toStrictEqual(values);
+    });
+
+    test('a machine nobody could read says so, folded and unfolded', async () => {
+        // Given - a setting one machine holds and another did not answer for
+        const page = await shown({ timezone: [{ value: 'UTC' }, { unknown: true }] });
+
+        // Then - it is never drawn as not set
+        expect(page.folded).toStrictEqual([['Time zone', 'UTC · Could not be read']]);
+        expect(page.unfolded).toStrictEqual(['UTC', 'Could not be read']);
+    });
+
+    test('two settings of one title are told apart by their keys', async () => {
+        // Given - two plugins whose settings read alike, and one alone
+        const page = await shown({
+            timezone: [{ value: 'UTC' }],
+            'Time-zone': [{ value: 'Paris' }],
+            hostname: [{ value: 'lab' }],
+        });
+
+        // Then - the key is said only where the title is shared
+        expect(page.folded.map(([title]) => title)).toStrictEqual([
+            'Time zone (timezone)',
+            'Time zone (Time-zone)',
+            'Name on the network',
+        ]);
+    });
+
+    test.each([
+        ['registry-token', 'short'],
+        ['endpoint', `ghp_${'a1'.repeat(18)}`],
+    ])('the secret of %s waits until its setting is unfolded', async (name, value) => {
+        // Given - a value a person should not read over a shoulder
+        const page = await shown({ [name]: [{ value }] });
+
+        // Then - it is hidden in the folded row and in the form, and whole once unfolded
+        expect(page.folded[0]?.[1]).toBe('Hidden');
+        expect(page.hint).toBe('Hidden');
+        expect(page.unfolded).toStrictEqual([value]);
     });
 
     test.each(

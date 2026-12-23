@@ -24,6 +24,7 @@
     display: inline-block;
     width: 12px;
     margin-left: -12px;
+    font-family: var(--font);
     font-style: normal;
     white-space: pre;
     text-align: center;
@@ -327,4 +328,82 @@
     flex: none;
     width: 6px;
     height: 6px;
+}
+
+/* invariant: on a phone a table is a list: the name leads its row, the other columns go under it, and none scrolls. */
+@container pg (max-width: 479.98px) {
+    .tbl.tbl.stack,
+    .tbl.stack tbody {
+        display: block;
+    }
+    .tbl.stack:not(.mtx) thead {
+        display: none;
+    }
+    .tbl.tbl.stack tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--sp1) var(--sp3);
+        padding: var(--sp3) var(--sp4);
+        box-shadow: inset 0 1px var(--hair);
+    }
+    .tbl.tbl.stack tr:first-child {
+        box-shadow: none;
+    }
+    .tbl.tbl.stack tbody > tr > td {
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        min-width: 0;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        font-size: inherit;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .tbl.tbl.stack tbody > tr > td.lead {
+        flex: 1 0 100%;
+    }
+    .tbl.tbl.stack tr.go:hover {
+        background: var(--s2);
+    }
+    .tbl.stack td:has(> :is(.none, .nil)) {
+        display: none;
+    }
+    .tbl.stack td[data-unit]::after {
+        color: var(--t3);
+        content: ' ' attr(data-unit);
+    }
+    .tbl.stack.ports td.n1 {
+        flex: 0 0 48px;
+    }
+    .tbl.stack.ports td:last-child {
+        flex: 1 0 100%;
+        color: var(--t2);
+        padding-left: calc(48px + var(--sp3));
+    }
+    .tbl.stack.mtx thead {
+        display: block;
+    }
+    .tbl.tbl.stack.mtx tr {
+        gap: 0;
+        padding: var(--sp2) var(--sp4);
+    }
+    .tbl.stack.mtx th[rowspan] {
+        display: none;
+    }
+    .tbl.tbl.stack.mtx :is(th.kh, td:not(.lead)) {
+        display: grid;
+        flex: 1 0 28px;
+        place-items: center;
+        min-height: 28px;
+        padding: 0;
+    }
+    .tbl.stack.mtx th.gh {
+        flex: var(--span) 0 calc(var(--span) * 28px);
+        height: auto;
+        padding: var(--sp1) 0;
+        white-space: normal;
+    }
 }

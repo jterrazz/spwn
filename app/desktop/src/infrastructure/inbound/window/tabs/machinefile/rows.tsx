@@ -126,7 +126,7 @@ function OriginOf({
         <button
             aria-haspopup="dialog"
             aria-label={setting.origin.label}
-            className={setting.origin.glyph === 'pen' ? 'og here' : 'og'}
+            className="og"
             onClick={(event) => {
                 pressed.why(setting, event.currentTarget);
             }}

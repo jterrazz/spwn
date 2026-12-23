@@ -8,7 +8,11 @@ import { fitOf, followersOf, kindOf, specOf } from '../placed.ts';
 import { planOf, yamlOf } from '../planned.ts';
 
 const LIBRARY = libraryOf('drawn');
-const DEVICES = devicesOf(fresh(false), 'drawn', instantsAt(FIXED_NOW));
+// value: the devices of the demo as an engine that says what macOS keeps for itself would give them: no engine does yet.
+const DEVICES = devicesOf(fresh(false), 'drawn', instantsAt(FIXED_NOW)).map((one) => ({
+    ...one,
+    kept: one.id === 'macbook-pro' ? 11 : 9,
+}));
 const entry = (id: string) => {
     const found = LIBRARY.find((one) => one.id === id);
     if (found === undefined) {

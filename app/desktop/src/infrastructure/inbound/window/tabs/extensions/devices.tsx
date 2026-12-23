@@ -22,14 +22,6 @@ import { Offer } from './offer.tsx';
 // value: what is said under the figure: what the setting's value says comes after it ("Until 18:00, then while
 // value: machines run"), the whole value under "Awake now", and otherwise how the device is powered, when a call says
 // value: it.
-function restOf(figure: string, awake: KeptOf | undefined, value: string, power: string): string {
-    const then = `${figure}, then `;
-    if (value.startsWith(then)) {
-        return capital(value.slice(then.length));
-    }
-    return awake?.kind === 'awake' ? value : power;
-}
-
 function figureOf(kept: KeptOf | undefined): string {
     if (kept === undefined) {
         return DASH;
@@ -109,7 +101,7 @@ function Kept({
 }): ReactElement {
     const figure = figureOf(awake?.kept);
     const power = awake === undefined ? undefined : servedOf(awake.power);
-    const rest = restOf(figure, awake?.kept, here.resolved?.value ?? '', power ?? '');
+    const rest = awake?.kept.kind === 'awake' ? '' : (power ?? '');
     const drawn = (
         <>
             <span className="awake-mark">
