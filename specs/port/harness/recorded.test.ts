@@ -123,6 +123,20 @@ describe('recorded', () => {
         ]);
     });
 
+    test('a command shown under the name of the program is the bare one of the oracle, and any other word still differs', async () => {
+        // Given - an oracle that shows a command bare, a port that names itself, and one that shows another command
+        const shown = (command: string): string =>
+            `{"failure":{"code":"call.unknown","repair":"run \`${command}\`"}}\n`;
+        const oracle = { [unknown]: shown('machines list') };
+        const named = { [unknown]: shown('spwn-next machines list') };
+        const other = { [unknown]: shown('spwn-next machines show') };
+
+        // Then - the first passes, and the second is told
+        const alike = await compare([unknown], scripted(oracle), scripted(named), none);
+        const unlike = await compare([unknown], scripted(oracle), scripted(other), none);
+        expect([alike.differences.length, unlike.differences.length]).toStrictEqual([0, 1]);
+    });
+
     test('a recording writes nothing as it ends, and an oracle or a fixture whose sum is not the one kept is refused', async () => {
         // Given - the reader's attack: a red run recorded, and another program standing for the oracle
         const file = made.fixture();

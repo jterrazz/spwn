@@ -17,7 +17,7 @@ const passedOver = `${home}${alive}${err}  Could not connect to 127.0.0.1:1 (127
 const old = `${home}${alive}${err}  Could not connect to ppa.example:80 (192.0.2.1), connection timed out\nSeen:259260 http://ppa.example/ubuntu noble\n`;
 
 const notAsked =
-    'http://ppa.example was not asked for its package lists on dev: it did not answer 12 minutes ago. It is asked again in 48 minutes, or now by `spwn plugins update --on dev`';
+    'http://ppa.example was not asked for its package lists on dev: it did not answer 12 minutes ago. It is asked again in 48 minutes, or now by `spwn-next plugins update --on dev`';
 const aged =
     'the package list of http://ppa.example/ubuntu noble on dev is 3 days old: it could not be refreshed';
 

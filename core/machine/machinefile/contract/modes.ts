@@ -184,12 +184,9 @@ export const planChanged = new Mode({
     when: 'the plan is no longer the one you read: the file or the machine changed since, so nothing ran',
 });
 
-class UpdateChanged extends Mode {
-    override readonly repair =
-        'run `spwn machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes';
-}
-
-export const updateChanged = new UpdateChanged(planChanged);
+export const updateChanged = planChanged.restated({
+    repair: 'run `spwn machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes',
+});
 
 export const planUnread = new Unread(planChanged);
 

@@ -109,7 +109,7 @@ describe('swap', () => {
                 ['50 GB', '49 GB', 'might have fitted'].every((said) => message.includes(said)),
                 untouched,
                 kept?.source === older,
-                noRoom.repair.includes('spwn images delete'),
+                noRoom.repair.includes('spwn-next images delete'),
             ]).toStrictEqual(
                 free === 49 ? [true, true, true, true, true] : [false, false, false, false, true],
             );

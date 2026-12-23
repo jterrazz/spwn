@@ -18,6 +18,6 @@ export function typed(text: string, name: string = running): string {
     return name === '' || name === channels.release.leaf
         ? text
         : text
-              .replaceAll(/(^|[\s`"'(])spwn (?=[a-z])/gu, `$1${name} `)
+              .replaceAll(/(?<before>^|[\s`"'(])spwn (?=[a-z])/gu, `$<before>${name} `)
               .replaceAll(folder, folderOf(name));
 }

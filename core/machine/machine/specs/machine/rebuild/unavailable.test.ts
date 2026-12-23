@@ -61,7 +61,7 @@ describe('unavailable', () => {
             // Then - even reading inventory would violate the refusal
             const message =
                 flags[0] === '--yes'
-                    ? 'command.bad-usage: --yes is not an option here. Usage: spwn machines rebuild <machine> [--confirm <machine>] [--json]'
+                    ? 'command.bad-usage: --yes is not an option here. Usage: spwn-next machines rebuild <machine> [--confirm <machine>] [--json]'
                     : unavailable;
             expect(answer).toStrictEqual([2, '', message]);
             expect(opens).toStrictEqual([]);

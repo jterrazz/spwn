@@ -49,8 +49,20 @@ class SaidError extends Error {
     }
 }
 
+// value: a refusal another program said: its words are kept as it said them, with the name of that program in them.
+class Heard extends Mode {
+    override readonly repair: string;
+    override readonly when: string;
+
+    constructor(carried: Carried) {
+        super(carried);
+        this.repair = carried.repair;
+        this.when = carried.when;
+    }
+}
+
 export function failureOf(carried: Carried): FailureError {
-    const mode = new Mode(carried);
+    const mode = new Heard(carried);
     const holds = carried.holds === undefined ? undefined : failureOf(carried.holds);
     const said = carried.said ?? '';
     return new FailureError(

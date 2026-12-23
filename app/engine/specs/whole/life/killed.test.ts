@@ -108,7 +108,7 @@ describe('killed', () => {
             up,
             kept,
             listed.includes(`"name":"${name}"`) && listed.includes('"state":"interrupted"'),
-            [listed, doctor].every((said) => said.includes(`spwn images delete ${name} --confirm`)),
+            [listed, doctor].every((said) => said.includes(`spwn-next images delete ${name} --confirm`)),
             codeOf(refused),
             deleted,
             ends(runs),
@@ -143,7 +143,7 @@ describe('killed', () => {
         expect([
             up,
             codeOf(refused),
-            refused.includes(`spwn images delete ${name} --confirm ${name}`),
+            refused.includes(`spwn-next images delete ${name} --confirm ${name}`),
             kept,
             deleted,
             existsSync(bench),

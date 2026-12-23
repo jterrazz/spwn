@@ -65,13 +65,10 @@ export const running = new Mode({
     when: 'the machine runs, and a running machine is not deleted: what it holds would be lost',
 });
 
-class ResizeRunning extends Mode {
-    override readonly repair =
-        'save your work, run `spwn machines stop <machine> --yes`, then retry the edit';
-    override readonly when = 'the machine must be stopped before you can resize it';
-}
-
-export const resizeRunning = new ResizeRunning(running);
+export const resizeRunning = running.restated({
+    repair: 'save your work, run `spwn machines stop <machine> --yes`, then retry the edit',
+    when: 'the machine must be stopped before you can resize it',
+});
 
 export const taken = new Mode({
     code: 'machine.taken',

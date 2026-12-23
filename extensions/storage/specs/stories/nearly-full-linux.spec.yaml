@@ -7,7 +7,7 @@ runs:
       exit: 0
       stdout: |
           needs
-          ec8c22b5	This Mac	dev	nearly-full	warn	dev is nearly full: 425 MB free of 29587	run `storage free --on dev`	no	no
+          ec8c22b5	This Mac	dev	nearly-full	warn	dev is nearly full: 425 MB free of 29587	run `spwn-next storage free --on dev`	no	no
           counts
           dev	1
           at	{{any}}

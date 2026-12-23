@@ -6,7 +6,7 @@ runs:
     - command: plugins plan ghost --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"plugins.unknown","type":"not-found","subject":"ghost. Did you mean @spwn/ghostty, @spwn/gh, @spwn/git?","when":"a plugin to install, or one it requires, is held by no source of the Library","repair":"try @spwn/ghostty, @spwn/gh, @spwn/git, or name a plugin `spwn library list` shows, or add the source that holds it"}}
+          {"error":{"code":"plugins.unknown","type":"not-found","subject":"ghost. Did you mean @spwn/ghostty, @spwn/gh, @spwn/git?","when":"a plugin to install, or one it requires, is held by no source of the Library","repair":"try @spwn/ghostty, @spwn/gh, @spwn/git, or name a plugin `spwn-next library list` shows, or add the source that holds it"}}
       stderr: ''
     - command: plugins plan homebrew --on dev --json
       exit: 2
@@ -16,5 +16,5 @@ runs:
     - command: plugins remove ghost --on dev --confirm ghost --json
       exit: 2
       stdout: |
-          {"error":{"code":"plugins.not-installed","type":"not-found","subject":"ghost","when":"the machine holds no record of an install of that plugin","repair":"run `spwn plugins list --on <machine>` to see which installations Spwn recorded there"}}
+          {"error":{"code":"plugins.not-installed","type":"not-found","subject":"ghost","when":"the machine holds no record of an install of that plugin","repair":"run `spwn-next plugins list --on <machine>` to see which installations Spwn recorded there"}}
       stderr: ''

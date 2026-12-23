@@ -57,7 +57,7 @@ describe('undone', () => {
         });
         expect(text).toStrictEqual([
             1,
-            'extension\tawake\nlab\tturned off\tstill holds: the lid\ndev\tturned off\t\nask again: `spwn extensions off awake --all`\n',
+            'extension\tawake\nlab\tturned off\tstill holds: the lid\ndev\tturned off\t\nask again: `spwn-next extensions off awake --all`\n',
             '',
         ]);
     });

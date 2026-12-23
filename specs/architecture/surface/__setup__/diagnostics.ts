@@ -214,7 +214,7 @@ export function diagnostics(tree: Tree, shown: readonly Meta[]): string {
     ]);
     const files = new Map(declared.map((mode) => [mode.code, mode.file] as const));
     const conditions = new Map(
-        [...declared, ...errors].map((mode) => [mode.code, mode.declared.when] as const),
+        [...declared.map((mode) => [mode.code, mode.when] as const), ...errors.map((mode) => [mode.code, mode.declared.when] as const)],
     );
     const rows = [...conditions.keys()].toSorted().map((code) => {
         const name = `\`${code}\``;

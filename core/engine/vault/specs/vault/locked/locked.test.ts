@@ -88,7 +88,7 @@ describe('locked', () => {
 
         // Then - each says it may be incomplete, the number macOS answered, and what to do next
         const general = said.filter((one) =>
-            /^vault\.no-keychain: [a-z-]+: the keychain answered -34 .*may be incomplete.*run `spwn vault list`.*then run again/u.test(
+            /^vault\.no-keychain: [a-z-]+: the keychain answered -34 .*may be incomplete.*run `spwn-next vault list`.*then run again/u.test(
                 one,
             ),
         );
@@ -139,11 +139,11 @@ describe('locked', () => {
         const repairs = [added, removed, granted].map((one) => held(one.error)?.repair ?? '');
 
         // Then - each names the command to run right after `try`
-        const command = /^try `(?<named>spwn vault remove [a-z-]+ --yes)`/u;
+        const command = /^try `(?<named>spwn-next vault remove [a-z-]+ --yes)`/u;
         expect(repairs.map((one) => command.exec(one)?.groups?.named)).toStrictEqual([
-            'spwn vault remove other --yes',
-            `spwn vault remove ${name} --yes`,
-            `spwn vault remove ${name} --yes`,
+            'spwn-next vault remove other --yes',
+            `spwn-next vault remove ${name} --yes`,
+            `spwn-next vault remove ${name} --yes`,
         ]);
     });
 });

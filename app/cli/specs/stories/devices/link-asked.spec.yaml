@@ -7,7 +7,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for your yes to what it does: connect to the other Mac over SSH and remember mini here as the way to it; the other Mac is mini.tail.example. In a script: spwn devices link mini --yes
+          nothing ran: the call waits for your yes to what it does: connect to the other Mac over SSH and remember mini here as the way to it; the other Mac is mini.tail.example. In a script: spwn-next devices link mini --yes
             repair: read what it does, then run it again with --yes
     - command: devices list --json
       exit: 0

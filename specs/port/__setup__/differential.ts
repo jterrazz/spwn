@@ -88,6 +88,12 @@ export function normalized(line: string, told: string, home: string): string {
     return `${JSON.stringify({ ...read, answer: { ...answer, ...fixed } })}\n`;
 }
 
+// value: an answer with each command it shows bare, as most of the oracle's are: the port shows a command under the name
+// of the program that runs, so it works when copied (`divergences.md`, "The kernel's port"). Every other word is held.
+export function bare(told: string): string {
+    return told.replaceAll(/`spwn(?:-next)? (?=[a-z])/gu, '`');
+}
+
 // value: the path from the home of an entry of `tree`.
 export function pathOf(entry: string): string {
     return entry.split(' ')[0] ?? '';
@@ -105,7 +111,7 @@ export type Allowed = {
     readonly pinned?: ReadonlyMap<string, string>;
 };
 
-// invariant: a line told alike by both engines passes, and a row that writes it is stale; a line told otherwise passes
+// invariant: a line told alike by both engines, their commands bare, passes, and a row that writes it is stale; a line told otherwise passes
 // only by a row whose two answers are exactly those told; a row whose line was never asked is stale.
 function judged(
     told: readonly { readonly line: string; readonly oracle: string; readonly port: string }[],
@@ -121,14 +127,14 @@ function judged(
             const name = called(one.line) || one.line;
             const oracle = one.oracle.trim();
             const port = one.port.trim();
-            if (one.oracle === one.port) {
+            if (bare(one.oracle) === bare(one.port)) {
                 return row === undefined
                     ? []
                     : [
                           `${name}: a row lets it differ, and both engines told ${port}: the row is stale`,
                       ];
             }
-            if (row?.oracle === oracle && row.now === port) {
+            if (row?.oracle === oracle && bare(row.now) === bare(port)) {
                 return [];
             }
             const written =

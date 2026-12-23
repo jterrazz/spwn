@@ -17,7 +17,7 @@ import { answering } from '../__setup__/replaced.ts';
 const context = background();
 // value: the row of that guest, and the repair of it by what is known: nothing, or that it is another one.
 const repairs = {
-    none: `If nothing of yours is in ${devGuest}, run \`spwn images delete ${devGuest} --confirm ${devGuest}\` at a terminal, and type its name when it asks. It removes that guest alone. Your images and machines stay.`,
+    none: `If nothing of yours is in ${devGuest}, run \`spwn-next images delete ${devGuest} --confirm ${devGuest}\` at a terminal, and type its name when it asks. It removes that guest alone. Your images and machines stay.`,
     other: `The guest ${devGuest} is not one Spwn made. Rename it, or delete it yourself, with Tart. Your images and machines stay.`,
 };
 

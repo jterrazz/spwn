@@ -49,7 +49,7 @@ describe('settled', () => {
 
             // Then - the refusal named the command and booted nothing, and the machine runs
             expect(answered[2]).toContain(interrupted.code);
-            expect(interrupted.repair).toContain('spwn machines stop <machine> --yes');
+            expect(interrupted.repair).toContain('spwn-next machines stop <machine> --yes');
             expect([booted, settled, technology.where('dev')]).toStrictEqual([[], 0, 'behind']);
         },
     );

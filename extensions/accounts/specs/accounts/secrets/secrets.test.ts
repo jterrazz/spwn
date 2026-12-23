@@ -192,7 +192,7 @@ describe('secrets', () => {
         for (const { kind, machines } of plantings) {
             for (const old of machines) {
                 found.push(await findings(old));
-                const repair = `run \`accounts sign-in ${kind.provider} --on dev\``;
+                const repair = `run \`spwn-next accounts sign-in ${kind.provider} --on dev\``;
                 want.push([{ repair, says: `the sign-in to ${kind.label} has expired` }]);
             }
         }

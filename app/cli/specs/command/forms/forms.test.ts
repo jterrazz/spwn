@@ -170,7 +170,7 @@ describe('forms', () => {
 
         // Then - its line creates the machine with no preview
         expect(view === undefined ? '' : cells(view).at(-1)).toBe(
-            'create it: `spwn machines create <name> --from @spwn/developer`',
+            'create it: `spwn-next machines create <name> --from @spwn/developer`',
         );
     });
 
@@ -185,7 +185,7 @@ describe('forms', () => {
         expect(lines.map((one) => [one.slice(0, 2), one.at(-1)])).toStrictEqual([
             [
                 ['file', '@spwn/developer'],
-                'create it: `spwn machines create <name> --from @spwn/developer --preview 5e1f0c3a --press <word>`',
+                'create it: `spwn-next machines create <name> --from @spwn/developer --preview 5e1f0c3a --press <word>`',
             ],
             [['covered', 'no'], expect.any(String)],
         ]);

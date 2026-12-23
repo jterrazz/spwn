@@ -105,7 +105,7 @@ describe('recovery', () => {
             // Then - the way out the refusal gives works
             expect([
                 refused?.mode.code,
-                refused?.repair.includes(`spwn images delete ${name} --confirm ${name}`),
+                refused?.repair.includes(`spwn-next images delete ${name} --confirm ${name}`),
                 deleted,
                 again,
             ]).toStrictEqual([occupied.code, true, { name }, '']);
@@ -214,7 +214,7 @@ describe('recovery', () => {
         // Then - the machine is left whole and the refusal names it
         expect([
             refused,
-            nameHeld.repair.includes('spwn machines delete'),
+            nameHeld.repair.includes('spwn-next machines delete'),
             deleted,
             technology.asked(),
         ]).toStrictEqual([nameHeld.code, true, noImage.code, []]);

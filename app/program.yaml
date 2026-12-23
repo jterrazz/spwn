@@ -15,6 +15,7 @@ needs:
     - core/kernel/failure
     - core/kernel/generator
     - core/kernel/page
+    - core/kernel/program
     - core/kernel/record
     - core/kernel/schema
     - core/kernel/secret

@@ -129,7 +129,7 @@ describe('uninstall', () => {
         expect(refusals).toStrictEqual([
             [
                 2,
-                'command.bad-usage: --yes is not an option here. Usage: spwn uninstall [--plan] [--confirm uninstall] [--json]',
+                'command.bad-usage: --yes is not an option here. Usage: spwn-next uninstall [--plan] [--confirm uninstall] [--json]',
             ],
             [
                 2,

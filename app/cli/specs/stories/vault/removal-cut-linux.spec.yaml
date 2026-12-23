@@ -10,8 +10,8 @@ runs:
           deploy	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy	copy none, the machine is stopped; machine dev
           deploy-two	token	dev	2026-12-01T00:00:00Z	/run/spwn-next/deploy-two	machine dev; copy given at the next start
           unfinished
-          deploy	its removal is not finished: run `spwn vault remove deploy --yes` again
+          deploy	its removal is not finished: run `spwn-next vault remove deploy --yes` again
     - command: vault list --json
       exit: 0
       stdout: |
-          {"data":{"secrets":[{"name":"deploy","kind":"token","granted":["dev"],"added":"2026-12-01T00:00:00Z","file":"/run/spwn-next/deploy","copies":[{"copy":"none, the machine is stopped","machine":"dev"}]},{"name":"deploy-two","kind":"token","granted":["dev"],"added":"2026-12-01T00:00:00Z","file":"/run/spwn-next/deploy-two","copies":[{"machine":"dev","copy":"given at the next start"}]}],"unfinished":[{"name":"deploy","next":"its removal is not finished: run `spwn vault remove deploy --yes` again"}]},"citation":null,"machine":null}
+          {"data":{"secrets":[{"name":"deploy","kind":"token","granted":["dev"],"added":"2026-12-01T00:00:00Z","file":"/run/spwn-next/deploy","copies":[{"copy":"none, the machine is stopped","machine":"dev"}]},{"name":"deploy-two","kind":"token","granted":["dev"],"added":"2026-12-01T00:00:00Z","file":"/run/spwn-next/deploy-two","copies":[{"machine":"dev","copy":"given at the next start"}]}],"unfinished":[{"name":"deploy","next":"its removal is not finished: run `spwn-next vault remove deploy --yes` again"}]},"citation":null,"machine":null}

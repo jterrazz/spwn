@@ -11,12 +11,12 @@ runs:
     - command: machinefile plan --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.follows-none","type":"refused","subject":"dev","when":"no file was named, and the machine follows none","repair":"make it follow one with `spwn machinefile follow <file>`, or name the file"}}
+          {"error":{"code":"machinefile.follows-none","type":"refused","subject":"dev","when":"no file was named, and the machine follows none","repair":"make it follow one with `spwn-next machinefile follow <file>`, or name the file"}}
       stderr: ''
     - command: machinefile explain typo --on dev --file first.yaml --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.no-key","type":"not-found","subject":"typo","when":"the file, and the files it extends, declare nothing under that key","repair":"omit the key from `spwn machinefile explain`, keeping the same --file and --on options, to see all declared keys"}}
+          {"error":{"code":"machinefile.no-key","type":"not-found","subject":"typo","when":"the file, and the files it extends, declare nothing under that key","repair":"omit the key from `spwn-next machinefile explain`, keeping the same --file and --on options, to see all declared keys"}}
       stderr: ''
     - command: machinefile apply --on dev first.yaml --json
       exit: 2

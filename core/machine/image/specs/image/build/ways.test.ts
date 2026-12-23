@@ -8,7 +8,7 @@ const context = background();
 // value: the command a sentence says first, as its verb and what it names.
 function saidIn(repair: string | undefined): readonly [string, string] {
     const { of = '', verb = '' } =
-        /`spwn images (?<verb>\w+) (?<of>[^\s`]+)/u.exec(repair ?? '')?.groups ?? {};
+        /`spwn-next images (?<verb>\w+) (?<of>[^\s`]+)/u.exec(repair ?? '')?.groups ?? {};
     return [verb, of];
 }
 

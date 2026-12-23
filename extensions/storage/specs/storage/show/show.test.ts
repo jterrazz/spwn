@@ -224,7 +224,7 @@ describe('show', () => {
         expect(enough).toStrictEqual([]);
         expect(found).toStrictEqual([
             {
-                repair: 'run `storage free --on dev`',
+                repair: 'run `spwn-next storage free --on dev`',
                 says: 'dev is nearly full: 740 MB free of 10240',
             },
         ]);
@@ -240,7 +240,7 @@ describe('show', () => {
 
         // Then - its repair names the home's .cache, which a yes alone never empties there
         expect(found.map((one) => one.repair)).toStrictEqual([
-            'run `storage free --folder .cache`',
+            'run `spwn-next storage free --folder .cache`',
         ]);
     });
 });

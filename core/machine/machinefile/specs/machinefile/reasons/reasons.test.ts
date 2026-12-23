@@ -36,7 +36,7 @@ describe('reasons', () => {
         const [, thrown] = await on.night('2026-12-02T03:00');
         const left = JSON.stringify(await on.left());
         expect(left).toContain(`Spwn stopped before the end: ${says}`);
-        expect(left).toMatch(/run `spwn machinefile plan --on dev` by day to see what is left/u);
+        expect(left).toMatch(/run `spwn-next machinefile plan --on dev` by day to see what is left/u);
         expect(JSON.stringify(await on.needs())).toContain(
             `Last night: Spwn stopped before the end: ${says}`,
         );
@@ -114,7 +114,7 @@ describe('reasons', () => {
         expect(left).toStrictEqual([
             {
                 key: '',
-                says: 'Spwn was interrupted twice and left the work for you; run `spwn machinefile plan --on dev` by day to see what is left',
+                says: 'Spwn was interrupted twice and left the work for you; run `spwn-next machinefile plan --on dev` by day to see what is left',
             },
         ]);
         const line = 'machinefile.nightly dev machinefile.night-cut';

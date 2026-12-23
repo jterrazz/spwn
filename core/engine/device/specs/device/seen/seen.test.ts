@@ -64,7 +64,7 @@ describe('seen', () => {
         // Then - the question said the host and the command a script runs, and the answer names the host linked
         expect(code(first.error)).toBe('confirmation.needed');
         expect(first.error?.message).toContain(
-            'the other Mac is mini.example. In a script: spwn devices link mini --yes',
+            'the other Mac is mini.example. In a script: spwn-next devices link mini --yes',
         );
         expect([before, then.out, reached]).toStrictEqual([
             [],

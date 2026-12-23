@@ -11,5 +11,5 @@ runs:
     - command: machinefile update --on dev second.yaml --yes --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.follows-another","type":"refused","subject":"$PROJECT/first.yaml","when":"the machine follows another file, and only the file it follows is applied to it","repair":"use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`"}}
+          {"error":{"code":"machinefile.follows-another","type":"refused","subject":"$PROJECT/first.yaml","when":"the machine follows another file, and only the file it follows is applied to it","repair":"use the followed file or review the new file and its schedule before switching with `spwn-next machinefile follow <file> --on <machine>`"}}
       stderr: ''

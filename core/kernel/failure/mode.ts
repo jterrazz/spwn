@@ -19,11 +19,17 @@ export class Mode {
         readonly type: Type;
         readonly when: string;
     }) {
+        const { repair, when } = declared instanceof Mode ? declared.declared : declared;
         this.code = declared.code;
         this.type = declared.type;
-        this.when = typed(declared.when);
-        this.repair = typed(declared.repair);
-        this.declared = { repair: declared.repair, when: declared.when };
+        this.when = typed(when);
+        this.repair = typed(repair);
+        this.declared = { repair, when };
+    }
+
+    // value: the same refusal in other words, declared as the first were.
+    restated(words: { readonly repair?: string; readonly when?: string }): Mode {
+        return new Mode({ code: this.code, type: this.type, ...this.declared, ...words });
     }
 
     // invariant: the subject of a failure is screened as it is made, so no secret a caller put in it is held.

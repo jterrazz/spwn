@@ -84,7 +84,7 @@ describe('interruption', () => {
 
         // Then - the failure acknowledges that some changes may remain
         expect(failure?.mode.when).toContain('check');
-        expect(failure?.repair).toMatch(/^try `spwn vault list` before/u);
+        expect(failure?.repair).toMatch(/^try `spwn-next vault list` before/u);
     });
 
     test('a book without its item offers no grant until removal and re-entry', async () => {
@@ -101,7 +101,7 @@ describe('interruption', () => {
         const listing = await list(mac);
 
         // Then - no prompt and no old grant survive, and the refusal says how to repair the name
-        expect(held(plan.error)?.repair).toContain('spwn vault remove unrelated --yes');
+        expect(held(plan.error)?.repair).toContain('spwn-next vault remove unrelated --yes');
         expect([code(plan.error), code(grant.error), mac.presence.asked.length]).toStrictEqual([
             'vault.unknown',
             'vault.unknown',

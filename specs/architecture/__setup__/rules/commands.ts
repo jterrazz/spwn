@@ -48,8 +48,8 @@ function isDeclared(node: ts.Node): boolean {
 
 // value: the command some words open with: two words a brick publishes, or one word shown alone or with its options.
 function commandIn(shown: string, commands: Commands): string | undefined {
-    const [, two = ''] = /^([a-z][a-z-]* [a-z][a-z-]*)(?=$|[^a-z-])/u.exec(shown) ?? [];
-    const [, one = ''] = /^([a-z]+)(?=$| --| <)/u.exec(shown) ?? [];
+    const two = /^[a-z][a-z-]* [a-z][a-z-]*(?=$|[^a-z-])/u.exec(shown)?.[0] ?? '';
+    const one = /^[a-z]+(?=$| --| <)/u.exec(shown)?.[0] ?? '';
     if (commands.two.has(two)) {
         return two;
     }

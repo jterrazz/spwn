@@ -7,7 +7,7 @@ runs:
       exit: 0
       stdout: |
           needs
-          f67c8570	This Mac	dev	overloaded	warn	the samples of dev could not be read	run `activity show --on dev`	no	no
+          f67c8570	This Mac	dev	overloaded	warn	the samples of dev could not be read	run `spwn-next activity show --on dev`	no	no
           5816e308	This Mac	dev	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	no
           counts
           dev	2

@@ -68,7 +68,7 @@ async function allowed({ machine, text }: Input): Promise<void> {
     const plan = await machine(text, { system: 'macos' }).prepare();
     const said: unknown = typeof plan === 'object' && plan ? Reflect.get(plan, 'notices') : [];
     deepStrictEqual(said, [
-        '@case/clock: it works only once you allow Clock to control the other apps. macOS lets no program do that for you: once it is installed, `spwn plugins allow @case/clock` says where',
+        '@case/clock: it works only once you allow Clock to control the other apps. macOS lets no program do that for you: once it is installed, `spwn-next plugins allow @case/clock` says where',
     ]);
 }
 

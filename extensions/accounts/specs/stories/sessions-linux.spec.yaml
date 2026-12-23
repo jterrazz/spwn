@@ -14,7 +14,7 @@ runs:
       stdout: ''
       stderr: |
           nobody is signed in to this provider on the machine: npm
-            repair: nothing to do: `accounts list --on <machine>` shows it signed out
+            repair: nothing to do: `spwn-next accounts list --on <machine>` shows it signed out
     - command: accounts sign-out gh --on dev --plan
       exit: 0
       stdout: |

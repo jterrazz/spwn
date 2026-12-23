@@ -10,6 +10,7 @@ import {
     unshared,
     withoutOperations,
 } from '../__setup__/differential.ts';
+import { bare } from '../__setup__/differential.ts';
 import type { Told } from '../__setup__/differential.ts';
 import { callBy } from '../__setup__/owing.ts';
 import { declaredCalls } from '../__setup__/readers.ts';
@@ -81,14 +82,14 @@ function replayed(given: {
             const told = given.answers.get(one.asked) ?? '';
             const oracle = compact(one.told);
             const row = given.rows.get(one.asked);
-            if (told === oracle) {
+            if (bare(told) === bare(oracle)) {
                 return row === undefined
                     ? []
                     : [
                           `${one.asked}: a row lets it differ, and the port told ${told}: the row is stale`,
                       ];
             }
-            if (row?.oracle === oracle && row.now === told) {
+            if (row?.oracle === oracle && bare(row.now) === bare(told)) {
                 return [];
             }
             return [`${one.asked}: the recording holds ${oracle}, the port's engine told ${told}`];
