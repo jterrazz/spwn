@@ -164,7 +164,8 @@ before cleanup finishes. Check what remains after a failure.
 An erase takes the folder its question showed. If another folder stands at
 that name when you answer, or the machine was made again, Spwn asks again
 with `confirmation.changed` and erases nothing. New files in the same folder
-do not ask again. With `--confirm npm` alone, as in a script, Spwn erases what
+do not ask again. If Spwn cannot read the folder, or its disk does not say
+when it was made, Spwn says so instead of asking. With `--confirm npm` alone, as in a script, Spwn erases what
 is there when the command runs.
 
 Move supports npm alone. Name the plugin even if the page shows no abandoned

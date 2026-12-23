@@ -31,8 +31,12 @@ export type Home = {
     // and kept.
     readonly erase: (context: Context, folder: string, identity?: string) => Promise<void>;
     // invariant: what tells the folder at a name from any other put there since, or from the one of a machine made
-    // again, and never what it holds; empty when no folder is there. A link at it or on its way is refused.
-    readonly identity: (context: Context, folder: string) => Promise<string>;
+    // again, and never what it holds; empty when no folder is there. A link at it or on its way is refused. It is not
+    // sure where the disk does not say when the folder was made, since a number is given again once its folder went.
+    readonly identity: (
+        context: Context,
+        folder: string,
+    ) => Promise<{ readonly is: string; readonly sure: boolean }>;
     // invariant: no file is lost: each is copied, held to the sum of its source, and landed at to where nothing is, in
     // one rename; only then the source goes, a file changed since kept. Until it lands, an interruption included, the
     // source is whole. A link or a file of a second name under from refuses it before anything is copied.

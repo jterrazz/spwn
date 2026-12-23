@@ -62,7 +62,14 @@ const erasingData: Commanded = {
         loses: 'Its data, which nothing rebuilds.',
         title: 'Erase the data of this plugin?',
     },
-    refuses: ['storage.no-data', 'storage.linked', 'storage.no-home', 'storage.not-erased'],
+    refuses: [
+        'storage.no-data',
+        'storage.linked',
+        'storage.no-home',
+        'storage.untold',
+        'storage.replaced',
+        'storage.not-erased',
+    ],
 };
 
 const movingLeft: Commanded = {

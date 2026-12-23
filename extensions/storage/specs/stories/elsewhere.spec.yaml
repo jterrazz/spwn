@@ -1,6 +1,6 @@
-description: an erase or a move on a machine is refused before its home is reached
+description: an erase or a move on a machine that waits for its name, or finds nothing to take, leaves every file of the home
 
-fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/npm-home/]
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/npm-home/, ./__fixtures__/plans/]
 
 runs:
     - command: storage erase --on dev npm

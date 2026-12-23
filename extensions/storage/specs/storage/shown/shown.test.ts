@@ -1,13 +1,21 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
-import type { Home } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
-import { existsSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { storage } from '../../../extension.ts';
 import { erase } from '../../../internal/application/acts.ts';
-import { cleared, laid, mac, npmHome } from '../__setup__/homes.ts';
+import {
+    cleared,
+    homedWith,
+    laid,
+    mac,
+    npmHome,
+    replacedIn,
+    swapping,
+    unsure,
+} from '../__setup__/homes.ts';
 import { context } from '../__setup__/said.ts';
 
 // value: the erase of npm's folder as a face asks it on the wire, with what it was given back.
@@ -40,13 +48,6 @@ async function asked(): Promise<{
     return { here, root, seen };
 }
 
-// value: another folder at the place of npm's, as a tool that made it again leaves it.
-function replaced(root: string): void {
-    renameSync(join(root, '.npm'), join(root, 'aside'));
-    mkdirSync(join(root, '.npm'), { mode: 0o700 });
-    writeFileSync(join(root, '.npm', 'new'), 'new', { mode: 0o600 });
-}
-
 describe('shown', () => {
     afterEach(settled);
 
@@ -55,7 +56,7 @@ describe('shown', () => {
     test('another folder at the place since the question asks again, and the name typed for that one erases it', async () => {
         // Given - the question of an erase, then another folder at the place
         const { here, root, seen } = await asked();
-        replaced(root);
+        replacedIn(root);
 
         // When - the name is typed for the folder shown, then for the one there now
         const [code, now] = said(await erased(here, { seen, typed: 'npm' }));
@@ -83,22 +84,13 @@ describe('shown', () => {
     test('a folder put at the place once the erase looked is refused by the home, and kept', async () => {
         // Given - a home where another folder takes the place right before the one shown is erased
         const root = laid(npmHome);
-        const here = newMachine(mac, storage()).homed(root);
-        const held = await here.home();
-        const swapping: Home = {
-            ...held,
-            erase: async (during, folder, identity) => {
-                replaced(root);
-                await held.erase(during, folder, identity);
-            },
-        };
-        Object.assign(here, { home: async () => await Promise.resolve(swapping) });
+        const here = await homedWith(storage(), root, swapping(root));
 
         // When - it is erased
         const refused = await erase(context, here, { plugin: 'npm' }).then(() => 'erased', String);
 
-        // Then - it is refused as changed, and both folders are there
-        expect(refused).toContain('system.changed');
+        // Then - it is said to be another folder, left there, and both folders are there
+        expect(refused).toContain('storage.replaced');
         expect([
             existsSync(join(root, '.npm', 'new')),
             existsSync(join(root, 'aside', '_logs', 'a.log')),
@@ -108,7 +100,7 @@ describe('shown', () => {
     test('a name typed with no mark, as a script does, erases what is there as before', async () => {
         // Given - the question of an erase, then another folder at the place
         const { here, root } = await asked();
-        replaced(root);
+        replacedIn(root);
 
         // When - the name is typed alone
         const [code] = said(await erased(here, { typed: 'npm' }));
@@ -134,18 +126,70 @@ describe('shown', () => {
         ]);
     });
 
-    test('a home whose folder is a link asks with no mark, and the erase says why it refuses', async () => {
+    test('a folder removed and made again since the question asks again, whatever number it is given', async () => {
+        // Given - the question of an erase, then the folder removed and made again
+        const { here, root, seen } = await asked();
+        rmSync(join(root, '.npm'), { recursive: true });
+        mkdirSync(join(root, '.npm'), { mode: 0o700 });
+
+        // When - the name is typed for the folder shown
+        const [code] = said(await erased(here, { seen, typed: 'npm' }));
+
+        // Then - it is asked again, and the folder is kept
+        expect([code, existsSync(join(root, '.npm'))]).toStrictEqual([
+            'confirmation.changed',
+            true,
+        ]);
+    });
+
+    test('a folder that is a link is refused before anyone is asked, so no answer takes the folder put there next', async () => {
         // Given - a home where npm's folder is a link
         const root = laid({ 'real/a': 'a' });
         symlinkSync(join(root, 'real'), join(root, '.npm'));
         const here = newMachine(mac, storage()).homed(root);
 
-        // When - the erase is asked with no word, then with its name
+        // When - the erase is asked with no word, on the wire and as a command, then with its name
         const first = said(await erased(here, {}));
+        const command = await here.command('storage', 'erase', '--on', mac, 'npm');
         const [then] = said(await erased(here, { typed: 'npm' }));
 
-        // Then - the question has no mark, and the name erases nothing
-        expect([first, then]).toStrictEqual([['confirmation.name-needed', ''], 'storage.linked']);
+        // Then - each says why, none is a question, and what the link names is kept
+        expect([first, then]).toStrictEqual([['storage.linked', ''], 'storage.linked']);
+        expect(command[2]).toStartWith('storage.linked: .npm');
         expect(existsSync(join(root, 'real', 'a'))).toBe(true);
+    });
+
+    test('a home that does not open is refused before anyone is asked', async () => {
+        // Given - a machine whose home does not open
+        const here = newMachine('dev', storage()).hosted();
+
+        // When - the erase is asked with no word, on the wire and as a command
+        const asking = { call: 'storage.erase', input: { machine: 'dev', plugin: 'npm' } };
+        const first = said(await here.served(asking));
+        const command = await here.command('storage', 'erase', '--on', 'dev', 'npm');
+
+        // Then - each says why, and none is a question
+        expect(first).toStrictEqual(['storage.no-home', '']);
+        expect(command[2]).toStartWith('storage.no-home: dev');
+    });
+
+    test('a folder its disk does not tell surely is never held to an answer, and goes only to its name typed alone', async () => {
+        // Given - a home whose disk does not say when a folder was made
+        const root = laid(npmHome);
+        const here = await homedWith(storage(), root, unsure);
+
+        // When - the erase is asked with no word, answered with a mark, then given its name alone
+        const first = said(await erased(here, {}));
+        const answered = said(await erased(here, { seen: '0123456789abcdef', typed: 'npm' }));
+        const kept = existsSync(join(root, '.npm'));
+        const [alone] = said(await erased(here, { typed: 'npm' }));
+
+        // Then - the first two say the doubt and keep the folder, and the last erases it
+        expect([first, answered, kept]).toStrictEqual([
+            ['storage.untold', ''],
+            ['storage.untold', ''],
+            true,
+        ]);
+        expect([alone, existsSync(join(root, '.npm'))]).toStrictEqual(['', false]);
     });
 });

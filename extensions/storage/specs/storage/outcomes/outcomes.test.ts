@@ -14,13 +14,18 @@ import {
     brokenLeaving,
     cleared,
     homed,
+    homedWith,
     laid,
     leaving,
     mac,
     npmHome,
     scratch,
     set,
+    swapping,
+    unsure,
 } from '../__setup__/homes.ts';
+import { outcome } from '../__setup__/outcome.ts';
+import type { Outcome } from '../__setup__/outcome.ts';
 
 const npm = '.npm/_cacache';
 const xcode = 'Library/Developer/Xcode/DerivedData';
@@ -34,36 +39,6 @@ function linked(e: Extension): Machine {
     const root = laid({ '.npmrc': 'registry=https://registry.npmjs.org/\n' });
     symlinkSync(outside, join(root, '.npm'));
     return newMachine(mac, e).homed(root);
-}
-
-type Outcome = {
-    readonly outcome: string;
-    readonly on: Machine;
-    readonly args: readonly string[];
-    readonly said: readonly [number, string, string];
-};
-
-// invariant: an outcome is named by the call and how it ended: done when it answered, `confirmation.needed` for any
-// word asked, and the code of its refusal otherwise.
-function outcome(
-    on: Machine,
-    words: readonly string[],
-    said: readonly [number, string, string],
-): Outcome {
-    const [verb = ''] = words;
-    return { args: ['storage', ...words], on, outcome: `storage.${verb} ${ended(said)}`, said };
-}
-
-function ended(said: readonly [number, string, string]): string {
-    const [exit, , refused] = said;
-    if (exit === 0) {
-        return 'done';
-    }
-    if (refused.startsWith('confirmation.')) {
-        return 'confirmation.needed';
-    }
-    const [code = ''] = refused.split(':');
-    return code;
 }
 
 const erase = ['erase', '--on', mac, 'npm', '--confirm', 'npm'];
@@ -170,7 +145,8 @@ function reads(e: Extension): readonly Outcome[] {
     ];
 }
 
-function erases(e: Extension): readonly Outcome[] {
+async function erases(e: Extension): Promise<readonly Outcome[]> {
+    const swapped = laid(npmHome);
     return [
         outcome(homed(e, npmHome), erase, [
             0,
@@ -197,6 +173,16 @@ function erases(e: Extension): readonly Outcome[] {
             ['erase', '--on', 'dev', 'npm', '--confirm', 'npm'],
             [2, '', 'storage.no-home: dev: extension.no-home: dev'],
         ),
+        outcome(
+            await homedWith(e, laid(npmHome), unsure),
+            ['erase', '--on', mac, 'npm'],
+            [2, '', 'storage.untold: .npm'],
+        ),
+        outcome(await homedWith(e, swapped, swapping(swapped)), erase, [
+            2,
+            '',
+            'storage.replaced: .npm: system.changed: .npm',
+        ]),
         outcome(broken(e, npmHome), erase, [1, '', 'storage.not-erased: .npm: the disk is gone']),
     ];
 }
@@ -278,7 +264,7 @@ describe('outcomes', () => {
         process.chdir(scratch());
         const e = storage();
         const lab = newMachine('lab', e);
-        const outcomes = [...reads(e), ...erases(e), ...moves(e)];
+        const outcomes = [...reads(e), ...(await erases(e)), ...moves(e)];
 
         // When - each is commanded
         const told: (readonly [string, readonly [number, string, string]])[] = [];

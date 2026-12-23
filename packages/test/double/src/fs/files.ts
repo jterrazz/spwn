@@ -52,13 +52,15 @@ export class Files {
     made(kind: FileKind, perm: number, actor: Actor, parent = 0): number {
         const number = this.state.next;
         this.state.next += 1;
+        const now = this.tick();
         this.state.inodes[String(number)] = {
+            born: now,
             bytes: [],
             called: '',
             entries: {},
             gid: actor.gid,
             kind,
-            mtime: this.tick(),
+            mtime: now,
             nlink: kind === 'folder' ? 0 : 1,
             parent,
             perm,

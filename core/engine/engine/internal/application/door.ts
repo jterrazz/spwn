@@ -228,7 +228,11 @@ export function guestHome(machine: string, run: Run, creation = ''): Home {
         },
         identity: async (context, folder) => {
             const ran = await act(context, 'identity', [folder]);
-            return ran.exit === 0 ? `${made}${identityIn(`${machine}: ${folder}`, ran)}` : '';
+            if (ran.exit !== 0) {
+                return { is: '', sure: true };
+            }
+            const found = identityIn(`${machine}: ${folder}`, ran);
+            return { is: `${made}${found}`, sure: !/:(?:0|-)$/u.test(found) };
         },
         make: async (context, folder) => {
             await act(context, 'make', [folder]);

@@ -3,9 +3,10 @@ import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 // value: the programs found inside the machines of the recording, as the oracle's `app/specs/story_test.go` lays them
-// (`inside`), the `printenv` its recording adds, and a `sh` that tells a folder of the home by its identity: a Linux guest of four processors with eight things to run and half
-// of its memory free, a disk nearly full, one ssh listener, a constant amount written and received, no `pmset` and no
-// `launchctl`, `npm` signed out until its login, `gh` holding a sign-in that no longer works.
+// (`inside`), the `printenv` its recording adds, and a `sh` that tells a folder of the home from any other: a Linux
+// guest of four processors with eight things to run and half of its memory free, a disk nearly full, one ssh listener,
+// a constant amount written and received, no `pmset` and no `launchctl`, `npm` signed out until its login, `gh`
+// holding a sign-in that no longer works.
 const inside: Readonly<Record<string, string>> = {
     cat: `case "$1" in
 /proc/loadavg) echo '8.00 4.00 2.00 3/200 4242' ;;
