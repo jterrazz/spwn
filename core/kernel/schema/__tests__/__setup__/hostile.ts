@@ -103,3 +103,22 @@ export function growth(shape: Shape): readonly [number, readonly string[]] {
     }
     return [grown, said];
 }
+
+// value: how many readings of `JSON.parse` make one measure: one alone is within the grain of the clock.
+const batch = 20;
+
+// value: how many times more a reading of a JSON document costs than `JSON.parse` of the same bytes, in the same run on
+// the same host: a parser that grew slower at every size shows here, where its growth stays that of a linear one.
+export function besideJson(raw: string): number {
+    let [ours, theirs] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+    for (let round = 0; round < 5; round++) {
+        ours = Math.min(ours, timed(raw)[0]);
+        const start = process.threadCpuUsage();
+        for (let again = 0; again < batch; again++) {
+            JSON.parse(raw);
+        }
+        const spent = process.threadCpuUsage(start);
+        theirs = Math.min(theirs, (spent.user + spent.system) / 1000 / batch);
+    }
+    return ours / theirs;
+}

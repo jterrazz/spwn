@@ -37,14 +37,39 @@ export function effect(): Effect {
     });
 }
 
+// value: the last line of the file, by which the shell that writes it knows it came whole.
+const end = '# spwn-end';
+
+// invariant: the name and the address are read on the step's input, since `git config` takes a value only as a word,
+// which other programs of the machine read. The file lands whole by a rename, or stays as it was.
+const writing = [
+    'set -eu',
+    'umask 077',
+    't=$(mktemp "$1.XXXXXX")',
+    `trap 'rm -f "$t"' EXIT`,
+    'cat > "$t"',
+    `[ "$(tail -n 1 "$t")" = '${end}' ] || { echo 'the identity did not come whole' >&2; exit 1; }`,
+    'mv -f "$t" "$1"',
+].join('\n');
+
+// value: a value as git reads it back whole from its configuration, whatever it holds.
+function quoted(value: string): string {
+    return `"${value.replaceAll(/["\\]/gu, String.raw`\$&`)}"`;
+}
+
+function section(name: string, address: string): string {
+    return `[user]\n\tname = ${quoted(name)}\n\temail = ${quoted(address)}\n${end}\n`;
+}
+
 // invariant: fixed-value replacement ensures there is a match even on first set, when unset alone would fail.
 // Removing that match before appending moves the identity past paths added since the previous set.
 function identity(value: string): readonly Step[] {
     const [name, address] = parsed(value);
     return [
         writes('make the folder the identity is written in', ['mkdir', '-p', dirname(own)]),
-        writes('write user.name', ['git', 'config', '--file', own, 'user.name', name], own),
-        writes('write user.email', ['git', 'config', '--file', own, 'user.email', address], own),
+        writes('write user.name and user.email', ['/bin/sh', '-c', writing, 'sh', own], own).handed(
+            section(name, address),
+        ),
         writes(
             'ensure the identity has one include',
             ['git', 'config', '--global', '--fixed-value', '--replace-all', reads, named, named],

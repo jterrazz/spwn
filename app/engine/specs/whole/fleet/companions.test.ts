@@ -12,6 +12,7 @@ import {
     said,
     started,
 } from './__setup__/fleet.ts';
+import { runsForReal } from './__setup__/homed.ts';
 
 afterAll(async () => {
     await unmade();
@@ -83,11 +84,7 @@ describe('companions', () => {
         const { engine, place } = await openedOver('linux');
         const made = await started(place);
         const home = homed();
-        const shell = join(place.machines, 'programs/sh');
-        writeFileSync(
-            shell,
-            `case "$2" in *kit-proof*) HOME='${home}' PATH=/usr/bin:/bin exec /bin/sh "$@" ;; esac\n${readFileSync(shell, 'utf8')}`,
-        );
+        runsForReal(place, 'kit-proof', { home, path: '/usr/bin:/bin' });
         const clone = cloned(homed(), kit());
         const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
         const plan = (name: string) =>

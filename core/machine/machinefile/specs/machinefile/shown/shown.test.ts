@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { hold } from '../../../../../kernel/secret/value.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { shown } from '../../../internal/application/planning.ts';
 import { groundOf } from '../__setup__/outcomes.ts';
@@ -49,6 +50,17 @@ describe('shown', () => {
         'every call that shows what it would run runs no step and answers unseen when asked with no digest',
         unseenCalls,
     );
+
+    test('the command of a step handed an input says that there is one, and nothing of it', () => {
+        // Given - a step handed an input
+        const input = hold('', new TextEncoder().encode('orchid'));
+        const step = writes('fetch it', ['fetch', '-'], '/x').given(input);
+
+        // Then - the plan says the input is given privately
+        expect(shown([{ key: 'plugins', removes: false, step }])[0]?.run).toBe(
+            'fetch - (its input given privately)',
+        );
+    });
 
     test('the command of a step says an address it is handed without what the address hides', () => {
         // Given - a step handed an address with a query

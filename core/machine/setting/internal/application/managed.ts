@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 
+import type { Mark } from '../../../../kernel/secret/mark.ts';
 import { screen } from '../../../../kernel/secret/screen.ts';
+import { hold } from '../../../../kernel/secret/value.ts';
 import { writes, writesUnknown } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
@@ -37,10 +39,12 @@ function difference({ was, is, block }: Change): string[] {
     return [block.file, ...marked(before.slice(start), '-'), ...marked(after.slice(start), '+')];
 }
 
-// invariant: when the lines cannot be shown, no field of the step carries them or the value: its words name the whole
-// SHA-256 of the change in place of the value, so its digest still binds it, and the act is handed the value apart.
+// invariant: when the lines cannot be shown, no field of the step carries them or the value: its words name the mark of
+// the change in place of the value (`Machine.mark`), so its digest still binds it and helps nobody guess a short value,
+// and the act is handed the value apart. The step is given the sum of the change, which it never prints, so a plan read
+// again once the engine started anew says it ended with it.
 export async function managed(
-    at: At,
+    at: At & { readonly mark: Mark },
     effect: Effect,
     last: Last,
     value?: string,
@@ -63,10 +67,11 @@ export async function managed(
         const why = large
             ? 'managed text is too large to show'
             : 'managed text cannot be shown safely';
-        const sum = createHash('sha256').update(text).digest('hex');
-        const run = words(value === undefined ? undefined : `(value withheld, sha256 ${sum})`);
+        const held = hold('', createHash('sha256').update(text).digest());
+        const mark = at.mark(held);
+        const run = words(value === undefined ? undefined : `(value withheld, mark ${mark})`);
         return [
-            writesUnknown(`${action} (unknown changes ${sum.slice(0, 16)})`, run, why),
+            writesUnknown(`${action} (unknown changes ${mark.slice(0, 16)})`, run, why).given(held),
             changes,
         ];
     }
