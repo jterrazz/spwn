@@ -79,6 +79,10 @@ Only `url` accepts `shell`. The plugin can provide separate installers named
 `install-macos.sh`, `install-linux.sh` or `install-debian.sh` matching the
 entry's `os` or `family`. Read [what approval covers](../machine/plugin/README.md#what-does-a-direct-plugin-plan-cover).
 
+Never put a short secret in an address. A plan hides it but shows the
+plugin's sum, which a reader could test guesses against. Use a long
+random token or a sign-in instead.
+
 ## Does the effect need admin rights?
 
 Pair `sudo: true` on the setting in the [manifest](../../store/plugins/firewall.yaml)

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Machine } from '../../../../extension/machine.ts';
 import { ending } from '../../../../kernel/secret/value.ts';
 import { planChanged, planUnread } from '../../contract/modes.ts';
+import { scriptOf } from '../domain/handed.ts';
 import type { Act } from './planning.ts';
 import { doneOf } from './running.ts';
 
@@ -16,9 +17,7 @@ export function scriptsOf(
         .filter((act) => act.fetched)
         .map(({ plugin, step }) => ({
             plugin,
-            sum: createHash('sha256')
-                .update(step.run().at(-1) ?? '')
-                .digest('hex'),
+            sum: createHash('sha256').update(scriptOf(step)).digest('hex'),
         }));
 }
 

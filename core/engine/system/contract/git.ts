@@ -3,7 +3,7 @@ import type { Files } from './files.ts';
 
 // value: git, as a typed program of the door: each step one fixed command, never a shell, and none of the owner's
 // configuration, attributes, hooks or prompts. A copy is a folder a path from the root names; an address is reached
-// over https or ssh alone. A clone leaves a copy whose files are not yet laid, and nothing is laid until `checkout`; a
+// over https or ssh alone, and one that may hold a secret is refused. A clone leaves a copy whose files are not yet laid, and nothing is laid until `checkout`; a
 // fetch takes the newest commit of the address's default branch into the copy and answers it, the files of the copy
 // left as they were; a checkout lays the files of a commit in the copy and leaves it holding those alone, whatever it
 // held, a run of git cut short included; `status` answers every file of the copy that differs from the commit it
