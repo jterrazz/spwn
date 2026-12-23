@@ -65,16 +65,18 @@ export type { Reaching } from './internal/application/reaching.ts';
 // engine makes through that call, its place and whether it is stopped.
 export { place, shownBy } from './internal/application/place.ts';
 
-// invariant: the words the command line runs a login to a machine reached by, the system's own ssh first. A program a
-// person answers at their terminal (`seated`) is run as the engine runs one there, found in the machine's fixed folders
-// and never by the shell of its user, whose PATH a session with a command never sets.
+// invariant: the words the command line runs a login to a machine reached by, the system's own ssh first. A command,
+// with a terminal (`seated`) or without one, is run as the engine runs one there, found in the folders Spwn's plugins
+// install into, then on the PATH the person's own login gave, then in the system's.
 export function login(
     reached: Reached,
     words: readonly string[] | undefined,
     seated = false,
 ): readonly string[] {
     const run =
-        seated && words !== undefined && words.length > 0 ? inGuest(words, 'seated') : words;
+        words !== undefined && words.length > 0
+            ? inGuest(words, seated ? 'seated' : 'asked')
+            : words;
     return worded(reached, run, seated);
 }
 

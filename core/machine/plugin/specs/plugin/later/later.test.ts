@@ -45,10 +45,12 @@ function digestOf(answered: string): string {
 // value: the read, as the user, of the path the store's script of Bun creates, which no record holds yet.
 const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
 
-// value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
+// value: what the machine ran of Bun, of its installer and of the fetch of a script, in order, without the one read of
+// the account's own shell.
 function bunRan(world: Pick<World, 'ran'>, from = 0): readonly string[] {
     return world.ran
         .slice(from)
+        .filter((line) => !line.includes('/usr/bin/dscl'))
         .filter(
             (line) =>
                 line.startsWith('bun ') ||
