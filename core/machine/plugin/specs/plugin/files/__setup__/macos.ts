@@ -9,6 +9,7 @@ import {
 import { join } from 'node:path';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
+import type { Step } from '../../../../../../kernel/step/step.ts';
 import type { Default, Manifest } from '../../../../../../plugin/manifest.ts';
 import { homeOf } from '../../../../internal/application/agentry.ts';
 import {
@@ -22,6 +23,7 @@ import type { Given } from '../../../../internal/domain/agented.ts';
 import { isSaid } from '../../../../internal/domain/agented.ts';
 import { marks } from '../../../../internal/domain/filed.ts';
 import { shell } from '../../__setup__/shell.ts';
+import { stdinOf, wordsOf } from '../../__setup__/stdin.ts';
 import { home, owner, plugin } from './home.ts';
 
 // value: a `defaults` of the proofs, on the PATH before the system's: each key a pair of files under the home, read
@@ -93,8 +95,9 @@ export async function planned(
     return defaultSteps(as, manifest, seen, found);
 }
 
-export function run(at: string, words: readonly string[]): number {
-    return Bun.spawnSync([...words], {
+export function run(at: string, step: readonly string[] | Step): number {
+    return Bun.spawnSync(wordsOf(step), {
+        ...stdinOf(step),
         cwd: at,
         env: { HOME: at, PATH: pathOf(at) },
         stderr: 'pipe',
@@ -109,14 +112,14 @@ export async function applied(
 ): Promise<{ readonly exits: readonly number[]; readonly said: readonly string[] }> {
     const steps = await planned(at, manifest, as);
     return {
-        exits: steps.filter((one) => !isSaid(one.step)).map((one) => run(at, one.step.run())),
+        exits: steps.filter((one) => !isSaid(one.step)).map((one) => run(at, one.step)),
         said: steps.filter((one) => isSaid(one.step)).map((one) => one.step.does()),
     };
 }
 
 export async function removed(at: string, name = plugin): Promise<readonly number[]> {
     const read = await homeOf(background(), shell(at, pathOf(at)), [`${marks}/*`]);
-    return defaultTakings(name, marksOf(read)).map(({ step }) => run(at, step.run()));
+    return defaultTakings(name, marksOf(read)).map(({ step }) => run(at, step));
 }
 
 // value: one plan of several plugins, as the engine makes it: the home and the defaults read once, then each

@@ -2145,6 +2145,7 @@ export declare class Step {
     static writesUnknown(does: string, run: readonly string[], why: string): Step;
     asRoot(): Step;
     given(input: Value): Step;
+    handed(text: string): Step;
     saying(does: string): Step;
     does(): string;
     run(): string[];

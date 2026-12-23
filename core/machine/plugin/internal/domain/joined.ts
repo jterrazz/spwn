@@ -1,5 +1,6 @@
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
+import { heard, whole } from './handed.ts';
 import type { Added } from './merging.ts';
 import { prelude } from './placed.ts';
 
@@ -16,16 +17,18 @@ const sh = '/bin/sh';
 const merging = [
     'act=file-merge',
     ...prelude,
-    'f="$HOME/$1" m="$HOME/$2" gone=$3 added=$4 mark=$5',
+    'f="$HOME/$1" m="$HOME/$2"',
+    heard,
+    'IFS= read -r asked; heard; mark=$heard',
     'into "$1"; into "$2"',
     '[ ! -L "$f" ] || fail "~/$1 is a link: nothing is written through it"',
     '[ ! -e "$f" ] || [ -f "$f" ] || fail "~/$1 is no file: nothing is merged into it"',
-    'if [ "$gone$added" != "[][]" ]; then',
+    'if [ "$asked" != "[[],[]]" ]; then',
     '  command -v jq >/dev/null 2>&1 || fail "the machine has no jq, which merges into ~/$1"',
     '  t=$(mktemp "$f.XXXXXX")',
     `  trap 'rm -f "$t"' EXIT`,
     '  if [ -e "$f" ]; then cp -p "$f" "$t"; fi',
-    `  { if [ -s "$f" ]; then cat "$f"; else printf '{}'; fi; } | jq --argjson gone "$gone" --argjson added "$added" 'def at($d; $p): try ($d | getpath($p)) catch null; def holds($d; $o): at($d; $o.path) as $v | if ($o | has("item")) then ($v | type) == "array" and ($v | any(. == $o.item)) else $v == $o.value end; def lacks($d; $o): at($d; $o.path) as $v | if ($o | has("item")) then $v == null or (($v | type) == "array" and ($v | any(. == $o.item) | not)) else $v == null end; def drop($x): (map(. == $x) | index(true)) as $i | if $i == null then . else del(.[$i]) end; if type != "object" then error("held") else . end | . as $d | if all($gone[]; holds($d; .)) then . else error("held") end | reduce ($gone | reverse)[] as $o (.; if ($o | has("item")) then setpath($o.path; getpath($o.path) | drop($o.item)) else delpaths([$o.path]) end) | . as $d | if all($added[]; lacks($d; .)) then . else error("held") end | reduce $added[] as $o (.; if ($o | has("item")) then setpath($o.path; (getpath($o.path) // []) + [$o.item]) else setpath($o.path; $o.value) end)' > "$t" 2>/dev/null || fail "~/$1 no longer holds what the plan read: nothing is merged into it"`,
+    `  { printf '%s\\n' "$asked"; if [ -s "$f" ]; then cat "$f"; else printf '{}'; fi; } | jq -s 'def at($d; $p): try ($d | getpath($p)) catch null; def holds($d; $o): at($d; $o.path) as $v | if ($o | has("item")) then ($v | type) == "array" and ($v | any(. == $o.item)) else $v == $o.value end; def lacks($d; $o): at($d; $o.path) as $v | if ($o | has("item")) then $v == null or (($v | type) == "array" and ($v | any(. == $o.item) | not)) else $v == null end; def drop($x): (map(. == $x) | index(true)) as $i | if $i == null then . else del(.[$i]) end; if length != 2 then error("held") else . end | .[0][0] as $gone | .[0][1] as $added | .[1] | if type != "object" then error("held") else . end | . as $d | if all($gone[]; holds($d; .)) then . else error("held") end | reduce ($gone | reverse)[] as $o (.; if ($o | has("item")) then setpath($o.path; getpath($o.path) | drop($o.item)) else delpaths([$o.path]) end) | . as $d | if all($added[]; lacks($d; .)) then . else error("held") end | reduce $added[] as $o (.; if ($o | has("item")) then setpath($o.path; (getpath($o.path) // []) + [$o.item]) else setpath($o.path; $o.value) end)' > "$t" 2>/dev/null || fail "~/$1 no longer holds what the plan read: nothing is merged into it"`,
     '  mv -f "$t" "$f"',
     'fi',
     `if [ -n "$mark" ]; then printf '%s\n' "$mark" > "$m"; else rm -f "$m"; fi`,
@@ -61,20 +64,10 @@ export function mergesFile(
             : `${owner.plugin}: merge into ~/${given.rel}, every key and entry of the owner's kept:`;
     return writes(
         [head, ...lines].join('\n'),
-        [
-            sh,
-            '-c',
-            merging,
-            'sh',
-            given.rel,
-            given.mark,
-            JSON.stringify(given.gone),
-            JSON.stringify(given.added),
-            given.record,
-        ],
+        [sh, '-c', merging, 'sh', given.rel, given.mark],
         `~/${given.rel}`,
         `~/${given.mark}`,
-    );
+    ).given(whole([JSON.stringify([given.gone, given.added])], given.record));
 }
 
 // value: the step that takes back the entries a merge added to the owner's file, as far as each is still as Spwn added
@@ -93,8 +86,8 @@ export function unmergesFile(
             `${plugin}: take back what it merged into ~/${given.rel}, as far as it is as Spwn added it${lines.length === 0 ? '' : ':'}`,
             ...lines,
         ].join('\n'),
-        [sh, '-c', merging, 'sh', given.rel, given.mark, JSON.stringify(given.gone), '[]', ''],
+        [sh, '-c', merging, 'sh', given.rel, given.mark],
         `~/${given.rel}`,
         `~/${given.mark}`,
-    );
+    ).given(whole([JSON.stringify([given.gone, []])], ''));
 }
