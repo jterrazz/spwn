@@ -4,7 +4,8 @@ import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { moved } from '../../../contract/guests.ts';
 import type { Gone } from '../../application/gateway/host.ts';
 import { folded, guestNamed } from '../../domain/name.ts';
-import { building, notMade, unread } from './record.ts';
+import { notMade } from './listing.ts';
+import { building, unread } from './record.ts';
 import type { Record } from './record.ts';
 
 type Kept = {

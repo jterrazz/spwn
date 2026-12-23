@@ -98,7 +98,7 @@ const guidance = new Map(
             'Use HTTPS or SSH. Local paths, `file://`, `http://` and executable Git transports are refused.',
         'library.bad-kind': 'Use `image`, `plugin`, `pack`, `template` or `machinefile`.',
         'library.clone-moved':
-            'The clone’s HEAD differs from the recorded revision. Check the working tree too. A matching HEAD alone cannot prove the files match.',
+            'You committed in the clone, or moved it to another commit. Spwn reads none of it until `sources update <name>` takes the commit it is at now.',
         'library.exists': 'A file of yours already has this name. Choose another destination.',
         'library.no-file':
             'The named source lacks the file. Lookup does not fall back to another source.',

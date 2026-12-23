@@ -1,19 +1,48 @@
 import { actOf } from './acts.ts';
 import type { Act } from './acts.ts';
-import type { Fleet } from './gateway.ts';
+import { needOf, PLANNED } from './commands.ts';
+import type { Fleet, Marked } from './gateway.ts';
 import type { Call, MachineMachinefile, Plan } from './model.ts';
 import type { Attempt } from './read.ts';
 import { UNSERVED } from './read.ts';
-import { list } from './viewed.ts';
+import { list, seatName, text } from './viewed.ts';
 import type { View } from './viewed.ts';
+
+// value: the input an act names its machine by.
+const SEAT: Readonly<Record<string, string>> = {
+    'servers.enable': 'machine',
+    'storage.free': 'device',
+};
+
+// invariant: an act that destroys, moves or frees shows its plan; one that is undone by its own button folds it, one
+// invariant: press away. Its call carries the mark of that plan.
+function foretold(asked: Act, view: View, { mark, steps: plan }: Marked): Act {
+    const shown = { mark, name: asked.typed ?? '' };
+    const act = { ...asked, call: { ...asked.call, shown } };
+    const id = text(act.call, SEAT[act.call.name] ?? 'on');
+    const name = seatName(view, id);
+    const steps = plan.map((step) =>
+        step.replaceAll(/(?<![\w.-])(?:This Mac|[\w.-]*\w)/gu, (word) =>
+            word === id ? name : word,
+        ),
+    );
+    const plain = act.typed === undefined && act.call.name !== 'storage.free';
+    return plain
+        ? { ...act, exact: steps }
+        : { ...act, consequences: steps.map((step) => ({ text: step })) };
+}
 
 export async function reviewed(
     call: Call,
     view: View,
-    fleet: Fleet,
+    fleet: Pick<Fleet, 'built' | 'plan' | 'preview'>,
     attempt?: Attempt,
 ): Promise<Act | undefined> {
-    const { preview } = fleet;
+    const { plan, preview } = fleet;
+    if (plan !== undefined && PLANNED.has(call.name) && needOf(call) === '') {
+        const act = actOf(call, view, fleet.built);
+        return 'waits' in act.command ? act : foretold(act, view, await plan(act.call, attempt));
+    }
     if (
         call.name !== 'machinefile.apply' ||
         preview === undefined ||

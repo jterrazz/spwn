@@ -35,11 +35,14 @@ export function Unserved({ sentence }: { readonly sentence: string }): ReactElem
 
 export type Power = 'away' | 'on' | 'stopped';
 
+const placeOf = (here: Here) =>
+    placed({ devices: here.held.devices ?? [], library: [], now: 0, operations: [] }, here.spot.id);
+
+// value: whether the place is this device or a machine of it, the one Spwn is open on.
+export const isLocal = (here: Here): boolean => placeOf(here).device?.local === true;
+
 export function powerOf(here: Here): Power {
-    const { device, machine } = placed(
-        { devices: here.held.devices ?? [], library: [], now: 0, operations: [] },
-        here.spot.id,
-    );
+    const { device, machine } = placeOf(here);
     if (servedOf(device?.reach ?? UNSERVED) === 'away') {
         return 'away';
     }

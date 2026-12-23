@@ -43,7 +43,9 @@ async function both(version = '0.9.0') {
         dev.shelf.lay(key, row.replace('"version":"1.0.0"', `"version":"${now}"`));
     }
     dev.ran.splice(0);
-    const edit = () => beside.set(say, `${manifest('cowsay')}permissions: [full-disk-access]\n`);
+    const edit = (more = 'permissions: [full-disk-access]\n') => {
+        beside.set(say, `${manifest('cowsay')}${more}`);
+    };
     return { dev, edit };
 }
 
@@ -115,6 +117,20 @@ describe('everything', () => {
         // Then - one sentence names both, and nothing ran
         expect([exit, strict(said, changed).notices]).toStrictEqual([0, [silent]]);
         expect(acts(dev)).toStrictEqual([]);
+    });
+
+    // invariant: words run nothing, so they never keep a plugin from its night.
+    test('a night updates a plugin whose title alone changed', async () => {
+        // Given - two plugins behind their registry, one of them given a title since its install
+        const { dev, edit } = await both();
+        edit('title: Say\n');
+        const moves = (dev.part.keys ?? []).find((one) => one.name === 'plugins');
+
+        // When - a night plans
+        const plan = await (moves && updatesOf(moves))?.(withheld(background()), dev);
+
+        // Then - both are moved, and nothing is left to say
+        expect([plan?.steps.length, plan?.notices]).toStrictEqual([2, undefined]);
     });
 
     // invariant: what a night could not read is in its journal: nobody reads its plan.

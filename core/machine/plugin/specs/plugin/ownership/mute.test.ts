@@ -78,24 +78,24 @@ describe('mute', () => {
         expect([exit, await recordOf(dev.shelf, context, say)]).toStrictEqual([0, undefined]);
     });
 
-    test('keeps the plugin in the record of the file, and takes back the others', async () => {
-        // Given - a file that names neither plugin any more, and Bun that lists nothing
-        const { dev, silent } = await installed();
-        silent(true);
-        const names = JSON.stringify([say, tell]);
-        const filed = withDocuments(
-            context,
-            new Map([['plugins', '[]']]),
-            new Map([['plugins', names]]),
-        );
+    // invariant: the record of each key keeps what stays, or no later apply would try it again.
+    test.each(['plugins', 'packs'])(
+        'keeps the plugin in the record of `%s`, and takes back the others',
+        async (name) => {
+            // Given - a file whose key names neither plugin any more, and Bun that lists nothing
+            const { dev, silent } = await installed();
+            silent(true);
+            const names = JSON.stringify([say, tell]);
+            const filed = withDocuments(context, new Map([[name, '[]']]), new Map([[name, names]]));
 
-        // When - the file is planned to take back what it left
-        const key = dev.part.keys?.find((one) => one.name === 'plugins');
-        const plan = await key?.prepare?.(filed, dev, '[]', [say, tell]);
+            // When - the file is planned to take back what it left
+            const key = dev.part.keys?.find((one) => one.name === name);
+            const plan = await key?.prepare?.(filed, dev, '[]', [say, tell]);
 
-        // Then - only the other goes, the one left is said, and the next apply still finds it
-        expect(plan?.removes.map((one) => one.item)).toStrictEqual([tell]);
-        expect(plan?.notices).toStrictEqual([expect.stringContaining(kept)]);
-        expect(plan === undefined ? '' : recordedOf(plan)).toBe(JSON.stringify([say]));
-    });
+            // Then - only the other goes, the one left is said, and the next apply still finds it
+            expect(plan?.removes.map((one) => one.item)).toStrictEqual([tell]);
+            expect(plan?.notices).toStrictEqual([expect.stringContaining(kept)]);
+            expect(plan === undefined ? '' : recordedOf(plan)).toBe(JSON.stringify([say]));
+        },
+    );
 });

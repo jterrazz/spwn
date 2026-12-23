@@ -44,6 +44,7 @@ export type Chosen = {
     readonly name: string;
     readonly manifest: Manifest;
     readonly method: Method | undefined;
+    readonly runs: string;
     readonly source: string;
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
@@ -158,7 +159,7 @@ function requiresOf(
         }
         const { method } = one;
         const needs = [
-            ...(one.manifest.requires ?? []),
+            ...(one.theirs === true ? [] : (one.manifest.requires ?? [])),
             ...(method === undefined
                 ? []
                 : bringing({ method, name, seen: one.seen ?? false }, walk, walking)),
@@ -191,8 +192,8 @@ function chosenOf(
         if (one === undefined || !('manifest' in one)) {
             return [];
         }
-        const { forbidden, manifest, method, moves, source } = one;
-        return [{ forbidden, manifest, method, moves, name, source }];
+        const { forbidden, manifest, method, moves, runs, source } = one;
+        return [{ forbidden, manifest, method, moves, name, runs, source }];
     });
 }
 
@@ -257,6 +258,7 @@ export async function read(
                     policies: asked.policies,
                     recorded,
                     system,
+                    wait: handed.wait,
                 }),
             );
         }

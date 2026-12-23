@@ -17,7 +17,21 @@ unset GIT_DIR GIT_WORK_TREE GIT_TEMPLATE_DIR
 clone='' watch=''
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-trap 'kill $clone $watch 2> /dev/null || :; exit 1' HUP INT TERM
+echo "$$" > "$tmp/.spwn-ohmyzsh"
+# invariant: no trap runs when the system kills this script, so the next run takes the private files the last one left: only
+# in a folder of this person that holds the name above, whose shell is gone, and only the files this script writes there.
+for old in "${tmp%/*}"/*/.spwn-ohmyzsh; do
+    at=${old%/*}
+    if [ ! -f "$old" ] || [ -L "$old" ] || [ -L "$at" ] || [ ! -O "$at" ]; then continue; fi
+    read -r by < "$old" || continue
+    case $by in '' | *[!0-9]*) continue ;; esac
+    if kill -0 "$by"; then continue; fi
+    rm -f "$at/gitconfig" "$at/credentials" "$at/over" "$old"
+    rmdir "$at" || :
+done 2> /dev/null
+# invariant: the watch is ended by KILL: a shell just forked may still hold the trap of this one, and would lose a TERM, so
+# the script would wait for it as long as its limit.
+trap 'kill $clone 2> /dev/null; kill -KILL $watch 2> /dev/null; exit 1' HUP INT TERM
 person() { git -C / config "$@" 2> /dev/null; }
 # invariant: no name and no value of a key is ever a word of a command, for either may hold a token: they go from git to the
 # file by a pipe. Git gives the address read instead to a program of its own as a word, so a name and a password in one go
@@ -74,7 +88,7 @@ clone=$!
 watch=$!
 got=0
 wait "$clone" 2> /dev/null || got=$?
-{ kill "$watch" && wait "$watch"; } 2> /dev/null || :
+{ kill -KILL "$watch" && wait "$watch"; } 2> /dev/null || :
 if [ -e "$tmp/over" ]; then
     echo "ohmyzsh: its clone from github.com took more than 10 minutes and was stopped. Nothing was installed. Plan again when the network is faster" >&2
     exit 1

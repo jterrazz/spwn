@@ -5,14 +5,14 @@ import { useId } from 'react';
 import type { Hypervisor, Permission } from '../../../../../application/fleet/model.ts';
 import { engineName } from '../../../../../application/fleet/rules.ts';
 import { named } from '../../../../../application/gateway/shell.ts';
+import { GENERAL, NOTICES, useSwitches } from '../../parts/switches.ts';
+import type { Row, Switched, Switches } from '../../parts/switches.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ReadNote } from '../journal/note.tsx';
 import { FOUND, LABELS, LOCAL_NETWORK, PRESSES, useNetwork } from './network.ts';
 import type { Asking } from './network.ts';
 import { useNoSensor } from './sensor.ts';
-import { GENERAL, NOTICES, useSwitches } from './switches.ts';
-import type { Row, Switched, Switches } from './switches.ts';
 import { TRUSTS } from './trusts.ts';
 import type { Seen } from './trusts.ts';
 

@@ -105,6 +105,15 @@ export const call = (name: string, inputs: Call['inputs']): Call => ({ inputs, n
 // value: every act the table words, in each of its forms.
 export const CALLS: readonly Call[] = [
     call('accounts.sign-in', { account: 'github', on: 'development-linux' }),
+    call('accounts.sign-out', { account: 'github', on: 'development-linux' }),
+    call('automations.remove', { label: 'com.example.sync', on: 'development-linux' }),
+    call('extensions.off', { extension: 'storage', on: 'development-linux' }),
+    call('extensions.on', { extension: 'storage', on: 'development-linux' }),
+    call('extensions.unset', { extension: 'storage', on: 'development-linux' }),
+    call('ports.unshare', { on: 'development-linux', port: '3100' }),
+    call('storage.free', { device: 'development-linux' }),
+    call('storage.free', { device: 'mac-mini', folder: '.cache' }),
+    call('storage.move', { on: 'development-linux', plugin: 'npm' }),
     call('awake.keep', { device: 'mac-mini', for: '4h' }),
     call('awake.off', { device: 'mac-mini' }),
     call('servers.enable', { machine: 'development-linux' }),

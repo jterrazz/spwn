@@ -89,4 +89,29 @@ describe('linked', () => {
             ],
         ]);
     });
+
+    test('a package of Bun from before the links has one step too, which the next install runs', async () => {
+        // Given - a package Spwn installed by Bun, whose command has no link
+        const dev = inWorld(
+            'linux',
+            { beside: new Map([[plugin, tool.replace('mise: tool', 'bun: tool')]]), store: true },
+            new Map(),
+            following({ plugins: wanted }),
+        );
+        dev.held.add('bun');
+        await dev.command(...installing(plugin));
+        dev.held.add('bun-unlinked:tool');
+
+        // When - its file is planned, then the plugin installed again
+        const before = await planned(dev, background());
+        await dev.command(...installing(plugin));
+        const after = await planned(dev, background());
+
+        // Then - one step links it, once
+        const step = `link the commands of tool in ~/.local/bin for ${plugin}, where a shell finds them`;
+        expect([before, after]).toStrictEqual([
+            [[step], []],
+            [[], []],
+        ]);
+    });
 });

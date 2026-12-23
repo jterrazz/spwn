@@ -1,14 +1,24 @@
 import type { Reporter } from '../../../findings/composition.ts';
 import { list } from '../../../findings/contract/findings.ts';
 import type { Link } from '../../../link/composition.ts';
+import type { Keeping } from './keeping.ts';
 import type { Parts } from './parts.ts';
 
-// value: what the needs read: every check, the machines there, whether one is stopped, and the clock that dates it.
+// value: what the needs read: every check, the machines there, whether one is stopped and what it needs then, and the clock that dates it.
 export function readOn(
     held: Parts,
     clock: { readonly now: () => Date },
-): Pick<Parts, 'checks' | 'machines' | 'stopped'> & { readonly clock: typeof clock } {
-    return { checks: held.checks, clock, machines: held.machines, stopped: held.stopped };
+): Pick<Parts, 'checks' | 'machines' | 'stopped'> & {
+    readonly clock: typeof clock;
+    readonly down: Keeping['down'] | undefined;
+} {
+    return {
+        checks: held.checks,
+        clock,
+        down: held.keeping?.down,
+        machines: held.machines,
+        stopped: held.stopped,
+    };
 }
 
 // invariant: the Macs that report their needs here are the far Macs the link dialed whose verdict lets the needs

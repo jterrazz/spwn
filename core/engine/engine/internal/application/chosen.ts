@@ -27,6 +27,9 @@ type Given = {
     readonly opted: readonly string[];
 };
 
+const rowOf = (on: boolean): Uint8Array =>
+    new TextEncoder().encode(JSON.stringify({ kind: switchDocument.kind, on }));
+
 // value: the choices of the owner as the memory keeps them, one row per level and extension.
 export class Chosen {
     readonly #given: Given;
@@ -74,6 +77,11 @@ export class Chosen {
         return { from: 'default', on: !this.#given.opted.includes(name) };
     }
 
+    // value: what they say of it with no choice made for that one machine.
+    async beneath(context: Context, machine: string, name: string): Promise<Decided> {
+        return await this.decided(context, machine, name, { level: 'switch', on: undefined });
+    }
+
     // value: every choice that bears on a machine, each by its level, over the default.
     async every(context: Context, machine: string, name: string): Promise<Choices> {
         const said: Partial<Record<Level, string>> = {};
@@ -86,7 +94,26 @@ export class Chosen {
         return { ...said, default: word(!this.#given.opted.includes(name)) };
     }
 
-    // invariant: a choice is one row written, or deleted when none is handed, and nothing else.
+    // value: whether a person's yes keeps the machine running for an extension: a row of its own beside its switch, under
+    // the creation of the machine, so it goes with it, and no switch, file or wider choice ever writes one.
+    async approved(context: Context, machine: string, name: string): Promise<boolean> {
+        const key = await this.#key(context, 'switch', machine, name);
+        const [row, found] = await this.#given.book().get(context, `${key}/kept`);
+        return found && row?.on === true;
+    }
+
+    async approve(
+        context: Context,
+        at: { readonly machine: string; readonly name: string },
+        yes: boolean,
+    ): Promise<void> {
+        const key = `${await this.#key(context, 'switch', at.machine, at.name)}/kept`;
+        await (yes
+            ? this.#given.book().put(context, key, rowOf(true))
+            : this.#given.book().delete(context, key));
+    }
+
+    // invariant: a choice is one row written, or deleted when none is handed; one that is not on ends the yes with it.
     async keep(
         context: Context,
         level: Level,
@@ -94,11 +121,13 @@ export class Chosen {
         on?: boolean,
     ): Promise<void> {
         const key = await this.#key(context, level, at.machine, at.name);
+        if (level === 'switch' && on !== true) {
+            await this.approve(context, at, false);
+        }
         if (on === undefined) {
             await this.#given.book().delete(context, key);
             return;
         }
-        const document = JSON.stringify({ kind: switchDocument.kind, on });
-        await this.#given.book().put(context, key, new TextEncoder().encode(document));
+        await this.#given.book().put(context, key, rowOf(on));
     }
 }

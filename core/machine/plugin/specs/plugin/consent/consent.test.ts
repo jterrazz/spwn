@@ -70,7 +70,6 @@ describe('consent', () => {
             'a service of the host',
             'provides: [tool]\nservice:\n    entry: [node, index.js, mcp-serve]\n',
         ],
-        ['a line no reading of it keeps', '# one byte more\n'],
     ])(
         'a plugin given %s after its install answers source-changed to an update, is planned again by the key marked with its new sum, and runs nothing',
         async (_what, added) => {

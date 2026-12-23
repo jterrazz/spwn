@@ -4,6 +4,7 @@ provides:
     - ccusage
 requires:
     - '@spwn/bun'
+    - '@spwn/node'
 app:
     install:
         bun: ccusage

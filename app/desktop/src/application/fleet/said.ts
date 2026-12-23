@@ -8,9 +8,16 @@ export const NB = ' ';
 // value: a share as every page writes it.
 export const percent = (value: number): string => `${String(Math.round(value))}%`;
 
-// value: a check by its title in the Library, by the one it is known by here, or by its own short name without either.
-// value: Two that share a title keep their short names beside it.
+// value: a check by its title in the Library, the one the plugin that ships it gives, or the one of the plugin named as
+// value: it, by the one it is known by here, or by its own short name without any. Two plugins that share a title keep
+// value: their short names beside it.
 export function checkNamed(name: string, library: readonly LibraryEntry[]): string {
+    const given = library.find(
+        (one) => one.checks !== undefined && Object.hasOwn(one.checks, name),
+    );
+    if (given?.checks?.[name] !== undefined) {
+        return given.checks[name];
+    }
     const { id, kind, title } = library.find((one) => one.id === `@spwn/${name}`) ?? {};
     if (title === undefined) {
         return TITLES.get(name) ?? name;

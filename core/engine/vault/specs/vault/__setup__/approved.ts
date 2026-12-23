@@ -1,19 +1,19 @@
 import { undoneOf } from '../../../../../kernel/call/undone.ts';
-import type { Mac } from './mac.ts';
+import type { Limit, Mac } from './mac.ts';
 import { must, newMac } from './mac.ts';
 
 export const secret = 'deploy-token';
 export const grant = { secret, to: 'build' };
 export const revoke = { from: 'build', secret };
 
-export async function kept(): Promise<Mac> {
-    const mac = newMac();
+export async function kept(limit?: Limit): Promise<Mac> {
+    const mac = newMac(undefined, limit);
     await must(mac, 'vault.add', { name: secret });
     return mac;
 }
 
-export async function granted(): Promise<Mac> {
-    const mac = await kept();
+export async function granted(limit?: Limit): Promise<Mac> {
+    const mac = await kept(limit);
     await must(mac, 'vault.grant', grant);
     return mac;
 }

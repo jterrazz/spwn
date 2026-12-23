@@ -115,7 +115,8 @@ export function guestDoor(machine: string, run: Run): Door {
 // value: each act of a guest's home, after the words it opens with. A folder not there is 72, a name not there 73, no
 // plain file 74, a file of a second name 75, a file past 64 KiB 76, a file of another account 78, a folder of another
 // disk 79, or one mounted in it, a place that holds something 80, a folder that changed while it was copied 81, a
-// change that failed 82, another folder left under the name an erase gave it 87, the one erased 88, mounts that could not be read 89.
+// change that failed 82, another folder left under the name an erase gave it 87, the one erased 88, mounts that could not be read 89,
+// value: a source that changed once its copy landed 90, one something was mounted in since 91, or whose mounts could not be read then 92.
 const { basename, cp, diff, dirname, find, head, id, mkdir, mv, rm, stat, wc } = system;
 
 // value: what the folder stood in is, in the words of a Linux guest or else of a Mac's: its device, its number and when
@@ -165,7 +166,9 @@ const acts = {
         // invariant: a folder made at the place since takes the copy inside it, still under Spwn's own name: the copy goes,
         // and that folder is another program's.
         `i="$t/$(${basename} -- "$n")"; if [ -d "$i" ]; then ${rm} -rf -- "$i"; exit 80; fi`,
-        `${diff} -r -- "$f" "$t" > /dev/null && n "$f" || exit 90; ${rm} -rf -- "$f"`,
+        `${diff} -r -- "$f" "$t" > /dev/null || exit 90`,
+        'n "$f"; case $? in (0) ;; (79) exit 91;; (*) exit 92;; esac',
+        `${rm} -rf -- "$f"`,
     ],
     read: reading,
 } as const;
@@ -201,11 +204,21 @@ function identityIn(
     return { is: `${made}${output}`, sure: !/:(?:0|-)$/u.test(output) };
 }
 
-// value: a move whose source changed as its copy landed, with where both are and the way out: neither is removed, since
-// the copy at its place may hold what another program wrote since.
-function bothKept(machine: string, from: string, to: string): Error {
+// value: why a move kept both once its copy landed, what that copy is, and what to do before it is moved again.
+const kept: ReadonlyMap<number, readonly [why: string, copy: string, first: string]> = new Map([
+    [90, ['it changed as it was moved', 'a copy without that change', '']],
+    [91, ['something was mounted in it as it was moved', 'its copy', 'unmount that, ']],
+    [92, ['what is mounted in it could not be read once it was copied', 'its copy', '']],
+]);
+
+// value: a move that kept its source once its copy landed, with where both are and the way out: neither is removed,
+// since the copy at its place may hold what another program wrote since.
+function bothKept(
+    [machine, from = '', to = '']: readonly string[],
+    [why, copy, first]: readonly [string, string, string],
+): Error {
     return failed.of(
-        `${machine}: ${from}: it changed as it was moved, so it is whole there still, and ~/${to} is a copy without that change; move ~/${to} aside, then move ~/${from} again`,
+        `${machine}: ${from}: ${why}, so it is whole there still, and ~/${to} is ${copy}; ${first}move ~/${to} aside, then move ~/${from} again`,
     );
 }
 
@@ -232,8 +245,9 @@ export function guestHome(machine: string, run: Run, creation = ''): Home {
         if (ran.exit === 0 || ran.exit === answered) {
             return ran;
         }
-        if (ran.exit === 90) {
-            throw bothKept(machine, paths[0] ?? '', paths[1] ?? '');
+        const both = kept.get(ran.exit);
+        if (both !== undefined) {
+            throw bothKept([machine, ...paths], both);
         }
         throw ran.exit === 87 || ran.exit === 88
             ? asideOf(machine, paths[0] ?? '', ran)

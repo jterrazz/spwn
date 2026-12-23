@@ -2,19 +2,16 @@ import { Section } from '@spwn/components/graphite';
 import { useMemo, useState } from 'react';
 import type { ComponentType, CSSProperties, ReactElement } from 'react';
 
-import { lineAt } from '../../../../../application/fleet/commands.ts';
-import type { Secret, Serving } from '../../../../../application/fleet/exposed.ts';
+import type { Secret } from '../../../../../application/fleet/exposed.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { hm } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { InTerminal } from '../../parts/line.tsx';
 import { Awake } from './devices.tsx';
-import { DASH, Exposed } from './exposed.tsx';
-import { capital, notRead } from './here.tsx';
+import { Exposed } from './exposed.tsx';
+import { notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Jobs } from './jobs.tsx';
 import { Network } from './network.tsx';
-import { Offer } from './offer.tsx';
+import { Servers } from './serving.tsx';
 import { SignedIn } from './signed.tsx';
 import { Storage } from './storage.tsx';
 import { Usage } from './usage.tsx';
@@ -114,85 +111,6 @@ function Passwords({ here }: { readonly here: Here }): ReactElement {
     return (
         <Exposed follow={follow} unserved={notRead(here, 'what you approved it for in the vault')}>
             {(secrets) => <Readable secrets={secrets} />}
-        </Exposed>
-    );
-}
-
-// value: the spans of the three figures of a server at the three widths, as the demo packs three widgets of four
-// value: columns (p-machine.js `wSpans`): a third each in the window, two then one on a medium page and on a phone.
-const SPANS: readonly (CSSProperties & Record<'--w' | '--wm' | '--wp', number>)[] = [6, 6, 12].map(
-    (wide) => ({ '--w': 4, '--wm': wide, '--wp': wide }),
-);
-
-function Figures({
-    here,
-    serving,
-}: {
-    readonly here: Here;
-    readonly serving: Serving;
-}): ReactElement {
-    const [uptime, answersIn] = [servedOf(serving.uptime), servedOf(serving.answersIn)];
-    const figures: readonly (readonly [string, string, string, string])[] = [
-        [
-            'Uptime',
-            uptime === undefined ? DASH : String(uptime),
-            uptime === undefined ? '' : '%',
-            uptime === undefined ? '' : 'over 30 days',
-        ],
-        [
-            'Answers in',
-            answersIn === undefined ? DASH : String(answersIn),
-            answersIn === undefined ? '' : 'ms',
-            '',
-        ],
-        ['Last check', hm(serving.checked), '', here.resolved?.value ?? capital(serving.health)],
-    ];
-    return (
-        <div className="wgrid">
-            {figures.map(([title, figure, unit, line], at) => (
-                <section className="wg fw" key={title} style={SPANS[at]}>
-                    <div className="wgh">
-                        <b>{title}</b>
-                    </div>
-                    <div className={figure === DASH ? 'fig none' : 'fig'}>
-                        {figure}
-                        {unit === '' ? null : <small>{unit}</small>}
-                    </div>
-                    {line === '' ? null : <div className="mt said">{line}</div>}
-                </section>
-            ))}
-        </div>
-    );
-}
-
-function NoServer({ here }: { readonly here: Here }): ReactElement {
-    const { id, name } = here.spot;
-    return (
-        <Section pad title="Server">
-            <div className="fig" style={{ font: 'var(--f-verdict)' }}>
-                {`${name} is not a server`}
-            </div>
-            <p className="t2">Make it one to see here whether it answers.</p>
-            <Offer call={{ inputs: { machine: id }, name: 'servers.enable' }} here={here}>
-                Make it a server…
-            </Offer>
-            <InTerminal line={lineAt('servers enable --on {place} --confirm {place}', id)} />
-        </Section>
-    );
-}
-
-function Servers({ here }: { readonly here: Here }): ReactElement {
-    const { fleet } = here.held;
-    const follow = useMemo(() => fleet.servers(here.spot.id), [fleet, here.spot.id]);
-    return (
-        <Exposed follow={follow} unserved={notRead(here, 'what it serves')}>
-            {(serving) =>
-                serving.server ? (
-                    <Figures here={here} serving={serving} />
-                ) : (
-                    <NoServer here={here} />
-                )
-            }
         </Exposed>
     );
 }

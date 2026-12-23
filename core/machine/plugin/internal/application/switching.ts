@@ -29,6 +29,9 @@ export type Moving = {
     readonly app: App;
     readonly old: Install;
     readonly records: readonly Install[];
+    readonly runs: string;
+    // value: what is said of the Node it needs, when a shell of the machine did not answer.
+    readonly says: readonly string[];
     readonly source: string;
     readonly to: Method;
 };
@@ -87,7 +90,7 @@ type Installed = {
 
 // value: the record of the copy to come, before any of its steps ran.
 function startedOf(
-    { old, source, to }: Moving,
+    { old, runs, source, to }: Moving,
     given: {
         readonly before: readonly string[];
         readonly behind: Copies;
@@ -102,6 +105,7 @@ function startedOf(
         before: given.before,
         begun: true,
         names: names(to),
+        runs,
         source,
         way: by,
         ...(old.elsewhere === undefined ? {} : { elsewhere: old.elsewhere }),
@@ -201,7 +205,7 @@ export async function foreseen(context: Context, at: At, moving: Moving) {
     const brought = await bringing(context, at, moving);
     return {
         acts: [...refreshed(brought.acts), ...acts],
-        notices: [...brought.found.says, ...(await staying()), ...brought.stale],
+        notices: [...moving.says, ...brought.found.says, ...(await staying()), ...brought.stale],
     };
 }
 
@@ -239,7 +243,7 @@ export async function switched(context: Context, at: At, moving: Moving): Promis
     if (taken.length > 0) {
         await save(context, handed, without(row, old.way, new Set(taken))).catch(() => undefined);
     }
-    const notices = [...says, ...already, ...(await staying())];
+    const notices = [...moving.says, ...says, ...already, ...(await staying())];
     return {
         ...changed,
         steps: [...changed.steps, ...(carried?.changed.steps ?? [])],

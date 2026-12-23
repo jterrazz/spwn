@@ -2,13 +2,14 @@ import { Dot, Section } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Network as Reached } from '../../../../../application/fleet/exposed.ts';
+import type { Network as Reached, Shared } from '../../../../../application/fleet/exposed.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { CommandLine } from '../../parts/line.tsx';
 import { DASH, Exposed } from './exposed.tsx';
 import { capital } from './here.tsx';
 import type { Here } from './here.tsx';
+import { Offer } from './offer.tsx';
 
 function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElement {
     const programs = ports.some((one) => servedOf(one.program) !== undefined);
@@ -79,6 +80,39 @@ function Listeners({ network }: { readonly network: Reached }): ReactElement {
     );
 }
 
+// invariant: a share another machine carries is stopped by the engine from this one, like any other.
+function Shares({
+    here,
+    shares,
+}: {
+    readonly here: Here;
+    readonly shares: readonly Shared[];
+}): ReactElement {
+    return (
+        <Section description="Open beyond this machine." title="Shared">
+            {shares.map((one) => (
+                <div className="row" key={one.port}>
+                    <span className="mono n1">{one.port}</span>
+                    <div className="tx">
+                        <span className="mono">{one.link}</span>
+                        <span className="t3">{`Open to ${one.reach}`}</span>
+                    </div>
+                    <Offer
+                        call={{
+                            inputs: { on: here.spot.id, port: String(one.port) },
+                            name: 'ports.unshare',
+                        }}
+                        here={here}
+                        row
+                    >
+                        Stop sharing…
+                    </Offer>
+                </div>
+            ))}
+        </Section>
+    );
+}
+
 function Reach({
     address,
     ip,
@@ -119,6 +153,9 @@ export function Network({ here }: { readonly here: Here }): ReactElement {
                 <>
                     {address === undefined ? null : (
                         <Reach address={address} ip={ip} network={network} />
+                    )}
+                    {network.shares === undefined ? null : (
+                        <Shares here={here} shares={network.shares} />
                     )}
                     <Section title="What listens">
                         {network.ports.length === 0 ? (

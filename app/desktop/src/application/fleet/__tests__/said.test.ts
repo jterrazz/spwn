@@ -111,6 +111,20 @@ describe('said', () => {
         ]);
     });
 
+    test('a check of another name than its plugin is said by the title its plugin gives it', () => {
+        // Given - a plugin that ships two checks, one of which the Library titles
+        const files = [
+            { checks: { 'claude-auth': 'Claude Code sign-in' }, name: '@spwn/job', summary: '' },
+        ];
+        const kinds = [{ kind: 'plugin', files }];
+        const library = libraryOf({ sources: [{ source: 'spwn', kinds }] }) ?? [];
+
+        // Then - the titled one by its title, the other by its short name
+        expect(['claude-auth', 'their-own'].map((name) => checkNamed(name, library))).toStrictEqual(
+            ['Claude Code sign-in', 'their-own'],
+        );
+    });
+
     test('two checks that share a title are told apart by their short names, and by nothing else', () => {
         // Given - two checks of one title, a third of its own, and a job titled as that third
         const files = [

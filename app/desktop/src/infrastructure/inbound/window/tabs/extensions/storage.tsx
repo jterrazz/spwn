@@ -3,17 +3,20 @@ import type { Slot } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import { lineAt } from '../../../../../application/fleet/commands.ts';
-import type { Storage as Held } from '../../../../../application/fleet/exposed.ts';
+import type { Storage as Held, Left } from '../../../../../application/fleet/exposed.ts';
+import type { Follow, Served } from '../../../../../application/fleet/read.ts';
+import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
-import { InTerminal } from '../../parts/line.tsx';
+import { useRead } from '../../shell/context.tsx';
 import { Exposed } from './exposed.tsx';
 import { capital, notRead } from './here.tsx';
 import type { Here } from './here.tsx';
+import { Offer } from './offer.tsx';
 
 const SLOTS: readonly Slot[] = ['k1', 'k2', 'k3', 'k4'];
 
-// value: what its tools rebuild by themselves, which is what there is to free, and the line that frees it.
+// invariant: the act stands beside what it empties: a machine's empties every folder listed, and this Mac's `.cache`
+// invariant: alone, on its own row, so no other row there looks as if Spwn emptied it.
 function Rebuilt({
     here,
     rebuilt,
@@ -23,29 +26,83 @@ function Rebuilt({
     readonly rebuilt: NonNullable<Held['rebuilt']>;
     readonly unsized?: number | undefined;
 }): ReactElement {
+    const { id: device, isDevice } = here.spot;
     return (
         <Section
-            description="Its tools make these again when they need them."
-            title="What it can free"
+            action={
+                isDevice ? undefined : (
+                    <Offer call={{ inputs: { device }, name: 'storage.free' }} here={here} row>
+                        Free space…
+                    </Offer>
+                )
+            }
+            description={
+                isDevice
+                    ? 'Their own tools empty these.'
+                    : 'Most tools make these again when they need them.'
+            }
+            title={isDevice ? 'Caches' : 'What it can free'}
         >
             {rebuilt.map((one) => (
                 <div className="row" key={one.name}>
-                    <span className="tx">{capital(one.name)}</span>
+                    <div className="tx">
+                        <span>{one.shared ? '.cache' : capital(one.name)}</span>
+                        {isDevice && one.shared ? (
+                            <span className="t3">Shared by every program</span>
+                        ) : null}
+                    </div>
                     <span className="mono t2">{gb(one.size)}</span>
+                    {isDevice && one.shared ? (
+                        <Offer
+                            call={{ inputs: { device, folder: '.cache' }, name: 'storage.free' }}
+                            here={here}
+                            row
+                        >
+                            Empty…
+                        </Offer>
+                    ) : null}
                 </div>
             ))}
             {unsized === 0 ? null : (
                 <div className="row t3">{`${plural(unsized, 'folder')} could not be sized`}</div>
             )}
+        </Section>
+    );
+}
+
+// value: a folder a tool no longer uses, moved where the tool keeps it now; nothing is drawn when none was left.
+function Behind({
+    follow,
+    here,
+}: {
+    readonly follow: Follow<Served<Left | undefined>>;
+    readonly here: Here;
+}): null | ReactElement {
+    const read = useRead(follow);
+    if (read.kind !== 'read' || read.value === undefined || isUnserved(read.value)) {
+        return null;
+    }
+    const { from = `.${read.value.plugin}`, plugin, size, why } = read.value;
+    return (
+        <Section
+            description="Its tool keeps this somewhere else now."
+            title="What a tool left behind"
+        >
             <div className="row">
-                <InTerminal
-                    line={lineAt(
-                        here.spot.isDevice
-                            ? 'storage free --on {place} --folder .cache'
-                            : 'storage free --on {place}',
-                        here.spot.id,
-                    )}
-                />
+                <div className="tx">
+                    <span className="mono">{from}</span>
+                    {why === undefined ? null : <span className="t3">{why}</span>}
+                </div>
+                {size === undefined ? null : <span className="mono t2">{size}</span>}
+                {why === undefined ? (
+                    <Offer
+                        call={{ inputs: { on: here.spot.id, plugin }, name: 'storage.move' }}
+                        here={here}
+                        row
+                    >
+                        Move it…
+                    </Offer>
+                ) : null}
             </div>
         </Section>
     );
@@ -85,6 +142,7 @@ function Disk({ storage }: { readonly storage: Held }): ReactElement {
 export function Storage({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.storage(here.spot.id), [fleet, here.spot.id]);
+    const left = useMemo(() => fleet.left?.(here.spot.id), [fleet, here.spot.id]);
     return (
         <Exposed follow={follow} unserved={notRead(here, 'what its disk holds')}>
             {(storage) => (
@@ -93,6 +151,7 @@ export function Storage({ here }: { readonly here: Here }): ReactElement {
                     {storage.rebuilt === undefined ? null : (
                         <Rebuilt here={here} rebuilt={storage.rebuilt} unsized={storage.unsized} />
                     )}
+                    {left === undefined ? null : <Behind follow={left} here={here} />}
                 </>
             )}
         </Exposed>

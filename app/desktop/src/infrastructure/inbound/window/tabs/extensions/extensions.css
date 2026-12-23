@@ -238,7 +238,7 @@
     background: var(--scrim);
 }
 .sheet {
-    width: 440px;
+    width: min(440px, 100vw - 32px);
     max-width: 100%;
     max-height: calc(100vh - 32px);
     display: flex;

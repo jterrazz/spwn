@@ -18,6 +18,7 @@ import { linesCheck } from './entries.ts';
 import type { Known } from './facts.ts';
 import type { Sections } from './gateway/configuration.ts';
 import { guestsOf } from './handed.ts';
+import { keepingOf } from './keeping.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
@@ -46,9 +47,8 @@ import type { Declared } from './switches.ts';
 import { turningOf } from './turns.ts';
 
 // value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
-// order they are judged, the names of the machines that are there, the pages of the parts for the tree, none when no
-// space is handed; the configuration resolved over their sections; and what the parts set right on This Mac as the
-// engine opens.
+// order they are judged, the machines that are there, the pages for the tree, none when no space is handed; the
+// configuration resolved over their sections; and what the parts set right on This Mac as the engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
     readonly guests: ReturnType<typeof guestsOf>;
@@ -63,6 +63,7 @@ export type Parts = {
     readonly ends: (context: Context) => Promise<void>;
     // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
     readonly jobs: readonly Job[];
+    readonly keeping: ReturnType<typeof keepingOf>;
     readonly machines: (context: Context) => Promise<readonly string[]>;
     // value: the machines as the tree lists them (`Fleet.listed`).
     readonly listed: (context: Context) => Promise<readonly string[]>;
@@ -79,8 +80,7 @@ export type Parts = {
     readonly parts: readonly Extension[];
     readonly pinned: Pinned;
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
-    // value: the size a machine the space gives holds now, and whether it is stopped now; none and false where the
-    // space says nothing of it.
+    // value: the size a machine of the space holds now, and whether it is stopped; none and false where it says none.
     readonly sized: (context: Context, machine: string) => Promise<Sized>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
     // value: the title a face shows a machine by, none for a machine shown by its name (`readsOf`).
@@ -241,6 +241,7 @@ export function composeParts(given: Holding): Parts {
         creation: keys.creation,
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
+        keeping: keepingOf(held, switches, () => settled.fleet.upholding),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, { known, switches }),

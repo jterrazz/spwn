@@ -1,4 +1,4 @@
-import { marked, unchanged } from '@spwn/core/extension';
+import { marked, Mode, refused, unchanged } from '@spwn/core/extension';
 import type { Context, Home, Machine, Sight } from '@spwn/core/extension';
 
 import { keeps, leaves, listed } from '../../contract/acts.ts';
@@ -7,6 +7,7 @@ import {
     held,
     homeless,
     linked,
+    machineOff,
     noData,
     notErased,
     notLeft,
@@ -36,15 +37,54 @@ async function holds(context: Context, home: Home, folder: string): Promise<bool
     }
 }
 
+// value: whether the engine asked a virtual machine nothing because it refused to: the reason inside its failure is then
+// a refusal, which a stopped machine alone gives.
+function isOff(machine: Machine, error: unknown): boolean {
+    const asked = error instanceof Error && 'unwrap' in error ? error.unwrap : undefined;
+    const reason: unknown = typeof asked === 'function' ? asked.call(error) : undefined;
+    return (
+        machine.guest() &&
+        reason instanceof Error &&
+        'mode' in reason &&
+        reason.mode instanceof Mode &&
+        reason.mode.type === refused
+    );
+}
+
+// invariant: a folder is first looked at here, so a stopped machine is said to be stopped before a word of links.
 async function identityOf(
     context: Context,
+    machine: Machine,
     home: Home,
     folder: string,
 ): ReturnType<Home['identity']> {
     try {
         return await home.identity(context, folder);
     } catch (error) {
-        throw linked.because(folder, error);
+        throw isOff(machine, error) ? machineOff.of(machine.name()) : linked.because(folder, error);
+    }
+}
+
+// value: the mark of the folders a free would empty, by what each is and never by what it holds; none for a home that
+// cannot tell them, as one where a link stands at a folder, or whose disk does not tell a folder from another.
+export async function markOf(
+    context: Context,
+    machine: Machine,
+    folders: readonly string[],
+): Promise<string> {
+    try {
+        const home = await homeOf(context, machine);
+        const all: string[] = [];
+        for (const folder of folders) {
+            const { is, sure } = await identityOf(context, machine, home, folder);
+            if (!sure) {
+                return '';
+            }
+            all.push(folder, is);
+        }
+        return marked([machine.name(), ...all]);
+    } catch {
+        return '';
     }
 }
 
@@ -67,7 +107,7 @@ export async function erasable(
     const home = await homeOf(context, machine);
     const all: Found[] = [];
     for (const folder of kept.folders) {
-        const { is, sure } = await identityOf(context, home, folder);
+        const { is, sure } = await identityOf(context, machine, home, folder);
         if (!sure) {
             throw untold.of(folder);
         }
@@ -182,24 +222,34 @@ export async function movable(
     context: Context,
     machine: Machine,
     input: PluginInput,
-): Promise<{ readonly from: string; readonly home: Home; readonly to: string }> {
+): Promise<{
+    readonly from: string;
+    readonly home: Home;
+    readonly seen: string;
+    readonly to: string;
+}> {
     const left = leaves.find((one) => one.plugin === input.plugin);
     if (left === undefined) {
         throw notLeft.of(input.plugin);
     }
     const home = await homeOf(context, machine);
-    if (!(await holds(context, home, left.folder))) {
+    const { is, sure } = await identityOf(context, machine, home, left.folder);
+    if (is === '') {
         throw notLeft.of(left.folder);
     }
     const to = await placeOf(context, home, left);
     if (await holds(context, home, to)) {
         throw held.of(to);
     }
-    return { from: left.folder, home, to };
+    const seen = sure ? marked([machine.name(), input.plugin, left.folder, is, to]) : '';
+    return { from: left.folder, home, seen, to };
 }
 
+// invariant: the name typed moves the folder its question showed to the place it showed: settings that name another place
+// since, or another folder, ask again before the first file is copied.
 export async function move(context: Context, machine: Machine, input: PluginInput): Promise<Moved> {
-    const { from, home, to } = await movable(context, machine, input);
+    const { from, home, seen, to } = await movable(context, machine, input);
+    unchanged(context, `${from} of the home of ${machine.name()}, to ${to} now`, seen);
     try {
         const parent = parentOf(to);
         if (parent !== '.') {

@@ -1,4 +1,4 @@
-import type { Context, Machine } from '@spwn/core/extension';
+import type { Context, Machine, Sight } from '@spwn/core/extension';
 
 import type { Ports as Answered } from '../../contract/answered.ts';
 import {
@@ -21,6 +21,7 @@ import { Networks } from './networks.ts';
 import { Plans } from './plans.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
+import { asClosed, asShown, markOf, unreadOf } from './shown.ts';
 import { answer, others, save, tableOf } from './table.ts';
 import { still } from './tailscale.ts';
 
@@ -76,6 +77,22 @@ export class Ports {
         return server === machine ? undefined : server.name();
     }
 
+    // value: the mark of what a share to the internet would open, which its question carries, or that who reaches the
+    // port now could not be read: once it can be, the word typed for that asks again.
+    async shown(context: Context, machine: Machine, input: { port: string }): Promise<Sight> {
+        const shared = portOf(input.port);
+        const server = await this.#networks.server(context, machine);
+        try {
+            const table = await tableOf(context, machine);
+            return { seen: markOf({ current: table.share(shared), machine, server, shared }) };
+        } catch {
+            return {
+                now: 'Spwn could not read who reaches this port now, so it cannot tell if that changes before you answer',
+                seen: unreadOf(machine, shared),
+            };
+        }
+    }
+
     // invariant: `off` serves every private share of the machine, those made after it included, over plain http, and
     // `on` over https; a public share stays https, the one scheme Funnel takes. A share served by the other scheme is
     // taken back first by the scheme it was served in, then served by the new one: when the network does not take it
@@ -124,6 +141,7 @@ export class Ports {
             if (current === undefined) {
                 throw notShared.of(`${name}: ${String(shared)}`);
             }
+            asClosed(context, machine, current);
             const left = table.without(shared);
             if (
                 current.entry === undefined ||
@@ -211,6 +229,9 @@ export class Ports {
             return this.#answer(machine, table);
         }
         const server = await serverOf(this.#asking, context, machine, asked);
+        if (to === audience.public) {
+            asShown(context, { current, machine, server, shared });
+        }
         if (current?.entry !== undefined) {
             if (!(await this.#networks.removed(context, machine, current.entry))) {
                 throw still(name, current, this.#networks.through(current.entry));

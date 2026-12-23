@@ -1,9 +1,10 @@
-import type { AsRoot, Carried as Done, Prepared } from '../../../../extension/key.ts';
+import type { AsRoot, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { newer } from '../domain/ordering.ts';
+import { same } from '../domain/record.ts';
 import { waiting } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
@@ -16,7 +17,7 @@ import { refreshed } from './refreshed.ts';
 import { asked, carry, onMac } from './running.ts';
 import type { Carried } from './running.ts';
 import { saidLeft } from './saying.ts';
-import { settled } from './settling.ts';
+import { ranOf, settled } from './settling.ts';
 import { rightful } from './sharing.ts';
 import { sightedOf } from './sighted.ts';
 import { goneOf, updatedAll } from './updating.ts';
@@ -78,8 +79,7 @@ async function sorted(context: Context, handed: Handed, machine: Machine): Promi
             continue;
         }
         const gone = record.way === 'script' ? await goneOf(context, machine, one) : undefined;
-        const says =
-            gone ?? stays(record, { changed: one.source !== record.source, forbidden, night });
+        const says = gone ?? stays(record, { changed: !same(record, one), forbidden, night });
         if (says === undefined) {
             moving.push(record);
         } else {
@@ -105,14 +105,6 @@ function behind(records: readonly Install[], act: Act): boolean {
     const record = records.find((one) => one.plugin === act.plugin);
     const held = record?.versions?.find((one) => one.name === exact.name)?.version;
     return newer(exact.way, held, exact.version);
-}
-
-// value: the steps a carry answered, each with what it printed.
-function done(carried: Awaited<ReturnType<typeof carry>>): readonly Done[] {
-    return carried.changed.steps.map((step, at) => ({
-        does: step.does,
-        output: carried.outputs[at] ?? '',
-    }));
 }
 
 // value: the updates left to run: those a record is behind of, whose copies are still Spwn's, and at night those of no
@@ -187,7 +179,7 @@ export async function prepareUpdate(
                     () => undefined,
                     errorOf,
                 );
-                return [done(carried), failed, await late(carrying, carried)];
+                return [ranOf(carried), failed, await late(carrying, carried)];
             } catch (error) {
                 return [[], errorOf(error)];
             }

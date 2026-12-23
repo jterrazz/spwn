@@ -36,7 +36,7 @@ import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { Header, hour, screened } from './infrastructure/outbound/terminal/header.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
-import { handed, lined, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
+import { handed, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
 import { Drawn, person, pipe } from './infrastructure/outbound/terminal/terminal.ts';
 import type { Reader } from './infrastructure/outbound/terminal/terminal.ts';
 import { versioned } from './infrastructure/outbound/terminal/version.ts';
@@ -263,7 +263,7 @@ async function runOf(): Promise<Run> {
             env: atTerminal,
             err,
             here: sitting,
-            line: lined(() => kernel.self.standard()),
+            keys: system.typing,
         }),
         shells: new Completion({
             commands: typed(program),

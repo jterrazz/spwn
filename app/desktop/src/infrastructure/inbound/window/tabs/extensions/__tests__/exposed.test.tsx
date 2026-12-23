@@ -1,9 +1,10 @@
-import { button, component, content, heading } from '@jterrazz/test';
+import { button, component, content, heading, testId } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
+import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { module as accounts } from '../../accounts/tab.tsx';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
@@ -28,6 +29,41 @@ function answered<T>(value: T, at = 0, kept = false): Follow<T> {
 function engine(over: Partial<Fleet>): Fleet {
     return { ...fixture('unserved'), ...over };
 }
+
+// value: the app macOS does not open at login, writing what its switch is asked.
+function closedAtLogin(asked: boolean[]): Shell {
+    return {
+        allow: () => undefined,
+        app: 'Spwn',
+        drawn: () => undefined,
+        keep: () => undefined,
+        kept: () => undefined,
+        login: async (next) => {
+            asked.push(next);
+            return await Promise.resolve({ login: 'granted', state: 'switched' });
+        },
+        permissions: async () =>
+            await Promise.resolve({
+                login: 'denied',
+                notifications: 'granted',
+                'touch-id': 'granted',
+            }),
+        system: 'macos',
+    };
+}
+
+// value: a server that does not stay up, as an engine that serves its check alone says it.
+const dropping = {
+    answersIn: UNSERVED,
+    checked: Date.parse('2026-12-13T09:59:00Z'),
+    health: 'its check answers',
+    keeps: {
+        says: 'It started, then stopped again by itself. Next try at 14:05.',
+        tone: 'warn' as const,
+    },
+    server: true,
+    uptime: UNSERVED,
+};
 
 describe('exposed', () => {
     test("the Storage tab draws what the machine's disk holds, part by part, and what is free", async () => {
@@ -211,13 +247,6 @@ describe('exposed', () => {
     test('the Servers tab says its three figures; on the engine the unmeasured two are a dash', async () => {
         // Given - the web server on the fixture, then a machine of this device on an engine that serves its check alone
         const { Tab } = servers;
-        const served = {
-            answersIn: UNSERVED,
-            checked: Date.parse('2026-12-13T09:59:00Z'),
-            health: 'its check answers',
-            server: true,
-            uptime: UNSERVED,
-        };
 
         // When - each is drawn
         const demo = await component.render(
@@ -229,7 +258,7 @@ describe('exposed', () => {
         const real = await component.render(
             drawn(
                 <Tab machine="development-linux" />,
-                engine({ servers: () => answered(served) }),
+                engine({ servers: () => answered(dropping) }),
                 heard(),
             ),
             async (visitor) => {
@@ -242,8 +271,53 @@ describe('exposed', () => {
             /Uptime\s*99\.98\s*%\s*over 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*Checked every minute/u,
         );
         expect(real.content.text).toMatch(
-            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*Its check answers/u,
+            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*Its check answers\s*Kept running\s*It started, then stopped again by itself\. Next try at 14:05\./u,
         );
+    });
+
+    test('where Spwn does not open at login, the Servers tab of a machine of this device says so with the switch, and that of another device does not', async () => {
+        // Given - a server of this device and one of another, in an app macOS does not open at login
+        const { Tab } = servers;
+        const asked: boolean[] = [];
+        const shell = closedAtLogin(asked);
+
+        // When - the tab is drawn, and its switch pressed
+        const said: boolean[] = [];
+        await component.render(
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ servers: () => answered(dropping) }),
+                {
+                    ...heard(),
+                    shell,
+                },
+            ),
+            async (visitor) => {
+                await visitor.see(
+                    content(
+                        'Servers come back only while Spwn is open, and it does not open by itself.',
+                    ),
+                );
+                said.push(true);
+                // testId: a switch has the role `switch`, which the visitor does not name
+                await visitor.click(testId('open-at-login'));
+                await visitor.see(
+                    content('Servers come back after this Mac restarts, once you log in.'),
+                );
+                said.push(true);
+            },
+        );
+
+        const away = await component.render(
+            drawn(<Tab machine="web-server" />, fixture(), { ...heard(), shell }),
+            async (visitor) => {
+                await visitor.see(content('Spwn starts it again when it stops by itself.'));
+            },
+        );
+
+        // Then - macOS was asked once to open Spwn at login, and the other device's server offers no switch
+        expect([asked, said]).toStrictEqual([[true], [true, true]]);
+        expect(away.content.text).not.toContain('Open at login');
     });
 
     test('on the engine, Keep awake says until when from its read, how the device is powered, and never "Awake now" unread', async () => {

@@ -3,10 +3,11 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { sourceOf } from '../../../../plugin/contents.ts';
 import type { Manifest, Skill } from '../../../../plugin/manifest.ts';
-import { markOf, markRead, placeOf, plain, says, skillMark } from '../domain/agented.ts';
+import { markOf, markRead, placeOf, plain, says } from '../domain/agented.ts';
 import type { Given } from '../domain/agented.ts';
 import { agents } from '../domain/agents.ts';
 import type { Agent, Reader } from '../domain/agents.ts';
+import { skillMark } from '../domain/kept.ts';
 import { asksOlder, standingRead, takesOlder, unsure } from '../domain/older.ts';
 import type { Older, Standing } from '../domain/older.ts';
 import type { Home, Seen } from './agentry.ts';
@@ -135,6 +136,19 @@ export function olderGone(
             const standing: Standing = told.is === 'same' ? { by: shared, is: 'linked' } : told;
             return [stays(older, standing, `${command} still reads the skill ${name} there`).step];
         });
+}
+
+// value: the marks of the older copies whose new copy, of the same plugin, stands: what each says of its day speaks for
+// nothing the plugin holds now.
+export function outlived(at: ReadonlyMap<string, Seen>): ReadonlySet<string> {
+    return new Set(
+        oldersIn(at)
+            .filter(({ plugin, shared }) => {
+                const mark = at.get(`${shared}/${skillMark}`);
+                return mark?.kind === 'file' && markRead(mark.text).owner?.plugin === plugin;
+            })
+            .map(({ place }) => `${place}/${skillMark}`),
+    );
 }
 
 // invariant: a plugin changed when an item of it on the machine says another sum. An older copy that stays beside the new

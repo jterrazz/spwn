@@ -4,11 +4,26 @@ import type { Link } from '../watched.ts';
 // value: the acts that can change who is signed in on a machine, or whether it can be asked.
 export const SIGNS: ReadonlySet<string> = new Set([
     'accounts.sign-in',
+    'accounts.sign-out',
     'machinefile.apply',
     'machines.restart',
     'machines.start',
     'machines.stop',
     'needs.fix',
+]);
+
+// value: the acts that change what a disk holds, what a machine shares, the jobs it runs and which extensions are on.
+export const EASES: ReadonlySet<string> = new Set(['storage.free', 'storage.move']);
+export const SHARES: ReadonlySet<string> = new Set(['ports.unshare']);
+export const JOBS: ReadonlySet<string> = new Set(['automations.remove']);
+export const TURNS: ReadonlySet<string> = new Set([
+    'extensions.off',
+    'extensions.on',
+    'extensions.unset',
+    'machinefile.apply',
+    'machinefile.follow',
+    'machines.start',
+    'servers.enable',
 ]);
 
 // value: a reader that had its own answer: how it hears the answer to another, and whether it draws a value.

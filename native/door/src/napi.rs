@@ -296,6 +296,7 @@ macro_rules! verb {
 verb!(peercred, call, call.number(call.descriptor(0).and_then(verbs::peer).map(|(user, _)| f64::from(user))));
 verb!(peerpid, call, call.number(call.descriptor(0).and_then(verbs::peer).map(|(_, pid)| f64::from(pid))));
 verb!(writer, call, call.number(call.descriptor(0).and_then(verbs::writer).map(f64::from)));
+verb!(tcflush, call, call.nothing(call.descriptor(0).and_then(verbs::tcflush)));
 verb!(getsid, call, call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from)));
 verb!(getpgid, call, call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from)));
 verb!(dup, call, call.number(call.descriptor(0).and_then(verbs::dup).map(f64::from)));
@@ -312,17 +313,8 @@ verb!(readlinkat, call, {
 });
 verb!(readdir, call, call.names(call.descriptor(0).and_then(verbs::readdir)));
 verb!(flock, call, call.nothing((|| verbs::flock(call.descriptor(0)?, call.flags(1)?))()));
-
-unsafe extern "C" fn fchdir(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing(call.descriptor(0).and_then(verbs::fchdir))
-}
-
-unsafe extern "C" fn symlinkat(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing((|| verbs::symlinkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))())
-}
-
+verb!(fchdir, call, call.nothing(call.descriptor(0).and_then(verbs::fchdir)));
+verb!(symlinkat, call, call.nothing((|| verbs::symlinkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))()));
 verb!(linkat, call, call.nothing((|| verbs::linkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))()));
 verb!(getpwuid, call, call.account(verbs::getpwuid()));
 verb!(keychain_find, call, call.buffer((|| keychain::find(&call.word(0)?, &call.word(1)?))()));
@@ -431,7 +423,7 @@ unsafe fn prompt(call: Call, field: bool) -> Value {
 }
 
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 29] = [
+const VERBS: [(&CStr, Verb); 30] = [
     (c"peercred", peercred),
     (c"peerpid", peerpid),
     (c"openat", openat),
@@ -446,6 +438,7 @@ const VERBS: [(&CStr, Verb); 29] = [
     (c"writer", writer),
     (c"fchdir", fchdir),
     (c"getsid", getsid),
+    (c"tcflush", tcflush),
     (c"getpgid", getpgid),
     (c"dup", dup),
     (c"symlinkat", symlinkat),

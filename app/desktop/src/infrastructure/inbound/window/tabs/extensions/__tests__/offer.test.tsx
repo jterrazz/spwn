@@ -1,8 +1,9 @@
 import { button, component, content, field } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { BackgroundJob } from '../../../../../../application/fleet/exposed.ts';
+import type { BackgroundJob, Serving } from '../../../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module as automations } from '../../automations/tab.tsx';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as servers } from '../../servers/tab.tsx';
@@ -12,6 +13,14 @@ import { drawn, heard } from './drawn.tsx';
 const working = (value: readonly BackgroundJob[]): Fleet => ({
     ...fixture('real'),
     automations: () => (told) => {
+        told({ at: 0, kept: false, kind: 'read', value });
+        return () => undefined;
+    },
+});
+
+const kept = (value: Serving): Fleet => ({
+    ...fixture('real'),
+    servers: () => (told) => {
         told({ at: 0, kept: false, kind: 'read', value });
         return () => undefined;
     },
@@ -70,6 +79,32 @@ describe('offer', () => {
         expect(got.asked.map((act) => [act.call.name, act.typed])).toStrictEqual([
             ['servers.enable', 'Mac Mini'],
         ]);
+    });
+
+    test('a server nobody approved is kept running by a press that asks its name', async () => {
+        // Given - a machine its Machinefile marks as a server, with no yes to keep it running
+        const got = heard();
+        const { Tab } = servers;
+        const waiting = kept({
+            answersIn: UNSERVED,
+            checked: 0,
+            health: 'its check answers',
+            keeps: { says: 'Not kept running until you approve it.', tone: 'off', waits: true },
+            server: true,
+            uptime: UNSERVED,
+        });
+        const result = await component.render(
+            drawn(<Tab machine="This Mac" />, waiting, got),
+            async (visitor) => {
+                await visitor.click(button('Keep it running…'));
+            },
+        );
+
+        // Then - the question asks for the name the page shows, and the command is folded under the button
+        expect(got.asked.map((act) => [act.call.name, act.typed])).toStrictEqual([
+            ['servers.enable', 'Mac Mini'],
+        ]);
+        expect(result.content.text).toContain('In a terminal');
     });
 
     test('a place the source carries no act for shows its line alone', async () => {

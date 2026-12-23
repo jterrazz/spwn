@@ -12,6 +12,7 @@ import type { RootPort } from '../../../../system/contract/root.ts';
 import type { Histories, Place } from '../gateway/histories.ts';
 import { handle, homedOf, noFleet } from '../handle.ts';
 import type { Fleet, Port } from '../handle.ts';
+import { unkept } from '../keeping.ts';
 import { openSwitches } from '../rows.ts';
 import { Switches } from '../switches.ts';
 
@@ -136,6 +137,7 @@ describe('handle', () => {
                 heard.push(`locate ${name}`);
                 return await Promise.resolve(name);
             },
+            upheld: async () => await Promise.resolve(unkept),
             run: async (_context, name, command) => {
                 heard.push(`run ${name} ${command.join(' ')}`);
                 return await Promise.resolve({ exit: 0, output: '' });

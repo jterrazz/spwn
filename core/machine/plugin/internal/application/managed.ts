@@ -6,7 +6,7 @@ import type { MoveInput } from '../../contract/inputs.ts';
 import { heldForbidden, managerForbidden, noWay } from '../../contract/modes.ts';
 import { entries, fits, managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
-import { coverer, covers } from '../domain/resolution.ts';
+import { coverer, covers } from '../domain/ranking.ts';
 import type { Bringers } from '../domain/resolution.ts';
 import { names } from '../domain/steps.ts';
 import type { Library } from './gateway/gateway.ts';

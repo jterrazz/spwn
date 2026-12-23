@@ -1,5 +1,6 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from 'node:assert/strict';
 
+import { chosen } from './chosen.ts';
 import type { Ground, Machine } from './machine.ts';
 import { pkg, placed, server } from './machine.ts';
 
@@ -162,14 +163,14 @@ async function selected({ machine, text }: Input, mac: boolean): Promise<void> {
 }
 
 async function assistant({ machine, text }: Input): Promise<void> {
-    const { dev, install, origin } = machine(text, { held: ['git', 'jq'] });
+    const { dev, install, marked } = machine(text, { held: ['git', 'jq'] });
     const { admin, steps } = await install();
     equal(steps.length, 2);
     deepStrictEqual(admin, []);
     const mark = dev.homeFiles.get('.claude/skills/clock/.spwn-skill');
     equal(
         mark,
-        `https://github.com/team/clock.git skills/clock 0123456789abcdef0123456789abcdef01234567 @case/clock ${origin(text, server)}\n`,
+        `https://github.com/team/clock.git skills/clock 0123456789abcdef0123456789abcdef01234567 @case/clock ${marked(text, server)}\n`,
     );
     deepStrictEqual(JSON.parse(dev.homeFiles.get('.claude.json') ?? '{}'), {
         mcpServers: {
@@ -227,17 +228,7 @@ export const trials = new Map<string, (input: Input) => Promise<void>>([
             );
         },
     ],
-    [
-        'Add a global Bun package',
-        async (input) => {
-            await installed(
-                input,
-                { held: ['bun'] },
-                [['bun', 'add', '-g', 'clock@1.0.0']],
-                ['bun:clock@1.0.0'],
-            );
-        },
-    ],
+    ...chosen,
     [
         'Install a Python tool',
         async (input) => {

@@ -6,11 +6,13 @@ import { isSaid } from '../domain/agented.ts';
 import type { Given } from '../domain/agented.ts';
 import { agents, agentsOf, unservedOf } from '../domain/agents.ts';
 import { agentRemovals, agentSteps, homeOf, pathsOf } from './agentry.ts';
+import type { Home } from './agentry.ts';
 import { defaultKeys, defaultsOf, defaultSteps, defaultTakings } from './defaulting.ts';
 import { filePaths, fileRemovals, fileSteps, marksOf, takingPaths } from './filing.ts';
 import type { Library } from './gateway/gateway.ts';
 import { heldOf } from './holders.ts';
 import type { Merges } from './joining.ts';
+import { outlived } from './older.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
 
@@ -34,8 +36,8 @@ type Gave = { readonly acts: readonly Act[]; readonly notices: readonly Notice[]
 // value: a plugin read, by its name and its manifest.
 type Read = { readonly name: string; readonly manifest: Manifest };
 
-// value: a plugin of a plan, read, with the sum of what the Library gave of it.
-type Summed = Read & { readonly source: string };
+// value: a plugin of a plan, read, with the sum of what the Library gave of it, and the one of what it does.
+type Summed = Read & { readonly runs: string; readonly source: string };
 
 export function carries(manifest: Pick<Manifest, 'servers' | 'skills'>): boolean {
     return (manifest.skills ?? []).length + (manifest.servers ?? []).length > 0;
@@ -84,6 +86,16 @@ export function acted(plugin: string, steps: readonly Given[]): Gave {
     };
 }
 
+// value: the sum of what a plugin does, or the one of its every byte while the home holds an item an engine marked so,
+// but an older copy of a skill whose new one stands, which stays marked so for ever.
+function sumFor({ runs, source }: Summed, home: Home): string {
+    const silent = outlived(home.at);
+    const marked = [...home.at].some(
+        ([path, { text }]) => !silent.has(path) && text.includes(source),
+    );
+    return marked ? source : runs;
+}
+
 // invariant: the files of the plugins of a plan are placed by the same read of the home and before the agents' items,
 // whenever a plugin of the plan gives a file (`filing.ts`); a plugin taken back takes its files and blocks back by the
 // marks the machine holds.
@@ -128,28 +140,20 @@ export async function agentActs(
         jq: home.jq || provided.has('jq'),
     };
     const merges: Merges = new Map();
-    const gave = given.read.map((one) =>
-        acted(one.name, [
-            ...(filed
-                ? fileSteps({ plugin: one.name, sum: one.source }, one.manifest, home, merges)
-                : []),
-            ...(filed
-                ? defaultSteps(
-                      { plugin: one.name, sum: one.source },
-                      one.manifest,
-                      defaults,
-                      marked,
-                  )
-                : []),
-            ...agentSteps({ plugin: one.name, sum: one.source }, one.manifest, {
+    const gave = given.read.map((one) => {
+        const owner = { plugin: one.name, sum: sumFor(one, home) };
+        return acted(one.name, [
+            ...(filed ? fileSteps(owner, one.manifest, home, merges) : []),
+            ...(filed ? defaultSteps(owner, one.manifest, defaults, marked) : []),
+            ...agentSteps(owner, one.manifest, {
                 accounts,
                 agents: found,
                 held,
                 home: seen,
                 unserved: unservedOf(provided),
             }),
-        ]),
-    );
+        ]);
+    });
     return {
         acts: gave.flatMap((one) => one.acts),
         notices: gave.flatMap((one) => one.notices),
@@ -187,9 +191,10 @@ export async function agentTakings(
     ]);
     const taken = read.map((one) =>
         acted(one.name, [
-            ...[...agentRemovals(one.name, { agents, home }), ...fileRemovals(one.name, home)].map(
-                (step) => ({ step }),
-            ),
+            ...[
+                ...agentRemovals(one.name, { agents, home, skills: one.manifest.skills }),
+                ...fileRemovals(one.name, home),
+            ].map((step) => ({ step })),
             ...defaultTakings(one.name, marksOf(home)),
         ]),
     );

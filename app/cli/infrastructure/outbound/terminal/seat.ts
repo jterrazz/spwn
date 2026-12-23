@@ -1,5 +1,5 @@
 import { noEditor } from '@spwn/core/engine/engine/contract/preferences';
-import type { terminal } from '@spwn/core/engine/system';
+import type { createSystem, terminal } from '@spwn/core/engine/system';
 import type { Input } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
@@ -49,60 +49,42 @@ export function handed(
     ];
 }
 
-type Standard = { readonly read: () => Promise<Uint8Array | undefined> };
-
-// value: one line typed at this terminal, read from the standard input, taken at the first question, up to its end of
-// line, or all of it when the input ends first.
-export function lined(take: () => Standard): () => Promise<string> {
-    let standard: Standard | undefined;
-    return async () => {
-        standard ??= take();
-        const decoder = new TextDecoder();
-        let read = '';
-        for (;;) {
-            const bytes = await standard.read();
-            if (bytes === undefined) {
-                return read;
-            }
-            read += decoder.decode(bytes, { stream: true });
-            const end = read.indexOf('\n');
-            if (end !== -1) {
-                return read.slice(0, end);
-            }
-        }
-    };
-}
+// value: what lets go what was typed before, and reads the next line, asked for before a question is shown.
+type Keys = ReturnType<ReturnType<typeof createSystem>['typing']>;
 
 // value: the seat of the person at this terminal: whether one is there, read once as the command line starts, its
-// standard input, read as a person types it, its stream of refusals, where a question is asked, and the door a program
+// keys, read as a person types them, its stream of refusals, where a question is asked, and the door a program
 // is run at the terminal through, with the environment it is handed.
 export class Terminal implements Seat {
     readonly #door: ReturnType<typeof terminal>;
     readonly #env: readonly string[];
     readonly #err: { readonly write: (text: string) => void };
     readonly #here: boolean;
-    readonly #in: () => Promise<string>;
+    readonly #keys: () => Keys;
 
     constructor(seat: {
         readonly door: ReturnType<typeof terminal>;
         readonly env: readonly string[];
         readonly err: { readonly write: (text: string) => void };
         readonly here: boolean;
-        readonly line: () => Promise<string>;
+        readonly keys: () => Keys;
     }) {
         this.#door = seat.door;
         this.#env = seat.env;
         this.#err = seat.err;
         this.#here = seat.here;
-        this.#in = seat.line;
+        this.#keys = seat.keys;
     }
 
     here(): boolean {
         return this.#here;
     }
 
-    // invariant: a question is the help of the input, then its name, on the stream of refusals; its answer is the line
-    // typed, its spaces cut. Interrupted, it waits for no line and answers none.
+    // invariant: a question is what it is about, then the help of the input, then its name, on the stream of refusals; its
+    // answer is the line typed and ended, its spaces cut. What was typed before the question was on the screen answers
+    // nothing: it is let go once the question is written, before the name that invites to type, so every key struck after
+    // that name is read. A terminal that lets nothing go is asked nothing. Interrupted, it waits for no line and answers
+    // none.
     async ask(context: Context, input: Pick<Input, 'help' | 'name'>, about = ''): Promise<string> {
         const { signal } = context;
         const { promise, resolve } = Promise.withResolvers<string>();
@@ -111,9 +93,12 @@ export class Terminal implements Seat {
         };
         const said = about === '' ? '' : `${about}\n`;
         signal.addEventListener('abort', interrupted, { once: true });
-        this.#err.write(`${said}${input.help}\n${input.name}: `);
         try {
-            const typed = await Promise.race([this.#in(), promise]);
+            const keys = await this.#keys();
+            this.#err.write(`${said}${input.help}\n`);
+            await keys.dropped();
+            this.#err.write(`${input.name}: `);
+            const typed = await Promise.race([keys.line(), promise]);
             return signal.aborted ? '' : typed.trim();
         } finally {
             signal.removeEventListener('abort', interrupted);

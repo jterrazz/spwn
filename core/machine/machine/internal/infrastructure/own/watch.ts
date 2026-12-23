@@ -3,7 +3,8 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Machine } from '../../domain/machine.ts';
 import type { Host } from './host.ts';
-import { listed, notMade, unread } from './record.ts';
+import { listed, notMade } from './listing.ts';
+import { unread } from './record.ts';
 import { watched } from './said.ts';
 
 const lookup = Symbol('fleet lookup');

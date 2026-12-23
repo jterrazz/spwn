@@ -18,7 +18,7 @@ describe('vanished', () => {
             open: async () => await Promise.resolve(fake(technology)),
             shelf,
         });
-        const reading = fleet.looking(background());
+        const reading = fleet.engines.looking(background());
         const seen = await fleet.names(reading);
 
         // When - dev is stopped and lab deleted behind the read, then the read runs a command on each

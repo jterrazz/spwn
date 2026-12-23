@@ -14,6 +14,7 @@
     "mismatch": "confirmation.mismatch",
     "needed": "confirmation.needed",
     "noRoom": "image.no-room",
+    "notLeft": "storage.not-misplaced",
     "readTimeout": "engine.read-timeout",
     "strange": "machine.not-ours",
     "unknownCall": "call.unknown",

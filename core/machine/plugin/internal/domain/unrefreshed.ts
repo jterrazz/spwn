@@ -48,10 +48,17 @@ function silentOf(lines: readonly Line[]): readonly Line[] {
     );
 }
 
+// invariant: the last word on a file decides. apt asks a list that no Release describes under each form it can have, and
+// says each form that is not there as lost before the one it read; and it says as lost a file it got, then refused.
+function lostOf(lines: readonly Line[]): readonly Line[] {
+    const last = new Map(lines.map((line) => [line.what, line]));
+    return [...last.values()].filter((line) => line.how === 'Err');
+}
+
 // value: the lost line that makes a refresh none: the first of a source that answered, or, when no source did, the first
 // of one that was asked rather than passed over.
 function countingOf(lines: readonly Line[], lost: readonly Line[]): Line | undefined {
-    if (lines.length === lost.length) {
+    if (lines.every((line) => line.how === 'Err')) {
         return lost.find((line) => !line.reason.includes(nowhere)) ?? lost[0];
     }
     const silent = silentOf(lines);
@@ -65,7 +72,7 @@ function countingOf(lines: readonly Line[], lost: readonly Line[]): Line | undef
 // and the plan says their age (`staleOf`).
 export function unrefreshed(exit: number, said: readonly string[]): string {
     const lines = linesOf(said);
-    const lost = lines.filter((line) => line.how === 'Err');
+    const lost = lostOf(lines);
     const counts = countingOf(lines, lost);
     const why = counts === undefined ? '' : `${bare(counts.what)}: ${counts.reason}`;
     if (exit === 0) {

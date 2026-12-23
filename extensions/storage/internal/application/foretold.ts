@@ -6,11 +6,16 @@ import { leftBy, looking, notThere, within } from '../domain/clearing.ts';
 import { sizeSaid, unread } from '../domain/disk.ts';
 import type { Sized } from '../domain/disk.ts';
 import { usedBy, useOf } from '../domain/using.ts';
-import { erasable, movable } from './acts.ts';
-import { asked, chosen } from './disk.ts';
+import { erasable, markOf, movable } from './acts.ts';
+import { chosen } from './chosen.ts';
+import { asked } from './disk.ts';
 import type { Disk } from './disk.ts';
 
-type Plan = { readonly steps: readonly string[]; readonly writes: readonly string[] };
+type Plan = {
+    readonly seen?: string;
+    readonly steps: readonly string[];
+    readonly writes: readonly string[];
+};
 
 const rest = 'Keep everything else in the home, and stop nothing';
 
@@ -31,6 +36,7 @@ export class Foretold {
     ): Promise<Plan> => {
         const folders = chosen(machine, input);
         const home = await asked(context, machine);
+        const seen = await markOf(context, machine, folders);
         const steps: string[] = [];
         const writes: string[] = [];
         for (const folder of folders) {
@@ -48,7 +54,7 @@ export class Foretold {
                 writes.push(path);
             }
         }
-        return { steps: [...steps, rest], writes };
+        return { ...(seen === '' ? {} : { seen }), steps: [...steps, rest], writes };
     };
 
     readonly erase = async (
@@ -56,15 +62,15 @@ export class Foretold {
         machine: Machine,
         input: PluginInput,
     ): Promise<Plan> => {
-        const found = await erasable(context, machine, input);
-        const folders = found.folders.map((one) => one.folder);
+        const { folders: there, seen } = await erasable(context, machine, input);
+        const folders = there.map((one) => one.folder);
         const steps: string[] = [];
         for (const folder of folders) {
             const size = sizeSaid(await this.#sized(context, machine, folder));
             steps.push(`Delete ${folder} in the home of ${machine.name()}: ${size}`);
         }
         const none = `Find nothing of ${input.plugin} in the home of ${machine.name()}`;
-        return { steps: [...(steps.length === 0 ? [none] : steps), rest], writes: folders };
+        return { seen, steps: [...(steps.length === 0 ? [none] : steps), rest], writes: folders };
     };
 
     readonly move = async (
@@ -72,9 +78,10 @@ export class Foretold {
         machine: Machine,
         input: PluginInput,
     ): Promise<Plan> => {
-        const { from, to } = await movable(context, machine, input);
+        const { from, seen, to } = await movable(context, machine, input);
         const size = sizeSaid(await this.#sized(context, machine, from));
         return {
+            ...(seen === '' ? {} : { seen }),
             steps: [
                 `Copy ${from} to ${to} in the home of ${machine.name()}: ${size}`,
                 `Check each file at ${to}, then delete ${from}`,

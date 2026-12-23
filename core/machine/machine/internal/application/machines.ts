@@ -35,9 +35,10 @@ import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
+import { booted, ended, unsaid } from './running.ts';
+import type { Said } from './running.ts';
 import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import type { Editing } from './shown.ts';
-import { unkept } from './unkept.ts';
 import type { Keep } from './unkept.ts';
 import { listed } from './unplaced.ts';
 import type { Unplaced } from './unplaced.ts';
@@ -51,6 +52,7 @@ export class Machines {
     readonly keep: Keep | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
+    readonly #said: Said;
     readonly #unplaced: Unplaced;
     readonly #names = new Names();
 
@@ -59,6 +61,7 @@ export class Machines {
         readonly keep?: Keep;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
+        readonly said?: Said;
         readonly unplaced?: undefined | Unplaced;
         readonly unshared: readonly string[];
     }) {
@@ -66,6 +69,7 @@ export class Machines {
         this.keep = given.keep;
         this.pages = given.pages;
         this.reaching = given.reaching ?? unreachable;
+        this.#said = given.said ?? unsaid;
         this.#unplaced = given.unplaced ?? (() => undefined);
         this.unshared = given.unshared;
     }
@@ -151,10 +155,14 @@ export class Machines {
     }
 
     // invariant: a restart is a stop by the machine's own shutdown, then a start, with the start's rule of room; a
-    // machine that does not run is only started.
+    // machine that does not run is only started. Its owner asks it to run, and that word stands through the stop, so a
+    // restart cut between the two leaves a machine kept running to be started again.
     async restart(context: Context, input: MachineInput): Promise<Shown> {
         const machine = await this.target(context, restart.name, input.machine);
-        await this.stop(context, machine.id);
+        if (machine.state === 'running') {
+            await this.#said(context, machine.id, 'running');
+        }
+        await ended(context, this.host, machine);
         return await this.start(context, { name: machine.id });
     }
 
@@ -187,33 +195,20 @@ export class Machines {
         return started;
     }
 
+    // invariant: a start says its owner asks the machine to run, once nothing refuses it and before it boots.
     async start(context: Context, input: NameInput): Promise<Shown> {
         const started = await this.starting(context, input);
-        await hosting(started.name, this.host.start(context, started.id));
-        let note: string | undefined;
-        if (this.keep !== undefined) {
-            try {
-                note = await this.keep(context, started.id, started.system ?? '');
-            } catch (error) {
-                throw await unkept(context, this.host, started, error);
-            }
-        }
+        await this.#said(context, started.id, 'running');
+        const note = await booted(context, this.host, started, this.keep);
         const answer = shown({ id: started.id, name: started.name, state: started.state });
         return note === undefined ? answer : { ...answer, note };
     }
 
-    // invariant: a machine that runs is stopped, its disk kept; one that does not run is left as it is, and says so,
-    // what an interrupted start left on it settled.
+    // invariant: a stop says its owner asks the machine to be stopped before anything stops, whatever the stop does.
     async stop(context: Context, name: string): Promise<boolean> {
         const machine = await this.machine(context, name);
-        if (machine.state !== 'running') {
-            if (this.host.settle) {
-                await hosting(machine.name, this.host.settle(context, machine.id));
-            }
-            return false;
-        }
-        await hosting(machine.name, this.host.stop(context, machine.id));
-        return true;
+        await this.#said(context, machine.id, 'stopped');
+        return await ended(context, this.host, machine);
     }
 
     // value: the call `machines.stop`: the machine stopped, or left as it is when it does not run.

@@ -104,6 +104,7 @@ export function watching(
         turn: held.turn,
         fileNaming: held.fileNaming,
         turnedHere: held.turnedHere,
+        upheld: held.upheld,
         turnedOn: held.turnedOn,
     };
 }

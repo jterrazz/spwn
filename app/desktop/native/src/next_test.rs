@@ -8,8 +8,8 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use super::{
-    ask, quitting, quitting_within, refusal, settled, unended, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, HOLDS, LIFE, OPERATIONS,
-    OWN, QUIT_PATIENCE, REACHED, TERMS, TOLD, UNSAID, WINDOW_ACTS,
+    ask, plan, quitting, quitting_within, refusal, settled, unended, unplanned, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, HOLDS, LIFE,
+    OPERATIONS, OWN, PLANNED, QUIT_PATIENCE, REACHED, TERMS, TOLD, UNSAID, WINDOW_ACTS,
 };
 use crate::scratch::folder;
 
@@ -82,7 +82,15 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     for act in WINDOW_ACTS {
         let bare = Word { confirmed: true, target: None, typed: None, seen: None };
         let mac = Word { target: Some(String::from("This Mac")), ..yes.clone() };
-        let word = if act == "machines.create" { &bare } else { &mac };
+        let named = Word { confirmed: false, target: Some(String::from("x")), typed: Some(String::from("x")), seen: None };
+        let shown = |word: &Word| Word { seen: mark(), ..word.clone() };
+        let word = match act {
+            "accounts.sign-out" => &shown(&mac),
+            "storage.free" => &Word { typed: Some(String::from(".cache")), ..shown(&mac) },
+            "machines.create" => &bare,
+            "automations.remove" | "storage.move" => &shown(&named),
+            _ => &mac,
+        };
         assert_eq!(refusal(act, &fitting(act), word), None, "{act}");
     }
     assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
@@ -94,7 +102,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 
 // invariant: what the process lets through is this list and nothing else: the thirty reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// invariant: the tell of the permissions, the thirteen acts of the window, and the six acts the pages of the program
+// invariant: the tell of the permissions, the seventeen acts of the window, and the ten acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -114,9 +122,11 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
         vec![
             "accounts.list",
             "accounts.sign-in",
+            "accounts.sign-out",
             "activity.cause",
             "activity.show",
             "automations.list",
+            "automations.remove",
             "awake.keep",
             "awake.off",
             "awake.show",
@@ -130,6 +140,10 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "engine.judge",
             "engine.status",
             "extensions.list",
+            "extensions.off",
+            "extensions.on",
+            "extensions.state",
+            "extensions.unset",
             "hypervisor.show",
             "images.delete",
             "images.list",
@@ -161,6 +175,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "permissions.list",
             "permissions.tell",
             "ports.list",
+            "ports.unshare",
             "rules.choose",
             "rules.disable",
             "rules.enable",
@@ -172,12 +187,141 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "settings.set",
             "settings.unset",
             "setup.init",
+            "storage.free",
+            "storage.move",
             "storage.show",
             "upkeep.set",
             "upkeep.show",
             "vault.list",
         ]
     );
+}
+
+// invariant: a plan is read of the acts named alone, whole and with no word; and the acts themselves leave only with the
+// word of their own question: a yes on one machine, or the name of the job or of the plugin typed again.
+#[test]
+fn a_plan_is_read_with_no_word_and_its_act_leaves_with_its_own() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: mark() };
+    let bare = Word { target: None, ..yes.clone() };
+    let mac = Word { target: Some(String::from("This Mac")), ..yes.clone() };
+    let cache = Word { typed: Some(String::from(".cache")), ..mac.clone() };
+    let named = |name: &str| Word { confirmed: false, target: Some(String::from(name)), typed: Some(String::from(name)), seen: mark() };
+    let planned = [
+        ("accounts.sign-out", json!({ "machine": "dev", "service": "gh" })),
+        ("automations.remove", json!({ "machine": "dev", "label": "com.example.sync" })),
+        ("extensions.off", json!({ "machine": "dev", "extension": "storage" })),
+        ("extensions.on", json!({ "machine": "dev", "extension": "storage" })),
+        ("extensions.unset", json!({ "machine": "dev", "extension": "storage" })),
+        ("ports.unshare", json!({ "machine": "dev", "port": "3000" })),
+        ("servers.enable", json!({ "machine": "dev" })),
+        ("storage.free", json!({ "machine": "dev" })),
+        ("storage.move", json!({ "machine": "dev", "plugin": "npm" })),
+    ];
+    assert_eq!(planned.len(), PLANNED.len());
+    for (call, input) in &planned {
+        assert_eq!(unplanned(call, input, &none), None, "{call}");
+        assert!(unplanned(call, input, &yes).is_some(), "{call}");
+        assert!(unplanned(call, &json!({}), &none).is_some(), "{call}");
+        assert!(refusal(call, input, &none).is_some(), "{call} with no word");
+        let mut wide = input.clone();
+        wide["all"] = json!("true");
+        assert!(unplanned(call, &wide, &none).is_some(), "{call} for every machine");
+        assert!(refusal(call, &wide, &bare).is_some(), "{call} for every machine");
+    }
+    for call in ["machines.delete", "storage.erase", "ports.share", "machinefile.apply"] {
+        assert!(unplanned(call, &json!({ "machine": "dev" }), &none).is_some(), "{call}");
+    }
+    assert_eq!(refusal("accounts.sign-out", &json!({ "service": "gh" }), &yes), None);
+    assert!(refusal("accounts.sign-out", &json!({ "service": "gh" }), &bare).is_some());
+    assert_eq!(refusal("ports.unshare", &json!({ "port": "3000" }), &yes), None);
+    assert_eq!(refusal("extensions.off", &json!({ "machine": "dev", "extension": "storage" }), &bare), None);
+    assert!(refusal("extensions.off", &json!({ "extension": "storage" }), &bare).is_some());
+    assert_eq!(refusal("automations.remove", &json!({ "machine": "dev" }), &named("com.example.sync")), None);
+    assert!(refusal("automations.remove", &json!({ "machine": "dev" }), &yes).is_some());
+    assert!(refusal("automations.remove", &json!({}), &named("com.example.sync")).is_some());
+    assert_eq!(refusal("storage.move", &json!({ "machine": "dev" }), &named("npm")), None);
+    assert!(refusal("storage.move", &json!({ "machine": "dev" }), &yes).is_some());
+    assert_eq!(refusal("storage.free", &json!({}), &yes), None);
+    assert_eq!(refusal("storage.free", &json!({ "folder": ".cache" }), &cache), None);
+    for (input, word) in [
+        (json!({}), &mac),
+        (json!({}), &cache),
+        (json!({ "folder": ".cache" }), &yes),
+        (json!({ "folder": ".cache" }), &mac),
+        (json!({ "folder": ".cache" }), &Word { typed: Some(String::from("cache")), ..mac.clone() }),
+        (json!({ "folder": "Documents" }), &Word { typed: Some(String::from("Documents")), ..mac.clone() }),
+    ] {
+        assert!(refusal("storage.free", &input, word).is_some(), "{input} {word:?}");
+    }
+    assert_eq!(unplanned("storage.free", &json!({ "machine": "This Mac", "folder": ".cache" }), &none), None);
+    assert!(unplanned("storage.free", &json!({ "machine": "This Mac" }), &none).is_some());
+}
+
+// invariant: what leaves for a plan says so on its line, and carries no word.
+#[test]
+fn a_plan_is_asked_on_its_line() {
+    let path = folder("plan").join("engine.sock");
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut line = String::new();
+        BufReader::new(stream).read_line(&mut line).unwrap();
+        line
+    });
+    plan(&path, "storage.free", &json!({ "machine": "dev" }), &|_| true, &|_| ());
+    let asked: Value = serde_json::from_str(&engine.join().unwrap()).unwrap();
+    assert_eq!(asked, json!({ "call": "storage.free", "input": { "machine": "dev" }, "planned": true }));
+}
+
+// value: a mark as the engine writes one.
+fn mark() -> Option<String> {
+    Some(String::from("0123456789abcdef"))
+}
+
+// invariant: an act whose question showed a plan leaves only with the mark of that plan, whole, and its plan with none.
+#[test]
+fn an_act_held_by_its_plan_leaves_only_with_its_mark() {
+    let on = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: mark() };
+    let bare = Word { target: None, ..on.clone() };
+    let named = |name: &str| Word { confirmed: false, target: Some(String::from(name)), typed: Some(String::from(name)), seen: mark() };
+    let acts = [
+        ("accounts.sign-out", json!({ "service": "gh" }), on.clone()),
+        ("automations.remove", json!({ "machine": "dev" }), named("com.example.sync")),
+        ("extensions.off", json!({ "machine": "dev", "extension": "storage" }), bare.clone()),
+        ("extensions.on", json!({ "machine": "dev", "extension": "storage" }), bare.clone()),
+        ("extensions.unset", json!({ "machine": "dev", "extension": "storage" }), bare),
+        ("ports.unshare", json!({ "port": "3000" }), on.clone()),
+        ("servers.enable", json!({}), named("dev")),
+        ("storage.free", json!({}), on),
+        ("storage.move", json!({ "machine": "dev" }), named("npm")),
+    ];
+    assert_eq!(acts.len(), PLANNED.len());
+    for (call, input, word) in &acts {
+        assert_eq!(refusal(call, input, word), None, "{call}");
+        for seen in [None, Some(""), Some("0123"), Some("doubt:0123456789abcdef"), Some("0123456789ABCDEF")] {
+            let other = Word { seen: seen.map(String::from), ..word.clone() };
+            assert!(refusal(call, input, &other).is_some(), "{call} {seen:?}");
+        }
+        assert_eq!(unplanned(call, input, &Word { seen: mark(), ..Word::default() }), Some(format!("the plan of {call} carries no word")), "{call}");
+    }
+}
+
+// invariant: the folder typed to empty the cache of This Mac is held here, and the engine is told the yes and the mark.
+#[test]
+fn a_free_of_this_mac_tells_the_engine_its_yes_and_its_mark() {
+    let path = folder("free").join("engine.sock");
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut line = String::new();
+        BufReader::new(stream).read_line(&mut line).unwrap();
+        line
+    });
+    let word = Word { confirmed: true, target: Some(String::from("This Mac")), typed: Some(String::from(".cache")), seen: mark() };
+    ask(&path, "storage.free", &json!({ "folder": ".cache" }), &word, &|_| true, &|_| ());
+    let asked: Value = serde_json::from_str(&engine.join().unwrap()).unwrap();
+    assert_eq!(asked, json!({ "call": "storage.free", "input": { "folder": ".cache" }, "target": "This Mac", "confirmed": true, "seen": "0123456789abcdef" }));
 }
 
 // invariant: the acts the pages of the program declare leave only where the window forms them, and only while the
@@ -194,13 +338,11 @@ fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
 }
 
 // invariant: the calls only the old window asked are refused now, whatever word they carry: its pages, its tree's
-// places, its plans of an install, its switches of an extension and its follow of one operation.
+// places, its plans of an install and its follow of one operation.
 #[test]
 fn the_calls_only_the_old_window_asked_never_leave() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
     for call in [
-        "extensions.off",
-        "extensions.on",
         "machines.list",
         "operations.follow",
         "pages.list",
@@ -528,21 +670,25 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
     }
 }
 
-// invariant: the acts of the window the process lets through beside its older lists are these thirteen and no
+// invariant: the acts of the window the process lets through beside its older lists are these seventeen and no
 // other, each one a call of the engine a confirmation of that window ends with (UI-LOTS, the act table, rows 3 and 7
 // to 10).
 #[test]
 fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
         FLEET_ACTS.as_slice(),
-        ["devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"]
+        ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"]
     );
 }
 
 // value: the input the window sends with each act.
 fn fitting(act: &str) -> Value {
     match act {
-        "accounts.sign-in" => json!({ "service": "github" }),
+        "accounts.sign-in" | "accounts.sign-out" => json!({ "service": "github" }),
+        "automations.remove" | "storage.move" => json!({ "machine": "dev" }),
+        "extensions.off" | "extensions.on" | "extensions.unset" => json!({ "extension": "storage", "machine": "dev" }),
+        "ports.unshare" => json!({ "port": "3000" }),
+        "storage.free" => json!({ "folder": ".cache" }),
         "awake.keep" => json!({ "for": "4h" }),
         "machinefile.apply" => json!({ "seen": "6f5f" }),
         "machinefile.follow" => json!({ "machinefile": "webdev" }),
@@ -598,7 +744,7 @@ fn each_act_takes_the_arguments_of_its_question_alone() {
     let guest = Word { target: Some(String::from("dev")), ..yes.clone() };
     assert!(refusal("awake.keep", &json!({ "for": "4h" }), &guest).is_some());
     assert!(refusal("awake.off", &json!({}), &guest).is_some());
-    assert_eq!(refusal("servers.enable", &json!({ "machine": "This Mac" }), &typed), None);
+    assert_eq!(refusal("servers.enable", &json!({ "machine": "This Mac" }), &Word { seen: mark(), ..typed.clone() }), None);
     assert!(refusal("settings.set", &json!({ "name": "a", "value": "b", "machine": "dev" }), &yes).is_some());
     assert!(refusal("machinefile.apply", &json!({ "seen": "6f5f", "machine": "dev" }), &yes).is_some());
 }
@@ -616,7 +762,7 @@ fn the_name_shown_typed_exactly_stands_for_the_id() {
     assert!(settled(text(" "), Some(" "), Some("This Mac")).is_err());
     assert_eq!(settled(text("dev"), None, Some("dev")), Ok(text("dev")));
     assert_eq!(settled(None, None, Some("dev")), Ok(None));
-    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed, seen: None };
+    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed, seen: mark() };
     let sent = settled(text("Mac Mini"), Some("Mac Mini"), Some("This Mac")).unwrap();
     assert_eq!(refusal("servers.enable", &json!({}), &word(sent)), None);
     assert!(refusal("servers.enable", &json!({}), &word(text("Mac Mini"))).is_some());
@@ -637,18 +783,21 @@ fn window_acts_enforce_their_word() {
     let none = Word::default();
     for act in FLEET_ACTS.into_iter().chain(WINDOW_ACTS).chain(["machines.delete", "machines.stop", "operations.cancel"]) {
         let input = fitting(act);
+        let shown = |word: &Word| Word { seen: mark().filter(|_| PLANNED.iter().any(|(name, _)| *name == act)), ..word.clone() };
+        let cache = (act == "storage.free").then(|| String::from(".cache"));
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
-        let named = matches!(act, "devices.forget" | "machines.delete" | "servers.enable");
+        let named = matches!(act, "automations.remove" | "devices.forget" | "machines.delete" | "servers.enable" | "storage.move");
+        let untargeted = matches!(act, "extensions.off" | "extensions.on" | "extensions.unset" | "machines.create");
         assert_eq!(refusal(act, &input, &none).is_none(), wordless || act == "devices.link", "{act}");
-        assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named && act != "machines.create", "{act}");
-        assert_eq!(refusal(act, &input, &typed).is_none(), named, "{act}");
+        assert_eq!(refusal(act, &input, &Word { typed: cache, ..shown(&yes) }).is_none(), !wordless && !named && !untargeted, "{act}");
+        assert_eq!(refusal(act, &input, &shown(&typed)).is_none(), named, "{act}");
         for word in [&mixed, &aimed, &wrong, &missing, &unnamed, &blank] {
-            assert!(refusal(act, &input, word).is_some(), "{act} {word:?}");
+            assert!(refusal(act, &input, &shown(word)).is_some(), "{act} {word:?}");
         }
         assert_eq!(refusal(act, &json!("dev"), &yes), Some(format!("the input of {act} is not an object")));
     }
     assert!(refusal("devices.forget", &json!({"device":"other"}), &typed).is_some());
-    assert!(refusal("servers.enable", &json!({"machine":"other"}), &typed).is_some());
+    assert!(refusal("servers.enable", &json!({"machine":"other"}), &Word { seen: mark(), ..typed }).is_some());
 }
 
 // invariant: a link asked with no yes leaves as its plan, and with the yes as the act; no other call is ever planned here.
@@ -888,14 +1037,14 @@ fn the_spawn_preview_limits_tool_names_to_built_in_jobs() {
     assert!(ask("web", "size", "guest").is_some());
 }
 
-// invariant: the mark of what a question showed leaves only for the deletion of a machine, beside the name typed for it.
+// invariant: the mark of what a question showed leaves only for the acts it is of, beside the name typed for them.
 #[test]
 fn a_mark_goes_back_with_the_name_typed_for_a_deletion_alone() {
     let named = Word { target: Some("m2".into()), typed: Some("m2".into()), ..Word::default() };
     let marked = |seen: &str, word: &Word| Word { seen: Some(seen.into()), ..word.clone() };
     for seen in ["0123456789abcdef", "doubt:0123456789abcdef"] {
         assert_eq!(refusal("machines.delete", &json!({}), &marked(seen, &named)), None, "{seen}");
-        assert!(refusal("servers.enable", &json!({}), &marked(seen, &named)).is_some());
+        assert_eq!(refusal("servers.enable", &json!({}), &marked(seen, &named)).is_none(), !seen.starts_with("doubt:"));
         assert!(refusal("machines.show", &json!({}), &marked(seen, &Word::default())).is_some());
         assert!(refusal("machines.delete", &json!({}), &marked(seen, &Word { typed: None, ..named.clone() })).is_some());
     }

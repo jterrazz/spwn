@@ -39,9 +39,10 @@ describe('mounted', () => {
         writeFileSync(join(dest, 'mine'), 'mine');
         writeFileSync(list, line);
 
-        // When - it is placed again and taken back, then taken back with nothing mounted in it
+        // When - it is placed again and taken back, then taken back as it was placed with nothing mounted in it
         const refused = [ran(at.home, again), ran(at.home, back)];
         const kept = existsSync(join(dest, 'mine'));
+        rmSync(join(dest, 'mine'));
         writeFileSync(list, line.replace(`${dest}/mnt`, '/elsewhere'));
         const taken = ran(at.home, back);
 

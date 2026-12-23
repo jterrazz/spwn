@@ -45,10 +45,10 @@ publishes:
         - rules.switches
         - rules.upkeep
     refuses:
-        rules.list: [rules.unknown]
+        rules.list: [rules.no-machine]
         rules.enable: [rules.unknown]
         rules.disable: [rules.unknown]
-        rules.choose: [rules.unknown]
+        rules.choose: [rules.unknown, rules.no-machine, rules.bad-choice, rules.fleet-only]
         upkeep.show: []
         upkeep.set: [upkeep.bad-hour]
     questions:

@@ -1,6 +1,7 @@
 import { applied, followersOf, shown, stopped } from './applied.ts';
 import type { Built, Command } from './commands.ts';
 import { commandOf } from './commands.ts';
+import { emptied, forgottenJob, moved, signedOut, turned, unshared } from './eased.ts';
 import { deleted, imageDeleted, imageUpdated, rebuilding, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
 import { heldAwake, letSleep, madeServer } from './held.ts';
@@ -159,16 +160,6 @@ function freed(call: Call, view: View): Said {
     );
 }
 
-// value: a free of what a machine's tools rebuild, the one a need read on this Mac carries: no image, no disk left.
-function emptied(call: Call, view: View): Said {
-    const machine = text(call, 'device');
-    return plain(machine, {
-        body: 'Its caches are emptied; its tools rebuild them at their next run. Nothing of yours is lost.',
-        title: `Free space on ${levelName(view, machine)}?`,
-        verb: 'Free space',
-    });
-}
-
 // value: a confirmation said in its title, its verb and its body.
 function simple(target: string, [title, verb, body]: readonly [string, string, string]): Said {
     return plain(target, { body, title, verb });
@@ -182,6 +173,8 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'Sign in',
             `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${text(call, 'on')}, for that machine only. Spwn shows what it prints.`,
         ]),
+    'accounts.sign-out': signedOut,
+    'automations.remove': forgottenJob,
     'awake.keep': heldAwake,
     'awake.off': letSleep,
     'checks.run': checked,
@@ -200,6 +193,9 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         ]),
         asks: false,
     }),
+    'extensions.off': (call, view) => turned(call, view, 'off'),
+    'extensions.on': (call, view) => turned(call, view, 'on'),
+    'extensions.unset': (call, view) => turned(call, view, 'unset'),
     'images.delete': (call, view) => imageDeleted(call, view),
     'images.update': (call, view) => imageUpdated(call, view),
     'machinefile.apply': applied,
@@ -214,6 +210,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'machines.restart': (call, view) => restarted(view, text(call, 'name')),
     'machines.start': (call, view) => started(view, text(call, 'name')),
     'machines.stop': stopped,
+    'ports.unshare': unshared,
     'rules.choose': guestRule,
     'operations.cancel': cancelling,
     'rules.disable': (call, view) => ruled(call, view, false),
@@ -231,6 +228,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         text(call, 'image') === '' && text(call, 'leftovers') !== 'yes'
             ? emptied(call, view)
             : freed(call, view),
+    'storage.move': moved,
     'upkeep.set': (call) =>
         simple('upkeep', [
             `Run Nightly upkeep at ${text(call, 'at')}?`,
