@@ -89,8 +89,8 @@ describe('instance', () => {
 
         // Then - both are clones of the image at the size of the file, web's memory the typed one, and dev follows it
         expect([dev, web]).toStrictEqual([
-            [0, '{"id":"dev","name":"dev","state":"stopped"}', ''],
-            [0, '{"id":"web","name":"web","state":"stopped"}', ''],
+            [0, '{"id":"dev","name":"dev","state":"stopped","system":"linux"}', ''],
+            [0, '{"id":"web","name":"web","state":"stopped","system":"linux"}', ''],
         ]);
         expect(tart(on, 'dev')).toStrictEqual([
             'clone ubuntu-24.04 dev',

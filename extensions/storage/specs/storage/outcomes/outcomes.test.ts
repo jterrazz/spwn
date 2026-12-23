@@ -111,7 +111,7 @@ function reads(e: Extension): readonly Outcome[] {
             ['show', '--on', 'dev'],
             [
                 0,
-                '{"machine":"dev","used":4748,"free":24839,"images":0,"rebuilt":[],"unread":[]}\n',
+                '{"machine":"dev","used":4748,"free":24839,"images":0,"rebuilt":[],"unread":[],"volume":"/dev/vda1"}\n',
                 '',
             ],
         ),

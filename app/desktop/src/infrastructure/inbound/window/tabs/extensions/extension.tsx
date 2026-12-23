@@ -5,6 +5,7 @@ import { commandOf } from '../../../../../application/fleet/commands.ts';
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { capital } from '../../../../../application/fleet/said.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { InTerminal } from '../../parts/line.tsx';
 import { Refusal, useRefused } from '../../parts/refused.tsx';
@@ -23,8 +24,6 @@ import type { Held } from './source.tsx';
 import { Turned } from './turned.tsx';
 import { OriginGlyph } from './why.tsx';
 import type { Why } from './why.tsx';
-
-const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 
 export function whyOf(resolved: Resolved, held: Held, spot: Spot): Why {
     const devices = held.devices ?? [];

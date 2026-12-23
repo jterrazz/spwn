@@ -1,6 +1,7 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
+import { text } from '../../../../application/fleet/viewed.ts';
 import { engineLine } from '../engine.ts';
 import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
@@ -25,6 +26,8 @@ import { healthOf, rulesOf } from './observed.ts';
 import { goneOf, targetsOf } from './placed.ts';
 import type { Known } from './placed.ts';
 import { exposed } from './places.ts';
+import { reachingOf } from './reached.ts';
+import type { Reaching } from './reached.ts';
 import { keeping, renewed } from './renewed.ts';
 import { journalOf } from './reports.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
@@ -68,10 +71,12 @@ function running(
         away,
         gate,
         known,
+        reaching,
     }: {
         readonly away: () => void;
         readonly gate: ReturnType<typeof gateOf>;
         readonly known: Known;
+        readonly reaching: Reaching;
     },
 ): Fleet['run'] {
     return async (call, answer, attempt, progress) => {
@@ -87,6 +92,9 @@ function running(
         }
         const sent = gate.built(call.name, call);
         const ran = await run(link, gate.acting(), call, { answer, attempt, away, progress });
+        if (call.name === 'devices.reach' && (ran.kind === 'done' || ran.unanswered === true)) {
+            reaching.tried(text(call, 'device'), ran.kind === 'done');
+        }
         if (sent) {
             link.acts?.answered(call.name);
         }
@@ -102,7 +110,8 @@ export function engineFleet(source: Link): Fleet {
     const waits = waitsOf();
     const link = { ...source, waits };
     const known = { devices: undefined, peers: false, pending: false };
-    const devices = observed(link, known);
+    const reaching = reachingOf(link);
+    const devices = observed(link, known, reaching);
     const gate = gateOf(link, known, devices);
     const { local } = targetsOf(known);
     const left = lingering(link);
@@ -134,12 +143,13 @@ export function engineFleet(source: Link): Fleet {
         }),
         journal: renewed(link, timed.journal),
         known: async (call) => await knownNow(link, known, call),
+        look: reaching.look,
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: machinefilesOf(link, known, { devices, local }),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
         plan: planOf(link, gate.acting),
         operations: shared(operationsFollowed(link), link.visibility),
-        run: running(link, { away: left.away, gate, known }),
+        run: running(link, { away: left.away, gate, known, reaching }),
         source: 'engine',
         usual: timed.usual,
     };

@@ -219,6 +219,10 @@
     }
 }
 
+.wg .beyond {
+    color: var(--warn);
+    font: var(--f-label);
+}
 .strained[data-strain='Overloaded'] {
     color: var(--warn);
 }

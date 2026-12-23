@@ -93,12 +93,11 @@ describe('turned', () => {
         const fleet = fleetOf({
             servers: () =>
                 answered({
-                    answersIn: UNSERVED,
                     checked: 0,
                     health: 'no check is set',
                     keeps: UNSERVED,
                     server: false,
-                    uptime: UNSERVED,
+                    tone: 'off',
                 }),
             standing: () => answered({ default: 'off', from: 'default', state: 'off' }),
         });

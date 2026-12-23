@@ -135,7 +135,7 @@ motion. The window also pauses decoration while hidden.
 | `Ring`        | Show progress           | Decorative. Give the progress in words as well.                              |
 | `ShareBar`    | Allocate capacity       | Base, big or xl. Label parts including kept, adding and leaving in a legend. |
 | `Share`       | Describe an allocation  | Supply its name and fraction of the total.                                   |
-| `Slot`        | Choose a segment color  | Use k1 through k4 or rest. Include the same mark in the legend.              |
+| `Slot`        | Choose a segment color  | Use k1 through k6 or rest. Include the same mark in the legend.              |
 | `PageHead`    | Identify a page         | Title with optional subtitle, tile and actions. Check long names.            |
 | `Row`         | List a resource         | Static or opening button. Keep other buttons outside an opening button.      |
 | `RowText`     | Describe a row          | Put the distinguishing name first, then supporting text.                     |

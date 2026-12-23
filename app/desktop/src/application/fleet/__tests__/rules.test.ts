@@ -175,13 +175,17 @@ describe('rules', () => {
             deviceState(device({})),
             deviceState(device({ lastSeen: NOW - 3 * DAY, reach: 'away' })),
             deviceState(device({ reach: UNSERVED })),
+            deviceState(device({ lastSeen: UNSERVED, linked: true, reach: 'away' })),
+            deviceState(device({ linked: true, reach: UNSERVED })),
         ];
 
-        // Then - each said as the demo says it, the unmeasured one a dash
+        // Then - each said as the demo says it, the unmeasured one a dash; a linked Mac says why nothing is known
         expect(states.map(({ label, tone }) => [label, tone])).toStrictEqual([
             ['Online', 'ok'],
             ['Away since Dec 10', 'off'],
             ['—', 'off'],
+            ['Not answering', 'off'],
+            ['Not checked', 'off'],
         ]);
     });
 

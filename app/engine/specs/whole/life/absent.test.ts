@@ -162,7 +162,7 @@ async function fetchPinned(): Promise<void> {
 
     expect([opening, made, operations, cloned(runs), ended]).toStrictEqual([
         true,
-        '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+        '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50,"system":"macos"}}',
         ['images.update done', 'machines.create done'],
         [
             'clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd macos',
@@ -186,7 +186,7 @@ async function buildLibrary(): Promise<void> {
 
     expect([opening, made, operations, held, cloned(runs), ended]).toStrictEqual([
         true,
-        '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+        '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50,"system":"linux"}}',
         ['images.update done', 'machines.create done'],
         true,
         [

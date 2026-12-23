@@ -2,14 +2,14 @@ import { Dot, Section } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Network as Reached, Shared } from '../../../../../application/fleet/exposed.ts';
+import type { Owed, Network as Reached, Shared } from '../../../../../application/fleet/exposed.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
+import { capital } from '../../../../../application/fleet/said.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { CommandLine } from '../../parts/line.tsx';
-import { DASH, Exposed } from './exposed.tsx';
-import { capital } from './here.tsx';
+import { Exposed } from './exposed.tsx';
 import type { Here } from './here.tsx';
-import { Offer } from './offer.tsx';
+import { ANYONE, Open, STILL, Stop } from './open.tsx';
 
 function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElement {
     const programs = ports.some((one) => servedOf(one.program) !== undefined);
@@ -52,7 +52,14 @@ function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElemen
     );
 }
 
-function Listeners({ network }: { readonly network: Reached }): ReactElement {
+// invariant: a port already said above is not among these, so none is said closed while one stands open there.
+function Listeners({
+    besides,
+    network,
+}: {
+    readonly besides: boolean;
+    readonly network: Reached;
+}): ReactElement {
     const local = network.ports.filter((one) => one.reach === 'this machine only');
     const other = network.ports.filter((one) => one.reach !== 'this machine only');
     return (
@@ -66,7 +73,11 @@ function Listeners({ network }: { readonly network: Reached }): ReactElement {
             {other.length > 0 ? (
                 <Listening ports={other} />
             ) : (
-                <div className="empty">No ports are open to other machines.</div>
+                <div className="empty">
+                    {besides
+                        ? 'No other port is open to other machines.'
+                        : 'No ports are open to other machines.'}
+                </div>
             )}
             {local.length > 0 ? (
                 <details>
@@ -80,15 +91,16 @@ function Listeners({ network }: { readonly network: Reached }): ReactElement {
     );
 }
 
-// invariant: a share another machine carries is stopped by the engine from this one, like any other.
 function Shares({
     here,
+    owed,
     shares,
 }: {
     readonly here: Here;
+    readonly owed: readonly Owed[];
     readonly shares: readonly Shared[];
-}): ReactElement {
-    return (
+}): null | ReactElement {
+    return owed.length + shares.length === 0 ? null : (
         <Section description="Open beyond this machine." title="Shared">
             {shares.map((one) => (
                 <div className="row" key={one.port}>
@@ -97,16 +109,16 @@ function Shares({
                         <span className="mono">{one.link}</span>
                         <span className="t3">{`Open to ${one.reach}`}</span>
                     </div>
-                    <Offer
-                        call={{
-                            inputs: { on: here.spot.id, port: String(one.port) },
-                            name: 'ports.unshare',
-                        }}
-                        here={here}
-                        row
-                    >
-                        Stop sharing…
-                    </Offer>
+                    <Stop here={here} port={one.port} />
+                </div>
+            ))}
+            {owed.map((one) => (
+                <div className="row" key={`owed ${one.port} ${one.through ?? ''}`}>
+                    <span className="mono n1">{one.port}</span>
+                    <div className="tx">
+                        <span>{`Still open to ${one.reach}`}</span>
+                        <span className="t3">{STILL.more}</span>
+                    </div>
                 </div>
             ))}
         </Section>
@@ -122,18 +134,37 @@ function Reach({
     readonly ip: string | undefined;
     readonly network: Reached;
 }): ReactElement {
+    const signIn = servedOf(network.signIn);
     return (
         <Section pad title="Reach it">
             <dl className="kv">
                 <dt>Address</dt>
                 <dd className="mono">{`${address}${ip === undefined ? '' : ` · ${ip}`}`}</dd>
-                <dt>Sign-in</dt>
-                <dd>{servedOf(network.signIn) ?? DASH}</dd>
+                {signIn === undefined ? null : (
+                    <>
+                        <dt>Sign-in</dt>
+                        <dd>{signIn}</dd>
+                    </>
+                )}
             </dl>
             <CommandLine line={`ssh ${address}`} />
         </Section>
     );
 }
+
+// value: whether a port stands above what listens: open, shared, or not closed yet.
+const besidesOf = ({ open = [], owed = [], shares = [] }: Reached): boolean =>
+    open.length + owed.length + shares.length > 0;
+
+// invariant: a port not closed yet may also be read as reached by its own machine alone: it is not drawn so.
+const besidesOwed = ({ owed = [], ports, ...rest }: Reached): Reached => ({
+    ...rest,
+    owed,
+    ports: ports.filter(
+        (one) =>
+            one.reach !== 'this machine only' || owed.every((still) => still.port !== one.port),
+    ),
+});
 
 // invariant: how a place is reached is drawn from the devices' read, and what listens on it from its own: an address no
 // invariant: call serves leaves the first out, and the ports are still listed.
@@ -149,23 +180,39 @@ export function Network({ here }: { readonly here: Here }): ReactElement {
     const sentence = 'The list of listening ports is unavailable.';
     return (
         <Exposed follow={follow} unserved={sentence}>
-            {(network) => (
-                <>
-                    {address === undefined ? null : (
-                        <Reach address={address} ip={ip} network={network} />
-                    )}
-                    {network.shares === undefined ? null : (
-                        <Shares here={here} shares={network.shares} />
-                    )}
-                    <Section title="What listens">
-                        {network.ports.length === 0 ? (
-                            <div className="empty">Nothing listens on it.</div>
-                        ) : (
-                            <Listeners network={network} />
+            {(read) => {
+                const network = besidesOwed(read);
+                const { open = [], owed = [], shares = [] } = network;
+                return (
+                    <>
+                        <Open
+                            here={here}
+                            open={open}
+                            owed={owed.filter((one) => one.reach === ANYONE)}
+                            shares={shares.filter((one) => one.reach === ANYONE)}
+                        />
+                        {address === undefined ? null : (
+                            <Reach address={address} ip={ip} network={network} />
                         )}
-                    </Section>
-                </>
-            )}
+                        <Shares
+                            here={here}
+                            owed={owed.filter((one) => one.reach !== ANYONE)}
+                            shares={shares.filter((one) => one.reach !== ANYONE)}
+                        />
+                        <Section title="What listens">
+                            {network.ports.length === 0 ? (
+                                <div className="empty">
+                                    {besidesOf(network)
+                                        ? 'No other port listens on it.'
+                                        : 'Nothing listens on it.'}
+                                </div>
+                            ) : (
+                                <Listeners besides={besidesOf(network)} network={network} />
+                            )}
+                        </Section>
+                    </>
+                );
+            }}
         </Exposed>
     );
 }

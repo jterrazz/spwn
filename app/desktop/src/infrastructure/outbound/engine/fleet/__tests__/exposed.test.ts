@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
 import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { storageOf } from '../exposed.ts';
 import { heard, last, line, readNow, valueOf } from './bench.ts';
 import { told } from './told.ts';
+
+// value: what the list of the devices asks on its own, beside any read.
+const BESIDE = new Set(['checks.list', 'devices.list', 'machines.show', 'machines.watch']);
 
 describe('exposed', () => {
     test('storage.show is asked of the machine, and its megabytes are said in GB: its caches, the rest, what is free', () => {
@@ -64,11 +68,7 @@ describe('exposed', () => {
         expect(engine.of('storage.show').map(({ input }) => input)).toStrictEqual([{}]);
         expect(strangers.map((one) => isUnserved(one))).toStrictEqual(strangers.map(() => true));
         expect(
-            engine.asked
-                .map((one) => one.call)
-                .filter(
-                    (call) => !['devices.list', 'machines.show', 'machines.watch'].includes(call),
-                ),
+            engine.asked.map((one) => one.call).filter((call) => !BESIDE.has(call)),
         ).toStrictEqual(['storage.show']);
     });
 
@@ -182,7 +182,7 @@ describe('exposed', () => {
         ]);
     });
 
-    test('servers.list says whether the machine is a server and what its check answered; its uptime and its latency are unserved', () => {
+    test('servers.list says whether the machine is a server and what its check answered', () => {
         // Given - an engine that knows development-linux
         const { engine, fleet } = told();
 
@@ -211,14 +211,11 @@ describe('exposed', () => {
         if (isUnserved(serving)) {
             throw new Error('served');
         }
-        expect([serving.server, serving.health, serving.checked]).toStrictEqual([
+        expect([serving.server, serving.health, serving.tone, serving.checked]).toStrictEqual([
             true,
             'its check answers',
+            'ok',
             Date.parse('2026-12-13T10:00:00Z'),
-        ]);
-        expect([isUnserved(serving.uptime), isUnserved(serving.answersIn)]).toStrictEqual([
-            true,
-            true,
         ]);
         const not = valueOf(last(none));
         expect(isUnserved(not) ? undefined : not.server).toBe(false);
@@ -304,9 +301,7 @@ describe('exposed', () => {
         heard(fleet.usage('m1', 'cpu', '1h'));
 
         // Then - seven calls, each with an empty word
-        const asked = engine.asked.filter(
-            (one) => !['devices.list', 'machines.show', 'machines.watch'].includes(one.call),
-        );
+        const asked = engine.asked.filter((one) => !BESIDE.has(one.call));
         expect(asked.map((one) => one.call).toSorted()).toStrictEqual([
             'accounts.list',
             'activity.show',
@@ -373,5 +368,18 @@ describe('exposed', () => {
             ':00"',
             ':00"',
         ]);
+    });
+
+    test('the volume of a disk is kept, and its count of images, which no image of a machine is in, is not', () => {
+        // Given - a disk of 120 GB that names its volume, one that counts images, and an older engine
+        const disk = { free: 51_200, rebuilt: [], unread: [], used: 71_680 };
+        const [named, counted, older] = [{ volume: '/dev/disk3s5' }, { images: 59_392 }, {}].map(
+            (more) => storageOf({ ...disk, ...more }),
+        );
+
+        // Then - the volume is said where there is one, and the disk is the same in the three
+        const held = { free: 50, parts: [], rest: { name: 'Used', size: 70 }, total: 120 };
+        expect(named).toStrictEqual({ ...held, volume: '/dev/disk3s5' });
+        expect([counted, older]).toStrictEqual([held, held]);
     });
 });

@@ -167,7 +167,9 @@ function usageOf(
 }
 
 export function fixtureFleet(options: Options): Fleet {
-    return options.variant === 'real' ? realFleet(options.timer) : demoFleet(options);
+    return options.variant === 'real'
+        ? realFleet(options.timer, { macs: { held: 'none', linked: 'none' } })
+        : demoFleet(options);
 }
 
 // invariant: the demo offers no act its world cannot carry out, and the engine's source none in a form it does not take.

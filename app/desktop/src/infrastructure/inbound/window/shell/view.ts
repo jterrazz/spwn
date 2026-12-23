@@ -29,6 +29,8 @@ export type TreeDevice = {
     readonly name: string;
     // value: 'unmeasured' when the engine serves no reach for the device: drawn by locality, never as away.
     readonly reach: 'away' | 'ok' | 'unmeasured';
+    // value: nobody serves its machines, so nothing is said of how many it has.
+    readonly unlisted?: true;
     readonly word?: string;
 };
 

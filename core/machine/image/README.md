@@ -19,6 +19,10 @@ An image is a guest in this Mac's hypervisor. `spwn images list` includes
 the pinned images, completed local builds and [Library images](../../../store/images/)
 whose names have not already been taken. `spwn images show <name>`
 reads one. A Library entry can appear before it has ever been built.
+Each names the machines made from it. If their records cannot be read,
+`machines` is left out: that never means none. Each image here also says
+the `size` its hypervisor counts, in megabytes, and the `volume` it is on.
+What was not measured is left out, never zero.
 
 | Command after `spwn`                  | Effect                                                                                                                                         |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |

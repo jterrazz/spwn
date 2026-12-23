@@ -1,19 +1,19 @@
-import { Section, ShareBar } from '@spwn/components/graphite';
-import type { Slot } from '@spwn/components/graphite';
+import { Dot, Section, ShareBar } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Storage as Held, Left } from '../../../../../application/fleet/exposed.ts';
+import type { Storage as Held, Image, Left } from '../../../../../application/fleet/exposed.ts';
+import { useOf, withImages } from '../../../../../application/fleet/kept.ts';
+import type { Beside, Held as Kept } from '../../../../../application/fleet/kept.ts';
 import type { Follow, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { gb, plural } from '../../../../../application/fleet/said.ts';
+import { capital, gb, percent, plural } from '../../../../../application/fleet/said.ts';
+import { slotAt } from '../../parts/slots.ts';
 import { useRead } from '../../shell/context.tsx';
 import { Exposed } from './exposed.tsx';
-import { capital, notRead } from './here.tsx';
+import { isLocal, notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
-
-const SLOTS: readonly Slot[] = ['k1', 'k2', 'k3', 'k4'];
 
 // invariant: the act stands beside what it empties: a machine's empties every folder listed, and this Mac's `.cache`
 // invariant: alone, on its own row, so no other row there looks as if Spwn emptied it.
@@ -108,13 +108,33 @@ function Behind({
     );
 }
 
-function Disk({ storage }: { readonly storage: Held }): ReactElement {
+// invariant: an image nobody sized is said to be left out, never counted for 0.
+function Unsized({ count }: { readonly count: number }): null | ReactElement {
+    return count === 0 ? null : (
+        <span className="t3">{`${plural(count, 'more System image')} could not be sized.`}</span>
+    );
+}
+
+function Disk({ storage, unmeasured }: Kept): ReactElement {
+    const { full, used } = useOf(storage);
     const parts = [
-        ...storage.parts.map((one, at) => ({ ...one, slot: SLOTS[at % SLOTS.length] ?? 'rest' })),
+        ...storage.parts.map((one, at) => ({ ...one, slot: slotAt(at) })),
         ...(storage.rest === undefined ? [] : [{ ...storage.rest, slot: 'rest' as const }]),
     ];
     return (
-        <Section description={`${gb(storage.total)} in all`} pad title="What its disk holds">
+        <Section
+            action={
+                full ? (
+                    <span className="st">
+                        <Dot tone="warn" />
+                        {`${percent(used)} used`}
+                    </span>
+                ) : undefined
+            }
+            description={`${gb(storage.total)} in all`}
+            pad
+            title="What its disk holds"
+        >
             <ShareBar
                 parts={parts.map((one) => ({
                     name: `${one.name}: ${gb(one.size)}`,
@@ -135,19 +155,67 @@ function Disk({ storage }: { readonly storage: Held }): ReactElement {
                     Free <b>{gb(storage.free)}</b>
                 </span>
             </div>
+            <Unsized count={unmeasured} />
         </Section>
     );
+}
+
+// value: what is said of images that stand out of the bar: whether the disk above already counts them, and in what.
+function countedIn({ counted }: Beside, { rest }: Held): string {
+    if (counted === 'maybe') {
+        return 'May already be counted above.';
+    }
+    return counted === 'no'
+        ? 'On another disk, not counted above.'
+        : `Already counted in ${rest?.name ?? 'the disk'} above.`;
+}
+
+function Whole({ beside, storage, unmeasured }: Kept): ReactElement {
+    return beside === undefined ? (
+        <Disk storage={storage} unmeasured={unmeasured} />
+    ) : (
+        <>
+            <Disk storage={storage} unmeasured={0} />
+            <Section description="Kept to make new machines." title="System images">
+                <div className="row">
+                    <div className="tx">
+                        <span>{countedIn(beside, storage)}</span>
+                        <Unsized count={unmeasured} />
+                    </div>
+                    <span className="mono t2">{gb(beside.size)}</span>
+                </div>
+            </Section>
+        </>
+    );
+}
+
+// invariant: the disk is drawn whether or not the images are read: what they take is then in what else it holds.
+function Imaged({
+    images,
+    storage,
+}: {
+    readonly images: Follow<readonly Image[]>;
+    readonly storage: Held;
+}): ReactElement {
+    const read = useRead(images);
+    return <Whole {...withImages(storage, read.kind === 'read' ? read.value : [])} />;
 }
 
 export function Storage({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.storage(here.spot.id), [fleet, here.spot.id]);
+    // value: the System images are this Mac's: no read says those of another one.
+    const mac = here.spot.isDevice && isLocal(here);
     const left = useMemo(() => fleet.left?.(here.spot.id), [fleet, here.spot.id]);
     return (
         <Exposed follow={follow} unserved={notRead(here, 'what its disk holds')}>
             {(storage) => (
                 <>
-                    <Disk storage={storage} />
+                    {mac ? (
+                        <Imaged images={fleet.images} storage={storage} />
+                    ) : (
+                        <Whole storage={storage} unmeasured={0} />
+                    )}
                     {storage.rebuilt === undefined ? null : (
                         <Rebuilt here={here} rebuilt={storage.rebuilt} unsized={storage.unsized} />
                     )}

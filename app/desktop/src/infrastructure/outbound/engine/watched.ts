@@ -130,7 +130,14 @@ export function actsOf(): Acts {
 }
 
 /** What a watch asks through: the line of its calls, the clock it waits on, and the acts its window runs. */
+/** The colour of each machine by its id, as the window keeps it between two openings. */
+export type Colours = {
+    readonly keep: (colours: Readonly<Record<string, string>>) => void;
+    readonly kept: () => Readonly<Record<string, string>>;
+};
+
 export type Link = {
+    readonly colours?: Colours;
     readonly waits?: Waits;
     readonly visibility?: Visibility;
     readonly acts?: Acts;

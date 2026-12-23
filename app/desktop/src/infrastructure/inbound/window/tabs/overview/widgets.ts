@@ -187,9 +187,7 @@ function knownFirst<T extends { readonly body: Body }>(
 
 // invariant: the memory given to machines is drawn only where the device says how much it has.
 function capacityOf(key: string, around: Around): Body | undefined {
-    return key === 'capacity' && servedOf(around.seat.device.memory) !== undefined
-        ? roomOf(around)
-        : undefined;
+    return key === 'capacity' ? roomOf(around) : undefined;
 }
 
 type Listed = {

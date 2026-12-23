@@ -95,7 +95,10 @@ export async function hosting<T>(name: string, asked: Promise<T>): Promise<T> {
     }
 }
 
-// value: a machine as the wire writes it, a disk of none and a machine kept leaving their keys out.
+// value: the systems a face can name. A machine still being made is recorded under a word that is neither.
+const systems = new Set(['linux', 'macos']);
+
+// value: a machine as the wire writes it, a disk of none, a machine kept and a system not known leaving their keys out.
 export function shown(machine: Machine): Shown {
     return {
         id: machine.id,
@@ -103,6 +106,7 @@ export function shown(machine: Machine): Shown {
         state: machine.state,
         ...(machine.disk === undefined || machine.disk === 0 ? {} : { disk: machine.disk }),
         ...(machine.ephemeral === true ? { ephemeral: true } : {}),
+        ...(systems.has(machine.system ?? '') ? { system: machine.system } : {}),
     };
 }
 
