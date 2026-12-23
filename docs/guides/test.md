@@ -187,14 +187,26 @@ Keep the full run out of a shared session.
 | `make build`       | The Darwin build for arm64                                                 |
 
 The [Check workflow](../../.github/workflows/check.yaml) runs lint, test, build, the native
-desktop's Cargo tests and the desktop stories on pushes and pull requests to `main`. The stories
-run in Chromium and WebKit on the system the references were recorded on, Ubuntu 24.04 for arm64.
+desktop's Cargo tests, the desktop stories and `make port-hardened` on pushes and pull requests
+to `main`. The stories run in Chromium and WebKit on the system the references were recorded on,
+Ubuntu 24.04 for arm64. `make port-hardened` builds the port's engine and tries to make a
+stranger's file run through it.
+
+Two more workflows run on every push to `main`, and on a pull request that changes what they prove.
+[Real](../../.github/workflows/real.yaml) marks its own throwaway runners, then runs `make real` on
+Linux and `make mac-real` on macOS. [Mac](../../.github/workflows/mac.yaml) runs `make mac-bundle`,
+`make mac-native` and `make mac-menubar` on a virtual Mac, with no signing identity.
+
+A file of tests that no job runs turns the [architecture checks](../../specs/architecture/played/played.test.ts)
+red. Give it a job. When none can hold it, add it to the
+[list](../../specs/architecture/played/unplayed.txt) under who runs it and why no job does.
+A line of that list turns red once a job runs its file.
 
 The Native job holds [the gate](../../app/desktop/native/src/next.rs) that decides which acts a
 page of the window may ask of the engine. A change that opens it to one more act turns the job
 red until [its tests](../../app/desktop/native/src/next_test.rs) say so too. `make native-test`
 needs the `libwebkit2gtk-4.1-dev` package. The tests that read a real Mac appear in its output as
-`ignored, runs on a Mac alone, by make mac-native`. No job runs them: use a macOS VM.
+`ignored, runs on a Mac alone, by make mac-native`. The Mac workflow runs them.
 
 A red story leaves its picture and its reasons in `.artifacts/desktop/stories/red/`. The workflow
 keeps them as the artifact `red-stories`. A measured part that differs is outlined: dashed where the

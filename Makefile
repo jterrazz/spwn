@@ -67,7 +67,7 @@ KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-differential attest attest-linux port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test native-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-engine port-hardened port-differential attest attest-linux port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -382,7 +382,7 @@ library-target: bun door ## On demand: the Library's five launch jobs validated 
 # invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's answers as its
 # last recording froze them into the fixture: the port in a world of its own, in a marked guest alone, asked the lines
 # the oracle was asked.
-port-differential: bun door ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: the port's engine asked the lines the oracle answered, held to its frozen answers
+port-engine: bun door ## The port's engine, built for the system it runs on into .artifacts/port/engine, which the two proofs below run
 	mkdir -p .artifacts/port
 	$(STRIKE) host .artifacts/port/runtime
 	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
@@ -390,6 +390,11 @@ port-differential: bun door ## In tmp-bench4, tmp-desktop1-build or tour-mac alo
 	bun build --compile$(if $(AHEAD), $(AHEAD)) $(SEALED) $(BAKED) $(BUILT) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/port
 	$(call signed,.artifacts/port/engine)
+
+port-hardened: port-engine ## The built engine started in every way a stranger's file could be run by it: any host, each world of its own under /tmp
+	bun test ./specs/port/hardened
+
+port-differential: port-engine ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: the port's engine asked the lines the oracle answered, held to its frozen answers
 	bun test $(PORT_GUEST)
 
 # invariant: the proofs that the link's ssh transport, `ssh2` on Bun, meets a real sshd as the production guest dial
@@ -462,7 +467,7 @@ mac-menubar: mac-host ## On a Mac: the menu bar's stories and the placements of 
 mac-bundle: mac-host bun ## On a Mac, QA-REAL and SWITCH-REHEARSAL's, never mac-test's: build-next.sh and build-release.sh build and sign each channel's app, then the plist case reads both bundles and fails if one is missing
 	sh app/desktop/specs/bench/build-next.sh
 	sh app/desktop/specs/bench/build-release.sh
-	bun test specs/shipped/plist/bundle.test.ts
+	bun test specs/shipped/plist/bundle.test.ts specs/shipped/sign/sign.test.ts
 
 # invariant: what the program weighs is a gate, on the programs built to ship, each measure held to its line of
 # `specs/shipped/weight/budgets.txt`, whose numbers only fall (design/RESOURCES.md section 6): on Linux, the engine

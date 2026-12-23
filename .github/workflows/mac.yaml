@@ -1,0 +1,77 @@
+name: Mac
+
+on:
+    pull_request:
+        branches: [main]
+        paths:
+            - .github/workflows/mac.yaml
+            - app/desktop/specs/bench/**
+            - specs/shipped/plist/**
+            - specs/shipped/sign/**
+    push:
+        branches: [main]
+
+# invariant: what only a Mac runs and no marked guest is asked for, on virtual Macs of GitHub: both apps built, unsigned, and read, and the desktop's native part with its menu bar
+# invariant: every job calls Makefile gestures alone, and reads no secret; a pull request runs them only when it changes how an app is built, or this file
+
+permissions:
+    contents: read
+
+jobs:
+    door:
+        name: Door
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/install.sh
+            - run: make door
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: linux-door
+                  path: .artifacts/door/shipped/
+                  if-no-files-found: error
+                  include-hidden-files: true
+                  retention-days: 1
+
+    bundles:
+        name: Bundles
+        needs: door
+        runs-on: macos-26
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - name: Select Xcode
+              run: |
+                  set -euo pipefail
+                  xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+                  sudo xcode-select -s "$xcode"
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/install.sh
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+              with:
+                  name: linux-door
+                  path: .artifacts/door/shipped
+            - run: make mac-bundle
+
+    window:
+        name: Window
+        runs-on: macos-26
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - name: Select Xcode
+              run: |
+                  set -euo pipefail
+                  xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+                  sudo xcode-select -s "$xcode"
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/install.sh
+            - run: make mac-native mac-menubar

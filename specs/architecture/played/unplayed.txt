@@ -1,0 +1,44 @@
+the macOS tour, by make mac-test: the kit's list of guests, packages/test/double/src/bin.ts, names no runner of GitHub, and a name enters it by the owner's word
+    app/engine/specs/whole/footprint/mac.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/door.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/enclave.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/filed.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/kernel.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/keychain.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/placed.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/promised.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/rename.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/sockets.test.ts
+    core/engine/system/internal/infrastructure/local/__tests__/spawned.test.ts
+    core/engine/system/specs/root/confined/confined.test.ts
+    core/engine/system/specs/terminal/account/account.test.ts
+    core/engine/system/specs/terminal/attended/attended.test.ts
+    core/engine/system/specs/typed/clone/clone.test.ts
+    core/engine/system/specs/typed/clone/pinned.test.ts
+    core/engine/system/specs/typed/clone/verified.test.ts
+    core/engine/system/specs/typed/git/copies.test.ts
+    core/engine/system/specs/typed/git/git.test.ts
+
+nobody since the last marked Linux guest, by make kernel-cases there: the same list names no runner
+    core/engine/system/internal/infrastructure/local/__tests__/field.test.ts
+    core/engine/system/specs/terminal/sessions/sessions.test.ts
+    specs/port/kernel/files.guest.test.ts
+    specs/port/kernel/fuzz.guest.test.ts
+    specs/port/kernel/processes.guest.test.ts
+
+nobody since the last marked Linux guest, by bun test of its path there: the same list names no runner
+    core/engine/engine/specs/engine/guest/guest.test.ts
+
+nobody since the last marked guest, by make port-differential there: the same list names no runner
+    specs/port/differential/differential.test.ts
+
+nobody since the last marked guest, by make port-ssh there: the same list names no runner
+    specs/port/ssh-settle/compiled.guest.test.ts
+    specs/port/ssh-settle/dial.guest.test.ts
+    specs/port/ssh-settle/door.guest.test.ts
+    specs/port/ssh-settle/limits.guest.test.ts
+    specs/port/ssh-settle/story.guest.test.ts
+
+nobody since the last marked guest, by make guest-adapters there: the same list names no runner
+    specs/adapters/security/keychain.guest.test.ts
+    specs/adapters/ssh-keygen/fingerprint.guest.test.ts

@@ -20,6 +20,7 @@ function checkedPackages(): void {
         true,
         true,
         true,
+        true,
     ]);
     const script = files.read('.github/release/packages.sh');
     expect(script).toContain('sha256sum -c');
