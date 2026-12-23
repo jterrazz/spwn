@@ -157,7 +157,9 @@ describe('stamps', () => {
             expect(readFileSync(join(dir, 'memory.db')).equals(bytes)).toBe(true);
             expect([names(dir), shapeOf(join(dir, 'memory.db'))]).toStrictEqual([before, other]);
             expect(rowsIn(join(dir, 'memory.db'))).toStrictEqual(written);
-            expect(otherShape.repair).toMatch(/^start fresh: .*move memory\.db out of its folder/u);
+            expect(otherShape.repair).toMatch(
+                /^start fresh: .*move memory\.db out of the folder of Spwn/u,
+            );
         },
     );
 });

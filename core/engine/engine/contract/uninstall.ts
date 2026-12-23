@@ -27,7 +27,7 @@ export const twoCopies = new Mode({
 
 export const unremoved = new Mode({
     code: 'engine.unremoved',
-    repair: 'run it again: what is already gone is skipped',
+    repair: 'put right what the cause above names, then run it again: what is already gone is skipped',
     type: failed,
     when: 'a part of Spwn could not be taken away; the parts before it are gone, and it stays with the parts after it',
 });

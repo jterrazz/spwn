@@ -37,7 +37,7 @@ Usage: `spwn-next machines show <name> [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
@@ -66,7 +66,7 @@ Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ep
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
 - `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
 - `machine.low-space` (refused, exit 2): the new disk would leave less than 15% free on the host or its capacity is unreadable. Repair: check the host disk and free space before creating this machine.
@@ -86,7 +86,7 @@ When it fails:
 - `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
-- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
+- `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `memory dump` to read it, then report it.
 
 ## machines start
 
@@ -103,7 +103,7 @@ Usage: `spwn-next machines start <name> [--plan] [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.already-running` (refused, exit 2): the machine is running, and a running machine cannot be started. Repair: nothing to do: it is up, and `machines list` shows it.
 - `machine.two-macs` (refused, exit 2): two machines running macOS already run on this Mac, and macOS runs two at most. Repair: save your work and stop one of the running macOS guests before starting another.
@@ -132,7 +132,7 @@ Usage: `spwn-next machines stop <machine> [--plan] [--yes] [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
@@ -150,7 +150,7 @@ Usage: `spwn-next machines keep <machine> [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
@@ -187,7 +187,7 @@ Usage: `spwn-next machines delete <name> [--plan] [--confirm <name>] [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.running` (refused, exit 2): the machine runs, and a running machine is not deleted: what it holds would be lost. Repair: stop it with `machines stop <machine>`, then delete it.
 - `machine.renamed-outside` (refused, exit 2): the guest Spwn made for this machine has another name in Tart now, so nothing was deleted or forgotten. Repair: give that guest its first name back with Tart, then delete the machine; or keep both as they are.
@@ -215,7 +215,7 @@ Usage: `spwn-next machines edit <machine> [--name <name>] [--cpus <cpus>] [--mem
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.unasked` (refused, exit 2): the edit gives the machine no name and no size, so it would change nothing. Repair: give at least one of `--name`, `--cpus`, `--memory` and `--disk`.
@@ -241,7 +241,7 @@ Usage: `spwn-next machines restart <machine> [--plan] [--yes] [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.two-macs` (refused, exit 2): two machines running macOS already run on this Mac, and macOS runs two at most. Repair: save your work and stop one of the running macOS guests before starting another.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
@@ -262,7 +262,7 @@ Usage: `spwn-next machines cleanup [<machine>] [--plan] [--yes] [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.kept` (refused, exit 2): the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone. Repair: leave kept machines in place. For cleanup, name a stopped throwaway from `machines list`.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
@@ -299,7 +299,7 @@ Usage: `spwn-next machines logs <machine> [--lines <lines>] [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.bad-lines` (refused, exit 2): the lines asked are not a whole number from 0 to 10000. Repair: ask like `--lines 50`, or `--lines 0` for every line.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
@@ -318,7 +318,7 @@ Usage: `spwn-next machines ssh <machine> [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.elsewhere` (refused, exit 2): the machine is one of another Mac, whose machines trust that Mac's key alone, and no session crosses the link yet. Repair: reach it from that Mac: run the same command there, with the machine's own name.
 - `machine.not-running` (refused, exit 2): the machine is stopped, and only a running machine runs a command. Repair: start it with `machines start <machine>`, then run it again.
@@ -340,7 +340,7 @@ Usage: `spwn-next machines exec <machine> <command...> [--json]`
 
 When it fails:
 
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.bad-command` (refused, exit 2): the command is empty, or a word of it holds a NUL, which no shell carries. Repair: write the command after --, like `machines exec dev -- uname -a`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.elsewhere` (refused, exit 2): the machine is one of another Mac, whose machines trust that Mac's key alone, and no session crosses the link yet. Repair: reach it from that Mac: run the same command there, with the machine's own name.
@@ -367,8 +367,8 @@ Usage: `spwn-next machines cp <source> <destination> [--overwrite] [--plan] [--j
 
 When it fails:
 
-- `machine.bad-path` (refused, exit 2): a path of this Mac is outside your home, the home whole, a link, or under a folder whose name starts with a dot or Library at its top, where keys and the files of each Spwn live; or a path names no machine, nothing there, or a folder that holds a link, a device, or more than a copy carries. Repair: copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>.
-- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.bad-path` (refused, exit 2): one path of the copy cannot be read or written, so nothing was copied. Repair: copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>.
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.not-running` (refused, exit 2): the machine is stopped, and only a running machine runs a command. Repair: start it with `machines start <machine>`, then run it again.
 - `machine.exists` (refused, exit 2): a file or a folder is already at the destination, and a copy never writes over one unless it is asked. Repair: name another destination, or copy again with --overwrite to replace it.

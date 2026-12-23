@@ -13,7 +13,7 @@ export const badPath = new Mode({
     code: 'machine.bad-path',
     repair: 'copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>',
     type: refused,
-    when: 'a path of this Mac is outside your home, the home whole, a link, or under a folder whose name starts with a dot or Library at its top, where keys and the files of each Spwn live; or a path names no machine, nothing there, or a folder that holds a link, a device, or more than a copy carries',
+    when: 'one path of the copy cannot be read or written, so nothing was copied',
 });
 
 export const exists = new Mode({
@@ -25,9 +25,9 @@ export const exists = new Mode({
 
 export const badName = new Mode({
     code: 'machine.bad-name',
-    repair: 'name it in 1 to 64 characters, like `Dev Linux`',
+    repair: 'name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`',
     type: refused,
-    when: "a machine's name is 1 to 64 characters, with no control character and no invisible mark",
+    when: "a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes",
 });
 
 export const thisMacName = new Mode({

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use super::{marked, refusal, set_aside, stamped, told, Marked, Refusal, LOCK, MEMORY, OTHER_SHAPE, UNMIGRATED};
+use super::{kept_of, marked, refusal, set_aside, stamped, told, Marked, Refusal, LOCK, MEMORY, OTHER_SHAPE, UNMIGRATED};
 use crate::engine_child::{start, Engine};
 use crate::scratch::{folder, program};
 
@@ -11,7 +11,7 @@ use crate::scratch::{folder, program};
 const WHEN: &str =
     "the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it";
 const REPAIR: &str =
-    "start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory";
+    "start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory";
 
 // value: a time the proofs set the memory aside at: 2025-12-06 10:15:00 UTC.
 const AT: u64 = 1_765_016_100;
@@ -239,6 +239,35 @@ fn a_refusal_left_in_a_lock_nobody_holds_is_read_for_the_same_words_of_another_p
             fresh: true,
         })
     );
+}
+
+// invariant: a memory that could not be brought forward is refused with its cause, a line the app cuts when it is long;
+// invariant: started again, that refusal is known by the mark of another pid all the same, and the fresh memory stays
+// invariant: offered.
+#[test]
+fn a_refusal_with_a_cause_left_by_another_pid_still_offers_a_fresh_memory() {
+    for (name, cause) in [("later-cause", String::from("no such column: at")), ("later-long", "e".repeat(900))] {
+        // Given - the app's engine that refused with a cause, and the same refusal left by another pid, unheld
+        let subject = format!("memory.db: {cause}");
+        let (state, program) =
+            refusing(name, UNMIGRATED, &format!("echo \"{WHEN}: {subject}\" >&2\necho '  repair: {REPAIR}' >&2"));
+        let engine = Engine::default();
+        engine.hold(start(&program).unwrap());
+        let words = kept_of(&format!("{WHEN}: {subject}\n  repair: {REPAIR}"));
+        let _ = refused_within(&engine, &state, Some(&words));
+        let left = serde_json::json!({
+            "pid": 1,
+            "refused": { "code": UNMIGRATED, "repair": REPAIR, "subject": subject, "when": WHEN },
+        });
+        std::fs::write(state.join(LOCK), format!("{left}\n")).unwrap();
+
+        // When - the refusal is read again
+        let said = refusal(&engine, &state);
+        engine.end();
+
+        // Then - the words the app read, its code, and the fresh memory offered
+        assert_eq!(said, Some(Refusal { said: words, code: Some(String::from(UNMIGRATED)), fresh: true }));
+    }
 }
 
 // invariant: a lock an engine holds now is of a running engine, and its other words are another refusal: neither is

@@ -110,21 +110,22 @@ describe('linux.guest', () => {
         expect(share).toBe(Math.ceil((used * 100) / (used + free)));
     });
 
-    // value: the model writes `[::]:8080` with an address in a column of 27, a guess of 2026-11-30 no real run had met.
-    test('a real listing of the listeners differs from the model where the case says it is pending', () => {
-        // Given - the two listeners of the pending case, on the real Ubuntu
+    test('several real listeners are aligned as the model aligns them, whatever their order', () => {
+        // Given - the three listeners `addresses.test.ts` asks the model for, on the real Ubuntu
         const serve = [
-            { listening: { ADDRESS: '::', PORT: '8080' } },
-            { listening: { ADDRESS: '::1', PORT: '5432' } },
+            { listening: { ADDRESS: '127.0.0.1', PORT: '80' } },
+            { listening: { ADDRESS: '::1', PORT: '80' } },
+            { listening: { ADDRESS: '::', PORT: '65000' } },
         ];
         const home = here().host.home({ env: [], files: {}, serve });
         const lines = home.ask('ss', ['-Hltn'], '').stdout.trimEnd().split('\n');
         home.remove();
 
-        // Then - every interface is said `*` for both ends, and the loopback as the model says it
-        expect(lines.map((line) => line.split(/\s+/u).join(' ')).toSorted()).toStrictEqual([
-            'LISTEN 0 4096 *:8080 *:*',
-            'LISTEN 0 4096 [::1]:5432 [::]:*',
+        // Then - each address is pushed right and each port left, to the widest of its column
+        expect(lines.toSorted()).toStrictEqual([
+            'LISTEN 0      4096           *:65000       *:*',
+            'LISTEN 0      4096       [::1]:80       [::]:*',
+            'LISTEN 0      4096   127.0.0.1:80    0.0.0.0:*',
         ]);
     });
 

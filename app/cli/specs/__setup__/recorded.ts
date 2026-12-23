@@ -8,7 +8,8 @@ const RECORDED = `const [memory, file, nameIsId] = process.argv.slice(1); const 
 
 // invariant: installs, images, followed sources, routes to linked Macs, a night taken and a vault book are metadata
 // alone. Lay them once so a later read in the same story observes any change the command made. Each `{{ground}}` in them is
-// the ground's path from the root, as in `preferred.yaml`.
+// the ground's path from the root, as in `preferred.yaml`. A `row` names its own store and key, for a document this build
+// reads as damaged or that no command of a story can make.
 const STATE = `const { DatabaseSync } = require("node:sqlite");
 const kept = new DatabaseSync(process.argv[1]);
 kept.exec("PRAGMA busy_timeout = 5000");
@@ -27,6 +28,8 @@ for (const line of require("node:fs").readFileSync("own-state", "utf8").replaceA
         put.run("rules.nights", "dev/clean", Buffer.from(line));
     } else if (record.kind === "vault-book") {
         put.run("vault.book", "book", Buffer.from(line));
+    } else if (record.kind === "row") {
+        put.run(record.store, record.key, Buffer.from(JSON.stringify(record.document)));
     } else {
         throw new Error("unexpected record in own-state");
     }

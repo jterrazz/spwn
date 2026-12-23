@@ -176,7 +176,7 @@ When it fails:
 
 - `engine.still-open` (refused, exit 2): Spwn is open, so nothing was taken away. Repair: quit Spwn, then run it again.
 - `engine.two-copies` (refused, exit 2): two copies of the app are on this Mac, so nothing was taken away. Repair: move the copy you do not use to the Trash, then run it again.
-- `engine.unremoved` (failed, exit 1): a part of Spwn could not be taken away; the parts before it are gone, and it stays with the parts after it. Repair: run it again: what is already gone is skipped.
+- `engine.unremoved` (failed, exit 1): a part of Spwn could not be taken away; the parts before it are gone, and it stays with the parts after it. Repair: put right what the cause above names, then run it again: what is already gone is skipped.
 
 ## extensions on
 

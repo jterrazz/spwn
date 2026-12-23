@@ -103,7 +103,7 @@ export const held = new Mode({
 
 export const notMoved = new Mode({
     code: 'storage.not-moved',
-    repair: 'check the free space and what holds the folder, then run it again',
+    repair: 'put right what the cause above names, such as too little free space or a program that holds the folder, then run it again',
     type: failed,
     when: 'the folder could not be moved whole, and what did not land is still where it was',
 });

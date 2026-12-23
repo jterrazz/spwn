@@ -1,3 +1,0 @@
-failure activity.unreadable
-finding the samples of … could not be read
-finding … is overloaded: its last … samples keep more than …% of its processors busy

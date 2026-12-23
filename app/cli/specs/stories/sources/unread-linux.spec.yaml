@@ -1,0 +1,32 @@
+description: a source this build cannot read is said by each command that needs it, and stays as it is
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/source-unread/]
+
+runs:
+    - command: sources list
+      exit: 1
+      stdout: ''
+      stderr: |
+          the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it has no `address`; 1:1: it has no `commit`; 1:29: `where` is no key of a shared source
+            repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `memory dump` to read it, then report it
+
+    - command: sources update x
+      exit: 1
+      stdout: ''
+      stderr: |
+          the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it has no `address`; 1:1: it has no `commit`; 1:29: `where` is no key of a shared source
+            repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `memory dump` to read it, then report it
+
+    - command: library list
+      exit: 1
+      stdout: ''
+      stderr: |
+          the memory could not keep or read the sources this Mac follows: a document kept in the store no longer fits its description, so it is not read and nothing is written over it: sources.followed/x: 1:1: it has no `address`; 1:1: it has no `commit`; 1:29: `where` is no key of a shared source
+            repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `memory dump` to read it, then report it
+
+    - command: reset --record sources.followed/x --confirm reset
+      exit: 2
+      stdout: ''
+      stderr: |
+          no record that can be dropped alone is kept under that name, so nothing was dropped: sources.followed/x
+            repair: write the record as the refusal that names it does, `<store>/<key>`; one that no reset drops alone stays, so report it

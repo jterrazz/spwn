@@ -14,7 +14,7 @@ Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and
 Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.
 
 ```sh
-spwn-next activity show dev --span 1h
+spwn-next activity show --on dev --span 1h
 ```
 
 Usage: `spwn-next activity show [--on <machine>] [--span <span>] [--json]`
@@ -24,7 +24,7 @@ Usage: `spwn-next activity show [--on <machine>] [--span <span>] [--json]`
 
 When it fails:
 
-- `activity.unreadable` (failed, exit 1): the samples kept of the machine could not be read. Repair: run it again, and report it if it stays unread: what was kept is not what this build keeps.
+- `activity.unreadable` (failed, exit 1): the samples kept of the machine could not be read. Repair: run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched.
 - `activity.unknown-span` (refused, exit 2): the span asked is none of 6m, 1h and 24h. Repair: ask one of 6m, 1h and 24h.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
@@ -34,7 +34,7 @@ When it fails:
 Say which programs overload a machine, at most three by name, or why none is named. The machine is read only when it is overloaded, once per sample.
 
 ```sh
-spwn-next activity cause dev
+spwn-next activity cause --on dev
 ```
 
 Usage: `spwn-next activity cause [--on <machine>] [--json]`
@@ -43,6 +43,6 @@ Usage: `spwn-next activity cause [--on <machine>] [--json]`
 
 When it fails:
 
-- `activity.unreadable` (failed, exit 1): the samples kept of the machine could not be read. Repair: run it again, and report it if it stays unread: what was kept is not what this build keeps.
+- `activity.unreadable` (failed, exit 1): the samples kept of the machine could not be read. Repair: run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

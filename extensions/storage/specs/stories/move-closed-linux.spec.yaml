@@ -1,0 +1,32 @@
+description: a move from settings or into a folder that spwn cannot use is refused, and nothing moved
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/move-closed/]
+
+runs:
+    - command: storage move npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the folder could not be moved whole, and what did not land is still where it was: .npm: the place lies in a folder another program keeps in the home, so nothing there changed: dev: .npm new-cache
+            repair: put right what the cause above names, such as too little free space or a program that holds the folder, then run it again
+
+    - command: storage move npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the folder could not be moved whole, and what did not land is still where it was: .npm: the engine holds no door to the files of this machine: only the files of the Mac it runs on are reached: dev: .npm new-cache
+            repair: put right what the cause above names, such as too little free space or a program that holds the folder, then run it again
+
+    - command: storage move npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved: npm: .npmrc: the name holds no plain file: a folder, a pipe, a socket or a device: dev: .npmrc
+            repair: set the place in the tool's settings as a path below the home, then run it again
+
+    - command: storage move npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved: npm: .npmrc: the file is past its bound, and it is not read: dev: .npmrc
+            repair: set the place in the tool's settings as a path below the home, then run it again

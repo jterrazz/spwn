@@ -102,7 +102,7 @@ When it fails:
 - `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.unsaid` (failed, exit 1): the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved. Repair: set the place in the tool's settings as a path below the home, then run it again.
 - `storage.held` (refused, exit 2): something is already where the tool keeps its folder now, which a move never replaces, so nothing moved. Repair: move or erase what is there yourself, then run it again.
-- `storage.not-moved` (failed, exit 1): the folder could not be moved whole, and what did not land is still where it was. Repair: check the free space and what holds the folder, then run it again.
+- `storage.not-moved` (failed, exit 1): the folder could not be moved whole, and what did not land is still where it was. Repair: put right what the cause above names, such as too little free space or a program that holds the folder, then run it again.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

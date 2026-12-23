@@ -10,7 +10,7 @@ export const unfit = new Mode({
 
 export const damaged = new Mode({
     code: 'record.damaged',
-    repair: 'print the memory to read the document, then report it: the store owes a step that reads it. To go on without the record named above, ask `memory reset --record <record> --plan` what dropping it alone would lose',
+    repair: 'print the memory to read the document, then report it: the store owes a step that reads it. To go on without the record named above, ask `memory reset --record <record> --plan` whether it can be dropped alone, and what that would lose',
     type: failed,
     when: 'a document kept in the store no longer fits its description, so it is not read and nothing is written over it',
 });

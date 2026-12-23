@@ -1,0 +1,10 @@
+description: a port that listens on every interface
+env:
+    - HOME=$WORKDIR
+serve:
+    - listening: { ADDRESS: "::", PORT: "8080" }
+runs:
+    - command: -Hltn
+      exit: 0
+      stdout: |
+          LISTEN 0      4096   *:8080 *:*

@@ -121,7 +121,7 @@ export async function overloaded(context: Context, machine: Machine): Promise<re
         return [
             {
                 says: `the samples of ${machine.name()} could not be read`,
-                repair: `run \`activity show ${machine.name()}\``,
+                repair: `run \`activity show --on ${machine.name()}\``,
             },
         ];
     }
@@ -132,7 +132,7 @@ export async function overloaded(context: Context, machine: Machine): Promise<re
     return [
         {
             says: `${machine.name()} is overloaded: its last ${String(streak)} samples keep more than ${String(limit)}% of its processors busy`,
-            repair: `run \`activity show ${machine.name()}\`, then stop what works too hard on it`,
+            repair: `run \`activity show --on ${machine.name()}\`, then stop what works too hard on it`,
         },
     ];
 }

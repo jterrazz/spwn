@@ -51,6 +51,7 @@ app/cli/specs/stories/internal/configuration.spec.yaml
 app/cli/specs/stories/internal/database.spec.yaml
 app/cli/specs/stories/internal/foreign.spec.yaml
 app/cli/specs/stories/internal/held.spec.yaml
+app/cli/specs/stories/internal/memory-damaged.spec.yaml
 app/cli/specs/stories/internal/store.spec.yaml
 app/cli/specs/stories/internal/unplaced.spec.yaml
 app/cli/specs/stories/journal/bad-since.spec.yaml
@@ -79,6 +80,7 @@ app/cli/specs/stories/machinefile/explain-a-path-below-a-key.spec.yaml
 app/cli/specs/stories/machinefile/follow-at-a-nightly-hour.spec.yaml
 app/cli/specs/stories/machinefile/follow-without-schedule-linux.spec.yaml
 app/cli/specs/stories/machinefile/invalid-linux.spec.yaml
+app/cli/specs/stories/machinefile/misplaced-linux.spec.yaml
 app/cli/specs/stories/machinefile/plan-of-no-phase.spec.yaml
 app/cli/specs/stories/machinefile/plan-outside-its-project.spec.yaml
 app/cli/specs/stories/machinefile/plans-linux.spec.yaml
@@ -101,6 +103,7 @@ app/cli/specs/stories/machines/create-sizes-linux.spec.yaml
 app/cli/specs/stories/machines/delete-asks-the-name.spec.yaml
 app/cli/specs/stories/machines/delete-gone-linux.spec.yaml
 app/cli/specs/stories/machines/edit-sizes-linux.spec.yaml
+app/cli/specs/stories/machines/ephemeral-linux.spec.yaml
 app/cli/specs/stories/machines/exec-not-open.spec.yaml
 app/cli/specs/stories/machines/identity-linux.spec.yaml
 app/cli/specs/stories/machines/interrupted-linux.spec.yaml
@@ -144,6 +147,7 @@ app/cli/specs/stories/plugins/inline-linux.spec.yaml
 app/cli/specs/stories/plugins/missing-library-entry-linux.spec.yaml
 app/cli/specs/stories/plugins/mistyped-linux.spec.yaml
 app/cli/specs/stories/plugins/plans-linux.spec.yaml
+app/cli/specs/stories/plugins/record-unread-linux.spec.yaml
 app/cli/specs/stories/plugins/refuse-an-act-linux.spec.yaml
 app/cli/specs/stories/plugins/remove-a-record-linux.spec.yaml
 app/cli/specs/stories/plugins/unavailable-linux.spec.yaml
@@ -181,11 +185,13 @@ app/cli/specs/stories/sources/folder-linux.spec.yaml
 app/cli/specs/stories/sources/follow-a-clone-linux.spec.yaml
 app/cli/specs/stories/sources/remove-linux.spec.yaml
 app/cli/specs/stories/sources/remove-unknown-linux.spec.yaml
+app/cli/specs/stories/sources/unread-linux.spec.yaml
 app/cli/specs/stories/sources/update-a-clone-linux.spec.yaml
 app/cli/specs/stories/status/engine-lost.spec.yaml
 app/cli/specs/stories/status/not-open.spec.yaml
 app/cli/specs/stories/uninstall/closed.spec.yaml
 app/cli/specs/stories/uninstall/confirmation.spec.yaml
+app/cli/specs/stories/uninstall/open-to-its-group.spec.yaml
 app/cli/specs/stories/uninstall/open.spec.yaml
 app/cli/specs/stories/unknown/closed.spec.yaml
 app/cli/specs/stories/unknown/spelling-linux.spec.yaml
@@ -200,6 +206,7 @@ app/cli/specs/stories/vault/refuse-an-act-linux.spec.yaml
 app/cli/specs/stories/vault/revoke-linux.spec.yaml
 app/cli/specs/stories/vault/unknown.spec.yaml
 extensions/accounts/specs/stories/closed.spec.yaml
+extensions/accounts/specs/stories/expired-linux.spec.yaml
 extensions/accounts/specs/stories/guest.spec.yaml
 extensions/accounts/specs/stories/not-open.spec.yaml
 extensions/accounts/specs/stories/provider.spec.yaml
@@ -208,7 +215,9 @@ extensions/accounts/specs/stories/sign-out-linux.spec.yaml
 extensions/accounts/specs/stories/stopped-linux.spec.yaml
 extensions/accounts/specs/stories/unsupported.spec.yaml
 extensions/activity/specs/stories/closed.spec.yaml
+extensions/activity/specs/stories/findings-linux.spec.yaml
 extensions/activity/specs/stories/span.spec.yaml
+extensions/activity/specs/stories/unread-linux.spec.yaml
 extensions/automations/specs/stories/absent-linux.spec.yaml
 extensions/automations/specs/stories/agents-linux.spec.yaml
 extensions/automations/specs/stories/jobs.spec.yaml
@@ -239,8 +248,13 @@ extensions/servers/specs/stories/unsupported.spec.yaml
 extensions/storage/specs/stories/cache.spec.yaml
 extensions/storage/specs/stories/changed-linux.spec.yaml
 extensions/storage/specs/stories/closed.spec.yaml
+extensions/storage/specs/stories/disk-unread-linux.spec.yaml
 extensions/storage/specs/stories/elsewhere-linux.spec.yaml
 extensions/storage/specs/stories/folder-refused-linux.spec.yaml
+extensions/storage/specs/stories/move-closed-linux.spec.yaml
+extensions/storage/specs/stories/move-refused-linux.spec.yaml
+extensions/storage/specs/stories/move-taken-linux.spec.yaml
+extensions/storage/specs/stories/nearly-full-linux.spec.yaml
 extensions/storage/specs/stories/not-open.spec.yaml
 extensions/storage/specs/stories/occupied-linux.spec.yaml
 extensions/storage/specs/stories/path.spec.yaml

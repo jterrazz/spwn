@@ -37,7 +37,7 @@ export const foreign = new Mode({
 
 export const otherShape = new Mode({
     code: 'memory.other-shape',
-    repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory',
+    repair: 'start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory',
     type: refused,
     when: 'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it',
 });
@@ -51,7 +51,7 @@ export const behind = new Mode({
 
 export const unmigrated = new Mode({
     code: 'memory.unmigrated',
-    repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory; the copy kept beside it holds the memory as it was',
+    repair: 'start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory; the copy kept beside it holds the memory as it was',
     type: failed,
     when: 'the memory of an earlier release could not be brought forward to this one, so it was left as it was, and a copy of it kept beside it',
 });
@@ -65,7 +65,7 @@ export const unshaped = new Mode({
 
 export const unopened = new Mode({
     code: 'memory.unopened',
-    repair: 'read the cause above, then open Spwn again',
+    repair: 'put right what the cause above names, then open Spwn again. When it says the file is no database, quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, keep it, and open Spwn again: Spwn then starts with nothing remembered',
     type: failed,
     when: 'the memory could not be opened, so the engine does not start',
 });
@@ -111,9 +111,9 @@ export const unsettled = new Mode({
 
 export const noRecord = new Mode({
     code: 'memory.no-record',
-    repair: 'write the record as the refusal that names it does, `<store>/<key>`; `memory dump` lists every one',
+    repair: 'write the record as the refusal that names it does, `<store>/<key>`; one that no reset drops alone stays, so report it',
     type: notFound,
-    when: 'no record a reset would leave is kept under that name, so nothing was dropped',
+    when: 'no record that can be dropped alone is kept under that name, so nothing was dropped',
 });
 
 export const readable = new Mode({

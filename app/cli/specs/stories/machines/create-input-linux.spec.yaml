@@ -6,7 +6,7 @@ runs:
     - command: machines create aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --image ubuntu --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.bad-name","type":"refused","subject":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","when":"a machine's name is 1 to 64 characters, with no control character and no invisible mark","repair":"name it in 1 to 64 characters, like `Dev Linux`"}}
+          {"error":{"code":"machine.bad-name","type":"refused","subject":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","when":"a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes","repair":"name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`"}}
       stderr: ''
     - command: machines create lab --memory invalid --image ubuntu --json
       exit: 2

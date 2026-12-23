@@ -1,3 +1,1 @@
 failure storage.no-home
-finding the disk of … could not be read
-finding … is nearly full: … MB free of …

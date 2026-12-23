@@ -1,0 +1,25 @@
+description: a move over a link, a file with two names or a missing folder is refused, and nothing moved
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/move-refused/]
+
+runs:
+    - command: storage move npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the folder could not be moved whole, and what did not land is still where it was: .npm: a symbolic link is on the way to the file, and a link is never followed: dev: .npm new-cache
+            repair: put right what the cause above names, such as too little free space or a program that holds the folder, then run it again
+
+    - command: storage move npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the folder could not be moved whole, and what did not land is still where it was: .npm: the file has a second name, a hard link, which may be outside the folder: it is neither read nor written: dev: .npm new-cache
+            repair: put right what the cause above names, such as too little free space or a program that holds the folder, then run it again
+
+    - command: storage move npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the folder could not be moved whole, and what did not land is still where it was: .npm: a folder on the way to the file is not there, and a write makes no folder: dev: .npm new-cache
+            repair: put right what the cause above names, such as too little free space or a program that holds the folder, then run it again

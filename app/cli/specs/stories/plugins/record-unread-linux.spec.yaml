@@ -1,0 +1,18 @@
+description: a record of an install this build cannot read holds every act on it, and says how to read it
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/record-unread/]
+
+runs:
+    - command: plugins list --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          what an earlier install added could not be read, so nothing is installed or removed over it: @spwn/git on dev@20261201T000000Z
+            repair: run `spwn-next memory dump` to read the record, then report it: until a release reads it, only `reset --fresh`, which forgets every machine and choice too, goes on without it
+
+    - command: plugins remove git --on dev --plan
+      exit: 1
+      stdout: ''
+      stderr: |
+          what an earlier install added could not be read, so nothing is installed or removed over it: @spwn/git on dev@20261201T000000Z
+            repair: run `spwn-next memory dump` to read the record, then report it: until a release reads it, only `reset --fresh`, which forgets every machine and choice too, goes on without it

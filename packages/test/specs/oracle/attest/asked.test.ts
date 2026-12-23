@@ -120,7 +120,7 @@ describe('asked', () => {
     test('a case that is unknown, asked twice, of another system, or without its program or service is refused', () => {
         // Given - one request for each
         const mac = 'programs/uname/cases/name-on-darwin.spec.yaml';
-        const served = 'programs/ss/cases/listening.spec.yaml';
+        const served = 'programs/ss/cases/loopback.spec.yaml';
 
         // Then - each case is named with what it lacks
         expect([
@@ -141,7 +141,7 @@ describe('asked', () => {
     test('a container the run made for itself needs no marker, and may start the listeners of a case alone', () => {
         // Given - a container, a case that starts from a listener, and one that starts from a state
         const made = { listens: true, made: 'ubuntu:24.04', marker: undefined };
-        const listening = 'programs/ss/cases/listening.spec.yaml';
+        const listening = 'programs/ss/cases/loopback.spec.yaml';
         const given = 'programs/df/emulated/root-seeded-on-darwin.spec.yaml';
 
         // Then - the first runs, and the state is still refused

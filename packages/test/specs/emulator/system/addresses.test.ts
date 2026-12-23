@@ -1,6 +1,7 @@
 import { packageData } from '../../../case/own.ts';
 import { ubuntu } from '../../../double/src/held-systems.ts';
 import { listen } from '../../../double/src/program.ts';
+import { program } from '../../../double/src/programs/ss/program.ts';
 import { settled } from '../../../double/src/settle.ts';
 
 describe('addresses', () => {
@@ -23,5 +24,28 @@ describe('addresses', () => {
         expect(
             given.map((address) => listen(state, { ADDRESS: address, PORT: '5000' })[1]),
         ).toStrictEqual([true, true, true, false, false, false, false]);
+    });
+
+    test('several listeners are aligned as a real Ubuntu aligns them, each address right and each port left', () => {
+        // Given - three listeners of unequal widths, the ones `linux.guest.test.ts` starts for real
+        const given = [
+            ['127.0.0.1', '80'],
+            ['::1', '80'],
+            ['::', '65000'],
+        ] as const;
+        let { state } = ubuntu(packageData()).boot({});
+        for (const [ADDRESS, PORT] of given) {
+            [state] = listen(state, { ADDRESS, PORT });
+        }
+
+        // When - the model is asked
+        const answer = program.scenarios[0]?.respond(state, {}, '')[0];
+
+        // Then - the lines are the real ones, in an order of its own
+        expect(answer?.stdout.trimEnd().split('\n').toSorted()).toStrictEqual([
+            'LISTEN 0      4096           *:65000       *:*',
+            'LISTEN 0      4096       [::1]:80       [::]:*',
+            'LISTEN 0      4096   127.0.0.1:80    0.0.0.0:*',
+        ]);
     });
 });

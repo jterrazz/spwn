@@ -1,0 +1,10 @@
+description: a port that listens on the loopback alone
+env:
+    - HOME=$WORKDIR
+serve:
+    - listening: { ADDRESS: "::1", PORT: "5432" }
+runs:
+    - command: -Hltn
+      exit: 0
+      stdout: |
+          LISTEN 0      4096   [::1]:5432 [::]:*

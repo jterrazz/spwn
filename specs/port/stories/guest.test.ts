@@ -23,6 +23,7 @@ import { heldFolder } from '../../../packages/test/run/folder.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const fixtures = [
+    'accounts/expired',
     'accounts/sessions',
     'accounts/sign-out',
     'automations/absent',
@@ -38,6 +39,10 @@ const fixtures = [
     'ports/unshare',
     'plugins/plans',
     'storage/changed',
+    'storage/move-closed',
+    'storage/move-refused',
+    'storage/move-taken',
+    'storage/nearly-full',
     'storage/occupied',
     'storage/plans',
     'storage/relative',

@@ -1,0 +1,3 @@
+775 .local
+755 .local/state
+700 .local/state/spwn-next

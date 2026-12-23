@@ -81,9 +81,21 @@ export async function letGo(
     }
 }
 
-// value: a refusal of the start as the engine tells it on its stream of errors: what happened, its subject, then its
-// repair, with no trace of the code; a refusal with no subject says none.
+function sentence(refused: FailureError): string {
+    return [refused.mode.when, about(refused)].filter((one) => one !== '').join(': ');
+}
+
+// invariant: the subject of a refusal, and why when something else caused it and the subject does not say it, with no
+// trace of a code: the one text the stream of errors and the mark of the lock both tell, since the window matches the
+// mark to what it read by it.
+export function about(refused: FailureError): string {
+    const cause = refused.unwrap();
+    const why = cause instanceof FailureError ? sentence(cause) : refused.said();
+    const held = refused.subject.includes(why) ? '' : why;
+    return [refused.subject, held].filter((one) => one !== '').join(': ');
+}
+
+// value: a refusal of the start as the engine tells it on its stream of errors: its sentence, then its repair.
 export function told(refused: FailureError): string {
-    const { mode, subject } = refused;
-    return `${mode.when}${subject === '' ? '' : `: ${subject}`}\n  repair: ${mode.repair}\n`;
+    return `${sentence(refused)}\n  repair: ${refused.mode.repair}\n`;
 }

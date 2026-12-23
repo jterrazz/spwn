@@ -1,0 +1,15 @@
+description: a sign-in the provider refuses is a need, with the command that signs in again
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/expired/]
+
+runs:
+    - command: needs list
+      exit: 0
+      stdout: |
+          needs
+          3ce91560	This Mac	dev	expired	warn	the sign-in to GitHub has expired	run `accounts sign-in gh --on dev`	no	no
+          5816e308	This Mac	dev	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	no
+          counts
+          dev	2
+          at	{{any}}
+      stderr: ''

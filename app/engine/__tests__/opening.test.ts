@@ -35,6 +35,20 @@ describe('opening', () => {
         ]);
     });
 
+    test('a refusal is told with its cause, once, and never the code of one', () => {
+        // Given - a refusal the system caused, one another refusal caused, and one whose subject says its cause
+        const plain = unshaped.because('memory.db', new Error('disk full'));
+        const chained = unshaped.because('memory.db', unshaped.of('findings.cleared'));
+        const already = unshaped.because('memory.db: disk full', new Error('disk full'));
+
+        // Then - what happened, its subject, then why
+        expect([plain, chained, already].map((one) => told(one).split('\n')[0])).toStrictEqual([
+            `${unshaped.when}: memory.db: disk full`,
+            `${unshaped.when}: memory.db: ${unshaped.when}: findings.cleared`,
+            `${unshaped.when}: memory.db: disk full`,
+        ]);
+    });
+
     test('a program composed is handed on, and what is no failure is thrown on', () => {
         // Given - a composition that answers, and one that throws what no brick declared
         const composed = composedOr(() => 'core');

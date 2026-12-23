@@ -123,7 +123,7 @@ export const silent = new Mode({
 
 export const recordUnreadable = new Mode({
     code: 'plugins.record-unreadable',
-    repair: 'run `spwn memory dump` to read the record, then remove the plugin again',
+    repair: 'run `spwn memory dump` to read the record, then report it: until a release reads it, only `reset --fresh`, which forgets every machine and choice too, goes on without it',
     type: failed,
     when: 'what an earlier install added could not be read, so nothing is installed or removed over it',
 });

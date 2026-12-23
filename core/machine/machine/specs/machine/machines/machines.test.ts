@@ -297,7 +297,7 @@ function reachLines(mac: string): readonly string[] {
         'machines.exec | machine.host-failed | onUnreached | machines exec box -- uname | 1 |  | machine.host-failed: box: the records are unreadable',
         `machines.cp | done | onCopy | machines cp ${report} build:. | 0 | {"source":"${report}","destination":"build:~/report.pdf","bytes":11} | `,
         `machines.cp | machine.exists | onCopy | machines cp ${report} build:. | 2 |  | machine.exists: build:~/report.pdf`,
-        `machines.cp | machine.bad-path | onCopy | machines cp ${mac}/.ssh/config build:. | 2 |  | machine.bad-path: ${mac}/.ssh/config`,
+        `machines.cp | machine.bad-path | onCopy | machines cp ${mac}/.ssh/config build:. | 2 |  | machine.bad-path: ${mac}/.ssh/config: a copy never reaches Library nor a hidden file or folder of your home, where keys are kept`,
         `machines.cp | machine.bad-name | onCopy | machines cp ${report} Dev:. | 2 |  | machine.bad-name: Dev`,
         `machines.cp | machine.no-machine | onCopy | machines cp ${report} ghost:. | 2 |  | machine.no-machine: ghost`,
         `machines.cp | machine.not-running | onCopy | machines cp ${report} off:. | 2 |  | machine.not-running: off`,

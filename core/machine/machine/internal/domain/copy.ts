@@ -1,5 +1,6 @@
 import { mounts } from '../../../../kernel/step/mounts.ts';
 import { badPath } from '../../contract/modes.ts';
+import { unshared } from './machine.ts';
 import { identified } from './name.ts';
 import { clean, isAbsolute } from './paths.ts';
 
@@ -14,6 +15,9 @@ export const chunk = 512 * 1024;
 export const noFile = 20;
 export const taken = 21;
 export const aFile = 23;
+
+// value: why a path of a machine is refused when the script found nothing at it.
+export const nothingThere = 'nothing is there';
 
 // value: one end of a copy, as it is written: a machine and a path in it, or a path of this Mac.
 export type End = { readonly mac: string } | { readonly machine: string; readonly path: string };
@@ -34,7 +38,9 @@ export function ended(raw: string): End {
 // home, which a path that is not absolute is read from.
 export function homed(raw: string, at: string): string {
     if (at === '' || at.includes('\0') || at.startsWith('//') || at.split('/').includes('..')) {
-        throw badPath.of(raw);
+        throw badPath.of(
+            `${raw}: a path of a machine holds no \`..\`, opens with no \`//\` and is not empty`,
+        );
     }
     if (at === '~') {
         return '.';
@@ -69,6 +75,21 @@ export function copied(below: string): boolean {
     const first = below.split('/')[0] ?? '';
     return !first.startsWith('.') && first.toLowerCase() !== 'library';
 }
+
+// value: why a path of this Mac is refused, by its path from the home, empty when it is not below it; absent when a copy
+// reaches it.
+export function unreachable(below: string): string | undefined {
+    if (copied(below)) {
+        return undefined;
+    }
+    return below === ''
+        ? 'a copy reaches a file or a folder below your home alone'
+        : 'a copy never reaches Library nor a hidden file or folder of your home, where keys are kept';
+}
+
+// value: why a path of this Mac no word refuses is refused still: a folder of the home no machine shares stands there,
+// when one of them is a link to a folder in sight.
+export const keptApart = `one of the private folders of your home (${unshared.join(', ')}) really lies there, and a copy never reaches them`;
 
 // value: the name a copy read is known by, the last word of its path; a name that is the home or the root whole names
 // nothing a copy may read.
