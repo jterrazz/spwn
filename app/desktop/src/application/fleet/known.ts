@@ -1,15 +1,17 @@
 import { actOf } from './acts.ts';
-import type { Ask } from './acts.ts';
+import type { Act, Ask } from './acts.ts';
 import type { Answer, Fleet, Known, Ran } from './gateway.ts';
 import type { Call } from './model.ts';
 import { unreadAgain } from './read.ts';
 import { isPlanned, replanning } from './replanned.ts';
+import { reviewed } from './reviewed.ts';
 import type { Shown } from './shown.ts';
+import { isStanding, standing } from './stood.ts';
 import { machineName, placed, text } from './viewed.ts';
 import type { View } from './viewed.ts';
 
 type Again = NonNullable<Extract<Ran, { kind: 'refused' }>['again']>;
-type Source = Pick<Fleet, 'built' | 'known' | 'plan' | 'run'>;
+type Source = Pick<Fleet, 'built' | 'known' | 'plan' | 'preview' | 'run'>;
 // value: `tell` draws what ended an act before it left, which no result of the engine says.
 type Asking = {
     readonly ask: Ask;
@@ -17,6 +19,8 @@ type Asking = {
     readonly tell: (said: string) => void;
     readonly view: () => View;
 };
+
+type Held = Pick<Fleet, 'run'> & { readonly ask: Ask };
 
 const refused = (said: string): Ran => ({ kind: 'refused', said });
 // value: the acts asked about one thing as it is now.
@@ -50,19 +54,29 @@ function shownNow(call: Call, again: Again, now: Known, before: string): Shown {
     };
 }
 
+// value: an act a page asks about, with the plan the engine has of it now when it plans it and the page read none.
+async function foreseen(act: Act, source: Source, view: View): Promise<Act> {
+    return !isPlanned(source, act.call) || act.call.shown?.mark !== undefined
+        ? act
+        : ((await reviewed(act.call, view, source)) ?? act);
+}
+
+// value: what a question that read its thing whole held of it: its mark, its doubt and its name.
+function heldAs(now: Known, doubted: boolean, name: string): Shown {
+    const mark = now.mark === undefined ? {} : { mark: now.mark };
+    return { ...mark, ...(doubted && { doubt: true as const }), name };
+}
+
 // invariant: a machine or an image is deleted, or an image replaced, as its question showed it: the name typed leaves
 // invariant: once, with the mark read when the question opened. When it changed since, or a doubt was not said yet, the
 // invariant: question is asked again for what is there now, its name typed again; nothing is ever sent again on an answer
-// invariant: given to another question. An act that showed its plan is held by that plan.
-export function knowing({
-    ask,
-    source,
-    tell,
-    view,
-}: Asking): Pick<Fleet, 'run'> & { readonly ask: Ask } {
+// invariant: given to another question. An act that showed its plan is held by that plan, and one a page asks without it is
+// invariant: asked with it: the yes leaves with that mark.
+function showing({ ask, source, tell, view }: Asking, otherwise: Fleet['run']): Held {
     const { known } = source;
     const reads = new WeakMap<Call, { doubted: boolean; now: Promise<Known | undefined> }>();
     const planned = replanning({ ask, source, view });
+    const plans = new WeakMap<Call, Call>();
     async function asked(call: Call, again: Again, now: Known | undefined): Promise<Ran> {
         if (now === undefined) {
             tell(unread(call));
@@ -87,15 +101,17 @@ export function knowing({
                 const doubted = doubtedIn(act.call, view());
                 reads.set(act.call, { doubted, now: known(act.call) });
             }
-            return await ask(act);
+            const told = await foreseen(act, source, view());
+            plans.set(act.call, told.call);
+            return await ask(told);
         },
         run: async (call, answer, ...given) => {
             const read = reads.get(call);
             if (isPlanned(source, call)) {
-                return await planned(call, answer, ...given);
+                return await planned(plans.get(call) ?? call, answer, ...given);
             }
             if (read === undefined) {
-                return await source.run(call, answer, ...given);
+                return await otherwise(call, answer, ...given);
             }
             const now = await read.now;
             const name = answer.kind === 'typed' ? answer.name : nameIn(call, view());
@@ -106,9 +122,17 @@ export function knowing({
             if (now.proof === 'unproved' && !doubted) {
                 return await asked({ ...call, shown: { name } }, {}, now);
             }
-            const mark = now.mark === undefined ? {} : { mark: now.mark };
-            const shown = { ...mark, ...(doubted && { doubt: true as const }), name };
-            return await sent({ ...call, shown }, answer);
+            return await sent({ ...call, shown: heldAs(now, doubted, name) }, answer);
         },
+    };
+}
+
+// invariant: every page's act passes here: one that names a machine without a plan of its own is held by that machine.
+export function knowing(asking: Asking): Held {
+    const stands = standing(asking);
+    const { ask, run } = showing(asking, stands.run);
+    return {
+        ask: async (act) => await (isStanding(act.call) ? stands.ask(act) : ask(act)),
+        run,
     };
 }

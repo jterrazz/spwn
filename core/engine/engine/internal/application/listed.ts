@@ -16,6 +16,7 @@ import { lifeCalls } from './life.ts';
 import { looked } from './looked.ts';
 import { own } from './own.ts';
 import type { Parts } from './parts.ts';
+import { standing } from './standing.ts';
 import { watching } from './watching.ts';
 
 // value: the bricks the engine composed, whose calls the program lists.
@@ -82,7 +83,9 @@ export function beaten(
     readonly logSources: readonly string[];
 } {
     const beats = beatsOf(bricks.held);
-    const calls = listed(world, bricks).map((call) => looked(call, bricks.held.looking));
+    const calls = listed(world, bricks).map((call) =>
+        standing(looked(call, bricks.held.looking), bricks.held),
+    );
     return {
         beats,
         // invariant: every act has the needs read again once: one whose end the process tells is read again there.

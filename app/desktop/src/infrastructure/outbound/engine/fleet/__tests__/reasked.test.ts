@@ -26,6 +26,30 @@ describe('reasked', () => {
         },
     );
 
+    test.each(['devices.forget', 'devices.link'])(
+        '%s of a device that is no longer the one shown is asked again',
+        (name) => {
+            // Given - the word the device's own book has for it
+            const ran = reaskedOf({ inputs: { name: 'mini' }, name }, failure('device.changed'));
+
+            // Then - a question, not an end
+            expect(ran).toMatchObject({ again: { changed: true }, kind: 'refused' });
+        },
+    );
+
+    test('an act on a machine made again since its question is asked again, once it carried its mark', () => {
+        // Given - the same refusal, of an act that left with the mark and of one that did not
+        const about = { inputs: { machine: 'dev' }, name: 'machinefile.follow' };
+        const marked = reaskedOf(
+            { ...about, marks: { dev: 'a' } },
+            failure('confirmation.changed'),
+        );
+
+        // Then - a question for the first alone
+        expect(marked).toMatchObject({ again: { changed: true }, kind: 'refused' });
+        expect(reaskedOf(about, failure('confirmation.changed'))).toBeUndefined();
+    });
+
     test('a guest that is not the one Spwn made has nothing to type, and says what to do', () => {
         // Given - the refusal no name passes
         const ran = reaskedOf(call, failure('machine.not-ours'));

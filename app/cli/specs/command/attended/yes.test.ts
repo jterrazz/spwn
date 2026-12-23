@@ -66,9 +66,9 @@ describe('yes', () => {
     });
 
     test('a rule that changed before the yes stays as it is, and is said as it is now', async () => {
-        // Given - an engine whose rule is another by the time the yes comes
+        // Given - an engine whose rule, read twice before its question, is another by the time the yes comes
         // When - yes is typed
-        const told = await struckAt('yes', ['seen-1', 'seen-2', 'seen-2']);
+        const told = await struckAt('yes', ['seen-1', 'seen-1', 'seen-2', 'seen-2']);
 
         // Then - nothing ran, after one question
         expect([told.exit, told.asked, told.ran]).toStrictEqual([2, 1, []]);

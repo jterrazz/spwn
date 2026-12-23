@@ -77,10 +77,8 @@ export function over(
             remove,
             async (context, input) => await known.delete(context, input),
             async (context, input) => {
-                if (asksPerson(context)) {
-                    await known.judged(context, input);
-                }
-                return '';
+                const seen = asksPerson(context) ? await known.judged(context, input) : '';
+                return { seen };
             },
         ),
     ];

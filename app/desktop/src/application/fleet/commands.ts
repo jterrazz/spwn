@@ -55,6 +55,8 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
 export const PLANNED: ReadonlySet<string> = new Set([
     'accounts.sign-out',
     'automations.remove',
+    'devices.forget',
+    'devices.link',
     'extensions.off',
     'extensions.on',
     'extensions.unset',

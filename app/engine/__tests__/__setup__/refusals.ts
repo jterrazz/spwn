@@ -1,4 +1,5 @@
 import { cleanupLeft, listDownloading, notOurs } from '@spwn/core';
+import { changed as deviceChanged } from '@spwn/core/engine/device/contract/modes';
 import { readTimeout } from '@spwn/core/engine/engine/contract';
 import { unknown } from '@spwn/core/kernel/call/call';
 import { mismatch, needed } from '@spwn/core/kernel/confirmation/confirmation';
@@ -27,6 +28,7 @@ export function emitRefusals(): string {
         badMachinefile: badMachinefile.code,
         buildLeft: buildLeft.code,
         changed: changed.code,
+        deviceChanged: deviceChanged.code,
         doubtful: doubtful.code,
         doubts,
         interrupted: interrupted.code,

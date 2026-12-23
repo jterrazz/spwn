@@ -116,6 +116,26 @@ describe('planned', () => {
         ]);
     });
 
+    test('settings that name another place since a move was asked with no plan are refused, and no file moves', async () => {
+        // Given - a person at a terminal asked for the name of a move, then npm's settings changed to another place
+        const home = laid(npmSettled(npmHome));
+        const here = on(home, mac).homed(home);
+        const question = await moved(here, { seen: 'asking' });
+        const settings = join(home, '.npmrc');
+        const elsewhere = readFileSync(settings, 'utf8').replaceAll(npmNow, '.cache/elsewhere');
+        writeFileSync(settings, elsewhere);
+        const before = sums(home);
+
+        // When - the name is typed for the place asked about
+        const [, seen] = said(question);
+        const line = await moved(here, { seen, typed: 'npm' });
+
+        // Then - the question said the place, nothing moved, and it says the place it has now
+        expect(question).toContain(`Copy .npm to ${npmNow} in the home`);
+        expect([said(line)[0], sums(home)]).toStrictEqual(['confirmation.changed', before]);
+        expect(line).toContain('.cache/elsewhere');
+    });
+
     test('a disk that does not tell a folder from another gives a free and a move no mark', async () => {
         // Given - a home whose disk does not say when a folder was made
         const here = await homedWith(storage(), laid(npmSettled(npmHome)), unsure);
