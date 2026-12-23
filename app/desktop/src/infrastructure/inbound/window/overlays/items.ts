@@ -65,7 +65,7 @@ function deviceItems(device: Device): readonly MenuItem[] {
                   {
                       doing: deviceAct('devices.reach', device),
                       icon: 'redo' as const,
-                      label: 'Try again now…',
+                      label: 'Try again',
                   },
               ]
             : []),

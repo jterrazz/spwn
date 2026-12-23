@@ -66,7 +66,7 @@ function Mark({
         return (
             <>
                 <Dot tone="off" />
-                <span className="vh-only">Unreachable</span>
+                <span className="vh-only">{device.word ?? 'Away'}</span>
             </>
         );
     }

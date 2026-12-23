@@ -10,7 +10,7 @@ export const FOUND: Readonly<
     'development-linux:github': { have: 'Signed out since yesterday' },
     'development-macos:p:Node': { have: '24.10', want: '24.11.1', kind: 'Update' },
     'development-macos:p:xcodes': { have: 'missing', want: '1.6', kind: 'Install' },
-    'mac-mini:diskfree': { have: '14 % free' },
+    'mac-mini:diskfree': { have: '14% free' },
     'macbook-pro:updates': { have: 'macOS 26.2 waits since Dec 9' },
 };
 

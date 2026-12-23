@@ -10,6 +10,7 @@ import { shared } from '../visible.ts';
 import type { Acts, Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { answered, askedOnce, heardAt, takenAt, textOf } from './asked.ts';
+import { causeRead } from './cause.ts';
 import { choicesOf } from './choices.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
@@ -203,6 +204,7 @@ export function engineFleet(source: Link): Fleet {
         waiting: waits.waiting,
         ...exposed(link, known, left.acts),
         ...reports(link),
+        cause: causeRead(link, known),
         choices: renewed(
             link,
             askedOnce(link, { call: 'settings.levels', what: 'plugin settings', read: choicesOf }),

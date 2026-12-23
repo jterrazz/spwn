@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import type { Device, ThisDevice } from '../../../../application/fleet/model.ts';
+import { isOlder } from '../../../../application/fleet/read.ts';
 import type { Read } from '../../../../application/fleet/read.ts';
 import { usePage, useRead } from '../shell/context.tsx';
 import { historyOf, latest, observed, overloadNeeded, strainOf } from './activity.ts';
@@ -18,6 +19,7 @@ export function useActivity(id: string) {
     return {
         cpu: load,
         memory: used,
+        older: isOlder(memory),
         strain: strainOf(load, needs.kind === 'read' && overloadNeeded(needs.value, id)),
         free: used && amount !== undefined && amount <= used.max ? used.max - amount : undefined,
     };

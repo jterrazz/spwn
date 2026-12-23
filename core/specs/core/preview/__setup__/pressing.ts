@@ -70,6 +70,14 @@ function stopped({ fails }: Guest, command: readonly string[]): Ran | undefined 
         : undefined;
 }
 
+// value: what the shells Spwn hands words to print: the refresh of apt's lists, and the account's own zsh.
+function shelled({ lists, looks }: Guest, line: string): Ran | undefined {
+    if (lists !== undefined && /^\/bin\/sh -c [^]*apt-get -q /u.test(line)) {
+        return said(lists);
+    }
+    return looks !== undefined && line.includes('-lic ') ? said(looks) : undefined;
+}
+
 function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['answers']>) {
     return (name: string, command: readonly string[]): Ran | undefined => {
         const line = command.join(' ');
@@ -84,19 +92,13 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         if (guest.dry !== undefined && command[0] === 'apt-get' && command.includes('-s')) {
             return guest.dry;
         }
-        if (guest.lists !== undefined && /^\/bin\/sh -c [^]*apt-get -q /u.test(line)) {
-            return said(guest.lists);
-        }
         if (guest.holds !== undefined && line === `/bin/sh -c test -e "$1" sh ${guest.holds}`) {
             return said('');
-        }
-        if (guest.looks !== undefined && line.includes('-lic ')) {
-            return said(guest.looks);
         }
         if (command[0] === 'curl') {
             return said('echo installed\n');
         }
-        return stopped(guest, command) ?? before(name, command);
+        return shelled(guest, line) ?? stopped(guest, command) ?? before(name, command);
     };
 }
 
