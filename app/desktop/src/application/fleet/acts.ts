@@ -200,10 +200,10 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         ]),
         asks: false,
     }),
-    'images.delete': (call, view) => imageDeleted(text(call, 'image'), view, call.unproved),
-    'images.update': (call, view) => imageUpdated(text(call, 'image'), view, call.unproved),
+    'images.delete': (call, view) => imageDeleted(call, view),
+    'images.update': (call, view) => imageUpdated(call, view),
     'machinefile.apply': applied,
-    'machines.delete': (call, view) => deleted(view, text(call, 'name')),
+    'machines.delete': (call, view) => deleted(view, text(call, 'name'), call.shown),
     'machines.keep': (call) =>
         simple(text(call, 'machine'), [
             `Keep ${text(call, 'machine')} past tonight?`,
@@ -259,8 +259,12 @@ function named(call: Call): Said {
 }
 
 // value: the call a line is formed from: an apply of a Machinefile of the Library names the machines that follow it,
-// value: read in the fleet, so its line says where it runs.
+// value: read in the fleet, so its line says where it runs. A machine to delete is named as its question names it.
 function lined(call: Call, view: View): Call {
+    if (call.name === 'machines.delete') {
+        const name = call.shown?.name ?? machineName(view, text(call, 'name'));
+        return { ...call, inputs: { ...call.inputs, name } };
+    }
     const file = text(call, 'machinefile');
     if (call.name !== 'machinefile.apply' || file === '' || call.inputs.machines !== undefined) {
         return call;

@@ -79,8 +79,15 @@
     .tbl.imgs td.num {
         grid-area: 2 / 3;
     }
+    /* invariant: with no title of a column above them, the machines of an image say what they are, each whole. */
     .tbl.imgs td:nth-child(5) {
-        grid-area: 2 / 4;
+        grid-area: 3 / 1 / 4 / 6;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .tbl.imgs td:nth-child(5)::before {
+        content: 'Used by ';
+        color: var(--t3);
     }
     .tbl.imgs td.act {
         grid-area: 1 / 5 / 3 / 6;

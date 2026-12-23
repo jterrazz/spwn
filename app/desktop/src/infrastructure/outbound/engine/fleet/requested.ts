@@ -40,14 +40,9 @@ function stuckOf(call: Call, { said }: Asking, away?: () => void): Pick<Request,
         : {};
 }
 
-// invariant: `unproved` is the name typed under the sentence of the doubt, and is sent for no other question.
-const provenOf = (call: Call, answer: Answer): Asking['input'] =>
-    ['images.delete', 'images.update'].includes(call.name) &&
-    call.unproved &&
-    answer.kind === 'typed' &&
-    answer.name === text(call, 'image')
-        ? { unproved: answer.name }
-        : {};
+// invariant: the mark of what a question showed leaves with the name typed for it, and with nothing else.
+const seenOf = ({ shown }: Call, answer: Answer): Word =>
+    answer.kind === 'typed' && shown?.mark !== undefined ? { seen: shown.mark } : {};
 
 // value: what the owner answered, the name the target was shown by, and who is told when an act that lasts is left.
 type Given = {
@@ -58,7 +53,7 @@ type Given = {
 
 export const requestOf = (call: Call, asking: Asking, { answer, away, shown }: Given): Request => ({
     call: asking.call,
-    input: { ...asking.input, ...provenOf(call, answer) },
-    word: wordOf(answer, asking, shown),
+    input: asking.input,
+    word: { ...wordOf(answer, asking, call.shown?.name ?? shown), ...seenOf(call, answer) },
     ...stuckOf(call, asking, away),
 });

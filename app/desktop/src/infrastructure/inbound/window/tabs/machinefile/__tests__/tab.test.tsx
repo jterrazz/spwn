@@ -155,7 +155,7 @@ describe('tab', () => {
         });
 
         // Then - nothing was said in its place
-        expect(result.content.text).not.toContain('not built yet');
+        expect(result.content.text).not.toContain('Not available yet.');
     });
 
     test('a Machinefile origin glyph opens the Why popover on the file, its value and the line that declares it', async () => {

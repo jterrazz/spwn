@@ -2,6 +2,7 @@ import type { Disk } from './exposed.ts';
 import type { Plan } from './plan.ts';
 import type { Served } from './read.ts';
 import type { SettingLevel } from './scope.ts';
+import type { Proof, Shown } from './shown.ts';
 
 export type { Disk, Image, Leftover } from './exposed.ts';
 export type { Plan } from './plan.ts';
@@ -22,6 +23,7 @@ export type Agent = 'ok' | 'silent';
 // value: a machine's id, name, device and power, plus the details its source serves.
 export type Machine = {
     readonly leftover?: Disk;
+    readonly proof?: Proof;
     readonly address: Served<string>;
     readonly agent: Served<Agent>;
     readonly colour: Served<string>;
@@ -74,6 +76,7 @@ export type Band = 'now' | 'wait' | 'will';
 
 // value: a call as the engine names it, with its inputs by name.
 export type Call = {
+    readonly shown?: Shown;
     readonly reviewedDisk?: Disk;
     readonly windowDevice?: string;
     readonly windowHost?: string;

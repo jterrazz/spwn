@@ -81,13 +81,13 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     let none = Word::default();
-    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
     assert_eq!(refusal("navigation.read", &json!({}), &none), None);
     assert_eq!(refusal("engine.judge", &json!({ "mark": "sha256:9f2c" }), &none), None);
     assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
     assert_eq!(refusal("machinefile.apply", &json!({ "seen": "6f5f" }), &yes), None);
     for act in WINDOW_ACTS {
-        let bare = Word { confirmed: true, target: None, typed: None };
+        let bare = Word { confirmed: true, target: None, typed: None, seen: None };
         let mac = Word { target: Some(String::from("This Mac")), ..yes.clone() };
         let word = if act == "machines.create" { &bare } else { &mac };
         assert_eq!(refusal(act, &fitting(act), word), None, "{act}");
@@ -191,7 +191,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
 // program still declares them: every other generated act is refused, whatever word it carries.
 #[test]
 fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
-    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
     for act in WINDOW_ACTS {
         assert!(ACTS.contains(&act), "{act} is no act the program declares");
     }
@@ -204,7 +204,7 @@ fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
 // places, its plans of an install, its switches of an extension and its follow of one operation.
 #[test]
 fn the_calls_only_the_old_window_asked_never_leave() {
-    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
     for call in [
         "extensions.off",
         "extensions.on",
@@ -225,7 +225,7 @@ fn the_calls_only_the_old_window_asked_never_leave() {
 #[test]
 fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
     let none = Word::default();
-    let deleted = Word { confirmed: false, target: Some(String::from("ubuntu-24.04")), typed: Some(String::from("ubuntu-24.04")) };
+    let deleted = Word { confirmed: false, target: Some(String::from("ubuntu-24.04")), typed: Some(String::from("ubuntu-24.04")), seen: None };
     assert_eq!(refusal("images.list", &json!({}), &none), None);
     assert_eq!(
         refusal("images.list", &json!({}), &deleted),
@@ -234,7 +234,7 @@ fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
     assert_eq!(refusal("images.update", &json!({ "image": "ubuntu-24.04" }), &none), None);
     assert_eq!(refusal("images.delete", &json!({}), &deleted), None);
     assert_eq!(refusal("images.delete", &json!({ "image": "ubuntu-24.04" }), &deleted), None);
-    let yes = Word { confirmed: true, target: Some(String::from("ubuntu-24.04")), typed: None };
+    let yes = Word { confirmed: true, target: Some(String::from("ubuntu-24.04")), typed: None, seen: None };
     for (input, word) in [(json!({}), &none), (json!({}), &yes), (json!({ "image": "macos" }), &deleted)] {
         assert_eq!(refusal("images.delete", &input, word), Some(String::from("images.delete requires the matching approval")));
     }
@@ -247,7 +247,7 @@ fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
 // one stay refused.
 #[test]
 fn no_account_is_set_up_and_the_machines_are_read_with_no_word() {
-    let yes = Word { confirmed: true, target: None, typed: None };
+    let yes = Word { confirmed: true, target: None, typed: None, seen: None };
     assert_eq!(
         refusal("setup.own", &json!({}), &yes),
         Some(String::from("setup.own is no call this desktop asks the engine"))
@@ -263,7 +263,7 @@ fn no_account_is_set_up_and_the_machines_are_read_with_no_word() {
 // ever asked through the socket, whatever word it carries (plan amendment 140 (c)).
 #[test]
 fn a_terminal_and_a_command_never_go_through_the_socket() {
-    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
     assert_eq!(REACHED, ["machines.exec", "machines.ssh"]);
     for call in REACHED {
         assert_eq!(refusal(call, &json!({ "machine": "dev" }), &Word::default()), Some(format!("{call} is no call this desktop asks the engine")));
@@ -273,13 +273,13 @@ fn a_terminal_and_a_command_never_go_through_the_socket() {
 
 #[test]
 fn creation_refuses_a_typed_name_alone() {
-    let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
+    let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")), seen: None };
     assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &typed), Some(String::from("machines.create requires confirmation")));
 }
 
 #[test]
 fn creation_refuses_even_a_confirmed_target() {
-    let aimed = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    let aimed = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
     assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &aimed), Some(String::from("machines.create takes no target")));
 }
 
@@ -287,18 +287,18 @@ fn creation_refuses_even_a_confirmed_target() {
 #[test]
 fn creation_needs_a_word_and_pairing_never_leaves() {
     let input = json!({ "name": "dev", "image": "ubuntu-24.04" });
-    let yes = Word { confirmed: true, target: None, typed: None };
+    let yes = Word { confirmed: true, target: None, typed: None, seen: None };
     assert_eq!(refusal("machines.create", &input, &yes), None);
     assert!(refusal("machines.create", &input, &Word { typed: Some("dev".into()), ..yes.clone() }).is_some());
     assert_eq!(refusal("machines.create", &input, &Word::default()), Some(String::from("machines.create requires confirmation")));
-    let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
+    let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")), seen: None };
     assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), Some(String::from("devices.pair is no call this desktop asks the engine")));
 }
 
 // invariant: a creation leaves with what its sheet showed and nothing more.
 #[test]
 fn a_creation_carries_only_what_its_sheet_showed() {
-    let yes = Word { confirmed: true, target: None, typed: None };
+    let yes = Word { confirmed: true, target: None, typed: None, seen: None };
     let press = "0123456789abcdef0123456789abcdef";
     let leaves = |input: Value| refusal("machines.create", &input, &yes).is_none();
     assert!(leaves(json!({ "name": "dev", "from": "@spwn/web", "image": "ubuntu", "cpus": "2", "memory": "4G", "disk": "64G" })));
@@ -333,7 +333,7 @@ fn a_comparison_names_one_press_alone() {
 #[test]
 fn the_hypervisor_is_asked_as_a_read() {
     let none = Word::default();
-    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
     assert_eq!(refusal("hypervisor.show", &json!({}), &none), None);
     assert_eq!(refusal("hypervisor.show", &json!({}), &yes), Some(String::from("hypervisor.show is a read, and a read carries no word")));
 }
@@ -343,7 +343,7 @@ fn the_hypervisor_is_asked_as_a_read() {
 #[test]
 fn the_window_tells_the_engine_its_permissions_and_a_tell_carries_no_word() {
     let none = Word::default();
-    let yes = Word { confirmed: true, target: None, typed: None };
+    let yes = Word { confirmed: true, target: None, typed: None, seen: None };
     let input = json!({ "login": "granted", "notifications": "not-asked", "touch-id": "missing" });
     assert_eq!(TOLD, ["permissions.tell"]);
     assert_eq!(refusal("permissions.tell", &input, &none), None);
@@ -355,7 +355,7 @@ fn the_window_tells_the_engine_its_permissions_and_a_tell_carries_no_word() {
 #[test]
 fn the_operations_are_followed_by_reads_and_cancelled_by_a_yes() {
     let none = Word::default();
-    let yes = Word { confirmed: true, target: None, typed: None };
+    let yes = Word { confirmed: true, target: None, typed: None, seen: None };
     assert_eq!(OPERATIONS, ["operations.list", "operations.watch", "operations.cancel"]);
     for read in ["operations.list", "operations.watch"] {
         assert_eq!(refusal(read, &json!({}), &none), None);
@@ -480,9 +480,10 @@ fn an_act_carries_its_word_to_the_engine() {
         stream.write_all(b"{\"failure\":{\"code\":\"machine.refused\",\"when\":\"this machine cannot be acted on\"}}\n").unwrap();
         asked
     });
-    let word = Word { confirmed: false, target: Some(String::from("lab")), typed: Some(String::from("lab")) };
+    let word = Word { confirmed: false, target: Some(String::from("lab")), typed: Some(String::from("lab")), seen: None };
+    let word = Word { seen: Some(String::from("doubt:0123456789abcdef")), ..word };
     ask(&path, "machines.delete", &json!({}), &word, &|_| true, &|_| ());
-    assert_eq!(engine.join().unwrap(), "{\"call\":\"machines.delete\",\"input\":{},\"target\":\"lab\",\"typed\":\"lab\"}\n");
+    assert_eq!(engine.join().unwrap(), "{\"call\":\"machines.delete\",\"input\":{},\"seen\":\"doubt:0123456789abcdef\",\"target\":\"lab\",\"typed\":\"lab\"}\n");
 }
 
 // value: the reads of the fleet the window asks, each of which carries no word.
@@ -521,9 +522,9 @@ fn each_read_of_the_fleet_is_asked_with_no_word() {
 #[test]
 fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
     let words = [
-        Word { confirmed: true, target: None, typed: None },
-        Word { confirmed: false, target: Some(String::from("dev")), typed: None },
-        Word { confirmed: false, target: None, typed: Some(String::from("dev")) },
+        Word { confirmed: true, target: None, typed: None, seen: None },
+        Word { confirmed: false, target: Some(String::from("dev")), typed: None, seen: None },
+        Word { confirmed: false, target: None, typed: Some(String::from("dev")), seen: None },
     ];
     for call in FLEET_READS {
         for word in &words {
@@ -564,24 +565,26 @@ fn fitting(act: &str) -> Value {
     }
 }
 
-// invariant: the answer to a doubt names the image of its own act, and no other act carries one.
+// invariant: the update of an image nothing proves leaves with its name typed and the mark of its doubt, the deletion of one
+// as well, and the old input of either is no argument any more.
 #[test]
-fn the_answer_to_a_doubt_names_the_image_of_its_act() {
-    let yes = Word { confirmed: true, target: None, typed: None };
-    let typed = Word { confirmed: false, target: Some(String::from("macos")), typed: Some(String::from("macos")) };
-    assert_eq!(refusal("images.update", &json!({ "image": "macos", "unproved": "macos" }), &yes), None);
-    assert_eq!(refusal("images.delete", &json!({ "unproved": "macos" }), &typed), None);
-    assert!(refusal("images.update", &json!({ "image": "macos", "unproved": "dev" }), &yes).is_some());
-    assert!(refusal("images.delete", &json!({ "unproved": "dev" }), &typed).is_some());
-    assert!(refusal("machines.start", &json!({ "unproved": "macos" }), &yes).is_some());
+fn a_doubtful_image_is_answered_by_its_name_and_its_mark() {
+    let typed = Word { confirmed: false, target: Some(String::from("macos")), typed: Some(String::from("macos")), seen: Some(String::from("doubt:0123456789abcdef")) };
+    for call in ["images.update", "images.delete"] {
+        assert_eq!(refusal(call, &json!({ "image": "macos" }), &typed), None, "{call}");
+        assert!(refusal(call, &json!({ "image": "dev" }), &typed).is_some(), "{call}");
+        assert!(refusal(call, &json!({ "image": "macos", "unproved": "macos" }), &typed).is_some(), "{call}");
+        assert!(refusal(call, &json!({ "image": "macos" }), &Word { typed: None, ..typed.clone() }).is_some(), "{call}");
+    }
+    assert!(refusal("images.update", &json!({ "image": "macos" }), &Word { seen: None, ..typed }).is_some());
 }
 
 // invariant: every act has its row, and no act takes a key outside it, whatever word comes with it: a keep-awake never
 // asks for the lid or the battery, and a server never brings a check the question did not say.
 #[test]
 fn each_act_takes_the_arguments_of_its_question_alone() {
-    let yes = Word { confirmed: true, target: Some(String::from("This Mac")), typed: None };
-    let typed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from("This Mac")) };
+    let yes = Word { confirmed: true, target: Some(String::from("This Mac")), typed: None, seen: None };
+    let typed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from("This Mac")), seen: None };
     let words = [Word::default(), Word { target: None, ..yes.clone() }, yes.clone(), typed.clone()];
     for act in LIFE.into_iter().chain(OWN).chain(FLEET_ACTS).chain(WINDOW_ACTS).chain(["checks.run", "devices.reach", "operations.cancel"]) {
         assert!(HOLDS.iter().any(|(name, _)| *name == act), "{act} has no row");
@@ -620,7 +623,7 @@ fn the_name_shown_typed_exactly_stands_for_the_id() {
     assert!(settled(text(" "), Some(" "), Some("This Mac")).is_err());
     assert_eq!(settled(text("dev"), None, Some("dev")), Ok(text("dev")));
     assert_eq!(settled(None, None, Some("dev")), Ok(None));
-    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed };
+    let word = |typed| Word { confirmed: false, target: Some(String::from("This Mac")), typed, seen: None };
     let sent = settled(text("Mac Mini"), Some("Mac Mini"), Some("This Mac")).unwrap();
     assert_eq!(refusal("servers.enable", &json!({}), &word(sent)), None);
     assert!(refusal("servers.enable", &json!({}), &word(text("Mac Mini"))).is_some());
@@ -630,11 +633,11 @@ fn the_name_shown_typed_exactly_stands_for_the_id() {
 // plan.
 #[test]
 fn window_acts_enforce_their_word() {
-    let yes = Word { confirmed: true, target: Some(String::from("This Mac")), typed: None };
-    let typed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from("This Mac")) };
-    let aimed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: None };
-    let unnamed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::new()) };
-    let blank = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from(" \t")) };
+    let yes = Word { confirmed: true, target: Some(String::from("This Mac")), typed: None, seen: None };
+    let typed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from("This Mac")), seen: None };
+    let aimed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: None, seen: None };
+    let unnamed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::new()), seen: None };
+    let blank = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from(" \t")), seen: None };
     let mixed = Word { confirmed: true, ..typed.clone() };
     let wrong = Word { typed: Some(String::from("other")), ..typed.clone() };
     let missing = Word { target: None, ..typed.clone() };
@@ -710,8 +713,8 @@ fn automatic_deletion_requires_only_an_explicit_local_yes() {
 
 #[test]
 fn keep_requires_its_exact_word() {
-    let yes = Word { confirmed: true, target: Some("dev".into()), typed: None };
-    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };
+    let yes = Word { confirmed: true, target: Some("dev".into()), typed: None, seen: None };
+    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()), seen: None };
     let act = "machines.keep";
     assert!(FLEET_ACTS.contains(&act));
     assert_eq!(refusal(act, &json!({}), &yes), None);
@@ -724,11 +727,11 @@ fn keep_requires_its_exact_word() {
 #[test]
 fn rebuild_cannot_reach_the_engine_even_with_a_matching_typed_target() {
     let act = "machines.rebuild";
-    let yes = Word { confirmed: true, target: Some("dev".into()), typed: None };
-    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };
+    let yes = Word { confirmed: true, target: Some("dev".into()), typed: None, seen: None };
+    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()), seen: None };
     for word in [&Word::default(), &yes, &typed] {
         for input in [json!({}), json!({"machine":"dev"}), json!({"name":"dev"})] {
-            assert_eq!(refusal(act, &input, word).as_deref(), Some("rebuild is not available yet: it needs identity-bound hypervisor ports"));
+            assert_eq!(refusal(act, &input, word).as_deref(), Some("Not available yet."));
         }
     }
     assert!(!FLEET_ACTS.contains(&act));
@@ -740,7 +743,7 @@ fn removal_is_previewed_without_a_word_and_approved_by_matching_name_only() {
     let none = Word::default();
     let preview = json!({"remove":"true","machine":"dev"});
     let apply = json!({"remove":"true","seen":"1234567890abcdef"});
-    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };
+    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()), seen: None };
     assert_eq!(refusal(act, &preview, &none), None);
     assert_eq!(refusal(act, &apply, &typed), None);
     assert!(refusal(act, &preview, &typed).is_some());
@@ -766,8 +769,8 @@ fn removal_is_previewed_without_a_word_and_approved_by_matching_name_only() {
 #[test]
 fn the_plan_of_a_machinefile_is_asked_as_a_read() {
     let none = Word::default();
-    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
-    let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
+    let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None, seen: None };
     assert_eq!(refusal("machinefile.plan", &json!({}), &none), None);
     assert_eq!(
         refusal("machinefile.plan", &json!({}), &yes),
@@ -783,7 +786,7 @@ fn the_plan_of_a_machinefile_is_asked_as_a_read() {
 // given (UI-LOTS, the act table, rows 15 to 23), nor does an act of a machinefile no page of that window forms.
 #[test]
 fn an_act_no_call_of_the_engine_carries_never_leaves() {
-    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
     for call in [
         "machinefile.unfollow",
         "machinefile.update",
@@ -823,9 +826,9 @@ const EXPOSED_ACTS: [&str; 17] = [
 #[test]
 fn each_read_an_extension_tab_draws_is_asked_with_no_word() {
     let words = [
-        Word { confirmed: true, target: None, typed: None },
-        Word { confirmed: false, target: Some(String::from("dev")), typed: None },
-        Word { confirmed: false, target: None, typed: Some(String::from("dev")) },
+        Word { confirmed: true, target: None, typed: None, seen: None },
+        Word { confirmed: false, target: Some(String::from("dev")), typed: None, seen: None },
+        Word { confirmed: false, target: None, typed: Some(String::from("dev")), seen: None },
     ];
     for call in EXPOSED_READS {
         assert!(ASKED.contains(&call), "{call} is not asked");
@@ -890,4 +893,20 @@ fn the_spawn_preview_limits_tool_names_to_built_in_jobs() {
     assert!(ask("@spwn/developer", "accounts", "This Mac").is_some());
     assert!(ask("web", "accounts", "This Mac").is_some());
     assert!(ask("web", "size", "guest").is_some());
+}
+
+// invariant: the mark of what a question showed leaves only for the deletion of a machine, beside the name typed for it.
+#[test]
+fn a_mark_goes_back_with_the_name_typed_for_a_deletion_alone() {
+    let named = Word { target: Some("m2".into()), typed: Some("m2".into()), ..Word::default() };
+    let marked = |seen: &str, word: &Word| Word { seen: Some(seen.into()), ..word.clone() };
+    for seen in ["0123456789abcdef", "doubt:0123456789abcdef"] {
+        assert_eq!(refusal("machines.delete", &json!({}), &marked(seen, &named)), None, "{seen}");
+        assert!(refusal("servers.enable", &json!({}), &marked(seen, &named)).is_some());
+        assert!(refusal("machines.show", &json!({}), &marked(seen, &Word::default())).is_some());
+        assert!(refusal("machines.delete", &json!({}), &marked(seen, &Word { typed: None, ..named.clone() })).is_some());
+    }
+    for seen in ["", " ", "doubt:", "0123456789ABCDEF", "doubt:doubt:0123456789abcdef", "0123456789abcdef0"] {
+        assert!(refusal("machines.delete", &json!({}), &marked(seen, &named)).is_some(), "{seen}");
+    }
 }
