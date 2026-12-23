@@ -119,7 +119,7 @@ export type Acting = {
     readonly perform: (call: Call) => void;
 };
 
-// invariant: the overlays are the window's Ask: an act runs only on the owner's yes, and what it became is said in
+// invariant: the overlays are the window's Ask: an act that changes something runs only on the owner's yes, and what it became is said in
 // invariant: the live region, a refusal included.
 export function useActing(
     fleet: Fleet,
@@ -130,10 +130,12 @@ export function useActing(
     const { remember, shown } = layering;
     const ask = useCallback<Ask>(
         async (act) =>
-            await new Promise<Answer | undefined>((resolve) => {
-                remember();
-                shown({ act, kind: 'confirm', settle: resolve });
-            }),
+            act.asks === false
+                ? { kind: 'yes' }
+                : await new Promise<Answer | undefined>((resolve) => {
+                      remember();
+                      shown({ act, kind: 'confirm', settle: resolve });
+                  }),
         [remember, shown],
     );
     const { begin } = useMemo(

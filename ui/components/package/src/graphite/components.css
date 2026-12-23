@@ -36,7 +36,7 @@
     box-shadow: none;
 }
 .btn.pri:hover:not(:disabled) {
-    background: #fff;
+    background: var(--over);
 }
 .btn.pri:active:not(:disabled) {
     background: var(--press);

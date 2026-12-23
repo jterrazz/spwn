@@ -4,6 +4,18 @@ export const signedIn = new Set<string>();
 // value: the computers whose engine cannot read that account.
 export const unread = new Set<string>();
 
+// value: the computers with another check that is not in order.
+export const faulty = new Set<string>();
+
+const full = {
+    kind: 'check',
+    item: 'disk-used',
+    state: 'needs a look',
+    have: '91',
+    want: 'under-80',
+    fix: '',
+};
+
 const claude = {
     kind: 'check',
     item: 'claude-auth',
@@ -24,5 +36,11 @@ export function accounted(fault: string, machine: string) {
           ? ['In order', 0, 0, { ...bare, have: 'signed-in', state: 'as expected' }]
           : ['1 differs', 1, 0, { ...bare, have, fix, ...signin }];
     const rows = [{ kind: 'item', item: 'ruff', state: 'present' }, row];
-    return { machine, rows, verdict: { says, differ, unread: lost } };
+    return faulty.has(machine)
+        ? {
+              machine,
+              rows: [...rows, full],
+              verdict: { says: `${String(differ + 1)} differ`, differ: differ + 1, unread: lost },
+          }
+        : { machine, rows, verdict: { says, differ, unread: lost } };
 }

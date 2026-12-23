@@ -102,7 +102,7 @@ const DEVICE: readonly Declared[] = [
         want: 'While machines run',
         where: 'its Keep awake tab',
     },
-    { area: 'System', check: 'df -h /', id: 'diskfree', name: 'Free disk', want: 'At least 15 %' },
+    { area: 'System', check: 'df -h /', id: 'diskfree', name: 'Free disk', want: 'At least 15%' },
 ];
 
 // invariant: the settings of a Machinefile are its system's base, a device's own, then one per program, account and

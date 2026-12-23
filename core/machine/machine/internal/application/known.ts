@@ -7,6 +7,7 @@ import type { Known } from '../../../../kernel/confirmation/known.ts';
 import type { Detail } from '../../contract/documents.ts';
 import type { Machine } from '../domain/machine.ts';
 import type { Host, Judged } from './gateway/host.ts';
+import { leaving } from './leaving.ts';
 import type { Machines } from './machines.ts';
 import { hosting } from './shown.ts';
 
@@ -48,7 +49,7 @@ export function knownIn(fleet: readonly Machine[], one: Machine, seen: string): 
 
 // value: the machine a word names as a person and a program each know it.
 export async function knownBy(machines: Machines, context: Context, raw: string): Promise<Known> {
-    const machine = await machines.machine(context, raw);
+    const { machine } = await leaving(machines, context, raw);
     const seen = await seenOf(context, machines.host, machine);
     const fleet = await hosting(machine.name, machines.host.machines(context));
     return knownIn(fleet, machine, seen);

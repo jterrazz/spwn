@@ -22,7 +22,7 @@ import type {
     Reached,
 } from './documents.ts';
 import { ofThisMac } from './ends.ts';
-import { strange, unproved } from './guests.ts';
+import { moved, strange, unproved } from './guests.ts';
 import {
     cleanupInput,
     copyInput,
@@ -221,7 +221,7 @@ export const remove: Plans<typeof nameInput, Deleted> = {
     confirm: (input) => ({
         consequence: `the machine ${input.name}, its disk and everything on it`,
     }),
-    errors: [badName, noMachine, running, strange, unproved, changed, hostFailed],
+    errors: [badName, noMachine, running, moved, strange, unproved, changed, hostFailed],
     example: 'machines delete dev --confirm dev',
     far: true,
     inputs: nameInput,

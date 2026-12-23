@@ -19,7 +19,7 @@ export type Acting = {
     readonly run: (call: Call) => void;
 };
 
-// invariant: every act is said from its call and asked first (ADR-023); only what the owner confirmed runs, and what
+// invariant: every act is said from its call and asked first (ADR-023), but one that changes nothing; only what the owner confirmed runs, and what
 // it became is said in the live region, a refusal in place. The act is begun with the page context's `begin`, so the composition keeps
 // it and says a failure. A call the source does not carry draws its button closed.
 export function useActing(
@@ -52,6 +52,7 @@ export function useActing(
                     refuse(
                         ran.offer === undefined ? ran.said : undefined,
                         ran.old === true ? again : undefined,
+                        ran.unanswered,
                     );
                 } else {
                     refuse();

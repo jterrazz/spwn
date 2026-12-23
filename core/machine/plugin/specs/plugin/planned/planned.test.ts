@@ -327,6 +327,7 @@ describe('planned', () => {
         root.library.set('@lab/viewer', root.library.get('tool') ?? '');
         const shown = await dev.command(...planning('viewer'));
         await dev.command(...seeing(digestOf(shown), 'viewer'));
+        await shelf.aged(context);
 
         // When - viewer is updated, moved, then removed, by its bare name
         const askedBefore = root.asked.length;
