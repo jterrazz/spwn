@@ -2347,7 +2347,7 @@
         "usage": "On every machine",
         "storage": "On every machine",
         "network": "On every machine; Mac mini (old) and web-server have their own",
-        "awake": "On every Mac; Mac mini and MacBook Pro have their own",
+        "awake": "On every device; Mac mini and MacBook Pro have their own",
         "servers": "Only on web-server and studio-infrastructure"
     },
     "drift": {

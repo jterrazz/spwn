@@ -42,4 +42,23 @@ describe('dots', () => {
             );
         },
     );
+
+    test('a button that starts a line keeps the left of its focus ring', async () => {
+        // Given - facts too long for one line, a button among them
+        let cut = '';
+        await component.render(
+            <div style={{ width: 100 }}>
+                <style>{sheet}</style>
+                <Dots parts={FACTS} />
+            </div>,
+            async () => {
+                const box = document.querySelector('.dots');
+                cut = box === null ? '' : globalThis.getComputedStyle(box).clipPath;
+                await Promise.resolve();
+            },
+        );
+
+        // Then - the box is cut past the 4 px of the ring on every side
+        expect(cut).toBe('inset(-4px)');
+    });
 });

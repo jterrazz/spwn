@@ -88,6 +88,7 @@ async function visible({ verb, said }: { verb: string; said: string }) {
                 await visitor.see(content('Open full Journal'));
                 await visitor.click(content('Try again'));
             } else if (verb === 'Set') {
+                await visitor.click(content('Change a setting…'));
                 const level = document.querySelector<HTMLSelectElement>(
                     'select[aria-label="Level"]',
                 );
@@ -99,8 +100,8 @@ async function visible({ verb, said }: { verb: string; said: string }) {
                 await visitor.fill(field('New value'), 'UTC');
                 await visitor.click(button('Set…'));
             } else {
-                await visitor.click(content('Why these values?'));
-                await visitor.click(button('Refresh…'));
+                document.querySelector<HTMLElement>('.held > summary')?.click();
+                await visitor.click(button('Refresh… lab'));
             }
             if (verb !== 'Try again') {
                 await visitor.click(button(verb, { exact: true }));

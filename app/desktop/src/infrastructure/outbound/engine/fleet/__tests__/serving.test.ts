@@ -65,5 +65,9 @@ describe('serving', () => {
         expect(isUnserved(serving) || isUnserved(serving.keeps) || serving.keeps.says).toBe(
             sentence,
         );
+        // Then - only one that waits for a yes says so, for the page to ask it
+        expect(!isUnserved(serving) && !isUnserved(serving.keeps) && serving.keeps.waits).toBe(
+            said.kept === 'unapproved' ? true : undefined,
+        );
     });
 });
