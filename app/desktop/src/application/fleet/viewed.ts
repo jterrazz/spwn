@@ -14,7 +14,7 @@ import type {
 } from './model.ts';
 import type { Served } from './read.ts';
 import { servedOf, UNSERVED } from './read.ts';
-import { gb } from './said.ts';
+import { checkNamed, gb } from './said.ts';
 
 // value: one line of what an act changes: what is kept, reset or erased, with its tone, and the verb that clears it
 // value: (a call, or a page to open) when there is one.
@@ -47,12 +47,15 @@ export type Diagram = {
     readonly device: string;
     readonly machine: string;
     readonly memory?: Memory;
+    readonly name: string;
 };
 
 // value: what a confirmation says (ADR-023): its verb and title, what it is made on, whether it is dangerous, the name
 // value: to type, whether something blocks it, its short sentence and its body, what it changes, the exact steps behind
 // value: it and their file when those are said plainly, its drawing, and how long it usually takes.
 export type Said = {
+    // value: an act that changes nothing runs on its press, with no question.
+    readonly asks?: false;
     readonly blocked: boolean;
     readonly body: string;
     readonly consequences: readonly Consequence[];
@@ -202,7 +205,12 @@ function memoryOf(
 }
 
 // value: the drawing of an act on a machine, as a part of what it says; nothing when the machine is not found.
-export function drawn(view: View, id: string, after: Diagram['after']): Partial<Said> {
+export function drawn(
+    view: View,
+    id: string,
+    after: Diagram['after'],
+    name = machineName(view, id),
+): Partial<Said> {
     const { device } = placed(view, id);
     if (device === undefined) {
         return {};
@@ -213,6 +221,7 @@ export function drawn(view: View, id: string, after: Diagram['after']): Partial<
             after,
             device: device.id,
             machine: id,
+            name,
             ...(memory === undefined ? {} : { memory }),
         },
     };
@@ -266,9 +275,11 @@ export function checked(call: Call, view: View): Said {
             verb: 'Check now',
         });
     }
+    const found = (servedOf(view.machinefiles?.[machine]?.checks ?? []) ?? []).find(
+        (one) => one.id === only,
+    );
     const name =
-        (servedOf(view.machinefiles?.[machine]?.checks ?? []) ?? []).find((one) => one.id === only)
-            ?.name ?? only;
+        found?.area === 'Programs' ? found.name : checkNamed(found?.name ?? only, view.library);
     return plain(machine, {
         body: `Spwn reads this setting on ${machine} once more. Nothing on it changes.`,
         title: `Check ${name} again?`,

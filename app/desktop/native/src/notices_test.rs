@@ -1,7 +1,6 @@
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -9,17 +8,15 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use super::{follow, listen, notice, pause, tried, Notice, Said, AGAIN, KINDS, SOON, SOONS, WATCHED};
+use crate::scratch::folder;
 
 fn socket_path() -> PathBuf {
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, Ordering::SeqCst);
-    std::env::temp_dir().join(format!("notices-{}-{n}.sock", std::process::id()))
+    folder("notices").join("engine.sock")
 }
 
 // value: an engine that reads one asked line, hands it back, writes `lines`, then closes.
 fn engine(lines: &'static str) -> (PathBuf, thread::JoinHandle<Value>) {
     let path = socket_path();
-    let _ = std::fs::remove_file(&path);
     let listener = UnixListener::bind(&path).expect("a test socket binds");
     let serving = thread::spawn(move || {
         let (mut stream, _) = listener.accept().expect("the app connects");
@@ -58,10 +55,12 @@ fn the_app_asks_the_watch_and_posts_each_notice_in_the_engines_words() {
         posted.into_inner().expect("the list holds"),
         [
             Notice {
+                kind: String::from("act-ended"),
                 title: String::from("A long act ended"),
                 body: String::from("machines.create is done, after 4 min")
             },
             Notice {
+                kind: String::from("need"),
                 title: String::from("Spwn needs you"),
                 body: String::from("This Mac: the disk is full")
             },
@@ -108,6 +107,7 @@ fn a_launch_posts_its_own_notice_only_when_its_words_name_one() {
     assert_eq!(
         named,
         Some(Notice {
+            kind: String::new(),
             title: String::from("Spwn Next"),
             body: String::from("a test notice")
         })

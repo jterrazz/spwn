@@ -94,7 +94,7 @@ describe('tab', () => {
         expect(result.content.text).toContain('8/9');
         expect(result.content.text).toContain('checked 2\u202Fmin ago');
         expect(result.content.text).toMatch(
-            /Expected\s*At least 15 %\s*Read\s*14 % free\s*How\s*df -h \//u,
+            /Expected\s*At least 15%\s*Read\s*14% free\s*How\s*df -h \//u,
         );
         expect(result.html.text).toContain('class="ck pass" title="Passed · checked 09:58"');
         expect(result.errors.text).toBe('');
@@ -155,7 +155,7 @@ describe('tab', () => {
         });
 
         // Then - nothing was said in its place
-        expect(result.content.text).not.toContain('not built yet');
+        expect(result.content.text).not.toContain('Not available yet.');
     });
 
     test('a Machinefile origin glyph opens the Why popover on the file, its value and the line that declares it', async () => {
@@ -171,7 +171,7 @@ describe('tab', () => {
         expect(result.content.text).toContain(
             'Declared by its Machinefile. Extensions do not change it.',
         );
-        expect(result.content.text).toMatch(/At least 15 %[\s\S]*\.yaml:\d+/u);
+        expect(result.content.text).toMatch(/At least 15%[\s\S]*\.yaml:\d+/u);
     });
 
     test('change… opens the Machinefile change sheet of the overlays and never asks machinefile.follow', async () => {
@@ -198,7 +198,7 @@ describe('tab', () => {
 
         // Then - the file, and the Library page of the Machinefile
         expect(result.content.text).toContain(
-            'diskfree: { run: "df -h /", expect: "At least 15 %" }',
+            'diskfree: { run: "df -h /", expect: "At least 15%" }',
         );
         expect(seen.opened).toStrictEqual([{ id: 'host', page: 'machinefile' }]);
     });

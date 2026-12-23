@@ -1,4 +1,4 @@
-import { rebuildUnavailable } from '../../../application/fleet/commands.ts';
+import { unavailable } from '../../../application/fleet/commands.ts';
 import type { Ran } from '../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../application/fleet/model.ts';
 import { hm } from '../../../application/fleet/said.ts';
@@ -87,11 +87,14 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'devices.forget': forgotten,
     'devices.link': () => said('Linked a new device'),
     'devices.reach': async (run) =>
-        await operate(run, {
-            label: `Reaching ${nameOf(run.state, text(run.call, 'device'))}…`,
-            past: 'Still no answer from',
-            steps: [['Reaching it over the tailnet', 1500]],
-            target: text(run.call, 'device'),
+        await new Promise((resolve) => {
+            run.timer.after(1500, () => {
+                resolve({
+                    kind: 'refused',
+                    said: 'Open Spwn on the other Mac and check SSH access.',
+                    unanswered: true,
+                });
+            });
         }),
     'images.update': async (run) =>
         await operate(run, {
@@ -135,11 +138,11 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
 // no act for is refused as not built.
 export async function ran(run: Running): Promise<Ran> {
     if (run.call.name === 'machines.rebuild') {
-        return { kind: 'refused', said: rebuildUnavailable };
+        return { kind: 'refused', said: unavailable };
     }
     const act = ACTS[run.call.name];
     if (act === undefined) {
-        return { kind: 'refused', said: 'not built yet' };
+        return { kind: 'refused', said: 'Not available yet.' };
     }
     const machine = text(run.call, 'machine');
     const target =

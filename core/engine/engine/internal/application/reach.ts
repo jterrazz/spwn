@@ -3,6 +3,7 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { forgettingAll, forgotten, unnamedIn } from '../../../../kernel/record/forgotten.ts';
 import type { Counted, Unnamed } from '../../../../kernel/record/forgotten.ts';
 import type { Shelf, Store } from '../../../../kernel/record/record.ts';
+import { markedBy } from '../../../../kernel/secret/mark.ts';
 import type { Device } from '../../../device/composition.ts';
 import { unknown as unknownDevice } from '../../../device/contract/modes.ts';
 import type { Findings } from '../../../findings/composition.ts';
@@ -87,12 +88,28 @@ async function pairedOf(devices: Device, context: Context, name: string): Promis
     }
 }
 
+// invariant: the key every mark of this engine is taken with is drawn once, when a private input is first marked, held
+// here alone and gone with the engine; with no randomness handed, nothing private is marked, rather than by a sum.
+function drawn(random: ((count: number) => Uint8Array) | undefined): () => Uint8Array {
+    let key: Uint8Array | undefined;
+    return () => {
+        if (random === undefined) {
+            throw new Error('this engine was handed no randomness, so it marks no private input');
+        }
+        key ??= random(32);
+        return key;
+    };
+}
+
 // value: what the machines of a space are composed on, beside the shelf and the pages the parts give: the carries of
 // the engine's own stores that name a machine, the vault's delivery, the one clock, this Mac's device key, the book of
 // paired Macs, and the notices, each read once the engine composed it. A machine renamed is followed by the choice of
 // every terminal of this home, which names it; an engine with no home follows none.
 export function reachOf(
-    home: Account | undefined,
+    world: {
+        readonly home?: Account | undefined;
+        readonly random?: ((count: number) => Uint8Array) | undefined;
+    },
     clock: { readonly now: () => Date },
     { deliver, follow }: Pick<Reach, 'deliver' | 'follow'>,
     late: Late,
@@ -101,7 +118,8 @@ export function reachOf(
         carries: [switchesCarried, findingsCarried, vaultCarried],
         deliver,
         follow,
-        homed: homedOf(home),
+        homed: homedOf(world.home),
+        mark: markedBy(drawn(world.random)),
         now: () => clock.now(),
         own: async (context) => await ready(late.devices).own(context),
         paired: async (context, name) => await pairedOf(ready(late.devices), context, name),

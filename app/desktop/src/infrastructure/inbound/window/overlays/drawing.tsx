@@ -8,6 +8,7 @@ import type { Diagram, Memory, View } from '../../../../application/fleet/viewed
 import { deviceName, placed } from '../../../../application/fleet/viewed.ts';
 import { Icon } from '../parts/icons.tsx';
 import type { IconName } from '../parts/icons.tsx';
+import { machineIcon } from '../parts/machine-icon.ts';
 
 const SLOTS: readonly Slot[] = ['k1', 'k2', 'k3', 'k4'];
 
@@ -22,7 +23,7 @@ function kindOf(view: View, id: string): IconName {
     if (machine === undefined) {
         return device === undefined ? 'cube' : 'host';
     }
-    return servedOf(machine.system) === 'macos' ? 'vmmac' : 'vmlin';
+    return machineIcon(machine, view.library);
 }
 
 function Tile({
@@ -113,7 +114,7 @@ export function Drawing({
     return (
         <div aria-hidden="true" className="dia">
             <div className="drow">
-                <Tile className={was ? 'on' : 'off'} icon={icon} name={diagram.machine} />
+                <Tile className={was ? 'on' : 'off'} icon={icon} name={diagram.name} />
                 <span className="arr">
                     <Icon name="fwd" />
                 </span>
@@ -121,7 +122,7 @@ export function Drawing({
                     className={takes ? 'on' : className}
                     icon={icon}
                     label={label}
-                    name={diagram.machine}
+                    name={diagram.name}
                 />
             </div>
             {bar}

@@ -4,10 +4,12 @@ import { anImage, review, verified } from '../../../../hypervisor/contract/hyper
 import type { Guest, Hypervisor, Receipt } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Doubted } from '../../../contract/documents.ts';
 import { buildFailed } from '../../../contract/modes.ts';
+import type { Asked, Foretold } from '../../application/gateway/store.ts';
 import { nextGuestOf } from '../../domain/image.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
 import type { Handed } from './build.ts';
+import { foretold, standing } from './foretold.ts';
 import type { Naming } from './found.ts';
 import { remainsOf, strangersOf } from './halves.ts';
 import { buildsLeft } from './interrupted.ts';
@@ -33,6 +35,14 @@ function complete(builds: Builds): Handed | undefined {
     return bake === undefined || mark === undefined || seal === undefined || unmark === undefined
         ? undefined
         : { ...builds, bake, mark, seal, unmark };
+}
+
+function whole(builds: Builds, { name }: Recipe): Handed {
+    const handed = complete(builds);
+    if (handed === undefined) {
+        throw buildFailed.of(`${name}: this engine is handed no way to build an image`);
+    }
+    return handed;
 }
 
 // value: the images the engine fetched on this Mac, held as guests of the hypervisor open answers, each known by its
@@ -71,15 +81,28 @@ export class Images {
     }
 
     async #naming(context: Context): Promise<Naming> {
-        const { holds, underway, unfinished, unmark } = this.#builds;
+        const { holds, markable, underway, unfinished, unmark } = this.#builds;
         return {
             book: this.#book,
             holds,
             opened: await this.#open(context),
             unmark,
+            ...(markable && { markable }),
             ...(underway && { underway }),
             ...(unfinished && { unfinished }),
         };
+    }
+
+    async foretold(context: Context, asked: Asked): Promise<Foretold> {
+        const told = await foretold(context, await this.#naming(context), asked);
+        if (asked.recipe !== undefined && told.makes !== 'none') {
+            whole(this.#builds, asked.recipe);
+        }
+        return told;
+    }
+
+    async standing(context: Context, name: string): Promise<Held | undefined> {
+        return await standing(context, await this.#naming(context), name);
     }
 
     async replaces(context: Context, name: string, disk: number | undefined): Promise<boolean> {
@@ -164,10 +187,7 @@ export class Images {
     // guest is fetched; a guest of the image's or the build's name made by hand is never deleted for it, nor marked.
     // What an interrupted build left is cleared when its identity proves it, and is never taken on a doubt.
     async build(context: Context, recipe: Recipe, beside = false): Promise<void> {
-        const handed = complete(this.#builds);
-        if (handed === undefined) {
-            throw buildFailed.of(`${recipe.name}: this engine is handed no way to build an image`);
-        }
+        const handed = whole(this.#builds, recipe);
         const guest = recipe.guest();
         const at = beside ? nextGuestOf(recipe.name) : recipe.name;
         const naming = await this.#naming(context);

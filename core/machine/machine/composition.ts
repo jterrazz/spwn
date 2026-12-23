@@ -27,6 +27,7 @@ import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
+import { markable } from './internal/infrastructure/own/mark.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 import { looking } from './internal/infrastructure/own/watch.ts';
 
@@ -65,15 +66,18 @@ export type { Reaching } from './internal/application/reaching.ts';
 // engine makes through that call, its place and whether it is stopped.
 export { place, shownBy } from './internal/application/place.ts';
 
-// invariant: the words the command line runs a login to a machine reached by, the system's own ssh first. A program a
-// person answers at their terminal (`seated`) is run as the engine runs one there, found in the machine's fixed folders
-// and never by the shell of its user, whose PATH a session with a command never sets.
+// invariant: the words the command line runs a login to a machine reached by, the system's own ssh first. A command,
+// with a terminal (`seated`) or without one, is run as the engine runs one there, found in the folders Spwn's plugins
+// install into, then on the PATH the person's own login gave, then in the system's.
 export function login(
     reached: Reached,
     words: readonly string[] | undefined,
     seated = false,
 ): readonly string[] {
-    const run = seated && words !== undefined && words.length > 0 ? inGuest(words, true) : words;
+    const run =
+        words !== undefined && words.length > 0
+            ? inGuest(words, seated ? 'seated' : 'asked')
+            : words;
     return worded(reached, run, seated);
 }
 
@@ -89,11 +93,7 @@ export { computerNamed } from './internal/domain/name.ts';
 // engine answered where to reach: a login to a machine, a command run in one, and the unlock of a paired Mac's disk.
 // No face answers one through here: each refuses, so a face that has no reach of its own never runs one.
 export function reaches(): readonly Meta[] {
-    return [
-        bind(ssh, unreached).meta(),
-        bind(exec, unreached).meta(),
-        bind(unlocking, unreached).meta(),
-    ];
+    return [bind(ssh, unreached).meta(), bind(exec, unreached).meta()];
 }
 
 async function unreached(): Promise<never> {
@@ -190,6 +190,7 @@ export type OwnFleet = Fleet &
         readonly wake: () => void;
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
+        readonly markable: (context: Context, name: string, clears: boolean) => Promise<void>;
         readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
         readonly spell: (context: Context) => Promise<void>;
@@ -206,8 +207,8 @@ function commanding(...given: Parameters<typeof over>): Fleet {
     const again = (fleet: Fleet): Fleet => ({
         ...fleet,
         reaching: (project) => again(fleet.reaching(project)),
-        run: async (context, name, command) =>
-            await fleet.run(looking(context, false), name, command),
+        run: async (context, name, command, input) =>
+            await fleet.run(looking(context, false), name, command, input),
     });
     return again(over(...given));
 }
@@ -264,6 +265,9 @@ export function own(given: Owned): OwnFleet {
         ...fleet,
         ...claimsOf(host.book),
         mark: host.mark.bind(host),
+        markable: async (context, name, clears) => {
+            await markable(context, host, await host.open(context), { clears, name });
+        },
         benches: host.benches,
         looking,
         wake: host.changes.wake,

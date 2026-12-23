@@ -1,5 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { hold } from '../../../../kernel/secret/value.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
 import { changed, failed, noDoor, tooLarge } from '../../../system/contract/errors.ts';
 import type { Files, Read } from '../../../system/contract/files.ts';
 import { ShutError } from '../../../system/contract/shut.ts';
@@ -16,14 +18,19 @@ export type HomeFiles = Pick<Files, 'make' | 'remove' | 'write'> & {
 // value: the word a script is handed for a file that is not there, which no base64 is.
 const nothing = '-';
 
-// invariant: the bytes of a file pass as words of a command, which any program of the guest may read while it runs. So
-// a setting reaches only the files named here, and none that may hold a secret is ever named.
+// invariant: the bytes of a file are handed to a command on its input, never as words, which any program of the guest
+// may read while it runs and its agent keeps. A setting reaches only the files named here all the same, and none that
+// may hold a secret is ever named.
 export const settable: readonly string[] = ['.ssh/authorized_keys'];
 
 // value: what the name of a copy ends with that a repair said to a person makes, and that no act of this door makes.
 export const repaired = '.spwn-copy';
 
-const { base64, basename, chmod, cmp, cp, dirname, find, id, ln, mkdir, mv, rm, sync } = system;
+// value: the line that ends what an act is handed, which no base64 is.
+const ended = '.';
+
+const { base64, basename, chmod, cmp, cp, dirname, find, head, id, ln, mkdir, mv, rm, sync } =
+    system;
 
 // value: what the scripts open with, after the words of the home: `x` ends on a status and says where, from the home;
 // `d` decodes a word, in the flag the guest's `base64` takes; `o` refuses a file or a folder of another account; `s`
@@ -36,6 +43,9 @@ const helpers = [
     `d() { printf %s "$1" | ${base64} $b; }`,
     `u=$(${id} -u); o() { [ -n "$(${find} -H "$1" -prune -user "$u" -print)" ] || x 78 "$1"; }`,
     `s() { if [ "$1" = '${nothing}' ]; then if [ -e "$p" ] || [ -L "$p" ]; then exit 81; fi; else [ ! -L "$p" ] && [ -f "$p" ] && d "$1" | ${cmp} -s - "$p" || exit 81; fi; }`,
+    // invariant: what an act is handed is read whole before anything is done: the bytes read in `was`, those to write in
+    // `new`, then the line that ends them; one cut on its way stops the act with the file as it was.
+    `i() { i=$(/bin/cat); [ "$(printf '%s\\n' "$i" | ${head} -n 3 | /usr/bin/tail -n 1)" = '${ended}' ] || exit 82; was=$(printf '%s\\n' "$i" | ${head} -n 1); new=$(printf '%s\\n' "$i" | ${head} -n 2 | /usr/bin/tail -n 1); }`,
     // invariant: a folder that is not there while its copy stands is the owner's, cut out of a repair: never made anew.
     `v() { if [ ! -e "$1" ] && [ ! -L "$1" ] && [ -d "$1${repaired}" ]; then x 86 "$1"; fi; }`,
     `t() { g=$(${dirname} -- "$p"); [ -d "$g" ] || x 74 "$g"; o "$g"; [ -z "$(${find} -H "$g" -prune \\( -perm -020 -o -perm -002 \\) -print)" ] || x 83 "$g"; [ -w "$g" ] && [ -x "$g" ] || x 84 "$g"; }`,
@@ -46,8 +56,8 @@ const helpers = [
 // gives its copy, and no other.
 const swept = `m=$(${basename} -- "$p"); set +f; for f in "$g/.$m.spwn."*; do case \${f##*.spwn.} in '' | *[!0-9]*) continue ;; esac; if [ -f "$f" ] && [ ! -L "$f" ]; then ${rm} -f -- "$f"; fi; done; set -f`;
 
-// value: each act, `$1` its path from the home, `$2` the bytes that were read there, `$3` the bytes to write and `$4`
-// the mode of a file that was not there. A read asks all a write asks, so a plan says what its write would refuse.
+// value: each act, `$1` its path from the home, `$2` the mode of a file that was not there; `was` the bytes that were
+// read there and `new` the bytes to write, from its input. A read asks all a write asks, so a plan says what its write would refuse.
 const acts = {
     make: [
         'v "$h/$1"; c "$1"; if w "$1"; then [ -d "$p" ] || exit 74; exit 0; fi; t; umask 077',
@@ -58,19 +68,19 @@ const acts = {
         'w "$1"; e=$?; c "$1"; t; [ "$e" = 0 ] || exit 73; k; [ -r "$p" ] || exit 85',
         ...reading.slice(2),
     ],
-    remove: ['w "$1" || exit 81; c "$1"; t; k; s "$2"', `${rm} -f -- "$p" || exit 82`],
+    remove: ['i; w "$1" || exit 81; c "$1"; t; k; s "$was"', `${rm} -f -- "$p" || exit 82`],
     write: [
-        `w "$1"; c "$1"; [ -d "$(${dirname} -- "$h/$1")" ] || exit 72; t; [ ! -e "$p" ] || k; s "$2"`,
+        `i; w "$1"; c "$1"; [ -d "$(${dirname} -- "$h/$1")" ] || exit 72; t; [ ! -e "$p" ] || k; s "$was"`,
         swept,
         'n="$g/.$m.spwn.$$"; if [ -e "$n" ] || [ -L "$n" ]; then exit 82; fi; umask 077',
         `trap '${rm} -f -- "$n"' EXIT`,
-        `if [ "$2" = '${nothing}' ]; then (set -C; : > "$n") || exit 82; ${chmod} "$4" "$n" || exit 87; else ${cp} -p -- "$p" "$n" || exit 82; fi`,
+        `if [ "$was" = '${nothing}' ]; then (set -C; : > "$n") || exit 82; ${chmod} "$2" "$n" || exit 87; else ${cp} -p -- "$p" "$n" || exit 82; fi`,
         `if [ ! -w "$n" ]; then ${chmod} u+w "$n" && r=1 || exit 87; fi`,
-        `d "$3" > "$n" && d "$3" | ${cmp} -s - "$n" || exit 82`,
+        `d "$new" > "$n" && d "$new" | ${cmp} -s - "$n" || exit 82`,
         `if [ "$r" = 1 ]; then ${chmod} u-w "$n" || exit 87; fi`,
         `${sync} "$n" 2> /dev/null || ${sync} || exit 82`,
-        's "$2"',
-        `if [ "$2" = '${nothing}' ]; then ${ln} -- "$n" "$p" || exit 81; else ${mv} -f -- "$n" "$p" || exit 82; fi`,
+        's "$was"',
+        `if [ "$was" = '${nothing}' ]; then ${ln} -- "$n" "$p" || exit 81; else ${mv} -f -- "$n" "$p" || exit 82; fi`,
     ],
 } as const;
 
@@ -90,6 +100,11 @@ function stopped(machine: string, path: string, exit: number, output: string): E
     const kind = [...shut].find(([status]) => status === exit)?.[1];
     const where = `${machine}: ${output === '' ? path : place}`;
     return kind === undefined ? refusedAs(where, exit) : failed.because(where, new ShutError(kind));
+}
+
+// value: what an act is handed: the bytes read, those to write, each one line of base64, and its end.
+function handed(before: string, data: string): Value {
+    return hold('', new TextEncoder().encode([before, data, ended, ''].join('\n')));
 }
 
 function encoded(bytes: Uint8Array): string {
@@ -113,9 +128,9 @@ export function guestFiles(machine: string, run: Run, only?: readonly string[]):
         context: Context,
         path: string,
         lines: readonly string[],
-        ...words: readonly string[]
+        given: Pick<Parameters<typeof inHome>[3], 'input' | 'words'> = {},
     ): Promise<string> => {
-        const ran = await inHome(machine, run, context, { lines, paths: [path], words });
+        const ran = await inHome(machine, run, context, { lines, paths: [path], ...given });
         if (ran.exit !== 0) {
             throw stopped(machine, path, ran.exit, ran.output);
         }
@@ -150,7 +165,9 @@ export function guestFiles(machine: string, run: Run, only?: readonly string[]):
         },
         remove: async (context, path, { sum, there }) => {
             held(path, (file) => file === path);
-            await act(context, path, [helpers, ...acts.remove], was(path, there, sum));
+            await act(context, path, [helpers, ...acts.remove], {
+                input: handed(was(path, there, sum), ''),
+            });
         },
         write: async (context, path, { data, mode, seen: { sum, there } }) => {
             held(path, (file) => file === path);
@@ -158,8 +175,10 @@ export function guestFiles(machine: string, run: Run, only?: readonly string[]):
                 throw tooLarge.of(`${machine}: ${path}`);
             }
             const permission = mode.toString(8).padStart(4, '0');
-            const before = was(path, there, sum);
-            await act(context, path, [helpers, ...acts.write], before, encoded(data), permission);
+            await act(context, path, [helpers, ...acts.write], {
+                input: handed(was(path, there, sum), encoded(data)),
+                words: [permission],
+            });
         },
     };
 }
@@ -172,7 +191,10 @@ export async function guestHomes(_context: Context, machine: Machine): Promise<H
     return await Promise.resolve(
         guestFiles(
             machine.name(),
-            async (context, command) => await machine.run(context, ...command),
+            async (context, command, input) =>
+                input === undefined
+                    ? await machine.run(context, ...command)
+                    : await machine.runGiven(context, input, ...command),
             settable,
         ),
     );

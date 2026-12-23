@@ -6,7 +6,9 @@ import type { Operation } from './model.ts';
 export type Failed = { readonly act: string; readonly said: string };
 
 // value: where a setup is, in words. `signed`, the accounts the engine read as signed in since they were waited for; `unseen`, a part of the job could be read only once its computer ran; `doing`, the
-// value: plugin or the step an installation is at, or the list it waits for; `differs`, how the plan parts from the one shown; `failed`, why it stopped.
+// value: plugin or the step an installation is at, or the list it waits for; `differs`, how the plan parts from the one shown; `failed`, why it stopped;
+// value: `other`, the checks of a ready computer that are neither in order nor an account; `awaited`, the accounts whose
+// value: sign-in its owner opened and no check has read as signed in.
 export type Setup = {
     readonly label: string;
     readonly busy?: true;
@@ -24,6 +26,8 @@ export type Setup = {
     readonly unseen?: true;
     readonly doing?: string;
     readonly failed?: Failed;
+    readonly other?: readonly string[];
+    readonly awaited?: readonly string[];
 };
 
 export const awaiting = 'Running · Review the installation plan';
@@ -115,4 +119,39 @@ export function checkedSetup(result: Ran, id: string, before: Before = {}): Setu
             ? result.said
             : 'The checks could not be verified.';
     return { label, check: true };
+}
+
+// invariant: a sign-in its owner opened is awaited until a check says it is done.
+function awaitedOf(
+    { awaited }: Setup,
+    { waits = [] }: Pick<Setup, 'waits'>,
+): Pick<Setup, 'awaited'> {
+    return awaited === undefined
+        ? {}
+        : { awaited: awaited.filter((name) => waits.some((one) => one.name === name)) };
+}
+
+// invariant: a program a look finds missing is no longer said to be installed.
+// invariant: a computer shown ready stays so when it is looked at again. What else that look finds is told beside it, and
+// invariant: an account it no longer names is not known. Nothing changes on a look that ended on no check of it.
+export function lookedAgain(result: Ran, id: string, before: Setup): Setup | undefined {
+    if (result.kind === 'refused' || result.checks?.machine !== id) {
+        return undefined;
+    }
+    const next = checkedSetup(result, id, before);
+    if (next.ready === true) {
+        return { ...next, ...awaitedOf(before, next) };
+    }
+    const { signed = [], waits = [], wrong = [] } = result.checks;
+    const told = new Set([...signed, ...waits.map(({ name }) => name)]);
+    const unread = (before.waits ?? []).map(({ name }) => name).filter((name) => !told.has(name));
+    const accounts = accountsOf({ ...result.checks, unread }, before);
+    const found = (before.installed ?? []).filter((name) => !wrong.includes(name));
+    return {
+        ...before,
+        ...accounts,
+        ...awaitedOf(before, accounts),
+        installed: [...new Set([...found, ...result.checks.installed])],
+        other: wrong,
+    };
 }

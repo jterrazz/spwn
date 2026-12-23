@@ -1,12 +1,13 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { changed, mountedIn } from '@spwn/core/extension';
-import type { Extension } from '@spwn/core/extension';
+import type { Extension, Mode } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { rebuilt } from '../../../contract/acts.ts';
+import { replaced, untold } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
 import { clearing } from '../../../internal/domain/clearing.ts';
 import {
@@ -247,8 +248,10 @@ function moves(e: Extension): readonly Outcome[] {
 }
 
 // value: what of a call's declared outcomes no outcome proves: its success, its question when it asks one, and each
-// failure of its own it declares. A command line gives no mark back, so the one that answers a mark is proved on the
-// wire, in `shown`.
+// failure of its own it declares, but for those `shown` proves on the wire: the one that answers a mark, which a command
+// line never gives back, and the two of a folder no mark tells or another took the place of.
+const provedOnTheWire: ReadonlySet<Mode> = new Set([changed, replaced, untold]);
+
 function unproven(e: Extension, on: Machine, proven: ReadonlySet<string>): readonly string[] {
     return (e.calls ?? []).flatMap((call) => {
         const meta = call(on).meta();
@@ -256,7 +259,7 @@ function unproven(e: Extension, on: Machine, proven: ReadonlySet<string>): reado
             `${meta.name} done`,
             ...(meta.confirms ? [`${meta.name} confirmation.needed`] : []),
             ...meta.errors
-                .filter((mode) => mode !== changed)
+                .filter((mode) => !provedOnTheWire.has(mode))
                 .map((mode) => `${meta.name} ${mode.code}`),
         ];
         return owed.filter((named) => !proven.has(named));

@@ -2,21 +2,14 @@ import { program } from '@spwn/core/extension/display';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Fleet } from '../../../../../application/fleet/gateway.ts';
-import type {
-    Device,
-    Extension,
-    MachineMachinefile,
-    Need,
-    Operation,
-} from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
-import type { Follow, Read, Served } from '../../../../../application/fleet/read.ts';
+import type { Device, MachineMachinefile } from '../../../../../application/fleet/model.ts';
+import type { Follow } from '../../../../../application/fleet/read.ts';
+import { needsNamed } from '../../../../../application/fleet/said.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { agedOf, useNow } from '../../parts/aged.ts';
+import { useNow } from '../../parts/aged.ts';
 import { EmptyState } from '../../parts/empty.tsx';
-import { identified, useActivity } from '../../parts/readings.ts';
+import { identified } from '../../parts/readings.ts';
 import { Refusal } from '../../parts/refused.tsx';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -24,23 +17,15 @@ import type { PageModule, TabModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
 import { differOf } from '../../tabs/machinefile/picked.ts';
 import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
-import { Overview } from '../../tabs/overview/overview.tsx';
-import { widgetsOf } from '../../tabs/overview/widgets.ts';
-import type { Acting } from './acting.ts';
 import { useActing, valueOf } from './acting.ts';
 import { Bar } from './bar.tsx';
 import { OperationCard } from './card.tsx';
 import { Head } from './head.tsx';
-import { failingOf, idOf, runningOn, seatOf, stateOf } from './machine.ts';
-import type { Seat } from './machine.ts';
+import { failingOf, runningOn, seatOf, stateOf } from './machine.ts';
+import { OverviewOf } from './overview.tsx';
 import { tabItemsOf } from './tabs.ts';
 
 import sheet from './machine.css?inline';
-
-function seriesOf<T>(read: Read<Served<T>>): T | undefined {
-    const value = valueOf(read);
-    return value === undefined ? undefined : servedOf(value);
-}
 
 function Gone(): ReactElement {
     const { announce, open } = usePage();
@@ -73,67 +58,6 @@ function Gone(): ReactElement {
     );
 }
 
-const UNASKED_AWAKE: ReturnType<Fleet['awake']> = () => () => undefined;
-function OverviewOf({
-    acting,
-    extensions,
-    fleet,
-    needs,
-    operations,
-    seat,
-}: {
-    readonly acting: Acting;
-    readonly extensions: readonly Extension[];
-    readonly fleet: Fleet;
-    readonly needs: readonly Need[];
-    readonly operations: readonly Operation[];
-    readonly seat: Seat;
-}): ReactElement {
-    const id = idOf(seat);
-    const { cpu, memory } = useActivity(id);
-    const accounts = useRead(useMemo(() => fleet.accounts(id), [fleet, id]));
-    const network = useRead(useMemo(() => fleet.network(id), [fleet, id]));
-    const awake = useRead(
-        useMemo(
-            () => (seat.kind === 'device' ? fleet.awake(id) : UNASKED_AWAKE),
-            [fleet, id, seat.kind],
-        ),
-    );
-    const journal = useRead(fleet.journal);
-    const state = stateOf(seat, runningOn(operations, id));
-    const now = useNow();
-    const aged = {
-        accounts: agedOf(accounts, now),
-        awake: agedOf(awake, now),
-        ports: agedOf(network, now),
-    };
-    const widgets = widgetsOf({
-        aged,
-        cpu,
-        accounts: seriesOf(accounts),
-        network: seriesOf(network),
-        awake: seriesOf(awake),
-        extensions,
-        memory,
-        needs,
-        now,
-        operations,
-        seat,
-        state,
-    });
-    return (
-        <Overview
-            acting={acting}
-            journal={valueOf(journal)}
-            needs={needs}
-            now={now}
-            operations={operations}
-            place={seat}
-            widgets={widgets}
-        />
-    );
-}
-
 // value: a Machinefile nobody asks: the read of a machine whose programs do not differ, which waits and asks nothing.
 const UNASKED: Follow<MachineMachinefile> = (heard) => {
     heard({ kind: 'waiting' });
@@ -159,11 +83,11 @@ function useMachinefiles(machine: string, differs: boolean): View['machinefiles'
 // value: what a machine's page reads beside its devices, and how it acts from them.
 function useAround(devices: readonly Device[], machine: string) {
     const { clock, fleet } = usePage();
-    const needs = valueOf(useRead(fleet.needs)) ?? [];
     const operations = valueOf(useRead(fleet.operations)) ?? [];
     const health = valueOf(useRead(fleet.health));
     const extensions = valueOf(useRead(fleet.extensions)) ?? [];
     const library = valueOf(useRead(fleet.library)) ?? [];
+    const needs = needsNamed(valueOf(useRead(fleet.needs)) ?? [], library);
     const machinefiles = useMachinefiles(machine, differOf(health, machine, {}).count > 0);
     const now = clock();
     const view = useMemo<View>(

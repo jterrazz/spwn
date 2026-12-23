@@ -940,7 +940,10 @@ export type Home = {
     readonly holds: (context: Context, folder: string) => Promise<boolean>;
     readonly make: (context: Context, folder: string) => Promise<void>;
     readonly erase: (context: Context, folder: string, identity?: string) => Promise<void>;
-    readonly identity: (context: Context, folder: string) => Promise<string>;
+    readonly identity: (context: Context, folder: string) => Promise<{
+        readonly is: string;
+        readonly sure: boolean;
+    }>;
     readonly move: (context: Context, from: string, to: string) => Promise<void>;
     readonly read: (context: Context, file: string) => Promise<readonly [
         Uint8Array,
@@ -955,6 +958,8 @@ export type Machine = {
     readonly name: () => string;
     readonly facts: () => Traits;
     readonly run: (context: Context, ...command: readonly string[]) => Promise<Ran>;
+    readonly runGiven: (context: Context, input: Secret, ...command: readonly string[]) => Promise<Ran>;
+    readonly mark: (input: Secret) => string;
     readonly entries: (context: Context, kind: string) => Promise<readonly Entry[]>;
     readonly configuration: () => Values;
     readonly remember: (context: Context, history: string, document: string) => Promise<void>;
@@ -1272,7 +1277,7 @@ export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
 
 file core/kernel/call/awaited.ts
-export type Sight = string | (Partial<Marked> & Pick<Marked, 'seen'>);
+export type Sight = (Partial<Marked> & Pick<Marked, 'seen'>) | string;
 
 file core/kernel/call/declaration.ts
 export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
@@ -2108,6 +2113,23 @@ export type Shape = {
     readonly words: readonly Meaning[];
 };
 
+file core/kernel/secret/value.ts
+export declare class Value {
+    #private;
+    constructor(name?: string, plain?: Uint8Array, shown?: boolean);
+    reveal(): Uint8Array | undefined;
+    empty(): boolean;
+    size(): number;
+    lasting(): boolean;
+    wipe(): void;
+    toString(): string;
+    goString(): string;
+    toJSON(): string;
+    [Symbol.toPrimitive](): string;
+    unmarshalJSON(_raw: string): void;
+    unmarshalText(_raw: string): void;
+}
+
 file core/kernel/step/mounts.ts
 export declare const mountedIn = 4;
     = 4
@@ -2122,8 +2144,12 @@ export declare class Step {
     static writes(does: string, run: readonly string[], files: readonly string[]): Step;
     static writesUnknown(does: string, run: readonly string[], why: string): Step;
     asRoot(): Step;
+    given(input: Value): Step;
+    handed(text: string): Step;
+    saying(does: string): Step;
     does(): string;
     run(): string[];
+    input(): undefined | Value;
     root(): boolean;
     files(): string[];
     unknown(): readonly [

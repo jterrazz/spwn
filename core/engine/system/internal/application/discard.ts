@@ -1,7 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { changed, failed, notOwner, otherDisk } from '../../contract/errors.ts';
 import type { Answer } from '../../contract/kernel.ts';
-import type { Identity } from '../../contract/local.ts';
+import type { FolderIdentity } from '../../contract/local.ts';
 import { same } from './identity.ts';
 import { hold, ownFolder } from './named.ts';
 import type { Reach } from './reach.ts';
@@ -116,12 +116,13 @@ export async function discarded(
     reach: Reach,
     context: Context,
     folder: string,
-    identity?: Identity,
+    identity?: FolderIdentity,
 ): Promise<void> {
     const { base, dir, fd, stat } = await reach.entered(folder);
     const numbers = reach.door.constants;
     try {
-        if (identity !== undefined && !same(identity, stat)) {
+        const { born } = await reach.fstat(fd, folder);
+        if (identity !== undefined && !(same(identity, stat) && identity.born === born)) {
             throw changed.of(folder);
         }
         const parent = await reach.fstat(dir, folder);

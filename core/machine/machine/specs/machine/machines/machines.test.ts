@@ -6,7 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
-import { strange, unproved as unidentified } from '../../../contract/guests.ts';
+import { moved, strange, unproved as unidentified } from '../../../contract/guests.ts';
 import { copy } from '../../../contract/machines.ts';
 import {
     badMount,
@@ -90,6 +90,7 @@ function hosts() {
         { name: 'unkeyed', state: 'stopped' },
         { name: 'handmade', state: 'stopped' },
         { name: 'doubted', state: 'stopped' },
+        { name: 'departed', state: 'stopped' },
         { name: 'remade', state: 'stopped' },
     );
     unkept.fails = new Map([
@@ -100,6 +101,7 @@ function hosts() {
         ['halfway', interrupted],
         ['unkeyed', noKey],
         ['handmade', strange],
+        ['departed', moved],
         ['doubted', unidentified],
         ['remade', changed],
     ]);
@@ -190,7 +192,7 @@ const lines = [
     'machines.create | machine.no-key | onKeyless | machines create box --image base | 2 |  | machine.no-key: base',
     'machines.delete | confirmation.needed | onHost | machines delete lab | 2 |  | confirmation.name-needed: the machine lab, its disk and everything on it',
     'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
-    'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: spwn machines delete <name> [--plan] [--confirm <name>] [--json]',
+    'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: --yes is not an option here. Usage: spwn machines delete <name> [--plan] [--confirm <name>] [--json]',
     'machines.delete | another name typed | onHost | machines delete lab --confirm dev | 2 |  | confirmation.mismatch: dev, where the command acts on lab',
     'machines.list | nothing was deleted without the name | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | machine.running | onHost | machines delete lab --confirm lab | 2 |  | machine.running: lab',
@@ -203,6 +205,7 @@ const lines = [
     'machines.delete | machine.no-machine | onHost | machines delete ghost --confirm ghost | 2 |  | machine.no-machine: ghost',
     `machines.delete | machine.bad-name | onHost | machines delete ${long} --confirm ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.delete | machine.not-ours | onUnkept | machines delete handmade --confirm handmade | 2 |  | machine.not-ours: handmade',
+    'machines.delete | machine.renamed-outside | onUnkept | machines delete departed --confirm departed | 2 |  | machine.renamed-outside: departed',
     'machines.delete | machine.unproved | onUnkept | machines delete doubted --confirm doubted | 2 |  | machine.unproved: doubted',
     'machines.delete | confirmation.changed | onUnkept | machines delete remade --confirm remade | 2 |  | confirmation.changed: remade',
     'machines.delete | machine.host-failed | offHost | machines delete dev --confirm dev | 1 |  | machine.host-failed: dev: the host is unplugged',

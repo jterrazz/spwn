@@ -3,15 +3,11 @@ import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import { dataOf, digestOf, doesOf, openedOver, outcome, said, started } from './__setup__/fleet.ts';
+import { runsForReal } from './__setup__/homed.ts';
 
 afterAll(async () => {
     await unmade();
 });
-
-// value: the line a guest's `sh` opens with, so the installer of Oh My Zsh alone runs for real, in the home given.
-function installerIn(home: string): string {
-    return `case "$2" in *'/.oh-my-zsh"'*) HOME='${home}' PATH='${home}/bin:/usr/bin:/bin' exec /bin/sh "$@" ;; esac\n`;
-}
 
 // value: what each action of the journal keeps of what a manager or a script wrote, in their order.
 function outputsOf(stdout: string): readonly unknown[] {
@@ -34,11 +30,10 @@ describe('refused', () => {
         writeFileSync(join(home, '.oh-my-zsh/mine'), 'owner');
         writeFileSync(
             join(home, 'bin/git'),
-            '#!/bin/sh\nmkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh"\n',
+            '#!/bin/sh\ncase " $* " in *" clone "*) mkdir "$HOME/.oh-my-zsh" && echo cloned > "$HOME/.oh-my-zsh/oh-my-zsh.sh" ;; esac\n',
             { mode: 0o755 },
         );
-        const shell = join(place.machines, 'programs/sh');
-        writeFileSync(shell, `${installerIn(home)}${readFileSync(shell, 'utf8')}`);
+        runsForReal(place, '/.oh-my-zsh"', { home, path: `${home}/bin:/usr/bin:/bin` });
         const name = '@spwn/ohmyzsh';
         const install = ['plugins', 'install', name, '--on', 'dev', '--confirm', name];
         const plan = ['plugins', 'plan', name, '--on', 'dev', '--json'];
@@ -55,7 +50,7 @@ describe('refused', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - each form says the path and what to do, the journal what apt unpacked first, and nothing is left to install
+        // Then - the first run began @spwn/zsh and the second left its lines to write; each form says the path and what to do, the journal what apt unpacked first, and nothing is left to install
         const words = `ohmyzsh: ${home}/.oh-my-zsh is there without oh-my-zsh.sh: move it aside, then plan again`;
         const when =
             'a command failed during planning or installation. Check the machine for partial changes';
@@ -73,7 +68,7 @@ describe('refused', () => {
             {
                 exit: 1,
                 stderr: '',
-                stdout: `${JSON.stringify({ error: { code: 'plugins.step-failed', type: 'failed', subject, when, repair, cause: `exit 1: ${words}` } })}\n`,
+                stdout: `${JSON.stringify({ error: { code: 'plugins.step-failed', type: 'failed', subject: `${subject}; not tried: @spwn/zsh`, when, repair, cause: `exit 1: ${words}` } })}\n`,
             },
         ]);
         const unpacked = 'Unpacking git (1.0) ...\n\nUnpacking zsh (1.0) ...';

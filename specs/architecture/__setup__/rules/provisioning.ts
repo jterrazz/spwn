@@ -1,11 +1,14 @@
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 import { filesAt } from '../../../../core/engine/specs/extensiontest/__setup__/home.ts';
 import { newMachine } from '../../../../core/engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { writtenDown } from '../../../../core/engine/specs/extensiontest/__setup__/spoken.ts';
 import { withDocuments } from '../../../../core/extension/filed.ts';
 import { given } from '../../../../core/kernel/confirmation/confirmation.ts';
 import { background } from '../../../../core/kernel/confirmation/context.ts';
+import { writes } from '../../../../core/kernel/step/step.ts';
+import type { Step } from '../../../../core/kernel/step/step.ts';
 import {
     judgedBy,
     onlyOf,
@@ -20,7 +23,7 @@ import {
 } from '../../../../core/machine/plugin/specs/plugin/__setup__/bench.ts';
 import { shell } from '../../../../core/machine/plugin/specs/plugin/__setup__/shell.ts';
 import { inWorld } from '../../../../core/machine/plugin/specs/plugin/__setup__/store.ts';
-import { roots, run } from '../../../../core/machine/plugin/specs/plugin/files/__setup__/home.ts';
+import { run } from '../../../../core/machine/plugin/specs/plugin/files/__setup__/home.ts';
 import {
     mac as fakeMac,
     held,
@@ -41,6 +44,7 @@ import type {
     Machine,
     Setting,
 } from '../../../../core/plugin/specs/schema/provision/__setup__/machine.ts';
+import { opened, removed } from '../../../../packages/test/run/folder.ts';
 
 // value: the file the ledger runs its provisioning cases by, in a process of its own.
 export const machineFile: string = import.meta.path;
@@ -76,6 +80,11 @@ function preferred(argv: readonly string[]): boolean {
     return line.startsWith('act=default-') || line.includes('==spwn-default==');
 }
 
+// value: a step as the machine of the proofs writes it down: its words, then its input.
+function written(step: Step): string[] {
+    return [...writtenDown(step.run(), step.input())];
+}
+
 function recording(
     dev: ReturnType<typeof prepared>,
     ground: Ground,
@@ -86,12 +95,6 @@ function recording(
     const execute: typeof dev.run = async (call, ...argv) => {
         // invariant: a sign asked among others in one run is recorded in the words it is asked alone.
         asked.push(...(probesIn(argv) ?? [argv]).map((one) => [...one]));
-        if (ground.home !== undefined && argv[2]?.startsWith('act=file-') === true) {
-            deepStrictEqual([argv[0], argv[1], argv[3]], ['/bin/sh', '-c', 'sh']);
-            const paths = argv.slice(4, 6);
-            ok(paths.every((part) => !part.startsWith('/') && !part.split('/').includes('..')));
-            return { exit: run(ground.home, argv), output: '' };
-        }
         if (mac !== undefined && preferred(argv)) {
             return await shell(mac, pathOf(mac)).run(call, ...argv);
         }
@@ -100,7 +103,19 @@ function recording(
         }
         return await answer(call, ...argv);
     };
+    const handed = dev.runGiven.bind(dev);
+    const fed: typeof dev.runGiven = async (call, input, ...argv) => {
+        if (ground.home === undefined || argv[2]?.startsWith('act=file-') !== true) {
+            return await handed(call, input, ...argv);
+        }
+        asked.push([...writtenDown(argv, input)]);
+        deepStrictEqual([argv[0], argv[1], argv[3]], ['/bin/sh', '-c', 'sh']);
+        const paths = argv.slice(4, 6);
+        ok(paths.every((part) => !part.startsWith('/') && !part.split('/').includes('..')));
+        return { exit: run(ground.home, writes('place a file', argv).given(input)), output: '' };
+    };
     Object.defineProperty(dev, 'run', { value: execute });
+    Object.defineProperty(dev, 'runGiven', { value: fed });
     return asked;
 }
 
@@ -127,6 +142,14 @@ async function setting(text: string): Promise<Setting> {
     };
 }
 
+// value: an update of what is behind its manager, whose version now is newer than the one recorded.
+async function updated(dev: ReturnType<typeof prepared>, words: readonly string[]): Promise<void> {
+    await dev.shelf.aged(context);
+    const line = words.length === 0 ? updating(name) : [...updating(), ...words];
+    const [exit, , error] = await dev.command(...line);
+    deepStrictEqual([exit, error], [0, '']);
+}
+
 const machine: Machine = (text, ground = {}) => {
     const dev = prepared(text, ground);
     const key = dev.part.keys?.find((one) => one.name === 'plugins');
@@ -144,23 +167,21 @@ const machine: Machine = (text, ground = {}) => {
         const before = asked.length;
         ok(plan.carry);
         const [done, failed] = await plan.carry(context, async (call, step) => {
-            admin.push(step.run());
-            return await dev.run(call, ...step.run());
+            admin.push(written(step));
+            return await dev.run(call, ...written(step));
         });
         if (failed !== undefined) {
             throw failed;
         }
-        const steps = plan.steps.map((step) => step.run());
-        const privileged = plan.steps.filter((step) => step.root()).map((step) => step.run());
+        const steps = plan.steps.map(written);
+        const privileged = plan.steps.filter((step) => step.root()).map(written);
         deepStrictEqual(admin, privileged);
         equal(done.length, steps.length);
         const record = await recordOf(dev.shelf, context, name);
         return { admin, ran: asked.slice(before), record, steps };
     };
     const update = async (...words: readonly string[]) => {
-        const line = words.length === 0 ? updating(name) : [...updating(), ...words];
-        const [exit, , error] = await dev.command(...line);
-        deepStrictEqual([exit, error], [0, '']);
+        await updated(dev, words);
     };
     const refuse = async () => {
         const told = await dev.command(...installing(name));
@@ -188,12 +209,14 @@ const machine: Machine = (text, ground = {}) => {
     };
 };
 
+// invariant: this process is started with the environment its parent began with, so it never stands in the folder of
+// its parent's run: it opens one of its own, and removes it with all the cases made there.
 if (import.meta.main) {
+    const own = opened(tmpdir());
+    process.env.TMPDIR = own;
     try {
         await worker(machine);
     } finally {
-        for (const root of roots) {
-            rmSync(root, { force: true, recursive: true });
-        }
+        removed(own);
     }
 }

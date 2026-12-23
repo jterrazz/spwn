@@ -67,6 +67,7 @@ import { naming } from './machine/setup/contract/setup.ts';
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
 export { imageFiles, libraryName } from './machine/machinefile/contract/machinefile.ts';
+export { unproved as cleanupLeft, strange as notOurs } from './engine/rules/contract/rules.ts';
 export { listDownloading } from './machine/plugin/contract/modes.ts';
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
@@ -285,7 +286,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         names: async (context) => await fleet.names(context),
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
-        run: async (context, name, command) => await said(name, ranOn(context, name, command)),
+        run: async (...asked) => await said(asked[1], ranOn(...asked)),
         ...disks.opening,
         spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),

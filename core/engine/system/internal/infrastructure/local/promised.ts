@@ -25,6 +25,16 @@ function kept(appending: Set<number>, told: Answer<number>, appends: boolean): A
     return told;
 }
 
+// value: what a verb says of the socket under a connection the runtime handed; one that holds no descriptor has none.
+function asked(
+    { EBADF }: Native['constants'],
+    connection: object,
+    verb: (socket: number) => ReturnType<Native['peercred']>,
+): ReturnType<Native['peercred']> {
+    const descriptor: unknown = Reflect.get(connection, 'fd');
+    return typeof descriptor === 'number' ? verb(descriptor) : { errno: EBADF };
+}
+
 // value: the door handed as promises, each verb run at once; a descriptor closed through it is told to `closed` first,
 // so that the process does not let it go again at its end. A descriptor opened to append, and every copy of one, is
 // added to `appending`, which `closed` forgets.
@@ -67,14 +77,10 @@ export function promised(
                     holds(flags, constants.O_APPEND),
                 ),
             ),
-        peercred: async (connection) => {
-            const descriptor: unknown = Reflect.get(connection, 'fd');
-            return await Promise.resolve(
-                typeof descriptor === 'number'
-                    ? native.peercred(descriptor)
-                    : { errno: constants.EBADF },
-            );
-        },
+        peercred: async (connection) =>
+            await Promise.resolve(asked(constants, connection, native.peercred)),
+        peerpid: async (connection) =>
+            await Promise.resolve(asked(constants, connection, native.peerpid)),
         readdir: async (fd) => await Promise.resolve(native.readdir(fd)),
         readlinkat: async (dir, name) => await Promise.resolve(native.readlinkat(dir, name)),
         renameat: async (dir, from, to, flags) =>

@@ -20,6 +20,18 @@ function direct(
     return [{ call: call.name, input, target: '', said: Object.values(input).join(' '), word }];
 }
 
+// value: one check asked by its id, and said by the name its owner reads.
+function looking(call: Call): readonly Asking[] | undefined {
+    if (call.inputs.only === undefined) {
+        return direct(call, ['machine']);
+    }
+    const name = call.windowCheck ?? text(call, 'only');
+    return direct(call, ['machine', 'only'])?.map((one) => ({
+        ...one,
+        said: `${text(call, 'machine')} ${name}`,
+    }));
+}
+
 // invariant: apply requires one reviewed digest per target, in order.
 function applying(call: Call, mine: Mine): readonly Asking[] | undefined {
     const [machines, seen] = [list(call, 'machines'), list(call, 'seen')];
@@ -75,7 +87,8 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
     // value: core/machine/image/contract/images.ts, `remove` (confirm, names `image`): {image}.
     'images.delete': (call) =>
         given(call, ['image']) ? on('images.delete', text(call, 'image'), 'typed') : undefined,
-    // value: core/machine/image/contract/images.ts, `update` (acts): {image}, made on nothing named.
+    // value: core/machine/image/contract/images.ts, `update` (acts): {image}, made on nothing named, or on the image
+    // value: whose name was typed for the doubt of its question.
     'images.update': (call) =>
         given(call, ['image'])
             ? [
@@ -83,8 +96,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                       call: 'images.update',
                       input: { image: text(call, 'image') },
                       said: text(call, 'image'),
-                      target: '',
-                      word: 'yes',
+                      ...(call.shown?.mark === undefined
+                          ? { target: '', word: 'yes' }
+                          : { target: text(call, 'image'), word: 'typed' }),
                   },
               ]
             : undefined,
@@ -138,12 +152,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
             : undefined,
     'checks.run': (call, mine) =>
         text(call, 'machine') === 'this-mac'
-            ? direct(
-                  { ...call, inputs: { ...call.inputs, machine: 'This Mac' } },
-                  call.inputs.only === undefined ? ['machine'] : ['machine', 'only'],
-              )
+            ? looking({ ...call, inputs: { ...call.inputs, machine: 'This Mac' } })
             : mine(text(call, 'machine')) || text(call, 'machine') === 'This Mac'
-              ? direct(call, call.inputs.only === undefined ? ['machine'] : ['machine', 'only'])
+              ? looking(call)
               : undefined,
     'devices.link': (call) => direct(call, ['name'], 'yes'),
     'devices.reach': (call) => direct(call, ['device']),

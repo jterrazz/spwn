@@ -88,7 +88,12 @@ export class Witness {
         this.#silences.add(says);
     }
 
-    // value: the sentences that are no difference on a machine nobody used yet, its steps the `same` or not.
+    // value: a sentence about what the account's own terminal does not find, which no preview can say.
+    unlooked(says: string): void {
+        this.#silences.add(says);
+    }
+
+    // value: the sentences that are no difference on a machine nobody used yet, all else of its plan the `same` or not.
     usual(same: boolean): ReadonlySet<string> {
         return new Set([...this.#copies, ...(same ? this.#silences : [])]);
     }

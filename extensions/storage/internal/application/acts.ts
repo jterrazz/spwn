@@ -11,7 +11,9 @@ import {
     notErased,
     notLeft,
     notMoved,
+    replaced,
     unsaid,
+    untold,
 } from '../../contract/storage.ts';
 import type { Erased, Moved, PluginInput } from '../../contract/storage.ts';
 import { placed } from '../domain/settings.ts';
@@ -34,7 +36,11 @@ async function holds(context: Context, home: Home, folder: string): Promise<bool
     }
 }
 
-async function identityOf(context: Context, home: Home, folder: string): Promise<string> {
+async function identityOf(
+    context: Context,
+    home: Home,
+    folder: string,
+): ReturnType<Home['identity']> {
     try {
         return await home.identity(context, folder);
     } catch (error) {
@@ -46,8 +52,9 @@ async function identityOf(context: Context, home: Home, folder: string): Promise
 type Found = { readonly folder: string; readonly identity: string };
 
 // invariant: an erase takes a plugin's folders of the table through the home of the door alone. Every folder is
-// judged before any goes: one that is a link, or behind one, refuses the whole erase, and a folder not there is no
-// folder to erase. The mark tells the machine and each folder of the table by what it is, never by what it holds.
+// judged before any goes: one that is a link, or behind one, or that its disk does not tell from another, refuses the
+// whole erase, however it is asked, and a folder not there is no folder to erase. The mark tells the machine and each
+// folder of the table by what it is, never by what it holds.
 export async function erasable(
     context: Context,
     machine: Machine,
@@ -60,7 +67,11 @@ export async function erasable(
     const home = await homeOf(context, machine);
     const all: Found[] = [];
     for (const folder of kept.folders) {
-        all.push({ folder, identity: await identityOf(context, home, folder) });
+        const { is, sure } = await identityOf(context, home, folder);
+        if (!sure) {
+            throw untold.of(folder);
+        }
+        all.push({ folder, identity: is });
     }
     return {
         folders: all.filter((one) => one.identity !== ''),
@@ -69,19 +80,27 @@ export async function erasable(
     };
 }
 
-// value: the mark of what an erase would take, which its question carries. A machine that cannot tell it now is asked
-// about as before, and the erase itself says why.
+// invariant: the question of an erase carries the mark of what it would take. A folder that cannot be read, or told from
+// another, is refused here with why, before anyone is asked: a question with no mark would hold the answer to nothing.
 export async function shown(
     context: Context,
     machine: Machine,
     input: PluginInput,
 ): Promise<Sight> {
-    try {
-        const { seen } = await erasable(context, machine, input);
-        return { seen };
-    } catch {
-        return '';
-    }
+    const { seen } = await erasable(context, machine, input);
+    return { seen };
+}
+
+// value: how an erase that failed is said: another folder that took the place is there, whole, and else what is left.
+async function failedOf(
+    context: Context,
+    home: Home,
+    { folder, identity }: Found,
+    error: unknown,
+): Promise<Error> {
+    const now = await home.identity(context, folder).catch(() => ({ is: '' }));
+    const other = now.is !== '' && now.is !== identity;
+    return (other ? replaced : notErased).because(folder, error);
 }
 
 // invariant: the name typed erases what its question showed: another folder at the place, or the machine made again,
@@ -98,13 +117,13 @@ export async function erase(
         seen,
     );
     const erased: string[] = [];
-    for (const { folder, identity } of folders) {
+    for (const one of folders) {
         try {
-            await home.erase(context, folder, identity);
+            await home.erase(context, one.folder, one.identity);
         } catch (error) {
-            throw notErased.because(folder, error);
+            throw await failedOf(context, home, one, error);
         }
-        erased.push(folder);
+        erased.push(one.folder);
     }
     return { machine: machine.name(), plugin: input.plugin, erased };
 }

@@ -18,10 +18,11 @@ const files = readdirSync(zone)
     .toSorted();
 
 // value: the files that are no port of the Go's `core/extension`: the face that gives the others again, and the display
-// face with its three files, the TypeScript package the Go held beside it (PLAN-TS 2.5).
+// face with its three files, the TypeScript package the Go held beside it (PLAN-TS 2.5); and the run of a step with its input.
 const beside = new Set([
     'blocks.ts',
     'display.ts',
+    'given.ts',
     'index.ts',
     'mark.generated.ts',
     'navigation.ts',
@@ -117,7 +118,8 @@ const beyond = new Set([
 // that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, `Job.acts`, and
 // `Machine.facts`, what a machine says it is (plan amendment 159, `design/EXTENSION-ADAPTERS.md`); `Machine.address`,
 // where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); `Machine.now`, the
-// engine's clock, which dates a reading; `Prepared.notices`, what a key's plan says with no step (the
+// engine's clock, which dates a reading; `Machine.runGiven`, a command handed a secret on its input, never in its words; `Machine.mark`,
+// how a digest names that input; `Prepared.notices`, what a key's plan says with no step (the
 // setup-architecture college's answers, SETUP-L2); `Key.notices` and `Key.left`, what a key whose steps the core runs
 // says beside them, and what a step says it left; `Machine.fileNaming`, the file that decides a switch, which a plan
 // reads and `turn` alone answered; `Machine.turnedHere`, whether a machine has a switch of its own, which a plan reads to
@@ -130,7 +132,7 @@ const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Job', ['acts', 'every']],
     ['Home', ['identity']],
     ['Key', ['left', 'notices']],
-    ['Machine', ['address', 'facts', 'fileNaming', 'now', 'turnedHere']],
+    ['Machine', ['address', 'facts', 'fileNaming', 'mark', 'now', 'runGiven', 'turnedHere']],
     ['Prepared', ['notices']],
 ]);
 // value: the types the port gives beyond the Go's (plan amendment 159): what a machine says it
@@ -174,7 +176,8 @@ async function values(): Promise<Readonly<Record<string, unknown>>> {
 // value: the bricks of the kernel the Go of the API imports (`__legacy__/go/core/extension/*.go`), `schema`, whose
 // `Wired` is the declared value a document is read by where Go reads a type parameter (PLAN-TS section 2.5), and
 // `channel`, whose scan of a document keeps its keys in order, a key written twice and every number as it is written,
-// which `encoding/json` reads in the types of a Go struct and the port reads in the shape of a declaration.
+// which `encoding/json` reads in the types of a Go struct and the port reads in the shape of a declaration; and `secret`,
+// the input a command is handed.
 const kernel = [
     'call',
     'channel',
@@ -183,6 +186,7 @@ const kernel = [
     'failure',
     'page',
     'schema',
+    'secret',
     'step',
 ];
 
@@ -204,6 +208,7 @@ describe('extension', () => {
             'display.ts',
             'extension.ts',
             'filed.ts',
+            'given.ts',
             'index.ts',
             'key.ts',
             'machine.ts',

@@ -7,6 +7,7 @@ import { settled } from '@spwn/test/double';
 import { serve } from '../../../kernel/command/wire.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import { personAsked, shownOf } from '../../../kernel/confirmation/known.ts';
+import { store, written } from '../../../machine/machine/internal/infrastructure/own/record.ts';
 import { library } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
@@ -37,6 +38,9 @@ const inputs: Readonly<Record<string, object>> = {
 
 // value: what a refusal that only waits is said by: for a name, for a word, or for a name because of a doubt.
 const waits = new Set(['confirmation.name-needed', 'confirmation.word-needed', 'machine.unproved']);
+
+// value: what a call that must read a thing before it asks is refused by when it cannot, as an erase on a stopped machine.
+const unasked: Readonly<Record<string, string>> = { 'storage.erase': 'storage.linked' };
 
 // value: the commands of `tart` that change a guest.
 const changing = new Set(['clone', 'create', 'delete', 'exec', 'rename', 'run', 'set', 'stop']);
@@ -97,11 +101,34 @@ describe('nameless', () => {
             await told(on, { call, confirmed: true, input, seen }),
         ];
 
-        // Then - each time it is refused by what it waits for, and nothing changed
+        // Then - each time it is refused by what it waits for, or by what it could not read, and nothing changed
         const after = await on.rows();
         const codes = said.map((one) => /"code":"(?<code>[^"]+)"/u.exec(one)?.groups?.code ?? one);
-        expect(codes.filter((code) => !waits.has(code))).toStrictEqual([]);
+        const unread = unasked[call];
+        expect(
+            codes.filter((code) => (unread === undefined ? !waits.has(code) : code !== unread)),
+        ).toStrictEqual([]);
         expect(after).toStrictEqual(before);
+        expect(on.asked.flat().filter((word) => changing.has(word))).toStrictEqual([]);
+    });
+
+    test('a machine whose guest is gone is asked its name at a terminal, and the name forgets it', async () => {
+        // Given - the record of a machine Spwn made and no guest of it, beside dev
+        const image = 'macos';
+        const lost = { guest: 'mark/1/10/1/20', id: 'lost', image, name: 'lost', system: 'macos' };
+        const document = written({ ...lost, made: '2026-12-01T00:00:00Z' });
+        const planted = [{ document, key: 'lost', store: store.name }];
+        const on = await fleet([{ name: 'dev', running: false }], { planted });
+        const seen = shownOf(personAsked(background()));
+        const line = { call: 'machines.delete', input: { name: 'lost' } };
+
+        // When - a terminal asks its delete with no name, then with the name a person typed
+        const asked = await told(on, { ...line, seen });
+        const typed = await told(on, { ...line, typed: 'lost' });
+
+        // Then - the first waits for the name, and the second forgets it with no act on a guest
+        expect(asked).toContain('confirmation.name-needed');
+        expect(typed).toContain('Its machine is already gone. Spwn forgot it.');
         expect(on.asked.flat().filter((word) => changing.has(word))).toStrictEqual([]);
     });
 });

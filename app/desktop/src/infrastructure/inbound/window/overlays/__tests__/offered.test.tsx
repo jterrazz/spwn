@@ -1,6 +1,7 @@
 import { button, component, content, field } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import { gb } from '../../../../../application/fleet/said.ts';
 import {
     clock,
     FLEET,
@@ -12,19 +13,37 @@ import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { module as library } from '../../pages/library/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
+import type { Visitor } from './pressed.tsx';
 import { NOW } from './world.ts';
 
-const row = (unproved?: string, state = 'older') =>
-    line({ answer: { images: [{ name: 'macos', state, system: 'darwin', unproved }] } });
+const MARK = 'doubt:0123456789abcdef';
 
-const REFUSED = line({
-    failure: {
-        code: 'image.unproved',
-        repair: 'try `spwn images update macos --unproved macos` if nothing of yours is in it',
-        subject: 'macos: Spwn could not compare it with the guest it made there',
-        when: 'Spwn cannot tell whether it made that guest',
-    },
-});
+const row = (unproved?: string, state = 'older') =>
+    line({
+        answer: {
+            images: [
+                {
+                    doubt: unproved === undefined ? undefined : MARK,
+                    name: 'macos',
+                    state,
+                    system: 'darwin',
+                    unproved,
+                },
+            ],
+        },
+    });
+
+const refusedWith = (seen: string) =>
+    line({
+        failure: {
+            code: 'image.unproved',
+            seen,
+            subject: 'macos: It would go for good with its disk of 50 GB',
+            when: 'Spwn cannot tell whether it made that guest',
+        },
+    });
+
+const REFUSED = refusedWith(MARK);
 
 const NO_ROOM = line({ failure: { code: 'image.no-room', when: 'no room' } });
 
@@ -58,34 +77,73 @@ function clearance(): number {
     return (notice?.top ?? 0) - (table?.bottom ?? Infinity);
 }
 
+// value: an update pressed on its row, then on its question, which reads the image again as it opens.
+async function updating(visitor: Visitor, tell: ReturnType<typeof refusing>['tell']) {
+    await visitor.click(button('Update…'));
+    await visitor.see(content('Update macos?'));
+    tell('images.list', row());
+    await visitor.click(button('Update', { exact: true }));
+}
+
 const result = () => document.querySelector('.act-result')?.textContent ?? '';
 
 describe('offered', () => {
-    test('a refusal for a doubt leads to its question, which is answered by the name typed once', async () => {
-        // Given - an update the engine refused, and a list that says the doubt when read again
+    test('a doubt found only at the act opens its question, which one name and its mark answer', async () => {
+        // Given - an update the engine refused, of an image the list did not doubt
         const { drawn, engine, tell } = refusing();
-        const seen: number[] = [];
+        let [question, sent] = ['', 0];
         await component.render(drawn, async (visitor) => {
             tell('images.list', row());
-            await visitor.click(button('Update…'));
-            await visitor.click(button('Update', { exact: true }));
+            await updating(visitor, tell);
             tell('images.update', REFUSED);
-            await visitor.click(button('Look, then update…'));
-            seen.push(engine.of('images.update').length);
-            tell('images.list', row('unread'));
+            await visitor.gone(content('Update macos?'));
+            tell('images.list', row());
+            await visitor.see(field('Type macos to confirm'));
+            question = document.querySelector('#ovl')?.textContent ?? '';
+            sent = engine.of('images.update').length;
             await visitor.fill(field('Type macos to confirm'), 'macos');
-            seen.push(engine.of('images.update').length);
             await visitor.click(button('Update', { exact: true }));
-            tell('images.update', REFUSED);
-            await visitor.gone(button('Look, then update…'));
         });
 
-        // Then - nothing was sent before the name, and the second refusal offers nothing new
-        expect(seen).toStrictEqual([1, 1]);
+        // Then - nothing was sent before the name, and never the old input
+        expect(question).toContain(
+            `updating it erases its ${gb(50)} disk and everything on it, for good.`,
+        );
+        expect(sent).toBe(1);
         expect(engine.of('images.update').map((one) => one.input)).toStrictEqual([
             { image: 'macos' },
-            { image: 'macos', unproved: 'macos' },
+            { image: 'macos' },
         ]);
+        expect(engine.of('images.update')[1]?.word).toMatchObject({ seen: MARK, typed: 'macos' });
+    });
+
+    test('a second refusal after the name was typed asks again, with the mark of that refusal', async () => {
+        // Given - a doubt already on its row, whose guest changed under the first answer
+        const { drawn, engine, tell } = refusing();
+        const doubtful = row('unread');
+        const next = 'doubt:fedcba9876543210';
+        let told = '';
+        await component.render(drawn, async (visitor) => {
+            tell('images.list', doubtful);
+            await visitor.click(button('Update…'));
+            await visitor.see(content('Update macos?'));
+            tell('images.list', doubtful);
+            await visitor.fill(field('Type macos to confirm'), 'macos');
+            await visitor.click(button('Update', { exact: true }));
+            tell('images.update', refusedWith(next));
+            await visitor.gone(content('Update macos?'));
+            tell('images.list', row());
+            await visitor.see(
+                content('This image changed since you were asked.', { exact: false }),
+            );
+            told = result();
+            await visitor.fill(field('Type macos to confirm'), 'macos');
+            await visitor.click(button('Update', { exact: true }));
+        });
+
+        // Then - no dead end, and the second answer is for the second doubt
+        expect(told).not.toContain('Tart');
+        expect(engine.of('images.update').map((one) => one.word?.seen)).toStrictEqual([MARK, next]);
     });
 
     test.each([
@@ -99,8 +157,7 @@ describe('offered', () => {
             let question = '';
             await component.render(drawn, async (visitor) => {
                 tell('images.list', row());
-                await visitor.click(button('Update…'));
-                await visitor.click(button('Update', { exact: true }));
+                await updating(visitor, tell);
                 tell('images.update', NO_ROOM);
                 await visitor.click(button('Delete the image first…'));
                 tell('images.list', row(now));
@@ -109,8 +166,8 @@ describe('offered', () => {
             });
 
             // Then - the first question carries it, and nothing is sent before the name
-            expect(question.includes('Spwn cannot tell whether it made this one')).toBe(doubt);
-            expect(question.includes('--unproved macos')).toBe(doubt);
+            expect(question.includes('Spwn cannot be sure it made this image')).toBe(doubt);
+            expect(question).not.toContain('--unproved');
             expect(engine.of('images.delete')).toHaveLength(0);
         },
     );
@@ -125,9 +182,11 @@ describe('offered', () => {
             tell('images.list', line({ answer: { images } }));
             await visitor.see(content('image-29'));
             document.querySelector<HTMLElement>('main .tbl .btn')?.click();
+            await visitor.see(content('Update macos?'));
+            tell('images.list', line({ answer: { images } }));
             await visitor.click(button('Update', { exact: true }));
-            tell('images.update', REFUSED);
-            await visitor.see(button('Look, then update…'));
+            tell('images.update', NO_ROOM);
+            await visitor.see(button('Delete the image first…'));
             tell('images.list', line({ answer: { images } }));
             await visitor.see(content('image-29'));
             room.push(clearance());
@@ -138,8 +197,11 @@ describe('offered', () => {
     });
 
     test.each([
-        ['is no longer in doubt', row(), 'macos changed since then. Nothing was done.'],
-        ['has another state', row('unread', 'here'), 'macos changed since then. Nothing was done.'],
+        [
+            'has another state',
+            row(undefined, 'here'),
+            'macos changed since then. Nothing was done.',
+        ],
         [
             'is gone',
             line({ answer: { images: [] } }),
@@ -151,15 +213,14 @@ describe('offered', () => {
             'The images could not be read again. Nothing changed.',
         ],
     ])('an image that %s opens no question', async (_what, answer, said) => {
-        // Given - an update refused for a doubt
+        // Given - an update refused for want of room
         const { drawn, engine, tell } = refusing();
         let told = '';
         await component.render(drawn, async (visitor) => {
             tell('images.list', row());
-            await visitor.click(button('Update…'));
-            await visitor.click(button('Update', { exact: true }));
-            tell('images.update', REFUSED);
-            await visitor.click(button('Look, then update…'));
+            await updating(visitor, tell);
+            tell('images.update', NO_ROOM);
+            await visitor.click(button('Delete the image first…'));
             tell('images.list', answer);
             await visitor.see(content(said, { exact: false }));
             told = result();
@@ -169,28 +230,5 @@ describe('offered', () => {
         expect(told).toContain(said);
         expect(told).not.toContain('System images');
         expect(engine.of('images.update')).toHaveLength(1);
-    });
-
-    test('a doubt answered in a terminal keeps its command whole, with its Copy', async () => {
-        // Given - a refusal that names a build, which the window does not run
-        const { drawn, tell } = refusing();
-        const command = 'spwn images build machines/macos.yaml --unproved macos';
-        let shown: null | string | undefined;
-        await component.render(drawn, async (visitor) => {
-            tell('images.list', row());
-            await visitor.click(button('Update…'));
-            await visitor.click(button('Update', { exact: true }));
-            tell(
-                'images.update',
-                line({
-                    failure: { code: 'image.unproved', repair: `try \`${command}\``, when: 'no' },
-                }),
-            );
-            await visitor.see(button('Copy the command'));
-            shown = document.querySelector('.act-result .cmdline code')?.textContent;
-        });
-
-        // Then - the field of the dialogs, and no command inside the sentence
-        expect(shown).toBe(command);
     });
 });

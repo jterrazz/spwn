@@ -48,6 +48,7 @@ describe('inventory', () => {
             const { dev } = one;
             await one.seed('remove');
             const before = await recordOf(dev.shelf, context, tool);
+            await dev.shelf.aged(context);
             const [upgraded] = await dev.command(...updating(tool));
             expect(upgraded).toBe(0);
 

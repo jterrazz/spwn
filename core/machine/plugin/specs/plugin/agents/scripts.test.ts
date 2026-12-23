@@ -10,6 +10,7 @@ import {
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { homeOf } from '../../../internal/application/agentry.ts';
 import {
     blocksServer,
@@ -24,8 +25,10 @@ import {
     body,
     claude,
     codex,
+    finding,
     jqText,
     local,
+    loreOfClaude,
     owner,
     place,
     programs,
@@ -102,16 +105,13 @@ describe('scripts', () => {
         const now = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
 
         // When - Spwn's server is written, then taken back, then written over his own `lore`
-        const entered = ran(
-            at.home,
-            entersServer(owner, claude, 'lore', { before: null, now }).run(),
-        );
+        const entered = ran(at.home, entersServer(owner, claude, 'lore', { before: null, now }));
         const written = text(file);
         const ledger: unknown = JSON.parse(text(join(at.home, '.claude', 'spwn-mcp.json')));
-        const taken = ran(at.home, unentersServer('@fleet/lore', claude, 'lore', now).run());
+        const taken = ran(at.home, unentersServer('@fleet/lore', claude, 'lore', now));
         const after = text(file);
         writeFileSync(file, '{"mcpServers":{"lore":{"command":"his"}}}\n');
-        const over = ran(at.home, entersServer(owner, claude, 'lore', { before: null, now }).run());
+        const over = ran(at.home, entersServer(owner, claude, 'lore', { before: null, now }));
 
         // Then - his keys stay through both, in their order, the big number as he wrote it; his `lore` refuses the step
         expect([entered, written, ledger, taken, after, over !== 0, text(file)]).toStrictEqual([
@@ -136,7 +136,7 @@ describe('scripts', () => {
         const before = { args: ['-y', 'other-mcp@2.0.0'], command: 'npx', type: 'stdio' };
 
         // When - Spwn's server is written
-        const entered = ran(at.home, entersServer(owner, claude, 'lore', { before, now }).run());
+        const entered = ran(at.home, entersServer(owner, claude, 'lore', { before, now }));
         const ledger = text(join(at.home, '.claude', 'spwn-mcp.json'));
 
         // Then - the entry is written beside his theme, and the ledger names the plugin
@@ -174,7 +174,7 @@ describe('scripts', () => {
         const [start, end] = markersOf('lore');
 
         // When - Spwn's block is written
-        const exit = ran(at.home, blocksServer('@fleet/lore', codex, 'lore', 'new').run());
+        const exit = ran(at.home, blocksServer('@fleet/lore', codex, 'lore', 'new'));
 
         // Then - his lines all stay, and the block is at the end
         expect([exit, text(file)]).toStrictEqual([0, `${kept}${start}\nnew\n${end}\n`]);
@@ -191,9 +191,9 @@ describe('scripts', () => {
         const over = ran(at.home, local(placesSkill(twin, claude, one.skill, one.from), at.url));
 
         // When - @fleet/lore's take-back runs after, then @fleet/twin's
-        const taken = ran(at.home, unplacesSkill(owner.plugin, claude, 'lore').run());
+        const taken = ran(at.home, unplacesSkill(owner.plugin, loreOfClaude));
         const kept = text(join(dest, '.spwn-skill'));
-        const theirs = ran(at.home, unplacesSkill(twin.plugin, claude, 'lore').run());
+        const theirs = ran(at.home, unplacesSkill(twin.plugin, loreOfClaude));
 
         // Then - @fleet/twin's skill stays with its mark through @fleet/lore's take-back, and goes by its own
         expect([[first, over, taken, theirs], kept, existsSync(dest)]).toStrictEqual([
@@ -211,16 +211,13 @@ describe('scripts', () => {
         const file = join(at.home, '.claude.json');
         const ledger = join(at.home, '.claude', 'spwn-mcp.json');
         const now = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
-        const first = ran(
-            at.home,
-            entersServer(owner, claude, 'lore', { before: null, now }).run(),
-        );
-        const over = ran(at.home, entersServer(twin, claude, 'lore', { before: now, now }).run());
+        const first = ran(at.home, entersServer(owner, claude, 'lore', { before: null, now }));
+        const over = ran(at.home, entersServer(twin, claude, 'lore', { before: now, now }));
 
         // When - @fleet/lore's take-back runs after, then @fleet/twin's
-        const taken = ran(at.home, unentersServer(owner.plugin, claude, 'lore', now).run());
+        const taken = ran(at.home, unentersServer(owner.plugin, claude, 'lore', now));
         const kept = [JSON.parse(text(file)), JSON.parse(text(ledger))];
-        const theirs = ran(at.home, unentersServer(twin.plugin, claude, 'lore', now).run());
+        const theirs = ran(at.home, unentersServer(twin.plugin, claude, 'lore', now));
 
         // Then - @fleet/twin's entry and ledger entry stay through @fleet/lore's take-back, and go by its own
         expect([
@@ -248,13 +245,13 @@ describe('scripts', () => {
         mkdirSync(join(at.home, '.codex'));
         writeFileSync(file, 'model = "o9"\n');
         const [start, end] = markersOf('lore');
-        const first = ran(at.home, blocksServer(owner.plugin, codex, 'lore', body(owner)).run());
-        const over = ran(at.home, blocksServer(twin.plugin, codex, 'lore', body(twin)).run());
+        const first = ran(at.home, blocksServer(owner.plugin, codex, 'lore', body(owner)));
+        const over = ran(at.home, blocksServer(twin.plugin, codex, 'lore', body(twin)));
 
         // When - @fleet/lore's take-back runs after, then @fleet/twin's
-        const taken = ran(at.home, blocksServer(owner.plugin, codex, 'lore', '').run());
+        const taken = ran(at.home, blocksServer(owner.plugin, codex, 'lore', ''));
         const kept = text(file);
-        const theirs = ran(at.home, blocksServer(twin.plugin, codex, 'lore', '').run());
+        const theirs = ran(at.home, blocksServer(twin.plugin, codex, 'lore', ''));
 
         // Then - @fleet/twin's block stays through @fleet/lore's take-back, and goes by its own
         expect([[first, over, taken, theirs], kept, text(file)]).toStrictEqual([
@@ -284,7 +281,7 @@ describe('scripts', () => {
             format === 'JSON'
                 ? entersServer(owner, claude, 'lore', { before: null, now })
                 : blocksServer('@fleet/lore', codex, 'lore', 'new');
-        const exit = ran(at.home, step.run());
+        const exit = ran(at.home, step);
 
         // Then - still a link, the file behind it written, its mode as it was
         expect([
@@ -296,13 +293,13 @@ describe('scripts', () => {
     });
 
     // invariant: the one read of the home answers every mark of Spwn's in a folder of skills, whatever their names, and
-    // whether `git` and `jq` are on the PATH, each only when it is.
+    // whether `git` and `jq` are where Spwn's own scripts find their programs, each only when it is.
     test.each([
         ['with git and jq', ['cat', 'uname', 'git', 'jq'], [true, true]],
         ['without git', ['cat', 'uname', 'jq'], [false, true]],
         ['with neither', ['cat', 'uname'], [false, false]],
     ])('the home is read %s', async (_what, names, tools) => {
-        // Given - two skills Spwn placed for Claude Code, and a PATH of the programs named
+        // Given - two skills Spwn placed for Claude Code, and folders of the programs named
         const at = world();
         for (const name of ['lore', 'old']) {
             mkdirSync(join(at.home, '.claude', 'skills', name), { recursive: true });
@@ -311,7 +308,13 @@ describe('scripts', () => {
         const bin = programs(at.root, names);
 
         // When - the home is read for the marks of Claude Code's folder and its configuration
-        const home = await homeOf(background(), shell(at.home, bin), [
+        const { name, run } = shell(at.home, bin);
+        const machine = {
+            name,
+            run: async (context: Context, ...words: string[]) =>
+                await run(context, ...finding(words, bin)),
+        };
+        const home = await homeOf(background(), machine, [
             '.claude/skills/*/.spwn-skill',
             '.claude.json',
         ]);

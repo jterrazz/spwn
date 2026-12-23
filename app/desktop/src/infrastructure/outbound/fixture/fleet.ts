@@ -13,6 +13,7 @@ import type {
 import type { Follow } from '../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../application/fleet/read.ts';
 import { freeMemory } from '../../../application/fleet/rules.ts';
+import { OLDER } from '../engine/fleet/asked.ts';
 import type { Timer } from '../engine/watched.ts';
 import { operationsOf, ran } from './acts.ts';
 import { accountsOf, awakeOf, networkOf, passwordsOf, serversOf, storageOf } from './exposed.ts';
@@ -90,7 +91,7 @@ const PERMISSIONS: readonly Permission[] = [
     },
     {
         name: 'Full disk access',
-        reason: 'Not needed: Spwn never reads your own files.',
+        reason: 'Not needed.',
         required: false,
         state: 'not-needed',
     },
@@ -168,6 +169,12 @@ function usageOf(
 export function fixtureFleet(options: Options): Fleet {
     return options.variant === 'real' ? realFleet(options.timer) : demoFleet(options);
 }
+// value: a read of an engine that does not know its call.
+const older = (heard: (read: typeof OLDER) => void): (() => void) => {
+    heard(OLDER);
+    return () => undefined;
+};
+
 function demoFleet(options: Options): Fleet {
     const variant = options.variant ?? 'drawn';
     const now = (): number => options.timer.now?.().getTime() ?? FIXED_NOW;
@@ -175,12 +182,14 @@ function demoFleet(options: Options): Fleet {
     const state: Mutable = fresh(variant === 'calm');
     const { changed, follow } = busOf(now);
     const cached = new Map<string, Series>();
+    const known = <T>(read: () => T): Follow<T> => (variant === 'unserved' ? older : follow(read));
     const exposed =
         <T>(read: (place: string) => T | typeof UNSERVED) =>
         (place: string): Follow<T | typeof UNSERVED> =>
             follow(() => (variant === 'unserved' ? UNSERVED : read(place)));
     return {
         accounts: exposed((place) => accountsOf(state, place)),
+        aimed: async (name) => await Promise.resolve({ host: `${name}.local` }),
         automations: () => follow(() => UNSERVED),
         awake: exposed((place) => awakeOf(state, place)),
         built: (call) =>
@@ -189,7 +198,7 @@ function demoFleet(options: Options): Fleet {
         devices: follow(() => devicesOf(state, variant, at)),
         engine: follow(() => ({ state: 'running' as const, version: '1.0.0-beta.5' })),
         extensions: follow(() => extensionsOf(state, variant)),
-        health: follow(() => healthOf(state, variant, at)),
+        health: known(() => healthOf(state, variant, at)),
         hypervisor: follow(() => HYPERVISOR),
         images: follow(() =>
             imagesOf(state.image).map((one) =>
@@ -205,7 +214,7 @@ function demoFleet(options: Options): Fleet {
         operations: follow(() => operationsOf(state)),
         passwords: exposed((place) => passwordsOf(state, place)),
         permissions: follow(() => PERMISSIONS),
-        rules: follow(() => rulesOf(state, variant, at)),
+        rules: known(() => rulesOf(state, variant, at)),
         run: async (call, answer) =>
             options.refusing === true
                 ? { kind: 'refused', said: 'The demo refuses every act.' }
@@ -214,15 +223,13 @@ function demoFleet(options: Options): Fleet {
         source: 'fixture',
         storage: exposed((place) => storageOf(state, place)),
         usage: (machine, metric) =>
-            follow(() =>
-                variant === 'unserved'
-                    ? UNSERVED
-                    : usageOf(
-                          { cached, devices: devicesOf(state, variant, at), state },
-                          machine,
-                          metric,
-                          at.now,
-                      ),
+            known(() =>
+                usageOf(
+                    { cached, devices: devicesOf(state, variant, at), state },
+                    machine,
+                    metric,
+                    at.now,
+                ),
             ),
         usual: (call) => (variant === 'unserved' ? UNSERVED : (usualOf(call) ?? UNSERVED)),
     };

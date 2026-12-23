@@ -93,33 +93,32 @@ function asker(
 }
 
 describe('page', () => {
-    test('says the login switch, the permissions with their state, the version and the sentence, never a switch for it', async () => {
+    test('says its switches and the permissions with their state, and no row that names nothing', async () => {
         // Given - the Settings page of the demo
         const result = await component.render(hosted(module, '#/settings'), async (visitor) => {
             await visitor.see(focused(heading('Settings')));
         });
 
-        // Then - each switch is on, the permissions say Allowed or Not asked, the confirmation is a sentence
+        // Then - each switch is on, the permissions say Allowed or Not asked, and no loose sentence stands among them
         const text = flat(result.content.text);
         expect(text).toContain(
             'Local network Needed to reach the machines of this device. Allowed',
         );
-        expect(text).toContain(
-            'Full disk access Not needed: Spwn never reads your own files. Not asked',
-        );
-        expect(text).toContain('Scheduled rules can run without asking again.');
-        expect(states(result.html.text)).toStrictEqual([true]);
+        expect(text).toContain('Full disk access Not needed. Not asked');
+        expect(text).not.toContain('Scheduled rules');
+        expect(states(result.html.text)).toStrictEqual([true, true, true, true]);
+        expect(text).toContain('Notices Something needs you A long action ends macOS permissions');
     });
 
     test('a switch flips on a press and says so to a screen reader', async () => {
         // Given - the page, a switch pressed
         const result = await component.render(hosted(module, '#/settings'), async (visitor) => {
             // testId: a switch has the role `switch`, which the visitor does not name
-            await visitor.click(testId('switch-0'));
+            await visitor.click(testId('switch-login'));
         });
 
         // Then - the login switch is off
-        expect(states(result.html.text)).toStrictEqual([false]);
+        expect(states(result.html.text)).toStrictEqual([false, true, true, true]);
     });
 
     test('open at login goes through the shell, and what macOS then holds is what the switch says', async () => {
@@ -134,13 +133,13 @@ describe('page', () => {
             async (visitor) => {
                 await visitor.see(heading('Settings'));
                 // testId: a switch has the role `switch`, which the visitor does not name
-                await visitor.click(testId('switch-0'));
+                await visitor.click(testId('switch-login'));
             },
         );
 
         // Then - the shell was asked to turn it off, and the switch follows macOS
         expect(asked).toStrictEqual([false]);
-        expect(states(result.html.text)).toStrictEqual([false]);
+        expect(states(result.html.text)).toStrictEqual([false, true, true, true]);
     });
 
     test('a login the process refuses is said in its own words, and the switch stays where it was', async () => {
@@ -153,13 +152,13 @@ describe('page', () => {
             async (visitor) => {
                 await visitor.see(heading('Settings'));
                 // testId: a switch has the role `switch`, which the visitor does not name
-                await visitor.click(testId('switch-0'));
+                await visitor.click(testId('switch-login'));
                 await visitor.see(content('macOS said no'));
             },
         );
 
         // Then - every switch is still on
-        expect(states(result.html.text)).toStrictEqual([true]);
+        expect(states(result.html.text)).toStrictEqual([true, true, true, true]);
     });
 
     test('the version row says the engine its own word and version, never a claim of being up to date', async () => {
@@ -248,8 +247,9 @@ describe('page', () => {
             }),
         );
         expect(switches).toStrictEqual(
-            Array.from({ length: 1 }, () => ({ disabled: true, mixed: true, unmeasured: true })),
+            Array.from({ length: 4 }, () => ({ disabled: true, mixed: true, unmeasured: true })),
         );
+        expect(result.content.text.match(/Only the Spwn app can change it\./gu)).toHaveLength(4);
     });
 
     test("open at login is unmeasured until the shell's permissions answer", async () => {

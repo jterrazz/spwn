@@ -36,7 +36,13 @@ export type Waiting = (
     except?: readonly string[],
 ) => () => void;
 export type Pending = (
-    | { readonly kind: 'unread'; readonly said: string; readonly retry?: () => void }
+    | {
+          readonly kind: 'unread';
+          // value: the engine knows no such call: it is older than what the window asks of it.
+          readonly older?: true;
+          readonly said: string;
+          readonly retry?: () => void;
+      }
     | { readonly kind: 'waiting'; readonly retry?: () => void }
 ) & {
     readonly last?: number;
@@ -55,6 +61,18 @@ export type Read<T> =
           readonly value: T;
           readonly refresh?: Pending;
       };
+
+// value: what a read says when this engine knows no call for it.
+export const OLDER_SAID =
+    'This Spwn is older and does not give this. Install the latest Spwn to see it.';
+
+// value: what an act that read again first says when that read failed, and what came of the act.
+export const unreadAgain = (what: string, became: string): string =>
+    `The ${what} could not be read again. Nothing ${became}.`;
+
+// invariant: an engine is said older only when it does not know the call, never when a read failed or has not come.
+export const isOlder = (read: Read<unknown>): boolean =>
+    read.kind === 'unread' && read.older === true;
 
 // value: one read followed: `heard` is told each answer; what it returns stops it.
 export type Follow<T> = (heard: (read: Read<T>) => void) => () => void;

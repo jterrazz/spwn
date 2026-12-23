@@ -155,12 +155,17 @@ const acts = {
         `[ -z "$(${find} "$f" -type l -print | ${head} -n 1)" ] || exit 71`,
         `[ -z "$(${find} "$f" ! -type d -links +1 -print | ${head} -n 1)" ] || exit 75`,
         `g=$(${dirname} -- "$t"); [ -d "$g" ] || exit 72; n="$g/.$(${basename} -- "$t").moving.$$"`,
-        `${cp} -Rp -- "$f" "$n" && ${diff} -r -- "$f" "$n" > /dev/null || { ${rm} -rf -- "$n"; exit 81; }`,
+        `${cp} -Rp -- "$f" "$n" || { ${rm} -rf -- "$n"; exit 81; }`,
         `n "$f" || { s=$?; ${rm} -rf -- "$n"; exit "$s"; }`,
+        // invariant: the source is read again while its copy still has a name of Spwn's own, which goes with a refusal.
+        // A copy at its place may hold what another program wrote since, so it is never removed.
+        `${diff} -r -- "$f" "$n" > /dev/null || { ${rm} -rf -- "$n"; exit 81; }`,
         `if [ -e "$t" ] || [ -L "$t" ]; then ${rm} -rf -- "$n"; exit 80; fi`,
         `${mv} -- "$n" "$t" || { ${rm} -rf -- "$n"; exit 82; }`,
-        `${diff} -r -- "$f" "$t" > /dev/null || exit 81`,
-        `n "$f" || exit 81; ${rm} -rf -- "$f"`,
+        // invariant: a folder made at the place since takes the copy inside it, still under Spwn's own name: the copy goes,
+        // and that folder is another program's.
+        `i="$t/$(${basename} -- "$n")"; if [ -d "$i" ]; then ${rm} -rf -- "$i"; exit 80; fi`,
+        `${diff} -r -- "$f" "$t" > /dev/null && n "$f" || exit 90; ${rm} -rf -- "$f"`,
     ],
     read: reading,
 } as const;
@@ -181,12 +186,27 @@ function asideOf(machine: string, folder: string, { exit, output: told }: Ran): 
     );
 }
 
-// invariant: a guest that tells a folder by anything but its three words tells none, and that is an error.
-function identityIn(where: string, { output }: Ran): string {
+// invariant: a guest that tells a folder by anything but its three words tells none, and that is an error. One that says
+// no moment it was made is not sure.
+function identityIn(
+    [made, where]: readonly [string, string],
+    { exit, output }: Ran,
+): Awaited<ReturnType<Home['identity']>> {
+    if (exit !== 0) {
+        return { is: '', sure: true };
+    }
     if (!/^\d+:\d+:\S+$/u.test(output)) {
         throw failed.of(`${where} answered no identity`);
     }
-    return output;
+    return { is: `${made}${output}`, sure: !/:(?:0|-)$/u.test(output) };
+}
+
+// value: a move whose source changed as its copy landed, with where both are and the way out: neither is removed, since
+// the copy at its place may hold what another program wrote since.
+function bothKept(machine: string, from: string, to: string): Error {
+    return failed.of(
+        `${machine}: ${from}: it changed as it was moved, so it is whole there still, and ~/${to} is a copy without that change; move ~/${to} aside, then move ~/${from} again`,
+    );
 }
 
 // invariant: a guest's home is its own commands, run as its user, each path a word handed to its shell and never
@@ -196,8 +216,9 @@ function identityIn(where: string, { output }: Ran): string {
 // anything goes, and takes the very folder it judged, so one put at its name meanwhile is given its name back and kept,
 // as is one something was mounted in; what an erase could not finish is said by the name it has now;
 // a move refuses a place that holds something, and a source holding a link or a file of a second name, before anything
-// is copied, and lands the copy in one rename before the source goes; it holds to what `Home` says. The identity of a
-// folder begins with the creation of its machine, for two guests of one image number their folders alike.
+// is copied, and lands the copy in one rename before the source goes, or keeps both where the source changed since; it
+// holds to what `Home` says. The identity of a folder begins with the creation of its machine, for two guests of one
+// image number their folders alike.
 export function guestHome(machine: string, run: Run, creation = ''): Home {
     const made = `${creation}/`;
     const act = async (
@@ -210,6 +231,9 @@ export function guestHome(machine: string, run: Run, creation = ''): Home {
         const answered = { holds: 1, identity: 1, read: 73 }[name as string];
         if (ran.exit === 0 || ran.exit === answered) {
             return ran;
+        }
+        if (ran.exit === 90) {
+            throw bothKept(machine, paths[0] ?? '', paths[1] ?? '');
         }
         throw ran.exit === 87 || ran.exit === 88
             ? asideOf(machine, paths[0] ?? '', ran)
@@ -228,7 +252,7 @@ export function guestHome(machine: string, run: Run, creation = ''): Home {
         },
         identity: async (context, folder) => {
             const ran = await act(context, 'identity', [folder]);
-            return ran.exit === 0 ? `${made}${identityIn(`${machine}: ${folder}`, ran)}` : '';
+            return identityIn([made, `${machine}: ${folder}`], ran);
         },
         make: async (context, folder) => {
             await act(context, 'make', [folder]);

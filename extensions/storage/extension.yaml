@@ -57,6 +57,8 @@ commands:
           - storage.no-data
           - storage.linked
           - storage.no-home
+          - storage.untold
+          - storage.replaced
           - storage.not-erased
       question:
           title: 'Erase the data of this plugin?'

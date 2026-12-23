@@ -1,5 +1,6 @@
 import { largest } from '../schema.ts';
 import {
+    besideJson,
     directives,
     growth,
     head,
@@ -28,6 +29,15 @@ describe('tree', () => {
         const [grown] = growth(shape);
         expect(shape(4).length).toBeGreaterThan(300_000);
         expect(grown).toBeLessThan(linear);
+    });
+
+    test('a reading of JSON costs no more than a hundred of JSON.parse', () => {
+        // Given - 400 kB of JSON, which costs 20 to 45 readings of `JSON.parse` whatever the host
+        const raw = hostile['one JSON line of many keys']?.(4) ?? '';
+
+        // Then - a parser grown several times slower at every size, its growth unchanged, is past it
+        expect(raw.length).toBeGreaterThan(300_000);
+        expect(besideJson(raw)).toBeLessThan(100);
     });
 
     test('100,000 directives of tags, 1.5 MB, are read in the time their bytes cost', () => {

@@ -1,12 +1,13 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
+import type { Value } from '../../../kernel/secret/value.ts';
 import type { Command, Ran } from './local.ts';
 
 // value: one admin step of a plan, as the owner approves it: its words, and the command it runs as root, exactly.
 export type Admin = { readonly command: Command; readonly does: string };
 
 // value: an authorization held for one plan. A command runs as root and asks nothing: one that would ask fails, and
-// nothing asks a second time; a command that is not one of the plan's admin steps, word for word, is refused and nothing
-// runs. Its end gives the authorization back, whatever the plan did; once ended, nothing runs as root by it, and ending
+// nothing asks a second time; a command that is not one of the plan's admin steps, word for word and with the very input
+// that step holds, is refused and nothing runs. Its end gives the authorization back, whatever the plan did; once ended, nothing runs as root by it, and ending
 // it again does nothing.
 export type Authorized = {
     readonly end: (context: Context) => Promise<void>;
@@ -64,5 +65,5 @@ export type Guard = {
     readonly resolved: (command: Command) => Promise<string>;
 };
 
-// value: a guest's own run of a command's words, over the machine's own way in.
-export type GuestRun = (context: Context, argv: readonly string[]) => Promise<Ran>;
+// value: a guest's own run of a command's words, and the input it is handed, over the machine's own way in.
+export type GuestRun = (context: Context, argv: readonly string[], input?: Value) => Promise<Ran>;

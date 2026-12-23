@@ -1,5 +1,9 @@
+import type { Connection } from './connection.ts';
 import type { EnclaveDoor } from './enclave.ts';
 import type { FieldDoor } from './field.ts';
+import type { Told } from './told.ts';
+
+export type { Connection };
 
 // value: what a verb of the kernel answers: its value, or the system's number for why not.
 export type Refused = { readonly errno: number };
@@ -68,9 +72,8 @@ export type Stat = {
     readonly uid: number;
 };
 
-// value: a file described with no door: what a stat says, when its bytes last changed, in milliseconds since the epoch,
-// and the device it stands for, when it is one (a terminal's, which a session is known by).
-export type Described = Stat & { readonly mtime: number; readonly rdev: bigint };
+// value: a file described with no door: what a stat says, with its times and the device it stands for.
+export type Described = Stat & Told;
 
 // value: the account this process runs as, as the system's list of users holds it for its real user, the one
 // `KernelSelf.uid` names and the Go's `user.Current` reads: its name and its home. No variable of the environment is
@@ -123,6 +126,7 @@ export type Door = {
         mode: number,
     ) => Promise<Answer<number>>;
     readonly peercred: (connection: object) => Promise<Answer<number>>;
+    readonly peerpid: (connection: object) => Promise<Answer<number>>;
     readonly readdir: (fd: number) => Promise<Answer<readonly string[]>>;
     readonly readlinkat: (dir: number, name: string) => Promise<Answer<string>>;
     readonly renameat: (
@@ -206,15 +210,6 @@ export type Child = {
 // above 0, the group by one below -1; 0, -1, what is no whole number, and a signal to 1 are refused with EINVAL: the
 // first process of the system is only asked whether it is there.
 export type Sent = 0 | 'SIGINT' | 'SIGKILL' | 'SIGTERM';
-
-// value: one connection accepted on a socket: its bytes read, nothing once it ended; bytes written in order; its
-// closing once what waits is written; and the runtime's own socket, whose peer the door is asked.
-export type Connection = {
-    readonly close: () => void;
-    readonly raw: object;
-    readonly read: () => Promise<Uint8Array | undefined>;
-    readonly write: (bytes: Uint8Array) => void;
-};
 
 // value: a local socket listened on: the next connection it accepted, nothing once it is let go, its letting go,
 // which takes away its name in the folder it was bound in, and its draining, which answers once every connection

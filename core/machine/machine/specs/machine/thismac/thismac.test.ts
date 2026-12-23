@@ -24,12 +24,8 @@ function madeHome(): string {
 
 // value: a command run as a guest's agent runs it: through this computer's `/bin/sh`, with the agent's PATH, which holds
 // none of the user's folders, and a home of the proof's own.
-function asTheAgent(
-    home: string,
-    command: readonly string[],
-    seated = false,
-): { exit: number; output: string } {
-    const done = Bun.spawnSync([...inGuest(command, seated)], {
+function asTheAgent(home: string, command: readonly string[]): { exit: number; output: string } {
+    const done = Bun.spawnSync([...inGuest(command)], {
         env: { HOME: home, PATH: '/usr/sbin:/usr/bin:/sbin:/bin' },
         stderr: 'pipe',
         stdout: 'pipe',
@@ -308,27 +304,6 @@ describe('this Mac', () => {
 
         // Then - the shell's words first, the fixed folders among them, the command's after them, untouched
         expect(made).toStrictEqual(['/bin/sh', '-c', guestShell, ...command]);
-    });
-
-    test('a program a person answers never ends 255, the exit ssh keeps for itself, and every other exit is its own', () => {
-        // Given - a home of the proof's own
-        const home = madeHome();
-        try {
-            // When - programs that end 0, 7 and 255, one interrupted, and an absent one are run as a person's
-            const exits = [
-                ['sh', '-c', 'exit 0'],
-                ['sh', '-c', 'exit 7'],
-                ['sh', '-c', 'exit 255'],
-                ['sh', '-c', 'kill -INT $$'],
-                ['ext-g1-nothing-has-this-name'],
-            ].map((command) => asTheAgent(home, command, true).exit);
-            const literal = asTheAgent(home, ['printf', '%s|', '$(id)', '*', "it's"], true);
-
-            // Then - 255 alone is changed, and no word is read by the shell
-            expect([exits, literal.output]).toStrictEqual([[0, 7, 254, 130, 127], "$(id)|*|it's|"]);
-        } finally {
-            rmSync(home, { force: true, recursive: true });
-        }
     });
 
     test("a guest's shell finds a program of the user's own folders the agent's PATH lacks, ends an absent one 127 with nothing said, keeps every exit, and reads no word of the command", () => {

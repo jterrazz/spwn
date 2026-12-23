@@ -87,7 +87,7 @@ export const tartMissing = new Mode({
 
 export const tartUntrusted = new Mode({
     code: 'hypervisor.tart-untrusted',
-    repair: "move the folder `tart` of Spwn's own data elsewhere, then ask again: on a Mac, Spwn places its own there; the folder of its machines stays where it is",
+    repair: "move the `tart` folder out of Spwn's data folder, then ask again: on a Mac, Spwn places its own there; the folder of its machines stays where it is",
     type: refused,
     when: "the engine's own tart is not a program of this system that only the engine's account can change, or not the file the engine read, so it is never run",
 });
@@ -133,6 +133,13 @@ export const unbooted = new Mode({
     repair: 'read the cause, then start it again',
     type: failed,
     when: 'the hypervisor could not boot the guest',
+});
+
+export const noInput = new Mode({
+    code: 'hypervisor.no-input',
+    repair: "update the guest's agent in the machine, or make the machine again from a current image, then run it again",
+    type: failed,
+    when: "the machine did not take the private input of a command, so the command did not run; the input was given in no other way, since a command's words are read by other programs and kept in the machine's log",
 });
 
 export const silent = new Mode({

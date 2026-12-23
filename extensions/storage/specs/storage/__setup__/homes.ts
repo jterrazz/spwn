@@ -1,7 +1,7 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { thisMac } from '@spwn/core/extension';
-import type { Extension } from '@spwn/core/extension';
+import type { Extension, Home } from '@spwn/core/extension';
 import { packageData } from '@spwn/test/data';
 import { grounds } from '@spwn/test/double';
 import { createHash } from 'node:crypto';
@@ -12,6 +12,7 @@ import {
     readdirSync,
     readFileSync,
     readlinkSync,
+    renameSync,
     rmSync,
     writeFileSync,
 } from 'node:fs';
@@ -77,6 +78,45 @@ export function sums(root: string): Record<string, string> {
 
 export function homed(e: Extension, files: Readonly<Record<string, string>>): Machine {
     return newMachine(mac, e).homed(laid(files));
+}
+
+// value: This Mac, homed, its home changed in what a test says of the one the engine opened.
+export async function homedWith(
+    e: Extension,
+    root: string,
+    change: (home: Home) => Partial<Home>,
+): Promise<Machine> {
+    const here = newMachine(mac, e).homed(root);
+    const home = await here.home();
+    Object.assign(here, { home: async () => await Promise.resolve({ ...home, ...change(home) }) });
+    return here;
+}
+
+// value: a home whose disk does not say when a folder was made.
+export function unsure(home: Home): Partial<Home> {
+    return {
+        identity: async (context, folder) => ({
+            ...(await home.identity(context, folder)),
+            sure: false,
+        }),
+    };
+}
+
+// value: another folder at the place of npm's, as a tool that made it again leaves it.
+export function replacedIn(root: string): void {
+    renameSync(join(root, '.npm'), join(root, 'aside'));
+    mkdirSync(join(root, '.npm'), { mode: 0o700 });
+    writeFileSync(join(root, '.npm', 'new'), 'new', { mode: 0o600 });
+}
+
+// value: a home where another folder takes npm's place right before the one shown is erased.
+export function swapping(root: string): (home: Home) => Partial<Home> {
+    return (home) => ({
+        erase: async (context, folder, identity) => {
+            replacedIn(root);
+            await home.erase(context, folder, identity);
+        },
+    });
 }
 
 export function broken(e: Extension, files: Readonly<Record<string, string>>): Machine {

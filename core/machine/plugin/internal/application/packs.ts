@@ -45,9 +45,16 @@ export async function packed(
     return plugins;
 }
 
+// value: the entries of a document of `plugins`, as the file writes them; none for none.
+function listed(raw: string | undefined): readonly unknown[] {
+    const read: unknown = raw === undefined || raw === '' ? [] : JSON.parse(raw);
+    return Array.isArray(read) ? read : [];
+}
+
 // invariant: the key `plugins` plans the plugins it lists, and, asked to take back, keeps every plugin the packs of
 // the file still name; the packs are read only then, or when a plugin's manager is one the plan would bring, to learn
-// whether a plugin the file names brings it.
+// whether a plugin the file names brings it. A plugin whose manager cannot say what it holds stays in the record of the
+// file, so the next apply asked to take back tries it again.
 export async function preparePlugins(
     context: Context,
     handed: Handed,
@@ -56,7 +63,7 @@ export async function preparePlugins(
 ): Promise<Prepared> {
     const after =
         told.gone.length > 0 ? await packed(context, handed, namesUnder(context, packsKey)) : [];
-    const { plan } = await prepare(context, handed, machine, {
+    const { mute, plan } = await prepare(context, handed, machine, {
         after,
         beside: async () => ({
             after: await packed(context, handed, namesUnder(context, packsKey)).catch(
@@ -71,7 +78,8 @@ export async function preparePlugins(
         },
         wanted: told.wanted,
     });
-    return plan;
+    const filed = listed(documentsOf(context).get(pluginsKey));
+    return mute.length === 0 ? plan : recording(plan, JSON.stringify([...filed, ...mute]));
 }
 
 // invariant: the key `packs` plans the plugins of its packs after the plugins the key `plugins` lists, and leaves

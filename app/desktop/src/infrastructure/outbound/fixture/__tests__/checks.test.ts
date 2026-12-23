@@ -4,7 +4,7 @@ import { servedOf } from '../../../../application/fleet/read.ts';
 import { checkRows, healthOf } from '../../../../application/fleet/rules.ts';
 import { fixtureFleet } from '../fleet.ts';
 import { FIXED_NOW } from '../state.ts';
-import { clock, fieldsOf, value } from './bench.ts';
+import { clock, fieldsOf, tight, value } from './bench.ts';
 import DEMO from './demo.json' with { type: 'json' };
 
 describe('checks', () => {
@@ -30,7 +30,7 @@ describe('checks', () => {
         ]);
 
         // Then - each machine's checks are the demo's checks()
-        expect(Object.fromEntries(checks)).toStrictEqual(fieldsOf(DEMO.health));
+        expect(Object.fromEntries(checks)).toStrictEqual(tight(DEMO.health));
     });
 
     test("the Health matrix and its line are the demo's", () => {
@@ -51,7 +51,7 @@ describe('checks', () => {
         const sum = healthOf(list);
 
         // Then - the rows and the summary agree with the demo
-        expect(rows).toStrictEqual(DEMO.agg);
+        expect(rows).toStrictEqual(tight(DEMO.agg));
         expect([sum.pass, sum.total, sum.fail, sum.failing, sum.unchecked, sum.line]).toStrictEqual(
             [
                 DEMO.fleet.pass,
@@ -74,10 +74,10 @@ describe('checks', () => {
 
         // Then - its drift and its extras are the demo's
         expect(files.map((file) => servedOf(file.drift))).toStrictEqual(
-            ids.map((id) => fieldsOf(DEMO.drift)[id]),
+            ids.map((id) => tight(fieldsOf(DEMO.drift)[id])),
         );
         expect(files.map((file) => servedOf(file.extras))).toStrictEqual(
-            ids.map((id) => fieldsOf(DEMO.extras)[id]),
+            ids.map((id) => tight(fieldsOf(DEMO.extras)[id])),
         );
     });
 });

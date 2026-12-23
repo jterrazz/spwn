@@ -56,9 +56,10 @@ Fetch the image named, or each one this Mac holds, at the digest this build pins
 spwn-next images update macos
 ```
 
-Usage: `spwn-next images update [<image>] [--json]`
+Usage: `spwn-next images update [<image>] [--plan] [--json]`
 
 - `<image>`: the image to fetch; every image this Mac holds when left out
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -86,9 +87,10 @@ Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An 
 spwn-next images build @spwn/ubuntu-24.04
 ```
 
-Usage: `spwn-next images build <machinefile...> [--json]`
+Usage: `spwn-next images build <machinefile...> [--plan] [--json]`
 
 - `<machinefile...>`: Library names or clean paths under machines/ relative to the current CLI directory, separated by spaces
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 

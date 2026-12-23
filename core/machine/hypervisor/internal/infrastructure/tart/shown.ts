@@ -6,6 +6,7 @@ import { tartMissing, tartUntrusted } from '../../../contract/modes.ts';
 import type { Shown } from '../../../contract/show.ts';
 import { find, place, sealed } from './installed.ts';
 import type { On } from './installed.ts';
+import { vacant } from './vacant.ts';
 
 // value: what the engine's own copy is read through: its folder of data by its absolute path, the door of that folder,
 // the door of installs, and the system the engine runs on.
@@ -39,8 +40,21 @@ async function versionOf(context: Context, files: Files): Promise<string | undef
 
 // invariant: the copy is held to what a run holds it to, its place and its sum, and nothing is swept, placed or run:
 // a copy the engine would run is `trusted`; one it would refuse is `untrusted`, a copy whose place, sum or bytes could
-// not be read included, since a run refuses it too; none at its place is `not-placed`; and a folder of data that could
+// not be read included, since a run refuses it too, and so is a folder left without its program that the engine would
+// not replace; none at its place, where the engine would place one, is `not-placed`; and a folder of data that could
 // not be opened, or a failure that is none of those refusals, is `not-read`.
+async function judged(context: Context, { data, files, installs, on }: Reading): Promise<void> {
+    try {
+        await find(context, installs, on, place(data));
+        await sealed(context, files);
+    } catch (error) {
+        if (on === 'darwin' && held(error)?.mode.code === tartMissing.code) {
+            await vacant(context, { data, files });
+        }
+        throw error;
+    }
+}
+
 export async function shown(
     context: Context,
     reading: (context: Context) => Promise<Reading>,
@@ -52,8 +66,7 @@ export async function shown(
         return { name: technology, trust: 'not-read' };
     }
     try {
-        await find(context, read.installs, read.on, place(read.data));
-        await sealed(context, read.files);
+        await judged(context, read);
     } catch (error) {
         const code = held(error)?.mode.code;
         if (code === tartMissing.code) {

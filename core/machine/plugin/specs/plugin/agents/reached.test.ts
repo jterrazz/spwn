@@ -1,0 +1,270 @@
+import { settled } from '@spwn/test/double';
+import { chmodSync, mkdirSync, rmSync } from 'node:fs';
+
+import { roots } from '../__setup__/shell.ts';
+import {
+    back,
+    claudes,
+    codexs,
+    doubted,
+    geminis,
+    lair,
+    linked,
+    shared,
+} from './__setup__/older.ts';
+import type { Lair } from './__setup__/older.ts';
+
+// invariant: an older copy stays while a path of a folder of skills Spwn knows, or one level inside an entry of it, ends
+// there or cannot be followed, and the plan names that path.
+describe('reached', () => {
+    afterEach(settled);
+
+    afterAll(() => {
+        for (const root of roots.splice(0)) {
+            rmSync(root, { force: true, recursive: true });
+        }
+    });
+
+    // value: a link of the person's, by what they made: the copies there first, the link, and the lines of the plan.
+    const links: readonly [
+        string,
+        readonly string[],
+        readonly [string, string],
+        readonly string[],
+    ][] = [
+        [
+            'the folder of Codex is the shared one',
+            [shared],
+            ['../.agents/skills', '.codex/skills'],
+            [],
+        ],
+        [
+            'the folder of Gemini CLI is the shared one',
+            [shared],
+            ['../.agents/skills', '.gemini/skills'],
+            [],
+        ],
+        [
+            'the shared folder is the one of Codex',
+            [codexs],
+            ['../.codex/skills', '.agents/skills'],
+            [],
+        ],
+        [
+            'the shared folder is the one of Gemini CLI',
+            [geminis],
+            ['../.gemini/skills', '.agents/skills'],
+            [],
+        ],
+        [
+            'the shared skill is the one of Codex',
+            [codexs],
+            ['../../.codex/skills/lore', shared],
+            [],
+        ],
+        [
+            'the shared skill is the one of Gemini CLI',
+            [geminis],
+            ['../../.gemini/skills/lore', shared],
+            [],
+        ],
+        [
+            'the skill of Codex is the shared one',
+            [shared],
+            ['../../.agents/skills/lore', codexs],
+            [],
+        ],
+        [
+            'the folder of Codex is the one of Claude Code',
+            [shared, claudes],
+            ['../.claude/skills', '.codex/skills'],
+            [linked('codex', '.claude/skills')],
+        ],
+        [
+            'the folder of Gemini CLI is the one of Claude Code',
+            [shared, claudes],
+            ['../.claude/skills', '.gemini/skills'],
+            [linked('gemini', '.claude/skills')],
+        ],
+        [
+            'the folder of Claude Code is the one of Codex',
+            [shared, codexs],
+            ['../.codex/skills', '.claude/skills'],
+            [linked('codex', '.claude/skills')],
+        ],
+        [
+            'the skill of Codex is the one of Claude Code',
+            [shared, claudes],
+            ['../../.claude/skills/lore', codexs],
+            [],
+        ],
+        [
+            'the skill of Claude Code is the one of Gemini CLI',
+            [shared, geminis],
+            ['../../.gemini/skills/lore', claudes],
+            [linked('gemini', '.claude/skills/lore')],
+        ],
+        [
+            'Claude Code reads the one of Codex by another name',
+            [shared, codexs, claudes],
+            ['../../.codex/skills/lore', '.claude/skills/mine'],
+            [linked('codex', '.claude/skills/mine')],
+        ],
+        [
+            'Claude Code reads a file of the one of Codex',
+            [shared, codexs, claudes],
+            ['../../../.codex/skills/lore/SKILL.md', '.claude/skills/mine/SKILL.md'],
+            [linked('codex', '.claude/skills/mine/SKILL.md')],
+        ],
+        [
+            'a link beside the one of Codex ends there',
+            [shared, codexs],
+            ['lore', '.codex/skills/mine'],
+            [linked('codex', '.codex/skills/mine')],
+        ],
+        [
+            'OpenCode reads the one of Codex',
+            [shared, codexs],
+            ['../../../.codex/skills/lore', '.config/opencode/skills/lore'],
+            [linked('codex', '.config/opencode/skills/lore')],
+        ],
+        [
+            'Claude Code reads a folder that holds it',
+            [shared, codexs],
+            ['../../.codex', '.claude/skills/all'],
+            [linked('codex', '.claude/skills/all')],
+        ],
+        [
+            'the folder of Codex is the one of Gemini CLI',
+            [shared, geminis],
+            ['../.gemini/skills', '.codex/skills'],
+            [linked('codex', '.gemini/skills'), linked('gemini', '.codex/skills')],
+        ],
+    ];
+
+    test.each(links)('nothing goes when %s', async (_what, copies, [target, path], lines) => {
+        // Given - the copies, and the link of the person's
+        const home = lair();
+        for (const one of copies) {
+            home.copy(one);
+        }
+        home.link(target, path);
+
+        // When - the plugin is planned and whatever it plans runs
+        const plan = await home.plan();
+        plan.run();
+
+        // Then - no copy is planned away, each one still reads, by the link too
+        expect([plan.does.filter((one) => one.includes('take back')), plan.says]).toStrictEqual([
+            [],
+            [...lines],
+        ]);
+        expect([...copies, shared].filter((one) => !home.holds(one))).toStrictEqual([]);
+        expect(home.stands(path)).toBe(true);
+    });
+
+    test('nothing goes when a folder Claude Code reads through a link holds a link to the one of Codex', async () => {
+        // Given - the two copies, and a folder of the person's elsewhere that links the older one
+        const home = lair();
+        home.copy(shared);
+        home.copy(codexs);
+        home.link('../../.codex/skills/lore', 'dot/pack/lore');
+        home.link('../../dot/pack', '.claude/skills/pack');
+
+        // When - the plugin is planned and whatever it plans runs
+        const plan = await home.plan();
+        plan.run();
+
+        // Then - the plan says which link keeps it, and that link still reads
+        expect(plan.says).toStrictEqual([linked('codex', '.claude/skills/pack/lore')]);
+        expect(home.holds('dot/pack/lore')).toBe(true);
+    });
+
+    // value: a path Spwn cannot follow or list, by how it is made, and as the plan names it.
+    test.each<[string, (home: Lair) => string, string]>([
+        [
+            'a folder in the folder of Claude Code',
+            (home) => {
+                mkdirSync(home.at('.claude/skills/shut'), { recursive: true });
+                return '.claude/skills/shut';
+            },
+            '.claude/skills/shut',
+        ],
+        [
+            'the folder of Claude Code',
+            (home) => {
+                mkdirSync(home.at('.claude/skills'), { recursive: true });
+                return '.claude/skills';
+            },
+            '.claude/skills',
+        ],
+        [
+            'the folder above the one of OpenCode',
+            (home) => {
+                mkdirSync(home.at('.config/opencode/skills'), { recursive: true });
+                return '.config/opencode';
+            },
+            '.config/opencode',
+        ],
+        [
+            'the folder of the programs that keep theirs there',
+            (home) => {
+                mkdirSync(home.at('.config'));
+                return '.config';
+            },
+            '.config',
+        ],
+        [
+            'where a link one level inside leads',
+            (home) => {
+                mkdirSync(home.at('shut'));
+                home.link('../../../shut', '.claude/skills/mine/deep');
+                return 'shut';
+            },
+            '.claude/skills/mine/deep',
+        ],
+        [
+            'where a link leads',
+            (home) => {
+                mkdirSync(home.at('shut/deep'), { recursive: true });
+                home.link('../../shut/deep', '.claude/skills/mine');
+                return 'shut';
+            },
+            '.claude/skills/mine',
+        ],
+    ])(
+        'an older copy stays when %s cannot be read, and the plan says so',
+        async (_what, make, by) => {
+            // Given - the two copies, and a folder closed to the person
+            const home = lair();
+            home.copy(shared);
+            home.copy(codexs);
+            const shut = home.at(make(home));
+            chmodSync(shut, 0o000);
+
+            // When - the plugin is planned
+            const plan = await home.plan(['codex']);
+            chmodSync(shut, 0o755);
+
+            // Then - it names what it could not read, and calls it no link to the copy
+            expect([plan.does, plan.says]).toStrictEqual([[], [doubted(by)]]);
+        },
+    );
+
+    test('a link that leads nowhere, or to another skill, keeps no older copy', async () => {
+        // Given - the two copies, beside a dead link and one to the new copy
+        const home = lair();
+        home.copy(shared);
+        home.copy(codexs);
+        home.link('../gone', '.claude/skills/dead');
+        home.link('../../.agents/skills/lore', claudes);
+
+        // When - the plugin is planned and its step runs
+        const plan = await home.plan(['codex']);
+        const exits = plan.run();
+
+        // Then - the older copy goes
+        expect([plan.does, plan.says, exits]).toStrictEqual([[back('codex')], [], [0]]);
+        expect([codexs, claudes].map(home.holds)).toStrictEqual([false, true]);
+    });
+});

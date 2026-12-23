@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { App } from '../../../../plugin/manifest.ts';
+import type { App, Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { managersOf } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
@@ -19,6 +19,8 @@ import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf, outranked } from './later.ts';
+import { linked } from './linked.ts';
+import { mute } from './mute.ts';
 import { journaled, noted, silences } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -62,6 +64,10 @@ export type Planned = {
     readonly besides?: readonly Notice[] | undefined;
     // value: the tools already there that no record names, which the plan leaves.
     readonly seen?: readonly LeftCopy[];
+    // value: the commands each plugin of the plan gives, by its name.
+    readonly provides?: ReadonlyMap<string, readonly string[]>;
+    // value: the plugins a removal leaves whole, with their records, since their managers cannot say what they hold.
+    readonly mute?: readonly Notice[];
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -75,6 +81,7 @@ type Apped = {
     readonly brings: readonly string[];
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
+    readonly manifest: Pick<Manifest, 'why'>;
 };
 
 type Against = {
@@ -152,10 +159,35 @@ async function plannedOne(
     const { acts, notices } = await actsOf(context, machine, { ...one, method }, given);
     forbids(one, acts.length > 0);
     const already = at === undefined && against.marks !== true ? there : undefined;
-    const words = { already, fresh, from: fetchedFrom(method), ...marked };
+    const words = { already, fresh, from: fetchedFrom(method), why: one.manifest.why, ...marked };
     const besides = takenUp(one.name, at, acts, loose);
     const kept = recorded({ at, record }, acts, notices);
     return [worded(one.name, acts, words), kept, [...notices, ...left], besides];
+}
+
+// value: what follows the plugins' own steps: the coding agents', then the links of the commands their managers hold.
+async function followed(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    given: Parameters<typeof installs>[3] & {
+        readonly acts: readonly Act[];
+        readonly chosen: Awaited<ReturnType<typeof read>>;
+    },
+) {
+    const { acts, chosen, policies, records } = given;
+    const agented = await agentActs(context, handed, machine, {
+        accounts: policies?.accounts ?? [],
+        read: chosen,
+        records,
+        whole: await wholeOf(context, handed, machine, given),
+    });
+    return { agented, linking: await linked(context, machine, { acts, chosen, records }) };
+}
+
+// value: the commands each plugin of a plan promises, by its name.
+function promised(chosen: Awaited<ReturnType<typeof read>>): NonNullable<Planned['provides']> {
+    return new Map(chosen.map(({ manifest, name }) => [name, manifest.provides ?? []] as const));
 }
 
 export async function installs(
@@ -200,12 +232,10 @@ export async function installs(
                 }
             }
         }
-        const agented = await agentActs(context, handed, reads.machine, {
-            accounts: given.policies?.accounts ?? [],
-            read: chosen,
-            records: given.records,
-            whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
-        });
+        const after = { ...given, acts, chosen };
+        const { agented, linking } = await followed(context, handed, reads.machine, after);
+        acts.push(...linking.acts);
+        notices.push(...linking.notices);
         const at = { handed, lists: archive, machine: reads.machine, update: false };
         const replaced = await saidBeside(context, at, acts);
         besides.push(...replaced);
@@ -214,7 +244,7 @@ export async function installs(
         notices.push(...silences(context, await archive.stale()));
         noted(context, chosen, acts);
         const needed = chosen.map(({ name }) => name);
-        return { acts, besides, needed, notices, records, seen };
+        return { acts, besides, needed, notices, provides: promised(chosen), records, seen };
     });
 }
 
@@ -229,11 +259,10 @@ export async function removals(
         readonly incoming?: readonly Requirement[];
     },
 ): Promise<Planned> {
-    const taking = await agentTakings(context, handed, machine, given);
-    const acts: Act[] = [...taking.acts];
+    const own: Act[] = [];
     const removing: Install[] = [];
-    const notices = [...taking.notices];
     const left: Left[] = [];
+    const kept: Notice[] = [];
     const others = [
         ...given.records.filter((one) => !given.names.includes(one.plugin)),
         ...(given.incoming ?? []),
@@ -244,11 +273,25 @@ export async function removals(
     for (const record of leaving) {
         const needed = shared(record, others);
         const took = await takings(context, { handed, machine }, record, needed);
+        const silent = await mute(context, machine, record, took.stays);
+        if (silent !== undefined) {
+            kept.push(silent);
+            continue;
+        }
         left.push(...took.stays);
-        acts.push(...took.acts);
-        const kept = (record.receipts ?? []).filter((one) => needed(one.name));
-        removing.push(withReceipts(record, kept));
+        own.push(...took.acts);
+        const receipts = (record.receipts ?? []).filter((one) => needed(one.name));
+        removing.push(withReceipts(record, receipts));
     }
-    notices.push(...(await saidStays(context, machine, left, acts)));
-    return { acts, needed: [], notices, records: removing };
+    const names = given.names.filter((name) => !kept.some((one) => one.plugin === name));
+    const taking = await agentTakings(context, handed, machine, { ...given, names });
+    const acts = [...taking.acts, ...own];
+    const says = await saidStays(context, machine, left, acts);
+    return {
+        acts,
+        mute: kept,
+        needed: [],
+        notices: [...kept, ...taking.notices, ...says],
+        records: removing,
+    };
 }

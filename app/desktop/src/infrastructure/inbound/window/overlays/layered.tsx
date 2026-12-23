@@ -195,5 +195,7 @@ export function Layered({
             <Quitting close={close} quit={around.quit} running={layer.running} />
         );
     }
-    return <Pairing close={close} perform={perform} />;
+    return (
+        <Pairing aimed={around.fleet.aimed} begin={around.begin} close={close} perform={perform} />
+    );
 }

@@ -45,9 +45,9 @@ under the same guard with a [shorter list](../../../app/cli/specs/__setup__/boun
 - `test` is on it for [`shell.test.ts`](../../../core/machine/plugin/specs/plugin/budget/shell.test.ts) alone. A plan
   asks a machine whether a path is there with `test -e`, and that proof holds the answer of this computer's own `test`
   against the one its shell gives. `test` only looks.
-- `stat` is on it for [`hostile.test.ts`](../../../core/engine/engine/specs/engine/guest/hostile.test.ts) alone. An erase
-  in a guest asks `stat` which folder stands at a name, and that proof runs the guest's own words on a scratch home.
-  `stat` only looks.
+- `stat` is on it for [`identity.test.ts`](../../../core/engine/engine/specs/engine/guest/identity.test.ts) and
+  [`hostile.test.ts`](../../../core/engine/engine/specs/engine/guest/hostile.test.ts) alone. An erase in a guest asks
+  `stat` which folder stands at a name, and these proofs run the guest's own words on a scratch home. `stat` only looks.
 - `du` is on it for [`scripts.test.ts`](../../../core/machine/plugin/specs/plugin/agents/scripts.test.ts) alone. A skill
   is fetched under a size limit that its step measures with `du`, and that proof runs the whole step in its scratch
   home. `du` only reads sizes.
@@ -58,7 +58,8 @@ under the same guard with a [shorter list](../../../app/cli/specs/__setup__/boun
 Chromium drops every load that is opening its connection when an address of the computer changes
 (`net::ERR_NETWORK_CHANGED`), a load from localhost too. On Linux a container that lives two seconds changes one as it
 starts and one as it ends. A spec file loaded at that moment fails with `Failed to fetch dynamically imported module`,
-or its page never gets ready (`The iframe … did not become ready`), and none of its tests run. The suites of the [window](../../../app/desktop/package.json) and of the
-[components](../../../ui/components/package/package.json) therefore start through [`unmoved.ts`](unmoved.ts), which
+or its page never gets ready (`The iframe … did not become ready`), and none of its tests run. The suites and the
+browser stories of the [window](../../../app/desktop/package.json), and the suite of the
+[components](../../../ui/components/package/package.json), therefore start through [`unmoved.ts`](unmoved.ts), which
 refuses their processes the one socket that brings this news. A file that does not load for another cause still fails
 the run and is named.

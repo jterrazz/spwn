@@ -4,7 +4,7 @@ import { pinnedToUtc } from '../../../../application/fleet/__tests__/zone.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { machineState } from '../../../../application/fleet/rules.ts';
 import { fixtureFleet } from '../fleet.ts';
-import { clock, fieldsOf, machinesOf, pick, value } from './bench.ts';
+import { clock, fieldsOf, machinesOf, pick, tight, value } from './bench.ts';
 import DEMO from './demo.json' with { type: 'json' };
 
 const DEVICE_KEYS = ['name', 'model', 'cpus', 'mem', 'sysmem', 'disk', 'ver', 'reach'] as const;
@@ -117,12 +117,17 @@ describe('fleet', () => {
             return [[one.id, [word.key, word.label, word.tone, word.sub ?? null]] as const];
         });
 
-        // Then - the demo's st() of each
+        // Then - the demo's st() of each, but the word, the date and the next step of a Mac that is away
+        const away = [
+            'Away since Dec 10',
+            'Mac mini (old) is away. Check that it is on, awake and connected to the network, then try again.',
+        ];
         expect(Object.fromEntries(words)).toStrictEqual(
             Object.fromEntries(
                 words.map(([id]) => {
                     const st = fieldsOf(fieldsOf(DEMO.st)[id]);
-                    return [id, [st.k, st.label, st.tone, st.sub ?? null]];
+                    const [label, sub] = st.k === 'away' ? away : [st.label, st.sub ?? null];
+                    return [id, [st.k, label, st.tone, sub]];
                 }),
             ),
         );
@@ -156,7 +161,7 @@ describe('fleet', () => {
                     band: raw.band,
                     id: raw.id,
                     sub: raw.sub,
-                    text: raw.text,
+                    text: tight(raw.text),
                     verb: raw.verb,
                     where: raw.where,
                     ...(raw.loc === undefined ? {} : { loc: raw.loc }),
@@ -256,7 +261,7 @@ describe('fleet', () => {
         // Then - the fixture explains the same closure
         expect(answer).toStrictEqual({
             kind: 'refused',
-            said: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+            said: 'Not available yet.',
         });
     });
 

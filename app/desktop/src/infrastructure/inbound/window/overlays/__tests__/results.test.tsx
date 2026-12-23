@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Fleet, Ran } from '../../../../../application/fleet/gateway.ts';
 import type { Pending } from '../../../../../application/fleet/read.ts';
+import { hm } from '../../../../../application/fleet/said.ts';
 import {
     clock,
     FLEET,
@@ -15,6 +16,7 @@ import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { module as devices } from '../../pages/devices/page.tsx';
 import { Choices } from '../../pages/extensions/choices.tsx';
+import { module as machinePage } from '../../pages/machine/page.tsx';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
 import { useResults } from '../results.tsx';
 import { fleetOf, NOW } from './world.ts';
@@ -55,6 +57,9 @@ function Page() {
     );
 }
 
+const headVerb = () => document.querySelector<HTMLButtonElement>('.mh .acts .btn');
+const headSaid = () => document.querySelector('.mh .away2')?.textContent;
+
 async function visible({ verb, said }: { verb: string; said: string }) {
     globalThis.history.replaceState(null, '', verb === 'Link' ? '#/devices' : '#/machines');
     const base = fleetOf();
@@ -78,10 +83,10 @@ async function visible({ verb, said }: { verb: string; said: string }) {
                 await visitor.click(button('Add a device…'));
                 await visitor.fill(field('Device name'), 'lab');
                 await visitor.click(button('Continue →'));
-            } else if (verb === 'Try now') {
+            } else if (verb === 'Try again') {
                 await visitor.click(button('Menu'));
                 await visitor.see(content('Open full Journal'));
-                await visitor.click(content('Try again now…'));
+                await visitor.click(content('Try again'));
             } else if (verb === 'Set') {
                 const level = document.querySelector<HTMLSelectElement>(
                     'select[aria-label="Level"]',
@@ -97,7 +102,9 @@ async function visible({ verb, said }: { verb: string; said: string }) {
                 await visitor.click(content('Why these values?'));
                 await visitor.click(button('Refresh…'));
             }
-            await visitor.click(button(verb, { exact: true }));
+            if (verb !== 'Try again') {
+                await visitor.click(button(verb, { exact: true }));
+            }
             await visitor.see(button('Dismiss'));
             visibleText = document.querySelector('aside[aria-label="Action result"]')?.textContent;
             await visitor.click(button('Dismiss'));
@@ -175,6 +182,9 @@ function answeringLater() {
 }
 
 const verdict = (says: string) => line({ answer: { verdict: { says } } });
+
+// value: what the engine says of a Mac that gives no answer (core/engine/device, `reach`).
+const ADVICE = 'Open Spwn on the other Mac and check SSH access.';
 
 describe('results', () => {
     test('two checks at once each tell their own answer, whatever page is opened meanwhile', async () => {
@@ -265,7 +275,7 @@ describe('results', () => {
             },
         );
         // Then - the reason is visible and no engine request was sent
-        const said = 'rebuild is not available yet: it needs identity-bound hypervisor ports';
+        const said = 'Not available yet.';
         expect(engine.asked.slice(before)).toStrictEqual([]);
         expect(returned).toStrictEqual([{ kind: 'refused', said }]);
         expect(displayed).toBe(said);
@@ -274,11 +284,75 @@ describe('results', () => {
     test.each([
         {
             verb: 'Set',
-            said: 'Shared timezone choice saved · dev applied · lab pending (not reached) · bad failed (plugin.failed)',
+            said: 'Shared timezone choice saved · dev applied · lab pending (stopped) · bad failed (plugin.failed)',
         },
-        { verb: 'Refresh', said: 'timezone · lab pending (not reached)' },
+        { verb: 'Refresh', said: 'timezone · lab pending (stopped)' },
         { verb: 'Link', said: 'device.link.failed' },
-        { verb: 'Try now', said: 'lab is offline' },
-        { verb: 'Try now', said: 'Reached lab' },
-    ])('shows and announces $said after confirmation', visible);
+        { verb: 'Try again', said: 'lab is offline' },
+        { verb: 'Try again', said: 'Reached lab' },
+    ])('shows and announces what $verb became: $said', visible);
+
+    test('a try at a Mac that is away says that it tries, then when it last did', async () => {
+        // Given - the page of a machine on a Mac that is away, and an engine that answers when it is told to
+        globalThis.history.replaceState(null, '', '#/machine/studio-infrastructure/overview');
+        const tried = Promise.withResolvers<Ran>();
+        const calls: unknown[] = [];
+        const fleet: Fleet = {
+            ...fleetOf(),
+            run: async (call) => {
+                calls.push([call.name, call.inputs]);
+                return await tried.promise;
+            },
+        };
+        const seen: (null | string | undefined)[] = [];
+        await component.render(
+            <Overlaid clock={() => NOW} fleet={fleet} pages={[machinePage]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.see(content('Last checked Dec 10, 10:00'));
+                seen.push(document.body.textContent.match(/Last checked/gu)?.length.toString());
+
+                // When - it is tried again, with no question, and gives no answer
+                await visitor.click(button('Try again', { exact: true }));
+                await visitor.see(content('Trying…'));
+                seen.push(headVerb()?.textContent, headVerb()?.disabled.toString());
+                tried.resolve({ kind: 'refused', said: ADVICE, unanswered: true });
+                await visitor.see(content(`No answer at ${hm(NOW)}.`, { exact: false }));
+                const elsewhere = String(document.querySelector('.refusal, .act-result'));
+                seen.push(headVerb()?.textContent, headSaid(), elsewhere);
+            },
+        );
+
+        // Then - its Mac was asked once, the date was said once, and the last try is dated
+        expect(calls).toStrictEqual([['devices.reach', { device: 'mac-mini-old' }]]);
+        expect(seen.map((one) => one?.trim())).toStrictEqual([
+            '1',
+            'Trying…',
+            'true',
+            'Try again',
+            `No answer at ${hm(NOW)}. Check that Mac mini (old) is on, awake and connected to the network, with Spwn open.`,
+            'null',
+        ]);
+    });
+
+    test('a try that fails for another reason keeps its own line', async () => {
+        // Given - the same page, and an engine that refuses to try
+        globalThis.history.replaceState(null, '', '#/machine/studio-infrastructure/overview');
+        const fleet: Fleet = {
+            ...fleetOf(),
+            run: async () => await Promise.resolve({ kind: 'refused', said: 'no such device' }),
+        };
+        const drawn: (string | undefined)[] = [];
+        await component.render(
+            <Overlaid clock={() => NOW} fleet={fleet} pages={[machinePage]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.click(button('Try again', { exact: true }));
+                await visitor.see(content('no such device'));
+                drawn.push(document.querySelector('.refusal')?.textContent, headSaid());
+            },
+        );
+
+        // Then - the reason is drawn, and the header advises nothing the engine did not
+        expect(drawn[0]).toBe('no such device');
+        expect(drawn[1]).toMatch(/Last tried [\d:]+\.$/u);
+    });
 });

@@ -226,3 +226,37 @@ export async function confirmKeys(page: Page, asked: Confirmation): Promise<stri
     }
     return failures;
 }
+
+// invariant: the tabs of a machine scroll under arrows of their own, so one past the edge is not lost; a table that
+// invariant: scrolls has none, so it holds only when it is drawn whole.
+
+/** What the window cuts: a control or a title past its edge or wider than its box, or a table wider than its place. */
+export async function cut(page: Page): Promise<string[]> {
+    return await page.evaluate(() => {
+        const all = [...document.querySelectorAll<HTMLElement>('button, a, input, select, h1, h2')];
+        const tables = [...document.querySelectorAll('.tscroll')]
+            .filter((one) => one.scrollWidth > one.clientWidth + 1)
+            .map((one) => `TABLE ${one.scrollWidth} in ${one.clientWidth}`);
+        const past = all
+            .filter((one) => one.closest('[role="tablist"]') === null)
+            .filter((one) => one.checkVisibility({ opacityProperty: true }))
+            .filter((one) => {
+                const { height, left, right, width } = one.getBoundingClientRect();
+                const outside = left < -1 || right > globalThis.innerWidth + 1;
+                const clipped = one.matches('.btn, h1') && one.scrollWidth > one.clientWidth + 1;
+                return width > 0 && height > 0 && (outside || clipped);
+            })
+            .map((one) => `${one.tagName} ${one.textContent.trim()}`);
+        return [...tables, ...past];
+    });
+}
+
+// value: what the page says under one of its titles, line by line.
+export async function under(page: Page, title: string, lines: string): Promise<readonly string[]> {
+    const heading = page.getByRole('heading', { exact: true, name: title });
+    return await page
+        .locator('main section')
+        .filter({ has: heading })
+        .locator(lines)
+        .allInnerTexts();
+}

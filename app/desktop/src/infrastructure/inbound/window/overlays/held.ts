@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 
 import type { Act, Ask } from '../../../../application/fleet/acts.ts';
 import type { Answer, Fleet } from '../../../../application/fleet/gateway.ts';
+import { knowing } from '../../../../application/fleet/known.ts';
 import type { Call, LibraryEntry } from '../../../../application/fleet/model.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { working } from '../../../../application/gateway/work.ts';
@@ -119,22 +120,34 @@ export type Acting = {
     readonly perform: (call: Call) => void;
 };
 
-// invariant: the overlays are the window's Ask: an act runs only on the owner's yes, and what it became is said in
-// invariant: the live region, a refusal included.
+// value: what an act became, read aloud, or drawn until it is dismissed.
+type Saying = {
+    readonly announce: (said: string) => void;
+    readonly report: (said: string) => void;
+};
+
+// invariant: the overlays are the window's Ask: an act that changes something runs only on the owner's yes, and what it
+// invariant: became is said in the live region, a refusal included.
 export function useActing(
     fleet: Fleet,
     around: RefObject<Around>,
     layering: Layering,
-    announce: (said: string) => void,
-): Acting {
+    { announce, report }: Saying,
+): Acting & { readonly fleet: Fleet } {
     const { remember, shown } = layering;
-    const ask = useCallback<Ask>(
+    const shows = useCallback<Ask>(
         async (act) =>
-            await new Promise<Answer | undefined>((resolve) => {
-                remember();
-                shown({ act, kind: 'confirm', settle: resolve });
-            }),
+            act.asks === false
+                ? { kind: 'yes' }
+                : await new Promise<Answer | undefined>((resolve) => {
+                      remember();
+                      shown({ act, kind: 'confirm', settle: resolve });
+                  }),
         [remember, shown],
+    );
+    const { ask, run } = useMemo(
+        () => knowing({ ask: shows, source: fleet, tell: report, view: () => around.current.view }),
+        [around, fleet, report, shows],
     );
     const { begin } = useMemo(
         () =>
@@ -143,8 +156,9 @@ export function useActing(
             }),
         [announce],
     );
-    const perform = usePerform({ announce, ask, begin, fleet }, around);
-    return { ask, begin, perform };
+    const asking = useMemo(() => ({ ...fleet, run }), [fleet, run]);
+    const perform = usePerform({ announce, ask, begin, fleet: asking }, around);
+    return { ask, begin, fleet: asking, perform };
 }
 
 // value: the spawn sheet as it opens: on the Machinefile asked or the first that fits, on the device asked or the one

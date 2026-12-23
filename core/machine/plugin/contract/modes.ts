@@ -1,5 +1,6 @@
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { Unread } from '../../../kernel/failure/unread.ts';
 
 export const unknown = new Mode({
     code: 'plugins.unknown',
@@ -27,6 +28,13 @@ export const noMethod = new Mode({
     repair: 'install it on a machine of a system it names, or name it under `install:` for a manager of this one',
     type: refused,
     when: 'the app of the plugin names no manager that installs it on the system of the machine',
+});
+
+export const neededByHand = new Mode({
+    code: 'plugins.needed-by-hand',
+    repair: "install it with the machine's own package manager, then ask again",
+    type: refused,
+    when: 'the machine lacks something the plugins asked for need to run, and no manager Spwn installs it with runs there',
 });
 
 export const noManager = new Mode({
@@ -147,6 +155,8 @@ export const planChanged = new Mode({
     type: refused,
     when: "the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran",
 });
+
+export const planUnread = new Unread(planChanged);
 
 export const scriptTooLarge = new Mode({
     code: 'plugins.script-too-large',

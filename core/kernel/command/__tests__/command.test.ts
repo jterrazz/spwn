@@ -16,7 +16,7 @@ import {
     tail,
     tally,
 } from './__setup__/specimens.ts';
-import { demo, failure, tell, wanted } from './__setup__/told.ts';
+import { demo, failure, tell, unread, wanted, wrong } from './__setup__/told.ts';
 import type { Case } from './__setup__/told.ts';
 
 const hello = '{"text":"hello ada","heard":[{"rank":1,"who":"ada"}]}\n';
@@ -48,13 +48,19 @@ const declared: readonly Case[] = [
         '',
         'command.bad-usage: missing <name>. Usage: demo specimen greet <name> [--voice <voice>] [--json]',
     ],
-    ['an unknown flag', ['specimen', 'greet', 'ada', '--colour', 'red'], 2, '', greetUsage],
+    [
+        'an unknown flag',
+        ['specimen', 'greet', 'ada', '--colour', 'red'],
+        2,
+        '',
+        unread(greetUsage, '--colour'),
+    ],
     [
         'a flag with no value',
         ['specimen', 'greet', 'ada', '--voice'],
         2,
         '',
-        'command.bad-usage: specimen greet ada --voice',
+        wrong(greetUsage, '--voice needs a value'),
     ],
 ];
 
@@ -113,7 +119,13 @@ const destroying: readonly Case[] = [
         tailUsage,
     ],
     ['a follow asked answers each part', ['specimen', 'tail', '--follow'], 0, counted, ''],
-    ['a switch given a value is refused', ['specimen', 'tail', '--follow=yes'], 2, '', tailUsage],
+    [
+        'a switch given a value is refused',
+        ['specimen', 'tail', '--follow=yes'],
+        2,
+        '',
+        wrong(tailUsage, '--follow takes no value'),
+    ],
     [
         'a plan is said before the word, and nothing runs',
         ['specimen', 'shred', 'letter', '--plan'],
@@ -126,7 +138,7 @@ const destroying: readonly Case[] = [
         ['specimen', 'burn', 'letter', '--plan'],
         2,
         '',
-        'command.bad-usage: demo specimen burn <name> [--yes] [--json]',
+        'command.bad-usage: --plan is not an option here. Usage: demo specimen burn <name> [--yes] [--json]',
     ],
     [
         'without a plan, the call that plans still asks',
@@ -182,7 +194,7 @@ const answering: readonly (readonly [string, readonly string[], readonly string[
         'a flag with no value',
         ['specimen', 'greet', 'ada', '--voice'],
         [],
-        'command.bad-usage: specimen greet ada --voice',
+        wrong(greetUsage, '--voice needs a value'),
     ],
 ];
 
@@ -254,7 +266,13 @@ const placed: readonly Case[] = [
         '',
         'command.bad-usage: demo specimen read [<key>] [--on <machine>] [--json]',
     ],
-    ['a call that acts on none', ['specimen', 'greet', 'ada', '--on', 'dev'], 2, '', greetUsage],
+    [
+        'a call that acts on none',
+        ['specimen', 'greet', 'ada', '--on', 'dev'],
+        2,
+        '',
+        unread(greetUsage, '--on'),
+    ],
 ];
 
 describe('command', () => {

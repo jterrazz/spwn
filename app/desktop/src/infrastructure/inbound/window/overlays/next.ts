@@ -1,5 +1,11 @@
-import type { Call, Machine, MachineMachinefile } from '../../../../application/fleet/model.ts';
+import type {
+    Call,
+    LibraryEntry,
+    Machine,
+    MachineMachinefile,
+} from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
+import { checkNamed } from '../../../../application/fleet/said.ts';
 import { awaiting } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
 
@@ -39,4 +45,14 @@ export function nextStep(
         label: awaiting,
         call: applying(id),
     };
+}
+
+// value: what else needs its owner: one check by the name the page of checks gives it, several by their count. A look
+// value: that names none is said without a name.
+export function needing(names: readonly string[], library: readonly LibraryEntry[]): string {
+    const [name = 'Another check'] = names;
+    if (names.length > 1) {
+        return `${String(names.length)} checks need a look.`;
+    }
+    return `${checkNamed(name, library)} needs a look.`;
 }

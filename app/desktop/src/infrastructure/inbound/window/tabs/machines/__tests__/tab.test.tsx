@@ -81,9 +81,9 @@ describe('tab', () => {
             await visitor.see(within(main(), button('studio-infrastructure')));
         });
 
-        // Then - its machine, said unreachable, and no Spawn here
+        // Then - its machine, said away, and no Spawn here
         expect(result.content.text).not.toContain('Spawn here');
-        expect(result.content.text).toContain('Unreachable');
+        expect(result.content.text).toContain('Away since Dec 10');
     });
 
     test('on the engine source, machines it does not read are said not read, never "none"', async () => {

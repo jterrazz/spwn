@@ -78,7 +78,10 @@ async function unanswered(
     { context, document, raw }: { context: Context; document: Document; raw: string },
     [mode, consequence]: NonNullable<ReturnType<typeof awaited>>,
 ): Promise<unknown> {
-    const found = (await bound.sees?.(context, document)) ?? '';
+    const found =
+        (await bound.sees?.(context, document).catch((error: unknown) => {
+            throw declared(bound.meta, error);
+        })) ?? '';
     if (typeof found === 'string' || 'seen' in found) {
         return question(mode, consequence, found);
     }

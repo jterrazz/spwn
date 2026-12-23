@@ -44,6 +44,10 @@ export type Body =
       }
     | { readonly kind: 'said'; readonly line: string; readonly text: string; readonly tone: Tone };
 
+// value: a body with nothing known: its card is its title and a dash on one line, never an empty card.
+export const isUnknown = (body: Body): boolean =>
+    body.kind === 'figure' && (body.figure ?? body.line ?? body.spark ?? body.bar) === undefined;
+
 // value: what the widgets of a place are drawn from: the place and its state, the extensions with their levels, the
 // value: needs, the operations, its usage series as served, the date of each answer no longer fresh, and the clock.
 export type Around = {

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { scriptOf } from '../../../internal/domain/handed.ts';
 import { inWorld } from '../__setup__/store.ts';
 import { home, plugin, removed, roots, run } from './__setup__/home.ts';
 
@@ -52,12 +53,10 @@ describe('installer', () => {
 
         // When - the approved commands run in an empty temporary home
         expect(files(at)).toStrictEqual([]);
-        expect(steps.map((step) => run(at, step.run()))).toStrictEqual([0, 0]);
+        expect(steps.map((step) => run(at, step))).toStrictEqual([0, 0]);
 
         // Then - only the declared file and its mark are known, the script warns about the rest
-        expect(steps.filter((step) => step.unknown()[1]).map((step) => step.run())).toStrictEqual([
-            ['/bin/sh', '-c', body],
-        ]);
+        expect(steps.filter((step) => step.unknown()[1]).map(scriptOf)).toStrictEqual([body]);
         expect([declared.includes('~/.config/tool.conf'), files(at)]).toStrictEqual([
             true,
             [...declared, '~/.tool'].toSorted(),

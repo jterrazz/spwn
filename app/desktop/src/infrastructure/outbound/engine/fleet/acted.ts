@@ -1,4 +1,4 @@
-import { ENGINE_ACTS, PAST, rebuildUnavailable } from '../../../../application/fleet/commands.ts';
+import { ENGINE_ACTS, PAST, unavailable } from '../../../../application/fleet/commands.ts';
 import type { Answer, Guest, Progress, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
@@ -14,6 +14,7 @@ import { objection } from './leftovers.ts';
 import { nextOf, wayOutOf } from './offered.ts';
 import { placedOf, shownAs } from './placed.ts';
 import type { Known } from './placed.ts';
+import { reaskedOf } from './reasked.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { requestOf, serviceOf } from './requested.ts';
 import { wiredOf } from './wired.ts';
@@ -66,11 +67,11 @@ export async function run(
     { answer, attempt, away, progress }: Running,
 ): Promise<Ran> {
     if (call.name === 'machines.rebuild') {
-        return { kind: 'refused', said: rebuildUnavailable };
+        return { kind: 'refused', said: unavailable };
     }
     const askings = askingsOf(call, known);
     if (askings === undefined || askings.some((one) => !ENGINE_ACTS.has(one.call))) {
-        return { kind: 'refused', said: 'not built yet' };
+        return { kind: 'refused', said: 'Not available yet.' };
     }
     const done: string[] = [];
     const guests: Guest[] = [];
@@ -134,7 +135,10 @@ function reason(failure: Failure): string {
 }
 
 function refusedOf(call: Call, asking: Asking, told: Unanswered, completed: number): Ran {
-    const way = told.kind === 'failure' ? wayOutOf(call, told.failure) : undefined;
+    const way =
+        told.kind === 'failure'
+            ? (reaskedOf(call, told.failure) ?? wayOutOf(call, told.failure))
+            : undefined;
     return way ?? failureOf(asking, told, completed);
 }
 
@@ -236,7 +240,11 @@ function answerOf(call: Call, asking: Asking, answer: unknown): Ran | undefined 
         }
     }
     if (asking.call === 'devices.reach' && isObject(answer) && answer.answers === false) {
-        return { kind: 'refused', said: textOf(answer, 'says') ?? 'No answer' };
+        return {
+            kind: 'refused',
+            said: textOf(answer, 'says') ?? 'No answer',
+            unanswered: true,
+        };
     }
     if (asking.call === 'accounts.sign-in') {
         return { kind: 'done', said: signInOf(serviceOf(call), asking.said, answer) };

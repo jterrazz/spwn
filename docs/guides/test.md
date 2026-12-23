@@ -177,16 +177,29 @@ It also builds the macOS programs.
 Use the bench's shared wrapper for light runs and its full gate for `make check`.
 Keep the full run out of a shared session.
 
-| Target          | Scope                                                                      |
-| --------------- | -------------------------------------------------------------------------- |
-| `make test`     | The door and its Cargo tests, the Bun suites and the members' test scripts |
-| `make stories`  | Desktop stories and visual comparisons in a browser                        |
-| `make check`    | Lint, test and stories                                                     |
-| `make skeleton` | The Darwin build, lint, door tests and Bun suites                          |
-| `make build`    | The Darwin build for arm64                                                 |
+| Target             | Scope                                                                      |
+| ------------------ | -------------------------------------------------------------------------- |
+| `make test`        | The door and its Cargo tests, the Bun suites and the members' test scripts |
+| `make native-test` | The native desktop's Cargo tests, with the Next frontend built             |
+| `make stories`     | Desktop stories and visual comparisons in a browser                        |
+| `make check`       | Lint, test and stories                                                     |
+| `make skeleton`    | The Darwin build, lint, door tests and Bun suites                          |
+| `make build`       | The Darwin build for arm64                                                 |
 
-The [Check workflow](../../.github/workflows/check.yaml) runs lint, test and build
-on pushes and pull requests to `main`. Run desktop stories separately for a window change.
+The [Check workflow](../../.github/workflows/check.yaml) runs lint, test, build, the native
+desktop's Cargo tests and the desktop stories on pushes and pull requests to `main`. The stories
+run in Chromium and WebKit on the system the references were recorded on, Ubuntu 24.04 for arm64.
+
+The Native job holds [the gate](../../app/desktop/native/src/next.rs) that decides which acts a
+page of the window may ask of the engine. A change that opens it to one more act turns the job
+red until [its tests](../../app/desktop/native/src/next_test.rs) say so too. `make native-test`
+needs the `libwebkit2gtk-4.1-dev` package. The tests that read a real Mac appear in its output as
+`ignored, runs on a Mac alone, by make mac-native`. No job runs them: use a macOS VM.
+
+A red story leaves its picture and its reasons in `.artifacts/desktop/stories/red/`. The workflow
+keeps them as the artifact `red-stories`. A measured part that differs is outlined: dashed where the
+reference has it, solid where it is drawn. The run is also red when a story file ran no test, when a
+recorded reference was not measured or when a test was skipped.
 
 The [bundle check](../../specs/shipped/__setup__/unproved.ts) refuses
 unreadable metadata or a `specs/` or `fake/` input. For the native

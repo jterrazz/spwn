@@ -18,9 +18,11 @@ const native = new Map([
     ['macos', 'brew'],
 ]);
 
-// value: whether the user's PATH finds a command, a manager held by its name or the one its system has among them.
+// value: whether the user's PATH finds a command, a manager held by its name or the one its system has among them, but
+// for a Linux with no apt (`no-apt`).
 function finds({ held, os }: State, name: string): boolean {
-    return held.has(`command:${name}`) || held.has(name) || native.get(os) === name;
+    const its = held.has('no-apt') ? undefined : native.get(os);
+    return held.has(`command:${name}`) || held.has(name) || its === name.replace('/usr/bin/', '');
 }
 
 // value: the status `command -v` ends with for a command that is not found, by the shell `/bin/sh` is: dash on Ubuntu,
@@ -44,14 +46,33 @@ function commandAnswers(state: State, line: string, name: string): Ran | undefin
     return word === undefined ? undefined : { exit: 0, output: found ? '' : `${word}\n` };
 }
 
-// value: what the shell named from the root answers of a path written from the home, read under `$HOME`, there when
-// the state holds it as `path:~/<path>`, and of a command (`command -v`).
+// value: what the shell named from the root answers of a path, there when the state holds it as `path:<path>`, or, written
+// from the home and read under `$HOME`, as `path:~/<path>`, and of a command (`command -v`).
 export function shellAnswers(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, line = '', , asked] = argv;
     if (program !== '/bin/sh' || flag !== '-c' || asked === undefined) {
         return undefined;
     }
-    return /^test -[dex] "\$HOME\/\$1"$/u.test(line)
-        ? { exit: state.held.has(`path:~/${asked}`) ? 0 : 1, output: '' }
-        : commandAnswers(state, line, asked);
+    const home = /^test -[dex] "(?<home>\$HOME\/)?\$1"$/u.exec(line);
+    return home === null
+        ? commandAnswers(state, line, asked)
+        : {
+              exit: state.held.has(`path:${home[1] === undefined ? '' : '~/'}${asked}`) ? 0 : 1,
+              output: '',
+          };
+}
+
+// value: what a zsh that looks in neither folder of the home prints when it is asked.
+export const elsewhere = '\n%% not looked in .local/bin\n\n%% not looked in .bun/bin\n';
+
+// value: what the account's own shell says of its path: a zsh that does not look in `~/.local/bin` (`zsh-elsewhere`), or
+// nothing.
+export function terminalAnswers(
+    held: ReadonlySet<string>,
+    argv: readonly string[],
+): Ran | undefined {
+    if (argv[2]?.startsWith('u=$(/usr/bin/id -un)\ns=$(/usr/bin/dscl ') !== true) {
+        return undefined;
+    }
+    return { exit: 0, output: held.has('zsh-elsewhere') ? elsewhere : '' };
 }

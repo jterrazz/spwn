@@ -1,10 +1,12 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { pinning } from '../domain/providers/mise.ts';
+import { ownPath } from '../domain/pathed.ts';
+import { pinning } from '../domain/providers/misefile.ts';
 import { inC } from '../domain/spoken.ts';
 
 const dollar = '$';
 const apt = [
+    ownPath,
     `row=$(dpkg-query -W -f='${dollar}{binary:Package} ${dollar}{Version}\\n' "$2")`,
     'set -- "$2" $row',
     `[ "$#" = 3 ] && [ "${dollar}{2%%:*}" = "$1" ] || exit 1`,

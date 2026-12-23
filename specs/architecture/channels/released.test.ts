@@ -13,7 +13,14 @@ function checkedPackages(): void {
     const workflow = files.read('.github/workflows/check.yaml') ?? '';
     const prepare = /- run: bash \.github\/release\/packages\.sh\s+- run:\s*$/u;
     const installs = workflow.split('pnpm install --frozen-lockfile').slice(0, -1);
-    expect(installs.map((step) => prepare.test(step))).toStrictEqual([true, true, true, true]);
+    expect(installs.map((step) => prepare.test(step))).toStrictEqual([
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+    ]);
     const script = files.read('.github/release/packages.sh');
     expect(script).toContain('sha256sum -c');
     expect(script).toContain('cdbad6565913cc67d13169ff480fefb863584c76');

@@ -1,5 +1,6 @@
 import { failed, needsConfirmation, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { Unread } from '../../../kernel/failure/unread.ts';
 
 export const noFile = new Mode({
     code: 'machinefile.no-file',
@@ -40,7 +41,7 @@ export const invalid = new Mode({
     code: 'machinefile.invalid',
     repair: 'write each key named as its owner reads it, then validate again',
     type: refused,
-    when: 'a file names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused',
+    when: 'a file cannot be read, names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused',
 });
 
 export const stepFailed = new Mode({
@@ -189,6 +190,10 @@ class UpdateChanged extends Mode {
 }
 
 export const updateChanged = new UpdateChanged(planChanged);
+
+export const planUnread = new Unread(planChanged);
+
+export const updateUnread = new Unread(updateChanged);
 
 export const noRow = new Mode({
     code: 'machinefile.no-row',
