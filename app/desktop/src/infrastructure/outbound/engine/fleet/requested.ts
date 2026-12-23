@@ -1,3 +1,4 @@
+import { PLANNED } from '../../../../application/fleet/commands.ts';
 import type { Answer } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { serviceName } from '../../../../application/fleet/said.ts';
@@ -20,6 +21,7 @@ const wordOf = (answer: Answer, asking: Asking, shown: string | undefined): Word
               ...(asking.word === 'typed' && answer.kind === 'typed'
                   ? typedOf(answer.name, asking.target, shown)
                   : { confirmed: true as const }),
+              ...(asking.checked === true && answer.kind === 'typed' ? { typed: answer.name } : {}),
               ...(asking.target === '' ? {} : { target: asking.target }),
           };
 
@@ -40,9 +42,11 @@ function stuckOf(call: Call, { said }: Asking, away?: () => void): Pick<Request,
         : {};
 }
 
-// invariant: the mark of what a question showed leaves with the name typed for it, and with nothing else.
-const seenOf = ({ shown }: Call, answer: Answer): Word =>
-    answer.kind === 'typed' && shown?.mark !== undefined ? { seen: shown.mark } : {};
+// invariant: the mark of what a question showed leaves with the name typed for it, or with the yes given to a plan.
+const seenOf = ({ name, shown }: Call, answer: Answer): Word =>
+    (answer.kind === 'typed' || PLANNED.has(name)) && shown?.mark !== undefined
+        ? { seen: shown.mark }
+        : {};
 
 // value: what the owner answered, the name the target was shown by, and who is told when an act that lasts is left.
 type Given = {

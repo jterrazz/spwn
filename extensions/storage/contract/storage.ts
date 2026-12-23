@@ -238,7 +238,7 @@ export const free = {
     confirm: (input: FolderInput) => ({
         consequence: `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}; close what uses it first`,
     }),
-    errors: [unreadable, notFreed, homeCache],
+    errors: [unreadable, notFreed, homeCache, changed],
     example: 'storage free --on dev --yes',
     here: (input: FolderInput) => input.folder !== '',
     inputs: folderInput,
@@ -267,7 +267,7 @@ export const move = {
     confirm: (input: PluginInput) => ({
         consequence: `the folder ${input.plugin} left in the home, each file copied, checked and only then removed: ${moving(input.plugin)}`,
     }),
-    errors: [notLeft, linked, homeless, unsaid, held, notMoved],
+    errors: [notLeft, linked, homeless, unsaid, held, notMoved, changed],
     example: 'storage move npm --confirm npm',
     inputs: leftInput,
     mark: 'plans',

@@ -3,15 +3,15 @@ import {
     isWithheld,
     mountedIn,
     thisMac,
+    unchanged,
     writesUnknown,
 } from '@spwn/core/extension';
 import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
 
-import { cacheFolder, emptied } from '../../contract/acts.ts';
+import { cacheFolder } from '../../contract/acts.ts';
 import {
     configuration,
     couldNotRead,
-    homeCache,
     notFreed,
     tooSlow,
     unreadable,
@@ -45,6 +45,8 @@ import {
     volume,
 } from '../domain/disk.ts';
 import type { Disk as Read, Sized } from '../domain/disk.ts';
+import { markOf } from './acts.ts';
+import { chosen } from './chosen.ts';
 import type { Bound } from './gateway/bound.ts';
 import type { Images } from './gateway/images.ts';
 
@@ -211,25 +213,15 @@ async function clear(
     return cleared;
 }
 
-// invariant: on This Mac the home's `.cache` holds the caches of every program of its owner, so a free empties it only
-// when the owner types its name as `--folder .cache`, beside the yes the call asks; a yes alone empties nothing there.
-// A folder typed is the one folder emptied, on every machine, and none typed is every folder of the table: what the
-// question names is what goes. The space free is said only once every folder went.
-export function chosen(machine: Machine, input: FolderInput): readonly string[] {
-    const named = input.folder === cacheFolder;
-    if ((input.folder !== '' && !named) || (machine.name() === thisMac && !named)) {
-        throw homeCache.of(
-            input.folder !== '' && !named
-                ? `${machine.name()}: ${JSON.stringify(input.folder)} is no folder a free empties alone`
-                : `${machine.name()}: the home's .cache holds the caches of every program of its owner`,
-        );
-    }
-    return emptied(input.folder);
-}
-
+// invariant: the yes empties the folders its question showed: another one at the place of any asks again, and none goes.
 export async function free(context: Context, machine: Machine, input: FolderInput): Promise<Freed> {
     const folders = chosen(machine, input);
     const home = await asked(context, machine);
+    unchanged(
+        context,
+        `${folders.join(', ')} of the home of ${machine.name()}`,
+        await markOf(context, machine, folders),
+    );
     const cleared = await clear(context, machine, folders, home);
     const gone =
         cleared.length === 0 ? 'nothing was there to empty' : `gone: ${cleared.join(', ')}`;

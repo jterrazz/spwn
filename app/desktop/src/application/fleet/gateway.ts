@@ -4,9 +4,11 @@ import type {
     Account,
     Awake,
     BackgroundJob,
+    Left,
     Network,
     Secret,
     Serving,
+    Standing,
     Storage,
 } from './exposed.ts';
 import type { Foreseen } from './foreseen.ts';
@@ -159,8 +161,14 @@ export type Aimed = { readonly host: string } | { readonly said: string };
 export type Progress = (operation: Operation, index: number) => void;
 // value: a machine as the engine knows it now, with the mark that goes back with the word when it has one.
 export type Known = { readonly mark?: string; readonly name?: string; readonly proof?: Proof };
+// value: what an act would do, and the engine's mark of what that was read from, which goes back with the answer.
+export type Marked = { readonly mark: string; readonly steps: readonly string[] };
 export type Fleet = {
     readonly aimed: (name: string) => Promise<Aimed>;
+    // value: what an act would do, step by step in the engine's words; it changes nothing, and throws why it cannot.
+    readonly plan?: (call: Call, attempt?: Attempt) => Promise<Marked>;
+    readonly standing?: (extension: string, place: string) => Follow<Served<Standing>>;
+    readonly left?: (place: string) => Follow<Served<Left | undefined>>;
     // value: what an act is about, a machine of this device or an image, read again for its question; none when nothing
     // value: answered.
     readonly known?: (call: Call) => Promise<Known | undefined>;

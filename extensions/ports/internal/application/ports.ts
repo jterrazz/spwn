@@ -21,7 +21,7 @@ import { Networks } from './networks.ts';
 import { Plans } from './plans.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
-import { asShown, markOf, unreadOf } from './shown.ts';
+import { asClosed, asShown, markOf, unreadOf } from './shown.ts';
 import { answer, others, save, tableOf } from './table.ts';
 import { still } from './tailscale.ts';
 
@@ -141,6 +141,7 @@ export class Ports {
             if (current === undefined) {
                 throw notShared.of(`${name}: ${String(shared)}`);
             }
+            asClosed(context, machine, current);
             const left = table.without(shared);
             if (
                 current.entry === undefined ||

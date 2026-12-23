@@ -6,10 +6,15 @@ import type { Alone } from './alone.ts';
 import { plainOf, portOf, serverOf, wanted } from './asked.ts';
 import type { Asking, Wanted } from './asked.ts';
 import type { Found } from './runner.ts';
+import { closedMark } from './shown.ts';
 import { kept, tableOf } from './table.ts';
 import { still } from './tailscale.ts';
 
-export type Plan = { readonly steps: readonly string[]; readonly writes: readonly string[] };
+export type Plan = {
+    readonly seen?: string;
+    readonly steps: readonly string[];
+    readonly writes: readonly string[];
+};
 
 // value: a share a network serves, and the machine whose network it is.
 type Standing = { readonly at: Machine; readonly entry: Entry; readonly found: Found };
@@ -143,12 +148,14 @@ export class Plans {
         if (current === undefined) {
             throw notShared.of(`${name}: ${String(shared)}`);
         }
+        const seen = closedMark(machine, current);
         const standing = await this.#standing(context, machine, current);
         if (standing === undefined) {
             const said = `Forget port ${String(shared)} of ${name}, which Spwn opened to nobody else`;
-            return { steps: [said], writes: written(machine) };
+            return { seen, steps: [said], writes: written(machine) };
         }
         return {
+            seen,
             steps: [closing(machine, current, standing)],
             writes: written(machine, closed(machine, standing)),
         };

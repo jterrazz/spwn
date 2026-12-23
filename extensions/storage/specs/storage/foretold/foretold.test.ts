@@ -19,6 +19,9 @@ import {
 
 const rest = 'Keep everything else in the home, and stop nothing';
 
+// value: the mark of what a plan was read from.
+const seen: unknown = expect.stringMatching(/^[0-9a-f]{16}$/u);
+
 function on(home: string, name = 'dev'): Machine {
     return newMachine(name, storage(), 'linux').on(shellOf(home, undefined, alone()));
 }
@@ -47,13 +50,14 @@ describe('foretold', () => {
         const before = sums(home);
 
         // When - its free is planned, then done
-        const plan = await planned(on(home), 'free', '--on', 'dev');
+        const plan = await planned(on(home).hosted().homed(home), 'free', '--on', 'dev');
         const after = sums(home);
         await on(home).command('storage', 'free', '--on', 'dev', '--yes');
 
         // Then - the plan names the three and touched nothing, and the three alone went
         const paths = [xcodeFolder, npmFolder, '.cache'].map((folder) => join(home, folder));
         expect(plan).toStrictEqual({
+            seen,
             steps: [...paths.map((path) => `Empty ${path} on dev: 1 MB`), rest],
             writes: paths,
         });
@@ -73,7 +77,7 @@ describe('foretold', () => {
         // When - its free is planned
         const plan = await planned(on(home), 'free', '--on', 'dev');
 
-        // Then - each is said, and .cache alone is named as what changes
+        // Then - each is said, .cache alone is named as what changes, and with a link there it has no mark to go by
         expect(plan).toStrictEqual({
             steps: [
                 `Find nothing to empty at ${home}/${xcodeFolder} on dev`,
@@ -111,8 +115,9 @@ describe('foretold', () => {
 
         // Then - each says its folders, and every file is as it was
         expect(plans).toStrictEqual([
-            { steps: [`Delete .npm in the home of ${mac}: 1 MB`, rest], writes: ['.npm'] },
+            { seen, steps: [`Delete .npm in the home of ${mac}: 1 MB`, rest], writes: ['.npm'] },
             {
+                seen,
                 steps: [
                     `Copy .npm to ${npmNow} in the home of ${mac}: 1 MB`,
                     `Check each file at ${npmNow}, then delete .npm`,
@@ -120,7 +125,7 @@ describe('foretold', () => {
                 ],
                 writes: [npmNow, '.npm'],
             },
-            { steps: [`Find nothing of bun in the home of ${mac}`, rest], writes: [] },
+            { seen, steps: [`Find nothing of bun in the home of ${mac}`, rest], writes: [] },
         ]);
         expect(sums(home)).toStrictEqual(before);
     });
@@ -135,6 +140,7 @@ describe('foretold', () => {
 
         // Then - the folder is named with no size
         expect(plan).toStrictEqual({
+            seen,
             steps: [`Delete .npm in the home of ${mac}: its size could not be measured`, rest],
             writes: ['.npm'],
         });

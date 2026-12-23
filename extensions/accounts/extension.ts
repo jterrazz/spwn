@@ -21,12 +21,11 @@ import { kind, provider } from './contract/provider.ts';
 import { list, signIn, signOut } from './contract/signins.ts';
 import {
     expired,
-    signingOut as foretold,
     list as listed,
     plan,
     signIn as signingIn,
-    signOut as signingOut,
 } from './internal/application/signins.ts';
+import { signingOut as foretold, signOut as signingOut } from './internal/application/signouts.ts';
 import { signIns } from './internal/domain/page.ts';
 import claude from './store/sign-in/claude.yaml' with { type: 'text' };
 import gh from './store/sign-in/gh.yaml' with { type: 'text' };
