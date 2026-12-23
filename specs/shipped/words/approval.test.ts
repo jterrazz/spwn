@@ -16,8 +16,8 @@ import {
     unmade,
 } from '../../../app/engine/specs/whole/__setup__/homes.ts';
 import { call } from '../../../app/engine/specs/whole/__setup__/life.ts';
-import type { Channel } from '../../../core/kernel/configuration/channels.ts';
 import { placeOf } from '../../../core/kernel/configuration/place.ts';
+import type { Channel } from '../../../core/kernel/program/channels.ts';
 
 const script = fileURLToPath(new URL('__setup__/approval.ts', import.meta.url));
 const both = ['next', 'release'] as const;

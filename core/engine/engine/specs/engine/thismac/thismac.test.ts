@@ -46,7 +46,7 @@ const held: Need = {
     from: thisMac,
     id: 'awake.held',
     machine: thisMac,
-    repair: 'run `awake off`',
+    repair: 'run `spwn-next awake off`',
     says: 'This Mac is kept awake',
     tone: 'warn',
     unread: false,
@@ -106,7 +106,7 @@ describe('thismac', () => {
             ),
         ).toStrictEqual([
             ['Engine running', 'answers on this Mac'],
-            ['This Mac is kept awake', 'run `awake off`'],
+            ['This Mac is kept awake', 'run `spwn-next awake off`'],
         ]);
         const [engine] = healthOf(home)?.rows ?? [];
         expect(engine?.[0]).toStrictEqual({ kind: 'badge', text: 'Engine running', tone: 'ok' });

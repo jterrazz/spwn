@@ -17,14 +17,14 @@ export const badKind = new Mode({
 
 export const noFile = new Mode({
     code: 'library.no-file',
-    repair: 'run `library list` to read the names, each with its source',
+    repair: 'run `spwn library list` to read the names, each with its source',
     type: notFound,
     when: 'the source the name says holds no file of that name; no other source is looked in',
 });
 
 export const noSource = new Mode({
     code: 'library.no-source',
-    repair: 'run `sources list` to read the names, or follow it with `sources add`',
+    repair: 'run `spwn sources list` to read the names, or follow it with `spwn sources add`',
     type: notFound,
     when: 'this Mac follows no shared source of that name',
 });
@@ -38,14 +38,14 @@ export const exists = new Mode({
 
 export const notYours = new Mode({
     code: 'library.not-yours',
-    repair: 'copy it to yours with `library copy`, then change the reference to it',
+    repair: 'copy it to yours with `spwn library copy`, then change the reference to it',
     type: refused,
     when: 'the file ships with Spwn or comes from a shared source, so it is not yours to change',
 });
 
 export const invalid = new Mode({
     code: 'library.invalid',
-    repair: 'correct the listed files or references, then run `library validate` again',
+    repair: 'correct the listed files or references, then run `spwn library validate` again',
     type: refused,
     when: 'the Library found an unexpected file layout or a missing reference',
 });
@@ -102,7 +102,7 @@ export const unreachable = new Mode({
 
 export const cloneMoved = new Mode({
     code: 'library.clone-moved',
-    repair: 'run `sources update <name>` to read it at its new commit, and see what changed',
+    repair: 'run `spwn sources update <name>` to read it at its new commit, and see what changed',
     type: refused,
     when: 'the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit',
 });
@@ -116,7 +116,7 @@ export const cloneForeign = new Mode({
 
 export const notFollowed = new Mode({
     code: 'library.not-followed',
-    repair: 'run `sources list` to read the names',
+    repair: 'run `spwn sources list` to read the names',
     type: notFound,
     when: 'this Mac follows no shared source of that name',
 });

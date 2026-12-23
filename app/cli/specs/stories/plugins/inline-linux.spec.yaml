@@ -6,5 +6,5 @@ runs:
     - command: plugins install sample --on dev --confirm sample --json
       exit: 2
       stdout: |
-          {"error":{"code":"plugins.escalates","type":"refused","subject":"sample: run the install script of sample","when":"Spwn could not verify that this step can run safely as a regular user, so it stopped before running the plan","repair":"check the script for words such as `su` or `sudo`. Remove unnecessary text or rewrite the step to run as a regular user, then review `plugins plan <plugin> --on <machine>` before retrying"}}
+          {"error":{"code":"plugins.escalates","type":"refused","subject":"sample: run the install script of sample","when":"Spwn could not verify that this step can run safely as a regular user, so it stopped before running the plan","repair":"check the script for words such as `su` or `sudo`. Remove unnecessary text or rewrite the step to run as a regular user, then review `spwn-next plugins plan <plugin> --on <machine>` before retrying"}}
       stderr: ''

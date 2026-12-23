@@ -9,7 +9,7 @@ import { inWorld, planOf } from '../__setup__/store.ts';
 const remote = '@spwn/jump-desktop-connect';
 const command = '@spwn/agent-desktop';
 
-const foresaid = `${remote}: it works only once you allow Jump Desktop Connect to see the screen, control the other apps and show the screen with no one at it. macOS lets no program do that for you: once it is installed, \`spwn plugins allow ${remote}\` says where`;
+const foresaid = `${remote}: it works only once you allow Jump Desktop Connect to see the screen, control the other apps and show the screen with no one at it. macOS lets no program do that for you: once it is installed, \`spwn-next plugins allow ${remote}\` says where`;
 
 type Mac = ReturnType<typeof inWorld>;
 
@@ -106,8 +106,8 @@ describe('allowed', () => {
         expect([exit, opened(dev)]).toStrictEqual([0, [link('Privacy_ScreenCapture')]]);
         expect(notices).toStrictEqual([
             `${remote}: one thing is left to you: in System Settings, Privacy & Security, Screen & System Audio Recording, turn on Jump Desktop Connect, so it can see the screen. It is open on this Mac. macOS does not tell Spwn whether you allowed it`,
-            `Also in System Settings, Privacy & Security, Device Control and Data Access, turn on Jump Desktop Connect, so it can control the other apps. \`spwn plugins allow ${remote} --on "This Mac" --permission accessibility\` opens it`,
-            `Also in System Settings, Privacy & Security, Remote Desktop, turn on Jump Desktop Connect, so it can show the screen with no one at it. \`spwn plugins allow ${remote} --on "This Mac" --permission remote-desktop\` opens it`,
+            `Also in System Settings, Privacy & Security, Device Control and Data Access, turn on Jump Desktop Connect, so it can control the other apps. \`spwn-next plugins allow ${remote} --on "This Mac" --permission accessibility\` opens it`,
+            `Also in System Settings, Privacy & Security, Remote Desktop, turn on Jump Desktop Connect, so it can show the screen with no one at it. \`spwn-next plugins allow ${remote} --on "This Mac" --permission remote-desktop\` opens it`,
         ]);
     });
 
@@ -120,7 +120,7 @@ describe('allowed', () => {
 
         // Then - the first place of the first is open, and the second plugin says what opens its own
         expect([exit, opened(dev)]).toStrictEqual([0, [link('Privacy_ScreenCapture')]]);
-        expect(notices.at(-1)).toContain(`\`spwn plugins allow ${command} --on "This Mac"`);
+        expect(notices.at(-1)).toContain(`\`spwn-next plugins allow ${command} --on "This Mac"`);
     });
 
     test('an install by a script or an agent opens nothing, and says the place and the command', async () => {
@@ -133,7 +133,7 @@ describe('allowed', () => {
         // Then - the words name what to turn on, for the app that runs the command
         expect([exit, opened(dev)]).toStrictEqual([0, []]);
         expect(notices).toStrictEqual([
-            `${command}: one thing is left to you: in System Settings, Privacy & Security, Device Control and Data Access, turn on the app that runs agent-desktop (your terminal, for instance), so it can control the other apps. \`spwn plugins allow ${command} --on "This Mac" --permission accessibility\` opens it. macOS does not tell Spwn whether you allowed it`,
+            `${command}: one thing is left to you: in System Settings, Privacy & Security, Device Control and Data Access, turn on the app that runs agent-desktop (your terminal, for instance), so it can control the other apps. \`spwn-next plugins allow ${command} --on "This Mac" --permission accessibility\` opens it. macOS does not tell Spwn whether you allowed it`,
         ]);
     });
 
@@ -243,7 +243,7 @@ describe('allowed', () => {
         // Then - the words, and the command a person types
         expect([exit, opened(dev)]).toStrictEqual([0, []]);
         expect(answered).toContain(
-            `Spwn opened nothing. \`spwn plugins allow ${command} --on \\"This Mac\\" --permission accessibility\` opens it`,
+            `Spwn opened nothing. \`spwn-next plugins allow ${command} --on \\"This Mac\\" --permission accessibility\` opens it`,
         );
     });
 

@@ -109,19 +109,19 @@ letters, digits or dashes and cannot begin with a dash.
 
 - The terminal adapter asks `/usr/bin/open` for Terminal. For This Mac it opens
   the app's home. For a guest it writes a `<machine>.command` opener for
-  `machines ssh` and a file with the program path and home in the app's
+  `spwn machines ssh` and a file with the program path and home in the app's
   `spwn-terminal` or `spwn-next-terminal` temporary folder. It creates that directory with mode
   `0700` and refuses a symlink, another user's directory
   or a directory with any group or other permissions. These files
   can outlive the session.
 - The sign-in adapter takes a machine and the key of a service, never a
   command. It asks the engine who is signed in, then opens Terminal on a
-  `<machine>.<service>.command` file that runs `accounts sign-in` with `--on`.
+  `<machine>.<service>.command` file that runs `spwn accounts sign-in` with `--on`.
   An unknown name, a stopped machine, a missing tool or an existing sign-in
   opens nothing and returns the reason. Success means Terminal opened. Read the
   check again to know whether the sign-in worked.
 - The command adapter runs one command, the sample of a job, after
-  `machines exec <machine> --`, with the engine's environment, no local shell
+  `spwn machines exec <machine> --`, with the engine's environment, no local shell
   and no stdin. Any other command is refused before anything runs. It tries to end the local process
   group after two minutes. It keeps at most 1 MiB **per stream**. Output can
   be truncated, and a local timeout does not establish that remote work stopped.

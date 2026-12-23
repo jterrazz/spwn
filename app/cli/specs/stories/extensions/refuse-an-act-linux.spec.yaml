@@ -13,7 +13,7 @@ runs:
       exit: 2
       stderr: |
           the extension is switched off on this machine: it is absent and idle there until it is turned on: storage on dev
-            repair: turn it on for the machine: `extensions on <extension> --machine <machine>`
+            repair: turn it on for the machine: `spwn-next extensions on <extension> --machine <machine>`
     - command: extensions on storage --machine dev
       exit: 0
       stdout: |

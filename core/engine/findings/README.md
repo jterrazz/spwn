@@ -61,10 +61,10 @@ a successful count for a minute.
   `warn`. Optional, granted and unread permissions raise no individual need.
   The desktop reports [Local Network](../permissions/README.md) as granted
   or unread, so a failed probe alone raises none.
-- Only a local need carrying `permissions.ask` qualifies for `needs fix`.
+- Only a local need carrying `permissions.ask` qualifies for `spwn needs fix`.
   Asking can open settings without granting anything. A remote report has
   no executable fix. Both the plan and the action refuse it with `findings.far`.
-  Only `needs list` and `needs show` are eligible over a link.
+  Only `spwn needs list` and `spwn needs show` are eligible over a link.
 
 ## What can a peer report?
 

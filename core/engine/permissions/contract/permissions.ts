@@ -48,21 +48,21 @@ export type PermissionInput = InputOf<typeof permissionInput>;
 
 export const noPermission = new Mode({
     code: 'permissions.no-permission',
-    repair: 'run `permissions list` to read the names',
+    repair: 'run `spwn permissions list` to read the names',
     type: notFound,
     when: 'the program asks this Mac for no permission of that name',
 });
 
 export const alreadyGranted = new Mode({
     code: 'permissions.already-granted',
-    repair: 'nothing to do: `permissions list` shows it granted',
+    repair: 'nothing to do: `spwn permissions list` shows it granted',
     type: refused,
     when: 'this Mac gives the permission already',
 });
 
 export const notOpened = new Mode({
     code: 'permissions.not-opened',
-    repair: 'open System Settings yourself, on the place `permissions list` names, and give it there',
+    repair: 'open System Settings yourself, on the place `spwn permissions list` names, and give it there',
     type: failed,
     when: 'System Settings did not open on the place where the permission is given',
 });

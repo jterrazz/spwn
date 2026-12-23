@@ -1,7 +1,7 @@
-import type { Channel } from '@spwn/core/kernel/configuration/channels';
 import { placeOf } from '@spwn/core/kernel/configuration/place';
 import { refused } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
+import type { Channel } from '@spwn/core/kernel/program/channels';
 
 import type { Answer, Engine } from '../../../application/gateway/engine.ts';
 import type { Message } from '../../../application/gateway/output.ts';

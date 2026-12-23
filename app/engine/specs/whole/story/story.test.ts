@@ -122,7 +122,7 @@ const story: readonly Step[] = [
         args: ['storage', 'show', '--on', 'ghost'],
         does: 'a call of an extension on no machine is refused in the words of the API',
         exit: 2,
-        stderr: 'this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n',
+        stderr: 'this host has no machine of that name: ghost\n  repair: run `spwn-next machines list` to read the names\n',
         stdout: '',
     },
     {

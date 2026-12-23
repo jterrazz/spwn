@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
-import { channels } from '../../../core/kernel/configuration/channels.ts';
-import type { Channel } from '../../../core/kernel/configuration/channels.ts';
+import { channels } from '../../../core/kernel/program/channels.ts';
+import type { Channel } from '../../../core/kernel/program/channels.ts';
 import { said, wordsOf } from '../__setup__/words.ts';
 
 const script = fileURLToPath(new URL('../__setup__/words.ts', import.meta.url));

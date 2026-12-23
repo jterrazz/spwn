@@ -1,4 +1,4 @@
-import { channels } from '@spwn/core/kernel/configuration/channels';
+import { channels } from '@spwn/core/kernel/program/channels';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

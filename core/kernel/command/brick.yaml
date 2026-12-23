@@ -7,5 +7,6 @@ needs:
     - core/kernel/call
     - core/kernel/confirmation
     - core/kernel/failure
+    - core/kernel/program
     - core/kernel/schema
     - core/kernel/secret

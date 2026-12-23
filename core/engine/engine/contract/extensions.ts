@@ -59,7 +59,7 @@ const extension = wire.document('Extension', {
 
 export const noExtension = new Mode({
     code: 'engine.no-extension',
-    repair: 'run `extensions list` to read the names',
+    repair: 'run `spwn extensions list` to read the names',
     type: notFound,
     when: 'this build holds no extension of that name',
 });

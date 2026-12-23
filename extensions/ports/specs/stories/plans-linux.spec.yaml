@@ -40,7 +40,7 @@ runs:
       stdout: ''
       stderr: |
           Spwn does not share that port of the machine: dev: 8001
-            repair: nothing to do: `ports list --on <machine>` says what is shared
+            repair: nothing to do: `spwn-next ports list --on <machine>` says what is shared
     - command: ports share 8001 --on dev
       exit: 0
       stdout: |

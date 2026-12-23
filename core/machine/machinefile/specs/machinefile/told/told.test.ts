@@ -27,7 +27,7 @@ describe('told', () => {
                 [['say done'], ''],
             ]);
             const says = `new work from the file of your project waits for you: ${keys}`;
-            const run = 'run `spwn machinefile apply --on dev` to review it';
+            const run = 'run `spwn-next machinefile apply --on dev` to review it';
             const left = await on.left();
             expect(left).toStrictEqual([{ key: '', says: `${says}; ${run}` }]);
             const needs = await on.needs();

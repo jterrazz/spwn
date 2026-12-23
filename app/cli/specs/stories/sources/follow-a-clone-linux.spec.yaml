@@ -23,7 +23,7 @@ runs:
       stderr: |
           the Library found an unexpected file layout or a missing reference: broken
           plugins/lint.yaml: it has no `kind`: a file of plugins opens with `kind: plugin`
-            repair: correct the listed files or references, then run `library validate` again
+            repair: correct the listed files or references, then run `spwn-next library validate` again
     - command: sources add team --clone $PWD/team
       exit: 0
       stdout: |
@@ -76,4 +76,4 @@ runs:
       exit: 2
       stderr: |
           this Mac follows no shared source of that name: team
-            repair: run `sources list` to read the names, or follow it with `sources add`
+            repair: run `spwn-next sources list` to read the names, or follow it with `spwn-next sources add`

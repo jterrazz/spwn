@@ -1,3 +1,4 @@
+import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failureIn } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
@@ -29,7 +30,7 @@ function removing(name: string): string {
 function incomplete(name: string): FailureError {
     return unknown.of(
         name,
-        `\`spwn vault remove ${name} --yes\` to finish its removal, then add it again`,
+        `\`${program} vault remove ${name} --yes\` to finish its removal, then add it again`,
     );
 }
 
@@ -120,7 +121,7 @@ export class Items {
                 told === different
                     ? `${name}: the keychain did not give back what was typed`
                     : `${name}: the keychain took the value and could not be read back, so the item ${item(name)} is left in it and no listing names it`,
-                `\`spwn vault remove ${name} --yes\`, then add it again`,
+                `\`${program} vault remove ${name} --yes\`, then add it again`,
             );
         }
     }
@@ -194,7 +195,7 @@ export class Items {
             }
             await this.#book.delete(context, removing(name));
         } catch (error) {
-            const finishing = `\`spwn vault remove ${name} --yes\` again to finish its removal`;
+            const finishing = `\`${program} vault remove ${name} --yes\` again to finish its removal`;
             throw refusal(error, name, finishing);
         } finally {
             this.#going.delete(name);

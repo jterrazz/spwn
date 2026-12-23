@@ -185,7 +185,7 @@ describe('proved', () => {
             expect([
                 refused,
                 await listed(technology),
-                row?.repair?.includes(`spwn images delete ${next} --confirm ${next}`),
+                row?.repair?.includes(`spwn-next images delete ${next} --confirm ${next}`),
             ]).toStrictEqual(['image.build-left', [next, 'neighbor'].toSorted(), true]);
         },
     );

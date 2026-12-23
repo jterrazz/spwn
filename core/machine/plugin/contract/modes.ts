@@ -95,14 +95,14 @@ export const heldForbidden = new Mode({
 
 export const noSystem = new Mode({
     code: 'plugins.no-system',
-    repair: 'check that `machines list` shows it running and that `machines exec` reaches it, then run it again',
+    repair: 'check that `spwn machines list` shows it running and that `spwn machines exec` reaches it, then run it again',
     type: failed,
     when: 'the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin',
 });
 
 export const noUser = new Mode({
     code: 'plugins.no-user',
-    repair: 'check that `machines exec <machine> id -un` names the account the machine runs as, then run it again',
+    repair: 'check that `spwn machines exec <machine> id -un` names the account the machine runs as, then run it again',
     type: failed,
     when: 'the machine named no account the plan runs as, which an installer package that installs for one account is handed, so nothing was planned',
 });
@@ -116,7 +116,7 @@ export const noProgram = new Mode({
 
 export const silent = new Mode({
     code: 'plugins.silent',
-    repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again',
+    repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `spwn machines exec` reaches it, then run it again',
     type: failed,
     when: 'the machine answered no command in its time, so what it runs and carries could not be read and nothing was planned',
 });
@@ -137,7 +137,7 @@ export const unknownWrites = new Mode({
 
 export const escalates = new Mode({
     code: 'plugins.escalates',
-    repair: 'check the script for words such as `su` or `sudo`. Remove unnecessary text or rewrite the step to run as a regular user, then review `plugins plan <plugin> --on <machine>` before retrying',
+    repair: 'check the script for words such as `su` or `sudo`. Remove unnecessary text or rewrite the step to run as a regular user, then review `spwn plugins plan <plugin> --on <machine>` before retrying',
     type: refused,
     when: 'Spwn could not verify that this step can run safely as a regular user, so it stopped before running the plan',
 });
@@ -181,7 +181,7 @@ export const scriptTooLarge = new Mode({
 
 export const unfit = new Mode({
     code: 'plugins.unfit',
-    repair: 'correct the reported problem in the plugin manifest, then run `plugins plan <plugin> --on <machine>` again on the same machine',
+    repair: 'correct the reported problem in the plugin manifest, then run `spwn plugins plan <plugin> --on <machine>` again on the same machine',
     type: refused,
     when: 'the file of the plugin does not fit the plugin API, so nothing of it is installed',
 });

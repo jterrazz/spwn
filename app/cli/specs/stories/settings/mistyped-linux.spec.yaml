@@ -8,7 +8,7 @@ runs:
       stdout: ''
       stderr: |
           no plugin of the store holds this setting: timezon
-            repair: run `settings levels --on <machine>` to check the available setting names
+            repair: run `spwn-next settings levels --on <machine>` to check the available setting names
     - command: settings levels --on dev
       exit: 0
       stdout: |

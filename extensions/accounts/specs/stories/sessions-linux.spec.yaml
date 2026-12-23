@@ -8,13 +8,13 @@ runs:
       stdout: ''
       stderr: |
           the machine is signed in to this provider already: gh as ada
-            repair: nothing to do, or sign out first with `accounts sign-out`
+            repair: nothing to do, or sign out first with `spwn-next accounts sign-out`
     - command: accounts sign-out npm --on dev --yes
       exit: 2
       stdout: ''
       stderr: |
           nobody is signed in to this provider on the machine: npm
-            repair: nothing to do: `accounts list --on <machine>` shows it signed out
+            repair: nothing to do: `spwn-next accounts list --on <machine>` shows it signed out
     - command: accounts sign-out gh --on dev --plan
       exit: 0
       stdout: |

@@ -17,7 +17,7 @@ A computer Spwn knows, a Mac or one of its virtual machines: its name, its state
 
 ## What changes at creation?
 
-`machines create` makes a stopped machine, kept unless `--ephemeral`
+`spwn machines create` makes a stopped machine, kept unless `--ephemeral`
 is set. It has no purpose or `--no-start` option. Use `--image` or
 `--from`. An [image name](../hypervisor/contract/hypervisor.ts)
 can include a dot. An invalid name gives `machine.no-image` before
@@ -71,11 +71,11 @@ cannot start with a dash.
 Names use NFC with surrounding spaces removed and runs of spaces
 collapsed. Lookup compares lowercase names first, then ids. A new id
 avoids existing ids, guest names and folded names. Names that would
-produce `this-mac` or `thismac` are reserved. On a Mac, `machines show`
-and `machines logs` recognize the literal `This Mac`. The exact saved
+produce `this-mac` or `thismac` are reserved. On a Mac, `spwn machines show`
+and `spwn machines logs` recognize the literal `This Mac`. The exact saved
 title works only if no guest matches. The host has no guest console.
 
-A rename with `machines edit --name` changes only the display name.
+A rename with `spwn machines edit --name` changes only the display name.
 The guest, record, SSH entry, pin and [vault grants](../../engine/vault/README.md)
 keep the same id. A name-only edit can work while running. Addresses
 of the form `<mac>/<machine>` do not work for a local login.
@@ -97,14 +97,14 @@ record under a reused id alone cannot establish disk identity.
   read every 30 seconds. Without stamps, waits double up to the same
   limit. A change resets the wait. Slow reads add time. Brief transitions between
   checks can be missed.
-- `machines show dev --json` can omit CPU and memory if sizing fails.
+- `spwn machines show dev --json` can omit CPU and memory if sizing fails.
   Its [pages](contract/documents.ts) carry id, title, icon, order,
   pattern, call and optional code. The engine supplies the list.
 - The [machine page](internal/application/place.ts) can offer Start
   when stopped, terminal and Stop when running, and Delete even when
   running. The engine still checks each request. A visible terminal
   action needs support in the face.
-- `machines logs dev --lines 50` reads once. There is no `--follow`.
+- `spwn machines logs dev --lines 50` reads once. There is no `--follow`.
   The default is 200 lines from **each** of the serial console and
   Tart's ending output. Use 0 for all available lines, up to 10,000
   for a positive limit. [Screening](../../kernel/secret/README.md)
@@ -120,7 +120,7 @@ count and write sizes with one to six digits starting above zero and
 grow. A macOS guest needs at least `256G`. A low-space check can block
 creation. Resizing can succeed before a rename fails.
 
-**Save your work.** `machines stop` and `machines restart` ask for
+**Save your work.** `spwn machines stop` and `spwn machines restart` ask for
 bare `--yes`. [Shutdown](internal/infrastructure/own/ending.ts) first
 tries the guest's own poweroff as root. If accepted, or if a Linux
 check suggests shutdown is underway, the engine waits up to about
@@ -210,7 +210,7 @@ for Linux or macOS, startup tries to [keep it current](internal/application/prog
 That requires a running machine with a record, a pinned host key and
 a working connection. A source build with no [embedded programs](../../../app/engine/guests.ts)
 skips the update. `make guest-programs` prepares the programs and sums
-for embedding. This update is separate from `machines keep`.
+for embedding. This update is separate from `spwn machines keep`.
 
 1. Ask the channel's program under `~/.local/bin` for its version.
    When the first word matches, ignoring a leading `v`, check the installed
@@ -230,7 +230,7 @@ A failed update triggers a stop attempt.
 
 ## What does SSH trust?
 
-`machines ssh` and `machines exec` take a local id. Use a running
+`spwn machines ssh` and `spwn machines exec` take a local id. Use a running
 machine with a pinned host key. [Login](internal/domain/login.ts)
 uses `/usr/bin/ssh` with Spwn's configuration and `--` before the id.
 Exec needs a command. It rejects NUL and quotes each word separately
@@ -249,7 +249,7 @@ in `~/.ssh/config`. The [writer](internal/application/ssh.ts) uses
 It rejects links, tightens permissions on refresh and rewrites only
 changed bytes. The included file skips names covered by the owner's
 configuration. Spwn's own file still lists pinned guests. First-pin
-edits and the SSH refresh after `machines delete` can fail silently.
+edits and the SSH refresh after `spwn machines delete` can fail silently.
 Check the files if an entry is missing or stale.
 
 ## Which files can the guest change?
@@ -320,7 +320,7 @@ remains unverified. Inspect it before changing anything. See [ADR-042](../../../
 ## Can I wake or unlock a paired Mac?
 
 No. Wake it by hand, and type its password at the Mac itself. The command
-line lists neither `machines wake` nor `machines unlock`, and
+line lists neither `spwn machines wake` nor `spwn machines unlock`, and
 [refuses both](../../../app/cli/application/command/reach.ts) if typed, with
 Spwn open or closed.
 
@@ -334,7 +334,7 @@ supplies none of these.
 ## Where does cleanup decide?
 
 `spwn machines delete dev` asks for the target again with `--confirm dev`.
-Bare `--yes` is insufficient. Deletion loses the guest and its disk. A manual `machines cleanup`
+Bare `--yes` is insufficient. Deletion loses the guest and its disk. A manual `spwn machines cleanup`
 asks for bare `--yes` and can delete **every stopped throwaway** and its disk
 when no machine is named. The automatic rule's one-day wait does not apply.
 A running throwaway is left alone. A `not-made` throwaway claim can be
@@ -355,9 +355,9 @@ the one Spwn made stays and is named in `left`, with why. The answer is whole, a
 command ends 1 with [`call.some-not-done`](../../kernel/call/undone.ts), since
 something it was asked to remove is still there.
 
-### What does `machines show` say of a delete?
+### What does `spwn machines show` say of a delete?
 
-`machines show --json` says beforehand what a delete will do, in `proof`:
+`spwn machines show --json` says beforehand what a delete will do, in `proof`:
 
 | `proof`    | What it means                                  | What the delete does          |
 | ---------- | ---------------------------------------------- | ----------------------------- |
@@ -371,12 +371,12 @@ back as `seen` with the name typed, it deletes that guest alone.
 
 It is a hint: the delete proves again. It takes one read of the record, two
 looks at the guest's files and one read of its mark, and no command of
-Tart. `machines list` leaves it out.
+Tart. `spwn machines list` leaves it out.
 
 ### What if the guest is already gone?
 
 When the guest of a machine is already gone, deleted with Tart for
-example, `machines delete` forgets what Spwn kept of it and says so. The
+example, `spwn machines delete` forgets what Spwn kept of it and says so. The
 nightly clean-up does the same for a throwaway whose identity was kept, and
 never for a kept machine. Both need Tart's list whole, no guest and no
 folder of that name, and no guest that holds the mark Spwn kept. A guest

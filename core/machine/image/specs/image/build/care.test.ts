@@ -108,7 +108,7 @@ describe('care', () => {
         expect([
             refused,
             /ask again/iu.test(about),
-            repair.includes('spwn images delete next-macos --confirm next-macos'),
+            repair.includes('spwn-next images delete next-macos --confirm next-macos'),
             repair.includes('<guest>'),
         ]).toStrictEqual(['image.build-left', false, true, false]);
     });

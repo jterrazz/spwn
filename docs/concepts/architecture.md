@@ -136,7 +136,7 @@ not prove that an editor and the reader accept the same files.
 At composition the [engine](../../core/engine/engine/internal/application/configuration.ts)
 resolves each section once, from defaults then `configuration.yaml`
 when supplied. It reads no environment overrides. An extension gets its
-own section. `configuration show` reports a nonempty secret as `(set)`
+own section. `spwn configuration show` reports a nonempty secret as `(set)`
 and leaves an empty one blank.
 
 Settings belong to plugins. The [name check](../../specs/architecture/__setup__/rules/configured.ts)

@@ -14,7 +14,7 @@
                 "code": "findings.fleet-unread",
                 "type": "failed",
                 "when": "the machines could not be listed, so what they need could not be read",
-                "repair": "run `machines list` to read why, then list what needs you again"
+                "repair": "run `spwn-next machines list` to read why, then list what needs you again"
             }
         }
     }

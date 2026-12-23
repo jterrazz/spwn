@@ -232,7 +232,7 @@ describe('entry', () => {
         // Then - nothing is named, and the name can be cleared
         expect([code(error), secrets]).toStrictEqual(['vault.no-keychain', []]);
         expect([held(error)?.subject, held(error)?.repair].join(' ')).toMatch(
-            /did not give back what was typed.*spwn vault remove deploy-token --yes/u,
+            /did not give back what was typed.*spwn-next vault remove deploy-token --yes/u,
         );
     });
 
@@ -259,7 +259,7 @@ describe('entry', () => {
         const said = [held(error)?.subject, held(error)?.repair].join(' ');
         expect([code(error), left]).toStrictEqual(['vault.no-keychain', ['vault.deploy-token']]);
         expect(said).toMatch(
-            /could not be read back, so the item vault\.deploy-token is left.*spwn vault remove deploy-token --yes/u,
+            /could not be read back, so the item vault\.deploy-token is left.*spwn-next vault remove deploy-token --yes/u,
         );
         expect(said).not.toContain('did not give back');
         expect([code(cleared.error), door.items.size]).toStrictEqual(['', 0]);

@@ -6,5 +6,5 @@ runs:
     - command: pages list --json
       exit: 1
       stdout: |
-          {"error":{"code":"navigation.fleet-unread","type":"failed","subject":"the machines","when":"the machines could not be listed, so no page of a machine could be named","repair":"run `machines list` to read why, then list the pages again","cause":"machine.host-failed: tart list: tart does not answer"}}
+          {"error":{"code":"navigation.fleet-unread","type":"failed","subject":"the machines","when":"the machines could not be listed, so no page of a machine could be named","repair":"run `spwn-next machines list` to read why, then list the pages again","cause":"machine.host-failed: tart list: tart does not answer"}}
       stderr: ''

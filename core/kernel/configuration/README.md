@@ -9,8 +9,8 @@ directory's configuration file. It supplies no environment overrides.
 
 - [Sections](configuration.ts) declare typed keys and defaults. Resolution checks the file
   against all the sections and considers environment values if the caller supplies them.
-- [Channels](channels.ts) give each build its names. [Places](place.ts) derive the paths
-  a program uses from those names and its context.
+- [Places](place.ts) derive the paths a program uses from its context and the names its
+  [channel](../program/channels.ts) gives it.
 
 ## Never
 

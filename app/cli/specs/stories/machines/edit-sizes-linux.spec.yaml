@@ -20,7 +20,7 @@ runs:
       stdout: ''
       stderr: |
           the machine must be stopped before you can resize it: dev
-            repair: save your work, run `machines stop <machine> --yes`, then retry the edit
+            repair: save your work, run `spwn-next machines stop <machine> --yes`, then retry the edit
     - command: machines edit dev --disk 8G
       exit: 2
       stdout: ''

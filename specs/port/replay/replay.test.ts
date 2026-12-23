@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { divergences, recordedRows, untranslated } from '../../__setup__/ledger.ts';
 import {
+    bare,
     called,
     document,
     field,
@@ -81,14 +82,14 @@ function replayed(given: {
             const told = given.answers.get(one.asked) ?? '';
             const oracle = compact(one.told);
             const row = given.rows.get(one.asked);
-            if (told === oracle) {
+            if (bare(told) === bare(oracle)) {
                 return row === undefined
                     ? []
                     : [
                           `${one.asked}: a row lets it differ, and the port told ${told}: the row is stale`,
                       ];
             }
-            if (row?.oracle === oracle && row.now === told) {
+            if (row?.oracle === oracle && bare(row.now) === bare(told)) {
                 return [];
             }
             return [`${one.asked}: the recording holds ${oracle}, the port's engine told ${told}`];

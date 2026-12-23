@@ -370,7 +370,7 @@ describe('servers', () => {
         const words = [
             '"server":true',
             '"kept":"unapproved"',
-            'Machinefile still says `servers: on`, which starts nothing until a person runs `servers enable`',
+            'Machinefile still says `servers: on`, which starts nothing until a person runs `spwn-next servers enable`',
         ];
 
         // Then - each refusal names the file, the refused enable keeps no check, and the file that says on keeps the check

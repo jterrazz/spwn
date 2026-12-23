@@ -32,7 +32,7 @@ export const unsound = new Mode({
 
 export const unread = new Mode({
     code: 'navigation.fleet-unread',
-    repair: 'run `machines list` to read why, then list the pages again',
+    repair: 'run `spwn machines list` to read why, then list the pages again',
     type: failed,
     when: 'the machines could not be listed, so no page of a machine could be named',
 });

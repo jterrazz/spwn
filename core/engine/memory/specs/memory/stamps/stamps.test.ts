@@ -158,7 +158,7 @@ describe('stamps', () => {
             expect([names(dir), shapeOf(join(dir, 'memory.db'))]).toStrictEqual([before, other]);
             expect(rowsIn(join(dir, 'memory.db'))).toStrictEqual(written);
             expect(otherShape.repair).toMatch(
-                /^start fresh: .*move memory\.db out of the folder of Spwn/u,
+                /^start fresh: .*move memory\.db, with memory\.db-wal and .* out of the folder of Spwn/u,
             );
         },
     );

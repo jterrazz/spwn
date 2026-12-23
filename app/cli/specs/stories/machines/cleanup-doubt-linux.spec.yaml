@@ -16,7 +16,7 @@ runs:
     - command: machines cleanup --yes --json
       exit: 1
       stdout: |
-          {"data":{"deleted":[],"running":[],"left":[{"machine":"tmp","why":"Spwn cannot tell whether it made the guest of this machine, so it deletes nothing until a person types its name for that"}]},"citation":null,"machine":null,"error":{"code":"call.some-not-done","type":"failed","subject":"tmp","when":"some machines were not done; the answer names each with why, and the others are done","repair":"try `machines delete` with the name of each one left, which says why it was left and what removes it, or read why beside each machine in the answer, solve it, then ask those machines again"}}
+          {"data":{"deleted":[],"running":[],"left":[{"machine":"tmp","why":"Spwn cannot tell whether it made the guest of this machine, so it deletes nothing until a person types its name for that"}]},"citation":null,"machine":null,"error":{"code":"call.some-not-done","type":"failed","subject":"tmp","when":"some machines were not done; the answer names each with why, and the others are done","repair":"try `spwn-next machines delete` with the name of each one left, which says why it was left and what removes it, or read why beside each machine in the answer, solve it, then ask those machines again"}}
       stderr: ''
     - command: machines list
       exit: 0

@@ -51,7 +51,7 @@ export function undoneBy({ machines = [] }: { readonly machines?: Changes }): re
         .map((one) => one.machine);
 }
 export const refreshAgain =
-    '`settings refresh <name> --on <machine>` for each, once it runs and what its `code` says is solved';
+    '`spwn settings refresh <name> --on <machine>` for each, once it runs and what its `code` says is solved';
 const device = wire.document('DeviceLevel', { device: wire.text(), value, with: value });
 const machine = wire.document('MachineLevel', {
     machine: wire.text(),

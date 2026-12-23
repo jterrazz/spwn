@@ -24,11 +24,11 @@ Usage: `spwn-next accounts list [--on <machine>] [--service <service>] [--json]`
 
 When it fails:
 
-- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `accounts list --on <machine>` to see the available services.
-- `accounts.machine-off` (refused, exit 2): the machine is stopped, so nobody can be read or signed in on it. Repair: start it with `machines start <machine>`, then run it again.
+- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `spwn accounts list --on <machine>` to see the available services.
+- `accounts.machine-off` (refused, exit 2): the machine is stopped, so nobody can be read or signed in on it. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `accounts.machine-failed` (failed, exit 1): the provider's program did not answer on the machine as its entry says it does. Repair: check that the machine is running and holds the program, then run it again.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## accounts sign-in
 
@@ -46,13 +46,13 @@ Usage: `spwn-next accounts sign-in <service> [--on <machine>] [--attended] [--js
 
 When it fails:
 
-- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `accounts list --on <machine>` to see the available services.
-- `accounts.already-signed-in` (refused, exit 2): the machine is signed in to this provider already. Repair: nothing to do, or sign out first with `accounts sign-out`.
-- `accounts.needs-terminal` (refused, exit 2): this service asks its questions at a terminal, and no person was at one to answer. Repair: run `accounts sign-in <service> --on <machine>` in a terminal of your own.
-- `accounts.machine-off` (refused, exit 2): the machine is stopped, so nobody can be read or signed in on it. Repair: start it with `machines start <machine>`, then run it again.
+- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `spwn accounts list --on <machine>` to see the available services.
+- `accounts.already-signed-in` (refused, exit 2): the machine is signed in to this provider already. Repair: nothing to do, or sign out first with `spwn accounts sign-out`.
+- `accounts.needs-terminal` (refused, exit 2): this service asks its questions at a terminal, and no person was at one to answer. Repair: run `spwn accounts sign-in <service> --on <machine>` in a terminal of your own.
+- `accounts.machine-off` (refused, exit 2): the machine is stopped, so nobody can be read or signed in on it. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `accounts.machine-failed` (failed, exit 1): the provider's program did not answer on the machine as its entry says it does. Repair: check that the machine is running and holds the program, then run it again.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## accounts sign-out
 
@@ -71,10 +71,10 @@ Usage: `spwn-next accounts sign-out <service> [--on <machine>] [--plan] [--yes] 
 
 When it fails:
 
-- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `accounts list --on <machine>` to see the available services.
-- `accounts.not-signed-in` (refused, exit 2): nobody is signed in to this provider on the machine. Repair: nothing to do: `accounts list --on <machine>` shows it signed out.
-- `accounts.machine-off` (refused, exit 2): the machine is stopped, so nobody can be read or signed in on it. Repair: start it with `machines start <machine>`, then run it again.
+- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `spwn accounts list --on <machine>` to see the available services.
+- `accounts.not-signed-in` (refused, exit 2): nobody is signed in to this provider on the machine. Repair: nothing to do: `spwn accounts list --on <machine>` shows it signed out.
+- `accounts.machine-off` (refused, exit 2): the machine is stopped, so nobody can be read or signed in on it. Repair: start it with `spwn machines start <machine>`, then run it again.
 - `accounts.machine-failed` (failed, exit 1): the provider's program did not answer on the machine as its entry says it does. Repair: check that the machine is running and holds the program, then run it again.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.

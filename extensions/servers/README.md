@@ -52,7 +52,7 @@ restarts, set Spwn to open at login.
 A followed Machinefile takes precedence over the saved switch. Under `extensions`,
 `servers: off` blocks enable, and `servers: on` marks the machine and asks its check.
 Without a declaration or a saved choice, the switch is off. There is no
-server flag on `machines create`. Neither command changes the Machinefile,
+server flag on `spwn machines create`. Neither command changes the Machinefile,
 needs admin rights or runs a command to change the machine.
 
 ## Who can have a machine started?
@@ -60,7 +60,7 @@ needs admin rights or runs a command to change the machine.
 Only a person's yes to `spwn servers enable`, for that one machine: enable asks for
 `--confirm dev` for a machine named `dev`. It can be given on this Mac or on a Mac
 paired with it. A Machinefile, a repository, a choice for every machine or a plain
-`extensions on` can mark the machine but never have it started. `servers list` then
+`spwn extensions on` can mark the machine but never have it started. `spwn servers list` then
 says `unapproved`. An agent needs your yes before it answers the question. Spwn
 cannot tell its answer from yours when it uses your shell.
 

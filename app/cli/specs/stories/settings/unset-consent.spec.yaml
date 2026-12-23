@@ -22,4 +22,4 @@ runs:
       exit: 2
       stderr: |
           the setting was never set on this machine: timezone
-            repair: check `settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `settings set <name> <value> --on <machine>`
+            repair: check `spwn-next settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `spwn-next settings set <name> <value> --on <machine>`

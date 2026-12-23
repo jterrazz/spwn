@@ -28,7 +28,7 @@ for the core to plan and run. It does not apply its own plan.
 - A name under `signins` in a Machinefile is a wish. It proves nothing.
 - A secret that a file refers to, or that a job was granted, belongs to
   another part of Spwn. This extension neither reads nor checks it.
-- `signed-in` in `accounts list` is the one proof here. The provider's own
+- `signed-in` in `spwn accounts list` is the one proof here. The provider's own
   program answered on that machine, at that moment. A sign-in step that ended
   well is not that proof, so list the accounts again after it.
 
@@ -64,7 +64,7 @@ for, never that it opened or succeeded. Read the account again to know.
   The command line adds `--attended` itself. Leave it out.
 - It is offered on machines Spwn runs, never on This Mac.
 - A machine that is off, holds no Claude or is already signed in opens nothing.
-- `accounts list` says `terminal: true` on its row only when it is signed out or expired.
+- `spwn accounts list` says `terminal: true` on its row only when it is signed out or expired.
 - When `ssh` ends without reaching the machine, the last line says so.
 
 GitHub and npm keep the call above. A plugin's check can name an entry under

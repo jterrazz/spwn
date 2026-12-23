@@ -131,11 +131,11 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
     });
 
     test.each([
-        ['left', 'overview'],
-        ['right', 'network'],
+        ['left', 'accounts', '.tarr.l'],
+        ['right', 'network', '.tarr.r'],
     ] as const)(
         'the Tab key brings a tab half out of the %s end clear of the arrows',
-        async (end, view) => {
+        async (end, view, arrow) => {
             // Given - a strip wider than its place, scrolled until its open tab stands half out of one end
             const route = `machine/mac-mini/${view}`;
             const page = await windowOn(website, engine, { query: 'drawn', route, width: 390 });
@@ -146,6 +146,7 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
                 const middle = (tab?.offsetLeft ?? 0) + (tab?.offsetWidth ?? 0) / 2;
                 bar.scrollLeft = side === 'left' ? middle : middle - bar.clientWidth;
             }, end);
+            await shown(page, arrow);
 
             // When - Tab reaches that tab
             await page.keyboard.press('Tab');

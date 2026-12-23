@@ -8,7 +8,6 @@ import { createSystem, realKernel, terminal } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
-import { build } from '@spwn/core/kernel/configuration/channels';
 import {
     here as channelled,
     program as named,
@@ -16,6 +15,7 @@ import {
     version,
 } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { build } from '@spwn/core/kernel/program/channels';
 import { alone, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
 import { extensions } from '@spwn/engine/extensions';
@@ -184,7 +184,7 @@ const opener = new Opener({
     runner: system.programs,
 });
 
-// value: what is said on each stream, drawn for who reads it, its commands named by this program.
+// value: what is said on each stream, drawn for who reads it, the commands a document leads to named by this program.
 function drawnWith(said: ReturnType<typeof messages>, answers: Reader, refusals: Reader): Drawn {
     return new Drawn({
         answers,
@@ -192,7 +192,6 @@ function drawnWith(said: ReturnType<typeof messages>, answers: Reader, refusals:
         err,
         out,
         present: (call, document) => present(call, document, named),
-        program: named,
         refusals,
         said,
     });

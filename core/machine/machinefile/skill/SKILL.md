@@ -19,7 +19,7 @@ spwn-next machinefile preview @spwn/developer --system ubuntu --release 24.04 --
 
 Usage: `spwn-next machinefile preview <machinefile> [--system <system>] [--release <release>] [--arch <arch>] [--json]`
 
-- `<machinefile>`: the Machinefile, by its Library name or a path of the project, as `machines create --from` names it
+- `<machinefile>`: the Machinefile, by its Library name or a path of the project, as `spwn machines create --from` names it
 - `--system`: the system of the machine it would make: ubuntu, debian, linux or macos; linux when left out
 - `--release`: the version of that system, like 24.04; not checked when left out
 - `--arch`: the architecture, like arm64; not checked when left out
@@ -29,8 +29,8 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
 - `machinefile.no-target` (refused, exit 2): the preview names a system this build plans for no machine. Repair: name a system Spwn makes machines of: `--system ubuntu`, `debian`, `linux` or `macos`.
@@ -54,17 +54,17 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## machinefile plan
 
@@ -87,18 +87,18 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
 - `machinefile.bad-phase` (refused, exit 2): the phase named is no part of a machine's life. Repair: name image, boot or apply, or leave --phase out for apply.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## machinefile apply
 
@@ -127,8 +127,8 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`.
 - `machinefile.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were. Repair: read what the step answered, repair it on the machine, then plan again: the plan holds only what is left.
 - `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
@@ -142,12 +142,12 @@ When it fails:
 - `machinefile.bad-phase` (refused, exit 2): the phase named is no part of a machine's life. Repair: name image, boot or apply, or leave --phase out for apply.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 Ordinary plans exclude removals. If a removal preview is too long, the engine refuses even with `--seen`. Narrow the work and request a complete preview with a fresh digest.
 
@@ -172,8 +172,8 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`.
 - `machinefile.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were. Repair: read what the step answered, repair it on the machine, then plan again: the plan holds only what is left.
 - `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
@@ -185,12 +185,12 @@ When it fails:
 - `machinefile.applying` (refused, exit 2): another apply, an update or the night acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again: `spwn machinefile list` says what the night left.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## machinefile diff
 
@@ -211,17 +211,17 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `spwn machinefile validate <file> --on <machine>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## machinefile follow
 
@@ -244,15 +244,15 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `spwn machinefile validate <file> --on <machine>` to check the spelling. `spwn extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
 - `machinefile.bad-nightly` (refused, exit 2): the hour of the nightly update was not taken. Repair: give --nightly an hour as 03:00, or --no-nightly alone to stop it; for a file that declares update-at, change update-at instead.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## machinefile unfollow
 
@@ -269,12 +269,12 @@ Usage: `spwn-next machinefile unfollow [--on <machine>] [--yes] [--json]`
 
 When it fails:
 
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## machinefile validate
 
@@ -292,12 +292,12 @@ Usage: `spwn-next machinefile validate <machinefile...> [--on <machine>] [--json
 When it fails:
 
 - `machinefile.invalid` (refused, exit 2): a file cannot be read, names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused. Repair: write each key named as its owner reads it, then validate again.
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## machinefile explain
 
@@ -321,12 +321,12 @@ When it fails:
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
 - `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
 - `machinefile.no-key` (not-found, exit 2): the file, and the files it extends, declare nothing under that key. Repair: omit the key from `spwn machinefile explain`, keeping the same --file and --on options, to see all declared keys.
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## machinefile list
 
@@ -342,9 +342,9 @@ Usage: `spwn-next machinefile list [--on <machine>] [--json]`
 
 When it fails:
 
-- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: read the cause above: when the disk is full, free some space and run it again; when a record is damaged, run `spwn memory reset --record <record> --plan`, <record> being the one the cause names, then the same with `--confirm reset`: that source alone is set aside, and no other changes.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.

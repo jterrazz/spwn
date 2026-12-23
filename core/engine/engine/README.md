@@ -45,7 +45,7 @@ The engine accepts a build with no spaces. It [validates](internal/application/p
 space contributions first in the list, then extensions. Both have the same
 declaration and grant checks. [Engine calls](internal/application/listed.ts)
 have their own order. Extension names are strings, with no built-in name list
-here. `extensions list` and `extensions show` can describe an outline without
+here. `spwn extensions list` and `spwn extensions show` can describe an outline without
 a working implementation. Only parts supplied at composition can answer.
 This restriction does not prevent a plugin from running a script.
 
@@ -69,7 +69,7 @@ does not arrange [delivery](../vault/README.md) at machine start.
   directory cannot be opened, the program can fall back to the engine alone.
 - [Preferences](internal/infrastructure/process/preferences.ts) are read
   afresh under the owner's home, up to 1 MiB. The engine never writes them
-  or saves them in memory. `preferences show` gives the path, presence and
+  or saves them in memory. `spwn preferences show` gives the path, presence and
   unrecognised names. An invalid mapping can fail the read. The separate
   [device target](../device/README.md) read treats errors as no target.
 - Each [history](internal/infrastructure/books/histories.ts) uses a unique
@@ -108,7 +108,7 @@ Each [line of a followed file](internal/application/entries.ts) is read alone.
 A value that is neither `on` nor `off` stops its own extension and no other. A
 name of no extension of this build, as a newer one writes, is not read. Both
 are a need of the machine that names the ways back: correct the line, or
-`machinefile unfollow`.
+`spwn machinefile unfollow`.
 
 A plan and an apply by hand refuse both, since a misspelt name would leave
 running what its writer wanted off. The refusal names the nearest extension
@@ -123,7 +123,7 @@ since the need of the line already says it.
 
 The switch wins. The key is kept and not applied, nothing it installed is taken
 back, and the plan says so in one line: "kept, not applied while poem is off".
-Once the file turns the extension on, the next apply or night applies the key. A switch turned with `extensions off` is no word
+Once the file turns the extension on, the next apply or night applies the key. A switch turned with `spwn extensions off` is no word
 of the file, and stops no key of it.
 
 The program lists the few jobs that only let a hold go (`World.releasing`).
@@ -132,12 +132,12 @@ hold on a low battery. An extension cannot claim this for its own job.
 
 ### What decided it?
 
-`extensions state --machine <machine>` says for each extension whether it is on,
+`spwn extensions state --machine <machine>` says for each extension whether it is on,
 off, absent on that kind of machine, or not read. A machine whose system nobody
 knows is never told absent for that reason. `from` is what decided it: the
 file, the owner's choice or the default. `choices` holds each choice made, even
 one a file covers. `off` is what turning it off there would do. The text keeps
-both for one extension: `extensions state <extension> --machine <machine>`.
+both for one extension: `spwn extensions state <extension> --machine <machine>`.
 
 It names the file the machine follows and each line of it that is not read. It
 says when the machine is stopped, since an extension that is on then runs only
@@ -148,11 +148,11 @@ started, one command reads which system it is, and the memory keeps the answer.
 
 ### What does turning a switch do?
 
-`extensions on` and `extensions off` take `--plan`. It names the machine
+`spwn extensions on` and `spwn extensions off` take `--plan`. It names the machine
 reached and what would change, and writes nothing.
 
 After an off write, [cleanup](internal/application/active.ts) can fail with
-`engine.not-let-go`. The switch stays off. The same `extensions off` tries
+`engine.not-let-go`. The switch stays off. The same `spwn extensions off` tries
 the cleanup again.
 
 ### Which choice wins?
@@ -176,9 +176,9 @@ so the command ends 1. The text ends with the command to ask again.
 
 ### How do I take a choice back?
 
-`extensions unset` removes the choice made for one machine, or the one
+`spwn extensions unset` removes the choice made for one machine, or the one
 for every machine with `--all`. What stands beneath decides again, and `from` says
-what it is. If that leaves the extension off, it lets go as `extensions off`
+what it is. If that leaves the extension off, it lets go as `spwn extensions off`
 does. Where the file names the extension, the file still decides.
 
 ## When does the process stop?
@@ -188,7 +188,7 @@ A [plain quit](internal/application/life.ts) asks for no machine list.
 A machine that refuses (`engine.machine-kept`) keeps Spwn open, so no other is
 asked: the refusal names the machines already stopped, which stay so, and the
 ones not asked. A competing end request can get
-`engine.busy`. Use `restart --plan` to inspect a restart. The
+`engine.busy`. Use `spwn restart --plan` to inspect a restart. The
 [process](../../../app/engine/README.md) limits how long it drains work.
 
 [The CLI](../../../app/cli/README.md) handles open, use, completion and
@@ -199,7 +199,7 @@ trusted or unreadable, or that could not be put in place, with its own repair.
 While the engine still places it, doctor waits for nothing and counts no fault:
 its `note` says to try again in a moment.
 
-Doctor and log reads (including `logs --follow`) need no
+Doctor and log reads (including `spwn logs --follow`) need no
 running engine or exclusive startup lock. Uninstall refuses a live engine.
 Read the plan and inspect leftovers. Only a link to the recognised app
 and that app itself qualify for removal alongside state, caches, the

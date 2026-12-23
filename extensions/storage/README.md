@@ -3,7 +3,7 @@
 See what a machine keeps, free what it can rebuild, and erase or move what the home of the machine keeps.
 
 In this build, `--on` selects the home for cleanup, erase and move.
-On This Mac, `storage free` needs both `--folder .cache` and bare `--yes`.
+On This Mac, `spwn storage free` needs both `--folder .cache` and bare `--yes`.
 A Machinefile can clear the same caches without these flags.
 
 ## Owns
@@ -53,11 +53,11 @@ gives their sizes first. It can list a folder it could not size, which
 the cleanup still empties. The [Storage page](internal/application/page.ts)
 offers no Free action on This Mac.
 
-| Command                                          | Folders emptied under that user's home                              |
-| ------------------------------------------------ | ------------------------------------------------------------------- |
-| `storage free --on dev --yes`                    | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
-| `storage free --on dev --folder .cache --yes`    | `.cache` alone                                                      |
-| `storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder .cache` it is refused             |
+| Command                                               | Folders emptied under that user's home                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------- |
+| `spwn storage free --on dev --yes`                    | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
+| `spwn storage free --on dev --folder .cache --yes`    | `.cache` alone                                                      |
+| `spwn storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder .cache` it is refused             |
 
 `.cache` is shared by every program of the user, not only the ones Spwn knows.
 
@@ -87,11 +87,11 @@ Some programs keep data in `.cache` that they cannot fetch again. For each
 folder, Spwn looks at the files the programs of that user hold open there. On
 Linux it also looks at the folder they work in and the files they have mapped.
 
-| Who is there                 | A program is using the folder                          | Spwn cannot tell                       |
-| ---------------------------- | ------------------------------------------------------ | -------------------------------------- |
-| You, with `storage free`     | The question names the program. Your yes still decides | The question says that it is not known |
-| You, with a Machinefile      | The plan says it beside the steps, outside its digest  | The plan says that it is not known     |
-| Nobody, in a scheduled apply | The folder is left whole, and the night says so        | The folder is left whole too           |
+| Who is there                  | A program is using the folder                          | Spwn cannot tell                       |
+| ----------------------------- | ------------------------------------------------------ | -------------------------------------- |
+| You, with `spwn storage free` | The question names the program. Your yes still decides | The question says that it is not known |
+| You, with a Machinefile       | The plan says it beside the steps, outside its digest  | The plan says that it is not known     |
+| Nobody, in a scheduled apply  | The folder is left whole, and the night says so        | The folder is left whole too           |
 
 A folder left by the night does not fail it. `spwn machinefile list` shows
 what the night left. The next night looks again.
@@ -126,7 +126,7 @@ a [scheduled one](../../docs/guides/approve-a-change.md#check-the-schedule) too.
 
 ## What would it do?
 
-Add `--plan` to `storage free`, `storage erase` or `storage move`. Spwn then
+Add `--plan` to `spwn storage free`, `spwn storage erase` or `spwn storage move`. Spwn then
 says what goes, how much, on which machine and what stays. It only looks:
 nothing is deleted, moved, stopped or started, and no yes is asked.
 
@@ -179,7 +179,7 @@ hand.
 ### What does a move need?
 
 Move supports npm alone. Name the plugin even if the page shows no abandoned
-folder. `storage move npm` reads `cache` from that user's `.npmrc` without
+folder. `spwn storage move npm` reads `cache` from that user's `.npmrc` without
 running npm. The destination must
 be under the home and separate from the source. A link, a file with
 multiple names or an occupied destination can stop the move. There

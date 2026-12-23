@@ -12,7 +12,7 @@ runs:
       exit: 2
       stderr: |
           this engine showed no such preview of that file as it stands now, or has shown 32 others since, the most it keeps, so nothing was made: lab
-            repair: read it again with `machinefile preview <file>`, then create with the digest it answers
+            repair: read it again with `spwn-next machinefile preview <file>`, then create with the digest it answers
     - command: checks run --on dev --only nosuch
       exit: 2
       stderr: |

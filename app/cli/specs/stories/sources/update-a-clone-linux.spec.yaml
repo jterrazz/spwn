@@ -12,7 +12,7 @@ runs:
       exit: 2
       stderr: |
           the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit: team
-            repair: run `sources update <name>` to read it at its new commit, and see what changed
+            repair: run `spwn-next sources update <name>` to read it at its new commit, and see what changed
     - command: sources update team --plan
       exit: 0
       stdout: |
@@ -26,7 +26,7 @@ runs:
       exit: 2
       stderr: |
           this Mac follows no shared source of that name: tema
-            repair: run `sources list` to read the names
+            repair: run `spwn-next sources list` to read the names
     - command: sources update team
       exit: 0
       stdout: |

@@ -14,4 +14,4 @@ runs:
       stdout: ''
       stderr: |
           this Mac follows no shared source of that name: personal
-            repair: run `sources list` to read the names, or follow it with `sources add`
+            repair: run `spwn-next sources list` to read the names, or follow it with `spwn-next sources add`

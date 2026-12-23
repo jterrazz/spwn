@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { channels } from '../../../core/kernel/configuration/channels.ts';
+import { channels } from '../../../core/kernel/program/channels.ts';
 import { filesOnDisk } from '../../__setup__/files.ts';
 import { leafOf } from '../__setup__/rules/configured.ts';
 

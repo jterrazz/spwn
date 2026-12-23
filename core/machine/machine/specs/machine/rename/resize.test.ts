@@ -30,7 +30,7 @@ describe('resize', () => {
             'machine.running',
             'Dev Box',
             'the machine must be stopped before you can resize it',
-            'save your work, run `machines stop <machine> --yes`, then retry the edit',
+            'save your work, run `spwn-next machines stop <machine> --yes`, then retry the edit',
             [{ disk: 50, id: 'dev', name: 'Dev Box', state: 'running' }],
         ]);
     });

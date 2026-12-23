@@ -6,7 +6,7 @@ runs:
     - command: machines create aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --image ubuntu --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.bad-name","type":"refused","subject":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","when":"a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes","repair":"name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`"}}
+          {"error":{"code":"machine.bad-name","type":"refused","subject":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","when":"a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes","repair":"name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn-next machines list` writes it, like `dev-linux`"}}
       stderr: ''
     - command: machines create lab --memory invalid --image ubuntu --json
       exit: 2
@@ -21,5 +21,5 @@ runs:
     - command: machines create lab --image ghost --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.no-image","type":"not-found","subject":"ghost","when":"this Mac has no image of that name to make the machine from","repair":"run `images list` and choose an image available on this Mac"}}
+          {"error":{"code":"machine.no-image","type":"not-found","subject":"ghost","when":"this Mac has no image of that name to make the machine from","repair":"run `spwn-next images list` and choose an image available on this Mac"}}
       stderr: ''

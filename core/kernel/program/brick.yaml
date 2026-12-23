@@ -1,0 +1,6 @@
+brick: program
+purpose: 'The names a build answers to, and a command written with the one that is running.'
+status: living
+language: go
+ring: vocabulary
+needs: []

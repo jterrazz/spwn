@@ -24,18 +24,18 @@ Each names the machines made from it. If their records cannot be read,
 the `size` its hypervisor counts, in megabytes, and the `volume` it is on.
 What was not measured is left out, never zero.
 
-| Command after `spwn`                  | Effect                                                                                                                                         |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `images update macos`                 | Fetch the pinned image. One held at another digest is replaced once the new copy is whole.                                                     |
-| `images update`                       | Do the same for each pinned image this Mac already holds. One that is refused holds back no other, and each one not updated is named with why. |
-| `images update ubuntu-24.04`          | Build the Library image if it is missing, or replace the one built from an earlier recipe.                                                     |
-| `images build @spwn/ubuntu-24.04`     | Build from the named Library file, and replace the image of that name.                                                                         |
-| `images build machines/dev.yaml`      | Build `dev` from the current project, and replace the image of that name.                                                                      |
-| `images delete macos --confirm macos` | Remove this Mac's image and what an interrupted fetch or build left. Machines made from it keep their disks.                                   |
+| Command after `spwn`                       | Effect                                                                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spwn images update macos`                 | Fetch the pinned image. One held at another digest is replaced once the new copy is whole.                                                     |
+| `spwn images update`                       | Do the same for each pinned image this Mac already holds. One that is refused holds back no other, and each one not updated is named with why. |
+| `spwn images update ubuntu-24.04`          | Build the Library image if it is missing, or replace the one built from an earlier recipe.                                                     |
+| `spwn images build @spwn/ubuntu-24.04`     | Build from the named Library file, and replace the image of that name.                                                                         |
+| `spwn images build machines/dev.yaml`      | Build `dev` from the current project, and replace the image of that name.                                                                      |
+| `spwn images delete macos --confirm macos` | Remove this Mac's image and what an interrupted fetch or build left. Machines made from it keep their disks.                                   |
 
 ### What would it do first?
 
-Add `--plan` to `images update` or `images build`. It says what would be
+Add `--plan` to `spwn images update` or `spwn images build`. It says what would be
 fetched or built, from which source, the room a new copy may take, and what
 an interrupted one left to finish or delete. It writes and fetches nothing.
 What the command would refuse, its plan refuses the same way. A bare update
@@ -92,7 +92,7 @@ between is asked about again. A person at the terminal of a paired Mac can
 answer too. A script and the nightly clean-up get the refusal, with no
 command to copy. To keep the guest, rename it with Tart first.
 
-`images list` holds in `doubt` the mark of that guest, sent back as `seen` with
+`spwn images list` holds in `doubt` the mark of that guest, sent back as `seen` with
 the name typed, and says the doubt in `unproved`: `unkept` when no identity was
 kept, `unread` when it could not be compared. An update answered this way
 gives the guest an identity, so it is asked once.
@@ -110,7 +110,7 @@ or delete the machine of that name. `macos` and `macos-xcode` have no other
 filename, so a guest made by hand under one of them gives `image.occupied`.
 Rename that guest, or delete it yourself, with Tart.
 
-Give `images build` at least one file. The
+Give `spwn images build` at least one file. The
 [command parser](../../kernel/command/words.ts) requires the
 [argument](contract/inputs.ts). The engine's empty-input path checks
 previous builds for a missing guest or a changed digest of the resolved
@@ -146,7 +146,7 @@ failure while an image is made can still leave earlier builds in place.
 - `vm.image.bake` names plugins. The reader also accepts `vm.image.system`.
   Other fields under `vm` or `vm.image` are refused. In particular,
   replace `vm.resources`, `vm.lifetime` and `vm.network` with the
-  `machines create` flags `--cpus`, `--memory`, `--disk`, `--ephemeral`
+  `spwn machines create` flags `--cpus`, `--memory`, `--disk`, `--ephemeral`
   and `--network` as appropriate.
 - The [image key](composition.ts) hands the bake list to the plugin
   installer. A nonempty list without that installer fails. A build
@@ -181,7 +181,7 @@ added.
 
 During an update, `fetching` takes precedence over the stored state, even
 for a Library build. The engine clears the in-memory flag when the attempt
-ends, including on failure. A direct `images build` does not set that
+ends, including on failure. A direct `spwn images build` does not set that
 flag. See [fetching specs](specs/image/fetching/).
 
 The [record](internal/infrastructure/own/record.ts) in `machine.images`
@@ -200,7 +200,7 @@ catalog. `here` alone cannot prove that the local recipe is unchanged.
 next update or build of that image looks at what is there. A copy that was
 whole takes the image's name. If the old image was already gone, the next
 engine [finishes the swap](internal/infrastructure/own/halves.ts) as it
-opens. Until then `images list` says the image is `interrupted`, and its
+opens. Until then `spwn images list` says the image is `interrupted`, and its
 `repair` says what to run. The field `way` holds the same act for a program:
 `finish`, `again` or `delete`, the exact image or guest it is about, and the
 Machinefile when a build does it. [Both are written from one
@@ -210,11 +210,11 @@ no `way`.
 A guest under `next-<image>` that is not proved to be the copy stops the
 update with `image.build-left`, and nothing is removed. Ask again first,
 since a read can fail once. If nothing of yours is in it, run
-the command its row in `images list` says. It removes that guest alone. A
+the command its row in `spwn images list` says. It removes that guest alone. A
 guest that is not Spwn's is yours to rename or delete with Tart. This also
 covers an engine that died in the moment between the end of a copy and the
-keeping of its identity. `images list` and `doctor` name such a guest even
-when no record says anything of it. `needs list` does not, since it reads the
+keeping of its identity. `spwn images list` and `doctor` name such a guest even
+when no record says anything of it. `spwn needs list` does not, since it reads the
 records alone.
 
 **A copy or an image that failed and could not be removed keeps its record,**
@@ -238,14 +238,14 @@ touched, and an update asked first removes the leftover itself. See
 
 A guest with another identity, or a build cut before its identity was
 kept, proves nothing. Spwn never touches it, since another channel or a
-person may have made it. `images list` says it as `interrupted` under its
-own name with its `repair`, `doctor` and `needs list` name it too, and a
+person may have made it. `spwn images list` says it as `interrupted` under its
+own name with its `repair`, `doctor` and `spwn needs list` name it too, and a
 build of that image is refused with `image.build-left`. The `repair` of that
 row says how it goes.
 
 ### What needs a delete?
 
-A guest that is there keeps the name. `images delete` removes it with its
+A guest that is there keeps the name. `spwn images delete` removes it with its
 record, finished or not, and the guest `build-<image>` an interrupted build
 left, which it stops first, when each is proved. A copy beside the image goes too when it is proved. The image's own
 guest is never stopped for a delete. A guest no record holds is left alone.

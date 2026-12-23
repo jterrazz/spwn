@@ -62,4 +62,4 @@ runs:
       exit: 2
       stderr: |
           no declaration names that port of the machine: dev: 8080
-            repair: nothing to do: `ports list --on <machine>` says what is declared
+            repair: nothing to do: `spwn-next ports list --on <machine>` says what is declared

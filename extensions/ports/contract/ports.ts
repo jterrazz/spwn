@@ -107,21 +107,21 @@ export const noFunnelPort = new Mode({
 
 export const notShared = new Mode({
     code: 'ports.not-shared',
-    repair: 'nothing to do: `ports list --on <machine>` says what is shared',
+    repair: 'nothing to do: `spwn ports list --on <machine>` says what is shared',
     type: declined,
     when: 'Spwn does not share that port of the machine',
 });
 
 export const notDeclared = new Mode({
     code: 'ports.not-declared',
-    repair: 'nothing to do: `ports list --on <machine>` says what is declared',
+    repair: 'nothing to do: `spwn ports list --on <machine>` says what is declared',
     type: declined,
     when: 'no declaration names that port of the machine',
 });
 
 export const stillShared = new Mode({
     code: 'ports.still-shared',
-    repair: 'check that Tailscale runs on the machine; `ports list --on <machine>` says when the entry is gone',
+    repair: 'check that Tailscale runs on the machine; `spwn ports list --on <machine>` says when the entry is gone',
     type: failed,
     when: 'the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes',
 });

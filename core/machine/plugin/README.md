@@ -81,7 +81,7 @@ different `via` can block work there with `plugins.held-forbidden`.
 A forbidden move gives `plugins.manager-forbidden`. Changing a preference
 does not move the item. Switching may require removal and a new apply.
 
-`plugins move` [installs the new copy first](internal/application/switching.ts).
+`spwn plugins move` [installs the new copy first](internal/application/switching.ts).
 It needs a record and a compatible target method that records package names.
 
 1. Judge the removal. If the old manager would take another package with
@@ -104,7 +104,7 @@ A move has no typed confirmation.
 
 `spwn plugins plan @spwn/git --on dev --json` returns a digest of the machine
 name and the ordered steps, each as displayed and with the command it runs, as
-a [Machinefile's plan](../machinefile/internal/application/shown.ts) does. On `plugins install`, `--confirm @spwn/git`
+a [Machinefile's plan](../machinefile/internal/application/shown.ts) does. On `spwn plugins install`, `--confirm @spwn/git`
 gives consent by name. Add `--seen` with the digest to compare the new plan
 before any install step runs. Without it, a confirmed install can run the
 plan it computes now. The comparison includes the bytes of a script fetched from its address and excludes notices.
@@ -355,7 +355,7 @@ fail authorization because its approved words lacked that version.
   Existing globals from `bun pm ls -g` or `uv tool list` can skip the
   install. A failed list stops the plan. So does a tool uv keeps a folder of
   and does not list, as it does when the tool's own file is broken.
-  An update of everything and `plugins list` [set apart](internal/application/typed.ts)
+  An update of everything and `spwn plugins list` [set apart](internal/application/typed.ts)
   a plugin whose manager is absent or fails, name it, and go on with the others.
   uv is also found in `~/.local/bin`, where its installer puts it.
 
@@ -389,10 +389,10 @@ fail authorization because its approved words lacked that version.
 
 Each command of a tool is [linked](internal/domain/providers/links.ts) in
 `~/.local/bin` to mise's shim, so an update moves no link and a project's
-own version is still honored. The link serves `machines exec`, login shells
+own version is still honored. The link serves `spwn machines exec`, login shells
 of bash and Spwn itself. Zsh reads that folder with the block `@spwn/zsh`
 keeps in `~/.zprofile`. Plain `ssh machine command` reads no login file and
-does not find it: use `machines exec`.
+does not find it: use `spwn machines exec`.
 
 A command Bun installed has [a small file](internal/domain/providers/bunlinks.ts)
 there that runs it, since a program can lead a link it was started by
@@ -424,11 +424,11 @@ into a session of its own stays, as it does when a terminal opens.
 ### Which apps does Spwn install and then leave to you?
 
 An app of the App Store or of an installer package has no install record.
-`plugins list` [reads them from the Mac](internal/application/apart.ts) each
+`spwn plugins list` [reads them from the Mac](internal/application/apart.ts) each
 time: every app a plugin of the Library installs that way and that is there,
 with its version, where it comes from, and how you update and remove it.
-Nobody is named as the one who installed it. `plugins update` and
-`plugins remove` of such an app run no step and say the same.
+Nobody is named as the one who installed it. `spwn plugins update` and
+`spwn plugins remove` of such an app run no step and say the same.
 
 - The App Store's apps are the ones `mas list` answers.
 - A package is named by `pkgutil --file-info`, asked of the path or command the
@@ -437,7 +437,7 @@ Nobody is named as the one who installed it. `plugins update` and
 - A list that was not read is never taken for an empty one. With no mas, or when
   either program fails, answers half or gives no answer in
   [5 seconds](internal/application/apart.ts), one line names the list and why, and
-  `plugins list` ends as it does otherwise. Both are asked at once. A Mac with no
+  `spwn plugins list` ends as it does otherwise. Both are asked at once. A Mac with no
   mas says so only when its Machinefile or an installed plugin asks for an app of
   the App Store.
 - macOS has no removal of an installer package, and Spwn builds none.
@@ -452,7 +452,7 @@ database macOS keeps them in.
 1. The plan says what the app needs, in plain words.
 2. After the install, Spwn says what to turn on. When you answered its question at a
    terminal of the Mac it runs on, it also opens the first place.
-3. `plugins allow <plugin>` says it again, or another with `--permission`, and
+3. `spwn plugins allow <plugin>` says it again, or another with `--permission`, and
    opens the place for a person at a terminal of that Mac.
 
 Nothing opens for a script or an agent (no terminal, `--json`, or a word given by
@@ -492,7 +492,7 @@ A script record names the URL or command. Forgetting it does not reverse
 the script's writes.
 
 `spwn plugins list --on dev` shows records. For APT and Homebrew,
-`plugins show` checks the current method against the machine. At
+`spwn plugins show` checks the current method against the machine. At
 [settlement](internal/application/settling.ts) every required package
 must be installed, including ones an earlier attempt reached. A version
 alone can survive a partial install. An unreadable list stops the check.
@@ -545,7 +545,7 @@ names it.
   gives it to Spwn, and no receipt is written. When its last plugin goes, the
   version stays and Spwn's own file of mise pins it no longer.
 - A tool uv, Bun or mise already holds with no record is [left as it is](internal/application/sighted.ts).
-  The plan, `plugins list`, an update, a removal and the night say so, with the
+  The plan, `spwn plugins list`, an update, a removal and the night say so, with the
   command to update it and the one to give it to Spwn. Nothing is recorded.
   Spwn never passes `--force` to uv: a command of that name already there refuses
   the install, which names it.
@@ -569,7 +569,7 @@ names it.
   by day shows [one step](internal/application/confirming.ts) that names every
   such package with its version. Your yes gives each a receipt for updates
   alone: Spwn never removes a copy that was only confirmed. A night, or a plan
-  you did not see, confirms nothing. `plugins install` asks the same when given
+  you did not see, confirms nothing. `spwn plugins install` asks the same when given
   the digest of its plan.
 - If you remove a plugin while another still needs its package, the plugin
   leaves the list at once and its [receipt passes on](internal/application/inheriting.ts)
@@ -602,8 +602,8 @@ names it.
   run and before each update, and reads the receipts of what would move just
   before the command. It renews those the manager then says it brought. A copy Spwn
   did not install can be replaced this way too. An update names it with both
-  versions, in the plan of `machinefile update` before your yes and in the
-  answer of `plugins update`. The plan of an install does not name it.
+  versions, in the plan of `spwn machinefile update` before your yes and in the
+  answer of `spwn plugins update`. The plan of an install does not name it.
 - A Spwn update renews a matching receipt. An outside upgrade, a reinstall
   of the same version or leftovers from an interrupted removal can leave
   packages for you to review. An older record with only an `added` list

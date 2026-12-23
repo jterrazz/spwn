@@ -157,7 +157,7 @@ A state of a machine the plugin reads and never sets, which a Machinefile expect
 | `read`    | list of text, at least 1, never empty      | optional | The words the machine runs to read it, as the user: one program and its arguments, never a shell, an interpreter or a program that runs another. Only a plugin of the store Spwn carries names them, and none for a check this build reads by its name. |
 | `values`  | map of text, never empty                   | optional | Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.                                                                                                                  |
 | `fix`     | text, never empty                          | required | One sentence, which says how a person brings it back.                                                                                                                                                                                                   |
-| `sign-in` | text, lowercase letters, digits and dashes | optional | The service a person signs in to when it reads `signed-out`, by the name `spwn accounts list` gives it, never a command. The check answers `signed-in` and `signed-out`.                                                                                |
+| `sign-in` | text, lowercase letters, digits and dashes | optional | The service a person signs in to when it reads `signed-out`, by the name the list of accounts gives it, never a command. The check answers `signed-in` and `signed-out`.                                                                                |
 
 ### A file
 

@@ -8,8 +8,8 @@ import { fails } from '../__setup__/proofs.ts';
 const went =
     'Spwn went on applying everything in @studio/dev, as it did before this version; a source that joins it later will wait for you';
 const stop =
-    'run `spwn machinefile follow --on dev @studio/dev --no-nightly` if you want no night at all';
-const allow = 'run `spwn machinefile follow --on dev @studio/dev` to allow it';
+    'run `spwn-next machinefile follow --on dev @studio/dev --no-nightly` if you want no night at all';
+const allow = 'run `spwn-next machinefile follow --on dev @studio/dev` to allow it';
 const unread = `Spwn updated what is installed and added nothing new from @studio/dev: Spwn can no longer read what you allowed; ${allow}`;
 const done = `machinefile.nightly dev done: ${went}; ${stop}`;
 
@@ -85,7 +85,7 @@ describe('unwritten', () => {
         const [failed] = await on.night('2026-12-02T03:00');
         const left = await on.left();
         const says =
-            'Spwn stopped before the end: something unexpected went wrong (the disk is full); run `spwn machinefile plan --on dev` by day to see what is left';
+            'Spwn stopped before the end: something unexpected went wrong (the disk is full); run `spwn-next machinefile plan --on dev` by day to see what is left';
         expect([failed, left]).toStrictEqual([['say done'], [{ key: '', says }]]);
         const [ran] = await on.night('2026-12-03T03:00');
         const after = await on.left();
@@ -127,7 +127,7 @@ describe('unwritten', () => {
 
         // Then - the command said is one that is taken
         const left = await on.left();
-        const out = 'run `spwn machinefile unfollow --on dev` if you want no night at all';
+        const out = 'run `spwn-next machinefile unfollow --on dev` if you want no night at all';
         expect(left).toStrictEqual([{ key: '', says: `${went}; ${out}` }]);
         const unfollowed = await on.ask('unfollow', '--yes');
         expect(unfollowed).toContain('dev');

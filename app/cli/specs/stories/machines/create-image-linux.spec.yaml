@@ -14,10 +14,10 @@ runs:
       stdout: ''
       stderr: |
           this Mac has no image of that name to make the machine from: ubuntu
-            repair: run `images list` and choose an image available on this Mac
+            repair: run `spwn-next images list` and choose an image available on this Mac
     - command: machines create demo --from small.yaml --cpus 2
       exit: 2
       stdout: ''
       stderr: |
           this Mac has no image of that name to make the machine from: ubuntu
-            repair: run `images list` and choose an image available on this Mac
+            repair: run `spwn-next images list` and choose an image available on this Mac

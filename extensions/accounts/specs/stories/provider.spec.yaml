@@ -8,7 +8,7 @@ runs:
       stdout: ''
       stderr: |
           no entry of the store offers a sign-in under that name: missing
-            repair: run `accounts list --on <machine>` to see the available services
+            repair: run `spwn-next accounts list --on <machine>` to see the available services
     - command: accounts list --on dev
       exit: 0
       stdout: |
@@ -24,7 +24,7 @@ runs:
       stdout: ''
       stderr: |
           this service asks its questions at a terminal, and no person was at one to answer: claude
-            repair: run `accounts sign-in <service> --on <machine>` in a terminal of your own
+            repair: run `spwn-next accounts sign-in <service> --on <machine>` in a terminal of your own
     - command: accounts sign-in claude --on dev --attended
       exit: 2
       stdout: ''

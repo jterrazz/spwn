@@ -8,8 +8,8 @@ import {
     refused,
 } from '../failure/failure.ts';
 import type { Type } from '../failure/failure.ts';
-import { Mode } from '../failure/mode.ts';
 import { fieldsOf, text } from './document.ts';
+import { Heard } from './heard.ts';
 
 // value: a failure as it crosses from one process to another, whole: its mode, what it is about, the words of its
 // cause, and the failure that cause holds, so that it is told on the other side word for word as it would be here.
@@ -50,7 +50,7 @@ class SaidError extends Error {
 }
 
 export function failureOf(carried: Carried): FailureError {
-    const mode = new Mode(carried);
+    const mode = new Heard(carried);
     const holds = carried.holds === undefined ? undefined : failureOf(carried.holds);
     const said = carried.said ?? '';
     return new FailureError(

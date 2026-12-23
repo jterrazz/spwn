@@ -1,3 +1,4 @@
+import { program } from '../../../../kernel/configuration/place.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { noKeychain } from '../../contract/modes.ts';
@@ -50,7 +51,7 @@ export function unfinishedNext(name: string, left: readonly Copy[]): string {
             .join(', ');
     const [holding, unread] = [named(kept), named(unknownYet)];
     return [
-        `its removal is not finished: run \`spwn vault remove ${name} --yes\` again`,
+        `its removal is not finished: run \`${program} vault remove ${name} --yes\` again`,
         ...(holding === '' ? [] : [`still held in ${holding}, until then or until it is stopped`]),
         ...(unread === '' ? [] : [`could not be read in ${unread}, which may still hold it`]),
     ].join('; ');
@@ -63,7 +64,7 @@ export function addSteps(name: string): readonly string[] {
 
 // value: a value kept in the keychain whose name the book did not take.
 export function unwritten(name: string): FailureError {
-    return noKeychain.of(name, `\`spwn vault list\` before you add or remove ${name} again`);
+    return noKeychain.of(name, `\`${program} vault list\` before you add or remove ${name} again`);
 }
 
 // value: the steps of an approval, for a machine that runs or not.

@@ -45,11 +45,11 @@ export const createInput = {
         how: 'flag',
     },
     preview: {
-        help: 'with --from, the digest of the `machinefile preview` you read, which `machinefile covered` holds the plan to; none with an --image of your own',
+        help: 'with --from, the digest of the `spwn machinefile preview` you read, which `spwn machinefile covered` holds the plan to; none with an --image of your own',
         how: 'flag',
     },
     press: {
-        help: 'with --preview, which needs it, a word of yours no other create was given; `machinefile covered` is then given it to tell this create from any other',
+        help: 'with --preview, which needs it, a word of yours no other create was given; `spwn machinefile covered` is then given it to tell this create from any other',
         how: 'flag',
     },
 } as const;

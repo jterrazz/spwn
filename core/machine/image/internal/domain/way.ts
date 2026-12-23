@@ -1,3 +1,4 @@
+import { program } from '../../../../kernel/configuration/place.ts';
 import type { Doubted, Way } from '../../contract/documents.ts';
 import { buildGuestOf, nextGuestOf } from './image.ts';
 
@@ -19,7 +20,7 @@ export function making(act: 'again' | 'finish', image: string, machinefile = '')
 
 // value: the command that deletes a guest by its own name. For one nothing can tell, it then asks a person that name.
 export function deleteOf(name: string): string {
-    return `spwn images delete ${name} --confirm ${name}`;
+    return `${program} images delete ${name} --confirm ${name}`;
 }
 
 function command({ act, image, machinefile }: Way): string {
@@ -27,8 +28,8 @@ function command({ act, image, machinefile }: Way): string {
         return deleteOf(image);
     }
     return machinefile === undefined
-        ? `spwn images update ${image}`
-        : `spwn images build ${machinefile}`;
+        ? `${program} images update ${image}`
+        : `${program} images build ${machinefile}`;
 }
 
 // value: what is said last of a guest: the act that follows, or that nothing else goes.

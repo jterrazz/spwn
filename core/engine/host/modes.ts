@@ -17,21 +17,21 @@ export const notGranted = new Mode({
 
 export const noMachine = new Mode({
     code: 'extension.no-machine',
-    repair: 'run `machines list` to read the names',
+    repair: 'run `spwn machines list` to read the names',
     type: notFound,
     when: 'this host has no machine of that name',
 });
 
 export const unreachable = new Mode({
     code: 'extension.machine-unreachable',
-    repair: 'check that `machines list` shows it running, then run it again',
+    repair: 'check that `spwn machines list` shows it running, then run it again',
     type: failed,
     when: 'the machine could not be reached, so nothing was asked of it',
 });
 
 export const badSwitches = new Mode({
     code: 'engine.bad-switches',
-    repair: 'write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them',
+    repair: 'write under `extensions:` one line per extension, its name then `on` or `off`, as `spwn extensions list` names them',
     type: refusal,
     when: 'what the key `extensions` holds is not each extension of this build by its name, `on` or `off`',
 });

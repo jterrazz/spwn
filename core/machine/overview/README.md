@@ -38,7 +38,7 @@ tiles the same answer:
 Check the [overview specs](specs/overview/overview/).
 
 A need carries a flag indicating whether a fix is available. The Fix
-button calls `needs fix` by id. It cannot run an arbitrary command from
+button calls `spwn needs fix` by id. It cannot run an arbitrary command from
 a report. Remote findings have no executable fix. A local permission
 request may only open settings.
 

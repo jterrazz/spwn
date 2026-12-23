@@ -33,6 +33,6 @@ Usage: `spwn-next permissions ask <permission> [--json]`
 
 When it fails:
 
-- `permissions.no-permission` (not-found, exit 2): the program asks this Mac for no permission of that name. Repair: run `permissions list` to read the names.
-- `permissions.already-granted` (refused, exit 2): this Mac gives the permission already. Repair: nothing to do: `permissions list` shows it granted.
-- `permissions.not-opened` (failed, exit 1): System Settings did not open on the place where the permission is given. Repair: open System Settings yourself, on the place `permissions list` names, and give it there.
+- `permissions.no-permission` (not-found, exit 2): the program asks this Mac for no permission of that name. Repair: run `spwn permissions list` to read the names.
+- `permissions.already-granted` (refused, exit 2): this Mac gives the permission already. Repair: nothing to do: `spwn permissions list` shows it granted.
+- `permissions.not-opened` (failed, exit 1): System Settings did not open on the place where the permission is given. Repair: open System Settings yourself, on the place `spwn permissions list` names, and give it there.

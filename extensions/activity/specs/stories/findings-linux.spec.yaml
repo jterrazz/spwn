@@ -7,7 +7,7 @@ runs:
       exit: 0
       stdout: |
           needs
-          f0ce25c3	This Mac	dev	overloaded	warn	dev is overloaded: its last 3 samples keep more than 90% of its processors busy	run `activity show --on dev`, then stop what works too hard on it	no	no
+          f0ce25c3	This Mac	dev	overloaded	warn	dev is overloaded: its last 3 samples keep more than 90% of its processors busy	run `spwn-next activity show --on dev`, then stop what works too hard on it	no	no
           5816e308	This Mac	dev	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	no
           counts
           dev	2

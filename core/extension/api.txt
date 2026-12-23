@@ -226,6 +226,7 @@ face core/extension/index.ts
     plain  core/extension/page.ts
     plugIcon  core/extension/page.ts
     pressed  core/kernel/page/cells.ts
+    program  core/kernel/configuration/place.ts
     prose  core/extension/page.ts
     pulseIcon  core/extension/page.ts
     quantity  core/kernel/page/quantity.ts
@@ -1526,6 +1527,10 @@ export declare class Mode {
     readonly type: Type;
     readonly when: string;
     readonly repair: string;
+    readonly declared: {
+        readonly repair: string;
+        readonly when: string;
+    };
     constructor(declared: {
         readonly code: Code;
         readonly repair: string;

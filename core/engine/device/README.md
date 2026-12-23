@@ -67,7 +67,7 @@ The [linking cases](specs/device/linking/) cover failed probes and name conflict
 ## When is a device trusted?
 
 Use `spwn devices key` on the other Mac for its public line and fingerprint.
-Only the public line belongs in `devices pair <name> --key <line>`. Pairing
+Only the public line belongs in `spwn devices pair <name> --key <line>`. Pairing
 accepts complete P-256 or Ed25519 public key blobs. The parser rejects a
 malformed key without repeating the supplied key. Never enter private key
 material. The link's signed hello requires P-256 even when pairing accepts
@@ -80,11 +80,11 @@ The local owner approves the name, fingerprint and channels at each pairing
 through a fresh system prompt. Pairing refuses this Mac's own key and
 duplicate trusted names or fingerprints. It requires no code from the peer.
 
-`devices link`, `pair`, `forget` and `key` take `--plan`. It names the host, the key
+`spwn devices link`, `pair`, `forget` and `key` take `--plan`. It names the host, the key
 and channels, or which of a route and an admission would go. It is refused
 where the act would be. It connects to nothing, asks nobody and writes nothing.
 A plan and a read look for this Mac's key and never make it. On a Mac that
-holds none, the plan of a pairing says so as a step. `devices key` makes it,
+holds none, the plan of a pairing says so as a step. `spwn devices key` makes it,
 since its owner asks for the key to give it, and answers whether it was `made`
 now. Its plan says so before. Of several askings at once, one alone makes it.
 
@@ -92,7 +92,7 @@ Opening the engine on a Mac makes the key too, to write its public line for
 ssh. So the first `--plan` on a Mac usually finds a key: the opening made it,
 not the plan.
 
-A plan and its act say the same for the same state. `devices link` names a Mac,
+A plan and its act say the same for the same state. `spwn devices link` names a Mac,
 never its host, so it asks once with the host of `device-target`. A script needs
 `--yes`, which accepts the host kept then, and the answer names it.
 

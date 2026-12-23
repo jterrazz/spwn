@@ -25,4 +25,4 @@ runs:
       stdout: ''
       stderr: |
           the memory keeps no store of that name: missing
-            repair: omit --store to read all saved rows. For a specific store use its exact name, for example `memory dump --store machine.machines`
+            repair: omit --store to read all saved rows. For a specific store use its exact name, for example `spwn-next memory dump --store machine.machines`

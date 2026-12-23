@@ -265,6 +265,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `plain`               | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `plugIcon`            | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `pressed`             | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
+| `program`             | [core/kernel/configuration/place.ts](../../core/kernel/configuration/place.ts)                 |
 | `prose`               | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `pulseIcon`           | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `quantity`            | [core/kernel/page/quantity.ts](../../core/kernel/page/quantity.ts)                             |

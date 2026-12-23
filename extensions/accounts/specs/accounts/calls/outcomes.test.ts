@@ -262,7 +262,7 @@ describe('outcomes', () => {
         // Then - each answers exactly, and every call's success and declared failure is proved once
         expect(got).toStrictEqual(outcomes.map((one) => [one[0], one[1], one[4], one[5], one[6]]));
         expect(notSignedIn.repair).toBe(
-            'nothing to do: `accounts list --on <machine>` shows it signed out',
+            'nothing to do: `spwn-next accounts list --on <machine>` shows it signed out',
         );
         const proven = new Set(outcomes.map(([call, outcome]) => `${call} ${outcome}`));
         expect(declared(on.dev).filter((one) => !proven.has(one))).toStrictEqual([]);

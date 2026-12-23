@@ -7,7 +7,7 @@ runs:
       exit: 0
       stdout: |
           needs
-          3ce91560	This Mac	dev	expired	warn	the sign-in to GitHub has expired	run `accounts sign-in gh --on dev`	no	no
+          3ce91560	This Mac	dev	expired	warn	the sign-in to GitHub has expired	run `spwn-next accounts sign-in gh --on dev`	no	no
           5816e308	This Mac	dev	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	no
           counts
           dev	2

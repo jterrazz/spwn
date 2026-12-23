@@ -8,7 +8,7 @@ runs:
       stdout: ''
       stderr: |
           this Mac follows no shared source of that name: local
-            repair: run `sources list` to read the names
+            repair: run `spwn-next sources list` to read the names
     - command: sources remove local
       exit: 2
       stdout: ''
@@ -20,7 +20,7 @@ runs:
       stdout: ''
       stderr: |
           this Mac follows no shared source of that name: local
-            repair: run `sources list` to read the names
+            repair: run `spwn-next sources list` to read the names
     - command: sources list
       exit: 0
       stdout: |

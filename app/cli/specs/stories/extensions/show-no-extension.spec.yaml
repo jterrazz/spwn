@@ -7,4 +7,4 @@ runs:
       exit: 2
       stderr: |
           this build holds no extension of that name: absent
-            repair: run `extensions list` to read the names
+            repair: run `spwn-next extensions list` to read the names

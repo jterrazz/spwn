@@ -2,7 +2,7 @@ import type { Mac } from '../__setup__/mac.ts';
 import { asked, list, must, newMac, restart } from '../__setup__/mac.ts';
 
 const name = 'deploy-token';
-const again = `its removal is not finished: run \`spwn vault remove ${name} --yes\` again`;
+const again = `its removal is not finished: run \`spwn-next vault remove ${name} --yes\` again`;
 
 function stop(): never {
     throw new Error('interrupted');

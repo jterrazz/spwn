@@ -14,7 +14,7 @@ runs:
     - command: settings show timezone --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"settings.not-set","type":"not-found","subject":"timezone","when":"the setting was never set on this machine","repair":"check `settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `settings set <name> <value> --on <machine>`"}}
+          {"error":{"code":"settings.not-set","type":"not-found","subject":"timezone","when":"the setting was never set on this machine","repair":"check `spwn-next settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `spwn-next settings set <name> <value> --on <machine>`"}}
       stderr: ''
     - command: settings set timezone utc --on dev --json
       exit: 0

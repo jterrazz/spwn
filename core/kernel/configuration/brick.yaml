@@ -5,3 +5,4 @@ language: go
 ring: vocabulary
 needs:
     - core/kernel/failure
+    - core/kernel/program

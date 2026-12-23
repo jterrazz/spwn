@@ -6,7 +6,7 @@ runs:
     - command: machines exec dev --json echo
       exit: 2
       stdout: |
-          {"error":{"code":"machine.unpinned","type":"refused","subject":"dev","when":"Spwn could not verify the identity of this machine, so it refused the connection","repair":"if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `machines start <machine>` so Spwn can read the key through Tart"}}
+          {"error":{"code":"machine.unpinned","type":"refused","subject":"dev","when":"Spwn could not verify the identity of this machine, so it refused the connection","repair":"if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `spwn-next machines start <machine>` so Spwn can read the key through Tart"}}
       stderr: ''
     - command: machines exec mini/build --json -- uname
       exit: 2

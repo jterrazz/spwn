@@ -1,5 +1,5 @@
-import { channels } from '../../../../core/kernel/configuration/channels.ts';
-import { table } from '../channels.ts';
+import { channels } from '../../../../core/kernel/program/channels.ts';
+import { table, unmarked } from '../channels.ts';
 import { listOf, parsed, textOf } from '../fields.ts';
 import { extensions, kernel, zoneOf } from '../place.ts';
 import type { Rule } from '../rule.ts';
@@ -77,6 +77,7 @@ const systemsOwn = 'com.apple.';
 const rootAsked =
     /\bhomedir\b|\buserInfo\b|\bXDG_[A-Z_]+\b|\bjoin\([^)\n]*['"`](?:\.config|\.local|\.cache|Library)['"`]/u;
 const leafOwner = `${kernel}/configuration`;
+const leafWriter = `${kernel}/program`;
 const leafName = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 function owned(file: string, owner: string): boolean {
@@ -84,7 +85,7 @@ function owned(file: string, owner: string): boolean {
 }
 
 function namedFolders(file: string, text: string, leaf: string): readonly string[] {
-    return [...text.matchAll(rootedPath)]
+    return [...unmarked(file, text).matchAll(rootedPath)]
         .filter((found) => {
             const name = found.groups?.name ?? '';
             return name !== leaf && !name.startsWith(systemsOwn);
@@ -100,7 +101,7 @@ function rooted(tree: Tree, file: string, leaf: string): readonly string[] {
     const asked = rootAsked.exec(text)?.[0];
     const askedHere = asked !== undefined && !owned(file, leafOwner);
     const writesLeaf =
-        new RegExp(`['"\`]${leaf}(?![A-Za-z0-9_-])`, 'u').test(text) && !owned(file, leafOwner);
+        new RegExp(`['"\`]${leaf}(?![A-Za-z0-9_-])`, 'u').test(text) && !owned(file, leafWriter);
     return [
         ...namedFolders(file, text, leaf),
         ...(askedHere
@@ -110,7 +111,7 @@ function rooted(tree: Tree, file: string, leaf: string): readonly string[] {
             : []),
         ...(writesLeaf
             ? [
-                  `${file}: writes the leaf \`${leaf}\`: one constant of ${leafOwner} says it, and every path is built from that`,
+                  `${file}: writes the leaf \`${leaf}\`: one constant of ${leafWriter} says it, and every path is built from that`,
               ]
             : []),
     ];
@@ -150,7 +151,7 @@ function besides(tree: Tree): readonly string[] {
 
 // invariant: the program keeps its files under one leaf. The table of channels names it once, it is not the name of
 // the program, under which the release keeps its own, and no code names another folder of the roots the system gives;
-// the leaf itself is written by the one brick that reads how the program runs. A document of the store
+// the leaf itself is written by the one brick that holds the names of a build. A document of the store
 // names the file of a machine's tool it writes, never the program's.
 export const beside: Rule = {
     check: besides,

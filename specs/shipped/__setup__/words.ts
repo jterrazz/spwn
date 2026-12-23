@@ -1,4 +1,4 @@
-import { channelOf, channels } from '../../../core/kernel/configuration/channels.ts';
+import { channelOf, channels } from '../../../core/kernel/program/channels.ts';
 
 // value: the line a recipe of the Makefile evaluates the words of a channel by, before it builds or signs a native part.
 export function named(channel: string): string {

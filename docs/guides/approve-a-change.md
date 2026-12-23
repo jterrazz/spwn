@@ -31,9 +31,9 @@ else changes nothing. A script gets exit 2 and gives
 
 ### Install a plugin
 
-For a direct `plugins install`, type the plugin name again with `--confirm`.
+For a direct `spwn plugins install`, type the plugin name again with `--confirm`.
 The optional `--seen` checks the machine name and ordered steps shown by
-`plugins plan`. Omitting it allows the current plan to run after confirmation.
+`spwn plugins plan`. Omitting it allows the current plan to run after confirmation.
 
 For [installer files](../../core/plugin/README.md#how-do-i-add-an-installer-file),
 review the path, plugin digest and lines shown in the plan. A missing file
@@ -44,12 +44,12 @@ through APT. The shell runs the contents read for the plan. Anything it
 downloads can still change.
 
 **A script URL can serve different bytes under the same direct plugin digest.**
-`plugins plan` checks no downloaded body. Machinefile planning can fetch
+`spwn plugins plan` checks no downloaded body. Machinefile planning can fetch
 the script and include it in the command arguments. Keep plans private.
 Read [what you trust on install and update](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
 before approving a plugin that downloads a script.
 
-**`plugins move` asks for no typed confirmation.** It installs and checks the new
+**`spwn plugins move` asks for no typed confirmation.** It installs and checks the new
 copy before removing the old one. A failure can leave both copies, and the
 answer names what is left. Check [the manager policy](../../core/machine/plugin/README.md#which-manager-wins)
 before switching.
@@ -107,7 +107,7 @@ before the next occurrence. A completed refusal or failure ends that night.
 
 Check the [storage key](../../extensions/storage/README.md#what-will-a-cleanup-remove)
 before applying or following a file. Below the free-space threshold it can
-clear the same caches as `storage free`, including the whole `.cache` on
+clear the same caches as `spwn storage free`, including the whole `.cache` on
 This Mac, without the folder and consent flags of that command.
 
 Set `update-at: never` in the file to stop scheduled work. If the file and

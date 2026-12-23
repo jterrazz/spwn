@@ -11,7 +11,7 @@ When you run Spwn, you trust the Mac account running the engine and the build yo
 
 ## What do the two apps share?
 
-The [channel](../../core/kernel/configuration/channels.ts) fixes the app name,
+The [channel](../../core/kernel/program/channels.ts) fixes the app name,
 identifier and command at build time. Spwn and Spwn Next have separate state and
 keychain service names. They still run as the same user on the same Mac.
 Separate names give no protection from other programs running as that user.

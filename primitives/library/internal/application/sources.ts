@@ -66,7 +66,7 @@ export async function kept(sources: Sources, context: Context): Promise<Listed> 
 
 // value: the failure of a source the record holds that `sources add` never writes.
 const errRecorded = new Error(
-    'the record holds a source `sources add` would refuse: its name, its address or its folder',
+    'the record holds a source that would be refused if it were added now: its name, its address or its folder',
 );
 
 // invariant: the record is written by the brick that keeps it, and is read as anyone's: each source it answers is

@@ -162,7 +162,7 @@ STRIKE := bun specs/shipped/__setup__/strike.ts
 AHEAD := --bytecode --format=esm --bytecode-depth=1
 
 # invariant: every program is built as one channel, CHANNEL=release or next (next unless named), baked in by the
-# bundler, and every name it owns on a Mac is drawn from that word (`core/kernel/configuration/channels.ts`); a word of
+# bundler, and every name it owns on a Mac is drawn from that word (`core/kernel/program/channels.ts`); a word of
 # no channel is refused before anything is built. The word is named on the command line of make alone: one a shell
 # or a pipeline exported is refused, or a build of next would live in the release's space. A release is refused while
 # a file of the tree still names a channel outside the table (`OWED`), so it never says a word of another's space.

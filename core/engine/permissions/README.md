@@ -30,7 +30,7 @@ Distinguish that from `not-asked`, a refusal (`missing`) and `granted`.
 
 For Local Network, an allowed [desktop probe](../../../app/desktop/native/src/reach.rs)
 maps to `granted`. A refusal and an unreachable network can look alike and
-map to `not-read`. The CLI's `permissions ask` opens a pane for a known
+map to `not-read`. The CLI's `spwn permissions ask` opens a pane for a known
 permission unless already granted. macOS can show only the parent pane.
 If Privacy & Security opens, scroll to Local Network and select it.
 Check the [reported state](../findings/README.md)
@@ -59,7 +59,7 @@ permission calls to advertise.
 
 Use the exact name from the list. A granted row offers no action. A
 `not-asked` row offers **Ask**. Other states offer **Open System Settings**.
-`permissions ask` tries [the same system opener](internal/infrastructure/macos/settings.ts)
+`spwn permissions ask` tries [the same system opener](internal/infrastructure/macos/settings.ts)
 even for a permission never requested. Unknown names, an existing grant
 or failure to open the pane can stop the call. The app may appear in a
 pane only after it asks.

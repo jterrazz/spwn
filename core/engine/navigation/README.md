@@ -43,20 +43,20 @@ readable document.
   present. Other entries get nested coloured dots. Pairing alone gives no
   Mac mark.
 - `machine/<machine>/<id>` addresses a page on one machine.
-  `pages read` accepts `--span` and `--scope`. **An unknown or inactive
+  `spwn pages read` accepts `--span` and `--scope`. **An unknown or inactive
   scope on a page that reads across machines can select all active
   machines.** The call takes no tab, search or expansion state.
 
 ## What if a read fails?
 
-`navigation read` is also a snapshot. It can wait on checks.
+`spwn navigation read` is also a snapshot. It can wait on checks.
 [Counts](../findings/README.md) include unread checks. Positive counts
 appear beside machines and contribute to the inbox total. The tree
 supplies no machine status badge or separate list of work waiting on
 someone else. The Settings count defaults to zero.
 
 A fleet failure can leave always-present machines usable and add a group
-with the reason. With no fallback machines `pages list` can fail with
+with the reason. With no fallback machines `spwn pages list` can fail with
 `navigation.fleet-unread`. Even listing can require machine and switch
 reads. A fleet error can supply a validated button on the group or on an
 unread page. A part's own refusal gives its code and reason without

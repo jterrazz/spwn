@@ -17,6 +17,11 @@ function said(pid: string, since: string): string {
     return `{"answer":{"open":true,"pid":${pid},"since":${since},"socket":"/tmp/h/s"}}\n`;
 }
 
+// value: a refusal whose repair shows a command.
+function shown(command: string): string {
+    return `{"failure":{"code":"call.unknown","repair":"run \`${command}\`"}}\n`;
+}
+
 describe('recorded', () => {
     test('an answer names its home as the recording does, and the status what no two engines share as it does', () => {
         // Given - a status told by an engine in its own home
@@ -121,6 +126,18 @@ describe('recorded', () => {
         expect(later.differences).toStrictEqual([
             `engine.quit: the oracle told the frozen oracle was never asked ${added}, the port told {"failure":{"code":"call.unknown"}}`,
         ]);
+    });
+
+    test('a command shown under the name of the program is the bare one of the oracle, and any other word still differs', async () => {
+        // Given - an oracle that shows a command bare, a port that names itself, and one that shows another command
+        const oracle = { [unknown]: shown('machines list') };
+        const named = { [unknown]: shown('spwn-next machines list') };
+        const other = { [unknown]: shown('spwn-next machines show') };
+
+        // Then - the first passes, and the second is told
+        const alike = await compare([unknown], scripted(oracle), scripted(named), none);
+        const unlike = await compare([unknown], scripted(oracle), scripted(other), none);
+        expect([alike.differences.length, unlike.differences.length]).toStrictEqual([0, 1]);
     });
 
     test('a recording writes nothing as it ends, and an oracle or a fixture whose sum is not the one kept is refused', async () => {

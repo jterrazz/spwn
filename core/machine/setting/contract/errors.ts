@@ -5,21 +5,21 @@ import { Mode } from '../../../kernel/failure/mode.ts';
 
 export const unknownSetting = new Mode({
     code: 'settings.unknown-setting',
-    repair: 'run `settings levels --on <machine>` to check the available setting names',
+    repair: 'run `spwn settings levels --on <machine>` to check the available setting names',
     type: notFound,
     when: 'no plugin of the store holds this setting',
 });
 
 export const badValue = new Mode({
     code: 'settings.bad-value',
-    repair: 'check the allowed values in `library show <plugin>` and match their spelling and case',
+    repair: 'check the allowed values in `spwn library show <plugin>` and match their spelling and case',
     type: refused,
     when: 'the setting does not take this value',
 });
 
 export const notSet = new Mode({
     code: 'settings.not-set',
-    repair: 'check `settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `settings set <name> <value> --on <machine>`',
+    repair: 'check `spwn settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `spwn settings set <name> <value> --on <machine>`',
     type: notFound,
     when: 'the setting was never set on this machine',
 });
@@ -31,8 +31,11 @@ export const notApplied = new Mode({
     when: 'a step of the setting did not succeed on the machine, and the value was not kept',
 });
 
-// value: a file of the home Spwn cannot manage as it stands, with the way out of what it is.
+// value: a file of the home Spwn cannot manage as it stands, with the way out of what it is, which shows the paths of
+// that home as they are.
 export class Unmanaged extends Mode {
+    override readonly repair: string;
+
     constructor(repair: string) {
         super({
             code: notApplied.code,
@@ -40,6 +43,7 @@ export class Unmanaged extends Mode {
             type: notApplied.type,
             when: 'Spwn cannot manage the file as it is, and left it untouched',
         });
+        this.repair = repair;
     }
 }
 
@@ -66,21 +70,21 @@ export const noHome = new Mode({
 
 export const ownersBlock = new Mode({
     code: 'settings.owners-block',
-    repair: 'to keep your edit, run `settings unset <name> --on <machine>`: Spwn leaves the block and stops managing it; take the setting out of the Machinefile too. To give it back to Spwn, run the same command, delete the block with its markers, then set it again',
+    repair: 'to keep your edit, run `spwn settings unset <name> --on <machine>`: Spwn leaves the block and stops managing it; take the setting out of the Machinefile too. To give it back to Spwn, run the same command, delete the block with its markers, then set it again',
     type: refused,
     when: "a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written",
 });
 
 export const deletedBlock = new Mode({
     code: 'settings.deleted-block',
-    repair: 'to leave it out, run `settings unset <name> --on <machine>` and take the setting out of the Machinefile. To have it written again, run the same command, then set it again',
+    repair: 'to leave it out, run `spwn settings unset <name> --on <machine>` and take the setting out of the Machinefile. To have it written again, run the same command, then set it again',
     type: refused,
     when: 'a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written',
 });
 
 export const damaged = new Mode({
     code: 'settings.damaged-block',
-    repair: 'open the file on the machine and mend the marker line said, putting back the one that is missing, then ask again. To take the block out instead, delete its lines with its markers, then run `settings unset <name> --on <machine>`: a line left there without markers still works, and a key still signs in',
+    repair: 'open the file on the machine and mend the marker line said, putting back the one that is missing, then ask again. To take the block out instead, delete its lines with its markers, then run `spwn settings unset <name> --on <machine>`: a line left there without markers still works, and a key still signs in',
     type: refused,
     when: "the markers of the setting's block in a file do not pair; nothing was written",
 });
@@ -103,7 +107,7 @@ export const stillWaits = new Mode({
     code: 'setting.still-waits',
     type: failed,
     when: 'the machine does not have the shared choice yet, since an earlier change did not reach it, and asking again applies nothing',
-    repair: 'run `settings refresh <name> --on <machine>` while watching its result',
+    repair: 'run `spwn settings refresh <name> --on <machine>` while watching its result',
 });
 export const levelUnwatched = new Watched(
     {

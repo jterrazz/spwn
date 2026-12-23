@@ -65,6 +65,14 @@ without its journal line, which the engine's log then says. Earlier migrations a
 leave missing guest identities and completion times unset. Inspect [older guests](../rules/README.md#why-was-a-guest-left-alone)
 without that evidence manually.
 
+### What does a person do with a damaged memory?
+
+A file cut short, or one that is no database, stops the engine with `memory.unopened`. Its repair
+names the file and the folder it stands in, and says to move it, with its `-wal` and `-shm`, to a folder of
+one's own. A file its owner cannot read gets the `chmod` that gives it back.
+Spwn deletes nothing. The [doctor's proofs](../../../app/engine/specs/whole/life/doctor.test.ts) hold
+each case.
+
 ### What happens if migration stops?
 
 Inspect the [forward path](internal/infrastructure/sqlite/forward.ts).

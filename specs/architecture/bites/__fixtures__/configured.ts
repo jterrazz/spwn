@@ -346,7 +346,7 @@ export const fixturesK05: readonly Fixture[] = [
         breaks: 'a second place that writes the leaf',
         patch: { [composition]: "export const leaf = 'spwn-next';\n" },
         says: [
-            `${composition}: writes the leaf \`spwn-next\`: one constant of core/kernel/configuration says it, and every path is built from that`,
+            `${composition}: writes the leaf \`spwn-next\`: one constant of core/kernel/program says it, and every path is built from that`,
         ],
     },
 ];
@@ -357,7 +357,8 @@ export const fixturesK05: readonly Fixture[] = [
 export const configuredKept: Readonly<Record<string, string>> = {
     [owner]: 'export function home(): string | undefined {\n    return process.env.HOME;\n}\n',
     'core/kernel/configuration/place.ts':
-        "import { homedir } from 'node:os';\nexport const leaf = 'spwn-next';\nexport const roots = ['.local/state', '.config'];\nexport const home = homedir();\n",
+        "import { homedir } from 'node:os';\nexport const roots = ['.local/state', '.config'];\nexport const home = homedir();\n",
+    'core/kernel/program/channels.ts': "export const leaf = 'spwn-next';\n",
     'core/machine/machine/__tests__/run.test.ts':
         "import { test } from 'bun:test';\nexport const env = { PATH: process.env.PATH, XDG_STATE_HOME: '/tmp/elsewhere' };\n",
     'store/plugins/git-identity/effect.ts': "export const own = '.config/git/spwn-identity';\n",

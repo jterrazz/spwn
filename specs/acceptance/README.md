@@ -42,7 +42,7 @@ for the separate size, startup and memory budgets.
 ## Which app owns the permissions?
 
 This case still needs a logged-in session in a disposable macOS VM.
-The [Next channel](../../core/kernel/configuration/channels.ts) gives Spwn Next
+The [Next channel](../../core/kernel/program/channels.ts) gives Spwn Next
 the bundle identifier `sh.spwn.next`. The [acceptance spec](../../app/engine/specs/whole/acceptance/acceptance.test.ts)
 checks that name. It cannot establish which process macOS attributes a request to.
 

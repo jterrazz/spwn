@@ -12,4 +12,6 @@ export * from './machine.ts';
 export * from './page.ts';
 export * from './scoped.ts';
 export * from './vocabulary.ts';
+// value: the name a command a sentence composes must start with, so it works when copied: `${program} machines list`.
+export { program } from '../kernel/configuration/place.ts';
 export { strict } from './strict.ts';

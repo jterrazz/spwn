@@ -116,9 +116,9 @@ describe('preferences', () => {
         expect([exit, answered, refused]).toStrictEqual([
             0,
             `{${file},"found":true,"unread":[` +
-                '{"key":"colour","instead":"nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads"},' +
-                '{"key":"shape","instead":"nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads"},' +
-                '{"key":"tint","instead":"nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads"}]}',
+                '{"key":"colour","instead":"nothing: no preference has this name, and `spwn-next preferences show` lists the ones Spwn reads"},' +
+                '{"key":"shape","instead":"nothing: no preference has this name, and `spwn-next preferences show` lists the ones Spwn reads"},' +
+                '{"key":"tint","instead":"nothing: no preference has this name, and `spwn-next preferences show` lists the ones Spwn reads"}]}',
             '',
         ]);
         expect(tree(home)).toStrictEqual(before);

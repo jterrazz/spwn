@@ -1,11 +1,10 @@
-import { clean } from '../../../../kernel/configuration/place.ts';
+import { clean, program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unreadablePreferences } from '../../contract/preferences.ts';
 import type { Preferences } from '../../contract/preferences.ts';
 import type { Names } from './gateway/preferences.ts';
 
-const unknownKey =
-    'nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads';
+const unknownKey = `nothing: no preference has this name, and \`${program} preferences show\` lists the ones Spwn reads`;
 
 // invariant: a home that is no whole path, absolute and written clean as the engine's place is (`place.clean`), holds
 // no preferences file to read, and opens no door.

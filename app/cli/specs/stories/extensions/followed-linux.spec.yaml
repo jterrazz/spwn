@@ -33,7 +33,7 @@ runs:
     - command: extensions off storage -m dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"engine.declared","type":"refused","subject":"$PROJECT/ext.yaml: storage: off","when":"the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead","repair":"edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`"}}
+          {"error":{"code":"engine.declared","type":"refused","subject":"$PROJECT/ext.yaml: storage: off","when":"the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead","repair":"edit the entry under `extensions` in the followed file. Check the result with `spwn-next machinefile explain extensions --on <machine>`"}}
       stderr: ''
     - command: machinefile follow --on dev bad.yaml --json
       exit: 0
@@ -43,15 +43,15 @@ runs:
     - command: extensions on storage -m dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"engine.bad-switches","type":"refused","subject":"storage: maybe","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them"}}
+          {"error":{"code":"engine.bad-switches","type":"refused","subject":"storage: maybe","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `spwn-next extensions list` names them"}}
       stderr: ''
     - command: servers enable --on dev --plan --json
       exit: 2
       stdout: |
-          {"error":{"code":"engine.bad-switches","type":"refused","subject":"servers: perhaps","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them"}}
+          {"error":{"code":"engine.bad-switches","type":"refused","subject":"servers: perhaps","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `spwn-next extensions list` names them"}}
       stderr: ''
     - command: servers enable --on dev --confirm dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"engine.bad-switches","type":"refused","subject":"servers: perhaps","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them"}}
+          {"error":{"code":"engine.bad-switches","type":"refused","subject":"servers: perhaps","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `spwn-next extensions list` names them"}}
       stderr: ''

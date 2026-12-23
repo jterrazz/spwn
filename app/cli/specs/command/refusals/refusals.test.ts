@@ -1,7 +1,7 @@
-import { channels } from '@spwn/core/kernel/configuration/channels';
-import type { Channel } from '@spwn/core/kernel/configuration/channels';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { channels } from '@spwn/core/kernel/program/channels';
+import type { Channel } from '@spwn/core/kernel/program/channels';
 import { followsAnother, noFile } from '@spwn/core/machine/machinefile/contract/modes';
 import { describe, expect, test } from 'vitest';
 
@@ -30,15 +30,15 @@ async function ran(
 const applied = ['machinefile', 'apply', '--on', 'dev'];
 
 const followsRepair =
-    'use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`';
+    'use the followed file or review the new file and its schedule before switching with `spwn-next machinefile follow <file> --on <machine>`';
 const followsWhen =
     'the machine follows another file, and only the file it follows is applied to it';
 
 const all = Object.keys(channels).filter((one): one is Channel => one in channels);
 
-// invariant: the program of this channel names the commands of the words the program writes itself, the sentence
-// and repair of a refusal and the line that applies a plan; what a refusal is about, its cause and the values of a
-// document are said as they came, so the text says what `--json` says.
+// invariant: the terminal rewrites no word of a refusal: its sentence and its repair reach it filled, with the names a
+// person wrote in them, and are said as they came, as what it is about, its cause and the values of a document are; so
+// the text says what `--json` says. The line that applies a plan, which the terminal composes, names this program.
 function programWords(): void {
     const errors = new Written();
     const out = new Written();
@@ -48,7 +48,6 @@ function programWords(): void {
         err: errors,
         out,
         present: (call, document) => present(call, document, 'spwn-next'),
-        program: 'spwn-next',
         refusals: pipe,
         said: {},
     });
@@ -56,10 +55,10 @@ function programWords(): void {
         code: 'demo.refused',
         cause: 'a log line says `spwn apply`',
         exit: 2,
-        repair: 'run `spwn machinefile apply` again',
+        repair: 'try `spwn-next machines delete spwn mini`, or run `spwn-next machinefile apply` again',
         subject: 'spwn apply',
         type: 'refused',
-        when: 'nothing ran: `spwn machinefile plan` first',
+        when: 'nothing ran: `spwn-next machinefile plan` first',
     });
     drawing.answer({
         call: 'journal.kept',
@@ -78,7 +77,7 @@ function programWords(): void {
     });
 
     expect(errors.said).toBe(
-        'nothing ran: `spwn-next machinefile plan` first: spwn apply: a log line says `spwn apply`\n  repair: run `spwn-next machinefile apply` again\n',
+        'nothing ran: `spwn-next machinefile plan` first: spwn apply: a log line says `spwn apply`\n  repair: try `spwn-next machines delete spwn mini`, or run `spwn-next machinefile apply` again\n',
     );
     expect(out.said).toBe(
         'lines\n' +

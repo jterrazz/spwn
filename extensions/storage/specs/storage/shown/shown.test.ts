@@ -201,7 +201,7 @@ describe('shown', () => {
             [2, '', off],
         ]);
         expect(machineOff.when).toStartWith('the machine is stopped');
-        expect(machineOff.repair).toContain('`machines start <machine>`');
+        expect(machineOff.repair).toContain('`spwn-next machines start <machine>`');
     });
 
     test('a folder its disk does not tell from another is never erased, however it is asked', async () => {

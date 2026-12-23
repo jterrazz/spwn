@@ -1,4 +1,4 @@
-import { channels } from '@spwn/core/kernel/configuration/channels';
+import { channels } from '@spwn/core/kernel/program/channels';
 
 import { closed, held } from '../modes.ts';
 

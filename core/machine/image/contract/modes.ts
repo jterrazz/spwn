@@ -73,7 +73,7 @@ export const buildLeft = new Mode({
 
 export const hostFailed = new Mode({
     code: 'image.host-failed',
-    repair: 'check the reported cause and run `doctor` before trying again',
+    repair: 'check the reported cause and run `spwn doctor` before trying again',
     type: failed,
     when: 'Spwn could not read or update the images on this Mac',
 });

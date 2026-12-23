@@ -1,14 +1,18 @@
+import { typed } from '../program/typed.ts';
 import { kept } from '../secret/screen.ts';
 import { failed, FailureError, held } from './failure.ts';
 import type { Code, Type } from './failure.ts';
 
 // value: one way a call fails, declared once in its brick's contract: the code a program matches, the sentence a
-// person reads, and the repair.
+// person reads, and the repair. A command they show is declared as `spwn <command>` and said by the program that is
+// running, so it works when copied; `declared` keeps both as they were written, for a document of every build. Only the
+// words declared are filled: a mode made of another keeps its words as they are.
 export class Mode {
     readonly code: Code;
     readonly type: Type;
     readonly when: string;
     readonly repair: string;
+    readonly declared: { readonly repair: string; readonly when: string };
 
     constructor(declared: {
         readonly code: Code;
@@ -16,10 +20,13 @@ export class Mode {
         readonly type: Type;
         readonly when: string;
     }) {
-        this.code = declared.code;
-        this.type = declared.type;
-        this.when = declared.when;
-        this.repair = declared.repair;
+        const { code, repair, type, when } = declared;
+        const made = declared instanceof Mode;
+        this.code = code;
+        this.type = type;
+        this.when = made ? when : typed(when);
+        this.repair = made ? repair : typed(repair);
+        this.declared = made ? declared.declared : { repair, when };
     }
 
     // invariant: the subject of a failure is screened as it is made, so no secret a caller put in it is held.
@@ -54,7 +61,7 @@ export const unexpected = new Mode({
 // of since when as its subject, so whoever lists what could not be read says them as they are.
 export const silent = new Mode({
     code: 'failure.silent',
-    repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again',
+    repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `spwn machines exec` reaches it, then run it again',
     type: failed,
     when: "the machine's agent answered no command in its time, so nothing was read of it; it is asked again after a wait that grows while it stays silent, and at once once it is started or stopped",
 });

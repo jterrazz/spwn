@@ -1,4 +1,5 @@
 import type { Marked, Plan } from '../../../../kernel/call/meta.ts';
+import { program } from '../../../../kernel/configuration/place.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Listing } from '../../contract/device.ts';
@@ -44,5 +45,5 @@ export function linkPlan(crypto: Crypto, name: string, target: string): Plan {
 // command that accepts it.
 export function linkAsked(crypto: Crypto, name: string, target: string): Marked {
     const { now, seen } = linkSeen(crypto, name, target);
-    return { now: `${now}. In a script: spwn devices link ${name} --yes`, seen };
+    return { now: `${now}. In a script: ${program} devices link ${name} --yes`, seen };
 }

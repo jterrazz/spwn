@@ -254,7 +254,7 @@ export class Program {
             name,
             this.shown().map((handler) => this.typed(handler.meta())),
         );
-        return unknown.of(name, near === '' ? undefined : `\`${near}\``);
+        return unknown.of(name, near === '' ? undefined : `\`${this.name} ${near}\``);
     }
 
     private find(name: string): Handler | undefined {

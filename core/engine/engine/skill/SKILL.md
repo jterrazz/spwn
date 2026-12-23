@@ -55,7 +55,7 @@ Usage: `spwn-next extensions show <extension> [--json]`
 
 When it fails:
 
-- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `spwn extensions list` to read the names.
 
 ## configuration show
 
@@ -82,8 +82,8 @@ Usage: `spwn-next engine beat <machine> [--json]`
 When it fails:
 
 - `engine.job-failed` (failed, exit 1): a job did not do its work on the machine; every other job was run. Repair: read what the job says, check that the machine is running, then wait for the next beat.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## engine quit
 
@@ -103,8 +103,8 @@ When it fails:
 
 - `engine.machines-unread` (failed, exit 1): the machines could not be listed, so none was stopped and Spwn stays open. Repair: run doctor, which says whether the program that runs the machines answers, then quit again.
 - `engine.machine-kept` (refused, exit 2): this machine refused to stop, so it was not stopped and Spwn stays open. Repair: stop it by what refused it, or quit without --stop-machines.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 - `engine.busy` (refused, exit 2): the engine takes no call now. Repair: ask again once the call that holds the engine has ended, or once Spwn is open again.
 
 ## engine restart
@@ -154,7 +154,7 @@ When it follows, it keeps answering, each new part as it comes, until it is inte
 
 When it fails:
 
-- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `spwn extensions list` to read the names.
 - `engine.bad-lines` (refused, exit 2): the number of lines is not a whole number from 0. Repair: give --lines a whole number, 0 for every line.
 - `engine.bad-since` (refused, exit 2): how far back is not a number followed by m, h or d. Repair: give --since a duration such as 30m, 2h or 7d.
 - `engine.logs-unread` (failed, exit 1): the log Spwn writes could not be read from a folder of its own. Repair: run doctor, which says what stands at the place of Spwn's state and how to repair it.
@@ -196,13 +196,13 @@ Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--all] [--
 When it fails:
 
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
-- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `spwn extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
 - `engine.bad-scope` (refused, exit 2): the choice names one machine and every machine, so which it is for cannot be told. Repair: use --all alone, or --machine for one machine.
-- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`.
-- `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: edit the entry under `extensions` in the followed file. Check the result with `spwn machinefile explain extensions --on <machine>`.
+- `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `spwn extensions list` names them.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## extensions off
 
@@ -222,14 +222,14 @@ Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--all] [-
 When it fails:
 
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
-- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `spwn extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
 - `engine.bad-scope` (refused, exit 2): the choice names one machine and every machine, so which it is for cannot be told. Repair: use --all alone, or --machine for one machine.
-- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`.
-- `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `engine.not-let-go` (failed, exit 1): the extension is off for this machine, but something it kept there may still be held. Repair: read the cause above, then run the same `extensions off` again: it stays off, and lets go of what is left.
+- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: edit the entry under `extensions` in the followed file. Check the result with `spwn machinefile explain extensions --on <machine>`.
+- `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `spwn extensions list` names them.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
+- `engine.not-let-go` (failed, exit 1): the extension is off for this machine, but something it kept there may still be held. Repair: read the cause above, then run the same `spwn extensions off` again: it stays off, and lets go of what is left.
 
 ## engine notices
 
@@ -255,5 +255,5 @@ Usage: `spwn-next preferences show [--json]`
 
 When it fails:
 
-- `engine.bad-preferences` (refused, exit 2): the preferences file is not one line per preference, its name then its value. Repair: edit the named file under your home as a YAML mapping with one preference per line, then run `preferences show`.
+- `engine.bad-preferences` (refused, exit 2): the preferences file is not one line per preference, its name then its value. Repair: edit the named file under your home as a YAML mapping with one preference per line, then run `spwn preferences show`.
 - `engine.unreadable-preferences` (failed, exit 1): the preferences file is there but could not be read. Repair: check that the path names a readable file you own. Back up any folder occupying that path and move it aside before retrying.

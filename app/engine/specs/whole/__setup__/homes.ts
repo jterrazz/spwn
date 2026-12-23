@@ -1,5 +1,5 @@
-import type { Channel } from '@spwn/core/kernel/configuration/channels';
 import { placeOf } from '@spwn/core/kernel/configuration/place';
+import type { Channel } from '@spwn/core/kernel/program/channels';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

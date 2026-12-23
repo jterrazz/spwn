@@ -61,11 +61,12 @@ export function awaited(
     if (action.shows === true) {
         return undefined;
     }
+    const about = action.consequence;
     if (word && !isNamed(context)) {
-        return [wordNeeded, `${meta.word}: ${action.consequence}`];
+        return [wordNeeded, `${meta.word}: ${about}`];
     }
     if ((meta.names !== '' || erases(meta, raw)) && !isNamed(context)) {
-        return [nameNeeded, action.consequence];
+        return [nameNeeded, about];
     }
-    return isGiven(context) ? undefined : [needed, action.consequence];
+    return isGiven(context) ? undefined : [needed, about];
 }

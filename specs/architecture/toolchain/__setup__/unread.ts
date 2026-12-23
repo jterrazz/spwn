@@ -43,6 +43,11 @@ export function unread(unit: Unit, read: readonly string[]): string | undefined 
     return `${unit.name}: the layer check reads ${held - others.length - 1} of its ${held} sources, not ${first}`;
 }
 
+/** What the compiler says of a program it cannot list; one that holds no source is a sentence. */
+export function unlisted(path: string, text: string): string {
+    return text.includes('TS18003') ? `${path}: this tsconfig holds no source` : `${path}: ${text}`;
+}
+
 /** The sources of TypeScript in no program the compiler reads, a line each. */
 export function untyped(tracked: readonly string[], typed: readonly string[]): readonly string[] {
     const met = new Set(typed);

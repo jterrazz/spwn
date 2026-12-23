@@ -1,3 +1,4 @@
+import { program } from '../../../../kernel/configuration/place.ts';
 import type { Manifest, Permission } from '../../../../plugin/manifest.ts';
 
 // value: what a permission lets an app do, as a person says it.
@@ -92,7 +93,7 @@ function joined(parts: readonly string[]): string {
 // same words.
 export function foresaid({ needs, plugin, turns }: Needing): string {
     const all = joined(needs.map((one) => lets[one]));
-    return `${plugin}: it works only once you allow ${turns} to ${all}. macOS lets no program do that for you: once it is installed, \`spwn plugins allow ${plugin}\` says where`;
+    return `${plugin}: it works only once you allow ${turns} to ${all}. macOS lets no program do that for you: once it is installed, \`${program} plugins allow ${plugin}\` says where`;
 }
 
 // value: a Mac as the words about it need it: its name, its version, and whether it is the one Spwn runs on.
@@ -102,7 +103,7 @@ export type Seat = { readonly here: boolean; readonly name: string; readonly ver
 // machine, whose screen Spwn never opens anything on, the command of macOS, typed there.
 export function opening(plugin: string, seat: Seat, permission: Permission): string {
     return seat.here
-        ? `\`spwn plugins allow ${plugin} --on "${seat.name}" --permission ${permission}\` opens it`
+        ? `\`${program} plugins allow ${plugin} --on "${seat.name}" --permission ${permission}\` opens it`
         : `\`open "${placeOf(permission, seat.version).page}"\` opens it, in a terminal there`;
 }
 

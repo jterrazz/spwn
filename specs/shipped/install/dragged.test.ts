@@ -17,8 +17,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { channels } from '../../../core/kernel/configuration/channels.ts';
-import type { Channel } from '../../../core/kernel/configuration/channels.ts';
+import { channels } from '../../../core/kernel/program/channels.ts';
+import type { Channel } from '../../../core/kernel/program/channels.ts';
 import { wordsOf } from '../__setup__/words.ts';
 
 const scripts = fileURLToPath(new URL('../../../scripts/install/', import.meta.url));

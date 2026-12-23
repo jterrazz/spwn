@@ -1,4 +1,4 @@
-import { channelOf } from '@spwn/core/kernel/configuration/channels';
+import { channelOf } from '@spwn/core/kernel/program/channels';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 

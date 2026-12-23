@@ -8,25 +8,25 @@ runs:
       stdout: ''
       stderr: |
           this Mac has no image of that name to make the machine from
-            repair: run `images list` and choose an image available on this Mac
+            repair: run `spwn-next images list` and choose an image available on this Mac
 
     - command: machines create lab --ephemeral --image nosuch
       exit: 2
       stdout: ''
       stderr: |
           this Mac has no image of that name to make the machine from: nosuch
-            repair: run `images list` and choose an image available on this Mac
+            repair: run `spwn-next images list` and choose an image available on this Mac
 
     - command: machines create dev --ephemeral
       exit: 2
       stdout: ''
       stderr: |
           another machine is already known by that name or that id, case aside: dev
-            repair: run `machines list` and choose a different name
+            repair: run `spwn-next machines list` and choose a different name
 
     - command: machines exec "This Mac" -- true
       exit: 2
       stdout: ''
       stderr: |
           a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes: This Mac
-            repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `machines list` writes it, like `dev-linux`
+            repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn-next machines list` writes it, like `dev-linux`

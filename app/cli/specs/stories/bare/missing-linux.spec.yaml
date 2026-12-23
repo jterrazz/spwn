@@ -6,10 +6,10 @@ runs:
     - command: needs show missing --json
       exit: 2
       stdout: |
-          {"error":{"code":"findings.no-need","type":"not-found","subject":"missing","when":"nothing needs the owner under that id now","repair":"run `needs list` to read the ids of what needs you"}}
+          {"error":{"code":"findings.no-need","type":"not-found","subject":"missing","when":"nothing needs the owner under that id now","repair":"run `spwn-next needs list` to read the ids of what needs you"}}
       stderr: ''
     - command: permissions ask missing --json
       exit: 2
       stdout: |
-          {"error":{"code":"permissions.no-permission","type":"not-found","subject":"missing","when":"the program asks this Mac for no permission of that name","repair":"run `permissions list` to read the names"}}
+          {"error":{"code":"permissions.no-permission","type":"not-found","subject":"missing","when":"the program asks this Mac for no permission of that name","repair":"run `spwn-next permissions list` to read the names"}}
       stderr: ''

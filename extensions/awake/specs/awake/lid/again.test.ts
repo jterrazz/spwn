@@ -132,7 +132,7 @@ describe('again', () => {
                 'let go',
             ]);
             expect(owed).toStrictEqual([
-                'the Mac may still not sleep when its lid closes (`awake off` lets it)',
+                'the Mac may still not sleep when its lid closes (`spwn-next awake off` lets it)',
                 undefined,
             ]);
         },

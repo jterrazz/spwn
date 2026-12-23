@@ -17,14 +17,14 @@ export type Reset = { readonly emptied: readonly string[] };
 
 export const noStore = new Mode({
     code: 'memory.no-store',
-    repair: 'omit --store to read all saved rows. For a specific store use its exact name, for example `memory dump --store machine.machines`',
+    repair: 'omit --store to read all saved rows. For a specific store use its exact name, for example `spwn memory dump --store machine.machines`',
     type: notFound,
     when: 'the memory keeps no store of that name',
 });
 
 export const closed = new Mode({
     code: 'memory.closed',
-    repair: 'open Spwn, then ask again',
+    repair: 'open Spwn, then ask again; if Spwn cannot open its memory, it says why and what to do as it starts',
     type: failed,
     when: 'the memory is not open: only the engine opens it, once it holds its folder',
 });
@@ -38,7 +38,7 @@ export const foreign = new Mode({
 
 export const otherShape = new Mode({
     code: 'memory.other-shape',
-    repair: 'start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory',
+    repair: 'start fresh: quit Spwn, move memory.db, with memory.db-wal and memory.db-shm when they stand beside it, out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory',
     type: refused,
     when: 'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it',
 });
@@ -52,7 +52,7 @@ export const behind = new Mode({
 
 export const unmigrated = new Mode({
     code: 'memory.unmigrated',
-    repair: 'start fresh: quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory; the copy kept beside it holds the memory as it was',
+    repair: 'start fresh: quit Spwn, move memory.db, with memory.db-wal and memory.db-shm when they stand beside it, out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory; the copy kept beside it holds the memory as it was',
     type: failed,
     when: 'the memory of an earlier release could not be brought forward to this one, so it was left as it was, and a copy of it kept beside it',
 });
@@ -66,7 +66,7 @@ export const unshaped = new Mode({
 
 export const unopened = new Mode({
     code: 'memory.unopened',
-    repair: 'put right what the cause above names, then open Spwn again. When it says the file is no database, quit Spwn, move memory.db out of the folder of Spwn in ~/.local/state, keep it, and open Spwn again: Spwn then starts with nothing remembered',
+    repair: 'quit Spwn. If the cause above is a file that is malformed or no database, make a folder of your own and move into it ~/.local/state/spwn/memory.db, with memory.db-wal and memory.db-shm when they stand beside it: nothing is deleted, and Spwn then starts with nothing remembered. If the file is unable to be opened, run `chmod 600 ~/.local/state/spwn/memory.db`. For any other cause, put right what it names. Then open Spwn again',
     type: failed,
     when: 'the memory could not be opened, so the engine does not start',
 });
@@ -105,7 +105,7 @@ export const keychainKept = new Mode({
 
 export const unsettled = new Mode({
     code: 'memory.unsettled',
-    repair: 'take back what is named above, then start fresh again. For a record that could not be read, run `memory reset --record <record>` with the name in brackets, which sets that one alone aside',
+    repair: 'take back what is named above, then start fresh again. For a record that could not be read, run `spwn memory reset --record <record>` with the name in brackets, which sets that one alone aside',
     type: refused,
     when: 'Spwn still holds something outside its memory, and only its record says how to take it back, so nothing was emptied',
 });

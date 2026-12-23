@@ -11,6 +11,7 @@ The vocabulary every contract speaks and the machinery that derives a program fr
 | A change a person can inspect          | [Step](step/README.md)                                                                       |
 | What a face draws                      | [Page](page/README.md)                                                                       |
 | What two engines can exchange          | [Channel](channel/README.md)                                                                 |
+| How a command is shown                 | [Program](program/README.md)                                                                 |
 | How a unit runs                        | [Configuration](configuration/README.md)                                                     |
 | A reference derived from a declaration | [Generator](generator/README.md)                                                             |
 

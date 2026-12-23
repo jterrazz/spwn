@@ -7,9 +7,9 @@ import type { Moment, Shelf, Sleeping } from '../__setup__/nights.ts';
 const went =
     'Spwn went on applying everything in @studio/dev, as it did before this version; a source that joins it later will wait for you';
 const stop =
-    'run `spwn machinefile follow --on dev @studio/dev --no-nightly` if you want no night at all';
+    'run `spwn-next machinefile follow --on dev @studio/dev --no-nightly` if you want no night at all';
 const nothing = 'Spwn updated what is installed and added nothing new from @studio/dev: ';
-const allow = '; run `spwn machinefile follow --on dev @studio/dev` to allow it';
+const allow = '; run `spwn-next machinefile follow --on dev @studio/dev` to allow it';
 const done = `machinefile.nightly dev done: ${went}; ${stop}`;
 const refused = 'machinefile.nightly dev machinefile.night-unpinned';
 

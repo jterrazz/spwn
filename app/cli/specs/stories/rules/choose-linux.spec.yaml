@@ -8,7 +8,7 @@ runs:
       stdout: ''
       stderr: |
           this host has no machine of that name with rules of its own: ghost
-            repair: run `machines list`, then name one that is not This Mac
+            repair: run `spwn-next machines list`, then name one that is not This Mac
     - command: rules choose security --machine dev --choice maybe --yes
       exit: 2
       stdout: ''
@@ -20,7 +20,7 @@ runs:
       stdout: ''
       stderr: |
           the rule acts for all machines at once, so no machine has a choice of its own: old-benches
-            repair: run `rules enable <rule>` or `rules disable <rule>`, for all machines
+            repair: run `spwn-next rules enable <rule>` or `spwn-next rules disable <rule>`, for all machines
     - command: rules choose nope --machine dev --choice on --yes
       exit: 2
       stdout: ''

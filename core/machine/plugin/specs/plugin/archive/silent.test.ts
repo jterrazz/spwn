@@ -246,7 +246,7 @@ describe('silent', () => {
 
         // Then - it says who, since when, until when and what asks now, and never that it could not be refreshed
         expect(notices).toStrictEqual([
-            `https://ppa.example was not asked for its package lists on dev: it did not answer ${since}, or now by \`spwn plugins update --on dev\``,
+            `https://ppa.example was not asked for its package lists on dev: it did not answer ${since}, or now by \`spwn-next plugins update --on dev\``,
         ]);
     });
 
@@ -304,7 +304,7 @@ describe('silent', () => {
 
         // Then - it says who, since when, until when and what asks now
         const says =
-            'https://ppa.example was not asked for its package lists on dev: it did not answer 12 minutes ago. It is asked again in 48 minutes, or now by `spwn plugins update --on dev`';
+            'https://ppa.example was not asked for its package lists on dev: it did not answer 12 minutes ago. It is asked again in 48 minutes, or now by `spwn-next plugins update --on dev`';
         expect([exit, refused, plan.split(says).length]).toStrictEqual([0, '', 2]);
     });
 

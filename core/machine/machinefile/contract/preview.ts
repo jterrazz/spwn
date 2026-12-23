@@ -16,7 +16,7 @@ import {
 
 export const previewInput = {
     machinefile: {
-        help: 'the Machinefile, by its Library name or a path of the project, as `machines create --from` names it',
+        help: 'the Machinefile, by its Library name or a path of the project, as `spwn machines create --from` names it',
         how: 'argument',
     },
     system: {

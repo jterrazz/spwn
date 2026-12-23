@@ -49,7 +49,7 @@ Use one manifest form per plugin. A folder with an internal manifest
 allows only those three companion folders. That check skips dot names.
 The file declares its `kind`. Leave out `name` and `format`.
 
-`library show` returns text for one file without a `--text` switch.
+`spwn library show` returns text for one file without a `--text` switch.
 [Reading the whole entry](internal/application/listing.ts) also walks
 the same-named folder, including extra files, as bytes. A link can
 fail the whole read. The [local reader](internal/infrastructure/files/doored.ts)
@@ -57,15 +57,15 @@ and [clone reader](internal/infrastructure/git/clones.ts) limit each
 file to 1 MiB. The clone reader rejects links and submodules in the
 selected tree.
 
-`library new` and `library copy` create an owner's file only where
+`spwn library new` and `spwn library copy` create an owner's file only where
 nothing stands. A listed name already used in any kind blocks creation.
 Copying takes the [whole entry](internal/application/writing.ts), a plugin
 with its `files/`, `scripts/` and `bin/`. It reads every file before it
 writes one, so a link or an unreadable file copies nothing. The program
 [lays the copy](../../app/engine/laying.ts) aside, then moves it to its name.
 A failure takes back what it wrote. A run cut short can leave the folder
-`.library-copy`, which no source reads and the next copy replaces. `library edit`
-returns a path for an owner's entry. `library validate` reports
+`.library-copy`, which no source reads and the next copy replaces. `spwn library edit`
+returns a path for an owner's entry. `spwn library validate` reports
 [layout and reference faults](internal/application/validate.ts).
 It neither repairs the files nor proves every kind-specific rule.
 
@@ -102,7 +102,7 @@ failed update can leave the copy and record out of sync.
 
 ### How is an owner's clone different?
 
-`sources add --clone` needs a clean absolute path to a work tree you own,
+`spwn sources add --clone` needs a clean absolute path to a work tree you own,
 outside the data directories of both app channels. The
 [clone adapter](../../core/engine/system/internal/application/clone.ts)
 checks both written and resolved paths against those directories.
@@ -132,7 +132,7 @@ yourself. An update of a clone takes its current HEAD. If its origin is no longe
 the one it was followed from, the update refuses with `library.taken`.
 Remove the source and add it again to follow the new one.
 
-`sources update` without a name visits all followed sources. If one fails, the others are updated all the same, and the refusal names the ones updated and each one that was not, with why. `sources remove <name> --yes`
+`spwn sources update` without a name visits all followed sources. If one fails, the others are updated all the same, and the refusal names the ones updated and each one that was not, with why. `spwn sources remove <name> --yes`
 forgets the source and reports references it found in the owner's
 entries. It does not delete the checkout or repair those references.
 

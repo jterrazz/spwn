@@ -28,7 +28,7 @@ describe('owes', () => {
         expect(said).toStrictEqual([
             undefined,
             undefined,
-            'still shared on the network: 3000, 8080 (`ports unshare`)',
+            'still shared on the network: 3000, 8080 (`spwn-next ports unshare`)',
         ]);
     });
 });

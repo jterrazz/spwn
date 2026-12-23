@@ -10,12 +10,12 @@ import {
 import { noFolder } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
-import { build } from '@spwn/core/kernel/configuration/channels';
 import { refused as unread } from '@spwn/core/kernel/configuration/configuration';
 import { version } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError, held } from '@spwn/core/kernel/failure/failure';
+import { build } from '@spwn/core/kernel/program/channels';
 import { isAbsolute, relative, sep } from 'node:path';
 
 import { foreign } from './modes.ts';

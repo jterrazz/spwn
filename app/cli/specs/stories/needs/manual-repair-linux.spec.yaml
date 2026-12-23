@@ -17,4 +17,4 @@ runs:
       stdout: ''
       stderr: |
           the need has no call that fixes it: its repair is said in words: 5816e308: check that the machine is running
-            repair: follow the suggested check and run `needs list` again. If the warning persists, inspect the reported problem directly on the machine
+            repair: follow the suggested check and run `spwn-next needs list` again. If the warning persists, inspect the reported problem directly on the machine

@@ -7,7 +7,7 @@ runs:
       exit: 0
       stdout: |
           needs
-          f67c8570	This Mac	dev	overloaded	warn	the samples of dev could not be read	run `activity show --on dev`	no	no
+          f67c8570	This Mac	dev	overloaded	warn	the samples of dev could not be read	run `spwn-next activity show --on dev`	no	no
           5816e308	This Mac	dev	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	no
           counts
           dev	2
@@ -19,14 +19,14 @@ runs:
       stdout: ''
       stderr: |
           the samples kept of the machine could not be read: dev: samples: json: at holds a number, not a text
-            repair: run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched
+            repair: run `spwn-next reset --plan` to read what a reset empties, then `spwn-next reset`: the samples start again, and no machine is touched
 
     - command: activity cause --on dev
       exit: 1
       stdout: ''
       stderr: |
           the samples kept of the machine could not be read: dev: samples: json: at holds a number, not a text
-            repair: run `reset --plan` to read what a reset empties, then `reset`: the samples start again, and no machine is touched
+            repair: run `spwn-next reset --plan` to read what a reset empties, then `spwn-next reset`: the samples start again, and no machine is touched
 
     - command: reset --plan
       exit: 0

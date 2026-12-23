@@ -25,8 +25,8 @@ Usage: `spwn-next ports list [--on <machine>] [--all] [--json]`
 When it fails:
 
 - `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## ports share
 
@@ -54,12 +54,12 @@ When it fails:
 - `ports.tailscale-unclear` (refused, exit 2): Tailscale is on the machine and says neither signed in nor signed out, so nothing was shared. Repair: run `tailscale status` on the machine, then start Tailscale there and sign it in; for a guest to be shared through its Mac instead, sign it out there or remove it.
 - `ports.taken` (refused, exit 2): the private network already serves something on that port, which Spwn never takes from it, so that port was not shared. Repair: read `tailscale serve status` on the machine, take that entry back if it is yours, then share the port again.
 - `ports.no-funnel-port` (refused, exit 2): the internet reaches a machine on three ports alone, 443, 8443 and 10000, and each serves something already. Repair: unshare a public port of the machine, then share this one again.
-- `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `ports list --on <machine>` says when the entry is gone.
+- `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `spwn ports list --on <machine>` says when the entry is gone.
 - `ports.refused` (failed, exit 1): Tailscale refused to serve the port, in the words that follow, so nothing was shared. Repair: do what Tailscale's words ask, such as making the machine's user its operator on Linux, then share the port again.
 - `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## ports unshare
 
@@ -78,12 +78,12 @@ Usage: `spwn-next ports unshare <port> [--on <machine>] [--plan] [--json]`
 When it fails:
 
 - `ports.not-a-port` (refused, exit 2): the port is not a number from 1 to 65535. Repair: name the port by its number, such as 3000.
-- `ports.not-shared` (refused, exit 2): Spwn does not share that port of the machine. Repair: nothing to do: `ports list --on <machine>` says what is shared.
-- `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `ports list --on <machine>` says when the entry is gone.
+- `ports.not-shared` (refused, exit 2): Spwn does not share that port of the machine. Repair: nothing to do: `spwn ports list --on <machine>` says what is shared.
+- `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `spwn ports list --on <machine>` says when the entry is gone.
 - `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## ports declare
 
@@ -106,8 +106,8 @@ When it fails:
 - `ports.unknown-route` (refused, exit 2): the route is none of cloudflare-tunnel, tailscale-funnel and lan. Repair: name one of cloudflare-tunnel, tailscale-funnel or lan after --via.
 - `ports.bad-url` (refused, exit 2): the URL is not an http or https URL with a host and no user in it, so nothing was declared. Repair: give `--url` a URL such as `https://app.example.com/`, with no user and no password in it.
 - `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## ports undeclare
 
@@ -125,10 +125,10 @@ Usage: `spwn-next ports undeclare <port> [--on <machine>] [--json]`
 When it fails:
 
 - `ports.not-a-port` (refused, exit 2): the port is not a number from 1 to 65535. Repair: name the port by its number, such as 3000.
-- `ports.not-declared` (refused, exit 2): no declaration names that port of the machine. Repair: nothing to do: `ports list --on <machine>` says what is declared.
+- `ports.not-declared` (refused, exit 2): no declaration names that port of the machine. Repair: nothing to do: `spwn ports list --on <machine>` says what is declared.
 - `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.
 
 ## ports https
 
@@ -149,8 +149,8 @@ When it fails:
 - `ports.unknown-scheme` (refused, exit 2): the word is neither on nor off. Repair: say on for https:// links, or off for plain http://.
 - `ports.no-tailscale` (refused, exit 2): sharing beyond the machine goes through Tailscale, which the machine does not have. Repair: add the plugin tailscale to the machine, sign it in, then share the port again.
 - `ports.taken` (refused, exit 2): the private network already serves something on that port, which Spwn never takes from it, so that port was not shared. Repair: read `tailscale serve status` on the machine, take that entry back if it is yours, then share the port again.
-- `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `ports list --on <machine>` says when the entry is gone.
+- `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `spwn ports list --on <machine>` says when the entry is gone.
 - `ports.refused` (failed, exit 1): Tailscale refused to serve the port, in the words that follow, so nothing was shared. Repair: do what Tailscale's words ask, such as making the machine's user its operator on Linux, then share the port again.
 - `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
-- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `spwn machines list` shows it running, then run it again.

@@ -22,7 +22,7 @@ runs:
           secrets
           none
           unfinished
-          old	its removal is not finished: run `spwn vault remove old --yes` again
+          old	its removal is not finished: run `spwn-next vault remove old --yes` again
       stderr: ''
 
     - command: memory dump --store memory.aside

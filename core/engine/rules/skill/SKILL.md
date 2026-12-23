@@ -23,7 +23,7 @@ Usage: `spwn-next rules list [--machine <machine>] [--json]`
 
 When it fails:
 
-- `rules.no-machine` (refused, exit 2): this host has no machine of that name with rules of its own. Repair: run `machines list`, then name one that is not This Mac.
+- `rules.no-machine` (refused, exit 2): this host has no machine of that name with rules of its own. Repair: run `spwn machines list`, then name one that is not This Mac.
 
 ## rules enable
 

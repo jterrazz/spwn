@@ -164,7 +164,7 @@ describe('terminal', () => {
 
         // Then - the plan says who signs in and how, and Claude never ran
         expect(refused).toBe(
-            'a person signs in to Claude at a terminal, never an apply: take claude out of signins, then run `accounts sign-in claude --on dev`',
+            'a person signs in to Claude at a terminal, never an apply: take claude out of signins, then run `spwn-next accounts sign-in claude --on dev`',
         );
         expect(dev.ran.filter((one) => one.startsWith('claude'))).toStrictEqual([]);
     });

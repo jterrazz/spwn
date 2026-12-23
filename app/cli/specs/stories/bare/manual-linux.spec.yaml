@@ -6,5 +6,5 @@ runs:
     - command: needs fix 5816e308 --plan --json
       exit: 2
       stdout: |
-          {"error":{"code":"findings.by-hand","type":"refused","subject":"5816e308: check that the machine is running","when":"the need has no call that fixes it: its repair is said in words","repair":"follow the suggested check and run `needs list` again. If the warning persists, inspect the reported problem directly on the machine"}}
+          {"error":{"code":"findings.by-hand","type":"refused","subject":"5816e308: check that the machine is running","when":"the need has no call that fixes it: its repair is said in words","repair":"follow the suggested check and run `spwn-next needs list` again. If the warning persists, inspect the reported problem directly on the machine"}}
       stderr: ''

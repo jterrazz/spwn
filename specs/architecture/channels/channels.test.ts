@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 
-import { channels } from '../../../core/kernel/configuration/channels.ts';
-import type { Channel } from '../../../core/kernel/configuration/channels.ts';
 import { data, placeOf, preferences, state } from '../../../core/kernel/configuration/place.ts';
+import { channels } from '../../../core/kernel/program/channels.ts';
+import type { Channel } from '../../../core/kernel/program/channels.ts';
 import { programPath } from '../../../core/machine/machine/internal/domain/program.ts';
 import { Block } from '../../../core/plugin/block.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
@@ -340,6 +340,14 @@ describe('channels', () => {
             'a script that builds a bundle, among the proofs',
             { 'app/x/specs/bench/build-x.sh': 'name="Spwn Next"\n' },
             ['app/x/specs/bench/build-x.sh: names a channel'],
+        ],
+        [
+            'a folder a contract may show, and code may not name',
+            {
+                'core/x/contract/x.ts': "export const x = 'move ~/.local/state/spwn/memory.db';\n",
+                'core/x/x.ts': "export const x = '~/.local/state/spwn/memory.db';\n",
+            },
+            ['core/x/x.ts: names a channel'],
         ],
         [
             'a listed file that names none any more',
