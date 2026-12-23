@@ -36,9 +36,11 @@ export function budgetAt(budget: Budget, width: Width): number {
  * measured, the controls pressed once it is drawn (a button, a menu item or an option, by name), the differences
  * decided, the most words its page may show (at each width when they differ), `built` when its reference is recorded from the built page itself rather
  * than from the demo, the layer drawn beside the frame that it measures (`over`), the words that layer may show, and the
- * keys its confirmation keeps.
+ * keys its confirmation keeps. A state whose page draws a part of it from a later answer names that part, by its
+ * selector in the built page (`awaits`), and is measured once it is drawn.
  */
 export type State = {
+    readonly awaits?: string;
     readonly budget?: Budget;
     readonly counted?: Counted;
     readonly decided: readonly Decided[];

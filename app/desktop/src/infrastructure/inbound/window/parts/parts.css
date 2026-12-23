@@ -205,7 +205,8 @@
         opacity: 0;
     }
 }
-.asof .asv {
+.asof .asv,
+.tscroll.kept {
     opacity: 0.6;
 }
 .aged {
@@ -270,4 +271,15 @@
     flex-wrap: wrap;
     gap: var(--sp2) var(--sp3);
     color: var(--t1);
+}
+.refusal .told {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp2);
+    min-width: 0;
+}
+.refusal .told .dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
 }

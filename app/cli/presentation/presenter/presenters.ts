@@ -4,7 +4,7 @@ import { keyed } from './devices.ts';
 import { drawn } from './document.ts';
 import { chosen, stood } from './extensions.ts';
 import { covered, previewed } from './foreseen.ts';
-import { isForetold } from './foretold.ts';
+import { foretold, isForetold } from './foretold.ts';
 import { shown } from './journal.ts';
 import { applied, plan, validated } from './machinefile.ts';
 import { fleet, machine } from './machines.ts';
@@ -118,7 +118,7 @@ export function present(call: string, document: unknown, program = 'spwn'): unde
         return undefined;
     }
     if (isForetold(document)) {
-        return drawn(document);
+        return drawn(foretold(document));
     }
     return (presenters[call] ?? drawn)(document, program);
 }

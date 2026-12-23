@@ -1,4 +1,4 @@
-import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
+import { failed, needsConfirmation, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 
 export const badName = new Mode({
@@ -117,6 +117,12 @@ export const badTarget = new Mode({
     type: refused,
     when: 'device-target is not a host name',
     repair: 'write a LAN or tailnet name without a user, port or options',
+});
+export const changed = new Mode({
+    code: 'device.changed',
+    repair: 'read what is there now, then answer again',
+    type: needsConfirmation,
+    when: 'nothing ran: what this was asked about changed since it was shown, so it is asked again',
 });
 export const unattended = new Mode({
     code: 'device.unattended',
