@@ -142,7 +142,7 @@
                 "have": "While machines run",
                 "at": -120000,
                 "res": {
-                    "where": "its Keep awake tab",
+                    "where": "its Awake tab",
                     "tab": "awake"
                 }
             },
@@ -790,7 +790,7 @@
                 "have": "While machines run",
                 "at": -120000,
                 "res": {
-                    "where": "its Keep awake tab",
+                    "where": "its Awake tab",
                     "tab": "awake"
                 }
             },
@@ -977,7 +977,7 @@
                 "have": "While machines run",
                 "at": -259200000,
                 "res": {
-                    "where": "its Keep awake tab",
+                    "where": "its Awake tab",
                     "tab": "awake"
                 }
             },
@@ -2297,7 +2297,7 @@
             "tmp-desktop1-build": null,
             "macbook-pro": null,
             "web-server": {
-                "v": "Checked every 30 s",
+                "v": "Checked every minute",
                 "from": "here",
                 "k": "web-server",
                 "h": "macbook-pro",
@@ -2312,14 +2312,14 @@
                     },
                     {
                         "k": "web-server",
-                        "v": "Checked every 30 s"
+                        "v": "Checked every minute"
                     }
                 ],
                 "w": 2
             },
             "mac-mini-old": null,
             "studio-infrastructure": {
-                "v": "Checked every 30 s",
+                "v": "Checked every minute",
                 "from": "here",
                 "k": "studio-infrastructure",
                 "h": "mac-mini-old",
@@ -2334,7 +2334,7 @@
                     },
                     {
                         "k": "studio-infrastructure",
-                        "v": "Checked every 30 s"
+                        "v": "Checked every minute"
                     }
                 ],
                 "w": 2
@@ -2342,14 +2342,13 @@
         }
     },
     "setWhere": {
-        "passwords": "All machines",
-        "accounts": "All machines; development-linux, tmp-bench4, tmp-desktop1-build change it",
-        "usage": "All machines",
-        "storage": "All machines",
-        "network": "All machines, Mac mini (old) and its machines; web-server changes it",
-        "awake": "All machines, Mac mini, MacBook Pro",
-        "virtual": "All machines, Mac mini, MacBook Pro, Mac mini (old)",
-        "servers": "Only on web-server, studio-infrastructure"
+        "passwords": "On every machine",
+        "accounts": "On every machine; development-linux, tmp-bench4 and tmp-desktop1-build have their own",
+        "usage": "On every machine",
+        "storage": "On every machine",
+        "network": "On every machine; Mac mini (old) and web-server have their own",
+        "awake": "On every device; Mac mini and MacBook Pro have their own",
+        "servers": "Only on web-server and studio-infrastructure"
     },
     "drift": {
         "mac-mini": [],
@@ -3327,8 +3326,8 @@
             "name": "Servers",
             "ic": "server",
             "here": {
-                "web-server": "Checked every 30 s",
-                "studio-infrastructure": "Checked every 30 s"
+                "web-server": "Checked every minute",
+                "studio-infrastructure": "Checked every minute"
             },
             "tab": "servers"
         }

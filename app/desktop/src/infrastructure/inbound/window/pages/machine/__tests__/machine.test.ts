@@ -155,7 +155,6 @@ describe('machine', () => {
         expect(tabs('development-linux')).toStrictEqual([
             'overview',
             'machinefile(1)',
-            'passwords',
             'accounts',
             'usage',
             'storage',
@@ -166,13 +165,11 @@ describe('machine', () => {
             'overview',
             'machinefile(1)',
             'machines',
-            'passwords',
             'accounts',
             'usage',
             'storage',
             'network',
             'awake',
-            'virtual',
             'servers-',
         ]);
         expect(tabs('studio-infrastructure').slice(-1)).toStrictEqual(['servers']);

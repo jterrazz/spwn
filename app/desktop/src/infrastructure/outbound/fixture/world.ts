@@ -190,25 +190,25 @@ function levelsOf(state: Mutable, extension: RawExtension): Levels {
     };
 }
 
-// value: where an extension is set, in one line (data.js `setWhere`): "All machines; web-server changes it".
+const listed = (names: readonly string[]): string =>
+    names.length < 2
+        ? names.join('')
+        : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
+
+// value: where an extension is set, in one line: "On every machine; web-server has its own".
 function setWhere(state: Mutable, extension: RawExtension): string {
     const levels = levelsOf(state, extension);
-    const said: string[] = [];
-    if (levels.all !== undefined) {
-        said.push('All machines');
+    const own = [
+        ...hosts(state).filter((host) => levels.devices[host] !== undefined),
+        ...Object.keys(levels.machines),
+    ].map((id) => nameOf(state, id));
+    if (levels.all === undefined) {
+        return own.length > 0 ? `Only on ${listed(own)}` : 'Not set';
     }
-    for (const host of hosts(state)) {
-        if (levels.devices[host] !== undefined) {
-            said.push(
-                `${nameOf(state, host)}${extension.hostOnly === 1 ? '' : ' and its machines'}`,
-            );
-        }
-    }
-    const own = Object.keys(levels.machines).map((id) => nameOf(state, id));
-    if (said.length === 0) {
-        return own.length > 0 ? `Only on ${own.join(', ')}` : 'Not set';
-    }
-    return `${said.join(', ')}${own.length > 0 ? `; ${own.join(', ')}${own.length > 1 ? ' change it' : ' changes it'}` : ''}`;
+    const everywhere = extension.hostOnly === 1 ? 'On every device' : 'On every machine';
+    return own.length === 0
+        ? everywhere
+        : `${everywhere}; ${listed(own)} ${own.length > 1 ? 'have their own' : 'has its own'}`;
 }
 
 export function extensionsOf(state: Mutable, variant: Variant): readonly Extension[] {

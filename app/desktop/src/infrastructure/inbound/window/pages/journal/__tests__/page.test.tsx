@@ -1,4 +1,4 @@
-import { button, component, content, focused, heading } from '@jterrazz/test';
+import { button, component, content, focused, heading, main, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -213,7 +213,7 @@ describe('page', () => {
             hosted(module, '#/journal?rule=1'),
             async (visitor) => {
                 await visitor.see(heading('Journal'));
-                await visitor.click(button('· web-server'));
+                await visitor.click(within(main(), button('web-server')));
             },
         );
 

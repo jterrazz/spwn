@@ -5,10 +5,13 @@ import type { ReactElement } from 'react';
 import type { Plan } from '../../../../../application/fleet/model.ts';
 import { useReview } from './review.tsx';
 
-function description(kept: readonly string[]): string {
+function description(plan: Plan, kept: readonly string[]): string | undefined {
+    if ((plan.keys ?? []).length === 0) {
+        return plan.steps.length === 0 ? 'Nothing to change.' : undefined;
+    }
     return kept.length === 0
-        ? 'Keep skips a group once. Include removals reviews the whole file, including groups with no other changes.'
-        : 'Only the selected groups and their removals will be reviewed.';
+        ? 'Tick what to leave as it is.'
+        : 'What is ticked stays as it is this time.';
 }
 
 export function Selection({
@@ -30,7 +33,7 @@ export function Selection({
         keep(checked ? [...kept, key] : kept.filter((name) => name !== key));
     }
     return (
-        <Section description={description(kept)} title="Planned changes">
+        <Section description={description(plan, kept)} title="Planned changes">
             {keys.map((key) => (
                 <label className="row" key={key}>
                     <input
@@ -45,16 +48,18 @@ export function Selection({
             ))}
             {expired || advice === '' ? null : <p role="alert">{advice}</p>}
             <div className="row">
-                <button
-                    className="btn sm"
-                    disabled={only === ''}
-                    onClick={() => {
-                        review(only, false);
-                    }}
-                    type="button"
-                >
-                    Review changes…
-                </button>
+                {keys.length === 0 ? null : (
+                    <button
+                        className="btn sm"
+                        disabled={only === ''}
+                        onClick={() => {
+                            review(only, false);
+                        }}
+                        type="button"
+                    >
+                        Review changes…
+                    </button>
+                )}
                 <button
                     className="btn sm"
                     disabled={removal === ''}

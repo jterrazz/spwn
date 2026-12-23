@@ -21,16 +21,16 @@ async function listedCards() {
         },
     );
 
-    expect(result.content.text).toContain('8 installed');
-    expect(result.html.text.match(/class="ecard/gu)?.length).toBe(8);
+    expect(result.content.text).toContain('7 installed');
+    expect(result.html.text.match(/class="ecard/gu)?.length).toBe(7);
     expect(result.html.text).toMatch(
-        /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Network<\/b>/u,
+        /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Ports<\/b>/u,
     );
     expect(result.content.text).toMatch(
         /All machines\s+Tailnet only, no public port[\s\S]*Port 8080 shared on the tailnet/u,
     );
     expect([
-        result.content.text.includes('Mac mini, MacBook Pro, Mac mini (old) · devices only'),
+        result.content.text.includes('On every device; Mac mini and MacBook Pro have their own'),
         result.errors.text,
     ]).toStrictEqual([true, '']);
 }
@@ -41,7 +41,7 @@ async function openCard() {
     await component.render(
         drawn(<Page route={{ page: 'extensions' }} />, fixture(), got),
         async (visitor) => {
-            await visitor.click(button('Servers Only on web-server, studio-infrastructure'));
+            await visitor.click(button('Servers Only on web-server and studio-infrastructure'));
         },
     );
 
@@ -77,11 +77,11 @@ describe('page', () => {
 
         // Then - its figure, straight in the card
         expect(result.html.text).toContain('class="kept"');
-        expect(result.html.text.match(/<h2>Keep awake<\/h2>/gu)).toHaveLength(1);
+        expect(result.html.text.match(/<h2>Awake<\/h2>/gu)).toHaveLength(1);
     });
 
     test('a Spwn too old for the activity is said once above the cards, and no card as a failure', async () => {
-        // Given - the Usage of the fleet on an engine that does not know the call
+        // Given - the Activity of the fleet on an engine that does not know the call
         const route = { id: 'usage', page: 'extension' } as const;
         const result = await component.render(
             drawn(<Page route={route} />, fixture('unserved'), heard(), route),
@@ -124,7 +124,7 @@ describe('page', () => {
     test('a card opens its extension in place of the open one', openCard);
 
     test('the Change… button opens the sheet: the inherited value as placeholder, who it reaches, the command, then Ask', async () => {
-        // Given - Network open
+        // Given - Ports open
         const got = heard();
         const route = { id: 'network', page: 'extension' } as const;
 
@@ -133,16 +133,16 @@ describe('page', () => {
             drawn(<Page route={route} />, fixture(), got, route),
             async (visitor) => {
                 await visitor.click(button('Change Mac mini and its machines…'));
-                await visitor.see(dialog('Network for Mac mini and its machines'));
-                await visitor.see(focused(field('Network')));
-                await visitor.fill(field('Network'), 'Tailnet and LAN');
+                await visitor.see(dialog('Ports for Mac mini and its machines'));
+                await visitor.see(focused(field('Ports')));
+                await visitor.fill(field('Ports'), 'Tailnet and LAN');
                 await visitor.see(
                     content(
                         'spwn-next settings set network "Tailnet and LAN" --on mac-mini --with-machines',
                     ),
                 );
                 await visitor.click(button('Set on Mac mini and its 4 machines'));
-                await visitor.gone(dialog('Network for Mac mini and its machines'));
+                await visitor.gone(dialog('Ports for Mac mini and its machines'));
             },
         );
 
@@ -157,7 +157,7 @@ describe('page', () => {
     });
 
     test('the sheet says the level above as its placeholder and who keeps their own; Escape closes it', async () => {
-        // Given - Network open
+        // Given - Ports open
         const got = heard();
         const route = { id: 'network', page: 'extension' } as const;
 
@@ -168,7 +168,7 @@ describe('page', () => {
                 await visitor.click(button('Change MacBook Pro and its machines…'));
                 await visitor.see(content('Applies to: 1 machine; web-server keeps its own'));
                 await visitor.press('Escape');
-                await visitor.gone(dialog('Network for MacBook Pro and its machines'));
+                await visitor.gone(dialog('Ports for MacBook Pro and its machines'));
                 await visitor.see(focused(button('Change MacBook Pro and its machines…')));
             },
         );
@@ -193,8 +193,8 @@ describe('page', () => {
 
         // Then - no level is drawn from the fixture, and no command no call forms
         expect(result.content.text).not.toContain('Port 8080 shared on the tailnet');
-        expect(result.html.text).toContain('aria-label="Open Network on Mac mini"');
-        expect(result.content.text).not.toContain('Open Network on');
+        expect(result.html.text).toContain('aria-label="Open Ports on Mac mini"');
+        expect(result.content.text).not.toContain('Open Ports on');
         expect(result.content.text).not.toContain('spwn settings');
         expect(result.content.text).not.toContain('spwn-next settings');
     });

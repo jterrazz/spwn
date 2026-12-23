@@ -30,6 +30,12 @@ async function unmeasured() {
     ]);
 }
 
+// value: the tones of the dots beside the names of the devices, in the order they are drawn.
+const dotsOf = (html: string): string[] =>
+    [...html.matchAll(/<div class="hd"><b.*?data-tone="(?<tone>\w+)"/gu)].map(
+        (one) => one.groups?.tone ?? '',
+    );
+
 describe('command', () => {
     test('an act this Spwn has no call for is held, and its row says why', async () => {
         // Given - the needs of a Spwn that cannot free space
@@ -166,6 +172,18 @@ describe('command', () => {
         );
         expect(result.html.text).toContain('aria-label="Mac mini (old): Away since Dec 10"');
         expect(result.html.text).toContain(`title="kept for macOS · 9${NB}GB"`);
+        // Then - a Mac with a need of now, or a check that fails, has the amber dot of its page
+        expect(dotsOf(result.html.text)).toStrictEqual(['warn', 'warn', 'off']);
+    });
+
+    test('a Mac that asks for nothing keeps its green dot', async () => {
+        // Given - the Command post of a calm fleet
+        const result = await component.render(windowAt('#/overview', 'calm'), async (visitor) => {
+            await visitor.see(heading('Command post'));
+        });
+
+        // Then - no Mac is amber
+        expect(new Set(dotsOf(result.html.text))).toStrictEqual(new Set(['ok']));
     });
 
     test('the button of the Devices section opens the page of that name', async () => {

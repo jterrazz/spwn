@@ -2,7 +2,6 @@ import { PageHead, Section } from '@spwn/components/graphite';
 import type { CSSProperties, ReactElement } from 'react';
 
 import type { Extension } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { extensionIcon, Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
@@ -17,9 +16,6 @@ import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
 import { Answers } from './answers.tsx';
 import { Choices } from './choices.tsx';
 import { useMachineIcons } from './icons.ts';
-
-const sentenceOf = (extension: Extension): string =>
-    `${extension.summary}${servedOf(extension.deviceOnly) === true ? ' · devices only' : ''}`;
 
 // value: the extension a route opens: the one it names, or the demo's first pick, the second of the list.
 function openOf(extensions: readonly Extension[], route: Route): Extension | undefined {
@@ -92,7 +88,7 @@ function Cards({
                         <Icon name={extensionIcon(one.icon) ?? 'cube'} />
                     </span>
                     <b>{one.name}</b>
-                    <span className="vh-only">{sentenceOf(one)}</span>
+                    <span className="vh-only">{one.summary}</span>
                 </button>
             ))}
         </div>
@@ -171,7 +167,7 @@ function Fleetwide({
         <>
             <Cards extensions={held.extensions ?? []} open={open} />
             {open === undefined ? null : (
-                <Section bare description={sentenceOf(open)} id="ext-detail" title={open.name}>
+                <Section bare description={open.summary} id="ext-detail" title={open.name}>
                     <Answers extension={open} held={held} icons={icons} key={open.id} />
                     {rows.length === 0 ? null : (
                         <div className="tree">

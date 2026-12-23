@@ -168,10 +168,10 @@ describe('exposed', () => {
 
         // Then - the demo's rows and its sign-in line; the port and its audience alone
         expect(demo.content.text).toMatch(
-            /Sign-in\s*Key only · its key is pinned[\s\S]*22\s*sshd\s*Sign-in\s*its host only\s*5173\s*node\s*Dev server\s*the tailnet/u,
+            /Sign-in\s*Key only · its key is pinned[\s\S]*22\s*sshd\s*Sign-in\s*Its host only\s*5173\s*node\s*Dev server\s*The tailnet/u,
         );
         expect(demo.content.text).toMatch(/ssh development-linux\.spwn\s*Copy/u);
-        expect(real.html.text).toMatch(/<td class="mono n1">5173<\/td><td>the tailnet<\/td>/u);
+        expect(real.html.text).toMatch(/<td class="mono n1">5173<\/td><td>The tailnet<\/td>/u);
         expect(real.content.text).not.toContain('sshd');
     });
 
@@ -268,10 +268,10 @@ describe('exposed', () => {
 
         // Then - the demo's figures; the engine's dashes and its check's word
         expect(demo.content.text).toMatch(
-            /Uptime\s*99\.98\s*% · 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*checked every 30 s/u,
+            /Uptime\s*99\.98\s*%\s*over 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*Checked every minute/u,
         );
         expect(real.content.text).toMatch(
-            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*its check answers\s*Kept running\s*It started, then stopped again by itself\. Next try at 14:05\./u,
+            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*Its check answers\s*Kept running\s*It started, then stopped again by itself\. Next try at 14:05\./u,
         );
     });
 

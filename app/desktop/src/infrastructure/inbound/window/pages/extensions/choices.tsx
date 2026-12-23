@@ -2,129 +2,45 @@ import { Section } from '@spwn/components/graphite';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 
-import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Choice } from '../../../../../application/fleet/gateway.ts';
-import type { Call } from '../../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../../application/fleet/read.ts';
-import type { SettingLevel } from '../../../../../application/fleet/scope.ts';
-import { usePage, useRead } from '../../shell/context.tsx';
+import { Icon } from '../../parts/icons.tsx';
+import { useRead } from '../../shell/context.tsx';
 import { OriginGlyph } from '../../tabs/extensions/why.tsx';
 import { ReadNote } from '../journal/note.tsx';
+import { Form, titleOf, useChange } from './change.tsx';
 
-function useChange(): (formed: Call) => void {
-    const { ask, announce, begin, clock, fleet } = usePage();
-    return (formed) => {
-        begin(async () => {
-            let call = formed;
-            let question: string | undefined;
-            for (;;) {
-                const act = actOf(
-                    call,
-                    { devices: [], library: [], operations: [], now: clock() },
-                    fleet.built,
-                );
-                const answer = await ask(question === undefined ? act : { ...act, body: question });
-                if (answer === undefined || 'waits' in act.command) {
-                    return;
-                }
-                const ran = await fleet.run(act.call, answer);
-                if (ran.kind === 'done' || ran.seen === undefined) {
-                    announce(ran.said);
-                    return;
-                }
-                call = { ...formed, inputs: { ...formed.inputs, seen: ran.seen } };
-                question = ran.said;
-            }
-        });
-    };
+type Placed = Choice['machines'][number];
+
+const heldBy = (row: Placed): string =>
+    row.unknown ? 'Could not be read' : (row.resolved ?? 'Not set');
+
+// value: a setting worth a row: one with a value somewhere, one a machine did not say, or one still to apply.
+const isShown = (choice: Choice): boolean =>
+    choice.all !== undefined ||
+    choice.shared !== undefined ||
+    choice.machines.some((row) => row.resolved !== undefined || row.unknown || row.pending);
+
+function heldIn(choice: Choice): string {
+    const values = [...new Set(choice.machines.map(heldBy))];
+    return values.length > 2
+        ? 'Differs by machine'
+        : values.join(' · ') || (choice.shared ?? choice.all ?? 'Not set');
 }
 
-function selectedLevel(selected: string): SettingLevel {
-    return selected === 'all' || selected === 'shared'
-        ? { kind: selected }
-        : { kind: 'machine', machine: selected.slice('machine:'.length) };
-}
-
-function valueAt(choice: Choice, level: SettingLevel) {
-    return level.kind === 'shared'
-        ? choice.shared
-        : level.kind === 'all'
-          ? choice.all
-          : choice.machines.find((row) => row.machine === level.machine)?.value;
-}
-
-function Editor({ choice }: { readonly choice: Choice }): ReactElement {
-    const change = useChange();
-    const [value, setValue] = useState('');
-    const [level, setLevel] = useState<SettingLevel>({ kind: 'all' });
-    const scope = level.kind === 'machine' ? `machine:${level.machine}` : level.kind;
-    const inputs = { name: choice.name };
-    const own = valueAt(choice, level);
-    return (
-        <>
-            <div className="row">
-                <select
-                    aria-label="Level"
-                    onChange={(event) => {
-                        setLevel(selectedLevel(event.target.value));
-                        setValue('');
-                    }}
-                    value={scope}
-                >
-                    <option value="all">All machines</option>
-                    <option value="shared">This Mac and its machines</option>
-                    {choice.machines.map((row) => (
-                        <option key={row.machine} value={`machine:${row.machine}`}>
-                            {row.machine}
-                        </option>
-                    ))}
-                </select>
-                <input
-                    aria-label="New value"
-                    onChange={(event) => {
-                        setValue(event.target.value);
-                    }}
-                    placeholder={own ?? 'Not set'}
-                    value={value}
-                />
-                <button
-                    className="btn sm"
-                    disabled={value === ''}
-                    onClick={() => {
-                        change({ name: 'settings.set', level, inputs: { ...inputs, value } });
-                    }}
-                    type="button"
-                >
-                    Set…
-                </button>
-                <button
-                    className="btn sm"
-                    disabled={own === undefined}
-                    onClick={() => {
-                        change({ name: 'settings.unset', level, inputs });
-                    }}
-                    type="button"
-                >
-                    Remove…
-                </button>
-            </div>
-            <Reasons choice={choice} />
-        </>
-    );
-}
-
+// invariant: the page shows what is set; the form is rare, so it stays folded, and open once a person opened it.
 export function Choices({
     follow,
 }: {
     readonly follow: Follow<readonly Choice[]>;
 }): null | ReactElement {
     const read = useRead(follow);
-    const [name, select] = useState('');
+    const [open, setOpen] = useState(false);
     const rows = read.kind === 'read' ? read.value : [];
     if (read.kind === 'read' && rows.length === 0) {
         return null;
     }
-    const choice = rows.find((row) => row.name === name) ?? rows[0];
+    const shown = rows.filter(isShown);
     return (
         <Section title="Plugin settings">
             {read.kind === 'waiting' ? (
@@ -132,57 +48,85 @@ export function Choices({
             ) : (
                 <ReadNote read={read} />
             )}
-            {choice === undefined ? null : (
-                <>
-                    <div className="row">
-                        <select
-                            aria-label="Plugin setting"
-                            onChange={(event) => {
-                                select(event.target.value);
-                            }}
-                            value={choice.name}
-                        >
-                            {rows.map((row) => (
-                                <option key={row.name}>{row.name}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <Editor choice={choice} key={choice.name} />
-                </>
+            {rows.length > 0 && shown.length === 0 ? (
+                <div className="row t3">Nothing is set yet.</div>
+            ) : null}
+            {shown.map((choice) => (
+                <Held choice={choice} key={choice.name} />
+            ))}
+            {rows.length === 0 ? null : (
+                <details
+                    className="held"
+                    onToggle={(event) => {
+                        setOpen(event.currentTarget.open);
+                    }}
+                    open={open}
+                >
+                    <summary className="row t3">Change a setting…</summary>
+                    <Form rows={rows} />
+                </details>
             )}
         </Section>
     );
 }
-function Reasons({ choice }: { readonly choice: Choice }): ReactElement {
+
+// value: the level a value comes from, as a person names it; a value no level sets comes from none of them.
+const FROM: Readonly<Record<string, string>> = {
+    all: 'From All machines',
+    'device-with': 'From This Mac and its machines',
+    machine: 'Changed here',
+};
+
+function Origin({
+    choice,
+    row,
+}: {
+    readonly choice: Choice;
+    readonly row: Placed;
+}): null | ReactElement {
+    const said = FROM[row.from];
+    return row.unknown || said === undefined ? null : (
+        <OriginGlyph
+            glyph={row.from === 'machine' ? 'pen' : 'stack'}
+            of={row.machine}
+            said={said}
+            why={{
+                kind: 'levels',
+                chain: [
+                    { name: 'All machines', value: choice.all },
+                    { name: 'This Mac and its machines', value: choice.shared },
+                    { name: row.machine, value: row.value },
+                ],
+                winner: ['all', 'device-with', 'machine'].indexOf(row.from),
+            }}
+        />
+    );
+}
+
+function Held({ choice }: { readonly choice: Choice }): ReactElement {
     const change = useChange();
     return (
-        <details>
-            <summary>Why these values?</summary>
+        <details className="held">
+            <summary className="row">
+                <span className="tx">
+                    <b>{titleOf(choice.name)}</b>
+                </span>
+                <span className="now">{heldIn(choice)}</span>
+                <span className="chv">
+                    <Icon name="chev" />
+                </span>
+            </summary>
+            <code className="key">{choice.name}</code>
             {choice.machines.map((row) => (
                 <div className="row" key={row.machine}>
-                    <span>
-                        {row.machine} ·{' '}
-                        {row.unknown
-                            ? 'Inspection failed'
-                            : `${row.resolved ?? 'Not set'} · ${row.from}`}
-                    </span>
-                    {row.unknown ? null : (
-                        <OriginGlyph
-                            glyph="stack"
-                            said={`Why this value on ${row.machine}`}
-                            why={{
-                                kind: 'levels',
-                                chain: [
-                                    { name: 'All machines', value: choice.all },
-                                    { name: 'This Mac and its machines', value: choice.shared },
-                                    { name: row.machine, value: row.value },
-                                ],
-                                winner: ['all', 'device-with', 'machine'].indexOf(row.from),
-                            }}
-                        />
-                    )}
+                    <div className="tx">
+                        <b>{row.machine}</b>
+                        <span>{heldBy(row)}</span>
+                    </div>
+                    <Origin choice={choice} row={row} />
                     {row.pending ? (
                         <button
+                            aria-label={`Refresh… ${row.machine}`}
                             className="btn sm"
                             onClick={() => {
                                 change({

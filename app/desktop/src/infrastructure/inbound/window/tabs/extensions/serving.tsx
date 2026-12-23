@@ -10,7 +10,7 @@ import { InTerminal } from '../../parts/line.tsx';
 import { useSwitches } from '../../parts/switches.ts';
 import { usePage } from '../../shell/context.tsx';
 import { DASH, Exposed } from './exposed.tsx';
-import { isLocal, notRead } from './here.tsx';
+import { capital, isLocal, notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Offer } from './offer.tsx';
 
@@ -28,30 +28,33 @@ function Figures({
     readonly serving: Serving;
 }): ReactElement {
     const [uptime, answersIn] = [servedOf(serving.uptime), servedOf(serving.answersIn)];
-    const figures: readonly (readonly [string, string, string])[] = [
+    const figures: readonly (readonly [string, string, string, string])[] = [
         [
             'Uptime',
             uptime === undefined ? DASH : String(uptime),
-            uptime === undefined ? '' : '% · 30 days',
+            uptime === undefined ? '' : '%',
+            uptime === undefined ? '' : 'over 30 days',
         ],
         [
             'Answers in',
             answersIn === undefined ? DASH : String(answersIn),
             answersIn === undefined ? '' : 'ms',
+            '',
         ],
-        ['Last check', hm(serving.checked), here.resolved?.value.toLowerCase() ?? serving.health],
+        ['Last check', hm(serving.checked), '', here.resolved?.value ?? capital(serving.health)],
     ];
     return (
         <div className="wgrid">
-            {figures.map(([title, figure, small], at) => (
+            {figures.map(([title, figure, unit, line], at) => (
                 <section className="wg fw" key={title} style={SPANS[at]}>
                     <div className="wgh">
                         <b>{title}</b>
                     </div>
                     <div className={figure === DASH ? 'fig none' : 'fig'}>
                         {figure}
-                        <small>{small}</small>
+                        {unit === '' ? null : <small>{unit}</small>}
                     </div>
+                    {line === '' ? null : <div className="mt said">{line}</div>}
                 </section>
             ))}
         </div>
@@ -122,6 +125,7 @@ function Keeping({
     readonly serving: Serving;
 }): null | ReactElement {
     const keeps = servedOf(serving.keeps);
+    const { id } = here.spot;
     return keeps === undefined ? null : (
         <Section title="Kept running">
             <div className="row">
@@ -129,7 +133,23 @@ function Keeping({
                 <div className="tx">
                     <span className="val">{keeps.says}</span>
                 </div>
+                {keeps.waits === true ? (
+                    <Offer
+                        call={{ inputs: { machine: id }, name: 'servers.enable' }}
+                        here={here}
+                        row
+                    >
+                        Keep it running…
+                    </Offer>
+                ) : null}
             </div>
+            {keeps.waits === true ? (
+                <div className="row">
+                    <InTerminal
+                        line={lineAt('servers enable --on {place} --confirm {place}', id)}
+                    />
+                </div>
+            ) : null}
             {isLocal(here) ? <AtLogin /> : null}
         </Section>
     );

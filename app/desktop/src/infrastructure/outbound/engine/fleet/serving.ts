@@ -13,15 +13,20 @@ const HEALTH: Readonly<Record<string, string>> = {
     unset: 'no check is set',
 };
 
-type Keeps = { readonly says: string; readonly tone: 'off' | 'ok' | 'warn' };
+type Keeps = {
+    readonly says: string;
+    readonly tone: 'off' | 'ok' | 'warn';
+    readonly waits?: true;
+};
 
 // value: how a server is kept running, in a sentence, by the word servers.list says, the same whether it runs or not.
 const KEEPS: Readonly<Record<string, Keeps>> = {
     never: { says: 'Not kept running: Spwn never starts this Mac.', tone: 'off' },
     stopped: { says: 'You stopped it, so Spwn leaves it stopped until you start it.', tone: 'off' },
     unapproved: {
-        says: 'Not kept running: nobody approved it for this machine. Run `spwn servers enable` to approve it.',
+        says: 'Not kept running until you approve it.',
         tone: 'off',
+        waits: true,
     },
     unasked: { says: 'Kept running from the next time you start it.', tone: 'off' },
 };

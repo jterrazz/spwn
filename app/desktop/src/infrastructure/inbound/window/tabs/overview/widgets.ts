@@ -1,4 +1,5 @@
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
+import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
 import { resolvedOn } from '../../pages/machine/machine.ts';
@@ -20,13 +21,15 @@ export type Widget = Spans & {
     readonly dim?: true;
     readonly figure: boolean;
     readonly key: string;
-    readonly tab: string;
+    // value: the tab its title opens; a figure of Spwn's own has none.
+    readonly tab?: string;
     readonly title: string;
 };
 
 type Kind = {
     readonly body?: (around: Around, resolved: Resolved) => Body;
-    readonly extension: string;
+    // value: the extension that measures it; none when it is drawn from the machines themselves.
+    readonly extension?: string;
     readonly figure: boolean;
     readonly sizes: readonly Size[];
     readonly title: string;
@@ -51,14 +54,7 @@ const KINDS: Readonly<Record<string, Kind>> = {
         title: 'Awake',
         vital: false,
     },
-    capacity: {
-        body: roomOf,
-        extension: 'virtual',
-        figure: false,
-        sizes: ['m', 'l'],
-        title: 'Capacity',
-        vital: true,
-    },
+    capacity: { figure: false, sizes: ['l'], title: 'Capacity', vital: true },
     cpu: {
         body: cpuOf,
         extension: 'usage',
@@ -189,36 +185,63 @@ function knownFirst<T extends { readonly body: Body }>(
         : shown;
 }
 
+// invariant: the memory given to machines is drawn only where the device says how much it has.
+function capacityOf(key: string, around: Around): Body | undefined {
+    return key === 'capacity' && servedOf(around.seat.device.memory) !== undefined
+        ? roomOf(around)
+        : undefined;
+}
+
+type Listed = {
+    readonly aged?: string;
+    readonly body: Body;
+    readonly extension?: Extension;
+    readonly key: string;
+    readonly kind: Kind;
+};
+
 // invariant: the measurement belongs to the read. Settings can describe a policy even without a reading.
+function exposedOf(key: string, kind: Kind, around: Around): readonly Listed[] {
+    const { device, kind: place } = around.seat;
+    const extension = around.extensions.find((one) => tabOf(one.id) === kind.extension);
+    const unheard = key === 'memory' && place === 'device' && device.reach !== 'ok';
+    if (!extension || unheard) {
+        return [];
+    }
+    const resolved = resolvedOn(extension, around.seat);
+    const read = measured(key, around);
+    const body = read ?? (resolved && kind.body?.(around, resolved));
+    const aged = read && around.aged?.[key];
+    return body ? [{ ...(aged === undefined ? {} : { aged }), body, extension, key, kind }] : [];
+}
+
+function listedOf(key: string, around: Around): readonly Listed[] {
+    const kind = KINDS[key];
+    if (kind === undefined) {
+        return [];
+    }
+    const body = capacityOf(key, around);
+    return body === undefined ? exposedOf(key, kind, around) : [{ body, key, kind }];
+}
+
 export function widgetsOf(around: Around): readonly Widget[] {
     const away = around.seat.device.reach === 'away';
-    const listed = ORDER[around.seat.kind].flatMap((key) => {
-        const kind = KINDS[key];
-        const extension = around.extensions.find((one) => tabOf(one.id) === kind?.extension);
-        if (
-            !kind ||
-            !extension ||
-            (key === 'memory' && around.seat.kind === 'device' && around.seat.device.reach !== 'ok')
-        ) {
-            return [];
-        }
-        const resolved = resolvedOn(extension, around.seat);
-        const read = measured(key, around);
-        const body = read ?? (resolved && kind.body?.(around, resolved));
-        const aged = read && around.aged?.[key];
-        return body ? [{ aged, extension, key, kind, body }] : [];
-    });
+    const listed = ORDER[around.seat.kind].flatMap((key) => listedOf(key, around));
     const shown = knownFirst(listed, away);
     const spans = spansOf(shown.map(({ kind }) => kind));
     return shown.map(({ aged, extension, key, kind, body }, at) => ({
         ...(aged === undefined ? {} : { aged }),
         body,
         ...(away ? { dim: true } : {}),
-        ...(extension.name === kind.title ? {} : { by: extension.name }),
+        ...(extension === undefined
+            ? {}
+            : {
+                  ...(extension.name === kind.title ? {} : { by: extension.name }),
+                  tab: tabOf(extension.id),
+              }),
         figure: kind.figure,
         key,
-        tab: tabOf(extension.id),
-        title: extension.id === 'activity' && key === 'cpu' ? 'Load' : kind.title,
+        title: extension?.id === 'activity' && key === 'cpu' ? 'Load' : kind.title,
         ...(spans[at] ?? { w: 12, wm: 12, wp: 12 }),
     }));
 }

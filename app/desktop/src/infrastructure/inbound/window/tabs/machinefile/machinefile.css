@@ -32,7 +32,7 @@
 }
 .srow {
     display: grid;
-    grid-template-columns: minmax(96px, 1fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(96px, 1fr) minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1.2fr);
     gap: var(--sp4);
     align-items: center;
 }
@@ -194,6 +194,15 @@
         grid-column: 2;
         grid-row: 2;
         justify-self: end;
+    }
+    /* value: a failed check says its reading on its own line, so the value above it keeps the width. */
+    .srow:has(> .ck b) .sv {
+        grid-column: 1/-1;
+    }
+    .srow .ck:has(b) {
+        grid-column: 1/-1;
+        grid-row: 3;
+        justify-self: start;
     }
     .srow .sverb {
         grid-column: 2;

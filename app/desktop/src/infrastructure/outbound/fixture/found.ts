@@ -34,16 +34,16 @@ export const EXTENSIONS: readonly RawExtension[] = [
     },
     {
         id: 'usage',
-        name: 'Usage',
+        name: 'Activity',
         ic: 'pulse',
         all: 'Every 2 s while watched, 60 s otherwise',
         tab: 'usage',
     },
-    { id: 'storage', name: 'Storage', ic: 'disk', all: 'Read every 5 min', tab: 'storage' },
+    { id: 'storage', name: 'Storage', ic: 'database', all: 'Read every 5 min', tab: 'storage' },
     {
         id: 'network',
-        name: 'Network',
-        ic: 'net',
+        name: 'Ports',
+        ic: 'arrows',
         all: 'Tailnet only, no public port',
         hosts: { 'mac-mini-old': 'Tailnet only, SSH from the old cluster' },
         here: { 'web-server': 'Port 8080 shared on the tailnet' },
@@ -51,8 +51,8 @@ export const EXTENSIONS: readonly RawExtension[] = [
     },
     {
         id: 'awake',
-        name: 'Keep awake',
-        ic: 'moon',
+        name: 'Awake',
+        ic: 'sun',
         hostOnly: 1,
         all: 'While machines run',
         hosts: {
@@ -61,22 +61,13 @@ export const EXTENSIONS: readonly RawExtension[] = [
         },
     },
     {
-        id: 'virtual',
-        name: 'Virtualization',
-        ic: 'cube',
-        hostOnly: 1,
-        all: 'Keep 8 GB for macOS',
-        hosts: {
-            'mac-mini': 'Keep 9 GB for macOS',
-            'macbook-pro': 'Keep 11 GB for macOS',
-            'mac-mini-old': 'Keep 6 GB for macOS',
-        },
-    },
-    {
         id: 'servers',
         name: 'Servers',
         ic: 'server',
-        here: { 'web-server': 'Checked every 30 s', 'studio-infrastructure': 'Checked every 30 s' },
+        here: {
+            'web-server': 'Checked every minute',
+            'studio-infrastructure': 'Checked every minute',
+        },
         tab: 'servers',
     },
 ];

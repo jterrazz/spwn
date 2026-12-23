@@ -91,7 +91,7 @@ function FollowerRow({
         every.open({ machine: id, page: 'machine', tab: 'machinefile' });
     };
     return (
-        <div className="row go" onClick={opened}>
+        <div className="row two go" onClick={opened}>
             <Dot tone={toneOf(one, every)} />
             <div className="tx">
                 <button

@@ -1,4 +1,4 @@
-import { button, component, field } from '@jterrazz/test';
+import { button, component, content, field } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
@@ -52,6 +52,7 @@ async function choose({ name, set }: { name: string; set: boolean }) {
     );
     const seen = heard();
     await component.render(drawn(<Choices follow={follow} />, fleet, seen), async (visitor) => {
+        await visitor.click(content('Change a setting…'));
         await visitor.see(button('Remove…'));
         const select = document.querySelector<HTMLSelectElement>('select[aria-label="Level"]');
         if (!select) {
@@ -98,6 +99,7 @@ describe('choices', () => {
             drawn(<Choices follow={fleet.choices} />, fleet, heard()),
             async (visitor) => {
                 requests()[0]?.tell(answer);
+                await visitor.click(content('Change a setting…'));
                 await visitor.see(button('Remove…'));
                 acts.answered();
                 timer.pass(4000);
@@ -115,6 +117,53 @@ describe('choices', () => {
         expect(requests()[1]?.hung()).toBe(true);
         expect(result.html.text).not.toContain('Try again');
         expect(result.errors.text).toBe('');
+    });
+
+    test('says the level each value comes from, and offers no button where none sets one', async () => {
+        // Given - one setting resolved at each level, and one no level sets
+        const levels = ['all', 'device-with', 'machine', 'none'];
+        const machines = levels.map((from) => ({
+            machine: `on-${from}`,
+            from,
+            ...(from === 'none' ? {} : { resolved: 'UTC' }),
+            pending: from === 'none',
+            unknown: false,
+        }));
+        const unset = { machine: 'on-none', from: 'none', pending: false, unknown: false };
+        const given: NonNullable<Fleet['choices']> = (read) => {
+            const value = [
+                { name: 'timezone', machines },
+                { name: 'restart-after-power-cut', machines: [unset] },
+            ];
+            read({ kind: 'read', at: 1, kept: false, value });
+            return () => undefined;
+        };
+        let named: unknown;
+        const { fleet } = told();
+        const result = await component.render(
+            drawn(<Choices follow={given} />, fleet, heard()),
+            async (visitor) => {
+                document.querySelector<HTMLElement>('.held > summary')?.click();
+                await visitor.see(button('Changed here, on-machine'));
+                named = [...document.querySelectorAll('.held .row button')].map((one) => [
+                    one.textContent,
+                    one.getAttribute('aria-label'),
+                ]);
+            },
+        );
+
+        // Then - each button names its level and its machine, and the last machine says it holds nothing
+        expect(named).toStrictEqual([
+            ['From All machines', 'From All machines, on-all'],
+            ['From This Mac and its machines', 'From This Mac and its machines, on-device-with'],
+            ['Changed here', 'Changed here, on-machine'],
+            ['Refresh…', 'Refresh… on-none'],
+        ]);
+        expect(result.content.text).toMatch(/on-none\s*Not set/u);
+        expect(result.content.text).not.toMatch(/\bnone\b(?<!on-none)/u);
+        // Then - the setting nobody set has no row, and is a choice of the form in words
+        expect(result.html.text.match(/class="key"/gu)).toHaveLength(1);
+        expect(result.html.text).toContain('>Restart after power cut</option>');
     });
 
     test.each(

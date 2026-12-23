@@ -5,7 +5,7 @@ import type { ComponentType, CSSProperties, ReactElement } from 'react';
 import type { Secret } from '../../../../../application/fleet/exposed.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { Awake, Virtual } from './devices.tsx';
+import { Awake } from './devices.tsx';
 import { Exposed } from './exposed.tsx';
 import { notRead } from './here.tsx';
 import type { Here } from './here.tsx';
@@ -125,7 +125,6 @@ const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> =
     servers: Servers,
     storage: Storage,
     usage: Usage,
-    virtual: Virtual,
 };
 
 export function bodyOf(id: string) {

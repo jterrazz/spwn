@@ -3,6 +3,31 @@
 .nil {
     font-family: var(--font);
 }
+/* value: the dot between two facts takes 12 px, and the first of each line leaves the box, where it is cut, past the
+   4 px of a focus ring. */
+.dots {
+    display: block;
+    min-width: 0;
+    clip-path: inset(-4px);
+}
+.dots > span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-left: -12px;
+}
+.dots > span > span {
+    min-width: 0;
+    padding-left: 12px;
+}
+.dots > span > span > i {
+    display: inline-block;
+    width: 12px;
+    margin-left: -12px;
+    font-style: normal;
+    white-space: pre;
+    text-align: center;
+}
 .empty {
     display: flex;
     flex-direction: column;
@@ -155,6 +180,12 @@
     .row.need .tx,
     .row.need .acts {
         min-height: calc(var(--row) - 2 * var(--sp2));
+    }
+    /* value: two acts take a line of their own under the words, a quiet one giving its padding back. */
+    .row.need .acts:has(> .btn.ghost) {
+        flex: 1 0 100%;
+        justify-content: flex-start;
+        padding-left: calc(8px + var(--sp3) - var(--sp2));
     }
 }
 .row.need .nx {

@@ -6,12 +6,13 @@ import type {
     LibraryEntry,
     Machine,
     MachineChecks,
+    Need,
     Operation,
     Rules,
 } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
-import { awayOf, freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
+import { askedBy, awayOf, freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
 import { ago, gb, percent, plural, stamp } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { lastNight } from '../journal/lines.ts';
@@ -29,6 +30,19 @@ export function valueOf<T>(read: Read<T>): T | undefined {
 export function served<T>(read: Read<Served<T>>): T | undefined {
     const value = valueOf(read);
     return value === undefined || isUnserved(value) ? undefined : value;
+}
+
+// value: whether a place asks for someone, by the needs and the checks the page has read.
+export function asking(
+    needs: Read<readonly Need[]>,
+    results: Read<Served<readonly MachineChecks[]>>,
+): (id: string) => boolean {
+    const failing = new Set(
+        (served(results) ?? [])
+            .filter((one) => one.checks.some((check) => check.state === 'fail'))
+            .map((one) => one.machine),
+    );
+    return (id) => askedBy(valueOf(needs), id, failing.has(id)) !== undefined;
 }
 
 // value: a tile of the Command post's summary (H2 A): its figure and what it is out of, its bar, and its one line;

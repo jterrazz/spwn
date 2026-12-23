@@ -89,6 +89,24 @@ describe('page', () => {
         expect(result.errors.text).toBe('');
     });
 
+    test.each([
+        ['mac-mini', 'Mac mini', 'warn'],
+        ['web-server', 'web-server', 'ok'],
+    ])('the dot of the title of %s is the one of its row in Machines', async (id, name, tone) => {
+        // Given - a place of the demo's fleet
+        at(`#/machine/${id}/overview`);
+
+        // When - its page is drawn
+        const result = await component.render(machine(), async (visitor) => {
+            await visitor.see(heading(name));
+        });
+
+        // Then - amber when it asks for someone, green when it does not
+        expect(/<h1[\s\S]*?data-tone="(?<tone>[a-z]+)"/u.exec(result.html.text)?.groups?.tone).toBe(
+            tone,
+        );
+    });
+
     test('moves between its tabs with the arrow keys, the focus kept on the tab', async () => {
         // Given - the Mac mini with every tab later lots register, its Overview tab focused
         at('#/machine/mac-mini/overview');

@@ -1,7 +1,12 @@
 import type { Call, Device, Machine, Operation } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
-import { askingTone, deviceState, machineState } from '../../../../../application/fleet/rules.ts';
+import {
+    askedBy,
+    askingTone,
+    deviceState,
+    machineState,
+} from '../../../../../application/fleet/rules.ts';
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
@@ -171,8 +176,7 @@ const needOf = (seen: Seen, id: string) => {
 
 // value: a row's state, its dot amber when a need of now or a failing check asks for it, and which one it is.
 function askedState(seen: Seen, id: string, state: StateWord): Pick<Row, 'state' | 'why'> {
-    const need = seen.needs?.find((one) => one.band === 'now' && one.machine === id)?.text;
-    const why = need ?? (failingOf(seen, id).size > 0 ? 'a check fails' : undefined);
+    const why = askedBy(seen.needs, id, failingOf(seen, id).size > 0);
     const tone = askingTone(state, why !== undefined);
     return { state: { ...state, tone }, ...(why === undefined || tone !== 'warn' ? {} : { why }) };
 }

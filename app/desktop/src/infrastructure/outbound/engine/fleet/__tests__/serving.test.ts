@@ -41,7 +41,7 @@ describe('serving', () => {
         ],
         [
             { kept: 'unapproved', next: '', runs: true, why: '' },
-            'Not kept running: nobody approved it for this machine. Run `spwn servers enable` to approve it.',
+            'Not kept running until you approve it.',
         ],
         [
             { kept: 'stopped', next: '', runs: false, why: '' },
@@ -64,6 +64,10 @@ describe('serving', () => {
         const serving = valueOf(last(read));
         expect(isUnserved(serving) || isUnserved(serving.keeps) || serving.keeps.says).toBe(
             sentence,
+        );
+        // Then - only one that waits for a yes says so, for the page to ask it
+        expect(!isUnserved(serving) && !isUnserved(serving.keeps) && serving.keeps.waits).toBe(
+            said.kept === 'unapproved' ? true : undefined,
         );
     });
 });

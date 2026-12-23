@@ -225,6 +225,15 @@ describe('page', () => {
         expect(result.content.text).toMatch(
             /Proven: a real spawn passes every check\.[\s\S]*What the agent gets[\s\S]*Apps\s*git, GitHub CLI[\s\S]*The plan[\s\S]*Fits on MacBook Pro[\s\S]*What it checks[\s\S]*Machines that follow it[\s\S]*development-linux\s*on Mac mini/u,
         );
+        expect(
+            [...result.html.text.matchAll(/class="guard">(?<said>[^<]+)</gu)].map(
+                (one) => one.groups?.said,
+            ),
+        ).toStrictEqual([
+            'A deploy key for one repository',
+            'It can only open pull requests',
+            'A warm dependency cache',
+        ]);
         expect(result.html.text).toContain('class="hfrac"');
     });
 

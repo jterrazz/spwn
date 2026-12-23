@@ -192,6 +192,7 @@ export function WidgetBox({
     readonly widget: Widget;
 }): ReactElement {
     const { open } = usePage();
+    const { tab } = widget;
     const unknown = isUnknown(widget.body);
     const spans: CSSProperties & Record<'--w' | '--wm' | '--wp', number> = {
         '--w': widget.w,
@@ -208,16 +209,20 @@ export function WidgetBox({
             style={spans}
         >
             <div className="wgh">
-                <button
-                    className="wt"
-                    onClick={() => {
-                        open({ machine: place, page: 'machine', tab: widget.tab });
-                    }}
-                    title={`Open the ${widget.by ?? widget.title} tab`}
-                    type="button"
-                >
-                    {widget.title}
-                </button>
+                {tab === undefined ? (
+                    <b>{widget.title}</b>
+                ) : (
+                    <button
+                        className="wt"
+                        onClick={() => {
+                            open({ machine: place, page: 'machine', tab });
+                        }}
+                        title={`Open the ${widget.by ?? widget.title} tab`}
+                        type="button"
+                    >
+                        {widget.title}
+                    </button>
+                )}
                 {unknown ? (
                     <span className="by" title={`${widget.title}: unknown`}>
                         —

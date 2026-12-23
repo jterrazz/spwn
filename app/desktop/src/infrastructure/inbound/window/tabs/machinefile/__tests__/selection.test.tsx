@@ -227,6 +227,30 @@ describe('selection', () => {
         expect(seen.asked).toStrictEqual([]);
     });
 
+    test.each([
+        [[], 'Nothing to change.', false],
+        [['apps'], 'Tick what to leave as it is.', true],
+    ] as const)(
+        'with %o planned, says so and offers what can be done',
+        async (keys, said, reviewed) => {
+            // Given - a plan of a machine, with these groups to change
+            const plan = { digest: 'before', keys, steps: keys };
+
+            // When - it is drawn
+            const result = await component.render(
+                placed(<Selection machine={host} plan={plan} />, fixture(), heard()),
+                async (visitor) => {
+                    await visitor.see(button('Include removals…'));
+                },
+            );
+
+            // Then - its sentence, a review only of something, and removals in reach
+            expect(result.content.text).toContain(said);
+            expect(result.content.text.includes('Review changes…')).toBe(reviewed);
+            expect(result.html.text).not.toContain('disabled');
+        },
+    );
+
     test('retries an observed unknown without counting it', retry);
 
     test.each([

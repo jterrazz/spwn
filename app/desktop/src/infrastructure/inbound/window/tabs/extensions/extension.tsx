@@ -6,6 +6,7 @@ import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { EmptyState } from '../../parts/empty.tsx';
+import { InTerminal } from '../../parts/line.tsx';
 import { Refusal, useRefused } from '../../parts/refused.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage } from '../../shell/context.tsx';
@@ -59,7 +60,7 @@ function Verb({
     if (resolved.from !== 'here') {
         return (
             <button
-                className="btn sm ghost hvb"
+                className="btn sm ghost"
                 onClick={(event) => {
                     edit(event.currentTarget);
                 }}
@@ -79,7 +80,7 @@ function Verb({
             : `Use ${above === 0 ? "All machines'" : `${device}'s`} value`;
     return (
         <button
-            className="btn sm ghost hvb"
+            className="btn sm ghost"
             onClick={() => {
                 held.run(unsetCall(extension.id, resolved.level));
             }}
@@ -175,18 +176,18 @@ function NotSet({
     readonly spot: Spot;
 }): ReactElement {
     const { announce: say } = usePage();
+    const line = setLine(extension, spot, held.fleet.built);
     const where =
         extension.summary === 'Not set'
             ? ''
-            : ` Where it is set: ${extension.summary.replace(/^Only on/u, 'only on')}.`;
+            : ` ${extension.summary.replace(/^Only on/u, 'Set on')}.`;
     return (
         <Section title={extension.name}>
             <EmptyState
-                command={setLine(extension, spot, held.fleet.built)}
                 docs={() => {
                     say('The docs open in your browser');
                 }}
-                sentence={`${extension.name} is not set for ${spot.name}.${where}`}
+                sentence={`Not set here.${where}`}
                 verb={
                     <button
                         className="btn sm"
@@ -199,6 +200,11 @@ function NotSet({
                     </button>
                 }
             />
+            {line === undefined ? null : (
+                <div className="row">
+                    <InTerminal line={line} />
+                </div>
+            )}
         </Section>
     );
 }

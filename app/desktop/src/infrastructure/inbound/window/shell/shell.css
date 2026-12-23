@@ -615,7 +615,7 @@
 }
 
 .in:has(.setrow),
-.in:has(> .unchecked),
+.in:has(> .unchecked):not(:has(> .headwrap)),
 .in:has(> .fbar + .blk .recorded) {
     max-width: 1000px;
 }

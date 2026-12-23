@@ -24,7 +24,7 @@ describe('needs', () => {
 
         // Then - the title, wherever that sentence is drawn
         const text = flat(result.content.text);
-        expect(text).toContain('Clock check is off, and its Machinefile expects on');
+        expect(text).toContain('Clock check fails');
         expect(result.html.text).not.toContain('clock-synced');
     });
 });

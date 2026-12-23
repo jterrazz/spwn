@@ -34,6 +34,9 @@ const figures = (id: string) =>
         return `${title}: ${body.kind === 'said' ? body.text : (body.figure ?? '—')}${line}`;
     });
 
+const capacity = (variant: 'drawn' | 'unserved') =>
+    widgets('mac-mini', variant).find((one) => one.key === 'capacity');
+
 describe('widgets', () => {
     test('show what its extensions expose, as the demo says it', () => {
         // Given - development-linux, running
@@ -47,8 +50,8 @@ describe('widgets', () => {
             'Accounts: Its own GitHub sign-in (Changed here)',
         ]);
         expect(widgets(id).map((one) => one.by ?? '')).toStrictEqual([
-            'Usage',
-            'Usage',
+            'Activity',
+            'Activity',
             'Storage',
             '',
         ]);
@@ -151,6 +154,24 @@ describe('widgets', () => {
         expect(widgets(id).map(({ body }) => (body.kind === 'room' ? body.unit : ''))).toContain(
             `GB given of ${gb(16)}`,
         );
+    });
+
+    test('draw the memory of a device whole, with no tab to open, and nothing where it is not served', () => {
+        // Given - the Mac mini of the demo, then the one of an engine that says no memory
+        const drawn = capacity('drawn');
+
+        // Then - the whole row, its machines named with their sizes, no link; no card on the engine
+        expect([drawn?.w, drawn?.wm, drawn?.wp, drawn?.tab, drawn?.by]).toStrictEqual([
+            12,
+            12,
+            12,
+            undefined,
+            undefined,
+        ]);
+        expect(
+            drawn?.body.kind === 'room' ? drawn.body.segments.map((one) => one.name) : [],
+        ).toContain('development-linux');
+        expect(capacity('unserved')).toBeUndefined();
     });
 
     test.each([

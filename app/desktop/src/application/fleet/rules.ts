@@ -22,6 +22,16 @@ export type StateWord = {
 export const askingTone = (state: StateWord, asks: boolean): Tone =>
     asks && state.tone === 'ok' ? 'warn' : state.tone;
 
+// value: why a place asks for someone: its first need of now, or a check that fails.
+export function askedBy(
+    needs: readonly Need[] | undefined,
+    id: string,
+    failing: boolean,
+): string | undefined {
+    const need = needs?.find((one) => one.band === 'now' && one.machine === id)?.text;
+    return need ?? (failing ? 'a check fails' : undefined);
+}
+
 // invariant: a Mac that does not answer is said in one word with one date, the same on every page.
 export const awayOf = (device: Device): string => {
     const seen = servedOf(device.lastSeen);

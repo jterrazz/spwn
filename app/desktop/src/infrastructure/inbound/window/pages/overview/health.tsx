@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { healthOf } from '../../../../../application/fleet/rules.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useNow } from '../../parts/aged.ts';
+import { Dots } from '../../parts/dots.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { matrixOf } from './matrix.ts';
@@ -210,7 +211,14 @@ export function Health(): ReactElement {
     return (
         <>
             <PageHead
-                sub={`${summed.line} · checked ${checkedAgo(lastCheck(health), now)}`}
+                sub={
+                    <Dots
+                        parts={[
+                            ['fails', summed.line],
+                            ['checked', `checked ${checkedAgo(lastCheck(health), now)}`],
+                        ]}
+                    />
+                }
                 title="Health"
             />
             <Section description={LEGEND} title="By check">
