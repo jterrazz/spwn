@@ -99,4 +99,23 @@ describe('shown', () => {
             expect([extension, on]).toStrictEqual(['example', name !== 'off']);
         },
     );
+
+    test.each(names)('the mark of the plan of an %s fits no other act', async (name) => {
+        // Given - the plan of an act
+        const stands = standing();
+        const { seen = '' } = await acts[name](stands)[0](context, dev);
+
+        // When - each other act comes with its mark
+        const refused: string[] = [];
+        for (const other of names.filter((one) => one !== name)) {
+            const [, act] = acts[other](stands);
+            const code = await codeOf(act(shownAs(context, seen), dev));
+            refused.push(code);
+        }
+        const after = await stands.rows();
+
+        // Then - both are asked again, and nothing is written
+        expect(refused).toStrictEqual(['confirmation.changed', 'confirmation.changed']);
+        expect(after).toBe('[]');
+    });
 });
