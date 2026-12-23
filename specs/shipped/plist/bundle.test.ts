@@ -217,7 +217,7 @@ describe('bundle', () => {
             const said = asked.stdout.toString();
             expect({
                 closed: said.includes(
-                    `"says":"${name} is not open, so the program that runs its machines`,
+                    `"says":"${name} is not open, so the records of its memory, the program that runs its machines`,
                 ),
                 installed: said.includes(
                     `no program named ${channels[channel].leaf} is on PATH, so a terminal cannot run ${name}"`,
