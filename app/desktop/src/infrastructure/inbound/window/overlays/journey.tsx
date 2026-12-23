@@ -18,6 +18,8 @@ import { SetupHeader } from './progress.tsx';
 import { runningOn } from './read.ts';
 import { Disks, useStep } from './setup.tsx';
 import type { Spawn } from './spawning.ts';
+import { turnsOf } from './turns.ts';
+import type { Turns } from './turns.ts';
 import { interrupted, nameOf, statusOf, Underway } from './underway.tsx';
 
 export type Creation = {
@@ -35,6 +37,7 @@ export type Journey = {
     readonly record: (creation: Creation) => void;
     readonly jobs: readonly Creation[];
     readonly shown: Layering['shown'];
+    readonly turns: Turns;
     readonly view: View;
 };
 
@@ -79,6 +82,7 @@ export function useJourneys(
             alive.current = false;
         };
     }, []);
+    const [turns] = useState(turnsOf);
     const [submitted, set] = useState<readonly Creation[]>([]);
     const jobs = creations(view, submitted);
     const record = (creation: Creation): void => {
@@ -99,7 +103,10 @@ export function useJourneys(
             })),
         [pages],
     );
-    return [wrapped, { alive: () => alive.current, jobs: [...jobs.values()], view, shown, record }];
+    return [
+        wrapped,
+        { alive: () => alive.current, jobs: [...jobs.values()], record, shown, turns, view },
+    ];
 }
 
 function retryOf(job: Creation, view: View, machine: Machine | undefined): Spawn | undefined {

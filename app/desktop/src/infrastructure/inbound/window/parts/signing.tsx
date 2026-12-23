@@ -6,7 +6,9 @@ import type { SignIn } from '../../../../application/fleet/gateway.ts';
 import { usePage } from '../shell/context.tsx';
 
 // value: the accounts read again: whether they are being read, and whether the last look was refused.
+// value: `awaits`, of a page that keeps which sign-in was opened and hears the window come back by itself.
 export type Again = {
+    readonly awaits?: (name: string) => () => void;
     readonly busy: boolean;
     readonly lost: boolean;
     readonly run: () => void;
@@ -37,13 +39,25 @@ function saysOf(name: string, phase: Phase, why: string | undefined, unknown: bo
         : (why ?? `Terminal opens with ${name}’s own sign-in. Spwn never sees your password.`);
 }
 
+type Asked = {
+    readonly again: Again;
+    readonly awaited?: boolean;
+    readonly machine: string;
+    readonly one: SignIn;
+    readonly open: Opening;
+    readonly service: string;
+};
+
 type Opening = NonNullable<NonNullable<ReturnType<typeof usePage>['shell']>['signIn']>;
 
 // invariant: Terminal opening says nothing of who signed in. The check is read again when the window is back in front.
-function useSigning(again: Again, machine: string, service: string, open: Opening) {
+function useSigning({ again, awaited = false, machine, one, open, service }: Asked) {
     const { begin, shell } = usePage();
-    const [phase, setPhase] = useState<Phase>('rest');
+    const [phase, setPhase] = useState<Phase>(awaited ? 'back' : 'rest');
     const [why, setWhy] = useState<string>();
+    if (again.busy && phase === 'away') {
+        setPhase('back');
+    }
     const look = (): void => {
         setPhase('back');
         again.run();
@@ -53,7 +67,7 @@ function useSigning(again: Again, machine: string, service: string, open: Openin
         latest.current = look;
     });
     const focused = shell?.focused;
-    const opened = phase === 'away' || phase === 'back';
+    const opened = again.awaits === undefined && (phase === 'away' || phase === 'back');
     useEffect(
         () =>
             opened
@@ -65,12 +79,14 @@ function useSigning(again: Again, machine: string, service: string, open: Openin
     );
     const press = (): void => {
         setPhase('opening');
+        const forget = again.awaits?.(one.name);
         begin(async () => {
             const result = await open(machine, service);
             const refused = result.state === 'refused';
             setWhy(refused ? result.why : undefined);
             setPhase(refused ? 'rest' : 'away');
             if (refused) {
+                forget?.();
                 again.run();
             }
         });
@@ -80,21 +96,11 @@ function useSigning(again: Again, machine: string, service: string, open: Openin
 
 // value: an account the computer waits for, whose sign-in the app opens in Terminal.
 export function Signing({
-    again,
     first,
-    machine,
-    one,
-    open,
-    service,
-}: {
-    readonly again: Again;
-    readonly first: boolean;
-    readonly machine: string;
-    readonly one: SignIn;
-    readonly open: Opening;
-    readonly service: string;
-}): ReactElement {
-    const { look, phase, press, why } = useSigning(again, machine, service, open);
+    ...asked
+}: Asked & { readonly first: boolean }): ReactElement {
+    const { again, one } = asked;
+    const { look, phase, press, why } = useSigning(asked);
     const { name } = one;
     const unknown = one.unknown === true || (again.lost && phase === 'back');
     const looks = unknown || phase === 'away';

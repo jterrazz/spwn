@@ -7,6 +7,10 @@ export const unread = new Set<string>();
 // value: the computers with another check that is not in order.
 export const faulty = new Set<string>();
 
+// value: the computers whose checks end only once `ended` is told so, with what they read when they began.
+export const slow = new Set<string>();
+export const ended: (() => void)[] = [];
+
 const full = {
     kind: 'check',
     item: 'disk-used',

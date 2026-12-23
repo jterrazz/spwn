@@ -174,4 +174,22 @@ describe('setup', () => {
         });
         expect(lookedAgain(ran, 'lab-3', before)).toBeUndefined();
     });
+
+    test('a program a look finds missing is not said to be installed', () => {
+        // Given - a ready computer that lost one of its two programs, with a sign-in awaited
+        const before = {
+            awaited: ['Claude'],
+            installed: ['ruff', 'jq'],
+            label: 'Ready',
+            ready: true,
+            waits,
+        } as const;
+        const checks = { installed: ['jq'], machine: 'lab-2', ready: false, waits, wrong: ['ruff'] };
+        const after = lookedAgain({ kind: 'done', said: '2 differ', checks }, 'lab-2', before);
+
+        // Then - the other one alone, and the sign-in is still awaited
+        expect(after?.installed).toStrictEqual(['jq']);
+        expect(after?.other).toStrictEqual(['ruff']);
+        expect(after?.awaited).toStrictEqual(['Claude']);
+    });
 });

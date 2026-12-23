@@ -3,7 +3,7 @@ import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import type { Transport } from '../../../../outbound/engine/watched.ts';
-import { accounted } from './accounts.ts';
+import { accounted, ended, slow } from './accounts.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
 import { refusalOf } from './refusing.ts';
@@ -264,7 +264,14 @@ export function workstation(fault = '', seed = 1) {
             if (call === 'machines.create' || call === 'machines.start') {
                 act(call, tell);
             } else if (refusal === undefined) {
-                tell({ answer: reply(call, String(input.key)) });
+                const answer = reply(call, String(input.key));
+                if (call === 'checks.run' && slow.has(guest.id)) {
+                    ended.push(() => {
+                        tell({ answer });
+                    });
+                } else {
+                    tell({ answer });
+                }
             } else {
                 tell({ failure: { code: refusal, when: 'not yet' } });
             }

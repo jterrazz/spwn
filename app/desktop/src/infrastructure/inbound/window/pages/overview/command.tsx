@@ -5,11 +5,13 @@ import type { ReactElement } from 'react';
 import type {
     Device,
     JournalEntry,
+    LibraryEntry,
     MachineChecks,
     Need,
 } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
+import { needsNamed } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Ghost } from '../../parts/ghost.tsx';
 import { useLacking } from '../../parts/older.tsx';
@@ -25,6 +27,15 @@ import { everyOne, rulesTile, served, valueOf, verdictAge } from './post.ts';
 import { Rooms } from './rooms.tsx';
 import { Recent, Start, startersOf } from './start.tsx';
 import { Unchecked } from './untracked.tsx';
+
+function useNeeds(library: readonly LibraryEntry[]): Read<readonly Need[]> {
+    const { fleet } = usePage();
+    const read = useRead(fleet.needs);
+    return useMemo(
+        () => (read.kind === 'read' ? { ...read, value: needsNamed(read.value, library) } : read),
+        [library, read],
+    );
+}
 
 function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
     const named: Record<string, string> = {};
@@ -156,7 +167,7 @@ export function CommandPost(): ReactElement {
     const { fleet, open } = usePage();
     const { view, devices } = usePost();
     const { act, refused } = useAct(view);
-    const needs = useRead(fleet.needs);
+    const needs = useNeeds(view.library);
     const results = useRead(fleet.health);
     const ruled = useRead(fleet.rules);
     const journal = served(useRead(fleet.journal));

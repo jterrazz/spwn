@@ -1,12 +1,9 @@
 import { Button } from '@spwn/components/graphite';
-import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { About } from '../../../../application/fleet/gateway.ts';
-import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
+import type { LibraryEntry } from '../../../../application/fleet/model.ts';
 import { serviceOf } from '../../../../application/fleet/service.ts';
-import { unreadAgain } from '../../../../application/fleet/setup.ts';
-import { lookedAgain } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
 import { Can, useAbout } from '../pages/library/offer.tsx';
 import { Sign } from '../pages/library/sign.tsx';
@@ -14,83 +11,19 @@ import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer, Vitals } from '../parts/computer.tsx';
 import { Icon } from '../parts/icons.tsx';
 import { usePage } from '../shell/context.tsx';
-import { checking, needing } from './next.ts';
+import { useAgain } from './again.ts';
+import type { Looking } from './again.ts';
+import { needing } from './next.ts';
 import { Sampled, useSample } from './sample.tsx';
 import type { Trial } from './sample.tsx';
 import { SignIns } from './signins.tsx';
-import type { Again } from './signins.tsx';
 
-export type Arrived = {
+export type Arrived = Looking & {
     readonly entry: LibraryEntry | undefined;
     readonly file: string | undefined;
     readonly library: readonly LibraryEntry[];
-    readonly machine: Machine;
     readonly more: ReactNode;
-    readonly setup: Setup;
-    readonly step: (value: Setup) => void;
 };
-
-// invariant: one look at a time. A look asked for meanwhile is taken once, after the one that runs. Once its owner has
-// invariant: left the page, a late answer writes nothing: it would bring the page back.
-function useAgain(props: Arrived): Again & { readonly leave: () => void } {
-    const { begin, fleet } = usePage();
-    const [busy, setBusy] = useState(false);
-    const [tried, setTried] = useState(false);
-    const [lost, setLost] = useState(false);
-    const latest = useRef(props);
-    const looks = useRef({ left: false, more: false, runs: false });
-    useEffect(() => {
-        latest.current = props;
-    });
-    const read = async (): Promise<void> => {
-        const { id } = latest.current.machine;
-        const old = await unreadAgain(fleet);
-        const ran = old
-            ? undefined
-            : await fleet.run(checking(id), { kind: 'yes' }, undefined, () => undefined);
-        if (looks.current.left) {
-            return;
-        }
-        const { setup, step } = latest.current;
-        const next = ran && lookedAgain(ran, id, setup);
-        setLost(next === undefined);
-        setTried(next !== undefined);
-        if (next !== undefined) {
-            step(next);
-        }
-    };
-    const run = (): void => {
-        const { current } = looks;
-        current.more = current.runs;
-        if (current.runs) {
-            return;
-        }
-        current.runs = true;
-        setBusy(true);
-        begin(async () => {
-            try {
-                do {
-                    current.more = false;
-                    await read();
-                } while (current.more && !current.left);
-            } finally {
-                current.runs = false;
-                setBusy(false);
-            }
-        });
-    };
-    // invariant: a page opened again with a need on it looks once, for its owner may have seen to it meanwhile.
-    const reopened = useRef(props.setup.other === undefined ? undefined : run);
-    useEffect(() => {
-        reopened.current?.();
-    }, []);
-    const leave = (): void => {
-        const { setup, step } = latest.current;
-        looks.current.left = true;
-        step({ ...setup, left: true });
-    };
-    return { busy, leave, lost, run, tried };
-}
 
 // value: what else needs its owner on a ready computer, on one line. Its checks are one press away,
 // value: and the computer is still ready on the way back.
@@ -217,7 +150,7 @@ function Accounts({
     again,
     first,
     machine,
-    setup: { signed = [], waits = [] },
+    setup: { awaited = [], signed = [], waits = [] },
     terminal,
 }: Pick<Parameters<typeof SignIns>[0], 'again' | 'first' | 'machine' | 'terminal'> & {
     readonly about: About | undefined;
@@ -229,6 +162,7 @@ function Accounts({
     return (
         <SignIns
             again={again}
+            awaited={awaited}
             first={first}
             machine={machine}
             needs={(about?.waits ?? []).map((key) => serviceOf(key))}
@@ -274,7 +208,7 @@ export function Arrival(props: Arrived): ReactElement {
                 title={machine.name}
             />
             {setup.other === undefined ? null : (
-                <Other machine={machine.id} says={needing(setup.other, library)} />
+                <Other machine={machine.id} says={`${again.lost ? 'Spwn could not check again. ' : ''}${needing(setup.other, library)}`} />
             )}
             {trial.ran === undefined ? null : <Sampled ran={trial.ran} />}
             <div className="two-up">
