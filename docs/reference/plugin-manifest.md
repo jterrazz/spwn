@@ -123,6 +123,7 @@ A script that installs an app on the system it names, or on every system when it
 | `run`          | text, never empty                                                                  | one of a group | The command line run as it is written.                                                                                                                            |
 | `shell`        | one of `sh`, `bash`                                                                | optional       | The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; omit this for `run` and `from`.                      |
 | `installed-if` | a sign                                                                             | required       | How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0, which no check runs yet.               |
+| `removed-by`   | text, the removal script `scripts/remove.sh`                                       | optional       | The file in the plugin that takes back what the script did, `scripts/remove.sh`: a removal shows it whole and runs it with the rights of the script.              |
 
 It uses a `url`, a file `from` the plugin or an inline `run`: exactly one of `url`, `from`, `run`.
 

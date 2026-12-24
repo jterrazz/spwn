@@ -178,6 +178,12 @@
                                         "type": "string",
                                         "x-spwn-role": "effect"
                                     },
+                                    "removed-by": {
+                                        "description": "The file in the plugin that takes back what the script did, `scripts/remove.sh`: a removal shows it whole and runs it with the rights of the script.",
+                                        "pattern": "^scripts/remove[.]sh$",
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
                                     "run": {
                                         "description": "The command line run as it is written.",
                                         "minLength": 1,

@@ -23,7 +23,7 @@ export type System = {
 
 // value: one way an app is installed: the manager it is asked of, by its key, the names asked of it, the system it
 // is for, what it asks of the machine, for a script its words and how drift sees it, and for an installer package of
-// macOS its address.
+// macOS its address; and the words that take back what a script did, when its plugin has some.
 export type Method = {
     readonly manager: string;
     readonly names: readonly string[];
@@ -32,6 +32,7 @@ export type Method = {
     readonly sudo?: boolean;
     readonly script?: Script;
     readonly installedIf?: InstalledIf | undefined;
+    readonly removal?: string | undefined;
     readonly pkg?: Pkg;
 };
 
@@ -43,6 +44,7 @@ function scripted(entry: Scripted): Method {
         manager: 'script',
         names: [],
         os,
+        removal: entry.removal,
         ...(sudo === undefined ? {} : { sudo }),
         script: {
             ...(from === undefined ? {} : { from }),
@@ -163,4 +165,9 @@ export function scriptedStep(name: string, method: Method, source: string): stri
               ...changeOf('', `${(run ?? '').replace(/\n$/u, '')}\n`),
           ].join('\n')
         : `run the install script of ${name}, fetched from ${shownAddress(url)} as the install runs${by}, of the plugin ${source}${restGiven(url)}`;
+}
+
+// invariant: a removal shows every line it runs, as an install does.
+export function removalStep(name: string, removal: string): string {
+    return [`run the removal script of ${name}:`, ...changeOf('', removal)].join('\n');
 }

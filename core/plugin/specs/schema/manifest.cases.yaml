@@ -238,6 +238,7 @@
       - 'app.install.script.run accepted'
       - 'app.install.script.url absent'
       - 'app.install.script.from absent'
+      - 'app.install.script.removed-by absent'
       - 'app.install.script.installed-if accepted'
       - 'app.install.script.installed-if.path accepted'
       - 'app.install.script.installed-if.command absent'
@@ -700,6 +701,30 @@
           install:
               script:
                   - {from: scripts/install.sh, installed-if: { command: tool }}
+- does: 'the plugin takes back what its script did'
+  proves: ['app.install.script.removed-by accepted']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {from: scripts/install.sh, removed-by: scripts/remove.sh, installed-if: { command: tool }}
+- does: 'a removal outside the plugin or a list of paths'
+  proves:
+      - 'app.install.script.removed-by does-not-fit'
+      - 'app.install.script.removed-by wrong-type'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {run: a, removed-by: ../remove.sh, installed-if: { command: tool }}
+                  - {run: a, removed-by: [x], installed-if: { command: tool }}
+  says:
+      - '6:36: `app.install.script[0].removed-by` is not the removal script `scripts/remove.sh`'
+      - '7:36: `app.install.script[1].removed-by` is a list, where text is expected'
 - does: 'a script outside the plugin or a list of paths'
   proves: ['app.install.script.from does-not-fit', 'app.install.script.from wrong-type']
   given: |

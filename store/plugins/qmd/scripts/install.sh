@@ -27,6 +27,7 @@ if [ ! -x "$program" ]; then
     d=$(mktemp -d "$HOME/.local/share/.qmd-new.XXXXXX")
     trap 'rm -rf -- "$d"' EXIT
     "$mise" -C / --yes install-into "npm:@tobilu/qmd[minimum_release_age=$day]@$version" "$d/qmd"
+    test -x "$d/qmd/node_modules/.bin/qmd" || { echo "qmd: mise left no program at node_modules/.bin/qmd, as it does when its setting npm.package_manager names another tool than npm. Run 'mise settings unset npm.package_manager', then try again" >&2; exit 1; }
     "$d/qmd/node_modules/.bin/qmd" --version
     # invariant: a folder of that name with no program in it is of an install that was cut.
     rm -rf -- "$root"

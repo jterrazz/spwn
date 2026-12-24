@@ -126,4 +126,37 @@ describe('bare', () => {
             'twelfth',
         ]);
     });
+
+    // invariant: a program that another one starts is called too, whichever of the shell's ways hands it over.
+    test.each([
+        ['backquotes', 'x=`asked --x`; echo "a `asked` b"'],
+        ['xargs', 'ls | xargs -0 -n 1 asked -q'],
+        ['find -exec', String.raw`find . -name '*.zip' -exec asked -o {} \;`],
+        ['nice', 'nice -n 5 asked x'],
+        ['command', 'command asked x'],
+        ['su -c', "su person -c 'asked x'"],
+        ['a shell with options', "bash -e -c 'asked x'"],
+        ['eval', 'eval "asked x"'],
+        ['trap', "trap 'asked x' EXIT"],
+        ['a file made of a command', 'diff <(asked x) file'],
+        ['another in it', 'x=$(echo `asked x`)'],
+        ['a text handed on input', 'cat <<END\na $(asked x)\nEND'],
+    ])('a program started by %s is found', (_way, script) => {
+        // Given - a script where only that way names the program
+        const called = [...programsOf(script)];
+
+        // Then - it is among those the script calls
+        expect(called).toContain('asked');
+    });
+
+    test('a question about a program calls none', () => {
+        // Given - where it is, and a search that starts nothing
+        const called = [...programsOf('command -v asked; find . -name asked')];
+
+        // Then - the search alone is called
+        expect(called).toStrictEqual(['find']);
+
+        // Then - a text whose ending word is quoted, which the shell hands over as it is
+        expect([...programsOf("cat <<'END'\n$(asked x)\nEND")]).toStrictEqual(['cat']);
+    });
 });

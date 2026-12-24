@@ -17,6 +17,10 @@ every installer available for separate review. These probes are
 [ignored by this build](../../core/machine/plugin/README.md#can-a-probe-skip-an-install).
 Prefer a path or command when one proves installation.
 
+If the installer writes as an administrator, add `scripts/remove.sh`, name it with
+`removed-by: scripts/remove.sh` and have it take back everything the installer
+wrote. See [the browser of the jobs](browser-sandbox.yaml).
+
 ## What may a script call?
 
 **Name every program a new Ubuntu 24.04 lacks in `requires`.** The image has
@@ -31,6 +35,6 @@ is read by a person first, then written there with what it calls.
 One package it needs, `stdout-update` 4.1.2, was published on 2026-12-22 without the
 proof of origin its versions had before. mise refuses it, and that check
 stays on. [The script](qmd/scripts/install.sh) asks mise for the packages as they stood the
-day before, so an update brings nothing newer. Bun makes no such check. When
+day before, so an update brings nothing newer and says why. Bun makes no such check. When
 `stdout-update` or qmd publishes a version mise accepts, delete the script and its
 preference in [the plugin](qmd.yaml).

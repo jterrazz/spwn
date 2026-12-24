@@ -16,7 +16,7 @@ runs:
       exit: 0
       stdout: |
           steps
-          none
+          held: nothing to update: the plugin's own script installs one version, and another comes with a newer plugin. Say it again
           writes
           none
     - command: plugins remove held --on dev --plan

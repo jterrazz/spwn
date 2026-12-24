@@ -156,7 +156,8 @@ fetches the script without running it, shows its SHA-256 and covers its
 bytes with the plan digest. An install with `--seen` refuses if the
 address now serves other bytes. Without `--seen` a confirmed install
 runs what the address serves then. A [direct update](internal/application/updating.ts)
-fetches and trusts the script again. Inline scripts and local installer files have no such update step.
+fetches and trusts the script again. Inline scripts and local installer files have no such update step:
+an update that names their plugin says so, with the plugin's own summary.
 A manager you took off the machine by hand is left out of an update, which says
 so: an apply brings it back.
 
@@ -497,8 +498,11 @@ After authorization the engine can write several `begun` records before
 the package steps. A failed write can leave some in place. If the
 [admin guard dies](specs/plugin/guards/) or guest admin work times out,
 earlier work might still be running. Inspect the machine before retrying.
-A script record names the URL or command. Forgetting it does not reverse
-the script's writes.
+A script record names the URL or command. If the plugin names a removal
+script with `removed-by: scripts/remove.sh`, the removal shows it line by line
+and runs it with the rights of the install. The record goes only after it
+succeeds. Without one, forgetting the record does not reverse the script's
+writes.
 
 `spwn plugins list --on dev` shows records. For APT and Homebrew,
 `spwn plugins show` checks the current method against the machine. At

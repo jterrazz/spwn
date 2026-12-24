@@ -7,7 +7,10 @@ export type Token = {
 
 type Read = { readonly tokens: readonly Token[]; readonly inside: readonly string[] };
 
-const operator = /^(?:&&|\|\||;;|<<-?|>>|[<>]&|[;&|()<>\n])/u;
+// value: a file made of what a command says, or read by one: `<(…)` and `>(…)`.
+const made = /^[<>]\(/u;
+
+const operator = /^(?![<>]\()(?:&&|\|\||;;|<<-?|>>|[<>]&|[;&|()<>\n])/u;
 
 // value: where a bracket opened just before `from` closes, its own quotes and brackets passed over.
 function closing(text: string, from: number): number {
@@ -44,6 +47,11 @@ function signed(text: string, at: number): Piece | undefined {
         const inside = text.startsWith('$((', at) ? '' : text.slice(at + 2, end);
         return { end: end + 1, inside, text: '$()' };
     }
+    if (text[at] === '`') {
+        const end = /(?<!\\)`/u.exec(text.slice(at + 1))?.index ?? text.length;
+        const inside = text.slice(at + 1, at + 1 + end).replaceAll('\\`', '`');
+        return { end: at + end + 2, inside, text: '$()' };
+    }
     if (text.startsWith('${', at)) {
         const end = text.indexOf('}', at) + 1;
         return { end, text: text.slice(at, end) };
@@ -55,10 +63,19 @@ function signed(text: string, at: number): Piece | undefined {
     return undefined;
 }
 
+// value: the piece a sign starts under the quote it is written in: none in single quotes, a made file in no quote alone.
+function shaped(text: string, at: number, quote: string): Piece | undefined {
+    if (quote === '' && made.test(text.slice(at, at + 2))) {
+        const end = closing(text, at + 2);
+        return { end: end + 1, inside: text.slice(at + 2, end), text: '$()' };
+    }
+    return quote === "'" ? undefined : signed(text, at);
+}
+
 // value: the next piece of a word, under the quote it is written in, or none where the word ends.
 function pieceAt(text: string, at: number, quote: string): Piece | undefined {
     const one = text[at] ?? '';
-    const own = quote === "'" ? undefined : signed(text, at);
+    const own = shaped(text, at, quote);
     if (own !== undefined) {
         return own;
     }
@@ -105,15 +122,32 @@ function passed(text: string, at: number): number | undefined {
     return undefined;
 }
 
+// value: the commands the shell runs to write a text handed on input, where the word that ends it stands bare.
+function expanded(body: string): readonly string[] {
+    const inside: string[] = [];
+    let at = 0;
+    while (at < body.length) {
+        const piece = signed(body, at);
+        inside.push(piece?.inside ?? '');
+        at = piece?.end ?? at + 1;
+    }
+    return inside.filter((one) => one !== '');
+}
+
+type End = { readonly bare: boolean; readonly word: string };
+
 // value: the texts handed on input that start on this line, by the word that ends each: one that starts as a shell
-// script is kept to be read, any other is data.
-function bodiesAt(text: string, start: number, ends: readonly string[]) {
+// script is kept to be read, any other is data but for the commands the shell runs in it.
+function bodiesAt(text: string, start: number, ends: readonly End[]) {
     const inside: string[] = [];
     let at = start;
-    for (const end of ends) {
-        const stop = new RegExp(`^\\t*${end}$`, 'mu').exec(text.slice(at));
+    for (const { bare, word } of ends) {
+        const stop = new RegExp(`^\\t*${word}$`, 'mu').exec(text.slice(at));
         const body = text.slice(at, at + (stop?.index ?? text.length));
-        inside.push(/^#!\S*(?:\/| )(?:ba|da)?sh\b/u.test(body) ? body : '');
+        inside.push(
+            /^#!\S*(?:\/| )(?:ba|da)?sh\b/u.test(body) ? body : '',
+            ...(bare ? expanded(body) : []),
+        );
         at += body.length + (stop?.[0].length ?? 0);
     }
     return { at, inside };
@@ -123,15 +157,17 @@ function bodiesAt(text: string, start: number, ends: readonly string[]) {
 export function read(text: string): Read {
     const tokens: Token[] = [];
     const inside: string[] = [];
-    const ends: string[] = [];
+    const ends: End[] = [];
     let at = 0;
     while (at < text.length) {
         const [first = ''] = operator.exec(text.slice(at)) ?? [];
         const after = first === '' ? passed(text, at) : undefined;
         if (first.startsWith('<<')) {
             const [space = ''] = /^\s*/u.exec(text.slice(at + first.length)) ?? [];
-            const word = wordAt(text, at + first.length + space.length);
-            ends.push(word.token.text);
+            const from = at + first.length + space.length;
+            const word = wordAt(text, from);
+            const ending = word.token.text;
+            ends.push({ bare: text.slice(from, word.at) === ending, word: ending });
             ({ at } = word);
         } else if (first !== '') {
             tokens.push({ kind: 'operator', plain: true, text: first });

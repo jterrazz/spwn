@@ -37,7 +37,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [bookkeeper-sample](../../store/plugins/bookkeeper-sample.yaml)             | `files`, `kind`, `requires`, `skills`, `summary`                              |
 | [bookkeeper-skills](../../store/plugins/bookkeeper-skills.yaml)             | `kind`, `requires`, `skills`, `summary`                                       |
 | [browser-libraries](../../store/plugins/browser-libraries.yaml)             | `app`, `kind`, `summary`                                                      |
-| [browser-sandbox](../../store/plugins/browser-sandbox.yaml)                 | `app`, `internal`, `kind`, `summary`                                          |
+| [browser-sandbox](../../store/plugins/browser-sandbox.yaml)                 | `app`, `internal`, `kind`, `requires`, `summary`                              |
 | [browser-shell](../../store/plugins/browser-shell.yaml)                     | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                    |
 | [browser-use](../../store/plugins/browser-use.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [build-essential](../../store/plugins/build-essential.yaml)                 | `app`, `kind`, `provides`, `summary`                                          |

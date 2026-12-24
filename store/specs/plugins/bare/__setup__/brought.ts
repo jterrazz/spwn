@@ -67,12 +67,17 @@ const providedBy = (names: Iterable<string>): ReadonlySet<string> =>
 
 // value: the arms of the job's own check, each the test of one tool a role brings.
 export const checker = textOf('job-workspace', scriptsOf('job-workspace')[0] ?? {});
-export const arms = new Map(
-    [...checker.matchAll(/^ {8}(?<name>[a-z-]+)\)(?<arm>.*?);;$/gmsu)].map(({ groups }) => [
-        groups?.name ?? '',
-        groups?.arm ?? '',
-    ]),
-);
+export const arms = new Map([
+    // value: the test of a sign-in, which is the first branch of the script.
+    [
+        'claude-auth',
+        /^if \[ "\$\{1-\}" = claude-auth \]; then\n(?<arm>.*?)^elif /msu.exec(checker)?.groups
+            ?.arm ?? '',
+    ],
+    ...[...checker.matchAll(/^ {8}(?<name>[a-z-]+)\)(?<arm>.*?);;$/gmsu)].map(
+        ({ groups }) => [groups?.name ?? '', groups?.arm ?? ''] as const,
+    ),
+]);
 
 // value: the programs of a list a bare Ubuntu lacks, and nothing given brings.
 export const lacking = (called: Iterable<string>, names: Iterable<string>): readonly string[] => {

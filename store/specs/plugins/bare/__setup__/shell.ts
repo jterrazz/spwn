@@ -3,16 +3,34 @@ import type { Token } from './words.ts';
 
 const leading = new Set(['!', '{', 'do', 'elif', 'else', 'if', 'then', 'time', 'until', 'while']);
 
+// value: the programs that run the words they are given, by the options of each that take a value.
 const flagsOf: ReadonlyMap<string, readonly string[]> = new Map([
+    ['command', []],
     ['env', ['-u']],
     ['exec', []],
+    ['ionice', ['-c', '-n']],
+    ['nice', ['-n']],
     ['nohup', []],
     ['sudo', ['-u']],
     ['timeout', ['-k', '-s']],
+    ['xargs', ['-I', '-L', '-P', '-a', '-d', '-n', '-s']],
 ]);
+
+// value: the words `find` runs on what it finds.
+function found(rest: readonly string[]): readonly string[] {
+    const at = rest.findIndex((one) => /^-(?:exec|execdir|ok|okdir)$/u.test(one));
+    return at === -1 ? [] : rest.slice(at + 1);
+}
 
 // value: the words a command hands on to be run, those of the command itself and its own options passed over.
 function handed([program = '', ...rest]: readonly string[]): readonly string[] | undefined {
+    if (program === 'find') {
+        return found(rest);
+    }
+    // value: `command -v` asks where a program is, and runs none.
+    if (program === 'command' && /^-[vV]$/u.test(rest[0] ?? '')) {
+        return undefined;
+    }
     const valued = flagsOf.get(program);
     if (valued === undefined) {
         return undefined;
@@ -174,15 +192,26 @@ function runBy(words: readonly string[], own: Calls['own']): readonly string[] {
     return shifts === undefined ? [] : words.slice(shifts + 1);
 }
 
+// value: the words a command hands to a shell as one text, to be read as a script of its own.
+function textsOf([word = '', ...rest]: readonly string[]): readonly string[] {
+    const program = nameOf(word) ?? '';
+    if (program === 'eval') {
+        return [rest.join(' ')];
+    }
+    if (program === 'trap') {
+        return rest.slice(0, 1).filter((one) => one !== '-');
+    }
+    const at = /^(?:(?:ba|da|z)?sh|su)$/u.test(program) ? rest.indexOf('-c') : -1;
+    return at === -1 ? [] : rest.slice(at + 1, at + 2);
+}
+
 function called(words: readonly string[], calls: Calls): void {
-    const [word = '', option, script = ''] = words;
+    const [word = ''] = words;
     const name = calls.own.has(word) ? undefined : nameOf(word);
     if (name !== undefined && !builtins.has(name)) {
         calls.names.add(name);
     }
-    if (option === '-c' && /^(?:ba|da)?sh$/u.test(name ?? '')) {
-        calls.inside.push(script);
-    }
+    calls.inside.push(...textsOf(words));
     const run = runBy(words, calls.own);
     if (run.length > 0) {
         called(run, calls);

@@ -5,13 +5,12 @@ requires:
     - '@spwn/browser-libraries'
     - '@spwn/browser-sandbox'
     - '@spwn/job-workspace'
-    - '@spwn/unzip'
 app:
     install:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/browser-shell-1208-b181e7d8/.whole }
+              installed-if: { path: ~/.local/share/browser-shell-1208-d5246fca/.whole }
 checks:
     - name: browser-ready
       summary: 'Whether the browser opens a page and runs its script.'
@@ -19,4 +18,4 @@ checks:
       values:
           ok: 'browser-ready: works'
           broken: 'browser-ready: broken'
-      fix: 'Apply the job again, which lets the browser make its own sandbox. If it stays broken, in the machine run `mkdir -p ~/set-aside && mv ~/.local/share/browser-shell-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/browser-shell --on <machine> --confirm @spwn/browser-shell`, then apply the job again.'
+      fix: 'Apply the job again. If the browser stays broken, on the Mac run `spwn plugins remove @spwn/browser-shell @spwn/browser-sandbox --on <machine> --confirm "@spwn/browser-shell @spwn/browser-sandbox"`, then apply the job again.'

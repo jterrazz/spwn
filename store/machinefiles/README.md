@@ -79,11 +79,27 @@ spwn checks run --on edit
 
 Chromium keeps each page in a sandbox. Ubuntu 24.04 forbids that to programs it
 does not know. The jobs with a browser therefore show one administrator step,
-[browser-sandbox](../plugins/browser-sandbox/scripts/install.sh). It writes
-`/etc/apparmor.d/spwn-browser-shell`, which allows the sandbox to that browser
-alone. The limit stays on for every other program. The profile names a path in
-the person's home folder: a program running as that person can replace the browser
-there and receive the same right.
+[browser-sandbox](../plugins/browser-sandbox/scripts/install.sh). It puts the
+browser in `/opt/spwn`, a folder of the administrator that your account can
+read and cannot change. Where Ubuntu sets that limit, it also writes
+`/etc/apparmor.d/spwn-browser-shell`, which allows the sandbox to that one file
+by its exact path. The limit stays on for every other program. A system without
+the limit gets the browser and no profile.
+
+The profile gives the browser no more than Ubuntu gives the browsers it knows. A
+program on the machine can still start this one and ask it to run a page.
+
+### Who updates the browser?
+
+The store does, since your account cannot. The version is written in the plugin
+with the sum of its download. A newer one comes with a newer Spwn, as an
+administrator step in the plan of your next apply. It replaces the profile
+first, then removes the older browser. The night's updates never do it.
+
+Removing `@spwn/browser-sandbox` shows one more administrator step,
+[its removal script](../plugins/browser-sandbox/scripts/remove.sh). It unloads the
+profile, then deletes the profile and the browser. If the unload fails, it
+stops and leaves both.
 
 The check `browser-ready` opens a page with Agent Browser, as you do. It says the
 browser is broken when the sandbox cannot start.

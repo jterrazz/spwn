@@ -19,6 +19,7 @@ import { probesIn } from '../../../../core/machine/plugin/specs/plugin/__setup__
 import {
     installing,
     recordOf,
+    removal,
     updating,
 } from '../../../../core/machine/plugin/specs/plugin/__setup__/bench.ts';
 import { inWorld } from '../../../../core/machine/plugin/specs/plugin/__setup__/store.ts';
@@ -156,6 +157,17 @@ async function updated(dev: ReturnType<typeof prepared>, words: readonly string[
     deepStrictEqual([exit, error], [0, '']);
 }
 
+// value: what a removal by name asked the machine.
+async function takenBack(
+    dev: ReturnType<typeof prepared>,
+    asked: readonly string[][],
+): Promise<string[][]> {
+    const before = asked.length;
+    const [exit, , error] = await dev.command(...removal(name));
+    deepStrictEqual([exit, error], [0, '']);
+    return asked.slice(before);
+}
+
 const machine: Machine = (text, ground = {}) => {
     const dev = prepared(text, ground);
     const key = dev.part.keys?.find((one) => one.name === 'plugins');
@@ -206,6 +218,7 @@ const machine: Machine = (text, ground = {}) => {
         install,
         prepare,
         refuse,
+        remove: async () => await takenBack(dev, asked),
         elsewhere,
         marked,
         origin,

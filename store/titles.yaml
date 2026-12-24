@@ -16,7 +16,7 @@ plugins:
     bookkeeper-sample: Bookkeeper tools and sample
     bookkeeper-skills: Bookkeeper skills
     browser-libraries: Browser libraries for Ubuntu
-    browser-sandbox: Sandbox of the job's browser
+    browser-sandbox: Browser of the job and its sandbox
     browser-shell: Chromium headless shell
     browser-use: Browser Use
     build-essential: C compiler and make
