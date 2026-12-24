@@ -608,13 +608,8 @@ names it.
   Avoid running another installer at the same time. The check and the
   manager command are separate operations. So are an install and the
   reading of its receipt.
-- A record from before receipts says that Spwn installed a package, and cannot
-  say that the copy there now is that one. An update leaves it. The next apply
-  by day shows [one step](internal/application/confirming.ts) that names every
-  such package with its version. Your yes gives each a receipt for updates
-  alone: Spwn never removes a copy that was only confirmed. A night, or a plan
-  you did not see, confirms nothing. `spwn plugins install` asks the same when given
-  the digest of its plan.
+- A record with no receipt of a package leaves that package alone: an update
+  and a removal say so, with the command that gives it to Spwn or removes it.
 - If you remove a plugin while another still needs its package, the plugin
   leaves the list at once and its [receipt passes on](internal/application/inheriting.ts)
   to the other plugin. Removing that one last removes the package. The
@@ -650,9 +645,7 @@ names it.
   answer of `spwn plugins update`. The plan of an install does not name it.
 - A Spwn update renews a matching receipt. An outside upgrade, a reinstall
   of the same version or leftovers from an interrupted removal can leave
-  packages for you to review. An older record with only an `added` list
-  grants no permission to remove anything. The plan says so, and the removal
-  gives the command
+  packages for you to review. The removal gives the command
   you can run yourself, such as `sudo apt-get remove jq`,
   `brew uninstall --formula jq` or `brew uninstall --cask zed`.
 - [Simulation](internal/application/simulated.ts) can refuse an APT removal
@@ -677,8 +670,8 @@ key. Merely listing a pack for apply does not bake its plugins.
 
 - A plugin's `title`, its comments, each `summary` and the `fix` of a check
   run nothing, so a change of those alone installs nothing again and keeps
-  no night. A record an earlier engine made takes any byte as a change until
-  the next install.
+  no night. A record with no digest of what its plugin does takes any byte as
+  a change until the next install.
 - A changed source blocks a direct update that names the plugin, and an install
   that reaches it without its name. An update of everything leaves it, says so
   and moves the others. Review it and name it again for a direct

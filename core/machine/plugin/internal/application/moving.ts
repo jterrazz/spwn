@@ -6,7 +6,6 @@ import type { Install } from '../../contract/documents.ts';
 import { newer } from '../domain/ordering.ts';
 import { same } from '../domain/record.ts';
 import { onOldNode } from './choosing.ts';
-import { waiting } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { forbiddenBy } from './managed.ts';
@@ -155,11 +154,7 @@ export async function prepareUpdate(
         ...[...left, ...besides].map((one) => one.says),
         ...older,
         ...(await saidLeft(context, machine, [
-            ...waiting(
-                moving,
-                moving.map((one) => one.plugin),
-            ),
-            ...others.filter((one) => one.why !== 'unsure'),
+            ...others,
             ...seen,
         ])),
         ...[...rooted].map(

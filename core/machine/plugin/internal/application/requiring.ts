@@ -9,7 +9,6 @@ import { same, shared } from '../domain/record.ts';
 import { asked, names } from '../domain/steps.ts';
 import { inventoryOf } from './held.ts';
 import { heldBefore } from './receipts.ts';
-import { legacy } from './saying.ts';
 
 // value: a plugin of a plan with an app, and the method chosen for the machine.
 type Apped = {
@@ -28,7 +27,6 @@ type Requirements = {
     readonly there?: (name: string) => boolean;
     // value: whether a version the plugin's manager does not hold for Spwn or its owner's files is there all the same.
     readonly loose?: (name: string, version: string) => boolean;
-    readonly left: readonly string[];
 };
 
 // invariant: what takes a script back is recorded as its install is planned, words and rights, so no later file of the
@@ -58,9 +56,8 @@ function nameless(
                   names: [asked(method.script)],
               },
               method,
-              left: [],
           }
-        : { method, left: [] };
+        : { method };
 }
 
 // value: whether a tool there, of a manager that lists its own globals, has no receipt on the plugin's own record: it is
@@ -89,20 +86,19 @@ export async function requirements(
     const { name: plugin, runs, source } = one;
     const base = { machine: machine.name(), plugin, runs, source, way: by };
     if (required.length === 0) {
-        return plans ? nameless(one.app, method, base) : { left: [] };
+        return plans ? nameless(one.app, method, base) : {};
     }
     const record = { added: [], ...at, ...base, names: required };
-    const left = legacy(at);
     const inventory =
         by !== 'apt' && brought.has(by) ? undefined : await inventoryOf(context, machine, by);
     const retry = at !== undefined && same(at, one);
     const missing = required.filter((name) => inventory?.installed(name) !== true);
     if (retry && missing.length === 0) {
-        return { record, left };
+        return { record };
     }
     const before = heldBefore(record, at, inventory);
     if (missing.length === 0 && sharing(by, at, required)) {
-        return { record: { ...record, before, begun: true }, left };
+        return { record: { ...record, before, begun: true } };
     }
     const planned = shared(record, earlier);
     return {
@@ -119,6 +115,5 @@ export async function requirements(
                       inventory.known(name, version),
               }
             : {}),
-        left,
     };
 }

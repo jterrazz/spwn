@@ -15,7 +15,6 @@ import type {
 import { afterwards } from './allowing.ts';
 import { appsApart } from './apart.ts';
 import { movingOf, updatingOf } from './choosing.ts';
-import { confirmed, confirming, withAgreed } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { foretold } from './foretelling.ts';
@@ -109,7 +108,7 @@ export class Plugins {
         };
     }
 
-    // value: the plan of an install of the plugins typed, and the records it was read against.
+    // value: the plan of an install of the plugins typed.
     async #installing(context: Context, machine: Machine, typed: string) {
         const { wait } = this.#handed;
         const records = await recordsOf(context, this.#handed, machine);
@@ -124,7 +123,7 @@ export class Plugins {
         const { needed: names } = planned;
         const terminal = await unlooked(context, machine, { names, planned, wait });
         const notices = [...planned.notices, ...terminal.map((says) => ({ plugin: '', says }))];
-        return { planned: { ...planned, notices }, records, terminal };
+        return { planned: { ...planned, notices }, terminal };
     }
 
     // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
@@ -133,10 +132,9 @@ export class Plugins {
     // (156, QA-FINAL's N2). A script its maker serves is fetched as the install fetches it, named by its
     // address and the plugin's sum, and held in the digest by the sum of its bytes, which a notice says.
     async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
-        const { planned, records } = await this.#installing(context, machine, input.plugin);
+        const { planned } = await this.#installing(context, machine, input.plugin);
         const notices = await besideOf(context, machine, planned);
-        const { acts } = await confirming(context, machine, records, planned.needed);
-        const shown = [...acts, ...refreshed(planned.acts)];
+        const shown = refreshed(planned.acts);
         return {
             digest: digestOf(machine, shown),
             machine: machine.name(),
@@ -162,44 +160,39 @@ export class Plugins {
         }
     }
 
-    // invariant: a digest mismatch precedes authorization and every record write. An install given no digest asks a
-    // person nothing about the copies of old records.
+    // invariant: a digest mismatch precedes authorization and every record write.
     async #seen(context: Context, machine: Machine, input: InstallInput) {
         const planning = await this.#installing(context, machine, input.plugin);
-        const { needed, acts: planned } = planning.planned;
         vacant(planning.planned);
-        const acts = refreshed(planned);
-        const waiting = input.seen === null ? [] : needed;
-        const asking = await confirming(context, machine, planning.records, waiting);
-        seenOf(input.seen, machine, [...asking.acts, ...acts]);
-        return { ...planning, acts, asking };
+        const acts = refreshed(planning.planned.acts);
+        seenOf(input.seen, machine, acts);
+        return { ...planning, acts };
     }
 
     async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
         const seen = await this.#seen(context, machine, input);
-        const { acts, asking, planned: plan, terminal } = seen;
+        const { acts, planned: plan, terminal } = seen;
         const at = { handed: this.#handed, machine };
         asked(context, plan.acts);
-        const yes = await confirmed(context, at, asking, plan.records);
         const carried = await run(context, this.#handed, machine, {
             acts,
-            records: yes.begun,
+            records: plan.records,
             begun: async () => {
-                await put(context, this.#handed, yes.begun);
+                await put(context, this.#handed, plan.records);
             },
             ready: async () => {
                 await still(context, machine, plan.acts);
             },
         });
-        const changed = withAgreed(await settled(context, at, carried), {
-            ...yes,
-            besides: [...(plan.besides ?? []), ...(plan.stands ?? [])],
-            left: [
-                ...yes.left,
-                ...terminal,
-                ...(await saidLeft(context, machine, plan.seen ?? [])),
-            ],
-        });
+        const done = await settled(context, at, carried);
+        // value: the copies of a person its steps replaced or took into use are said here too: a plan can be skipped.
+        const notices = [
+            ...[...(plan.besides ?? []), ...(plan.stands ?? [])].map((one) => one.says),
+            ...(done.notices ?? []),
+            ...terminal,
+            ...(await saidLeft(context, machine, plan.seen ?? [])),
+        ];
+        const changed = notices.length === 0 ? done : { ...done, notices };
         return await afterwards(context, machine, changed, {
             attended: input.attended === 'true',
             needs: plan.allows ?? [],

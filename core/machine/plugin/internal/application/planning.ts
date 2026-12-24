@@ -154,7 +154,7 @@ async function plannedOne(
     if (at === undefined && one.method.manager === 'apt') {
         await against.lists.options(context, one.name);
     }
-    const { record, method, fresh, left, loose, there } = await requirements(
+    const { record, method, fresh, loose, there } = await requirements(
         context,
         machine,
         one,
@@ -165,7 +165,7 @@ async function plannedOne(
         },
     );
     if (method === undefined) {
-        return [[], record, [...(await outranked(context, machine, one)), ...left], []];
+        return [[], record, await outranked(context, machine, one), []];
     }
     const fetches = against.fetches && fetchable(context, changed);
     const body = await bodyOf(context, machine, one, fetches);
@@ -177,7 +177,7 @@ async function plannedOne(
     const words = { already, fresh, from: fetchedFrom(method), why: one.manifest.why, ...marked };
     const besides = takenUp(one.name, at, acts, loose);
     const kept = recorded({ at, record }, acts, notices);
-    return [worded(one.name, acts, words), kept, [...notices, ...left], besides];
+    return [worded(one.name, acts, words), kept, notices, besides];
 }
 
 export async function installs(
