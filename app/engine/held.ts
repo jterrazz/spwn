@@ -60,7 +60,7 @@ const shared = (name: string): Key => ({ name, shared: true });
 const alone: Key = exclusive(turn);
 
 // invariant: an act that takes the turn and says nothing of the steps takes them exclusive: it waits for the whole of
-// an apply, as the oracle's one mutex made it wait, whatever turn that apply lent meanwhile.
+// an apply, whatever turn that apply lent meanwhile.
 export function whole(keys: readonly Key[]): readonly Key[] {
     const turned = keys.some((key) => key.name === turn && !key.shared);
     return turned && !keys.some((key) => key.name === steps) ? [...keys, exclusive(steps)] : keys;
@@ -186,7 +186,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
     };
 }
 
-// value: every other act the program declares, each holding the turn alone, as the oracle's one mutex held it.
+// value: every other act the program declares, each holding the turn alone.
 export const turned: readonly string[] = [
     'rules.enable',
     'rules.disable',

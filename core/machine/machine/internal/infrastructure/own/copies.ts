@@ -28,7 +28,8 @@ function creationIn(key: string): string {
 }
 
 // value: the store of the copies that may have left something in a machine, each by the creation of the machine, then
-// the id of the copy. A reset empties it: what a copy left is then said by its path, and no longer swept.
+// the id of the copy. A reset empties it: what a copy left is then said by its path, by the run of the engine that
+// laid it too, and no longer swept.
 export const copies = declare('machine.copies', refillable, document, creationIn);
 
 // value: what the engine keeps of the machines it makes: the record of each, and the copies at work in them.
