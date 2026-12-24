@@ -22,7 +22,6 @@ import type {
 import { Book, fromDocument, kind, named } from '../domain/book.ts';
 import { approved, askable, living } from './access.ts';
 import { here, local, noted } from './bounds.ts';
-import { unnamed } from './unnamed.ts';
 import { entered, supportedInput } from './entry.ts';
 import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gateway.ts';
 import { Handing, waiting } from './handing.ts';
@@ -40,6 +39,7 @@ import {
     revokeSteps,
     unwritten,
 } from './told.ts';
+import { unnamed } from './unnamed.ts';
 
 // value: what the vault is handed: its book, its clock, the doors to this Mac, and the machines of this Mac, the one
 // fleet a secret of this Mac may reach.

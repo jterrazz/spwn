@@ -1,4 +1,3 @@
-
 import type { Message, Writer } from '../../../application/gateway/output.ts';
 import type { Opening, Header as Said } from '../../../application/gateway/terminal.ts';
 import { accent, person, reset } from './terminal.ts';

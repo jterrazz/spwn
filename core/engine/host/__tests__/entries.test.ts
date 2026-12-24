@@ -193,7 +193,9 @@ function differs(one: Case, wanted: Answer, given: Answer): string {
         wanted.error === ''
             ? given.error === '' && given.written === wanted.written
             : given.error !== '' && (words === undefined || given.error.endsWith(words));
-    return alike ? '' : `${one.name}: frozen ${JSON.stringify(wanted)}, answered ${JSON.stringify(given)}`;
+    return alike
+        ? ''
+        : `${one.name}: frozen ${JSON.stringify(wanted)}, answered ${JSON.stringify(given)}`;
 }
 
 function sayingOf(says: string): Uint8Array {

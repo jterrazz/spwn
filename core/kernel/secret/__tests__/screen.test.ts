@@ -377,7 +377,7 @@ describe('screen', () => {
         300,
     );
 
-    test("the JWT shape is read as its pattern reads it", () => {
+    test('the JWT shape is read as its pattern reads it', () => {
         // Given - 4000 texts drawn from the letters of the shape, too short to be any other shape
         const draw = drawer(2026);
         const texts = Array.from({ length: 4000 }, () => drawn(draw));

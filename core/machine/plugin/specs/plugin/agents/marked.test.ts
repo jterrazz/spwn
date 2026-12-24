@@ -1,7 +1,16 @@
 import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
-import { carried, commit, context, dev, noRoot, prepared, served, skilled } from '../__setup__/agented.ts';
+import {
+    carried,
+    commit,
+    context,
+    dev,
+    noRoot,
+    prepared,
+    served,
+    skilled,
+} from '../__setup__/agented.ts';
 
 // invariant: what a home says of a skill in its mark, and what a step found there, reaches the person.
 describe('marked', () => {

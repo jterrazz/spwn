@@ -27,8 +27,7 @@ export function keptBy(
     ran: readonly { readonly does: string; readonly output: string }[],
 ): readonly string[] {
     return ran.flatMap(({ does, output }) => {
-        const plugin = /^(?<plugin>\S+): take back the skill /u.exec(does)?.groups
-            ?.plugin;
+        const plugin = /^(?<plugin>\S+): take back the skill /u.exec(does)?.groups?.plugin;
         return plugin === undefined
             ? []
             : output

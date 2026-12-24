@@ -154,16 +154,11 @@ async function plannedOne(
     if (at === undefined && one.method.manager === 'apt') {
         await against.lists.options(context, one.name);
     }
-    const { record, method, fresh, loose, there } = await requirements(
-        context,
-        machine,
-        one,
-        {
-            ...against,
-            at,
-            plans,
-        },
-    );
+    const { record, method, fresh, loose, there } = await requirements(context, machine, one, {
+        ...against,
+        at,
+        plans,
+    });
     if (method === undefined) {
         return [[], record, await outranked(context, machine, one), []];
     }

@@ -153,10 +153,7 @@ export async function prepareUpdate(
     const notices = [
         ...[...left, ...besides].map((one) => one.says),
         ...older,
-        ...(await saidLeft(context, machine, [
-            ...others,
-            ...seen,
-        ])),
+        ...(await saidLeft(context, machine, [...others, ...seen])),
         ...[...rooted].map(
             (plugin) =>
                 `${plugin}: its update is an admin step, which the night never takes; ${needsYou}`,
