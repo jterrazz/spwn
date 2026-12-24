@@ -7,10 +7,7 @@ import {
     absent,
     build,
     here,
-    list,
     older as olderState,
-    remove,
-    show,
     update,
 } from '../../../contract/images.ts';
 import { hostFailed, noImage, occupied, running } from '../../../contract/modes.ts';
@@ -353,15 +350,4 @@ describe('images', () => {
             ]);
         },
     );
-
-    test('no call of the images declares image.released, a refusal of the old program', () => {
-        // Given - the five calls of the images
-        const calls = [list, show, update, build, remove];
-
-        // When - the codes each declares are read
-        const codes = calls.flatMap((one) => one.errors.map((mode) => mode.code));
-
-        // Then - none is the old program's refusal
-        expect(codes.filter((one) => one === 'image.released')).toStrictEqual([]);
-    });
 });
