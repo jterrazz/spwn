@@ -1,6 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { behind, bridged, current, review, verified } from '../../contract/hypervisor.ts';
-import type { Expected, Hypervisor, Made, Receipt } from '../../contract/hypervisor.ts';
+import type { Expected, Hypervisor, Made, Network, Receipt } from '../../contract/hypervisor.ts';
 import { missing, unstopped } from '../../contract/modes.ts';
 import type { Technology } from './gateway/technology.ts';
 import { boots, withoutCancel } from './opened.ts';
@@ -100,20 +100,18 @@ export async function bootBuild(
     await verified(technology, context, name, { receipt, running: true });
 }
 
-// value: the address the guest leased, on the network when it runs there, else behind the Mac.
+// invariant: the network the guest runs on is asked first, and it alone is waited for: a guest behind the Mac is never
+// looked for on the network before its lease is read. The other is read once, as it stands. A guest whose network is
+// not known is asked for on the network first, since a run behind the Mac leaves a lease that outlives it.
 export async function addressed(
     technology: Technology,
     context: Context,
-    name: string,
-    wait: number,
+    guest: { readonly name: string; readonly on?: Network | undefined; readonly wait: number },
 ): Promise<string> {
-    for (const network of [bridged, behind]) {
-        const found = await technology.address(context, name, network, wait);
-        if (found !== '') {
-            return found;
-        }
-    }
-    return '';
+    const { name, on, wait } = guest;
+    const [first, other] = on === behind ? [behind, bridged] : [bridged, behind];
+    const found = await technology.address(context, name, first, wait);
+    return found === '' ? await technology.address(context, name, other, 0) : found;
 }
 
 // invariant: a delete told which guest it removes checks it is that one, stopped, before anything is asked.

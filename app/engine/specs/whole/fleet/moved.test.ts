@@ -1,6 +1,6 @@
 import { endedWithin, unmade } from '../__setup__/homes.ts';
 import { digestOf, openedOver, started } from './__setup__/fleet.ts';
-import { asked, done, edited, followed, refusal, subject } from './__setup__/repairs.ts';
+import { answer, asked, done, edited, followed, refusal, subject } from './__setup__/repairs.ts';
 
 afterAll(async () => {
     await unmade();
@@ -33,7 +33,6 @@ describe('moved', () => {
             ['machinefile', 'plan', ...on],
             ['machinefile', 'diff', ...on],
             ['checks', 'run', ...on],
-            ['settings', 'levels', ...on],
         ];
         const acts = [
             ['plugins', 'install', '@fleet/tool', ...on, '--confirm', '@fleet/tool'],
@@ -47,6 +46,7 @@ describe('moved', () => {
 
         // When - each call that reads the clone is asked, the plugin is removed, the commit is taken, and each is read again
         const refused = [...reads, ...acts].map((words) => refusal(asked(place, ...words)));
+        const levels = asked(place, 'settings', 'levels', ...on);
         const needs = asked(place, 'overview', 'show', ...on).stdout;
         const validated = asked(place, 'machinefile', 'validate', '@fleet/dev', ...on);
         const removed = asked(
@@ -73,7 +73,7 @@ describe('moved', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - each said the clone moved, with the Library's repair, no row called the file badly written, and all work since
+        // Then - each said the clone moved, with the Library's repair, the settings were listed beside it, no row called the file badly written, and all work since
         expect([refusal(held), refused]).toStrictEqual([
             done,
             [...reads, ...acts].map(() => moved),
@@ -90,6 +90,7 @@ describe('moved', () => {
             done,
             done,
         ]);
-        expect([read, ended]).toStrictEqual([reads.map(() => done), 0]);
+        const lacks = JSON.stringify(answer(levels)).includes('"unread":["library.clone-moved');
+        expect([read, lacks, ended]).toStrictEqual([reads.map(() => done), true, 0]);
     }, 240_000);
 });

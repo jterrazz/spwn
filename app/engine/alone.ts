@@ -5,7 +5,7 @@ import { statusOf } from '@spwn/core/engine/engine/contract/status';
 import { uninstallOf } from '@spwn/core/engine/engine/contract/uninstall';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { socket } from '@spwn/core/kernel/configuration/place';
+import { linksOf, socket } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -135,6 +135,7 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
             await folder.close();
             return '';
         },
+        links: linksOf(given.home),
         senses: {
             dial: given.kernel.dial,
             executable: given.kernel.self.executable,

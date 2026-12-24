@@ -1432,6 +1432,7 @@ export type Marked = {
     readonly seen: string;
 };
 export type Plan = {
+    readonly digest?: string;
     readonly seen?: string;
     readonly steps: readonly string[];
     readonly writes: readonly string[];

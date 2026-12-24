@@ -98,11 +98,16 @@ export function over(library: Library): readonly Handler[] {
 // entry that is a folder is handed: its file, `<kind>/<name>.yaml`, and every file of the folder beside it,
 // `<kind>/<name>/`, by its path in the source, each read through the door, so a link or a second name is refused and
 // never read, failing as `library.show` does; and the names of every file of one kind, of every source, as
-// `library.list` names them.
+// `library.list` names them. A shared source that cannot be read is handed to `unread` and refuses none of the others;
+// asked with no `unread`, it refuses the whole read.
 export type Shelved = {
     readonly calls: readonly Handler[];
     readonly files: (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>;
-    readonly names: (context: Context, kind: string) => Promise<readonly string[]>;
+    readonly names: (
+        context: Context,
+        kind: string,
+        unread?: (error: Error) => void,
+    ) => Promise<readonly string[]>;
     // value: the read of `files`, and beside it the commit a shared source's record holds, the commit its files were
     // read at, and where that source comes from; none for the owner's files and what ships.
     readonly pinned: (
@@ -124,8 +129,13 @@ export function compose(given: Given): Shelved {
             return files;
         },
         pinned: async (context, name) => await library.files(context, name),
-        names: async (context, kind) => {
-            const tree = await library.list(context, { kind, source: '' });
+        names: async (context, kind, unread) => {
+            const tree = await library.list(context, { kind, source: '' }, (_name, error) => {
+                if (unread === undefined) {
+                    throw error;
+                }
+                unread(error);
+            });
             return tree.sources.flatMap((source) =>
                 source.kinds.flatMap((listed) => listed.files.map((file) => file.name)),
             );

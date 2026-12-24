@@ -161,13 +161,15 @@ export type Hypervisor = {
         purpose?: 'image',
     ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
-    // value: the name a guest gone from its name stands under now, by the identity kept of it; empty when none does, and
-    // a failure when that cannot be told.
+    // value: the name a guest gone from its name stands under now, by its kept identity; empty when none, else it fails.
     readonly bearer?: (context: Context, name: string, kept: string) => Promise<string>;
     readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
+    // value: the megabytes the disk of a guest takes on this Mac, read from the disk itself; none when it cannot be read.
+    readonly takes?: (context: Context, name: string) => Promise<number | undefined>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly leased: (context: Context, name: string) => Promise<string>;
-    readonly located: (context: Context, name: string) => Promise<string>;
+    // value: where a guest runs; the network its record says it boots on, when known, is the one asked first.
+    readonly located: (context: Context, name: string, on?: Network) => Promise<string>;
     readonly opened: (
         context: Context,
         onNetwork: readonly string[],
@@ -175,8 +177,7 @@ export type Hypervisor = {
     ) => Promise<readonly Stopped[]>;
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
-    // value: the doubt an engine that died in a private boot left on this guest, settled once it is seen stopped; none
-    // is left alone.
+    // value: settles the doubt an engine that died in a private boot left on this guest, once seen stopped, if any.
     readonly settle?: (context: Context, name: string) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly start: (context: Context, name: string, asked: Start) => Promise<void>;

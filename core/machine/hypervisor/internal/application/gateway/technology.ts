@@ -109,6 +109,8 @@ export type Technology = {
     // a failure when that cannot be told.
     readonly bearer?: (context: Context, name: string, kept: string) => Promise<string>;
     readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
+    // value: the megabytes the disk of a guest takes on this Mac, read from the disk itself; none when it cannot be read.
+    readonly takes?: (context: Context, name: string) => Promise<number | undefined>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;
     readonly wireless: (context: Context, onto: string) => Promise<boolean>;

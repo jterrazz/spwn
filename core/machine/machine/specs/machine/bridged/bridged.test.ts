@@ -184,9 +184,10 @@ describe('bridged', () => {
             told[2].includes(
                 'no lease nor neighbour entry of its hardware address newer than its boot was seen',
             ),
+            told[2].includes('the Local Network permission of the app that runs Spwn may be off'),
             listed.includes('"state":"stopped"'),
             dialed,
-        ]).toStrictEqual([1, true, true, true, true, [behind]]);
+        ]).toStrictEqual([1, true, true, true, true, true, [behind]]);
     });
 
     test('a machine seen only at a link-local address after its boot is stopped machine.unreached, in words that name it self-assigned, never dialed there', async () => {

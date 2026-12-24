@@ -57,6 +57,8 @@ export type Library = {
     readonly beside: ReadonlyMap<string, string>;
     readonly store: boolean;
     readonly files?: ReadonlyMap<string, string>;
+    // value: why a source of the Library cannot be read, none when each can.
+    readonly away?: Error | undefined;
     // value: the kernel's wait, which limits a read; none unless given.
     readonly wait?: Given['wait'];
 };
@@ -87,10 +89,14 @@ export function readers(library: Library = theStore): Readers {
             const raw = manifestOf(library, name);
             return await Promise.resolve([raw ?? new Uint8Array(), raw !== undefined] as const);
         },
-        plugins: async () =>
-            await Promise.resolve(
+        plugins: async (_context, unread) => {
+            if (library.away !== undefined) {
+                unread?.(library.away);
+            }
+            return await Promise.resolve(
                 [...(library.store ? stored : []), ...library.beside.keys()].toSorted(),
-            ),
+            );
+        },
     };
 }
 

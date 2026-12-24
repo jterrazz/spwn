@@ -30,7 +30,10 @@ that folder instead.
 Library and image listings share the built-in store's validated entries
 and summaries within one Library instance, including while the first
 read is in progress. The embedded files change only with the build.
-Each listing reads the owner's and shared sources afresh.
+Each listing reads the owner's and shared sources afresh. A shared source
+that cannot be read is listed with why, as `unread`, and refuses none of
+the others. What names a file of it is refused, and so is asking for that
+source alone.
 
 Use [names](internal/domain/name.ts) up to 63 characters long. Begin
 with a lowercase letter or digit and use lowercase letters, digits,
@@ -85,7 +88,7 @@ an SSH password or user other than `git`, a query, a fragment,
 [Git adapter](../../core/engine/system/internal/application/git.ts)
 disables hooks and Git prompts and asks SSH to run in batch mode.
 Adding a source checks its layout. A malformed record can block a
-later read or update before Git runs.
+later read or update before Git runs, of every source.
 
 ### What changes in a managed copy?
 

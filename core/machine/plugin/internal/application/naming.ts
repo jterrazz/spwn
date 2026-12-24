@@ -12,7 +12,7 @@ export async function missingPlugin(
     if (name.length > 256) {
         return unknown.of(subject);
     }
-    const names = await library.plugins(context).catch(() => []);
+    const names = await library.plugins(context, () => undefined).catch(() => []);
     const ranked = names
         .map((plugin) => {
             const compared = name.includes('/') ? plugin : (plugin.split('/').at(-1) ?? plugin);

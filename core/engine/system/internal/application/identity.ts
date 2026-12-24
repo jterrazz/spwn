@@ -78,6 +78,16 @@ export async function fileIdentity(reach: Reach, name: string): Promise<Identity
     }
 }
 
+// invariant: a file with holes takes less than its length; none is said where the system counts no block.
+export async function fileTakes(reach: Reach, name: string): Promise<number | undefined> {
+    const pair = await opened(reach, name);
+    try {
+        return pair.file.stat.takes;
+    } finally {
+        await close(reach, pair);
+    }
+}
+
 // invariant: a stamp can trigger another read. It never authorizes an operation on the file.
 export async function fileStamp(reach: Reach, name: string): Promise<string> {
     const pair = await opened(reach, name);

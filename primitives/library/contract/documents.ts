@@ -35,9 +35,18 @@ export type Kind = { readonly files: readonly File[]; readonly kind: string };
 
 export const kind = wire.document('Kind', { kind: wire.text(), files: wire.list(file) });
 
-export type Source = { readonly kinds: readonly Kind[]; readonly source: string };
+// value: one source: its kinds, or, for a shared source that cannot be read, none and why.
+export type Source = {
+    readonly kinds: readonly Kind[];
+    readonly source: string;
+    readonly unread?: string;
+};
 
-export const source = wire.document('Source', { source: wire.text(), kinds: wire.list(kind) });
+export const source = wire.document('Source', {
+    source: wire.text(),
+    kinds: wire.list(kind),
+    unread: wire.sometimes(wire.text()),
+});
 
 // value: the Library as a tree: each source, each kind, each file; yours first, then what ships, then each shared
 // source by its name.
@@ -60,7 +69,8 @@ export type Skill = { readonly name: string; readonly summary: string };
 
 const skill = wire.document('Skill', { name: wire.text(), summary: wire.text() });
 
-// value: one file: where it comes from, what it names, which files of the Library name it, and its text as written;
+// value: one file: where it comes from, what it names, which files of the Library name it, the shared sources that
+// cannot be read and so may name it too, and its text as written;
 // and, for a job that ships, how it starts and the skills its card shows a person, in the order they are installed.
 export type Shown = {
     readonly kind: string;
@@ -72,8 +82,11 @@ export type Shown = {
     readonly start?: Start;
     readonly summary: string;
     readonly text: string;
+    readonly unread?: readonly string[];
     readonly usedBy: readonly string[];
 };
+
+const names = wire.list(wire.text());
 
 export const shown = wire.document('Shown', {
     name: wire.text(),
@@ -83,6 +96,7 @@ export const shown = wire.document('Shown', {
     summary: wire.text(),
     names: wire.list(wire.text()),
     usedBy: wire.list(wire.text()),
+    unread: wire.sometimes(names),
     text: wire.text(),
     start: wire.sometimes(start),
     skills: wire.sometimes(wire.list(skill)),

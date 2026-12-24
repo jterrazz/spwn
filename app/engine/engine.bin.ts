@@ -2,7 +2,7 @@ import { buildGuestOf, idOf, nextGuestOf, pinned } from '@spwn/core';
 import { forgetRoot, home } from '@spwn/core/engine/engine';
 import { carry } from '@spwn/core/engine/link';
 import { realKernel, rootAsked, rootPlan } from '@spwn/core/engine/system';
-import { socket } from '@spwn/core/kernel/configuration/place';
+import { linksOf, socket } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -66,6 +66,7 @@ const shipping: Shipping = {
 };
 const place = placesOf(shipping.home);
 const held = heldOnce(kernel.self.held);
+const naming = { built: buildGuestOf, idOf, next: nextGuestOf, pinned };
 
 // value: the engine run for as long as it restarts, each run over what it made for itself; what a run was refused.
 // The guest programs this build embeds are listed by their recorded sums once for the process, and handed to every
@@ -79,6 +80,7 @@ async function served(): Promise<FailureError | undefined> {
             const opened = await made.system.opened(place.state, shipping.home);
             return 'refused' in opened ? opened.refused : '';
         },
+        links: linksOf(shipping.home),
         senses: {
             dial: kernel.dial,
             executable: kernel.self.executable,
@@ -116,7 +118,7 @@ async function served(): Promise<FailureError | undefined> {
                   home: shipping.home,
                   keep: made.keep,
                   life,
-                  named: { built: buildGuestOf, idOf, next: nextGuestOf, pinned },
+                  named: { ...naming, identified: core.identified },
                   operations: made.operations,
                   random: kernel.random,
                   state: place.state,

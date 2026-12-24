@@ -8,7 +8,7 @@ export function readOnce(library: Library): Library {
     const kept = new Map<string, ReturnType<Library['plugin']>>();
     return {
         pack: async (context, name) => await library.pack(context, name),
-        plugins: async (context) => await library.plugins(context),
+        plugins: async (context, unread) => await library.plugins(context, unread),
         plugin: async (context, name) => {
             const held = kept.get(name) ?? library.plugin(context, name);
             kept.set(name, held);

@@ -7,7 +7,11 @@ import type { Giver, Givers, Shelf } from '../../application/gateway/checks.ts';
 // value: the plugins of the Library as the program hands them: every name, and a plugin's file by its name, its bytes
 // and whether a source holds it.
 export type Plugins = {
-    readonly plugins: (context: Context) => Promise<readonly string[]>;
+    // value: a source that cannot be read is handed to `unread`, and refuses none of the others.
+    readonly plugins: (
+        context: Context,
+        unread?: (error: Error) => void,
+    ) => Promise<readonly string[]>;
     readonly plugin: (
         context: Context,
         name: string,
@@ -26,13 +30,17 @@ export class Library implements Shelf {
 
     // invariant: every plugin whose file declares the name is answered, by name, and none is picked here: a name two
     // plugins give is the reader's to refuse. A file that does not fit the plugin API gives none and is passed over,
-    // and when no plugin gives the name, the first such file refuses the reading, since the check may be the one it
-    // declares.
+    // and when no plugin gives the name, the first source that cannot be read, or else the first such file, refuses the
+    // reading, since the check may be the one it declares.
     readonly scan = async (): Promise<Givers> => {
         const context = background();
         const checks = new Map<string, Giver[]>();
         const unfit: string[] = [];
-        for (const plugin of await this.#plugins.plugins(context)) {
+        const unread: Error[] = [];
+        const names = await this.#plugins.plugins(context, (error) => {
+            unread.push(error);
+        });
+        for (const plugin of names) {
             const [raw, found] = await this.#plugins.plugin(context, plugin);
             if (!found) {
                 continue;
@@ -51,6 +59,9 @@ export class Library implements Shelf {
         const [first] = unfit;
         return (name) => {
             const givers = checks.get(name) ?? [];
+            if (givers.length === 0 && unread[0] !== undefined) {
+                throw unread[0];
+            }
             if (givers.length === 0 && first !== undefined) {
                 throw new TypeError(
                     `a plugin of the Library does not fit the plugin API: ${first}`,

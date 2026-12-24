@@ -62,6 +62,11 @@ export function clean(home: string): boolean {
     );
 }
 
+// value: the folder of a home the install links the command line in (`scripts/install/link.sh`).
+export function linksOf(home: string): string {
+    return `${home}/.local/bin`;
+}
+
 function placed(variable: Variable, root: string, at: Place): string {
     const home = variable('HOME');
     return home !== undefined && clean(home)

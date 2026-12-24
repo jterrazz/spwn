@@ -3,6 +3,7 @@ import { ranStep } from '../../../../extension/given.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { exitSaid } from '../../../../kernel/secret/said.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import { noHome, notApplied, notSet, storeFailed, unknownSetting } from '../../contract/errors.ts';
@@ -42,11 +43,11 @@ async function run(
             throw notApplied.because(name, error);
         }
         if (ran.exit !== 0) {
-            const means =
+            const said =
                 ran.exit === homeless
-                    ? ": the shell ends a step so, before it runs, when the user's HOME is unset or names no folder it can enter"
-                    : '';
-            throw notApplied.of(`${name}: ${step.does()} (exit ${String(ran.exit)}${means})`);
+                    ? `(exit ${String(ran.exit)}: the shell ends a step so, before it runs, when the user's HOME is unset or names no folder it can enter)`
+                    : exitSaid(ran, step.run());
+            throw notApplied.of(`${name}: ${step.does()} ${said}`);
         }
         did.push(step.does());
     }

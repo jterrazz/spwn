@@ -1,8 +1,8 @@
 import type { Ran } from '../../../../extension/machine.ts';
 import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { lastSaid } from '../../../../kernel/secret/said.ts';
 import { spokenBy } from '../domain/handed.ts';
-import { lastSaid } from '../domain/said.ts';
 import type { Act } from './planning.ts';
 
 // invariant: a script that failed says why in its own words, the end of its errors (`lastSaid`), in the failure and in
