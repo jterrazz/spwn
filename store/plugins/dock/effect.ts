@@ -114,7 +114,7 @@ const opening = [
     '  done',
     '}',
 
-    // invariant: line one identifies the replacement by shape. New sums also check the original XML on line two.
+    // invariant: line one identifies the replacement by shape. Line two checks the original XML.
     'replace_apps() {',
     '  plutil -replace persistent-apps -array "$t"',
     '  index=0; for item; do',
@@ -155,7 +155,10 @@ const opening = [
     '    check_hash "$expected"',
     '    saved=$(sed -n 2p "$tmp/oldsum")',
     '    backup_hash=$(sum < "$b")',
-    '    [ -z "$saved" ] || [ "$saved" = "$backup_hash" ] || exit 1',
+    '    if [ "$saved" != "$backup_hash" ]; then',
+    `      printf 'the saved copy of the Dock does not match its checksum in ~/%s\\n' "$w" >&2`,
+    '      exit 1',
+    '    fi',
     '    original=$(cat "$b")',
     '    if [ "$original" = none ]; then',
     '      plutil -remove persistent-apps -o "$tmp/restore" "$t"',

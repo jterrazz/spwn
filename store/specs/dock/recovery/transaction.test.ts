@@ -263,20 +263,21 @@ describe('transaction', () => {
         ]);
     });
 
-    test('a legacy one-line sum can be read on undo', () => {
-        // Given - an earlier installation recorded only the last shape
+    test('a copy whose checksum is missing is kept, and undo refuses', () => {
+        // Given - a sum that holds only the written shape
         const at = mac();
-        const original = dockOf(at);
         expect(set(at, { apps: ['Zed'] })).toBe(0);
         const file = '.config/dock-spwn/persistent-apps.sum';
         const [shape] = readFileSync(join(at, file), 'utf8').split('\n');
         marker(at, file, `${shape}\n`);
+        const before = [dockOf(at), recovery(at)];
 
         // When - that installation is undone
         const exit = run(at, undo);
 
-        // Then - a readable original can be restored
-        expect([exit, dockOf(at), recovery(at)]).toStrictEqual([0, original, []]);
+        // Then - the Dock and the evidence stay as they were
+        expect(exit).not.toBe(0);
+        expect([dockOf(at), recovery(at)]).toStrictEqual(before);
     });
 
     test('an interrupted first change blocks even a cleanup with no visible records', () => {
