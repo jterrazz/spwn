@@ -132,7 +132,7 @@ const plugin: Type<Manifest> = object(
         ),
         needs: optional(
             maybe(needs),
-            'The oldest version it runs on of what another plugin gives, as its makers say it: the plan is refused before anything is installed on a machine that has an older one. A Spwn older than this key refuses the plugin.',
+            'What it runs on that another plugin gives, as its makers say it. The plan is refused before anything is installed on a machine that has an older Node, and says it where a browser is missing. A Spwn older than a key refuses the plugin.',
             effect,
         ),
         permissions: optional(

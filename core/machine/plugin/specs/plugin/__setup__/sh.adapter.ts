@@ -72,7 +72,8 @@ export function shellAnswers(state: State, argv: readonly string[]): Ran | undef
 export const elsewhere = '\n%% not looked in .local/bin\n';
 
 // value: where a Linux of the world finds Node, by what put it there: apt, mise, or a person, by the version it says
-// (`node:<version>`), in the account's own shell alone (`nvm:<version>`). `shell-silent` is a shell that does not answer.
+// (`node:<version>`), in the account's own shell alone (`nvm:<version>`); any other program is where a person put it
+// (`copy:<path>`). `shell-silent` is a shell that does not answer.
 function nodesOf(held: ReadonlySet<string>): readonly (readonly [string, string])[] {
     const by = (start: string) =>
         [...held].filter((one) => one.startsWith(start)).map((one) => one.slice(start.length));
@@ -98,11 +99,15 @@ function foundAnswers(held: ReadonlySet<string>, argv: readonly string[]): Ran |
     const nvm = [...held].find((one) => one.startsWith('nvm:'))?.slice('nvm:'.length);
     const own = nvm === undefined ? first : [`/home/me/.nvm/versions/node/${nvm}/bin/node`, nvm];
     const name = argv.at(-1) === 'node';
+    const copy = [...held].find(
+        (one) => one.startsWith('copy:') && one.endsWith(`/${argv.at(-1)}`),
+    );
+    const other = copy === undefined ? [] : [copy.slice('copy:'.length), '1.0.0'];
     return {
         exit: held.has('shell-silent') ? 1 : 0,
         output: [
-            block(name ? first : []),
-            held.has('shell-silent') ? '' : block(name ? own : []),
+            block(name ? first : other),
+            held.has('shell-silent') ? '' : block(name ? own : other),
         ].join(''),
     };
 }

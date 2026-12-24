@@ -194,7 +194,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
             const declared = declaredBy(given);
             const prefs = setting(project, given.effects, besides(given), { ...given, declared });
-            const { part: plugins, standing: items } = plugin({
+            const { part: plugins, ...held } = plugin({
                 ...besides(given),
                 confine: confined,
                 declared,
@@ -204,7 +204,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 shelf: given.shelf,
                 wait: grounds.hosting.wait,
             });
-            const checked = { ...besides(given), declared, items };
+            const checked = { ...besides(given), ...held, declared, items: held.standing };
             const reads = { ...given.reads, checked, evidence: evidence(observing(given)) };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
@@ -215,7 +215,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             const [judges, seer] = [judging(checked), foreseeing(blanks, born, given)];
             const files = machinefile({ journal, judges, keys, library, project, root, seer });
             builds.by = forFleet({ folder, keys, library, open: open(files), project, root, seer });
-            const inspect = judging({ ...besides(given), declared, clock: given.now });
+            const inspect = judging({ ...besides(given), ...held, declared, clock: given.now });
             const checks = run({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checks];
         },

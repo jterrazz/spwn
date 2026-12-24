@@ -5,6 +5,7 @@ import {
     refused,
 } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { Restated } from '../../../kernel/failure/restated.ts';
 
 export const outside = new Mode({
     code: 'system.outside',
@@ -74,6 +75,12 @@ export const noFolder = new Mode({
     repair: 'make the folder first, then run it again',
     type: notFound,
     when: 'a folder on the way to the file is not there, and a write makes no folder',
+});
+
+// value: the same refusal where the disk answers to the name but holds it spelled otherwise, by letter case or by
+// form: its cause is the name as the disk spells it, by its path from the root.
+export const respelled = new Restated(noFolder, {
+    repair: 'name the folder as the disk spells it, or give it the name asked, then run it again',
 });
 
 export const noFile = new Mode({

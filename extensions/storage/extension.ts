@@ -69,6 +69,7 @@ const erasingData: Commanded = {
         'storage.linked',
         'storage.no-home',
         'storage.untold',
+        'storage.other-spelling',
         'storage.replaced',
         'storage.not-erased',
     ],

@@ -74,6 +74,7 @@ When it fails:
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
 - `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.untold` (refused, exit 2): the disk does not say when the folder was made, so Spwn cannot tell it from another put at its place, and nothing was erased. Repair: look at the folder, then erase it by hand.
+- `storage.other-spelling` (refused, exit 2): this disk ignores letter case, and the folder found there is not spelled as the one this erase takes, so it may be your own and nothing was erased. Repair: look at the folder found. If it is the one to erase, rename it to the name expected or delete it yourself, then run it again.
 - `storage.replaced` (refused, exit 2): another folder took the place of the one Spwn was about to erase, so it was left there. Repair: look at what is there now, then run it again.
 - `storage.not-erased` (failed, exit 1): the folder could not be erased whole. Repair: check what holds it, then run it again.
 - `confirmation.changed` (needs-confirmation, exit 2): nothing ran: this changed since you read it. Repair: look again, then answer for what is there now.

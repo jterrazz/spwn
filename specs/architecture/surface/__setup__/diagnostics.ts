@@ -148,6 +148,8 @@ const guidance = new Map(
         'storage.not-erased': 'Erasure failed. Some data may already be gone.',
         'storage.not-freed': 'Cache cleanup failed. Some entries may already be gone.',
         'storage.not-moved': 'The move failed. Check both locations for data.',
+        'storage.other-spelling':
+            'The disk ignores letter case and holds the folder under another name. Check whose it is before renaming or deleting it.',
         'system.archive-too-large':
             'The archive exceeds its total, per-entry or entry-count limit.',
         'system.changed':

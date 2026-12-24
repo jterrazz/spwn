@@ -5,6 +5,7 @@ import type { Plan as Foretold } from '../../../../kernel/call/call.ts';
 import { byBytes, Raw } from '../../../../kernel/call/json.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { fitsEcho } from '../../../../kernel/failure/failure.ts';
+import { Restated } from '../../../../kernel/failure/restated.ts';
 import { ending } from '../../../../kernel/secret/value.ts';
 import { changed, present } from '../../contract/documents.ts';
 import type { Given, Notice, Plan, Row, Step as Shown, Value } from '../../contract/documents.ts';
@@ -23,6 +24,8 @@ import type { Selection } from './picking.ts';
 import { flat, noticesOf, shown } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
 import { summed } from './summing.ts';
+import { takingBack } from './taking.ts';
+import type { Typed } from './taking.ts';
 
 // value: the machine a digest names, which marks the inputs its steps are handed.
 export type Marking = Pick<Machine, 'mark' | 'name'>;
@@ -110,6 +113,7 @@ type Unseen = Pick<Read, 'file' | 'keys'> & {
     readonly phase?: string;
     readonly pins: readonly Pin[];
     readonly selection?: Selection;
+    readonly typed?: Typed;
 };
 
 function namedOf(machine: Machine, read: Unseen, what: 'plan' | 'update'): string {
@@ -170,7 +174,11 @@ export function seenOf(
     const said = shown(every);
     const named = namedOf(machine, read, what);
     if (read.remove === true || (seen === null && (what === 'plan' || every.length > 0))) {
-        const preview = unseen.of(
+        const asks =
+            read.remove === true && read.typed !== undefined
+                ? new Restated(unseen, { repair: takingBack(machine, read.typed, named) })
+                : unseen;
+        const preview = asks.of(
             `${named}, the ${what} of ${read.file} on ${machine.name()}: ${stepsAndLeft(read, said)}`,
         );
         if (read.remove === true && !fitsEcho(preview.subject)) {

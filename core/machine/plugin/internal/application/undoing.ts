@@ -62,6 +62,23 @@ async function requiredBy(
     return all;
 }
 
+// value: a plugin with every plugin recorded on the machine that needs it, through each other, in the order of the records.
+export async function needingOf(
+    context: Context,
+    library: Library,
+    records: readonly Pick<Install, 'plugin'>[],
+    name: string,
+): Promise<readonly string[]> {
+    const all: string[] = [];
+    for (const { plugin } of records) {
+        const requires = await requiredBy(context, library, plugin);
+        if (plugin === name || requires.has(name)) {
+            all.push(plugin);
+        }
+    }
+    return all;
+}
+
 // invariant: what a script put on the machine goes only once no plugin that stays there needs it.
 export async function stillNeeded(
     context: Context,

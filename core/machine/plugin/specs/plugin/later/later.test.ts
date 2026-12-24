@@ -51,7 +51,7 @@ const probed = 'whether .bun/bin/bun is there';
 function bunRan(world: Pick<World, 'ran'>, from = 0): readonly string[] {
     return world.ran
         .slice(from)
-        .filter((line) => !/\/usr\/bin\/dscl|echo "missing \$p"| bun-link$/u.test(line))
+        .filter((line) => !/bin\/dscl|echo "missing \$p"| bun-link$| google-chrome /u.test(line))
         .filter(
             (line) =>
                 line.startsWith('bun ') ||

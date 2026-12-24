@@ -24,6 +24,7 @@ import { fetchable, judged } from './judged.ts';
 import { actsOf, outranked } from './later.ts';
 import { mute } from './mute.ts';
 import { journaled, noted, silences } from './noting.ts';
+import { occupied } from './occupied.ts';
 import { promised, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
@@ -67,6 +68,8 @@ export type Planned = {
     readonly notices: readonly Notice[];
     // value: the notices of the copies of a person an install replaces or takes into use, which its answer says too.
     readonly besides?: readonly Notice[] | undefined;
+    // value: the plugins it was asked for whose command a file Spwn did not install holds.
+    readonly taken?: readonly Notice[] | undefined;
     // value: the notices of what stands in the place of what a tool needs, which its answer says too.
     readonly stands?: readonly Notice[] | undefined;
     // value: the tools already there that no record names, which the plan leaves.
@@ -191,13 +194,14 @@ export async function installs(
     return await reading(context, machine, async (archive) => {
         const acts: Act[] = [];
         const records: Install[] = [];
-        const notices: Notice[] = [];
         const seen: LeftCopy[] = [];
         const besides: Notice[] = [];
         const brought = new Set<string>();
         const asked = { requiring: true, wanted: given.wanted, policies: given.policies };
         const chosen = await read(context, handed, reads.machine, asked);
         const lists = foreseeing(reads, archive, { chosen, records: given.records });
+        const taken = await occupied(context, reads.machine, chosen, given);
+        const notices: Notice[] = [...taken];
         for (const one of chosen) {
             const { app } = one.manifest;
             const there = await sightedOf(context, reads.machine, [one], { ...given, brought });
@@ -232,8 +236,8 @@ export async function installs(
         notices.push(...foretoldOf(allows), ...silences(context, await archive.stale()));
         noted(context, chosen, acts);
         const needed = chosen.map(({ name }) => name);
-        const provides = promised(chosen);
-        return { acts, allows, besides, needed, notices, provides, records, seen, stands };
+        const said = { besides, notices, provides: promised(chosen), seen, stands, taken };
+        return { acts, allows, needed, records, ...said };
     });
 }
 

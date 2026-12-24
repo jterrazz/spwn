@@ -1,7 +1,7 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { changed, mountedIn } from '@spwn/core/extension';
-import type { Extension, Mode } from '@spwn/core/extension';
+import type { Extension, Home, Mode } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -177,6 +177,13 @@ function reads(e: Extension): readonly Outcome[] {
 // value: a machine that is stopped, and one not made yet.
 type Resting = { readonly making: Machine; readonly stopped: Machine };
 
+// value: a home whose disk ignores case and holds npm's folder in capitals.
+function respelled(): Partial<Home> {
+    return {
+        identity: async () => await Promise.resolve({ is: '', spelled: '.NPM', sure: true }),
+    };
+}
+
 function erases(e: Extension, { making, stopped }: Resting): readonly Outcome[] {
     return [
         outcome(homed(e, npmHome), erase, [
@@ -294,7 +301,13 @@ describe('outcomes', () => {
         const opened = await homedWith(e, laid(npmHome), asleep);
         const born = await homedWith(e, laid(npmHome), unborn);
         const resting = { making: born.hosted(), stopped: opened.hosted() };
-        const outcomes = [...reads(e), ...erases(e, resting), ...moves(e, resting)];
+        const other = await homedWith(e, laid(npmHome), respelled);
+        const outcomes = [
+            ...reads(e),
+            ...erases(e, resting),
+            outcome(other, erase, [2, '', 'storage.other-spelling: found .NPM, expected .npm']),
+            ...moves(e, resting),
+        ];
 
         // When - each is commanded
         const told: (readonly [string, readonly [number, string, string]])[] = [];

@@ -1,6 +1,7 @@
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 
-import type { Machine } from './machine.ts';
+import { program } from '../../../../../kernel/configuration/place.ts';
+import type { Ground, Machine } from './machine.ts';
 import { remover } from './machine.ts';
 
 type Input = { readonly machine: Machine; readonly text: string };
@@ -47,6 +48,25 @@ async function tooOld({ machine, text }: Input): Promise<void> {
     ]);
 }
 
+// value: what a plan says of a tool that drives a browser where none is found, by the plugin that brings one.
+function noneFound(add: string): readonly string[] {
+    return [
+        `@case/clock: it drives a browser, and Spwn finds none on dev: run \`${program} plugins install ${add} --on dev\` to add one, unless Playwright or Puppeteer keeps one there`,
+    ];
+}
+
+// invariant: where no browser is found, the plan names the plugin that brings one there, and says nothing where one is.
+async function browserless({ machine, text }: Input): Promise<void> {
+    const mac = { held: ['brew'], system: 'bare macos' } as const;
+    const said = async (ground: Ground) => {
+        const { notices } = await machine(text, ground).install();
+        return notices.filter((one) => one.includes('browser'));
+    };
+    deepStrictEqual(await said({ arch: 'aarch64' }), noneFound('@case/shell'));
+    deepStrictEqual(await said(mac), noneFound('@case/chrome'));
+    deepStrictEqual(await said({ arch: 'aarch64', held: ['command:chromium'] }), []);
+}
+
 // value: the removal runs the script the plugin has for it, once.
 async function takenBack({ machine, text }: Input): Promise<void> {
     const { install, remove } = machine(text, { shipped: true });
@@ -60,5 +80,6 @@ export const chosen: readonly (readonly [string, (input: Input) => Promise<void>
     ['Install by the manager the app prefers on Linux', byItsWord],
     ['Leave a copy a Mac has before the manager the app prefers there', theirs],
     ['Refuse a Node older than the command runs on', tooOld],
+    ['Say what brings a browser to a machine with none', browserless],
     ['Take back what the script did by the script the plugin has for it', takenBack],
 ];

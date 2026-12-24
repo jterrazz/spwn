@@ -38,6 +38,9 @@ for your authorization before the first step.
 | `machinefile.unseen`       | You gave no digest. Nothing ran, and the answer shows the plan |
 | `machinefile.plan-changed` | The plan is no longer the one you read. Nothing ran            |
 
+An apply with `--remove` needs the digest and the machine's name. The refusal gives both, in one
+command you can paste after you read the plan.
+
 **Do not approve a preview that ends in an ellipsis.** The digest covers every step, including
 those the preview cut off. Read them all with `spwn machinefile plan --json`.
 

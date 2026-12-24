@@ -1736,7 +1736,13 @@
                   - run: install-it
                     installed-if: { path: ~/.it }
 - does: 'a need and a preference that name nothing'
-  proves: ['needs.node absent', 'app.prefer.linux absent', 'app.prefer.macos absent']
+  proves:
+      [
+          'needs.node absent',
+          'needs.browser absent',
+          'app.prefer.linux absent',
+          'app.prefer.macos absent',
+      ]
   given: |
       kind: plugin
       summary: 'A tool.'
@@ -1744,6 +1750,72 @@
       app:
           prefer: {}
           install: { apt: tool }
+- does: 'a tool that drives a browser, and the plugins that bring one'
+  proves:
+      - 'needs.browser accepted'
+      - 'needs.browser.linux-arm64 accepted'
+      - 'needs.browser.macos accepted'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs:
+          browser: { linux-arm64: '@spwn/browser-shell', macos: '@spwn/google-chrome' }
+      app:
+          install: { apt: tool }
+- does: 'a browser no plugin brings'
+  proves: ['needs.browser.linux-arm64 absent', 'needs.browser.macos absent']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs: { node: '22.0.0', browser: {} }
+      app:
+          install: { apt: tool }
+- does: 'a browser written as text'
+  proves: ['needs.browser wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs: { browser: '@spwn/google-chrome' }
+      app:
+          install: { apt: tool }
+  says: ['3:19: `needs.browser` is text, where a map of keys is expected']
+- does: 'plugins that bring a browser written as lists'
+  proves: ['needs.browser.linux-arm64 wrong-type', 'needs.browser.macos wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs:
+          browser:
+              linux-arm64: ['@spwn/browser-shell']
+              macos: ['@spwn/google-chrome']
+      app:
+          install: { apt: tool }
+  says:
+      [
+          '5:22: `needs.browser.linux-arm64` is a list, where text is expected',
+          '6:16: `needs.browser.macos` is a list, where text is expected',
+      ]
+- does: 'a browser on a system no plugin knows, and names that are no plugin'
+  proves:
+      - 'needs.browser unknown-key'
+      - 'needs.browser.linux-arm64 does-not-fit'
+      - 'needs.browser.macos does-not-fit'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      needs:
+          browser:
+              windows: '@spwn/edge'
+              linux-arm64: 'Browser Shell'
+              macos: 'Google Chrome'
+      app:
+          install: { apt: tool }
+  says:
+      [
+          '5:9: `needs.browser.windows` is no key of a browser',
+          '6:22: `needs.browser.linux-arm64` is not a Library name, bare or `@<source>/<name>`',
+          '7:16: `needs.browser.macos` is not a Library name, bare or `@<source>/<name>`',
+      ]
 - does: 'a need written as text'
   proves: ['needs wrong-type']
   given: |
