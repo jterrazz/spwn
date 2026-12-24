@@ -99,7 +99,7 @@ preview omits surrounding text. Large or unsafe changes say why
 their text is unknown. A path alone makes no claim about content.
 
 Pass each file to `spwn machinefile validate` in a separate argument.
-A legacy string of paths splits at whitespace. [Validation](internal/application/validating.ts)
+[Validation](internal/application/validating.ts)
 reports read errors, unknown keys, rejected values and
 `machinefile.key-refused` from planning. Reported failures give a
 nonzero exit. Other planning failures can pass validation. Read the
@@ -373,22 +373,14 @@ nothing to do. A plan that has begun its steps finishes them.
 | The update failed, or Spwn stopped | Read why, then the plan                                                      |
 | Spwn was interrupted twice         | Read the plan. Spwn does not try that night a third time                     |
 | A step needs an administrator      | Apply it by day and give the rights                                          |
-| Spwn went on applying everything   | Nothing. It is said once, after an upgrade                                   |
 
 The [reasons](internal/application/reasons.ts) also appear in what needs
-you, except admin steps and what asks nothing of you. Each failed or interrupted attempt adds a
+you, except admin steps. Each failed or interrupted attempt adds a
 `machinefile.nightly` line to the journal. A waiting notice adds one
 line when it first appears. A later night replaces the reason.
 
-A machine that followed a shared file under an earlier version keeps its
-whole night. The first one gives your word for the sources the file has
-then, sources added since the upgrade included. The list and the
-journal say so once. A word that is lost, damaged or of another form
-allows nothing until you follow the file again. After a rollback, the earlier engine
-reads the same association and ignores the word. It then applies new
-work at night under its own rule, project files included. Use
-`--no-nightly` before a rollback to prevent it, or `update-at: never`
-when the file sets the hour.
+A word that is missing, damaged or of another form allows nothing until
+you follow the file again.
 
 The [first observation](internal/application/night.ts) of a new hour records
 the latest occurrence as passed. It runs nothing. Subsequent missed nights
