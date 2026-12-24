@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -28,6 +29,7 @@ function removal(folder: string, at: string, script: string, left: readonly stri
 }
 
 describe('emptied', () => {
+    afterEach(settled);
     afterAll(cleared);
 
     onLinux('on a marked Linux guest, where a proof mounts a disk of memory', () => {
