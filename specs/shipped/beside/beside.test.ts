@@ -59,7 +59,7 @@ function opening(engine: number): readonly string[] {
     ];
 }
 
-describe('the measure beside the installed Spwn', () => {
+describe('beside', () => {
     test('the script reads where the engine lies from the one line that declares it, and writes no name of it', () => {
         // Given - the script, the trace it starts, and the line that reads the engine's place
         const script = read('measure.sh');

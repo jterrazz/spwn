@@ -20,8 +20,7 @@ export const mostHeld = 64 * 1_048_576;
 // value: how often a folder another holds is tried again, in milliseconds.
 const retried = 10;
 
-// invariant: what is there, by the sum of its bytes or none, is what was seen: both absent, or both there with the
-// same bytes.
+// invariant: what is there, by the sum of its bytes or none, is what was seen.
 export function same(seen: Seen, sum: string | undefined): boolean {
     return sum === undefined || !seen.there ? (sum !== undefined) === seen.there : sum === seen.sum;
 }

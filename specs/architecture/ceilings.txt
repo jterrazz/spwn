@@ -17,7 +17,7 @@ specs/architecture/baseline.txt ceiling 0
 specs/architecture/channels/owed.txt ceiling 0
 specs/architecture/patched.txt ceiling 1
 specs/port/replay/differences.json:lines ceiling 23
-specs/port/station-words.txt ceiling 5
+specs/port/station-words.txt ceiling 4
 specs/port/stories-dropped.txt ceiling 29
 specs/port/stories-passing.txt floor 271
 specs/port/untranslated.txt:calls ceiling 0

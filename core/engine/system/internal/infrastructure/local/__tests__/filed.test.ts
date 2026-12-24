@@ -113,7 +113,7 @@ onGuest('filed', () => {
 
         // When - it is read into that buffer twice, then for more than the buffer holds
         const first = await kernel.boot.read(fd, 4, one);
-        const firstly = 'value' in first && [first.value.buffer === one.buffer, `${first.value}`];
+        const firstly = 'value' in first && [first.value.buffer === one.buffer, [...first.value]];
         const then = await kernel.boot.read(fd, 4, one);
         const past = await kernel.boot.read(fd, 5, one);
         await kernel.boot.close(fd);
@@ -121,8 +121,8 @@ onGuest('filed', () => {
         // Then - the same buffer held each answer in turn, and the longer count was refused
         expect([
             firstly,
-            'value' in then && [then.value.buffer === one.buffer, `${then.value}`],
+            'value' in then && [then.value.buffer === one.buffer, [...then.value]],
             'errno' in past && kernel.named(past.errno),
-        ]).toStrictEqual([[true, '97,98,99,100'], [true, '101,102'], 'EINVAL']);
+        ]).toStrictEqual([[true, [97, 98, 99, 100]], [true, [101, 102]], 'EINVAL']);
     });
 });
