@@ -1,5 +1,5 @@
 import { buildGuestOf, idOf, nextGuestOf, pinned } from '@spwn/core';
-import { forgetRoot, home } from '@spwn/core/engine/engine';
+import { home } from '@spwn/core/engine/engine';
 import { carry } from '@spwn/core/engine/link';
 import { realKernel, rootAsked, rootPlan } from '@spwn/core/engine/system';
 import { linksOf, socket } from '@spwn/core/kernel/configuration/place';
@@ -12,7 +12,6 @@ import { connected } from './connected.ts';
 import { dialled, trusted } from './dialled.ts';
 import type { Look } from './dialled.ts';
 import { Process } from './engine.ts';
-import { forgetting } from './forgetting.ts';
 import { shipped } from './guests.ts';
 import { keyOf } from './keyed.ts';
 import { heldOnce, Life, lived } from './life.ts';
@@ -26,12 +25,10 @@ import type { Shipping } from './shipped.ts';
 // is held by are the kernel's. A program that cannot be composed refuses the start as the others do. The home that
 // places it is the one the owner's preferences are read in, through the door that system opens, opened once for the
 // start, the home, the keychain and the device key alike: on a Mac the devices are handed the doors of a real one, its
-// Secure Enclave, its sheet and its login keychain. The process it runs gives back, before anything, the rights a
-// killed child of a plan may have left, which it has none of where no face names the program that asks the owner, so no
-// plan with an admin step runs on This Mac. A run that ended on a restart is composed and run again in this process,
-// held by the same stream, over a system made anew: its folder opened again, its keychain and its device key read
-// again, and its time of opening its own. Once the last run has answered, the process is ended through the kernel, so
-// nothing a call left pending holds it open.
+// Secure Enclave, its sheet and its login keychain. A run that ended on a restart is composed and run again in this
+// process, held by the same stream, over a system made anew: its folder opened again, its keychain and its device key
+// read again, and its time of opening its own. Once the last run has answered, the process is ended through the kernel,
+// so nothing a call left pending holds it open.
 const kernel = realKernel((code) => process.exit(code));
 
 // invariant: started by sudo with the question of the rights of a plan as its one word, this program asks the owner
@@ -107,9 +104,6 @@ async function served(): Promise<FailureError | undefined> {
                   ...handed(core),
                   beats: core.beats,
                   data: place.data,
-                  forget: async () => {
-                      await forgetting(forgetRoot(askpass), kernel);
-                  },
                   held,
                   home: shipping.home,
                   keep: made.keep,

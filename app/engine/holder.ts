@@ -17,6 +17,11 @@ export function turning(keys: readonly Key[]): boolean {
     return keys.some((key) => key.name === turn && !key.shared);
 }
 
+// value: the step of an operation that waits for its keys, by the act that holds them.
+export function waitingFor(holder: Holder | undefined): string {
+    return `wait for ${holder?.label ?? holder?.name ?? 'another act'}`;
+}
+
 // value: what a call that waited its bound is told: what holds what it waits for, since when, and how long it waited.
 export function waited(holder: Holder | undefined, grace: number): string {
     const held =

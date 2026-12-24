@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Installed, Installs } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -143,8 +141,19 @@ export const sumName = `tart/${sumIn}`;
 export const programBound = 256 * 1024 * 1024;
 const sumBound = 128;
 
-export function summed(bytes: Uint8Array): string {
-    return createHash('sha256').update(bytes).digest('hex');
+// value: the sha256 of a file, by the door of files, which reads it chunk by chunk and holds none of it whole; a door
+// that takes no sum by itself says the one it took of a file it read.
+export async function summed(
+    context: Context,
+    files: Files,
+    name: string,
+    most: number,
+): Promise<string> {
+    if (files.digest !== undefined) {
+        return await files.digest(context, name, most);
+    }
+    const { seen } = await files.read(context, name, most);
+    return seen.sum;
 }
 
 // invariant: the program is run only when the sum of its bytes, the sha256 the door of files took of them as it read
@@ -160,12 +169,7 @@ export async function sealed(context: Context, files: Files): Promise<void> {
     }
     let sum;
     try {
-        if (files.digest === undefined) {
-            const file = await files.read(context, programName, programBound);
-            ({ sum } = file.seen);
-        } else {
-            sum = await files.digest(context, programName, programBound);
-        }
+        sum = await summed(context, files, programName, programBound);
     } catch (error) {
         throw tartUntrusted.because(programName, error);
     }

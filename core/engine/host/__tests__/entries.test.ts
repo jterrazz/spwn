@@ -227,6 +227,7 @@ describe('entries', () => {
             read: async (_context, name) =>
                 await Promise.resolve({
                     bytes: sayingOf(name),
+                    mode: 0o600,
                     owner: 0,
                     seen: { sum: '', there: true },
                 }),
@@ -272,6 +273,7 @@ describe('entries', () => {
             read: async () =>
                 await Promise.resolve({
                     bytes: sayingOf('mine'),
+                    mode: 0o600,
                     owner: 0,
                     seen: { sum: '', there: true },
                 }),

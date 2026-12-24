@@ -138,7 +138,7 @@ export const rootRefused = new Mode({
 
 export const rootKept = new Mode({
     code: 'machinefile.root-kept',
-    repair: 'give them back yourself with `sudo -k` in a terminal on the machine',
+    repair: 'clear every sudo ticket of your account with `sudo -K` in a terminal on the machine, or wait five minutes',
     type: failed,
     when: 'every step ran, but the rights of an administrator given for the plan could not be given back at its end',
 });

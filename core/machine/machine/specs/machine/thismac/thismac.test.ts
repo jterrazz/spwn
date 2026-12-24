@@ -159,6 +159,7 @@ describe('this Mac', () => {
             [
                 {
                     args: ['-Pk', '/'],
+                    bytes: true,
                     env: [handedPath, 'HOME=/Users/admin'],
                     program: 'df',
                 },

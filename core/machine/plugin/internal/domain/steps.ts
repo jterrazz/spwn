@@ -5,6 +5,7 @@ import type { App, Script } from '../../../../plugin/manifest.ts';
 import type { Removal } from '../../contract/documents.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { runsScript, whole } from './handed.ts';
+import type { Body } from './handed.ts';
 import { removalStep, root, scriptedStep, shellOf, way } from './method.ts';
 import type { Method } from './method.ts';
 import { packaged } from './providers/pkg.ts';
@@ -45,7 +46,7 @@ function rooted(steps: readonly Step[], asRoot: boolean): readonly Step[] {
 // way or for a plan, which fetches nothing; the version its manager holds each name at, as the manager itself
 // answered; and the sum of the plugin, which names a fetched script beside its address.
 export type Confirmed = {
-    readonly body: string;
+    readonly body: Body;
     readonly held: ReadonlyMap<string, string>;
     readonly program?: string | undefined;
     readonly source: string;

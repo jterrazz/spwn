@@ -4,6 +4,7 @@ import type { Answer } from '../../contract/kernel.ts';
 import { entries } from '../domain/archive.ts';
 import type { Entry } from '../domain/archive.ts';
 import { clean } from '../domain/name.ts';
+import { folderRights } from '../domain/rights.ts';
 import { removeAt } from './discard.ts';
 import type { Reach } from './reach.ts';
 
@@ -42,16 +43,22 @@ async function descended(
     return { value: fd };
 }
 
-// invariant: a file is created where nothing is, at the mode its entry says, and its bytes written whole.
+// invariant: a file is created where nothing is, at the mode its entry says, its right to run alone unless its archive
+// is asked for every right, and its bytes written whole.
 async function filed(
     reach: Reach,
     fd: number,
     entry: Entry,
-    base: string,
+    { base, rights }: { readonly base: string; readonly rights: boolean },
 ): Promise<Answer<undefined>> {
     const numbers = reach.door.constants;
     const flags = numbers.O_WRONLY + numbers.O_CREAT + numbers.O_EXCL + numbers.O_NOFOLLOW;
-    const file = await reach.door.openat(fd, base, flags, entry.runs ? 0o755 : 0o644);
+    const file = await reach.door.openat(
+        fd,
+        base,
+        flags,
+        rights ? entry.mode : entry.runs ? 0o755 : 0o644,
+    );
     if ('errno' in file) {
         return file;
     }
@@ -69,7 +76,7 @@ async function filed(
 async function place(
     reach: Reach,
     dir: number,
-    top: string,
+    { rights, top }: { readonly rights: boolean; readonly top: string },
     entry: Entry,
 ): Promise<Answer<undefined>> {
     const parts = clean(`${top}/${entry.name}`);
@@ -86,9 +93,12 @@ async function place(
         return inner;
     }
     try {
-        return entry.folder
-            ? { value: undefined }
-            : await filed(reach, inner.value, entry, parts.at(-1) ?? '');
+        if (entry.folder) {
+            return rights
+                ? await reach.kernel.boot.fchmod(inner.value, folderRights(entry.mode))
+                : { value: undefined };
+        }
+        return await filed(reach, inner.value, entry, { base: parts.at(-1) ?? '', rights });
     } finally {
         await reach.close(inner.value);
     }
@@ -114,13 +124,17 @@ export async function unpacked(
         const temporary = `.${base}.spwn-${reach.token()}`;
         reach.sure(into, await reach.door.mkdirat(dir, temporary, 0o700));
         try {
+            const how = { rights: bounds.rights === true, top: temporary };
             for (const entry of read) {
-                const placed = await place(reach, dir, temporary, entry);
+                const placed = await place(reach, dir, how, entry);
                 if ('errno' in placed) {
                     throw hostile.because(into, reach.named(placed.errno));
                 }
             }
-            reach.sure(into, await reach.door.fchmodat(dir, temporary, 0o755));
+            reach.sure(
+                into,
+                await reach.door.fchmodat(dir, temporary, folderRights(bounds.folder ?? 0o755)),
+            );
             const renamed = await reach.door.renameat(
                 dir,
                 temporary,

@@ -69,9 +69,7 @@ local state can establish.
 - [Admin work on This Mac](asking.ts) requires the program resolved inside
   the app bundle on macOS. A source run cannot authorize it. The helper
   answers only the expected question, sends the answer only to `sudo` and
-  opens no engine. Cancellation leaves it unanswered. Where configured,
-  [startup cleanup](forgetting.ts) tries once to release rights a previous
-  plan may have left behind. A failure can stop startup.
+  opens no engine. Cancellation leaves it unanswered.
 - [Device keys](keyed.ts) need a Mac with a login keychain path. A Mac can
   supply a separate owner-presence prompt. Other systems get neither the
   enclave adapter nor this keychain anchor. The engine binary's `spwn devices key`
@@ -147,8 +145,12 @@ its end, and one that waits for it holds back that machine only. Each machine
 has one key, [its id](spelled.ts), whether you name it by its id or by its
 name. An apply and an install [lend the turn](lent.ts) while a step runs
 inside their guest, so acts on two machines wait only for each other's
-writes. The turn protects the engine's memory, the files of the project and
-of the Library, and this Mac.
+writes. The creation of a machine holds its own name the same way, so it
+never waits for the commands of an apply on another guest. An operation that
+has to wait shows it as a step at once, `wait for machinefile.apply of dev`.
+A creation waits for its name as long as any turn, then ends in `engine.busy`
+with nothing made. The turn protects the engine's memory, the files of the
+project and of the Library, and this Mac.
 
 An act takes the whole turn when it names no machine, when it names this Mac,
 or when the fleet cannot be read. The few that name a machine and still take

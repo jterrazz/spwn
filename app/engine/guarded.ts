@@ -14,7 +14,7 @@ import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { foreseen } from './foreseen.ts';
 import { beaten, images, steps, turn, unnamed } from './held.ts';
 import type { Holds, Key, Staged } from './held.ts';
-import { labelOf, turning, waited } from './holder.ts';
+import { labelOf, turning, waited, waitingFor } from './holder.ts';
 import type { Lend } from './lent.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
@@ -39,7 +39,6 @@ export type Guards = Acts &
         readonly keyed?: Holds | undefined;
         // value: the registry an act that lasts is registered in; none registers nothing.
         readonly operations?: Operations | undefined;
-        // value: the keys an act holds in place of its own while its long part runs; none holds its own to its end.
         // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
         readonly staged?: Staged | undefined;
         readonly read?: ReadBound | undefined;
@@ -87,12 +86,14 @@ export class One {
     }
 
     async under<T>(keys: readonly Key[], work: Work<T>, asking?: Asking): Promise<T> {
-        const holder = { name: asking?.name ?? '', since: asking?.now() ?? 0 };
+        const name = asking?.name ?? '';
+        const holder = { label: labelOf(name, keys), name, since: asking?.now() ?? 0 };
         const taken = async (asked: readonly Key[], first: boolean): Promise<void> => {
             await this.#taken(asked, holder, {
                 bound: asking?.turn,
                 first,
                 signal: asking?.signal,
+                waits: asking?.waits,
             });
         };
         await taken(keys, false);
@@ -112,11 +113,7 @@ export class One {
         };
         try {
             const cancel = turning(keys) ? undefined : asking?.cancel;
-            return await this.#ran(
-                labelOf(holder.name, keys),
-                cancel,
-                async () => await work(lend),
-            );
+            return await this.#ran(holder.label, cancel, async () => await work(lend));
         } finally {
             this.#locks.free(held, holder);
         }
@@ -131,10 +128,14 @@ export class One {
             readonly bound: Bound | undefined;
             readonly first: boolean;
             readonly signal: AbortSignal | undefined;
+            readonly waits: Asking['waits'];
         },
     ): Promise<void> {
         const { bound, first, signal } = wait;
         const asked = this.#locks.asked(keys, holder, first);
+        if (this.#locks.waits(holder)) {
+            wait.waits?.(waitingFor(this.#locks.blocking(keys)));
+        }
         const waiting = signal === undefined ? asked : Promise.race([asked, aborted(signal)]);
         if (!(await within(waiting, bound))) {
             const blocking = this.#locks.blocking(keys);

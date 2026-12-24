@@ -9,7 +9,7 @@ import type { DeviceKey } from './enclave.ts';
 
 export interface Command {
     readonly cut?: AbortSignal | undefined;
-    readonly input: Buffer;
+    readonly input: AsyncIterable<Uint8Array> | Uint8Array;
     readonly most: number;
     readonly words: readonly string[];
 }

@@ -7,9 +7,13 @@ export type Said = { readonly errors: string; readonly exit: number; readonly ou
 // value: a machine's own sshd, dialed under the host key pinned for it.
 export type Shell = {
     // invariant: the command is its words, each read as one word in the machine and never by a shell of this Mac,
-    // handed input on its stdin; a command that ran and failed is an answer with its status, a throw is one that could
-    // not run.
-    readonly run: (context: Context, words: readonly string[], input?: Uint8Array) => Promise<Said>;
+    // handed input on its stdin, whole or in parts whose own failure is thrown as it is; a command that ran and failed
+    // is an answer with its status, a throw is one that could not run.
+    readonly run: (
+        context: Context,
+        words: readonly string[],
+        input?: AsyncIterable<Uint8Array> | Uint8Array,
+    ) => Promise<Said>;
     readonly close: () => Promise<void>;
 };
 
