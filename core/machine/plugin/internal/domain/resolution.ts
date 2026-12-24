@@ -58,6 +58,16 @@ function runsOn(provider: Provider | undefined, system: System): boolean {
     );
 }
 
+// value: what the owner of a Mac can do about an app that only Linux installs; nothing for any other app.
+function elsewhere(app: App, system: System): string {
+    const linux = entries(app).some(
+        (one) => providerOf(one.manager)?.runs.os.includes('linux') === true,
+    );
+    return system.os === 'macos' && linux
+        ? ', as it is for Linux alone: make a Linux machine for it'
+        : '';
+}
+
 function listed(candidates: readonly Candidate[]): string {
     return candidates.map((one) => `${one.manager}: ${one.why}`).join('; ');
 }
@@ -205,7 +215,7 @@ function resolved(name: string, app: App, facts: Facts, policy: Policy): Resolut
         (one) => fits(one, system) && runsOn(providerOf(one.manager), system),
     );
     if (fitting.length === 0) {
-        throw noMethod.of(`${name} on ${system.os}`);
+        throw noMethod.of(`${name} on ${system.os}${elsewhere(app, system)}`);
     }
     const kept = fitting.find((one) => one.manager === facts.held);
     if (kept === undefined) {

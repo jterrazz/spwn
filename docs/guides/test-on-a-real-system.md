@@ -48,8 +48,9 @@ stop someone who means to get past it, so never write the mark on a machine you 
 - **`make attest-linux`** asks the programs of an Ubuntu container it makes itself. It needs Docker and no mark. Check the
   [pending cases](../../packages/test/systems/pending.txt) before you rely on the model for another program or system.
 - **`make store-installs`** installs one plugin of the store by each way it installs on Linux (APT, a script, mise, uv, Bun)
-  from its real source, starts its command and removes it, in an Ubuntu container it makes itself. It needs Docker and the
-  network, so a source that is down makes it red.
+  from its real source, starts its command and removes it, in an Ubuntu container it makes itself. In another, on Arm, it
+  installs what the customer support job asks for and opens a page in its Chromium. It needs Docker and the network, so a
+  source that is down makes it red. It loads no AppArmor profile, which stays unproved there.
 - **`make fleet-target` and `make library-target`** run on invented systems and report refusals. They can be red by design:
   compare the lists and counts with the same target on the commit you started from.
 
