@@ -49,8 +49,8 @@ describe('quote', () => {
         // Given - a character of each kind Go distinguishes, inside two letters, and what Go wrote of each
         const texts = written.map(([point]) => `a${String.fromCodePoint(point)}b`);
         const wanted = written.map(([point, after]) => {
-            const written = after === '=' ? String.fromCodePoint(point) : `${slash}${after}`;
-            return `"a${written}b"`;
+            const inside = after === '=' ? String.fromCodePoint(point) : `${slash}${after}`;
+            return `"a${inside}b"`;
         });
 
         // Then - each is written as Go writes it, and a lone surrogate, which Go holds as U+FFFD, is that character

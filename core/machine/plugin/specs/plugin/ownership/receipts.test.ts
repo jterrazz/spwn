@@ -201,8 +201,9 @@ describe('receipts', () => {
         // Then - the removal says why it stays, names the command, and does not run it
         const [exit, output] = await dev.command(...removal('plain'));
         expect([exit, root.ran, root.held.get('plain')]).toStrictEqual([0, [], true]);
-        expect(output).toContain('no receipt');
-        expect(output).toContain('apt-get remove plain');
+        expect(
+            ['no receipt', 'apt-get remove plain'].map((words) => output.includes(words)),
+        ).toStrictEqual([true, true]);
     });
 
     test('a late replacement between simulation and authorization is protected', async () => {
