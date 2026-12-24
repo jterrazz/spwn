@@ -7,7 +7,9 @@ runs:
       exit: 1
       stdout: |
           {"error":{"code":"settings.not-applied","type":"failed","subject":"authorized-key: .ssh/authorized_keys","when":"a step of the setting did not succeed on the machine, and the value was not kept","repair":"check the failed step on the machine, correct the problem and retry the setting","cause":"system.failed: dev: .ssh/authorized_keys answered exit 64"}}
+      stderr: ''
     - command: settings set git-identity "Ada <ada@example.invalid>" --on dev --json
       exit: 1
       stdout: |
           {"error":{"code":"settings.not-applied","type":"failed","subject":"git-identity: make the folder the identity is written in (exit 64): the tart of the stories is not asked this: exec dev /bin/sh -c h=$HOME; [ -n \"$h\" ] && [ -d \"$h\" ] && cd -- \"$h\" || exit 70; exec \"$@\" sh mkdir -p .config/git","when":"a step of the setting did not succeed on the machine, and the value was not kept","repair":"check the failed step on the machine, correct the problem and retry the setting"}}
+      stderr: ''

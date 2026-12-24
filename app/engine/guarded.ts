@@ -24,6 +24,7 @@ import { beside, reads } from './reading.ts';
 import { started } from './running.ts';
 import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
+import type { Spelled } from './spelled.ts';
 import { alone } from './staged.ts';
 import type { Asking, Work } from './staged.ts';
 
@@ -41,6 +42,8 @@ export type Guards = Acts &
         // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
         readonly staged?: Staged | undefined;
         readonly read?: Bound | undefined;
+        // value: the input of an act with its machine under its id; none reads it as it was typed.
+        readonly spelled?: Spelled | undefined;
         readonly turn?: Bound | undefined;
     };
 

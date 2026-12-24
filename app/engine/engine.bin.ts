@@ -66,6 +66,7 @@ const shipping: Shipping = {
 };
 const place = placesOf(shipping.home);
 const held = heldOnce(kernel.self.held);
+const naming = { built: buildGuestOf, idOf, next: nextGuestOf, pinned };
 
 // value: the engine run for as long as it restarts, each run over what it made for itself; what a run was refused.
 // The guest programs this build embeds are listed by their recorded sums once for the process, and handed to every
@@ -117,7 +118,7 @@ async function served(): Promise<FailureError | undefined> {
                   home: shipping.home,
                   keep: made.keep,
                   life,
-                  named: { built: buildGuestOf, idOf, next: nextGuestOf, pinned },
+                  named: { ...naming, identified: core.identified },
                   operations: made.operations,
                   random: kernel.random,
                   state: place.state,

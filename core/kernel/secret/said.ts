@@ -1,6 +1,10 @@
-import { inertOutput, managerText } from './screen.ts';
+import { rejoined } from './broken.ts';
+import { inertOutput, managerText, visible, withheldOutput } from './screen.ts';
+import { privateKey } from './shapes.ts';
+import { marker } from './value.ts';
 
 const most = 65_536;
+const context = 1024;
 const lines = 5;
 const letters = 600;
 
@@ -42,7 +46,8 @@ function odd(line: string): boolean {
 }
 
 // invariant: no line of a trace is told, nor the lines a traced value runs over: those up to its closing quote, and
-// after an assignment those up to the next line of the trace. A line that is the script's own sentence always is.
+// after an assignment, or a line withheld in part, those up to the next line of the trace. A
+// line that is the script's own sentence always is.
 function untraced(
     given: readonly string[],
     script: string,
@@ -57,7 +62,9 @@ function untraced(
         }
         const mark = trace?.exec(line)?.[0];
         if (mark !== undefined) {
-            const value = /^\S*\s*[A-Za-z_]\w*=|: [A-Za-z_]\w*=/u.test(line.slice(mark.length - 1));
+            const traced = line.slice(mark.length - 1);
+            const value =
+                /^\S*\s*[A-Za-z_]\w*=|: [A-Za-z_]\w*=/u.test(traced) || traced.includes(marker);
             within = value ? 'value' : odd(line) ? 'quote' : '';
             return false;
         }
@@ -78,14 +85,48 @@ function ending(text: string, room: number): string {
     return all.length > room ? `…${all.slice(1 - room).join('')}` : text;
 }
 
+// value: the end of an answer past the bound, from its first whole line, with the end of what came before it. When that
+// end is one line, it is told from its first whole word.
+function bounded(errors: string): { readonly before: string; readonly text: string } {
+    if (errors.length <= most) {
+        return { before: '', text: errors };
+    }
+    const cut = errors.slice(-most);
+    const at = cut.search(/[\r\n]/u);
+    if (at === -1 || cut.slice(at).trim() === '') {
+        return { before: '', text: cut.replace(/^\S*/u, '') };
+    }
+    const from = errors.length - most + at;
+    return {
+        before: errors.slice(Math.max(0, from - context), from),
+        text: cut.slice(at).replace(/^\r?\n?/u, ''),
+    };
+}
+
+// invariant: an answer is screened whole, and a token broken over its lines is withheld on each; one whose lines hide
+// it behind a terminal's own marks is withheld entire, as `managerText` withholds one.
+function screened(errors: string, script: string, own: (line: string) => boolean): string {
+    const { before, text } = bounded(errors);
+    const trace = traceOf(script);
+    const untold = (line: string) => !own(line) && trace?.test(line) === true;
+    const copy = visible(text).replaceAll(privateKey, () => marker);
+    const whole = rejoined(copy, visible(before), {
+        begins: (line) => own(line) || untold(line),
+        untold,
+    });
+    if (whole === copy) {
+        return managerText(text);
+    }
+    return visible(text) === text ? managerText(whole) : withheldOutput;
+}
+
 // invariant: the end of what a failed script wrote on its errors: at most five lines and 600 letters, screened whole
 // before it is cut, each control letter drawn by its code, and no line its shell wrote of the script itself. The last
 // sentence the script wrote itself stays, before the end of what its tools wrote after it.
 export function lastSaid(errors: string, script = ''): string {
-    const kept = errors.length > most ? errors.slice(-most).replace(/^[^\n]*\n?/u, '') : errors;
     const starts = sentencesOf(script);
     const own = (line: string) => starts.some((start) => line.startsWith(start.trimStart()));
-    const all = managerText(kept)
+    const all = screened(errors, script, own)
         .split(/\r\n|\n|\r/u)
         .map((line) => line.trim())
         .filter((line) => line !== '');

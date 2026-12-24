@@ -1,10 +1,15 @@
 import { thisMac } from '@spwn/core/extension';
 
+import { spelled } from './spelled.ts';
+import type { Identified, Spelled } from './spelled.ts';
+
 // value: what the table reads of the core, handed by the engine: the images this build fetches, never builds, by name,
 // the id a make derives from a name, the guest any other image is built in, and the guest a new copy of an image is
 // made in beside the one it replaces.
 export type Named = {
     readonly built: (image: string) => string;
+    // value: the id of the machine a word names, as the fleet says it now; none reads every word as an id.
+    readonly identified?: Identified;
     readonly next: (image: string) => string;
     readonly idOf: (name: string) => string;
     readonly pinned: readonly string[];
@@ -87,8 +92,8 @@ function updated(named: Named, input: Given): readonly Key[] {
 
 // invariant: an act of a Machinefile holds the machine it names to its end, and the turn but for the steps it runs
 // inside a guest (`lending`), so it writes the engine's memory alone and a second machine waits for none of the
-// commands of the first. One on this Mac, which every machine stands on, or whose input names no machine, takes the
-// turn whole.
+// commands of the first. The machine is named by its id, whatever word was typed (`spelled`). One on this Mac, which
+// every machine stands on, or whose input names no machine, takes the turn whole.
 function filed(named: Named, input: Given): readonly Key[] {
     const machine = word(input, 'machine');
     return machine === '' || named.idOf(machine) === named.idOf(thisMac)
@@ -273,7 +278,14 @@ export function beaten(machine: string): readonly Key[] {
 // value: the lock table of an engine handed the core's names; one handed none takes the turn for every act.
 export function tableOf(named: Named | undefined): {
     readonly keyed?: Holds;
+    readonly spelled?: Spelled;
     readonly staged?: Staged;
 } {
-    return named === undefined ? {} : { keyed: holds(named), staged: staged(named) };
+    return named === undefined
+        ? {}
+        : {
+              keyed: holds(named),
+              spelled: spelled(named),
+              staged: staged(named),
+          };
 }
