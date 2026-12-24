@@ -1,6 +1,6 @@
 # df
 
-`df -Pk` of a folder a disk is mounted on, in the portable form: its head, then one line of the disk in kibibytes, its size, what is used, what is left and the share used, as the state reports it: `/`, the disk the root folder is on, and `/System/Volumes/Data`, the volume a Mac keeps its data on. On Ubuntu the line is the GNU one and the share is the used part of the size, rounded up; on a Mac the columns are its own, each as wide as its heading, the device the state names for the volume, what is left the volume container's and the share the used part of what is used and left, rounded up. A state that reports no such disk is refused. It reads nothing of a machine.
+`df -Pk` of a folder a disk is mounted on, in the portable form: its head, then one line of the disk in kibibytes, its size, what is used, what is left and the share used, as the state reports it: `/`, the disk the root folder is on, and `/System/Volumes/Data`, the volume a Mac keeps its data on. On Ubuntu the line is the GNU one and each column is as wide as its heading or its number; on a Mac the columns are its own, each as wide as its heading, and what is left is the volume container's. On both, the device and what is left are the ones the state names, what is left the size less what is used when it names none, and the share is the used part of what is used and left, rounded up. A state that reports no such disk is refused. It reads nothing of a machine.
 
 Runs on ubuntu-24.04 and macos.
 
@@ -49,8 +49,8 @@ Run 1: `df -Pk /`, which answers exit 0.
 Standard output:
 
 ```text
-Filesystem     1024-blocks      Used Available Capacity Mounted on
-/dev/root         30298176   4862140  25436036      17% /
+Filesystem     1024-blocks    Used Available Capacity Mounted on
+/dev/root         30298176 4862140  25436036      17% /
 ```
 
 Status:

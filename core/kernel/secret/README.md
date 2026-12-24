@@ -46,7 +46,8 @@ such as `PASSWORD=`, `API_KEY=`, `Cookie:` or `X-Api-Key:` and keeps the name. T
 In a sentence, a plain word of small letters after a colon stays. It deliberately leaves many paths, identifiers,
 digest strings and public key bodies visible. Short or unfamiliar secrets
 can pass through: the end of what a failed step answered shows a secret of no
-known shape whole, in the text, in `--json` and in the logs. Do not rely on screening to make private text safe.
+known shape whole, in the text, in `--json` and in the logs. Lowercase hex of 40 or 64 characters
+stays readable in a step's answer, because it looks like a checksum. Do not rely on screening to make private text safe.
 
 Use synthetic values in the [value](__tests__/value.test.ts) and
 [screening](__tests__/screen.test.ts) tests. Check the displayed and serialized forms.

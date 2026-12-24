@@ -8,7 +8,7 @@ import { told } from './told.ts';
 // value: the steps the engine says of a link planned, as the CLI's story holds them to its output.
 const STEPS = readFileSync(
     new URL(
-        '../../../../../../../cli/specs/stories/devices/link-planned.spec.yaml',
+        '../../../../../../../cli/specs/stories/devices/link-planned-linux.spec.yaml',
         import.meta.url,
     ),
     'utf8',

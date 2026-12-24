@@ -1,6 +1,7 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
-import { mountedIn } from '@spwn/core/extension';
+import { mountedIn, mountsUnread } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
+import { breaksTold, mountedAt, readingMounts, systemDisk, untold } from '@spwn/test/mounted';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,24 +12,13 @@ import { laid } from '../__setup__/homes.ts';
 import { context } from '../__setup__/said.ts';
 import { alone, shellOf, unlocked } from '../__setup__/shell.adapter.ts';
 
-// value: a path as Linux writes it in its list of mounts.
-function listed(path: string): string {
-    return path
-        .replaceAll('\\', String.raw`\134`)
-        .replaceAll(' ', String.raw`\040`)
-        .replaceAll('\t', String.raw`\011`)
-        .replaceAll('\n', String.raw`\012`);
-}
-
-const root = '22 1 0:21 / / rw - ext4 /dev/sda1 rw\n';
-
 // value: the list with a mount in the folder, and the one with a mount beside it alone.
 function inside(cache: string): string {
-    return `${root}30 22 0:21 /mine ${listed(join(cache, 'mnt'))} rw - ext4 /dev/sda1 rw\n`;
+    return systemDisk + mountedAt(join(cache, 'mnt'));
 }
 
 function beside(cache: string): string {
-    return `${root}30 22 0:21 /mine ${listed(`${cache}d`)} rw - ext4 /dev/sda1 rw\n`;
+    return systemDisk + mountedAt(`${cache}d`);
 }
 
 // value: how a clearing of `.cache` ends in a home of that name, with that list of mounts in place of the system's,
@@ -39,14 +29,15 @@ function cleared(name: string, list: (cache: string) => string): readonly [numbe
     mkdirSync(join(cache, 'mnt'), { recursive: true });
     const lines = join(laid({}), 'mounts');
     writeFileSync(lines, list(cache));
-    const command = clearing(home, '.cache').map((word) =>
-        word.replaceAll('/proc/self/mountinfo', lines),
-    );
+    const command = clearing(home, '.cache').map((word) => readingMounts(word, lines));
     const { exit } = shellOf(home).boot().run(command);
     return [exit, existsSync(join(cache, 'mnt'))];
 }
 
 const names = ['plain', 'a space', 'a\ttab', String.raw`back\slash`, 'new\nline', 'end\n'];
+
+// value: whether the list cannot say a path of that home, which is a doubt.
+const untellable = (name: string): boolean => !breaksTold && name.includes('\n');
 
 afterEach(unlocked);
 
@@ -76,10 +67,10 @@ describe('mounted', () => {
 
         // Then - each home keeps its folder under the first, and is cleared under the second
         expect(names.map((name) => cleared(name, lists[0]))).toStrictEqual(
-            names.map(() => [4, true]),
+            names.map((name) => [untellable(name) ? mountsUnread : mountedIn, true]),
         );
         expect(names.map((name) => cleared(name, lists[1]))).toStrictEqual(
-            names.map(() => [0, false]),
+            names.map((name) => (untellable(name) ? [mountsUnread, true] : [0, false])),
         );
     });
 
@@ -98,13 +89,14 @@ describe('mounted', () => {
         // Given - a home whose .cache gets a mount as the look at the programs begins
         const home = laid({ '.cache/mnt/a': 'a' });
         const lines = join(laid({}), 'mounts');
-        writeFileSync(lines, root);
-        const mount = inside(join(home, '.cache')).slice(root.length).trim();
-        const look = 'said=$(once)';
+        writeFileSync(lines, systemDisk);
+        const mount = mountedAt(join(home, '.cache/mnt')).trim();
+        const look = 'used=$(look)';
         const command = clearingUnused(home, '.cache').map((word) =>
-            word
-                .replaceAll('/proc/self/mountinfo', () => lines)
-                .replace(look, () => `echo '${mount}' >> '${lines}'; ${look}`),
+            readingMounts(word, lines).replace(
+                look,
+                () => `echo '${mount}' >> '${lines}'; ${look}`,
+            ),
         );
 
         // When - the night empties it
@@ -116,11 +108,11 @@ describe('mounted', () => {
 
     test('a list of mounts that is empty, cut or not understood leaves the folder whole', () => {
         // Given - three lists that do not tell what is mounted
-        const lists = ['', `${root}30 22 0:21 /mine`, `${root}30 22 0:21 /mine nowhere rw\n`];
+        const lists = untold;
 
         // Then - the folder is left whole under each
         expect(lists.map((list) => cleared('plain', () => list))).toStrictEqual(
-            lists.map(() => [5, true]),
+            lists.map(() => [mountsUnread, true]),
         );
     });
 

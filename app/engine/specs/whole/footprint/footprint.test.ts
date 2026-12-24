@@ -20,9 +20,13 @@ import { identityOf, inventory, listening, moved } from '../__setup__/kept.ts';
 
 afterEach(settled);
 
+// value: how long the engines of this file may take to go, in milliseconds: `unmade` waits two seconds for each that
+// does not end and two for what they started, and a hook with no bound of its own ends at five.
+const leaving = 60_000;
+
 afterAll(async () => {
     await unmade();
-});
+}, leaving);
 
 describe('footprint', () => {
     test('testTheEngineWritesNothingOutsideItsFolder: opened beside what others keep, looked at, killed with no word and opened again, the engine writes in its own four folders alone and runs no hypervisor', async () => {

@@ -38,9 +38,13 @@ import { inventory, listening, moved } from '../__setup__/kept.ts';
 
 afterEach(settled);
 
+// value: how long the engines of this file may take to go, in milliseconds: `unmade` waits two seconds for each that
+// does not end and two for what they started, and a hook with no bound of its own ends at five.
+const leaving = 60_000;
+
 afterAll(async () => {
     await unmade();
-});
+}, leaving);
 
 // value: a proof of the engine built as a Mac on the real kernel of a Mac: run on the marked macOS guest alone
 // ("Machines, revised"), skipped elsewhere.

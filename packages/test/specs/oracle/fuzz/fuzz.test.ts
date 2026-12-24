@@ -69,7 +69,8 @@ function parsed(line: string): Sequence {
 
 // value: the steps whose answer the TypeScript system gives otherwise than the Go kit on purpose, each named
 // here (plan amendment 42): what a Mac answers is what a real
-// Mac answered, and the Go kit's double is not.
+// Mac answered, and the Go kit's double is not. A real `df` of Ubuntu makes the column of what is used as wide as its
+// number, which `linux.guest.test.ts` holds the model to, where the Go kit's was nine wide whatever the number.
 
 const goHead = 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n';
 
@@ -81,6 +82,11 @@ const divergent: readonly {
         applies: (system, step) =>
             system === 'macos' && step.argv?.[0] === 'df' && step.stdout.startsWith(goHead),
         row: 'df on a Mac',
+    },
+    {
+        applies: (system, step) =>
+            system === 'ubuntu-24.04' && step.argv?.[0] === 'df' && step.stdout.startsWith(goHead),
+        row: 'the columns of df on Ubuntu',
     },
     {
         applies: (system, step) =>
@@ -155,7 +161,7 @@ function replay(text: string): {
 describe('fuzz', () => {
     afterEach(settled);
 
-    test('only a Mac df the Go kit printed in its GNU head, a bootout it left refused, and a listing of ss, are excused', () => {
+    test('only a df the Go kit printed in its own head, a bootout it left refused, and a listing of ss, are excused', () => {
         // Given - a Mac df the Go kit printed otherwise, one it printed in its head, a bootout it answered, and a listing
         const gnu = {
             argv: ['df', '-Pk', '/'],
@@ -167,11 +173,12 @@ describe('fuzz', () => {
         const refused = { ...answered, error: 'refused' };
         const listing = { argv: ['ss', '-Hltn'], error: '', stdout: 'LISTEN 0 4096 *:80 *:*\n' };
 
-        // Then - only the GNU head on a Mac, the refused bootout, and the listing of Ubuntu, are rows
+        // Then - only the head of the Go kit, the refused bootout, and the listing of Ubuntu, are rows
         expect([
             excusedBy('macos', gnu),
             excusedBy('macos', other),
             excusedBy('ubuntu-24.04', gnu),
+            excusedBy('ubuntu-24.04', other),
             excusedBy('macos', answered),
             excusedBy('macos', refused),
             excusedBy('macos', listing),
@@ -179,6 +186,7 @@ describe('fuzz', () => {
         ]).toStrictEqual([
             'df on a Mac',
             undefined,
+            'the columns of df on Ubuntu',
             undefined,
             undefined,
             'launchctl bootout on a Mac',
@@ -196,6 +204,7 @@ describe('fuzz', () => {
         expect(replayed.differences.slice(0, 10)).toStrictEqual([]);
         expect(replayed.divergences).toStrictEqual({
             'df on a Mac': 55,
+            'the columns of df on Ubuntu': 22,
             'the columns of ss on Ubuntu': 7,
         });
         expect(replayed.sequences).toBe(2000);

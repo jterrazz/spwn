@@ -2,7 +2,7 @@ import { judged } from './__setup__/planted.ts';
 import { unplayedFile } from './__setup__/played.ts';
 
 const stale = (file: string): string =>
-    `${unplayedFile} names ${file}, which a job runs, which is gone or which is named twice: remove the line`;
+    `${unplayedFile} names ${file}, which a job runs or makes, which is gone or which is named twice: remove the line`;
 
 describe('listed', () => {
     test('a line of the list is red once a job runs its file, twice named, or with no reason above it', () => {
@@ -17,7 +17,7 @@ describe('listed', () => {
         expect(found).toStrictEqual([
             stale('other/d.test.ts'),
             stale('core/a/a.test.ts'),
-            `${unplayedFile} holds a line that says neither who runs a file and why, nor a file:     other/d.test.ts`,
+            `${unplayedFile} holds a line that says neither who runs what and why, nor a file, nor a target:     other/d.test.ts`,
         ]);
     });
 });

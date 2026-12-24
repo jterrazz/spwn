@@ -46,6 +46,8 @@ const inside: Readonly<Record<string, string>> = {
     ].join('\n'),
     pmset: "echo 'sh: pmset: not found' >&2\nexit 127\n",
     ss: "echo 'LISTEN 0 4096 0.0.0.0:22 0.0.0.0:*'\n",
+    // value: a start on a Mac puts this Mac's device key in the guest as root, which it takes with nothing said.
+    sudo: 'exit 0\n',
     uname: 'echo Linux\n',
 };
 

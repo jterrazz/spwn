@@ -1,4 +1,5 @@
 import { settled } from '@spwn/test/double';
+import { mountedAt, systemDisk, untold } from '@spwn/test/mounted';
 import { existsSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -8,7 +9,6 @@ import {
     laid,
     listing,
     madeHome,
-    mountedAt,
     mountedSince,
     refusal,
     swapped,
@@ -17,8 +17,6 @@ import {
 } from './__setup__/guest.ts';
 
 const context = background();
-
-const root = '22 1 0:21 / / rw - ext4 /dev/sda1 rw\n';
 
 const renamed = '/bin/mv -- "$f" "$d"';
 
@@ -49,14 +47,14 @@ describe('mounted', () => {
 
         // When - it is erased and moved under the first two, then erased under the third
         for (const place of ['.npm/mnt', '.npm']) {
-            writeFileSync(list, root + mountedAt(join(at, place)));
+            writeFileSync(list, systemDisk + mountedAt(join(at, place)));
             said.push(
                 await refusal(door.erase(context, '.npm')),
                 await refusal(door.move(context, '.npm', 'moved')),
             );
         }
         const whole = [textOf(at, '.npm/a'), textOf(at, '.npm/mnt/theirs'), hidden(at)];
-        writeFileSync(list, root + mountedAt(join(at, '.npmrc')));
+        writeFileSync(list, systemDisk + mountedAt(join(at, '.npmrc')));
         const beside = await refusal(door.erase(context, '.npm'));
 
         // Then - each is refused with every file there, and the last one goes
@@ -66,27 +64,27 @@ describe('mounted', () => {
     });
 
     test('a list that is not there, empty or cut is a doubt, and the folder stays', async () => {
-        // Given - a list that is not there, then two that do not tell what is mounted
+        // Given - a list that is not there, then those that do not tell what is mounted
         const { at, list } = home();
         const door = listing(at, list);
         const said = [await refusal(door.erase(context, '.npm'))];
 
         // When - it is erased under each
-        for (const text of ['', `${root}30 22 0:21 /mine`]) {
+        for (const text of untold) {
             writeFileSync(list, text);
             said.push(await refusal(door.erase(context, '.npm')));
         }
 
         // Then - each is refused, and every file is there
         const unread = 'system.other-disk: dev: .npm: what is mounted there could not be read';
-        expect(said).toStrictEqual([unread, unread, unread]);
+        expect(said).toStrictEqual([unread, ...untold.map(() => unread)]);
         expect(textOf(at, '.npm/mnt/theirs')).toBe('theirs');
     });
 
     test('a mount that appears once the folder is renamed away gives it its name back', async () => {
         // Given - a mount made in the folder right after its rename
         const { at, list } = home();
-        writeFileSync(list, root);
+        writeFileSync(list, systemDisk);
         const mount = mountedAt('$d/mnt').trim();
         const door = listing(at, list, [renamed, `{ ${renamed}; echo "${mount}" >> '${list}'; }`]);
 
@@ -104,7 +102,7 @@ describe('mounted', () => {
     test('a move copies nothing of a folder with a mount in it, and keeps the source of one mounted in since', async () => {
         // Given - a mount in the folder, then one made in it once its copy landed
         const { at, list } = home();
-        writeFileSync(list, root + mountedAt(join(at, '.npm/mnt')));
+        writeFileSync(list, systemDisk + mountedAt(join(at, '.npm/mnt')));
         const copy = '/bin/cp -Rp -- "$f" "$n"';
         const copying = listing(at, list, [copy, `echo copied > "$h/copied"; ${copy}`]);
         const landed = '|| exit 90';
@@ -114,7 +112,7 @@ describe('mounted', () => {
         // When - it is moved under each
         const first = await refusal(copying.move(context, '.npm', 'moved'));
         const copied = existsSync(join(at, 'copied'));
-        writeFileSync(list, root);
+        writeFileSync(list, systemDisk);
         const second = await refusal(late.move(context, '.npm', 'moved'));
 
         // Then - nothing was copied under the first, and the second kept the source whole
@@ -128,14 +126,14 @@ describe('mounted', () => {
     test('a move whose mounts cannot be read once its copy landed keeps both, and moves once it did what it says', async () => {
         // Given - a list of mounts that goes away once the copy landed
         const { at, list } = home();
-        writeFileSync(list, root);
+        writeFileSync(list, systemDisk);
         const landed = '|| exit 90';
         const late = listing(at, list, [landed, `${landed}; /bin/rm -- '${list}'`]);
 
         // When - it is moved, then its copy is moved aside and it is moved again with the list back
         const said = await refusal(late.move(context, '.npm', 'moved'));
         const both = [textOf(at, '.npm/a'), textOf(at, 'moved/a'), hidden(at)];
-        writeFileSync(list, root);
+        writeFileSync(list, systemDisk);
         renameSync(join(at, 'moved'), join(at, 'aside'));
         const again = await refusal(listing(at, list).move(context, '.npm', 'moved'));
 
@@ -151,8 +149,8 @@ describe('mounted', () => {
     test('an erase that stops midway names what is left and the way out', async () => {
         // Given - a removal that fails
         const { at, list } = home();
-        writeFileSync(list, root);
-        const door = listing(at, list, ['/bin/rm -rf -- "$d"', 'false']);
+        writeFileSync(list, systemDisk);
+        const door = listing(at, list, ['removed "$d"', 'false']);
 
         // When - the folder is erased
         const said = await refusal(door.erase(context, '.npm'));
@@ -168,7 +166,7 @@ describe('mounted', () => {
     test('another folder that cannot be given its name back is said whole, never a rest to remove', async () => {
         // Given - another folder put at the name right before the rename, and a third right after it
         const { at, list } = home();
-        writeFileSync(list, root);
+        writeFileSync(list, systemDisk);
         const door = listing(at, list, [
             renamed,
             `{ /bin/mv -- "$f" "$f.first"; /bin/mkdir -- "$f"; echo b > "$f/b"; ${renamed}; /bin/mkdir -- "$f"; }`,

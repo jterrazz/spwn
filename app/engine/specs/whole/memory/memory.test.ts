@@ -125,6 +125,9 @@ async function upgradedJournal(stamp: number): Promise<void> {
         expect(db.query('PRAGMA user_version').get()).toStrictEqual({
             user_version: 328_313_342,
         });
+        expect(
+            db.query("SELECT count(*) AS lost FROM row WHERE store = 'memory.aside'").get(),
+        ).toStrictEqual({ lost: 0 });
         const rows = db
             .query<{ document: Uint8Array }, []>(
                 "SELECT document FROM row WHERE store = 'journal.lines' ORDER BY key",
@@ -147,7 +150,7 @@ describe('memory', () => {
     test.each([
         458_718_312, 200_704_365, 484_085_861, 157_050_867, 1_405_154_838, 220_679_002, 303_869_782,
         108_223_761, 74_867_634, 1_154_421_698, 1_490_653_364, 1_187_370_051, 86_499_533,
-        1_642_673_982,
+        1_642_673_982, 1_051_441_738, 1_134_116_455, 1_150_430_136, 331_280_282, 687_669_638,
     ])(
         'journal and install records at stamp %i survive the real SQLite upgrade byte for byte',
         upgradedJournal,
@@ -159,7 +162,7 @@ describe('memory', () => {
     // memory at 0600 in its own folder alone; `reset` and `memory reset` both reach `memory.reset`, confirmed by
     // `--confirm reset` and never by `--yes` or another word, and each reset is an act the journal keeps; every seeded
     // path is the same bytes with the same time of change, and every path the engine made lies in the folder of its
-    // state, but the folder of its machines, made empty in the folder of its data.
+    // state, but the folder of its machines, made empty in the folder of its data, and the `tart` a Mac places there.
     test('testTheMemoryIsTheEnginesAlone: reset with Spwn closed moves nothing, the memory is a file of the engine at 0600, each reset confirmed by its word alone is kept by the journal, and nothing outside its folders moves', async () => {
         // Given - a home seeded with another program's tree, the roots of the system at their defaults
         const place = placed();
@@ -193,10 +196,15 @@ describe('memory', () => {
             '.local/share/spwn-next',
             '.local/share/spwn-next/vms',
         ]);
+        // value: what an engine of a Mac with no `tart` of its own makes as it opens, in its folder of data.
+        const placedTart = /^\.local\/share\/spwn-next\/tart(?:\.placing-[\da-f-]{36})?(?:\/|$)/u;
         const moves = moved(
             before,
             inventory(place.home),
-            (name) => ownPaths.has(name) || name.startsWith('.local/state/spwn-next/'),
+            (name) =>
+                ownPaths.has(name) ||
+                name.startsWith('.local/state/spwn-next/') ||
+                (process.platform === 'darwin' && placedTart.test(name)),
         );
 
         // Then - closed it said not open and moved nothing; open, its memory its own, each reset kept, nothing else moved

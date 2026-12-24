@@ -1,7 +1,8 @@
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
-import { mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { cleared, short } from '../../../__tests__/__setup__/ground.ts';
@@ -11,9 +12,24 @@ import { guarded, One } from '../../../guarded.ts';
 
 afterEach(cleared);
 
+// value: the engine's own `tart` at its place, held to its sum: the first bytes of a program of this system, which the
+// runner of the proof answers for. Without it a Mac places its own as the machines are listed.
+function tarted(data: string): string {
+    const head =
+        process.platform === 'darwin' ? [0xcf, 0xfa, 0xed, 0xfe] : [0x7f, 0x45, 0x4c, 0x46];
+    const at = join(data, 'tart/tart.app/Contents/MacOS/tart');
+    mkdirSync(join(at, '..'), { recursive: true, mode: 0o700 });
+    writeFileSync(at, Uint8Array.from(head), { mode: 0o700 });
+    const sum = createHash('sha256').update(Uint8Array.from(head)).digest('hex');
+    writeFileSync(join(data, 'tart/tart.sum'), sum, { mode: 0o600 });
+    return at;
+}
+
 async function mac(diagnostic = '') {
     const home = short();
-    mkdirSync(join(home, '.local/share/spwn-next/vms'), { recursive: true, mode: 0o700 });
+    const data = join(home, '.local/share/spwn-next');
+    mkdirSync(join(data, 'vms'), { recursive: true, mode: 0o700 });
+    const tart = tarted(data);
     return await shipped(home, {
         run: async (_context, command) => {
             if (command.program === 'npm' && command.args?.[0] === 'whoami') {
@@ -21,6 +37,9 @@ async function mac(diagnostic = '') {
             }
             if (command.program === 'gh' && command.args?.[0] === 'api') {
                 return { exit: 1, output: '', errors: 'HTTP 401: private diagnostic' };
+            }
+            if (command.program === tart && command.args?.[0] === 'list') {
+                return { exit: 0, output: '[]', errors: '' };
             }
             return { exit: 127, output: '', errors: '' };
         },

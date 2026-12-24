@@ -23,7 +23,7 @@ function checkedPackages(): void {
         true,
     ]);
     const script = files.read('.github/release/packages.sh');
-    expect(script).toContain('sha256sum -c');
+    expect(script).toContain('shasum -a 256 -c');
     expect(script).toContain('cdbad6565913cc67d13169ff480fefb863584c76');
     expect(script).toContain('4382d2f3936d9ad3d35d79bff7015fe99736370e');
 }

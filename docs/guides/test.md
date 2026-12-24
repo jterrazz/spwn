@@ -41,8 +41,8 @@ pnpm --filter @spwn/cli run test specs/stories/machines/rebuild-unavailable.spec
 
 - **Add a new passing story to [the list](../../specs/port/stories-passing.txt)**, or the project does not run it.
   [Checks](../../specs/architecture/ceilings/) keep the gaps from growing.
-- **End its name in `-linux.spec.yaml` when it needs a fleet without This Mac.** Those stories run on Linux only, so
-  that a Mac running the tests never joins the fleet.
+- **End its name in `-linux.spec.yaml` when it needs a fleet without This Mac, or its device key or login keychain.**
+  Those stories run on Linux only, so that a Mac running the tests never joins the fleet or opens its own keychain.
 - **A story that uses `replies.json` must carry it.** Without a matching reply, the call can reach the host, and a
   throwaway home cannot stop that.
 - **A story cannot bring its own `env`, `serve` or code.** [A rule](../../app/cli/specs/runner/stories/stories.test.ts)
@@ -168,15 +168,19 @@ runs the Rust on throwaway files and sockets. Run `make door` before the
 
 ### What CI runs for you
 
-| Workflow                                    | When                                                      | What                                                                                                   |
-| ------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [Check](../../.github/workflows/check.yaml) | Pushes and pull requests to `main`                        | Lint, test, build, the native desktop's tests, the desktop stories, `make port-hardened`               |
-| [Real](../../.github/workflows/real.yaml)   | Pushes to `main`, pull requests that touch what it proves | `make real` on Linux, `make mac-real` on macOS, and the suites of a marked guest on both               |
-| [Mac](../../.github/workflows/mac.yaml)     | The same                                                  | `make mac-bundle`, `make mac-native` and `make mac-menubar` on a virtual Mac, with no signing identity |
+| Workflow                                    | When                                                                                          | What                                                                                                                         |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [Check](../../.github/workflows/check.yaml) | Pushes and pull requests to `main`                                                            | Lint, test, build, the native desktop's tests, the desktop stories, `make port-hardened`                                     |
+| [Real](../../.github/workflows/real.yaml)   | Each day, pushes to `main`, pull requests that touch what it proves; never for Markdown alone | `make real` on Linux, `make mac-real` on macOS, the suites of a marked guest on both, and `make store-installs`              |
+| [Mac](../../.github/workflows/mac.yaml)     | The same                                                                                      | `make mac-bundle` and the targets of `make mac` on virtual Macs, `mac-test` on `main` and each day, with no signing identity |
 
 `make port-hardened` builds the engine and tries to make a stranger's file run through it.
 
-**Every test file is played by a job.** One that no job runs turns the
+**A Mac can be missing.** GitHub cancels a job after about fifteen minutes when it finds no Mac for it. The jobs on a Mac
+wait for each other, one at a time across both workflows. A pull request from a fork asks for no Mac, and `main` proves it
+after the merge. `make mac-test` takes half an hour there, so only `main` and the day run it. The [daily run](../../specs/architecture/played/macs.test.ts) makes up for a Mac nobody found.
+
+**Every test file is played by a job, and so is every target that runs tests.** One that no job runs turns the
 [architecture checks](../../specs/architecture/played/played.test.ts) red. Give it a job, or add it to
 [the list](../../specs/architecture/played/unplayed.txt) with who runs it and why no job can. The line turns red once a
 job does.

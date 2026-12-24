@@ -30,7 +30,12 @@ function ran(env: Readonly<Record<string, string>>, ...words: string[]): string 
 function ground() {
     const home = mkdtempSync(join(tmpdir(), 'skill-'));
     homes.push(home);
-    const env = { HOME: home, PATH: '/usr/bin:/bin:/usr/local/bin' };
+    // value: with no configuration of the computer: the git of a Mac names the keychain there.
+    const env = {
+        GIT_CONFIG_NOSYSTEM: '1',
+        HOME: home,
+        PATH: '/usr/bin:/bin:/usr/local/bin',
+    };
     const repo = join(home, 'origin');
     mkdirSync(join(repo, 'skills/lore'), { recursive: true });
     writeFileSync(join(repo, 'skills/lore/SKILL.md'), 'name: lore\n');

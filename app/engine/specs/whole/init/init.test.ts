@@ -182,10 +182,11 @@ async function namedDevice(): Promise<void> {
     await engine.stdin.end();
     const ended = await endedWithin(engine);
 
-    expect([
-        opening,
-        before.startsWith('{"answer":{"name":"","this":true,'),
-        after.startsWith('{"answer":{"name":"ops","this":true,'),
-        ended,
-    ]).toStrictEqual([true, true, true, 0]);
+    // value: a Mac says its chip in the answer too.
+    expect([opening, JSON.parse(before), JSON.parse(after), ended]).toMatchObject([
+        true,
+        { answer: { name: '', this: true } },
+        { answer: { name: 'ops', this: true } },
+        0,
+    ]);
 }

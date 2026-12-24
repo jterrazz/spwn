@@ -159,7 +159,7 @@ const takingBack = [
     '    *) echo "~/$place stays: it is not just what Spwn placed there, or Spwn cannot tell"; exit 0 ;;',
     'esac',
     'mounted "$old" || { echo "something is mounted in ~/$place, or what is mounted there could not be read: unmount it, then run it again" >&2; exit 1; }',
-    'rm -rf "$old"',
+    'removed "$old"',
 ].join('\n');
 
 // value: the words such a script is given, ended by every folder of skills Spwn knows.

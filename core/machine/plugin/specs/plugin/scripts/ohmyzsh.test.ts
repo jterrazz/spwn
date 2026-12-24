@@ -30,10 +30,22 @@ function fixture(config: string, clone: string, shortened = (body: string) => bo
         `#!/bin/sh\ncase " $* " in\n*" clone "*)\n${clone.replaceAll('GIT ', `${git} `)}\n;;\n*) exec ${git} "$@" ;;\nesac\n`,
         { mode: 0o755 },
     );
+    // value: the folder of a run is under the one the proof names: a Mac would make it in the folder of its account.
+    writeFileSync(
+        join(home, 'bin/mktemp'),
+        '#!/bin/sh\n[ "$*" = -d ] || exit 9\nexec /usr/bin/mktemp -d "$TMPDIR/tmp.XXXXXX"\n',
+        { mode: 0o755 },
+    );
     const words = () => ['/bin/sh', '-c', shortened(readFileSync(file, 'utf8'))];
     const at = {
         cwd: home,
-        env: { HOME: home, PATH: `${home}/bin:/usr/bin:/bin`, TMPDIR: join(home, 'tmp') },
+        env: {
+            // value: the git of a Mac signs in by the keychain, which the proof has no part in.
+            GIT_CONFIG_NOSYSTEM: '1',
+            HOME: home,
+            PATH: `${home}/bin:/usr/bin:/bin`,
+            TMPDIR: join(home, 'tmp'),
+        },
     };
     const run = (env: Readonly<Record<string, string>> = {}) => {
         const done = Bun.spawnSync(words(), { ...at, env: { ...at.env, ...env } });

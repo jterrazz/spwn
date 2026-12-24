@@ -3,7 +3,7 @@ import { overSSH } from '../../../composition.ts';
 
 const run = async (exit: number, output: string) => {
     const connect = overSSH('Spwn', async () => await Promise.resolve({ exit, output }));
-    return await connect(background(), 'studio.local');
+    return await connect(background(), 'mini.local');
 };
 
 async function singleMark(): Promise<void> {

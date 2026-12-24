@@ -157,7 +157,7 @@ const acts = {
         'n "$f" || exit $?; if [ -e "$d" ] || [ -L "$d" ]; then exit 82; fi',
         `${mv} -- "$f" "$d" || exit 82`,
         'if [ -L "$d" ] || [ ! . -ef "$d" ]; then b 81; fi; n "$d" || b $?',
-        `cd / && ${rm} -rf -- "$d" && exit 0; if [ -e "$d" ] || [ -L "$d" ]; then printf %s "$$"; exit 88; fi; exit 82`,
+        `cd / && removed "$d" && exit 0; if [ -e "$d" ] || [ -L "$d" ]; then printf %s "$$"; exit 88; fi; exit 82`,
     ],
     holds: ['w "$1" || exit 1; [ -d "$p" ] || exit 1; exit 0'],
     home: ['printf %s "$h"'],
@@ -186,7 +186,7 @@ const acts = {
         `i="$t/$(${basename} -- "$n")"; if [ -d "$i" ]; then ${rm} -rf -- "$i"; exit 80; fi`,
         `${diff} -r -- "$f" "$t" > /dev/null || exit 90`,
         'n "$f"; case $? in (0) ;; (79) exit 91;; (*) exit 92;; esac',
-        `${rm} -rf -- "$f"`,
+        'removed "$f"',
     ],
     read: reading,
 } as const;
