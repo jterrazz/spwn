@@ -3,7 +3,7 @@ import { due, overloaded, rate, summary, within } from '../../../internal/domain
 
 describe('rules', () => {
     test('testAMomentIsReadAsRFC3339WritesIt: a kept moment is read to the second, its offset counted, and one that RFC 3339 refuses is not read', () => {
-        // Given - moments the oracle reads, and moments it refuses
+        // Given - moments that are read, and moments that are refused
         const read = [
             '2026-11-29T12:00:00Z',
             '2026-11-29T12:00:00.999Z',

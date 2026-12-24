@@ -12,9 +12,9 @@ function wordsOf(call: string): readonly string[] {
 }
 
 describe('bound', () => {
-    // invariant: the calls the port counts as bound by the command line alone (plan amendment 100) are four, and each
-    // is answered by the command line and asked of no engine: a name added to the list that the command line does not
-    // bind reaches the engine, and is red here.
+    // invariant: the calls the program counts as bound by the command line alone are four, and each is answered by the
+    // command line and asked of no engine: a name added to the list that the command line does not bind reaches the
+    // engine, and is red here.
     test('every call the command line lists as bound is answered by it and asked of no engine', async () => {
         // Given - an engine that keeps every command it is asked, and each bound call typed by its words
         const asked: string[][] = [];

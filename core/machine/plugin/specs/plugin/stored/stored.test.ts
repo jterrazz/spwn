@@ -127,7 +127,7 @@ describe('stored', () => {
     });
 
     // invariant: a machine's system is the one its facts name, its record's where it never answered, never the guess a
-    // probe makes: a Mac at its login window, whose agent answers no command, is a Mac (amendment 221, open item).
+    // probe makes: a Mac at its login window, whose agent answers no command, is a Mac.
     test('a Mac whose facts name it a Mac is a Mac, though it answers no command', async () => {
         // Given - a Mac whose record names it so, at its login window: no command answers, uname among them
         const mac = recorded('mac', 'macos');
@@ -144,7 +144,7 @@ describe('stored', () => {
     });
 
     // invariant: a machine whose facts name no system and that does not say its kernel is refused by name, never read
-    // as Linux (amendment 221, open item).
+    // as Linux.
     test('a machine that names no system and says no kernel is refused, never read as Linux', async () => {
         // Given - a machine whose facts name no system, whose uname answers nothing, and one that says Linux
         const part = compose({ shelf: new Shelf() });
@@ -168,7 +168,7 @@ describe('stored', () => {
 
     // invariant: a probe of a machine's system runs within its time, then its command is stopped and the plan refused
     // `plugins.silent`, which says the guest answers no command, never `plugins.no-system`, which blames its system:
-    // `tart exec` waits on an agent that is not there (amendment 221, open item; GUEST-READ-2).
+    // `tart exec` waits on an agent that is not there.
     test('a probe that does not answer in its time is stopped and refused as silent, its kernel or its Homebrew', async () => {
         // Given - a machine whose facts name no system, and a Mac, each of whose commands waits until stopped
         const unnamed = recorded('dev', '', true);

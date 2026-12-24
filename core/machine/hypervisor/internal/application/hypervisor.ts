@@ -251,7 +251,7 @@ export class Hypervisor implements Contract {
         return await addressed(this.technology, context, { name, on, wait: foundWait });
     }
 
-    // invariant: only the lease of a running guest is trusted for a share (plan amendment 141).
+    // invariant: only the lease of a running guest is trusted for a share.
     async leased(context: Context, name: string): Promise<string> {
         if (!(await running(this.technology, context, name))) {
             return '';

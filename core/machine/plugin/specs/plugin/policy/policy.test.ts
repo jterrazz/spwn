@@ -353,7 +353,7 @@ describe('policy', () => {
     });
 
     // invariant: an install by apt keeps, beside the names it asked, the version apt answered for each, written in its
-    // record and read back as it was (RECONCILED 3.5, the record's two fields).
+    // record and read back as it was (the record's two fields).
     test('an install by apt records the version of each name it asked', async () => {
         // Given - an Ubuntu of the world, and the tool
         const dev = world('linux', { '@fleet/tool': tool });
@@ -380,7 +380,7 @@ describe('policy', () => {
     });
 
     // invariant: apt takes one package written alone as the list of that one package,
-    // `install: { apt: ripgrep }` (R4).
+    // `install: { apt: ripgrep }`.
     test('a tool whose apt package is written alone plans that package with apt', async () => {
         // Given - an Ubuntu of the world, and a tool that names its one apt package alone
         const dev = world('linux', {

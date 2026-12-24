@@ -30,22 +30,22 @@ function following(machines: readonly object[]) {
 }
 
 describe('followed', () => {
-    test('a machine is Linux or macOS as the list says, and nothing an older engine or a newer one did not say', () => {
-        // Given - a list with both systems, one without the key and one with a word of later
+    test('a machine is Linux or macOS as the list says, and nothing where it says none or an unknown word', () => {
+        // Given - a list with both systems, one without the key and one with an unknown word
         const { seen } = following([
             MAC ?? {},
             { ...DEV, system: 'linux' },
             { ...BENCH, system: 'macos' },
-            { ...DEV, id: 'older', name: 'older' },
-            { ...DEV, id: 'newer', name: 'newer', system: 'plan9' },
+            { ...DEV, id: 'unsaid', name: 'unsaid' },
+            { ...DEV, id: 'unknown', name: 'unknown', system: 'plan9' },
         ]);
 
         // Then - every machine is drawn, and only the known systems are said
         expect(seen().map((one) => [one.id, servedOf(one.system)])).toStrictEqual([
             ['m1', 'linux'],
             ['m2', 'macos'],
-            ['older', undefined],
-            ['newer', undefined],
+            ['unsaid', undefined],
+            ['unknown', undefined],
         ]);
     });
 

@@ -1,4 +1,4 @@
-# Written by `make generate` from every extension of the build (plan amendment 159); compared by a test.
+# Written by `make generate` from every extension of the build; compared by a test.
 extension               this-mac            macos-guest         ubuntu-guest        debian-guest        unknown-linux-guest
 accounts                applies             applies             applies             applies             applies
 activity                applies             applies             applies             applies             applies

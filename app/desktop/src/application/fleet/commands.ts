@@ -145,9 +145,9 @@ export function followWords(file: string, machine: string): string {
 const turning = (call: Call, word: string): string =>
     `extensions ${word} ${shell(one(call, 'extension'))}${option(call, 'on', 'machine')}`;
 
-// value: each act's words, as the target command line writes them (cli-target COMMANDS.md, G2: noun, then verb; G6:
+// value: each act's words, as the command line writes them (noun, then verb;
 // value: what it acts on is a positional, where it runs is `--on`). An act the engine has no call for keeps the words
-// value: UI-SPEC's confirmations print (demo v9, src/js/main.js `A`): COMMANDS.md names none for it, and it is drawn
+// value: its confirmation prints, and it is drawn
 // value: closed on the engine source.
 const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'accounts.sign-in': (call) =>
@@ -237,8 +237,7 @@ export function commandOf(call: Call, built: Built): Command {
     };
 }
 
-// value: the words that read what an extension exposes on a place, as the target command line writes them (cli-target
-// value: COMMANDS.md): the keep-awake and the vault are this device's and name no place.
+// value: the words that read what an extension exposes on a place, as the command line writes them: the keep-awake and the vault are this device's and name no place.
 const READS: Readonly<Record<string, (spot: string) => string>> = {
     accounts: (spot) => `accounts list --on ${spot}`,
     awake: () => 'awake show',

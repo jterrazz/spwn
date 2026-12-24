@@ -20,7 +20,7 @@ export type Running = {
 
 export type Step = readonly [name: string, usual: number];
 
-// value: each operation's named steps and their usual durations (demo v9, state.js `STEPS`).
+// value: each operation's named steps and their usual durations.
 export const STEPS: Readonly<Record<string, readonly Step[]>> = {
     restart: [
         ['Asking it to shut down', 1200],

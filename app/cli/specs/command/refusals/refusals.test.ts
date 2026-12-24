@@ -155,8 +155,7 @@ describe('refusals', () => {
     });
 
     // invariant: the sentences the command line says of its app name that app as its channel names it, and its command
-    // by the channel's program: the release says Spwn and `spwn`, next says Spwn Next and `spwn-next` (plan amendment
-    // 191).
+    // by the channel's program: the release says Spwn and `spwn`, next says Spwn Next and `spwn-next`.
     test.each(all)('%s: the command line names its channel’s app and its program', channelWords);
 
     // invariant: the words the command line prints of a refusal are screened wherever they came from: a failure whose

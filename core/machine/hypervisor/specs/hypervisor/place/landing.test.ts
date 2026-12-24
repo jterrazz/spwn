@@ -259,7 +259,7 @@ describe('landing', () => {
     });
 
     // invariant: `tart` runs on macOS alone, so an engine on any other system places none: its `tart` missing stays
-    // missing, and no release is fetched (E2E-FIX-A #5, the engine runs its own tart by default).
+    // missing, and no release is fetched (the engine runs its own tart by default).
     test('an open off a Mac where no tart stands places none, and says it missing', missingTart);
 });
 

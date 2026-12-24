@@ -18,7 +18,7 @@ export type Space = 'agent' | 'machine' | 'os';
  * What the engine says of itself, as the desktop needs it: one state of a closed list, each with the facts the
  * engine gave. `absent` carries where nobody answered, when the app knows it, `unplaced`, why the app started no
  * engine or why it refused to open, when it says so, and `fresh` when that refusal is of a memory of another shape,
- * which a fresh memory repairs (plan amendment 178); `judging` is an engine that answers
+ * which a fresh memory repairs; `judging` is an engine that answers
  * and has not said yet whether the app can read it; `incompatible` is the engine's verdict that the app cannot,
  * `said` in the engine's own sentence: the two are of two builds; `running` carries the version
  * the engine answered, absent from an engine that answers none; `demo` is no engine at all, pages

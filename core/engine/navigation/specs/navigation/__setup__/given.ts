@@ -78,7 +78,7 @@ export function fleet(machines: Machines): Given {
 
 // value: the pages of the Machine space read once a proof hands the brick, two lists in one group given out of their
 // order, one of which its brick refuses, a list its brick does not answer yet, and an outline; beside them, what the
-// Agent and OS spaces gave in the oracle: a list of each, an outline and a page of blocks of a machine.
+// Agent and OS spaces would give: a list of each, an outline and a page of blocks of a machine.
 export function spaces(machines: Machines): Given {
     return {
         machines,

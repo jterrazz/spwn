@@ -1,6 +1,5 @@
 // value: the surface of `ssh2` 1.17.0 the link and its harness use, with what `ssh2@1.17.0.patch` adds: a client's
-// `channel(type)`, a connection's `channel` event, and a server host key whose `sign` answers by a Promise (plan
-// amendments 52 and 77).
+// `channel(type)`, a connection's `channel` event, and a server host key whose `sign` answers by a Promise.
 declare module 'ssh2' {
     import type { Duplex, Readable } from 'node:stream';
 

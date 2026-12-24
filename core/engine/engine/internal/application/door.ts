@@ -21,7 +21,7 @@ import { asideOf, bothKept, kept } from './unfinished.ts';
 import { decoded, inHome, reading, refusedAs, said, system } from './walk.ts';
 import type { Run } from './walk.ts';
 
-// value: the files of a guest's home an extension reaches, through the guest's own commands (plan amendment 159).
+// value: the files of a guest's home an extension reaches, through the guest's own commands.
 export type Door = {
     readonly installed: (context: Context, path: string) => Promise<boolean>;
     readonly installedEach: (

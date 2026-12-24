@@ -118,7 +118,7 @@ const SAID =
     'Making web is in progress. Quitting now cancels it; if you wait, Spwn Next quits by itself once it finishes.';
 
 describe('quitting', () => {
-    test('the question names each operation that runs, and the app that quits (amendment 162)', () => {
+    test('the question names each operation that runs, and the app that quits', () => {
         // Given - one operation that runs, then two
         const one = quittingSaid(['Making web'], 'Spwn Next');
         const two = quittingSaid(['Fetching ubuntu', 'Making web'], 'Spwn');

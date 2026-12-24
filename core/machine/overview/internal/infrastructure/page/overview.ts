@@ -39,7 +39,7 @@ import type { Standing, Stood } from '../../domain/standing.ts';
 export const fix = 'needs.fix';
 
 // value: the two acts of the head of every machine, as the approved demo draws them: a machine made, and a Mac
-// paired, each by the name typed in its sheet; the engine asks of each what its command line asks (plan amendment 125).
+// paired, each by the name typed in its sheet; the engine asks of each what its command line asks.
 export const create = 'machines.create';
 export const pair = 'devices.pair';
 
@@ -198,7 +198,7 @@ function counting(counts: Counts): readonly Tile[] {
 }
 
 // value: the mark of the machine at `at` of the scope, as the tree marks it: This Mac by its icon, flat, and each machine
-// it runs by the dot of the next colour, nested, counted among the machines before it that are not This Mac (D23).
+// it runs by the dot of the next colour, nested, counted among the machines before it that are not This Mac.
 function markOf(targets: readonly string[], at: number): Marked {
     if (targets[at] === thisMac) {
         return macMarked;

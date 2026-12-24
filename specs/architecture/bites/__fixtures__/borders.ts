@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { brick, coreExports, localAdapter, manifest, member, primitivesExports, sound, workspace, zone } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const patchFile = 'specs/port/ssh-settle/ssh2@1.17.0.patch';
+const patchFile = 'specs/adapters/ssh2/ssh2@1.17.0.patch';
 
 const patchText = 'a patch of ssh2\n';
 
@@ -362,14 +362,14 @@ export const fixturesI10: readonly Fixture[] = [
     {
         rule: 'I-10',
         breaks: 'an import of what is replaced',
-        patch: { 'core/kernel/call/call.ts': "import '../../../__legacy__/machines/x.ts';\n" },
-        says: ['core/kernel/call/call.ts: imports __legacy__/machines/x.ts, which is not the skeleton'],
+        patch: { 'core/kernel/call/call.ts': "import '../../../outside/machines/x.ts';\n" },
+        says: ['core/kernel/call/call.ts: imports outside/machines/x.ts, which is not the skeleton'],
     },
     {
         rule: 'I-10',
         breaks: 'a file beside the one bridge that imports what is replaced',
-        patch: { 'app/desktop/src/infrastructure/outbound/engine.ts': "import '../../../../../__legacy__/machines/x.ts';\n" },
-        says: ['app/desktop/src/infrastructure/outbound/engine.ts: imports __legacy__/machines/x.ts, which is not the skeleton'],
+        patch: { 'app/desktop/src/infrastructure/outbound/engine.ts': "import '../../../../../outside/machines/x.ts';\n" },
+        says: ['app/desktop/src/infrastructure/outbound/engine.ts: imports outside/machines/x.ts, which is not the skeleton'],
     },
     {
         rule: 'I-10',

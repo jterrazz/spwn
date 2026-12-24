@@ -26,7 +26,7 @@ export const macMarked: Marked = { mark: 'mac', nested: false };
 // value: the data colours a machine a Mac runs is known by, in the window's order of its data colours.
 const machineColours = ['blue', 'purple', 'teal', 'indigo', 'pink', 'sky', 'lilac', 'slate'];
 
-// invariant: the machine at `at` among those a Mac runs is the dot of the colour at `at`, cycling, nested (D23).
+// invariant: the machine at `at` among those a Mac runs is the dot of the colour at `at`, cycling, nested.
 export function machineMarked(at: number): Marked {
     return { mark: machineColours[at % machineColours.length] ?? 'blue', nested: true };
 }

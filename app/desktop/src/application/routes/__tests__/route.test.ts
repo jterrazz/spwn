@@ -74,22 +74,14 @@ describe('route', () => {
         expect(read.moved).toBe(true);
     });
 
-    test('takes the old Health and Rules addresses, a bare Library and a bare machine to the page they now are', () => {
-        // Given - the addresses of earlier builds, and the short forms
-        const old = [
-            '#/health',
-            '#/rules',
-            '#/library',
-            '#/machine/web-server',
-            '',
-            '#/',
-            '#/nowhere/at/all',
-        ];
+    test('takes a bare Library, a bare machine and an address it does not know to a page', () => {
+        // Given - the short forms, and an address of nothing
+        const short = ['#/library', '#/machine/web-server', '', '#/', '#/nowhere/at/all'];
 
         // Then - each lands on its page and says the address moved, so the window replaces it
-        expect(old.map((each) => [address(parsed(each).route), parsed(each).moved])).toStrictEqual([
-            ['#/overview/health', true],
-            ['#/overview/rules', true],
+        expect(
+            short.map((each) => [address(parsed(each).route), parsed(each).moved]),
+        ).toStrictEqual([
             ['#/library/gallery', true],
             ['#/machine/web-server/overview', true],
             ['#/overview', true],

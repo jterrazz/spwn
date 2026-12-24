@@ -1,9 +1,9 @@
 // invariant: mise writes the tools it installs for Spwn into one file of its own, `conf.d/spwn.toml` in mise's global
 // folder of configuration, which mise reads as a global file beside the owner's (`mise config ls` lists it, mise
 // 2026.12.5 on a bench, 2026-12-13), and never into his `config.toml` there: the owner's file stays his, Spwn's file
-// is Spwn's whole, and what it pins is what Spwn asked of mise (RECONCILED U3). That folder is the one mise itself
-// names (`mise doctor --json`, its `dirs.config`), so `MISE_CONFIG_DIR` and every other way mise is told where it lives
-// are honoured, and a mise that names none installs nothing.
+// is Spwn's whole, and what it pins is what Spwn asked of mise. That folder is the one mise itself names (`mise doctor
+// --json`, its `dirs.config`), so `MISE_CONFIG_DIR` and every other way mise is told where it lives are honoured, and a
+// mise that names none installs nothing.
 export const managedFile = 'conf.d/spwn.toml';
 
 // invariant: a mise the shell does not find, and one that cannot read a file of its own, are each said as they are, the

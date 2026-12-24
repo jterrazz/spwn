@@ -24,7 +24,7 @@ describe('build', () => {
     // invariant: an image built from a Machinefile that bakes a plugin holds it: its image phase, carried out on the build
     // guest, installs it through the path of `plugins install`, its admin step run through the port of root of a guest
     // Spwn made; the record of that install is the build guest's creation's, forgotten once the guest is unmarked, as
-    // every record about a machine deleted is (FORGET-NAMED-DOCS, FORGET-ON-DELETE read finding 4).
+    // every record about a machine deleted is.
     test('testAnImageBuiltFromAMachinefileThatBakesGitHoldsGitRecorded: the image phase installs what the file bakes as root on the build guest, and its record goes with the guest', async () => {
         // Given - the composed core, and a project whose machines/dev.yaml bakes the Library's plugin `tool`
         const { on, rooted } = await building();
@@ -77,7 +77,7 @@ describe('build', () => {
 
     // invariant: an image of the Library is listed by `images list`, absent until it is built, under the whole last word
     // of its Library name; `images update <it>` builds it from its pinned base, sealed, baking what it cooks from its own
-    // source's plugins; it is then here, and a second update finds it current (plan amendment 112).
+    // source's plugins; it is then here, and a second update finds it current.
     test('an image of the Library is listed absent until built, images update builds it under its whole last word, and it is then here and current', async () => {
         // Given - the composed core, whose Library holds the image `@studio/ubuntu-24.04`, cooking `tool`
         const rooted: string[] = [];
@@ -115,8 +115,7 @@ describe('build', () => {
     });
 
     // invariant: an image built here is that image for `images update` as it is for `images list` and `images show`: a
-    // Library image under its name is never built over it, so the update asks nothing and leaves its source as built
-    // (plan amendment 118, SMOKE-FIX's re-check finding 1).
+    // Library image under its name is never built over it, so the update asks nothing and leaves its source as built.
     test('an image built here is never rebuilt by images update from a Library image of the same name', async () => {
         // Given - the composed core, whose Library holds the Machinefile `kit` and the image `@studio/kit` of another base
         const rooted: string[] = [];
@@ -145,7 +144,7 @@ describe('build', () => {
 
     // invariant: `images update` of an image of the Library builds it, so it says each refusal of a build as it is, as
     // `images build` does: a file that makes no recipe is image.no-recipe, and an unpinned base and a failed build are
-    // declared too, never a failure its declaration does not list (plan amendment 118, SMOKE-FIX's re-check finding 2).
+    // declared too, never a failure its declaration does not list.
     test('images update of a Library image whose build is refused says the refusal of the build, declared', async () => {
         // Given - the composed core, whose Library holds an image cooking no list of names
         const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
@@ -177,7 +176,7 @@ describe('build', () => {
     });
 
     // invariant: `images update` of an image of the Library reads the file of that image alone, so a file of the Library
-    // that makes no recipe never refuses the update of another image (STATE "Owed by T5-STORIES-2").
+    // that makes no recipe never refuses the update of another image.
     test('images update of a Library image reads its own file alone: another file of the Library that makes no recipe refuses nothing', async () => {
         // Given - the composed core, whose Library holds an image cooking no list of names, before a sound image
         const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
@@ -204,7 +203,7 @@ describe('build', () => {
     });
 
     // invariant: a machine is made from an image of the Library by the image's own name, its dot kept: the image is
-    // judged by the grammar of an image's name, never by a machine's (plan amendment 118, SMOKE-REAL's S4).
+    // judged by the grammar of an image's name, never by a machine's.
     test('a machine is made from the Library image ubuntu-24.04 once images update built it', async () => {
         // Given - the composed core, whose Library holds the image `@studio/ubuntu-24.04`, updated
         const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
@@ -232,8 +231,7 @@ describe('build', () => {
     });
 
     // invariant: a plugin installed on a machine that is stopped is refused by the failure every call on a machine
-    // declares, the machine unreachable and why, never by one its declaration does not list (plan amendment 118,
-    // SMOKE-REAL's S7).
+    // declares, the machine unreachable and why, never by one its declaration does not list.
     test('a plugin installed on a stopped machine is refused extension.machine-unreachable, declared', async () => {
         // Given - the composed core, and a machine made from an image built from the Library's `kit`, never started
         const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
@@ -261,7 +259,7 @@ describe('build', () => {
 
     // invariant: a build guest is no machine to an extension call by name: a plugin install, update or removal and a
     // Machinefile apply that name it are refused as extension.no-machine before anything runs, while the engine's own
-    // bake of its image still reaches it, and a machine of the owner's is reached as it was (LA-L9D, LA-L9C read).
+    // bake of its image still reaches it, and a machine of the owner's is reached as it was.
     test('a call of an extension that names a build guest is refused extension.no-machine: plugins install, update and remove, and machinefile apply; a machine of the owner is not', async () => {
         // Given - the composed core, a machine dev and a build guest build-dev, both running
         const rooted: string[] = [];
@@ -291,7 +289,7 @@ describe('build', () => {
     });
 
     // invariant: a build by the Library name of an image names the image after the whole last word of that name, the
-    // dot of its version kept, never cut as an extension (plan amendment 112: `ubuntu-24.04`, not `ubuntu-24`).
+    // dot of its version kept, never cut as an extension (`ubuntu-24.04`, not `ubuntu-24`).
     test('an image of the Library built by its Library name is named after its whole last word', async () => {
         // Given - the composed core, whose Library holds the image `@studio/ubuntu-24.04`
         const rooted: string[] = [];

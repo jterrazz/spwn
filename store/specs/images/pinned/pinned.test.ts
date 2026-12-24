@@ -23,8 +23,7 @@ function bases(): ReadonlyMap<string, string> {
 
 describe('pinned', () => {
     // invariant: an image of the store that starts from a base of a registry names it by its digest, never by a tag a
-    // registry may move, so the first Linux machine is built from the very base the store was proved with (plan
-    // amendment 112, SMOKE-REAL's F4).
+    // registry may move, so the first Linux machine is built from the very base the store was proved with.
     test('every image of the store that starts from a base names it by its digest, Ubuntu 24.04 among them', () => {
         // Given - the base each image of the store starts from
         const said = bases();
@@ -41,7 +40,7 @@ describe('pinned', () => {
 
     // invariant: an image of the store that names no base is one this build fetches, pinned by its digest in the
     // engine, and its file says what that base holds and cooks nothing in it: the macOS base has the Command Line Tools
-    // alone, and Xcode is the Xcode image's (MACHINEFILES MF-7).
+    // alone, and Xcode is the Xcode image's.
     test('the images of the store that name no base are the two macOS images, the base without Xcode and the Xcode image with Xcode 27.2', () => {
         // Given - the images of the store, and the base each says it starts from
         const said = bases();

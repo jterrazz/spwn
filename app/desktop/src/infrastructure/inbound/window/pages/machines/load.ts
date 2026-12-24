@@ -23,7 +23,7 @@ export type Load = {
     readonly memory: Gauge | undefined;
 };
 
-// value: the share of its memory a meter turns amber past (UI-SPEC §5 meter); a disk turns at `FULL`.
+// value: the share of its memory a meter turns amber past; a disk turns at `FULL`.
 export const MEMORY_HIGH = 0.9;
 
 // value: the bars of a CPU spark: every other bar of the series, the last 16 (the demo's `spark(n, 'cpu', 1)`).

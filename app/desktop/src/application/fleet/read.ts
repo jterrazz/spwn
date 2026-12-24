@@ -38,7 +38,7 @@ export type Waiting = (
 export type Pending = (
     | {
           readonly kind: 'unread';
-          // value: the engine knows no such call: it is older than what the window asks of it.
+          // value: the engine knows no such call: it is of another version than the window.
           readonly older?: true;
           readonly said: string;
           readonly retry?: () => void;
@@ -63,8 +63,7 @@ export type Read<T> =
       };
 
 // value: what a read says when this engine knows no call for it.
-export const OLDER_SAID =
-    'This Spwn is older and does not give this. Install the latest Spwn to see it.';
+export const OLDER_SAID = 'This is another version of Spwn. Update it to see this.';
 
 // value: what an act that read again first says when that read failed, and what came of the act.
 export const unreadAgain = (what: string, became: string): string =>

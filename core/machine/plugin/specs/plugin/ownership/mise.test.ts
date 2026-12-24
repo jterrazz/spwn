@@ -270,7 +270,7 @@ describe('mise', () => {
     });
 
     test("a tool Spwn's file pins with no record is left, and said by the plan and the night", async () => {
-        // Given - Node, which an earlier Spwn installed with no record
+        // Given - Node, which Spwn's file pins with no record
         const dev = ubuntu([plugin], 'mise:node@22.24.0');
 
         // When - it is planned, then a night plans

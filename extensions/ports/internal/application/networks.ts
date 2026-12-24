@@ -51,9 +51,8 @@ export class Networks {
     }
 
     // invariant: a share beyond a guest is served by the guest's own Tailscale when it is signed in, and by its Mac's
-    // when the guest clearly has none, as the oracle shared a guest's port (`ports/calls/share.go`); one that says
-    // neither is refused before the Mac is asked anything. A machine that is no guest, or a guest of an engine no Mac
-    // was opened for, serves its own.
+    // when the guest clearly has none; one that says neither is refused before the Mac is asked anything. A machine
+    // that is no guest, or a guest of an engine no Mac was opened for, serves its own.
     async server(context: Context, machine: Machine): Promise<Machine> {
         const mac = this.#mac;
         if (!machine.guest() || mac === undefined) {

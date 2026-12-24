@@ -67,7 +67,7 @@ describe('store', () => {
     afterEach(settled);
 
     // invariant: every plugin of the store is read whole by the Library, its manifest and each file it takes from the
-    // store's folder, so no plugin of it fails a plan that only searches the store (MF day M1, plan amendment 198).
+    // store's folder, so no plugin of it fails a plan that only searches the store.
     test('every plugin of the store is read by the Library, its file and every file it takes from the store', async () => {
         // Given - the Library over the store, as the program hands it the store's files
         const given = readers();

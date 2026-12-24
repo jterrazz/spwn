@@ -57,6 +57,12 @@ export function unfinishedNext(name: string, left: readonly Copy[]): string {
     ].join('; ');
 }
 
+// value: why an approval an earlier Spwn wrote gives its machines nothing, and what a person does to give it.
+export function approvedBefore(name: string, machines: readonly string[]): string {
+    const again = machines.map((one) => `\`${program} vault grant ${name} --to ${one}\``);
+    return `approved for ${machines.join(', ')} by an earlier Spwn, which hands nothing: run ${again.join(', then ')}`;
+}
+
 // value: the steps of an addition, once its value is asked.
 export function addSteps(name: string): readonly string[] {
     return ["keep it in this Mac's keychain", `write ${name} in the book of the vault`];

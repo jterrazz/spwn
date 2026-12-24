@@ -63,9 +63,11 @@ const pages: readonly Page[] = [
 ];
 
 // value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, whose
-// watch ticks once more with nothing changed, which a watch tells nothing of (E2E-FIX-A #22), one unplugged, two macOS running beside a third, one whose machine made cannot follow its Machinefile, one whose
-// Machinefile is refused when read, a Mac whose start is not read locked down, machines whose delete is refused for their guest, and machines whose start fails unpinned, unreached, crowded or on a shared folder swapped,
-// and one whose make finds its record taken by another before its guest.
+// watch ticks once more with nothing changed, which a watch tells nothing of, one unplugged, two macOS running beside a
+// third, one whose machine made cannot follow its Machinefile, one whose Machinefile is refused when read, a Mac whose
+// start is not read locked down, machines whose delete is refused for their guest, and machines whose start fails
+// unpinned, unreached, crowded or on a shared folder swapped, and one whose make finds its record taken by another
+// before its guest.
 function hosts() {
     const host = new Host({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'running' });
     host.changes = [

@@ -214,9 +214,9 @@ export class Findings {
     }
 
     // invariant: a machine stopped needs nothing of its owner but to run when it is kept so (`resting`): no check is
-    // read on it while it is (plan amendment 140 (c)), so a fresh machine never says that its disk or a check could not
-    // be read. This Mac is never stopped. A check is a reading: what it runs on a guest is given `readingTime`, and
-    // refused at once while its agent is silent.
+    // read on it while it is, so a fresh machine never says that its disk or a check could not be read. This Mac is
+    // never stopped. A check is a reading: what it runs on a guest is given `readingTime`, and refused at once while
+    // its agent is silent.
     async #of(context: Context, machine: string): Promise<readonly Need[]> {
         if (machine !== thisMac && (await this.#stopped?.(context, machine)) === true) {
             const needs = await resting(context, machine, this.#down);

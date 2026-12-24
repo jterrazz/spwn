@@ -182,7 +182,7 @@ export const refreshInputs = {
 } as const;
 
 // value: a call confirmed by the name it may leave out: the thing named, typed again, or, none named, the machine's
-// name (plan amendment 150 (b)); bound when asked, so a binding that refuses it fails the proof that asks it alone.
+// name; bound when asked, so a binding that refuses it fails the proof that asks it alone.
 export const refresh = (): Handler =>
     bind(
         {

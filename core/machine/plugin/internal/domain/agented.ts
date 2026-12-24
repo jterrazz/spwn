@@ -9,7 +9,7 @@ import { ownPath } from './pathed.ts';
 
 // value: the plugin an item Spwn placed came from, and the sum of that plugin's file it was placed from: what a skill's
 // mark, a JSON entry's ledger and a TOML block keep on the machine, so a plugin of skills and servers alone, which keeps
-// no record, is seen changed when its file is (DECISIONS of 2026-12-10, FLEET-CONSENT).
+// no record, is seen changed when its file is.
 export type Owner = { readonly plugin: string; readonly sum: string };
 
 export function sameOwner(one: Owner | undefined, other: Owner): boolean {

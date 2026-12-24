@@ -50,7 +50,7 @@ describe('steps', () => {
         await expect(forget).resolves.toStrictEqual({ mark: 'b2', steps: ['Forget the way'] });
     });
 
-    test('an update an older engine cannot show first is said with the line that does it', async () => {
+    test('an update with no mark to show first is said with the line that does it', async () => {
         // Given - the plan of an update, from an engine that marks none
         const { engine, fleet } = told();
         const plan = fleet.plan?.({
@@ -68,7 +68,7 @@ describe('steps', () => {
         );
     });
 
-    test('an update of this Mac an older engine cannot show first names no machine to type', async () => {
+    test('an update of this Mac with no mark to show first names no machine to type', async () => {
         // Given - the same plan, of this Mac
         const { engine, fleet } = told();
         const plan = fleet.plan?.({

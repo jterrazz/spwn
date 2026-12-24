@@ -351,7 +351,7 @@ describe('read', () => {
     });
 
     test('the Agent and OS spaces hold no page: their trees are empty, and a name under agent or os reads absent', async () => {
-        // Given - what the Agent and OS spaces gave in the oracle: a list of each, an outline, and a page of a machine
+        // Given - what the Agent and OS spaces would give: a list of each, an outline, and a page of a machine
         const handlers = compose(spaces(these('dev')));
 
         // When - the tree, the list and the reads of their names are asked

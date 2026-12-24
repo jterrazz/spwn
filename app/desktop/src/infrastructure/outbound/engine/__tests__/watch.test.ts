@@ -219,7 +219,7 @@ describe('watch', () => {
         const gap = { unread: 'not running' };
         const sample = { busy: 20, disk };
         const series = (samples: unknown[]) => seriesOf({ disk, samples }, 'cpu')?.disk;
-        // Then - legacy, measured, gap and recovery
+        // Then - no disk, measured, gap and recovery
         expect([
             series([{ busy: 1 }]),
             series([sample]),

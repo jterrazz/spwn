@@ -360,9 +360,9 @@ describe('mas', () => {
         ]);
     });
 
-    // invariant: an app of the App Store follows the App Store's own updates (the orchestrator's ruling B2 for SETUP-L6,
-    // 2026-12-15): mas says no app behind and has no update step, so the update of the key `plugins` moves none, by day
-    // as at night, whatever version the App Store holds now.
+    // invariant: an app of the App Store follows the App Store's own updates: mas says no app behind and has no update
+    // step, so the update of the key `plugins` moves none, by day as at night, whatever version the App Store holds
+    // now.
     test('an app of the App Store follows the App Store’s own updates: mas says none behind, and the update moves none', async () => {
         // Given - a Mac signed in, Final Cut Pro installed, then the App Store holding a newer version of it
         const { part } = composed({

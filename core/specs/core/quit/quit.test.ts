@@ -8,8 +8,8 @@ afterEach(settled);
 describe('quit', () => {
     afterEach(released);
 
-    // invariant: the fleet the core composes hands the engine's life its stop, as the oracle's does (`core.go:146`), so
-    // a quit asked to stop the machines stops each one of the engine that runs (plan amendment 124 (b)).
+    // invariant: the fleet the core composes hands the engine's life its stop, so a quit asked to stop the machines
+    // stops each one of the engine that runs.
     test('a quit that stops the machines stops each one of the engine that runs, through the fleet the core composed', async () => {
         // Given - the core over the machines, dev running and lab stopped, a guest powered off from inside when asked
         const on = await fleet(devAndLab, {

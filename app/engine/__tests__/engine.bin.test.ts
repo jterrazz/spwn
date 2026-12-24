@@ -119,8 +119,8 @@ describe('engine.bin', () => {
         ]);
     });
 
-    test("an engine opens beside the old program's whole tree, answers, and leaves every byte of it as it was", async () => {
-        // Given - a home holding the old program's state, data, settings, caches and command, its name written in pieces
+    test('an engine opens beside the whole tree of the program before Spwn, answers, and leaves every byte of it as it was', async () => {
+        // Given - a home holding that program's state, data, settings, caches and command, its name written in pieces
         const home = homed();
         const old = ['sta', 'tion'].join('');
         for (const [path, content] of [
@@ -275,7 +275,7 @@ describe('engine.bin', () => {
     }, 20_000);
 
     test('testTheSocketIsTheOwnersAlone', async () => {
-        // Given - the engine started in a home until its agent answers and its folder of machines is made (amendment 55)
+        // Given - the engine started in a home until its agent answers and its folder of machines is made
         const home = homed();
         const opened = startedIn(home, home);
         const agent = join(stateOf(home), 'agent.sock');

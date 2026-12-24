@@ -27,8 +27,8 @@ async function planned(
 describe('items', () => {
     afterEach(settled);
 
-    // invariant: an item of `plugins:` named by its manager, `{ mise: node }` (N1), is read as the one package that
-    // manager installs, with no plugin file, under the name `mise:node`, pinned to that manager.
+    // invariant: an item of `plugins:` named by its manager, `{ mise: node }`, is read as the one package that manager
+    // installs, with no plugin file, under the name `mise:node`, pinned to that manager.
     test('an item named by its manager is read as its package, pinned to that manager, under the name manager:package', () => {
         // Given - a list of one name, items of each manager that names one package, and a pin
         const listed = [

@@ -3,8 +3,6 @@
 **Status:** Accepted
 **Date:** 2026-12-16
 
-The owner accepted this decision without comment on 2026-12-19.
-
 ## Context
 
 Health needs the last observations even when a machine is asleep. A new machine can reuse an old name. Checking one item tells us nothing about the age of its neighbours.

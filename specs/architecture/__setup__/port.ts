@@ -1,43 +1,20 @@
 import type { Files } from '../../__setup__/files.ts';
 
-// value: the files of the port, deleted with the Go: the oracle's tests with no twin yet, and the story files that pass on the TypeScript program.
-export const untranslated = 'specs/port/untranslated.txt';
-const passing = 'specs/port/stories-passing.txt';
+// value: the list of the story files that pass.
+const passing = 'specs/stories/passing.txt';
 
 export function lines(text: string): readonly string[] {
     return text.split('\n').filter((line) => line.trim() !== '');
 }
 
-// value: a floor of the port: a count that only rises, named for what it counts.
+// value: a floor: a count that only rises, named for what it counts.
 export type Floor = { readonly count: number; readonly direction: 'floor'; readonly name: string };
 
-// invariant: a floor of the port leaves only with the port: while `untranslated.txt` is in the tree, the file a floor
-// counts is too, or the count is refused rather than read as gone.
-function floor(
-    files: Files,
-    given: {
-        readonly count: (text: string) => number;
-        readonly name: string;
-        readonly path: string;
-    },
-): readonly Floor[] {
-    const text = files.read(given.path);
+// invariant: the list of the story files that pass is always in the tree: one gone is refused, never read as no floor.
+export function storyFloor(files: Files): Floor {
+    const text = files.read(passing);
     if (text === undefined) {
-        if (files.read(untranslated) !== undefined) {
-            throw new Error(
-                `${given.path} is not in the tree while ${untranslated} is: the floor of ${given.name} leaves only with the port`,
-            );
-        }
-        return [];
+        throw new Error(`${passing} is not in the tree, and it is what no story is lost from`);
     }
-    return [{ count: given.count(text), direction: 'floor', name: given.name }];
-}
-
-// invariant: the floor of the port is the passing stories, the lines of the list of the story files that pass on the TypeScript program.
-export function portFloors(files: Files): readonly Floor[] {
-    return floor(files, {
-        count: (text) => lines(text).length,
-        name: passing,
-        path: passing,
-    });
+    return { count: lines(text).length, direction: 'floor', name: passing };
 }

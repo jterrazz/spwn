@@ -380,7 +380,7 @@ describe('imported', () => {
     });
 
     // invariant: the folder of an import is a path of the Mac that answers, so the command line names it from the
-    // folder it is typed in: `.`, `./imp` and `~/imp` alike reach the call whole (E2E-FIX-A #2, the guest pass).
+    // folder it is typed in: `.`, `./imp` and `~/imp` alike reach the call whole.
     test('the folder of an import is a path, placed from the folder it is typed in', importFolder);
 });
 

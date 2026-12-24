@@ -105,8 +105,9 @@ const words = /[a-z0-9]+(?:[-._]+[a-z0-9]+)*/giu;
 
 // value: how many times a text holds a refused name, in any case, an escaped line break before it read as one.
 function countIn(text: string): number {
-    const read = text.replaceAll(/\\[nrt]/gu, ' ');
-    return [...read.matchAll(words)].filter(([word]) => holdsName(word)).length;
+    const read = text.includes('\\') ? text.replaceAll(/\\[nrt]/gu, ' ') : text;
+    return (read.match(words) ?? []).filter((word) => word.length >= shortest && holdsName(word))
+        .length;
 }
 
 // value: the file and the first line that holds a name, a name in the path itself left out of it.

@@ -13,7 +13,7 @@ export function seenOf(crypto: Crypto, name: string, now: string): Marked {
 }
 
 // invariant: an act runs for what its person was shown: a word that carries the mark of anything else runs nothing and
-// is asked again, with what is there now. A word with no mark, a script's or an older face's, is held to none.
+// is asked again, with what is there now. A word with no mark, a script's, is held to none.
 export function unchanged(context: Context, name: string, { now, seen }: Marked): void {
     const shown = shownOf(context);
     if (shown !== '' && shown !== seen) {

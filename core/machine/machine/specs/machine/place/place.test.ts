@@ -41,7 +41,7 @@ describe('place', () => {
             // When - its place is folded from what was read
             const document = place(detail);
 
-            // Then - a running machine offers one command in its body, and its terminal first in its head (D24)
+            // Then - a running machine offers one command in its body, and its terminal first in its head
             const offered = document.blocks.flatMap((block) =>
                 block.kind === 'table'
                     ? block.rows.flatMap((row) =>

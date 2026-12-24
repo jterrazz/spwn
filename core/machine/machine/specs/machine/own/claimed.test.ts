@@ -67,9 +67,9 @@ class Overwritten extends Technology {
     }
 }
 
-// invariant: a make acts on its record only while the record holds its own token (plan amendment 179,
-// long-actions-e-results.md REFUSE 1): the claim writes the token, the make goes on and takes back only a record that
-// holds it, and a delete of a machine not made cancels its make by that token first.
+// invariant: a make acts on its record only while the record holds its own token: the claim writes the token, the make
+// goes on and takes back only a record that holds it, and a delete of a machine not made cancels its make by that token
+// first.
 describe('claimed', () => {
     test('testAMakeTouchesNoMachineItsClaimDidNotWrite: a make whose not-made machine was deleted, then made again from another image during its fetch, ends no machine and leaves the new one whole', async () => {
         // Given - sequoia absent from this Mac, and a fetch during which the not-made dev is deleted and made from base

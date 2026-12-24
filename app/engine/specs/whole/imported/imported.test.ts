@@ -78,8 +78,8 @@ describe('imported', () => {
     // types, runs reads alone on This Mac, each one a manager's `detect` or `dump`, and writes its two files in the
     // folder named through the real door: every path of the home that was there keeps its bytes and its time of
     // change, and every new path is one of the two files, their folder, or the program's own four folders. The draft
-    // it wrote is validated and planned, by its path, as it is written (E2E-FIX-A #2). Typed again into the same
-    // folder, it is refused and the draft keeps its bytes.
+    // it wrote is validated and planned, by its path, as it is written. Typed again into the same folder, it is refused
+    // and the draft keeps its bytes.
     test('plugins import, typed for This Mac, runs reads alone and writes its two files in the folder named and nothing else of the home', async () => {
         // Given - a seeded home, and the engine composed as a Mac in it, its memory open, a recorder standing in for its door
         const home = homed();

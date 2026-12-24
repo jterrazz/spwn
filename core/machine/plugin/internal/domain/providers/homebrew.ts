@@ -7,11 +7,11 @@ import { exactly, held, lines, printed, text } from './read.ts';
 
 // invariant: every step of Homebrew, an install, an upgrade or an uninstall, a cask's or a formula's, runs with
 // Homebrew's own refresh off, so it installs from the metadata Homebrew last answered, the version the plan showed, and
-// never one a refresh before the install moved it to (plan amendment 109); and with its autoremove off
-// (`HOMEBREW_NO_AUTOREMOVE`), which both `brew uninstall` and the periodic `brew cleanup` an install or an upgrade runs
-// once it is due read (Homebrew 7.0.19, `cmd/uninstall.rb:168`, `install.rb:351`, `cleanup.rb:466`): a step takes the
-// name its record holds and never a keg Homebrew poured for another that no formula needs any more, as apt's removal
-// never removes what its packages pulled in.
+// never one a refresh before the install moved it to; and with its autoremove off (`HOMEBREW_NO_AUTOREMOVE`), which
+// both `brew uninstall` and the periodic `brew cleanup` an install or an upgrade runs once it is due read (Homebrew
+// 7.0.19, `cmd/uninstall.rb:168`, `install.rb:351`, `cleanup.rb:466`): a step takes the name its record holds and never
+// a keg Homebrew poured for another that no formula needs any more, as apt's removal never removes what its packages
+// pulled in.
 const unrefreshed = [env, 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1'];
 
 // value: one step that asks Homebrew to install or upgrade one cask or formula, its own refresh off.
@@ -31,7 +31,7 @@ function caskHolds(name: string, output: string): string {
 
 // invariant: a cask shipped as an installer package of macOS (an artifact `pkg` in what Homebrew answers of it) is
 // installed by Homebrew reaching root by itself, so its admin command is neither named in the plan nor authorized once by
-// it (RECONCILED U13, R2): the answer says so, and a plan on This Mac refuses it until a way is proved.
+// it: the answer says so, and a plan on This Mac refuses it until a way is proved.
 function caskClimbs(output: string): boolean {
     const casks: unknown = Reflect.get(printed(output) ?? {}, 'casks');
     const listed: readonly unknown[] = Array.isArray(casks) ? casks : [];

@@ -96,7 +96,7 @@ const bunTool = 'install tool (1.0.0) with bun for @fleet/tool';
 const bunKit = 'install kit (1.0.0) with bun for @fleet/kit';
 
 // value: what one Machinefile of the fleet came to on the machine: whether `machinefile validate` read it whole, its plan
-// included (E2E-FIX-A #10), and the steps its plan said, or the cause its plan was refused with.
+// included, and the steps its plan said, or the cause its plan was refused with.
 type Judged = { readonly valid: boolean; readonly plan: readonly string[] | string };
 
 function causeOf(stdout: string): string {

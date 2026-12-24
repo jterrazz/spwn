@@ -17,7 +17,7 @@ export function override(raw: string): string | undefined {
     return value;
 }
 
-// invariant: previous claims used unpadded local dates. A malformed claim cannot permit replay.
+// invariant: a claim is a local date, its month and its day unpadded. A malformed claim cannot permit replay.
 export function calendar(date: string): number {
     if (!/^\d{4}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])$/u.test(date)) {
         return Number.NaN;

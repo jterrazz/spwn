@@ -8,9 +8,8 @@ export type Left = {
     readonly why: 'asked' | 'awaited' | 'ending';
 };
 
-// value: what cancels the make that runs under a token, as the engine hands it to every act (plan amendment 179), and
-// answers the fetch it followed that goes on, none when nothing of it does; a token no running make holds cancels
-// nothing.
+// value: what cancels the make that runs under a token, as the engine hands it to every act, and answers the fetch it
+// followed that goes on, none when nothing of it does; a token no running make holds cancels nothing.
 export type Stop = (token: string) => Promise<Left | undefined>;
 
 // value: the key of a call's context that holds what cancels a make by its token.

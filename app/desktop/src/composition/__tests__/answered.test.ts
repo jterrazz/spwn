@@ -45,7 +45,7 @@ function answeringAt(answeredAt: number): {
 }
 
 describe('answered', () => {
-    test('after Allow, the step Notifications turns granted once macOS says the owner answered, the window never back to the front (plan amendment 193 (1))', async () => {
+    test('after Allow, the step Notifications turns granted once macOS says the owner answered, the window never back to the front', async () => {
         // Given - a release whose shell says the notifications granted from its fifth read, the launch's among them, and a timer that runs at once
         const { allowed, shell } = answeringAt(5);
         let waits = 0;
@@ -129,7 +129,7 @@ describe('answered', () => {
         ]);
     });
 
-    test('a second Allow while the window still waits starts no second loop of reads (GUIDE-FIX finding 7)', async () => {
+    test('a second Allow while the window still waits starts no second loop of reads', async () => {
         // Given - a release whose shell never says the notifications answered, and a timer that runs at once
         const { allowed, shell } = answeringAt(Number.POSITIVE_INFINITY);
         let waits = 0;
@@ -164,7 +164,7 @@ describe('answered', () => {
         expect([allowed(), waits]).toStrictEqual([2, ANSWERED_TRIES]);
     });
 
-    test('the permissions are read and told the engine by permissions.tell at launch, whatever page is open, in its words and with no word of the owner (plan amendment 195 (b), GUIDE-FIX-C finding 2)', async () => {
+    test('the permissions are read and told the engine by permissions.tell at launch, whatever page is open, in its words and with no word of the owner', async () => {
         // Given - a shell that reads Open at login denied, Notifications not asked, no Touch ID, Local Network allowed
         const told: unknown[] = [];
         const work = working(() => undefined);
@@ -211,7 +211,7 @@ describe('answered', () => {
         ]);
     });
 
-    test('the window reads the permissions and tells the engine again at each focus, with no page open (GUIDE-FIX-C finding 2)', async () => {
+    test('the window reads the permissions and tells the engine again at each focus, with no page open', async () => {
         // Given - a release over a shell that hands the window's returns to the front, and a transport that keeps each call
         const returns = new Set<() => void>();
         const told: string[] = [];

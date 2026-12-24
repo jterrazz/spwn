@@ -48,7 +48,7 @@ const before = `case $(sed -n 2p "$m") in "restarts "*) b=3 ;; *) b=2 ;; esac`;
 // mark already says it replaced. After the write the mark says the sha256 of what `defaults read` prints now, which is
 // what the next plan, and the taking back, hold the key to, and on its second line the process the default restarts,
 // `restarts -` for none, so a taking back with no manifest left restarts it too. A mark written before that line had
-// its place (L4b's layout: the header, then what the key held) is read from its second line, since no kind is `restarts`.
+// its place (the header, then what the key held) is read from its second line, since no kind is `restarts`.
 const writing = [
     'act=default-write',
     ...prelude,

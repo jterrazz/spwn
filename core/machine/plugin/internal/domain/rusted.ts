@@ -9,8 +9,8 @@ const rustup = 'rustup';
 // toolchains: what a fetch cut midway leaves is there, so no toolchain is ever judged by how whole it looks. A default,
 // a toolchain, one a folder or the environment asks for: any of them is a choice, and Spwn then changes nothing. So is no
 // default over the toolchain Spwn placed, `rustup default none`: a step killed before it chose leaves its folder in
-// `.spwn`, and one that chose writes so in the file it left. With neither, an older Spwn placed it, and nothing tells a
-// default taken away from one rustup refused: that is said as it is, and left to the person.
+// `.spwn`, and one that chose writes so in the file it left. With neither, nothing tells a default taken away from one
+// rustup refused: that is said as it is, and left to the person.
 const standing = [
     `h=\${RUSTUP_HOME:-$HOME/.rustup}`,
     'look() { n=0; t=; s=other',

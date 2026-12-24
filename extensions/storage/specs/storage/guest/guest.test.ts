@@ -28,7 +28,7 @@ describe('guest', () => {
             'npm',
         );
 
-        // Then - the folder went through the machine's home (plan amendments 158 (S3) and 159), and nothing ran
+        // Then - the folder went through the machine's home, and nothing ran
         expect([exit, answer, refused]).toStrictEqual([
             0,
             '{"machine":"dev","plugin":"npm","erased":[".npm"]}\n',

@@ -184,9 +184,9 @@ function restartPlan(life: Life): Plan {
 }
 
 // invariant: one beat reads the clock once and tells every job the same time, in the order the parts were listed. A
-// job whose part is not active on the machine, off or not applying there, is not run and not named (plan amendments
-// 158 and 159); the call runs every other, due or not, as a proof asks it. A job that fails stops no other: the beat
-// fails after all of them ran, in the words of the first that failed.
+// job whose part is not active on the machine, off or not applying there, is not run and not named; the call runs every
+// other, due or not, as a proof asks it. A job that fails stops no other: the beat fails after all of them ran, in the
+// words of the first that failed.
 async function beat(
     context: Context,
     input: { readonly machine: string },

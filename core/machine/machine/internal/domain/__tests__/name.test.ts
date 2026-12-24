@@ -1,7 +1,7 @@
 import { computerNamed } from '../name.ts';
 
 describe('name', () => {
-    test('testANameIsAWordEveryDeviceTakesAsItIs: the owner names a computer freely, 1 to 64 characters tidied, nothing unseen, never This Mac (plan amendment 193 (3))', () => {
+    test('testANameIsAWordEveryDeviceTakesAsItIs: the owner names a computer freely, 1 to 64 characters tidied, nothing unseen, never This Mac', () => {
         // Given - names the owner types, his Mac's own among them, and names no computer takes
         const taken = [
             ['Macbook', 'Macbook'],
@@ -28,7 +28,7 @@ describe('name', () => {
             computers.map((typed) => computerNamed(typed)),
         ];
 
-        // Then - each name kept tidied; each other refused for its form, or for being This Mac's word (finding 5)
+        // Then - each name kept tidied; each other refused for its form, or for being This Mac's word
         expect(judged).toStrictEqual([
             taken.map(([, tidied]) => ({ name: tidied ?? '' })),
             refused.map(() => ({ refused: 'form' })),

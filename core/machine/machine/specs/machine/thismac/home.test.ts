@@ -119,7 +119,7 @@ function byWords(one: readonly string[], other: readonly string[]): number {
 }
 
 describe('home', () => {
-    test('the place of This Mac opens on New machine and Open terminal, then its tiles, its machines, its facts, as the demo draws it (D3)', async () => {
+    test('the place of This Mac opens on New machine and Open terminal, then its tiles, its machines, its facts, as the demo draws it', async () => {
         // Given - a Mac of 32 GB running dev and holding lab, stopped
         const fleet = laid({});
 
@@ -135,7 +135,7 @@ describe('home', () => {
         expect(shape(here)).toStrictEqual(['tiles', 'cards:Machines on This Mac', 'facts:Facts']);
     });
 
-    test('the tiles of This Mac say it online, its machines and how many run, and the memory installed (D3)', async () => {
+    test('the tiles of This Mac say it online, its machines and how many run, and the memory installed', async () => {
         // Given - a Mac of 32 GB running dev and holding lab, stopped
         const fleet = laid({});
 
@@ -165,7 +165,7 @@ describe('home', () => {
         ]);
     });
 
-    test('the machines This Mac runs are its cards, nested under it, each in its state and opening its place (D3)', async () => {
+    test('the machines This Mac runs are its cards, nested under it, each in its state and opening its place', async () => {
         // Given - a Mac running dev and holding lab, a stopped throwaway
         const fleet = laid({});
 
@@ -207,7 +207,7 @@ describe('home', () => {
         ]);
     });
 
-    test('the facts of This Mac are its chip, its memory, its data volume used of its size, and the machines that run (D3)', async () => {
+    test('the facts of This Mac are its chip, its memory, its data volume used of its size, and the machines that run', async () => {
         // Given - a Mac of 32 GB, 412 of 994 GB used, running dev
         const fleet = laid({});
 

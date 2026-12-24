@@ -5,7 +5,7 @@ import type { Prepared } from './key.ts';
 import type { Machine } from './machine.ts';
 
 // value: what a brick of the core hands a key that prepares its own plan beside the API, and what that key answers
-// back, kept off the face (plan amendment 188): no extension prepares a plan, so none reads or writes any of it.
+// back, kept off the face: no extension prepares a plan, so none reads or writes any of it.
 
 // value: the key the documents of a file and its record are held under in the context of a plan, which only the
 // Machinefile puts.

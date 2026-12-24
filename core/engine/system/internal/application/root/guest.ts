@@ -11,7 +11,7 @@ import { argv, authorized, sound } from './steps.ts';
 export type Bounding = Pick<KernelClock, 'now' | 'timer'>;
 
 // value: the longest a root step runs in a guest, thirty minutes: no guard runs there to end what it started, so the
-// step's run is ended at its bound (DECISIONS, the engine checkpoint's finding 8, a residue named for beta 1.0).
+// step's run is ended at its bound (a residue named for beta 1.0).
 const bound = 30 * 60 * 1000;
 
 // invariant: a root step in a guest runs until its bound at most: past it, the step's run is ended by its context and

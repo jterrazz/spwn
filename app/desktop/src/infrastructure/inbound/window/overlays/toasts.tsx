@@ -2,7 +2,7 @@ import { Dot, Toast } from '@spwn/components/graphite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
-// value: how long a toast stays (UI-SPEC §5, "toast").
+// value: how long a toast stays.
 export const TOAST_MS = 2600;
 
 type Toasted = { readonly id: number; readonly said: string };

@@ -64,22 +64,19 @@ function dump(calls: readonly Handler[]): Handler {
     return found;
 }
 
-// value: the stamps a build before this one would have brought forward, a stamp no build ever gave, the stamp beside
-// the head's, and the largest a memory carries.
-const others = [
-    379_964_600, 731_968_855, 1_238_457_447, 1_665_863_805, 440_048_404, 1_300_219_708, 7,
-    458_718_311, 2_147_483_647,
-];
+// value: two stamps of builds before the ledger's first entry, a stamp no build ever gave, the stamp beside the head's,
+// and the largest a memory carries.
+const others = [458_718_312, 108_223_761, 7, 1_101_045_582, 2_147_483_647];
 
 describe('stamps', () => {
     test('an upgrade keeps explicit refusals next to a different enabled rule', async () => {
-        // Given - the first release with switches, with only disk admission enabled
+        // Given - a memory of the ledger's first entry, with only disk admission enabled
         const choices: typeof rows = [
             ['rules.switches', 'disk', '{"kind":"rule-switch","on":true}'],
             ['rules.switches', 'images', '{"kind":"rule-switch","on":false}'],
             ['rules.switches', 'old-benches', '{"kind":"rule-switch","on":false}'],
         ];
-        const { place, dir } = await madeAt(1_405_154_838, choices);
+        const { place, dir } = await madeAt(74_867_634, choices);
 
         // When - all the newer releases are applied
         const close = await memory.open(place);
@@ -115,8 +112,7 @@ describe('stamps', () => {
         },
     );
 
-    // invariant: this build is the ledger's one release, so a memory at the head's stamp is the only one it opens, and
-    // it opens it as it is: no step runs, no copy is made, every row is the row it was.
+    // invariant: a memory at the head's stamp is opened as it is: no step runs, no copy is made, every row is the row it was.
     test('a memory at the stamp of the head opens with every row as it was, and no copy is kept beside it', async () => {
         // Given - a memory made at the head's stamp, holding rows of the program's stores
         const head = releases.at(-1)?.stamp ?? 0;

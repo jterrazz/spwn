@@ -64,12 +64,12 @@ const patched = 'Received a key exchange packet while the host key signs';
 // value: the words the enclave's failure says, as the proof's key words it.
 const enclaveBroke = 'the enclave broke while it signed';
 
-// invariant: the door's host key signs the key exchange by a Promise, as the device key does (plan amendment 52): a
-// signature still pending holds that connection alone, within its handshake limit, and whatever the key answers, or
-// fails to, ends that connection and never the engine nor another.
+// invariant: the door's host key signs the key exchange by a Promise, as the device key does: a signature still pending
+// holds that connection alone, within its handshake limit, and whatever the key answers, or fails to, ends that
+// connection and never the engine nor another.
 describe('key', () => {
     // invariant: the link's lists are its own, every one set, and its one key exchange is `curve25519-sha256`, the
-    // RFC 8731 name alone (plan amendment 12, condition 4).
+    // RFC 8731 name alone.
     test('the link speaks curve25519-sha256 alone, and sets every list itself', () => {
         // Given - the key type the door signs with
 
@@ -86,8 +86,8 @@ describe('key', () => {
         });
     });
 
-    // invariant: a link stands only on a tuple its lists allow (plan amendment 12, condition 6): whatever ssh2 says it
-    // negotiated, a tuple with one part outside the lists is refused.
+    // invariant: a link stands only on a tuple its lists allow: whatever ssh2 says it negotiated, a tuple with one part
+    // outside the lists is refused.
     test.each<[string, Partial<Negotiated>, boolean]>([
         ['the tuple of the lists', {}, true],
         ['the post-quantum exchange', { kex: 'mlkem768x25519-sha256' }, false],

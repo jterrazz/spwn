@@ -22,9 +22,9 @@ export type Openers = {
 };
 
 // invariant: a page or a call of a part named for a machine it does not apply to, or of a part switched off there, is
-// refused before it runs, in the engine's words (plan amendment 159); its jobs and its checks are the beat's and the
-// needs' to skip. A part marked `opt` answers while off, its calls being what turns it on; for any other, a switch that
-// cannot be read refuses the call too, saying why.
+// refused before it runs, in the engine's words; its jobs and its checks are the beat's and the needs' to skip. A part
+// marked `opt` answers while off, its calls being what turns it on; for any other, a switch that cannot be read refuses
+// the call too, saying why.
 export function hereOnly(
     handed: (part: Extension) => Open,
     switches: Pick<Switches, 'holds' | 'turnedOn'>,

@@ -22,9 +22,9 @@ function waits(lines: readonly unknown[]): readonly unknown[] {
     });
 }
 
-// invariant: LA-L4 read finding 5: a make waiting for the turn is an operation at once, queued, cancellable and listed,
-// so the tray can cancel it and a quit counts it; its target names no machine until its claim took one, and before that
-// claim its asker is told what it waits for alone, on lines that name none (LA-L4 finding 1).
+// invariant: a make waiting for the turn is an operation at once, queued, cancellable and listed, so the tray can
+// cancel it and a quit counts it; its target names no machine until its claim took one, and before that claim its asker
+// is told what it waits for alone, on lines that name none.
 describe('running', () => {
     test('a make waiting for the turn is listed queued and cancellable at once, before its claim, and its asker told at once what it waits for', async () => {
         // Given - a delete that holds the turn until let go
@@ -182,7 +182,7 @@ describe('running', () => {
         ]).toStrictEqual(['engine.busy', true, [], []]);
     });
 
-    // invariant: LA-L4B read finding 2: a make the engine's end stops while it waits for the turn was the owner's make:
+    // invariant: a make the engine's end stops while it waits for the turn was the owner's make:
     // invariant: it reads interrupted and stays listed, so the window says it stopped when Spwn restarted.
     test('a make waiting for the turn when the engine ends reads interrupted, and stays listed', async () => {
         // Given - an engine whose context ends, and a delete that holds the turn until let go

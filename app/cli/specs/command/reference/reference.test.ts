@@ -21,8 +21,8 @@ function rowsOf(text: string): readonly (readonly [string, boolean])[] {
 }
 
 describe('reference', () => {
-    // invariant: SMOKE-REAL's F5 (plan amendment 108 (d)): the reference offers `--plan` only on a command whose call
-    // the program declares with a plan, so no `--plan` it offers is refused "it has no plan".
+    // invariant: the reference offers `--plan` only on a command whose call the program declares with a plan, so no
+    // `--plan` it offers is refused "it has no plan".
     test('the commands reference offers --plan only on a call the program declares with a plan', () => {
         // Given - the calls the program declares, and the rows of the reference that offer --plan
         const kernel = realKernel(() => {

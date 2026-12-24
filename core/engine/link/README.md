@@ -136,4 +136,4 @@ host-bound variant only for a session bound by `session-bind@openssh.com`.
 The binding needs a pinned guest's Ed25519 signature and must not be
 forwarded. A host-bound request must match that host. A refused binding
 disables further signing on the connection. The [agent cases](specs/link/agent/)
-use doubles. `make port-ssh` also checks guest login against OpenSSH.
+use doubles. `make guest-ssh` also checks guest login against OpenSSH.

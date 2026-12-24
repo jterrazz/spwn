@@ -72,8 +72,7 @@ async function beat(
 }
 
 // invariant: a night is ended only once it ran to its end; one the beat cut at its bound (its context aborted) stays
-// begun, and is taken again once, at the next beat of the same night, never a third time (the orchestrator's ruling B1
-// for SETUP-L6, 2026-12-15).
+// begun, and is taken again once, at the next beat of the same night, never a third time.
 describe('cut', () => {
     afterEach(settled);
 

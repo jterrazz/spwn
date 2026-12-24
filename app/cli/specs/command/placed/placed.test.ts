@@ -9,8 +9,7 @@ import { placing } from '../../../application/command/placed.ts';
 
 describe('placed', () => {
     // invariant: a path the owner types is sent absolute, from the folder he stands in and his home, so the engine
-    // reads the file he named (E2E-FIX-A #1); a Library name, a place of a machine, an absolute path and nothing are
-    // sent as typed.
+    // reads the file he named; a Library name, a place of a machine, an absolute path and nothing are sent as typed.
     test.each([
         ['Machinefile', '/u/p/Machinefile'],
         ['./Machinefile', '/u/p/Machinefile'],

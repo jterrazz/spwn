@@ -22,7 +22,7 @@ export type Keys = { readonly done: string; readonly typed?: string; readonly ve
  */
 export type Counted = { readonly inside: string; readonly most: number; readonly skip?: string };
 
-/** The most words a page may show: one count at every width, or one per width (UI-SPEC gives a phone its own). */
+/** The most words a page may show: one count at every width, or one per width. */
 export type Budget = number | Readonly<Record<Width, number>>;
 
 /** The most words a budget allows at a width. */

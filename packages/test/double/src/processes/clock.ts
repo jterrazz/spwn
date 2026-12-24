@@ -19,12 +19,12 @@ interface Timer {
     readonly owner: number | undefined;
 }
 
-// invariant: amendments 50 and 53: the machine's time moves only when the machine is quiescent: no emulated process
-// runnable, and the program that drives the machine waiting on it with nothing left to do, which the end of the job
-// queue tells (`setImmediate` runs once every job before it ran). Then the time jumps to the earliest timer, the first
-// set of those at one time, fires it, and the machine is read again at the next end of the queue. The end of the job
-// queue is the one host signal read: no host timer, no host I/O; host I/O the machine was handed and still in flight
-// then refuses the jump with a sentence the proof must read, and the time never moves again for that machine.
+// invariant: the machine's time moves only when the machine is quiescent: no emulated process runnable, and the program
+// that drives the machine waiting on it with nothing left to do, which the end of the job queue tells (`setImmediate`
+// runs once every job before it ran). Then the time jumps to the earliest timer, the first set of those at one time,
+// fires it, and the machine is read again at the next end of the queue. The end of the job queue is the one host signal
+// read: no host timer, no host I/O; host I/O the machine was handed and still in flight then refuses the jump with a
+// sentence the proof must read, and the time never moves again for that machine.
 export class Scheduler {
     readonly #ends = new Set<number>();
     readonly #runnable: () => boolean;

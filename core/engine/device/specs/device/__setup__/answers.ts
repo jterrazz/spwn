@@ -58,10 +58,10 @@ export function assertForgot(value: unknown): asserts value is Forgot {
     }
 }
 
-// value: a stored line of the oracle's fixture, and a book as the memory wrote it, each held to its shape.
+// value: a stored line of the frozen answers, and a book as the memory wrote it, each held to its shape.
 export type Answered = {
     readonly line: string;
-    readonly oracle: string;
+    readonly answer: string;
     readonly ssh: string;
     readonly why: string;
 };
@@ -70,7 +70,7 @@ function isAnswered(value: unknown): value is Answered {
     return (
         isDocument(value) &&
         'line' in value &&
-        'oracle' in value &&
+        'answer' in value &&
         'ssh' in value &&
         'why' in value
     );

@@ -78,8 +78,8 @@ describe('preferred', () => {
         expect(strict(answer, planned).steps).toStrictEqual([]);
     });
 
-    test("apt's Node of an older Spwn is kept by apt", async () => {
-        // Given - a Node Spwn installed by apt, as its file asked then
+    test("apt's Node is kept by apt", async () => {
+        // Given - a Node Spwn installed by apt, as its file asks
         const dev = holding('linux', ['mise'], `[{"name":"${node}","via":"apt"}]`);
         const [installed] = await dev.command(...installing(node));
 

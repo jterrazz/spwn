@@ -3,8 +3,9 @@ import type { Effect } from '../../../../plugin.ts';
 import { quoted } from '../../../../quote.ts';
 import { taken } from './taken.ts';
 
-// value: one secret of each family the screen of `core/kernel/secret` withholds, as S4-13's property at the failure
-// boundary draws them, each issuer prefix built by join so no file holds a string a push protection reads as a token.
+// value: one secret of each family the screen of `core/kernel/secret` withholds, as the proof of the screen at the
+// failure boundary draws them, each issuer prefix built by join so no file holds a string a push protection reads as a
+// token.
 const secrets = [
     ['g', 'hp_', 'A1b2C3d4'.repeat(5).slice(0, 36)].join(''),
     ['github', '_pat_', 'Q7r8S9t0'.repeat(5)].join(''),
@@ -45,7 +46,7 @@ function secretsTaken(given: Effect): string[] {
     });
 }
 
-// invariant: S4-13's property, held at the outputs of an effect: whatever secret it is handed as a value, it is
+// invariant: what the screen promises, held at the outputs of an effect: whatever secret it is handed as a value, it is
 // refused in a sentence that holds no byte of it; and no step of a value it takes, nor of its undo, nor a line of a
 // block, names a private key, reads one or copies one, or holds a shape the screen withholds.
 export function withholds(given: Effect, ...values: readonly string[]): Error | undefined {

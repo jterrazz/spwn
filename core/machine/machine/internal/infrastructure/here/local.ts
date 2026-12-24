@@ -12,10 +12,10 @@ import type { Ran } from '../../../contract/documents.ts';
 import { badCommand } from '../../../contract/modes.ts';
 import type { Running } from '../../application/gateway/host.ts';
 
-// value: the folders a program of This Mac is found in, fixed and never read from the environment (plan amendment 123
-// (b)): the owner's package managers first, Homebrew's on Apple silicon then on Intel, then the system's own. Every
-// command of This Mac runs as the owner through them, after the two folders of his home (`foldersOf`), never under
-// root; a root step keeps the system's folders alone.
+// value: the folders a program of This Mac is found in, fixed and never read from the environment: the owner's package
+// managers first, Homebrew's on Apple silicon then on Intel, then the system's own. Every command of This Mac runs as
+// the owner through them, after the two folders of his home (`foldersOf`), never under root; a root step keeps the
+// system's folders alone.
 export const ownersFolders = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
 
 // value: the folders of the home the official install scripts put a program in, the ones Spwn's own plugins run: mise,
@@ -34,16 +34,16 @@ export function foldersOf(home: string): string {
     return [...homeFolders.map((folder) => `${base}/${folder}`), ownersFolders].join(':');
 }
 
-// value: what a run of the owner's `npm` is handed beside its PATH and HOME (plan amendment 126): its update notifier
-// off, so that a read of Spwn never writes npm's own stamp in the home.
+// value: what a run of the owner's `npm` is handed beside its PATH and HOME: its update notifier off, so that a read of
+// Spwn never writes npm's own stamp in the home.
 const npmQuiet = 'NPM_CONFIG_UPDATE_NOTIFIER=false';
 
 // value: how a program none of those folders holds ends on This Mac: as a shell on a machine says it, status 127.
 const unfound = 127;
 
 // value: the folders a program of a guest is found in, fixed and never read from the guest's environment, as This Mac's
-// are (plan amendment 159): the user's own and the ones Spwn's plugins install into first, then the package managers,
-// then the system's. `tart exec` hands a command the PATH of the guest's agent, which holds none of the user's own.
+// are: the user's own and the ones Spwn's plugins install into first, then the package managers, then the system's.
+// `tart exec` hands a command the PATH of the guest's agent, which holds none of the user's own.
 const installed =
     '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin';
 const systems = '/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
@@ -138,14 +138,14 @@ async function inside(
     return ran;
 }
 
-// invariant: on a Mac, This Mac is a machine of the fleet whatever runs the others, marked or not, as the oracle's
-// `replaced.Local` held it: it is always found, and a command on it is its program and its words run through the
-// system's door as they were given, never through `ssh` nor a shell, with the home's two folders then the owner's
-// fixed folders as its PATH (`foldersOf`) and the home as its HOME, `npm` its notifier off; a command of no words, to This Mac or a guest, is refused before
-// anything runs, and a program those folders do not hold ends 127
-// with nothing said, as a login's shell ends it on any other machine, so a page reads it as not installed alike. Any
-// other machine is the fleet's, its command run under the guest's own shell with the guest's fixed folders (`inGuest`).
-// Off a Mac, the fleet is handed as it is. Every command is counted for the call that runs it (`counted`).
+// invariant: on a Mac, This Mac is a machine of the fleet whatever runs the others, marked or not: it is always found,
+// and a command on it is its program and its words run through the system's door as they were given, never through
+// `ssh` nor a shell, with the home's two folders then the owner's fixed folders as its PATH (`foldersOf`) and the home
+// as its HOME, `npm` its notifier off; a command of no words, to This Mac or a guest, is refused before anything runs,
+// and a program those folders do not hold ends 127 with nothing said, as a login's shell ends it on any other machine,
+// so a page reads it as not installed alike. Any other machine is the fleet's, its command run under the guest's own
+// shell with the guest's fixed folders (`inGuest`). Off a Mac, the fleet is handed as it is. Every command is counted
+// for the call that runs it (`counted`).
 export function beside(
     here: {
         readonly home: { readonly path: string };

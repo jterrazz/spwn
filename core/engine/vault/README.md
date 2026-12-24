@@ -57,6 +57,9 @@ machine, or `not read` when it did not answer or could not be proved. Every mach
 asked at once, and the list waits [5 seconds](internal/application/handing.ts) for them all. Spwn does not
 hand a lost copy again by itself. Run `spwn machines restart <machine>`.
 
+An approval written by an earlier Spwn hands nothing. The list says so beside the secret,
+with the command that approves the machine again.
+
 A value that could not be handed never stops a machine from starting. A locked
 keychain is one reason: macOS is asked with its prompts off, so nobody has to be
 there. The start says so, and the open app shows a notice with the machine and the reason, or how many secrets did not arrive and

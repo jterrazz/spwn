@@ -280,7 +280,7 @@ describe('usage', () => {
         const yes = await failure(refresh().invoke(context, '{"name":"letter"}'));
         const said = help('demo', refresher.meta());
 
-        // Then - a declaration that names an argument it may leave out is bound (plan amendment 150 (b)); one named is
+        // Then - a declaration that names an argument it may leave out is bound; one named is
         // Then - confirmed by its name typed again, none named by the machine's, and a yes never confirms either
         expect(refusedLeftOut()).toBe(false);
         expect(told).toStrictEqual(wanted(refreshed));

@@ -41,9 +41,9 @@ describe('parts', () => {
         'a file is read in parts with its size, its sum and its bits, and written in parts whole (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
-                // Given - a file of more than one read, of every value of a byte, its bits past what a copy carries
+                // Given - a file of more than one read, no part the same as another, its bits past what a copy carries
                 const [files, disk] = await fresh(await open(kernelName, machines));
-                const whole = Uint8Array.from({ length: 1_050_000 }, (_, at) => (at * 7) % 256);
+                const whole = Uint8Array.from({ length: 1_050_000 }, (_, at) => (at * 7) % 251);
                 await disk.folder('box');
                 await files.pour(context, 'box/film', {
                     mode: 0o644,

@@ -71,10 +71,10 @@ type Asked = {
     readonly update: () => Handler | undefined;
 };
 
-// invariant: one fetch per image at a time, shared (LONG-ACTIONS section 3.3, plan amendment 174): a make of an absent
-// image follows the fetch of it that runs, the owner's own among them, or starts one, an operation of the engine's
-// context; every make asked while it runs follows that one, never a second. What the fetch ended on is the make's to
-// read: the image it finds or does not, and why the fetch failed, answered as the cause of a make that finds none.
+// invariant: one fetch per image at a time, shared: a make of an absent image follows the fetch of it that runs, the
+// owner's own among them, or starts one, an operation of the engine's context; every make asked while it runs follows
+// that one, never a second. What the fetch ended on is the make's to read: the image it finds or does not, and why the
+// fetch failed, answered as the cause of a make that finds none.
 // invariant: a make cancelled while it follows ends, and the fetch a make started ends with the last make that waits
 // for it, by the cancel of its own operation, which ends the one program it holds. One another make waits for, or one
 // its owner asked, goes on, and so does one behind which its owner's own is queued.
@@ -167,8 +167,8 @@ export class Fetches {
     }
 
     // invariant: an image no call of this engine knows is fetched by nobody: the make that asked it refuses it as no
-    // image, once, and no operation of a fetch is begun for it (LA-L8 F1). One the engine cannot read is fetched, and
-    // what the fetch ends on says why.
+    // image, once, and no operation of a fetch is begun for it. One the engine cannot read is fetched, and what the
+    // fetch ends on says why.
     async #unknown(image: string): Promise<boolean> {
         const { engine, show } = this.#asked;
         try {
@@ -203,8 +203,8 @@ export class Fetches {
 
     // invariant: the registry is the one place a fetch is found: the fetch a make starts is registered as the
     // operation of its image before the make waits for it, so every make after it finds it there. An engine that
-    // serves no fetch says so as the fetch's failure, never as a fetch that ended well (LA-L8 F1). A make cancelled
-    // before a fetch runs starts none, and one asked while a fetch is told to end waits for that end and starts another.
+    // serves no fetch says so as the fetch's failure, never as a fetch that ended well. A make cancelled before a fetch
+    // runs starts none, and one asked while a fetch is told to end waits for that end and starts another.
     async #ran(one: Follower, signal: AbortSignal | undefined): Promise<unknown> {
         const { image } = one;
         const { engine, registry, update } = this.#asked;

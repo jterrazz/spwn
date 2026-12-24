@@ -84,7 +84,7 @@ export type Host = {
     // `machine.running`, and never stopped for it.
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
     // invariant: the processors and the memory a machine holds now, read from what runs it at each asking and kept
-    // nowhere (plan amendment 151); it changes nothing.
+    // nowhere; it changes nothing.
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     // invariant: a running machine is refused, `machine.running`, and never stopped for it. A machine not made yet
     // answers the fetch of its image that goes on without it, none when nothing of it does.

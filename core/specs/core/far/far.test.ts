@@ -86,7 +86,7 @@ const silent = /^(?:plugins|setup)\./u;
 const silenced = hereAlone.filter((name) => silent.test(name));
 
 // value: the files of the Mac that answers a paired Mac may try to name, and the Library names it may; an absolute
-// name, read from its own folder for This Mac's owner (E2E-FIX-A #1), stays outside the reach of a paired Mac.
+// name, read from its own folder for This Mac's owner, stays outside the reach of a paired Mac.
 const paths = [
     'Machinefile',
     '/etc/passwd',

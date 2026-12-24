@@ -1,9 +1,8 @@
 import { basename } from 'node:path';
 
-// invariant: a program about to be shipped carries no seam of a proof: no file of a `specs/` folder (the oracle's
-// harness under `specs/port/` among them) and no `fake/` is among the inputs its bundler took. The bundler's own
-// metafile says what it took, so a program is passed only when that metafile reads, names this program among its
-// outputs and lists at least one input, none of them a seam.
+// invariant: a program about to be shipped carries no seam of a proof: no file of a `specs/` folder and no `fake/` is
+// among the inputs its bundler took. The bundler's own metafile says what it took, so a program is passed only when
+// that metafile reads, names this program among its outputs and lists at least one input, none of them a seam.
 const seams = new Set(['fake', 'specs']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {

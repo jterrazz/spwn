@@ -1,4 +1,4 @@
-description: a plan says what apply would write, and beside the released Spwn the apply writes nothing
+description: a plan says what apply would write, and beside an installed Spwn 0.1.0 the apply writes nothing
 
 fixture: [../__fixtures__/open/, ./__fixtures__/site/]
 
@@ -14,8 +14,8 @@ runs:
     - command: projects apply --yes
       exit: 2
       stderr: |
-          the machine is still run by the released Spwn, so nothing acts on it before the swap: projects.apply
-            repair: do it from the released Spwn; --plan still says what it would do
+          the machine is still run by Spwn 0.1.0, so nothing acts on it beside it: projects.apply
+            repair: do it from Spwn 0.1.0; --plan still says what it would do
     - command: projects plan --json
       exit: 0
       stdout: |

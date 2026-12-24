@@ -77,9 +77,9 @@ export type Extension = {
     // value: the extension is off for a machine until its owner turns it on there: the default of its switch. One
     // not marked is on wherever nothing turned it off.
     readonly opt?: boolean;
-    // value: the parts of the extension that vary by system or by role, each with its adapters placed on layers (plan
-    // amendment 159): where the extension applies is derived from them, and a machine it does not apply to lists none
-    // of its pages, draws no switch for it and refuses its calls. One that adapts nothing applies to every machine.
+    // value: the parts of the extension that vary by system or by role, each with its adapters placed on layers: where
+    // the extension applies is derived from them, and a machine it does not apply to lists none of its pages, draws no
+    // switch for it and refuses its calls. One that adapts nothing applies to every machine.
     readonly adapters?: readonly Adapted[];
     readonly grants?: readonly Grant[];
     // value: the plans of admin steps the extension needs root for, each by its name, under the grant `run-as-root`,

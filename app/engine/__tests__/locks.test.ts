@@ -62,10 +62,9 @@ function quick(name: string, words: readonly string[], ran: string[]): Handler {
     });
 }
 
-// invariant: the engine's lock table (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4, LONG-ACTIONS section 7
-// test 1 as L1b holds it): the fetch of a pinned image holds its guest alone, every other act keeps the turn, a make
-// and a delete of one machine never interleave, the beat is skipped while an act holds, and a waiting exclusive is
-// never overtaken.
+// invariant: the engine's lock table: the fetch of a pinned image holds its guest alone, every other act keeps the
+// turn, a make and a delete of one machine never interleave, the beat is skipped while an act holds, and a waiting
+// exclusive is never overtaken.
 describe('locks', () => {
     test('testAFetchHoldsItsImageAlone: while a fetch of macos holds, two reads and a stop of machine b answer within 200 ms, and a make of a machine whose id is macos, or from macos, is refused busy by the fetch', async () => {
         // Given - a fetch of macos held until let go, and a wait of 50 ms for keys

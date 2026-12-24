@@ -181,11 +181,11 @@ export async function opened(kernel: Kernel, state: string): Promise<Opened> {
     return 'path' in where ? await loaded(kernel, where) : where;
 }
 
-// invariant: a reader with no engine writes nothing in the home (plan amendment 123 (a)): the door it loads is written
-// into a folder it makes for that one load under the system's temporary folder, outside the home, at 0700 under a name
-// no one could guess and only where no name is, judged as the state folder is judged, and that folder is taken away by
-// the door it loaded before the door is handed. A door that does not load leaves that folder empty, outside the home,
-// as no verb but the door's takes a folder away. Its links followed once, the temporary folder is named from the root.
+// invariant: a reader with no engine writes nothing in the home: the door it loads is written into a folder it makes
+// for that one load under the system's temporary folder, outside the home, at 0700 under a name no one could guess and
+// only where no name is, judged as the state folder is judged, and that folder is taken away by the door it loaded
+// before the door is handed. A door that does not load leaves that folder empty, outside the home, as no verb but the
+// door's takes a folder away. Its links followed once, the temporary folder is named from the root.
 export async function borrowed(kernel: Kernel, temporary: string): Promise<Opened> {
     const carried = await carriedBy(kernel);
     if ('refused' in carried) {

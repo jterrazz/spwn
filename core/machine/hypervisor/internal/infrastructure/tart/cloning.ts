@@ -40,7 +40,7 @@ async function cloning(context: Context, runs: Runs, request: Request): Promise<
     return ran.exit === 0 ? undefined : refusal(from.subject, 'clone', ran);
 }
 
-// value: legacy cleanup for a machine clone outside image fetch and build.
+// value: the cleanup of a machine's clone outside image fetch and build.
 async function leftover(context: Context, technology: Technology, name: string): Promise<unknown> {
     try {
         const after = await technology.guests(context);

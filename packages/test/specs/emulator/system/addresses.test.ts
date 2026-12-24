@@ -8,7 +8,7 @@ describe('addresses', () => {
     afterEach(settled);
 
     test('a listener takes an address written as Go writes it, an IPv4-mapped one included, and no other form', () => {
-        // Given - addresses in the form Go's netip writes, and forms it does not
+        // Given - addresses in the form an address is written in, and forms it does not
         const { state } = ubuntu(packageData()).boot({});
         const given = [
             '::ffff:1.2.3.4',

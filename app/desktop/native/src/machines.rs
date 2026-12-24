@@ -15,7 +15,7 @@ use crate::engine_child::{bundled_at, handed, FOLDER};
 use crate::next::{ask, socket_path, Heard, Word};
 
 // value: where the command line lies in the bundle, under the folder of its resources: `Contents/Resources/bin/spwn`,
-// value: beside the engine, `bin/spwn-engine`, which runs as nothing but the app's engine (QA-FINAL's N1).
+// value: beside the engine, `bin/spwn-engine`, which runs as nothing but the app's engine.
 pub const COMMAND_LINE: &str = "bin/spwn";
 
 // value: the program a terminal is opened by: macOS's own `open`, at its absolute path, never one found on a PATH.
@@ -260,7 +260,7 @@ pub fn run(program: &Path, words: &[String], within: Duration) -> io::Result<Ran
 }
 
 // invariant: a machine is reached by the bundle's command line alone, placed as the engine is placed, and never by the
-// engine, which refuses `machines ssh` and `machines exec` (QA-FINAL's N1).
+// engine, which refuses `machines ssh` and `machines exec`.
 pub fn command_line(resources: Option<PathBuf>) -> Option<PathBuf> {
     bundled_at(resources, COMMAND_LINE)
 }

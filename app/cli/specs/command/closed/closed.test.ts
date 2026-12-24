@@ -229,7 +229,7 @@ describe('closed', () => {
     });
 
     // invariant: a command that reaches the call of a command declared `closed` by another of its names is answered
-    // with Spwn closed too: `engine doctor` is `doctor`'s call, and `engine logs` is `logs`' (E2E-FIX-A #6).
+    // with Spwn closed too: `engine doctor` is `doctor`'s call, and `engine logs` is `logs`'.
     test(
         'a closed command typed by the full name of its call is answered with Spwn closed',
         closedCalls,

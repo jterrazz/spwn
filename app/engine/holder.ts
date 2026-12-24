@@ -3,8 +3,7 @@ import type { Key } from './held.ts';
 import type { Holder } from './locks.ts';
 import { stamped } from './stamped.ts';
 
-// value: the label of an act, its name then the guests its keys name, never its raw input (JUDGEMENT-2026-12-05
-// section 1.4, the registry).
+// value: the label of an act, its name then the guests its keys name, never its raw input (the registry).
 export function labelOf(name: string, keys: readonly Key[]): string {
     const guests = keys
         .filter((key) => key.name.startsWith('guest:'))

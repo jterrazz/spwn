@@ -21,16 +21,14 @@ import { anew, composing, placesOf } from './shipped.ts';
 import type { Shipping } from './shipped.ts';
 
 // invariant: the composition root of the shipped engine: it names the real kernel, and nothing it runs can choose
-// another; a world of fake systems is composed by a proof, never here. The time it opened, its number and the stream
-// it is held by are the kernel's. A program that cannot be composed refuses the start as the others do. The home that
+// another; a world of fake systems is composed by a proof, never here. The time it opened, its number and the stream it
+// is held by are the kernel's. A program that cannot be composed refuses the start as the others do. The home that
 // places it is the one the owner's preferences are read in, through the door that system opens, opened once for the
-// start, the home, the keychain and the device key alike: on a Mac the devices are handed the doors of a real one,
-// its Secure Enclave, its sheet and its login keychain. Before anything is composed or opened, a home where the old
-// program still stands refuses the start, read with no link followed and failing closed on anything but a path not
-// there. A run that ended on a restart is composed and run again in this process, held by the same stream, over a
-// system made anew, as the oracle's exec made it: its folder opened again, its keychain and its device key read again,
-// and its time of opening its own. Once the last run has answered, the process is ended through the kernel, so nothing
-// a call left pending holds it open.
+// start, the home, the keychain and the device key alike: on a Mac the devices are handed the doors of a real one, its
+// Secure Enclave, its sheet and its login keychain. A run that ended on a restart is composed and run again in this
+// process, held by the same stream, over a system made anew: its folder opened again, its keychain and its device key
+// read again, and its time of opening its own. Once the last run has answered, the process is ended through the kernel,
+// so nothing a call left pending holds it open.
 const kernel = realKernel((code) => process.exit(code));
 
 // invariant: started by sudo with the question of the rights of a plan as its one word, this program asks the owner
@@ -123,8 +121,8 @@ async function served(): Promise<FailureError | undefined> {
 }
 
 // invariant: started as `internal root-plan`, this program is the child of one plan the engine started for that plan
-// alone, as the oracle's is (Go `main.go:40`): it reads the engine on its input, answers on its output, opens no engine
-// and composes nothing; what it failed with is said on its stream of errors.
+// alone: it reads the engine on its input, answers on its output, opens no engine and composes nothing; what it failed
+// with is said on its stream of errors.
 const [first, second, ...rest] = process.argv.slice(2);
 if (first === 'internal' && second === 'root-plan' && rest.length === 0) {
     try {
@@ -174,10 +172,10 @@ if (first === 'connect' && second === undefined) {
     kernel.self.exit(1);
 }
 
-// invariant: started as `internal pipe <machine>`, this program is the ProxyCommand Spwn's own ssh configuration names
-// (Go `main.go:137`): it asks the engine of this user where the machine runs, through its socket, dialled only once it
-// is judged trusted with no link followed, then carries the session between its standard streams and the machine's
-// port 22; it composes no engine and opens nothing of the home but that socket.
+// invariant: started as `internal pipe <machine>`, this program is the ProxyCommand Spwn's own ssh configuration names:
+// it asks the engine of this user where the machine runs, through its socket, dialled only once it is judged trusted
+// with no link followed, then carries the session between its standard streams and the machine's port 22; it composes
+// no engine and opens nothing of the home but that socket.
 const [machine, ...more] = rest;
 if (first === 'internal' && second === 'pipe' && machine !== undefined && more.length === 0) {
     const socketPath = join(place.state, socket);
@@ -196,8 +194,8 @@ if (first === 'internal' && second === 'pipe' && machine !== undefined && more.l
 }
 
 // invariant: started as `devices key`, this program prints this Mac's device key as the engine of this user answers it
-// invariant: through its socket, dialled only once it is judged trusted with no link followed (plan amendment 135,
-// invariant: N8); it composes no engine and opens nothing of the home but that socket.
+// invariant: through its socket, dialled only once it is judged trusted with no link followed; it composes no engine
+// invariant: and opens nothing of the home but that socket.
 if (first === 'devices' && second === 'key' && rest.length === 0) {
     const socketPath = join(place.state, socket);
     kernel.self.exit(

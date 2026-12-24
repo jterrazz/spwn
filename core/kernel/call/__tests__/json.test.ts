@@ -26,7 +26,7 @@ describe('json', () => {
             `{"kind":"keep","sort":"keep"}`,
         ];
 
-        // Then - the second key is found written twice, where the oracle read it as the input, `victim`
+        // Then - the second key is found written twice, `victim`
         expect(documents.map((raw) => twice(keys(raw) ?? []))).toStrictEqual([
             `${kelvin}ind`,
             `${longS}ort`,

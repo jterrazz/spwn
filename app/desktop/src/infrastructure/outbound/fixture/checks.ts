@@ -34,7 +34,7 @@ const toDeclared = ([area, id, name, want, check, fix]: Row): Declared => ({
     want,
 });
 
-// value: the settings every macOS machine declares (demo v9, data.js `declaredMF`).
+// value: the settings every macOS machine declares.
 const MACOS: readonly Row[] = [
     [
         'Security',
@@ -118,7 +118,7 @@ const accountOf = ([id, name]: readonly [string, string]): Row => [
 ];
 
 // value: what a Machinefile declares on a machine of a kind: each setting with the check that proves it and how it is
-// value: fixed (demo v9, data.js `declaredMF`).
+// value: fixed.
 function declaredOf(file: RawFile, kind: Raw['kind']): readonly Declared[] {
     return [
         ...(file.sys === 'macos' ? MACOS : LINUX),
@@ -177,7 +177,7 @@ function readAt(ok: boolean, read: number, id: string, at: Instants): number {
     return id === 'tmp-desktop7-build' ? at.silent : at.away;
 }
 
-// value: every declared setting of a machine and what its check found (demo v9, data.js `checks`).
+// value: every declared setting of a machine and what its check found.
 export function checksOf(state: Mutable, at: Instants, id: string): readonly Check[] {
     const machine = state.machines[id];
     if (machine === undefined) {

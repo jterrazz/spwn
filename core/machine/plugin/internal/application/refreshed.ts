@@ -6,7 +6,7 @@ import type { Act } from './planning.ts';
 // invariant: a plan whose steps ask apt for a name refreshes apt's lists as its first step, shown and confirmed with
 // the plan and run under its one authorization, as root when the first of those steps runs as root. The plan was read
 // from apt's archive as the user (`archive.ts`); the re-ask of each version it shows (108 (c)) reads the machine's
-// lists after that refresh, and a version that moved refuses the rest (139 (Q2), 156).
+// lists after that refresh, and a version that moved refuses the rest.
 export function refreshed(acts: readonly Act[]): readonly Act[] {
     const first = acts.find((act) => act.exact?.way === 'apt');
     if (first === undefined) {

@@ -63,7 +63,7 @@ const changing = new Set([
     'wake',
 ]);
 
-// value: the four marks a declaration may carry (ACTS-MARKED), which say what it does to a machine.
+// value: the four marks a declaration may carry, which say what it does to a machine.
 const marks = new Set(['acts', 'confirm', 'plans', 'reads']);
 
 // value: the calls marked `reads` whose verb changes, each with why it changes nothing the engine holds; a call is

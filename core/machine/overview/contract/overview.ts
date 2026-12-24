@@ -32,8 +32,8 @@ const line = wire.document('Line', { page: wire.text(), title: wire.text(), says
 
 // value: everything a machine needs from its owner, ranked, then the line each page says of it, and, for a machine
 // stopped now, that it is, and the processors and the memory in megabytes what runs it holds now, each left out when
-// it holds none (plan amendment 151), and the title a face shows it by, the name the first run gave This Mac, left out
-// for every other machine (QA-FINAL-B's F3).
+// it holds none, and the title a face shows it by, the name the first run gave This Mac, left out for every other
+// machine.
 export type Overview = {
     readonly machine: string;
     readonly needs: readonly Need[];

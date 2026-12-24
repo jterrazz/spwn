@@ -8,16 +8,15 @@ const vector =
     'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone';
 const fingerprint = 'SHA256:8AmOA7BN4SjyldY1YXK+fmy7q9smp0DheCHqJOHnKOY';
 
-// value: every line and what each reader answered of it on a marked guest, frozen so the proof outlives the Go: what
-// the line is, the fingerprint the real `ssh-keygen -lf` printed (empty when it refused the line), and what the oracle
-// answered, the fingerprint of the row it paired or the code it refused by. Made by
-// `__legacy__/go/specs/port/device/driver` on tmp-bench4.
+// value: every line and what each reader answered of it on a marked guest, frozen: what the line is, the
+// fingerprint the real `ssh-keygen -lf` printed (empty when it refused the line), and what Spwn answers, the
+// fingerprint of the row it pairs or the code it refuses by.
 const answered = answeredOf(
-    readFileSync(new URL('__fixtures__/oracle.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('__fixtures__/answers.json', import.meta.url), 'utf8'),
 );
 
-// value: what the port answers of a line: the fingerprint of the row it pairs, or the code it refuses by.
-async function ported(line: string): Promise<string> {
+// value: what is answered of a line: the fingerprint of the row it pairs, or the code it refuses by.
+async function pairedBy(line: string): Promise<string> {
     const { error, out } = await pair(newMac(), 'phone', line, '');
     if (error !== undefined) {
         return code(error);
@@ -38,24 +37,24 @@ describe('fingerprint', () => {
         expect([error, out.fingerprint]).toStrictEqual([undefined, fingerprint]);
     });
 
-    test('testTheFingerprintIsTheOneSshPrintsForTheKey: every line the oracle and ssh-keygen answered', async () => {
+    test('testTheFingerprintIsTheOneSshPrintsForTheKey: every frozen line, as ssh-keygen read it', async () => {
         // Given - the lines the real ssh-keygen made and read on a marked guest, and the hostile ones made from them
 
-        // When - the port pairs each
+        // When - each is paired
         const ours = await Promise.all(
-            answered.map(async (one) => [one.why, await ported(one.line)] as const),
+            answered.map(async (one) => [one.why, await pairedBy(one.line)] as const),
         );
 
-        // Then - it answers each as the oracle did, and a fingerprint both ssh and the oracle printed is the same
-        expect(ours).toStrictEqual(answered.map((one) => [one.why, one.oracle]));
+        // Then - it answers each, and a fingerprint answered where ssh printed one is the same
+        expect(ours).toStrictEqual(answered.map((one) => [one.why, one.answer]));
         expect(
             answered.filter(
                 (one) =>
-                    one.ssh !== '' && one.oracle.startsWith('SHA256:') && one.ssh !== one.oracle,
+                    one.ssh !== '' && one.answer.startsWith('SHA256:') && one.ssh !== one.answer,
             ),
         ).toStrictEqual([]);
         expect(
-            answered.filter((one) => one.ssh !== '' && one.oracle.startsWith('SHA256:')),
+            answered.filter((one) => one.ssh !== '' && one.answer.startsWith('SHA256:')),
         ).toHaveLength(19);
     });
 });

@@ -41,7 +41,7 @@ const builds = /(?:^|\/)specs\/bench\/[^/]+\.sh$/u;
 
 // value: the pages an agent reads to use a brick, `<brick>/skill/SKILL.md`, which a generator writes from the brick's
 // declarations with the program of the channel it runs as: the sources', `next`, like the proofs. A page names that
-// channel alone, and its commands run that channel's program (SPACES-3 read, finding 4).
+// channel alone, and its commands run that channel's program.
 const skillPage = /(?:^|\/)skill\/SKILL\.md$/u;
 const sources = channelOf(undefined);
 const every = Object.keys(channels).filter((one): one is Channel => one in channels);
@@ -127,8 +127,7 @@ function skilled(files: Files): readonly string[] {
         });
 }
 
-// value: a lot as the plan names it, words in capitals joined by dashes: `SPACES-2`, which `lots.txt` cannot hold, since
-// a word and a number alone is a rule's shape there (`specs/__setup__/lots.ts`), so the line is held to that shape.
+// value: a lot by its name, words in capitals or digits joined by dashes.
 const lot = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/u;
 
 // invariant: no file names a channel but the table, which every name is drawn from, and the files of the list, each

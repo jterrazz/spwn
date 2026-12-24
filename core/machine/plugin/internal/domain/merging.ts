@@ -59,10 +59,10 @@ function at(value: unknown, path: readonly string[]): unknown {
     return held;
 }
 
-// invariant: a merge adds what the plugin's object holds and the owner's does not, and nothing else (the orchestrator's
-// ruling of L4b, 2026-12-15): two objects merge by key, a key of his kept with its value whatever ours holds there, and
-// a key he lacks taken whole from ours; two arrays are their union, his entries first in his order, then each entry of
-// ours he does not hold, once, in our order; any other pair keeps his value. No value of his is changed or moved.
+// invariant: a merge adds what the plugin's object holds and the owner's does not, and nothing else: two objects merge
+// by key, a key of his kept with its value whatever ours holds there, and a key he lacks taken whole from ours; two
+// arrays are their union, his entries first in his order, then each entry of ours he does not hold, once, in our order;
+// any other pair keeps his value. No value of his is changed or moved.
 export function additions(his: Json, ours: Json): readonly Added[] {
     const added: Added[] = [];
     const walk = (mine: Json, theirs: Json, path: readonly string[]): void => {

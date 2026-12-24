@@ -12,9 +12,8 @@ export type Forgetting = {
     readonly warn?: ((title: string, body: string) => void) | undefined;
 };
 
-// invariant: the creation of a record whose machine is gone is forgotten (plan amendments 202 and 206); a failure to
-// forget is told the owner as a warning and never thrown, since the machine is gone. No record, or a host with no
-// forgetting, forgets nothing.
+// invariant: the creation of a record whose machine is gone is forgotten; a failure to forget is told the owner as a
+// warning and never thrown, since the machine is gone. No record, or a host with no forgetting, forgets nothing.
 export async function forgetOf(
     context: Context,
     kept: Record | undefined,

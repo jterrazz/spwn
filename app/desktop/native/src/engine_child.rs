@@ -84,8 +84,7 @@ fn walked(resources: Option<PathBuf>, under: &str) -> Result<PathBuf, Unplaced> 
         .ok_or(Unplaced::Other)
 }
 
-// value: what the window and the app's output say when the bundle lies under a folder others can write (QA-REAL's
-// value: finding 3).
+// value: what the window and the app's output say when the bundle lies under a folder others can write.
 pub const OPEN_FOLDER: &str =
     concat!(env!("SPWN_APP"), " starts its engine only from a folder others cannot write: move it to /Applications.");
 
@@ -145,7 +144,7 @@ pub const KEPT_LENGTH: usize = 512;
 // invariant: to a pipe nobody reads; only its last `KEPT_LINES` lines are kept, each read through at most
 // invariant: `KEPT_LENGTH` bytes and one more, the rest of a longer line passed over, then cut to `KEPT_LENGTH` bytes at
 // invariant: a character's edge, bytes that are no text read as U+FFFD: an engine that writes much, or a line with no
-// invariant: end, holds no memory of the app (gui-abc-results.md, the REFUSE read's findings 3 and 4).
+// invariant: end, holds no memory of the app.
 pub fn kept_from(stream: impl Read, said: &Mutex<Vec<String>>) {
     let mut reader = BufReader::new(stream);
     loop {
@@ -211,8 +210,8 @@ where
 
 // invariant: the engine runs on a pipe for stdin, whose write end only the app holds: whatever way the app ends, the
 // invariant: pipe closes and the engine ends with it. Its output goes nowhere: the engine writes its own log; its last
-// invariant: lines of errors are kept, so a start it refused is said in the window in its own words (plan amendment
-// invariant: 140 (a)). It runs in `FOLDER`, with the environment `handed` draws from the app's and nothing else.
+// invariant: lines of errors are kept, so a start it refused is said in the window in its own words.
+// invariant: It runs in `FOLDER`, with the environment `handed` draws from the app's and nothing else.
 pub fn start(program: &Path) -> io::Result<Held> {
     let from = placed(program);
     let mut child = Command::new(program)
@@ -287,7 +286,7 @@ impl Held {
 const NOT_STARTED: &str = concat!("the engine of the bundle is not the program ", env!("SPWN_APP"), " started");
 
 // value: how long the app waits before it starts its engine again after each end it did not ask, in a row: past the
-// last, it starts it no more, and the window says to quit and reopen the app (plan amendment 125).
+// last, it starts it no more, and the window says to quit and reopen the app.
 pub const AGAIN: [Duration; 5] = [
     Duration::from_secs(1),
     Duration::from_secs(2),
@@ -309,7 +308,7 @@ impl Engine {
 
     // invariant: once the app is closing, no engine is held again, so none outlives its exit. Each start clears the
     // invariant: refusal kept before it: the one kept is the engine it replaces, its pid and its words, when that one
-    // invariant: ended on its own, and none otherwise (plan amendment 146, the REFUSE read's LOW 3).
+    // invariant: ended on its own, and none otherwise.
     pub fn hold(&self, held: Held) {
         let _ = self.own.set(held.from);
         if let Ok(mut slot) = self.held.lock() {
@@ -344,7 +343,7 @@ impl Engine {
     }
 
     // invariant: the app records each quit it asks before it asks it, so the end that follows is the one end the
-    // invariant: watch never answers with a start (plan amendment 139 (Q3)).
+    // invariant: watch never answers with a start.
     pub fn quit(&self, path: &Path) -> Result<(), String> {
         self.quitting.store(true, Ordering::SeqCst);
         quit(path)
@@ -352,8 +351,8 @@ impl Engine {
 
     // invariant: what the engine said last on its stream of errors, once it has ended on its own: the refusal of its
     // invariant: start, in its words. While an engine started again after one that refused runs for less than
-    // invariant: `LASTED`, the last refusal is still said, so the reason never flickers out between two starts
-    // invariant: (gui-abc-results.md, the REFUSE read's finding 6); none once one ran that long, when none said
+    // invariant: `LASTED`, the last refusal is still said, so the reason never flickers out between two starts;
+    // invariant: none once one ran that long, when none said
     // invariant: anything, or when the app ended it.
     pub fn refused(&self) -> Option<String> {
         self.ended_last()?.said
@@ -418,12 +417,12 @@ impl Engine {
 pub const LASTED: Duration = Duration::from_secs(60);
 
 // invariant: an engine that ended after the app asked it to quit is never started again: the watch ends. Every other
-// end, by a signal or any status, 0 included, is one the app never asked (plan amendment 139 (Q3)), and the engine is
+// end, by a signal or any status, 0 included, is one the app never asked, and the engine is
 // started again after each wait of `again` in turn, its ends counted in
 // a row: one after a run of `lasted` or more starts the waits over; an engine started during a wait, by `again`, is
 // left as it is. Before each start the program is placed again from
 // the bundle's resources, as at the app's start, and must be the very file the app first started, its device, inode,
-// length and time of modification; a started program found to be another file is ended at once (plan amendment 132).
+// length and time of modification; a started program found to be another file is ended at once.
 // A bundle that places none, another file, or a start that fails, ends the watch. The app's own end stops the watch,
 // and past the last wait the engine is started no more. One watch runs at a time: a second one begun while it runs
 // ends at once.

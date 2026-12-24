@@ -67,7 +67,7 @@ function folderOf(starter: Starter, folder: string | undefined): string | undefi
 
 // invariant: a program the machine has no double of is absent only when nothing holds its path under a folder the
 // machine holds: one its account laid or made, never root's; anything else is refused, a file laid there above all:
-// the emulated kernel runs no shell and no script (PLAN-TS amendment 63).
+// the emulated kernel runs no shell and no script.
 function absent(starter: Starter, program: string): 'absent' {
     try {
         starter.files.walk(starter.files.state.root, program, true, starter.actor);

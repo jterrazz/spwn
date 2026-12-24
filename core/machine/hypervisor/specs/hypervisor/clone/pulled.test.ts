@@ -8,9 +8,9 @@ import { configured } from '../__setup__/places.ts';
 import { none, told } from '../__setup__/told.ts';
 
 // value: what the real `tart clone` 2.42.0 printed on its output, a pipe and no terminal, as it pulled the ubuntu image
-// pinned by its digest into an empty TART_HOME, each chunk as it arrived (LA-L0, `toolkit/t0/la-l0-measure.txt`, H1,
-// 2026-12-05): its two steps, then a whole percent alone on a line about once a second, then its last step. Its errors
-// said nothing; it exited 0 after 21.45 s.
+// pinned by its digest into an empty TART_HOME, each chunk as it arrived (recorded on 2026-12-05): its two steps, then
+// a whole percent alone on a line about once a second, then its last step. Its errors said nothing; it exited 0 after
+// 21.45 s.
 const recorded: readonly string[] = [
     'pulling manifest...\n',
     'pulling disk (3.1 GB compressed)...\n',
@@ -63,12 +63,12 @@ function percents(values: readonly number[], size?: number): readonly unknown[] 
     );
 }
 
-// invariant: LONG-ACTIONS section 7 test 6: the measure of a fetch is read from what `tart clone` prints on a pipe as
-// it pulls, as LA-L0 recorded it from the real program (H1: a whole percent alone on a line, after the line that says
-// the disk's compressed size), and from nothing else: a clone that prints no percent measures nothing, never a guess.
+// invariant: the measure of a fetch is read from what `tart clone` prints on a pipe as it pulls, as recorded from the
+// real program (a whole percent alone on a line, after the line that says the disk's compressed size), and from nothing
+// else: a clone that prints no percent measures nothing, never a guess.
 describe('pulled', () => {
     test('testAFetchMeasuresTheWholePercentTartClonePrints: the recorded pull of ubuntu, replayed, measures each percent of its 3.1 GB, in order', async () => {
-        // Given - the real `tart clone`'s output as LA-L0 recorded it, each chunk as it arrived
+        // Given - the real `tart clone`'s output as it was recorded, each chunk as it arrived
         // When - ubuntu is fetched by its digest
         const measures = await measured('fetch', recorded);
 

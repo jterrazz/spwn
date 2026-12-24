@@ -3,8 +3,8 @@ import { declaredFrom } from '../__setup__/declared/declared.ts';
 import type { Program } from '../__setup__/declared/declared.ts';
 import { added, call, changed, sound } from './__fixtures__/sound.ts';
 
-// value: one way to cross a rule of the declarations: the id of the rule, the crossing in plain words as the oracle
-// names it, the sound program changed by it, and every line the rule says of it, in its order.
+// value: one way to cross a rule of the declarations: the id of the rule, the crossing in plain words, the sound
+// program changed by it, and every line the rule says of it, in its order.
 type Fixture = {
     readonly breaks: string;
     readonly program: Program;
@@ -15,7 +15,7 @@ type Fixture = {
 const confirmedFile = 'specs/architecture/__setup__/declared/confirmed.ts';
 const pathedFile = 'specs/architecture/__setup__/declared/pathed.ts';
 
-// value: the oracle's fixtures of W-03 (`w03_confirmed_test.go`), under their names, then ACTS-MARKED's.
+// value: crossings of W-03, then of the marks an act must carry.
 const fixturesW03: readonly Fixture[] = [
     {
         breaks: 'a call that deletes and states nothing lost',
@@ -91,8 +91,7 @@ const fixturesW03: readonly Fixture[] = [
     },
 ];
 
-// value: the oracle's fixtures of L-21 (`l21_pathed_test.go`), under their names, then the place words the port judges
-// by the input's name, never its help.
+// value: crossings of L-21, then the place words judged by the input's name, never its help.
 const fixturesL21: readonly Fixture[] = [
     {
         breaks: 'a far call that takes a path of this Mac and declares no Here',

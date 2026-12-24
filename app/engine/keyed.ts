@@ -26,13 +26,12 @@ function field(document: unknown, name: string): string {
     return typeof held === 'string' ? held : '';
 }
 
-// invariant: `devices key` is the one command the program inside the app answers for a person (plan amendment 135,
-// N8): the line Add a Mac asks on the other Mac is there before any command line is installed. The engine of this
-// user that answers on its socket is asked `devices.key` alone, and what it answered is printed as the command line
-// prints it: the public line alone on the first line, to be copied whole, then its fingerprint. The private half is
-// never asked: the brick hands none. With no engine answering it says Spwn is not open, an answer with no key line is
-// refused, never two empty lines that pass for a key, and every refusal is told on the stream of refusals with nothing
-// printed.
+// invariant: `devices key` is the one command the program inside the app answers for a person: the line Add a Mac asks
+// on the other Mac is there before any command line is installed. The engine of this user that answers on its socket is
+// asked `devices.key` alone, and what it answered is printed as the command line prints it: the public line alone on
+// the first line, to be copied whole, then its fingerprint. The private half is never asked: the brick hands none. With
+// no engine answering it says Spwn is not open, an answer with no key line is refused, never two empty lines that pass
+// for a key, and every refusal is told on the stream of refusals with nothing printed.
 export async function keyOf(context: Context, keying: Keying): Promise<Exit> {
     try {
         if (!(await keying.answers())) {

@@ -4,8 +4,8 @@ import { join, resolve } from 'node:path';
 import { onBase } from '../../__setup__/branch.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from '../__setup__/ceilings.ts';
-import { mayRise, unformed } from '../__setup__/debts.ts';
-import { differences, tree, without, written } from './__setup__/tree.ts';
+import { unformed } from '../__setup__/debts.ts';
+import { tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 
@@ -35,7 +35,7 @@ describe('ceilings', () => {
     test('a pending line added with no ceiling change, a ceiling raised and a floor lowered are each red', () => {
         // Given - the reader's attack: a line added to a list, then the file loosened by one each way
         const grownTree = tree({
-            'specs/port/stories-passing.txt': '',
+            'specs/stories/passing.txt': '',
             'packages/test/systems/pending.txt': 'a\nb\nc\n',
         });
         const grown = measure(filesOf(grownTree));
@@ -44,20 +44,20 @@ describe('ceilings', () => {
             written.replace('pending.txt ceiling 2', 'pending.txt ceiling 3'),
         ).counts;
         const lowered = countsOf(
-            written.replace('stories-passing.txt floor 1', 'stories-passing.txt floor 0'),
+            written.replace('passing.txt floor 1', 'passing.txt floor 0'),
         ).counts;
         const kept = countsOf(written).counts;
 
         // Then - the debt above its ceiling and the gain below its floor fail, and so does each loosened line
         expect(held(kept, grown)).toStrictEqual([
             'packages/test/systems/pending.txt counts 3, above its ceiling of 2',
-            'specs/port/stories-passing.txt counts 0, below its floor of 1',
+            'specs/stories/passing.txt counts 0, below its floor of 1',
         ]);
         expect(held(raised, standing)).toStrictEqual([
             'packages/test/systems/pending.txt counts 2: lower its ceiling of 3 to it',
         ]);
         expect(held(lowered, standing)).toStrictEqual([
-            'specs/port/stories-passing.txt counts 1: raise its floor of 0 to it',
+            'specs/stories/passing.txt counts 1: raise its floor of 0 to it',
         ]);
     });
 
@@ -85,8 +85,7 @@ describe('ceilings', () => {
             [
                 'app/cli/specs/stories/pending.txt ceiling 2',
                 'specs/architecture/baseline.txt ceiling 7',
-                'specs/port/stories-passing.txt ceiling 1',
-                'specs/port/untranslated.txt:tests ceiling 0',
+                'specs/stories/passing.txt ceiling 1',
                 'packages/test/systems/pending.txt ceiling 2',
                 'told floor 0',
                 '',
@@ -98,7 +97,7 @@ describe('ceilings', () => {
         expect(loosened(base, now, counted)).toStrictEqual([
             'the ceiling of extensions/ports/specs/stories/pending.txt left ceilings.txt, and it still counts',
             'the ceiling of specs/architecture/baseline.txt rose from 6 to 7',
-            'specs/port/stories-passing.txt turned from a floor into a ceiling',
+            'specs/stories/passing.txt turned from a floor into a ceiling',
             'the floor of told fell from 1 to 0',
         ]);
     });
@@ -116,128 +115,9 @@ describe('ceilings', () => {
 
         // Then - the rename is red on the sum alone, the trade within the sum is not
         expect(loosened(base, renamed, counted)).toStrictEqual([
-            'the ceilings sum to 22, above the 17 of the base branch: no list, renamed or new, grows the debt',
+            'the ceilings sum to 21, above the 16 of the base branch: no list, renamed or new, grows the debt',
         ]);
         expect(loosened(base, traded, counted)).toStrictEqual([]);
-    });
-
-    test('the untranslated ceiling is two counts, call lines and test lines, so a call declared frees no slot for a test', () => {
-        // Given - the reader's attack: one call line owed where there was none, and a second test line; then a base whose call line went for a test line
-        const grown = measure(
-            filesOf(
-                tree({
-                    'specs/port/untranslated.txt':
-                        'call::a.b owed by T1-X: why\na_test.go::TestA owed by T1-HOST: why\na_test.go::TestC owed by T1-HOST: why\n',
-                }),
-            ),
-        );
-        const base = countsOf(
-            written.replace('untranslated.txt:calls ceiling 0', 'untranslated.txt:calls ceiling 1'),
-        ).counts;
-        const traded = countsOf(
-            written.replace('untranslated.txt:tests ceiling 1', 'untranslated.txt:tests ceiling 2'),
-        ).counts;
-        const counted = new Set(grown.map((one) => one.name));
-
-        // Then - each count is held by itself, and the trade is the test ceiling rising, whatever the sum
-        expect(held(countsOf(written).counts, grown)).toStrictEqual([
-            'specs/port/untranslated.txt:calls counts 1, above its ceiling of 0',
-            'specs/port/untranslated.txt:tests counts 2, above its ceiling of 1',
-        ]);
-        expect(loosened(base, traded, counted)).toStrictEqual([
-            'the ceiling of specs/port/untranslated.txt:tests rose from 1 to 2',
-        ]);
-    });
-
-    test('a debt owed never rises, a line dropped and a recorded line let differ may, each written at its count and outside the debt sum', () => {
-        // Given - a line dropped and a row letting a recorded line differ added; the four kinds each raised by one from the base; the file of rows gone while the port lives
-        const rows = differences(['a.b', '`PLAN-TS-2026-12-01.md` section 10, amendment 38']);
-        const grown = measure(
-            filesOf(
-                tree({
-                    'specs/port/replay/differences.json': rows,
-                    'specs/port/untranslated.txt':
-                        'a_test.go::TestA owed by T1-HOST: why\na_test.go::TestD dropped by DECISIONS "the vision wins over the Go": no place\n',
-                }),
-            ),
-        );
-        const raised = countsOf(
-            written
-                .replace('untranslated.txt:calls ceiling 0', 'untranslated.txt:calls ceiling 1')
-                .replace('untranslated.txt:tests ceiling 1', 'untranslated.txt:tests ceiling 2')
-                .replace('untranslated.txt:dropped ceiling 0', 'untranslated.txt:dropped ceiling 1')
-                .replace('differences.json:lines ceiling 0', 'differences.json:lines ceiling 1'),
-        ).counts;
-        const gone = filesOf(without('specs/port/replay/differences.json'));
-
-        // Then - the two that may rise are held to their written count; only OWED is refused its rise, and the sum does not move
-        expect(held(countsOf(written).counts, grown)).toStrictEqual([
-            'specs/port/replay/differences.json:lines counts 1, above its ceiling of 0',
-            'specs/port/untranslated.txt:dropped counts 1, above its ceiling of 0',
-        ]);
-        const counted = new Set(grown.map((one) => one.name));
-        expect(loosened(countsOf(written).counts, raised, counted)).toStrictEqual([
-            'the ceiling of specs/port/untranslated.txt:calls rose from 0 to 1',
-            'the ceiling of specs/port/untranslated.txt:tests rose from 1 to 2',
-            'the ceilings sum to 18, above the 16 of the base branch: no list, renamed or new, grows the debt',
-        ]);
-        expect(() => measure(gone)).toThrow(
-            'specs/port/replay/differences.json is not in the tree while',
-        );
-    });
-
-    test('a line dropped that cites no section, or a row letting a recorded line differ that follows no decision, is refused', () => {
-        // Given - the tree as written, then a line dropped by no section, a row asked by nothing cited, one citing the plan with no section or amendment, and one citing an amendment alone
-        const sound = unformed(filesOf(tree()));
-        const rows = differences(
-            ['a.b', 'a reader'],
-            ['a.c', '`PLAN-TS-2026-12-01.md`, somewhere'],
-            ['a.d', 'amendment 38'],
-        );
-        const loose = unformed(
-            filesOf(
-                tree({
-                    'specs/port/replay/differences.json': rows,
-                    'specs/port/untranslated.txt':
-                        'a_test.go::TestA owed by T1-HOST: why\na_test.go::TestD dropped by the vision: no place\n',
-                }),
-            ),
-        );
-
-        // Then - the tree is sound, and each loose line is named
-        expect([sound, loose]).toStrictEqual([
-            [],
-            [
-                'specs/port/untranslated.txt: `a_test.go::TestD dropped by the vision: no place` cites no section of DECISIONS or STATE.md',
-                'specs/port/replay/differences.json: the row {"call":"a.b","input":{}} lets a line differ and names no decision or plan row it follows',
-                'specs/port/replay/differences.json: the row {"call":"a.c","input":{}} lets a line differ and names no decision or plan row it follows',
-            ],
-        ]);
-    });
-
-    test('a case the emulator drops is DROPPED debt: counted, risen by a line that cites its amendment alone', () => {
-        // Given - the tree as written with a cited line, and the same with a line that cites nothing
-        const cited = 'programs/id/cases/user.spec.yaml: dropped by amendment 42\n';
-        const sound = tree({ 'packages/test/systems/dropped.txt': cited });
-        const loose = tree({
-            'packages/test/systems/dropped.txt': `${cited}programs/df/cases/root.spec.yaml: dropped by the vision\n`,
-        });
-
-        // Then - the cited line counts and passes, the other is named, and the list may rise
-        expect([
-            unformed(filesOf(sound)),
-            unformed(filesOf(loose)),
-            measure(filesOf(sound)).find((one) => one.name === 'packages/test/systems/dropped.txt')
-                ?.count,
-            mayRise.has('packages/test/systems/dropped.txt'),
-        ]).toStrictEqual([
-            [],
-            [
-                'packages/test/systems/dropped.txt: `programs/df/cases/root.spec.yaml: dropped by the vision` cites no amendment',
-            ],
-            1,
-            true,
-        ]);
     });
 
     test('the patched dependencies are DIVERGENT too: outside the sum, risen by a line alone, and held to their lines', () => {
@@ -255,7 +135,7 @@ describe('ceilings', () => {
         expect(loosened(base, risen, counted)).toStrictEqual([]);
         expect(loosened(base, raised, counted)).toStrictEqual([
             'the ceiling of packages/test/systems/pending.txt rose from 2 to 3',
-            'the ceilings sum to 17, above the 16 of the base branch: no list, renamed or new, grows the debt',
+            'the ceilings sum to 16, above the 15 of the base branch: no list, renamed or new, grows the debt',
         ]);
         expect(held(risen, measured)).toStrictEqual([]);
         expect(held(base, measured)).toStrictEqual([
@@ -263,24 +143,22 @@ describe('ceilings', () => {
         ]);
     });
 
-    test('the floor of the stories that pass counts the lines of their list, and cannot leave while the port lives', () => {
-        // Given - the list gone with the port's untranslated tests still there; the list emptied; the floor lowered
-        const alone = filesOf(without('specs/port/stories-passing.txt'));
-        const emptied = measure(filesOf(tree({ 'specs/port/stories-passing.txt': '' })));
+    test('the floor of the stories that pass counts the lines of their list, and cannot leave', () => {
+        // Given - the list gone; the list emptied; the floor lowered
+        const alone = filesOf(without('specs/stories/passing.txt'));
+        const emptied = measure(filesOf(tree({ 'specs/stories/passing.txt': '' })));
         const lowered = countsOf(
-            written.replace('stories-passing.txt floor 1', 'stories-passing.txt floor 0'),
+            written.replace('passing.txt floor 1', 'passing.txt floor 0'),
         ).counts;
 
         // Then - the first is refused, a story lost is below its floor, and a story gained is a floor to raise
-        expect(() => measure(alone)).toThrow(
-            'specs/port/stories-passing.txt is not in the tree while',
-        );
+        expect(() => measure(alone)).toThrow('specs/stories/passing.txt is not in the tree');
         expect(held(countsOf(written).counts, emptied)).toStrictEqual([
-            'specs/port/stories-passing.txt counts 0, below its floor of 1',
+            'specs/stories/passing.txt counts 0, below its floor of 1',
         ]);
         const standing = measure(filesOf(tree()));
         expect(held(lowered, standing)).toStrictEqual([
-            'specs/port/stories-passing.txt counts 1: raise its floor of 0 to it',
+            'specs/stories/passing.txt counts 1: raise its floor of 0 to it',
         ]);
     });
 

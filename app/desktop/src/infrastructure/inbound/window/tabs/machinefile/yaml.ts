@@ -3,8 +3,8 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 
 const key = (name: string): string => name.toLowerCase().replaceAll(' ', '-');
 
-// value: the Machinefile a machine follows written as its file, with the checks of this machine (demo v9,
-// value: p-library.js `yamlLines`); none while a field it writes is not served.
+// value: the Machinefile a machine follows written as its file, with the checks of this machine;
+// value: none while a field it writes is not served.
 export function yamlOf(
     entry: LibraryEntry,
     checks: readonly Check[],

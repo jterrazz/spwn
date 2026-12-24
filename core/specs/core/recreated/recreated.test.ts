@@ -49,7 +49,7 @@ afterEach(settled);
 
 // invariant: what the memory keeps of a machine inside a document, a grant of the vault and a need the owner cleared,
 // is its creation's too: a machine deleted takes them with it, so one made again under its name holds neither, and
-// every other machine keeps its own (FORGET-NAMED-DOCS, plan amendment 206).
+// every other machine keeps its own.
 describe('recreated', () => {
     afterEach(released);
 

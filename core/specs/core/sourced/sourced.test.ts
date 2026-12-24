@@ -32,8 +32,7 @@ describe('sourced', () => {
 
     // invariant: the composed core hands the Machinefile the Library the program composed beside it, so a machine
     // follows a file of a shared source by its Library name and a file of the project extends one; a source moved
-    // under a followed machine moves its plan's digest, and the plan shown before is refused, nothing run (plan
-    // amendment 187, MF-2b).
+    // under a followed machine moves its plan's digest, and the plan shown before is refused, nothing run.
     test('a machine of the composed core follows a shared Machinefile, and a source that moves changes the digest of its plan', async () => {
         // Given - the composed core over a Library whose `@studio/dev` says `ours`, and a project file that extends it
         const held = new Map([
