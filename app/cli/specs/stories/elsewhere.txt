@@ -33,7 +33,6 @@ settings refresh | core/machine/setting/specs/setting/levels/recovery.test.ts | 
 storage erase | extensions/storage/specs/storage/acts/acts.test.ts | a scripted guest would answer that the folder went, which proves its script alone: a folder of a plugin goes, its name typed again, and --yes erases nothing
 storage free | extensions/storage/specs/storage/free/free.test.ts | the caches of a home go: each folder of the table by its name, and no pattern
 storage move | extensions/storage/specs/storage/acts/acts.test.ts | a scripted guest would answer that the files landed, which proves its script alone: a folder changes place, every file lands whole, and the owner's beside it stays
-storage show | extensions/storage/specs/storage/show/show.test.ts | a disk must be read: what it holds and what can be rebuilt is said
 storage | extensions/storage/specs/storage/show/show.test.ts | a disk must be read: the noun typed alone asks what `storage show` asks
 vault add | app/engine/specs/whole/shipped/vaulted.test.ts | the value is typed in a field of the Mac: it is kept, and never said
 vault grant | app/engine/specs/whole/shipped/vaulted.test.ts | the owner accepts at this Mac: the approval is recorded

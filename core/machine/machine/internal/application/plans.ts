@@ -173,6 +173,7 @@ export async function stopping(
     input: MachineInput,
 ): Promise<Plan> {
     const machine = await machines.machine(context, input.machine);
+    whole(machine);
     const resting =
         machines.host.settle === undefined
             ? `Leave ${titled(machine)} stopped`

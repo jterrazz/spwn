@@ -136,6 +136,7 @@ When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
 ## machines keep
@@ -154,6 +155,7 @@ When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `spwn doctor` to check the program that runs your machines, then try again.
 
 ## machines rebuild
@@ -220,6 +222,7 @@ When it fails:
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark, and a command names one by its id: lowercase letters, digits and dashes. Repair: name a new machine in 1 to 64 characters, like `Dev Linux`; name one you have by its id, as `spwn machines list` writes it, like `dev-linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `spwn machines list` to read the names.
+- `machine.unmade` (refused, exit 2): the machine is not made yet, so nothing runs on it. Repair: wait until it is made; if its make failed, delete it with `spwn machines delete <machine>`, then make it with `spwn machines create <machine>`.
 - `machine.unasked` (refused, exit 2): the edit gives the machine no name and no size, so it would change nothing. Repair: give at least one of `--name`, `--cpus`, `--memory` and `--disk`.
 - `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.

@@ -35,6 +35,8 @@ export default defineConfig({
                     'what `make readiness` runs: every gap left between the tree and a release',
                 'architecture/memory/__setup__/released.ts':
                     'the check `make memory-released` runs first in a release build: the stamp of the memory heads the ledger of releases',
+                'architecture/ceilings/__setup__/simulated.ts':
+                    'the count of the test files that rest on simulated programs, which docs/guides/test.md tells and simulated.test.ts runs',
                 'shipped/one/__setup__/one.bin.ts':
                     'the command line and the engine as one program, an experiment one.test.ts runs and measure.sh builds',
                 'shipped/__setup__/check.ts':

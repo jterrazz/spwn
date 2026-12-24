@@ -7,7 +7,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made: absent.yaml: the project holds no file of that name: absent.yaml
+          the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made: $PROJECT/absent.yaml: the project holds no file of that name: $PROJECT/absent.yaml
             repair: read what it says with `spwn-next machinefile validate <file>`, change the file, then make the machine again
     - command: machines create demo --image ubuntu --mount ../outside
       exit: 2

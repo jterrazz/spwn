@@ -435,9 +435,9 @@ attest-linux: bun ## On any Linux with Docker: ask the real programs of an Ubunt
 	bun packages/test/specs/oracle/attest/__setup__/image.ts
 	bun test ./packages/test/specs/oracle/attest/linux.guest.test.ts
 
-store-installs: bun door ## On any Linux with Docker: install one plugin of the store by each way from its real source, start it, remove it
+store-installs: bun door ## On an Arm Linux with Docker: install one plugin of the store by each way from its real source, start it, remove it, and open a page in the browser of a job
 	test "$$(uname -s)" = Linux
-	bun test ./specs/adapters/store/store.guest.test.ts
+	bun test ./specs/adapters/store/store.guest.test.ts ./specs/adapters/store/browser.guest.test.ts
 
 port-ssh: bun ## In tmp-bench4, tmp-desktop1-build or tour-mac alone: ssh2 on Bun as the link's guest dial and agent against a real sshd, and its door and dial against ssh2's peers
 	mkdir -p .artifacts/port/ssh-settle

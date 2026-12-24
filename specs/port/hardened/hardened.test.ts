@@ -24,6 +24,8 @@ interface Driven {
     readonly environment?: Readonly<Record<string, string>>;
 }
 
+const quiet = 'ignore' as const;
+
 type Way = (world: World, planted: string) => Driven;
 
 // invariant: a program is driven in a world of its own under /tmp: a home it alone may enter, a working folder, and a
@@ -53,12 +55,12 @@ function readied(way: Way, by: string) {
         options: {
             cwd: work,
             env: { HOME: home, PATH: '/usr/bin:/bin', ...environment },
-            stderr: 'ignore',
-            stdin: 'ignore',
-            stdout: 'ignore',
+            stderr: quiet,
+            stdin: quiet,
+            stdout: quiet,
             timeout: 20_000,
         },
-    } as const;
+    };
 }
 
 // value: whether a way ran the plant: the mark is there once the program ended.
@@ -74,8 +76,9 @@ const patience = 15_000;
 // (`BUN_INSPECT_CONNECT_TO`), a socket of its world that listens while it runs; none when it never did. The dial itself
 // is waited for: it is never only once the program has ended and `within` has passed. A script given stays that long.
 async function dialed(by: string, within: number, script = false): Promise<number | undefined> {
-    const dial = Promise.withResolvers<number>();
+    const dial = Promise.withResolvers<undefined>();
     let started = 0;
+    let took: number | undefined;
     const listening: { readonly stop: (closeActiveConnections?: boolean) => void }[] = [];
     const { command, options } = readied(({ folder }) => {
         const socket = join(folder, 'debugger.sock');
@@ -86,7 +89,8 @@ async function dialed(by: string, within: number, script = false): Promise<numbe
                 socket: {
                     data: () => undefined,
                     open: () => {
-                        dial.resolve(performance.now() - started);
+                        took = performance.now() - started;
+                        dial.resolve(undefined);
                     },
                 },
                 unix: socket,
@@ -99,8 +103,7 @@ async function dialed(by: string, within: number, script = false): Promise<numbe
     }, by);
     started = performance.now();
     const child = Bun.spawn(command, options);
-    const never = Promise.all([child.exited, Bun.sleep(within)]).then(() => undefined);
-    const took = await Promise.race([dial.promise, never]);
+    await Promise.race([dial.promise, Promise.all([child.exited, Bun.sleep(within)])]);
     child.kill();
     await child.exited;
     for (const one of listening) {
@@ -130,7 +133,7 @@ describe('hardened', () => {
         const engine = await dialed(program, Math.max(500, bun ?? 0));
 
         // Then - Bun dialed it, so the way is live, and the engine did not
-        expect([bun, engine]).toStrictEqual([expect.any(Number), undefined]);
+        expect({ bun: typeof bun, engine }).toStrictEqual({ bun: 'number', engine: undefined });
     }, 60_000);
 
     test('no switch of Bun, no file of the working folder and no module beside it runs a planted file inside the engine', () => {
