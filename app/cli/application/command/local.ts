@@ -1,5 +1,5 @@
 import { completionOf, noShell } from '@spwn/core/engine/engine/contract/completion';
-import { editOf, homeless } from '@spwn/core/engine/engine/contract/preferences';
+import { editOf, editorKey, homeless } from '@spwn/core/engine/engine/contract/preferences';
 import { bind } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -60,9 +60,12 @@ export async function answeredHere(
     return helped ? 'helped' : undefined;
 }
 
-// invariant: an editor found, gone or never chosen is said before one opens.
+// invariant: an editor found, gone or never chosen is said before one opens, and so is one the folder names, unused.
 async function opens(run: Run, context: Context): Promise<Editor> {
-    const { editor, header } = run.composed;
+    const { editor, header, strayed } = run.composed;
+    if ((await strayed?.(editorKey)) === true) {
+        header?.strayed(editorKey);
+    }
     const opening = (await editor?.(context)) ?? { editor: '' };
     header?.editing(opening);
     return opening.editor;

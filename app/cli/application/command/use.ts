@@ -1,4 +1,5 @@
 import { openOf } from '@spwn/core/engine/engine/contract/open';
+import { desktopKey } from '@spwn/core/engine/engine/contract/preferences';
 import {
     here,
     noMachine,
@@ -224,7 +225,7 @@ function repaired(says: Message | undefined, refused: unknown): Message | undefi
 // invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
 // app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it,
 // screened, when it could not be started; a last start its engine refused is read before the app is asked, since the
-// next start blanks it, and said after, so an engine that will refuse again is never only said to be opening. Words that
+// next start blanks it, and said after, so an engine that will refuse again is never only said to be opening; a program the folder names is said, and is not the one asked. Words that
 // name no `open` are not asked here.
 export async function opened(
     run: Run,
@@ -232,12 +233,15 @@ export async function opened(
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const { desktop, name = '', notOpened, opening } = run.composed;
+    const { desktop, header, name = '', notOpened, opening, strayed } = run.composed;
     let refused: unknown;
     let before = '';
     const program = new Program({
         calls: [
             bind(openOf, async (asking, input) => {
+                if ((await strayed?.(desktopKey)) === true) {
+                    header?.strayed(desktopKey);
+                }
                 before = await refusedBefore(run, asking);
                 try {
                     await desktop?.open(asking, input.background === 'true');

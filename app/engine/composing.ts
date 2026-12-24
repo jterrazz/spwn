@@ -1,6 +1,12 @@
 import type { Grounds } from '@spwn/core';
 import { channels, fileConfiguration } from '@spwn/core/engine/engine';
 import type { Core, Sections } from '@spwn/core/engine/engine';
+import {
+    desktopKey,
+    editorKey,
+    formerly,
+    formerSection,
+} from '@spwn/core/engine/engine/contract/preferences';
 import { noFolder } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
@@ -15,15 +21,34 @@ import { isAbsolute, relative, sep } from 'node:path';
 import { foreign } from './modes.ts';
 import { composedOr } from './opening.ts';
 
+// invariant: the programs v0.1.0 let the file name are left out, each told once, so a file written for it still starts
+// the engine and runs none of them; whatever else their section holds stays, and is refused as it was.
+function withoutPrograms(sections: Sections, told: (line: string) => void): Sections {
+    const programs = sections.get(formerSection);
+    if (programs === undefined) {
+        return sections;
+    }
+    const others = new Map(programs);
+    for (const key of [desktopKey, editorKey]) {
+        if (others.delete(key)) {
+            told(formerly(key));
+        }
+    }
+    const left = new Map(sections);
+    left.delete(formerSection);
+    return others.size === 0 ? left : left.set(formerSection, others);
+}
+
 // invariant: the configuration of the engine is the configuration.yaml of the folder it starts in, read through that
 // folder's door once as it is composed; a file that holds no sections of keys, or that is not the user's the engine
 // runs as, refuses the start as `configuration.refused`, naming what it read.
 export async function configured(
     files: Awaited<ReturnType<Local['files']>>,
     uid: number,
+    told: (line: string) => void = () => undefined,
 ): Promise<FailureError | Sections> {
     try {
-        return await fileConfiguration(files, uid).file(background());
+        return withoutPrograms(await fileConfiguration(files, uid).file(background()), told);
     } catch (error) {
         return unread.because(
             `the file: ${error instanceof Error ? error.message : String(error)}`,

@@ -111,7 +111,7 @@ describe('words', () => {
     });
 
     // invariant: a record made before Spwn kept what a plugin does cannot say that only its words moved.
-    test('a record with no digest of what its plugin does takes any byte as a change', async () => {
+    test('a record of an earlier engine takes any byte as a change', async () => {
         // Given - tool installed by an engine that kept one digest, then other words in its file
         const { dev, shelf } = await edited((file) => `# what it is for\n${file}`);
         const kept = await recordOf(shelf, context, 'tool');

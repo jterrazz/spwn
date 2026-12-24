@@ -18,7 +18,7 @@ type At = { readonly handed: Handed; readonly machine: Machine };
 type Known = { readonly brought?: ReadonlySet<string>; readonly records: readonly Install[] };
 
 // value: why a tool that is there is not Spwn's: no record names it, or its receipt no longer says so. None when it is
-// Spwn's, by the receipt of its own plugin or of any other.
+// Spwn's, by the receipt of its own plugin or of any other, and when only a person can say.
 async function strange(
     context: Context,
     machine: Machine,
@@ -29,7 +29,7 @@ async function strange(
     const own = at?.names.find((one) => sameName(by, one, name));
     const why =
         at === undefined || own === undefined ? 'seen' : await whyLeft(context, machine, at, own);
-    if (why === undefined) {
+    if (why === undefined || why === 'unsure') {
         return undefined;
     }
     const holder = await holderAmong(context, machine, records, { name, plugin, way: by });

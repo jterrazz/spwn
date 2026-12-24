@@ -29,8 +29,8 @@ The recovery directory is `~/.config/dock-spwn/`.
 | Missing partner or damaged recovery data                             | Refuse and keep the evidence.                                                                                          |
 
 The first line of `persistent-apps.sum` identifies the written shape
-by tile type and app name. The second checks the saved XML.
-Without it, a write and an undo both refuse. Keep both files together. If a transaction
+by tile type and app name. The second checks the saved XML. A legacy
+one-line sum checks only shape. Keep both files together. If a transaction
 is pending, preserve the directory and compare the saved values with
 the live Dock before manual recovery. A preferences write offers no
 atomic comparison with an outside editor. Avoid editing the Dock while

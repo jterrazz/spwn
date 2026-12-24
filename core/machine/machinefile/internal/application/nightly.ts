@@ -16,6 +16,8 @@ import { due, rfc3339 } from './night.ts';
 import {
     adminLeft,
     cutLeft,
+    grantedLeft,
+    isGranted,
     stoppedLeft,
     unpinnedLeft,
     updateFailed,
@@ -33,7 +35,7 @@ export type Once = { readonly same?: Same };
 export type Hour = (last: Followed) => Promise<string>;
 
 // value: the acts of a night on one file: the update, which answers whether the whole chain is shared at verified commits;
-// what a person said of the night applying it; plan and apply.
+// what a person said of the night applying it, and that word given for a follow from before it was kept; plan and apply.
 export type Nights = {
     readonly hour: Hour;
     readonly update: (
@@ -42,6 +44,7 @@ export type Nights = {
         leave: (notices: readonly Notice[]) => void,
     ) => Promise<boolean>;
     readonly word: (file: string) => Promise<Word>;
+    readonly allow: (file: string) => Promise<void>;
     readonly plan: (file: string) => Promise<Plan>;
     readonly apply: (file: string, same: Same, seen: string) => Promise<Applied>;
     readonly tell: Tell;
@@ -99,6 +102,26 @@ function unchanged(context: Context, machine: Machine, came: Coming, hourOf: Hou
 type Ended = { readonly ended: unknown };
 type Work = { readonly came: Coming; readonly left: Notice[]; readonly nightsOf: Nights };
 
+// invariant: an association from before the word was kept was already the word for the whole file, so its first night
+// gives it for the sources the file has then, and says so once: the notice is kept before the word, since a night cut
+// between the two gives it again, and one cut after it still has it to say. A word that was not given is not said.
+async function granted(context: Context, machine: Machine, work: Work): Promise<void> {
+    const { left, nightsOf } = work;
+    const { file, tries, written } = work.came;
+    if (!left.some(isGranted)) {
+        left.push(grantedLeft(machine, file, (await nightsOf.hour({ file })) !== ''));
+    }
+    await remember(context, machine, nights, { ...written, begun: tries, left });
+    try {
+        await nightsOf.allow(file);
+    } catch (error) {
+        if ((await nightsOf.word(file)) === 'older') {
+            left.splice(left.findIndex(isGranted), 1);
+        }
+        throw error;
+    }
+}
+
 // value: what a night left once its update ran, and how the journal says it, none when nothing is to be said.
 async function applied(
     context: Context,
@@ -114,6 +137,9 @@ async function applied(
     if (typeof word !== 'string') {
         left.push(unpinnedLeft(machine, file, word.why));
         return { ended: nightUnpinned.of(`${file} on ${machine.name()}`) };
+    }
+    if (word === 'older') {
+        await granted(context, machine, work);
     }
     const plan = await nightsOf.plan(file);
     await same();
@@ -227,7 +253,8 @@ export async function night(
     if (came.tries === 0) {
         return;
     }
-    const left: Notice[] = [];
+    const cut = came.kept?.begun !== undefined;
+    const left: Notice[] = cut ? before.filter(isGranted) : [];
     let told: Ended | undefined;
     try {
         const said = await worked(context, machine, { came, left, nightsOf });
@@ -239,6 +266,9 @@ export async function night(
         if (!context.signal.aborted) {
             const kept = byPerson(told?.ended) ? left.filter((one) => one.key !== '') : left;
             await ended(context, machine, came.written, kept);
+            for (const { says } of left.filter(isGranted)) {
+                await nightsOf.tell(context, machine, undefined, says);
+            }
             if (told !== undefined) {
                 await nightsOf.tell(context, machine, told.ended);
             }

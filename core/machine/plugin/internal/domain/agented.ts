@@ -221,9 +221,11 @@ export function plain(step: Step): Given {
     return { step };
 }
 
-// value: a step that writes again, otherwise, what Spwn placed before, its words saying so.
-export function replacing(step: Step): Step {
-    return step.saying(`${step.does()}, over the one Spwn placed before`);
+// value: a step that writes again, otherwise, what Spwn placed before, its words saying so, and that it looks first where
+// only the step can tell whether a person changed it (`told` is false).
+export function replacing(step: Step, told = true): Step {
+    const looks = told ? '' : ', kept if you changed it';
+    return step.saying(`${step.does()}, over the one Spwn placed before${looks}`);
 }
 
 // value: a line of the plan that runs nothing: what the plan leaves out, and why.

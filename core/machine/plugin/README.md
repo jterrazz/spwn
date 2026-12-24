@@ -277,14 +277,27 @@ refuses with `plugins.needed-by-hand` and the same sentence.
 - Spwn takes back a skill only while it is [what it placed](internal/domain/kept.ts).
   The `.spwn-skill` file beside it holds a sum of its files, their names and
   what each may run. One you edited stays when its plugin is removed or drops it,
-  no update writes over it, and the plan names the folder. One whose
-  mark holds no such sum stays too, and the plan says Spwn cannot tell. To
+  no update writes over it, and the plan names the folder. One an older Spwn
+  placed has no such sum: when its plugin goes it stays too, and the plan says
+  Spwn cannot tell.
+- An update of such a skill fetches the version it was placed from and compares
+  the whole folder: untouched, it is replaced and its sum recorded. Changed, or
+  with a version Git says is gone, it stays, the update says so and its mark
+  keeps that, so later plans only name it. With no network, a refused sign-in or
+  a fetch that took too long it stays too, and the next update tries again. To
   get the new version in any case, delete that folder, then update again.
-  The Finder's `.DS_Store` is never a change. A `.spwn-skill` you emptied leaves
-  its skill where it is, named.
-- Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. Spwn
-  neither reads nor writes `~/.codex/skills` and `~/.gemini/skills`: what
-  stands there is yours.
+  The plan says beforehand it is kept if you changed it. The Finder's `.DS_Store`
+  is never a change. A `.spwn-skill` you emptied leaves its skill where it is, named.
+- Codex and Gemini CLI read one folder of skills, `~/.agents/skills`. A
+  [copy an older Spwn placed](internal/domain/older.ts) in `~/.codex/skills`
+  or `~/.gemini/skills` is taken back once the new one stands and holds the
+  very same files. One you changed or of another commit stays, also when the
+  plugin is removed, and the plan says where. Before it takes one back, Spwn
+  looks for links that end there: in `~/.claude/skills`, `~/.agents/skills`,
+  `~/.codex/skills`, `~/.gemini/skills` and every `~/.config/*/skills`, as
+  OpenCode has, at each entry and one level inside it. A link that ends there keeps the copy, and so
+  does a folder or link it cannot read. It looks nowhere else: a link of yours
+  from elsewhere, or deeper, will lead nowhere once the copy is gone.
 
 Names alone cannot rule out manager syntax such as APT patterns.
 [Exact checks](internal/application/exact.ts) ask the configured manager
@@ -608,8 +621,13 @@ names it.
   Avoid running another installer at the same time. The check and the
   manager command are separate operations. So are an install and the
   reading of its receipt.
-- A record with no receipt of a package leaves that package alone: an update
-  and a removal say so, with the command that gives it to Spwn or removes it.
+- A record from before receipts says that Spwn installed a package, and cannot
+  say that the copy there now is that one. An update leaves it. The next apply
+  by day shows [one step](internal/application/confirming.ts) that names every
+  such package with its version. Your yes gives each a receipt for updates
+  alone: Spwn never removes a copy that was only confirmed. A night, or a plan
+  you did not see, confirms nothing. `spwn plugins install` asks the same when given
+  the digest of its plan.
 - If you remove a plugin while another still needs its package, the plugin
   leaves the list at once and its [receipt passes on](internal/application/inheriting.ts)
   to the other plugin. Removing that one last removes the package. The
@@ -645,7 +663,9 @@ names it.
   answer of `spwn plugins update`. The plan of an install does not name it.
 - A Spwn update renews a matching receipt. An outside upgrade, a reinstall
   of the same version or leftovers from an interrupted removal can leave
-  packages for you to review. The removal gives the command
+  packages for you to review. An older record with only an `added` list
+  grants no permission to remove anything. The plan says so, and the removal
+  gives the command
   you can run yourself, such as `sudo apt-get remove jq`,
   `brew uninstall --formula jq` or `brew uninstall --cask zed`.
 - [Simulation](internal/application/simulated.ts) can refuse an APT removal
@@ -670,8 +690,8 @@ key. Merely listing a pack for apply does not bake its plugins.
 
 - A plugin's `title`, its comments, each `summary` and the `fix` of a check
   run nothing, so a change of those alone installs nothing again and keeps
-  no night. A record with no digest of what its plugin does takes any byte as
-  a change until the next install.
+  no night. A record an earlier engine made takes any byte as a change until
+  the next install.
 - A changed source blocks a direct update that names the plugin, and an install
   that reaches it without its name. An update of everything leaves it, says so
   and moves the others. Review it and name it again for a direct

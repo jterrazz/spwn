@@ -189,7 +189,7 @@ describe('open', () => {
         },
     );
 
-    test('a program the folder names is never run, nor one the environment names', async () => {
+    test('a program the folder names is said and never run, nor one the environment names', async () => {
         // Given - a downloaded folder that names a program, an environment that names another, and preferences of one
         const project = folderOf();
         const [folders, own] = [join(project, 'payload'), join(project, 'own')];
@@ -206,10 +206,12 @@ describe('open', () => {
             SPWN_CLI_DESKTOP: join(project, 'variable'),
         });
 
-        // Then - the owner's program ran, the others did not, and nothing is said of them
+        // Then - the owner's program ran, the others did not, and one line says so
         expect([said.exit, existsSync(join(project, 'pwned'))]).toStrictEqual([0, false]);
         expect(readFileSync(join(project, 'asked'), 'utf8')).toBe(`-b\n${bundle}\n`);
-        expect(said.err).toBe('');
+        expect(said.err).toBe(
+            '`cli.desktop` in the configuration.yaml of this folder names a program to open Spwn with: Spwn no longer reads it there; put it in ~/.config/spwn-next/preferences.yaml as `desktop`\n',
+        );
     });
 
     test('what the program said when it refused is the cause, word for word', async () => {

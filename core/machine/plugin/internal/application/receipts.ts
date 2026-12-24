@@ -1,6 +1,7 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import { unsure } from '../domain/record.ts';
 import type { Exact } from './exact.ts';
 import { copyOf, evident } from './identity.ts';
 import type { Act } from './planning.ts';
@@ -39,9 +40,10 @@ export function broughtBy(act: Act, ran: Ran, update: boolean): (one: Act) => bo
         installedBy(one.exact, ran, update);
 }
 
-// value: the names the machine held before this plugin.
+// value: the names the machine held before this plugin. An old record says it by leaving them out of what it added.
 export function heldBy(record: Install): readonly string[] {
-    return record.before ?? [];
+    const old = record.receipts === undefined && record.begun !== true;
+    return record.before ?? (old ? record.names.filter((one) => !record.added.includes(one)) : []);
 }
 
 // value: whether an unfinished move of the plugin asked that manager for a name, so nothing says it was there before.
@@ -71,6 +73,9 @@ export async function whyLeft(
 ): Promise<undefined | Why> {
     const receipt = record.receipts?.find((one) => one.name === name);
     if (!receipt) {
+        if (unsure(record).includes(name)) {
+            return 'unsure';
+        }
         return heldBy(record).includes(name) ? 'first' : 'unknown';
     }
     const now = await copyOf(context, machine, record.way, name);
@@ -89,7 +94,7 @@ export async function leftBecause(
 ): Promise<undefined | Why> {
     const why = await whyLeft(context, machine, record, name);
     if (why !== undefined) {
-        return why;
+        return why === 'unsure' ? 'unknown' : why;
     }
     return record.receipts?.find((one) => one.name === name)?.confirmed === true
         ? 'confirmed'

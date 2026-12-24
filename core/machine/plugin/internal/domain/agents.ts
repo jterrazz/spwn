@@ -5,10 +5,12 @@ import type { Server } from '../../../../plugin/manifest.ts';
 export type Format = 'json' | 'toml';
 
 // value: one agent a machine may run, found by the command a plugin provides for it: the folder of the home its skills
-// are read from, the file of the home its MCP servers are read from, and how that file holds them.
+// are read from, those an older Spwn placed them in (`former`), the file of the home its MCP servers are read from, and
+// how that file holds them.
 export type Agent = {
     readonly command: string;
     readonly skills: string;
+    readonly former: readonly string[];
     readonly config: string;
     readonly format: Format;
     readonly key: string;
@@ -25,6 +27,7 @@ export const agents: readonly Agent[] = [
     {
         command: 'claude',
         config: '.claude.json',
+        former: [],
         format: 'json',
         key: 'mcpServers',
         ledger: '.claude/spwn-mcp.json',
@@ -33,6 +36,7 @@ export const agents: readonly Agent[] = [
     {
         command: 'codex',
         config: '.codex/config.toml',
+        former: ['.codex/skills'],
         format: 'toml',
         key: 'mcp_servers',
         ledger: '',
@@ -41,6 +45,7 @@ export const agents: readonly Agent[] = [
     {
         command: 'gemini',
         config: '.gemini/settings.json',
+        former: ['.gemini/skills'],
         format: 'json',
         key: 'mcpServers',
         ledger: '.gemini/spwn-mcp.json',
@@ -52,8 +57,14 @@ export const agents: readonly Agent[] = [
 // its skills and MCP servers.
 export const unserved: readonly string[] = ['opencode'];
 
-// value: every folder of skills of the agents Spwn serves.
-export const agentFolders: readonly string[] = [...new Set(agents.map((agent) => agent.skills))];
+// value: every folder of skills of the agents Spwn serves, now or before.
+export const agentFolders: readonly string[] = [
+    ...new Set(agents.flatMap((agent) => [agent.skills, ...agent.former])),
+];
+
+// value: every folder of the home Spwn looks at for a link to a skill, as patterns of the shell: those of the agents it
+// serves, and the one of any program that keeps its own under `~/.config`, as OpenCode does.
+export const skillFolders: readonly string[] = [...agentFolders, '.config/*/skills'];
 
 // value: the agents of a machine Spwn does not serve yet, by the commands its plugins provide.
 export function unservedOf(provided: ReadonlySet<string>): readonly string[] {

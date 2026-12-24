@@ -1,3 +1,4 @@
+import { formerSection } from '@spwn/core/engine/engine/contract/preferences';
 import type { realKernel } from '@spwn/core/engine/system';
 import { preferences } from '@spwn/core/kernel/configuration/place';
 import { plain } from '@spwn/core/kernel/schema/schema';
@@ -77,6 +78,19 @@ export async function preferred(own: Own, key: string): Promise<string> {
         return typeof program === 'string' ? program.trim() : '';
     } catch {
         return '';
+    }
+}
+
+// value: whether the configuration of a folder names a program for the command line to run, as v0.1.0 read it: it is
+// never run, and the owner is told so. A file that cannot be read names none.
+export async function strayed(kernel: Kernel, folder: string, key: string): Promise<boolean> {
+    try {
+        const { bytes } = await readIn(kernel, folder, 'configuration.yaml');
+        const said = plain(bytes);
+        const programs: unknown = said instanceof Map ? said.get(formerSection) : undefined;
+        return programs instanceof Map && programs.has(key);
+    } catch {
+        return false;
     }
 }
 

@@ -11,8 +11,8 @@ const context = background();
 afterEach(settled);
 
 describe('inventory', () => {
-    test('an update cannot mistake a shortened row for the full method', async () => {
-        // Given - only the first package reached the install record
+    test('an update cannot mistake an older shortened row for the full method', async () => {
+        // Given - only the first package reached an older install record
         const one = walk('apt');
         const { dev } = one;
         await one.seed('remove');

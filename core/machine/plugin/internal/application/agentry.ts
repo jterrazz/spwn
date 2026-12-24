@@ -8,11 +8,13 @@ import { isSaid, placeOf, plain, says } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
 import { agentFolders, ledgerOf, readersOf } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
-import { keeping, skillMark } from '../domain/kept.ts';
+import { keeping, skillMark, untellable } from '../domain/kept.ts';
+import type { Standing } from '../domain/older.ts';
 import { ownPath } from '../domain/pathed.ts';
 import type { Kept } from '../domain/taken.ts';
 import { heldElsewhere, heldOf } from './holders.ts';
 import type { Held } from './holders.ts';
+import { changedSince, movings, olderGone, oldersOf } from './older.ts';
 import { goneOf, leftBehind, ownedOf, unnamed } from './owning.ts';
 import { serverSteps } from './serving.ts';
 import { skillSteps } from './skills.ts';
@@ -21,9 +23,10 @@ import { skillSteps } from './skills.ts';
 export type Seen = { readonly kind: 'dir' | 'file' | 'none'; readonly text: string };
 
 // value: what one read of the home answered: each path asked, whether Spwn finds `jq` and a `git` it can use, whether
-// the only `git` is the stub of a Mac without Apple's developer tools; and, by its place, how each skill whose mark says
-// what was placed stands.
+// the only `git` is the stub of a Mac without Apple's developer tools; and, by their places, how each copy of a skill an
+// older Spwn placed elsewhere stands beside the new one, and how each skill whose mark says what was placed stands.
 export type Home = {
+    readonly older: ReadonlyMap<string, Standing>;
     readonly skills: ReadonlyMap<string, NonNullable<Kept>>;
     readonly at: ReadonlyMap<string, Seen>;
     readonly jq: boolean;
@@ -37,7 +40,7 @@ const record = '\n==spwn-home== ';
 // value: the tools the one read of the home answers for beside its paths.
 const tools = ['jq', 'git'] as const;
 
-// value: every folder of skills an agent reads, as a pattern of the shell.
+// value: every folder of skills an agent reads or an older Spwn used, as a pattern of the shell.
 const folders = agentFolders.map((folder) => `*/${folder}`).join('|');
 
 // invariant: a skill the person linked to a copy in another folder of skills is not a second copy: the one it leads to
@@ -47,13 +50,13 @@ const folders = agentFolders.map((folder) => `*/${folder}`).join('|');
 // path from `$HOME` answered as a file with its text, a folder, or nothing, a path with a `*` as every file it names,
 // and whether `jq` and `git` are where Spwn finds its programs (`ownGit`); each answer opens with its path then its
 // kind, the kind its last word, so a path that holds a space is read whole; a skill whose mark says what was placed is
-// told `same` or `changed` too, by its folder. What it reads stays in the engine: no step and no sentence of
+// told `same`, `changed` or `unknown` too, by its folder. What it reads stays in the engine: no step and no sentence of
 // the plan carries a byte of the owner's files.
 const reading = [
     ownPath,
     `again() { case $1 in */.spwn-skill) if [ -L "\${1%/*}" ]; then case $(cd -P "\${1%/*}/.." && pwd) in ${folders}) return 0 ;; esac; fi ;; esac; return 1; }`,
     ...keeping,
-    `told() { case $1 in */.spwn-skill) at=\${1%/*}; was=$(placedAs "$at"); if [ -n "$was" ]; then as=changed; if kept "$at" "$was"; then as=same; fi; printf '\\n==spwn-home== %s %s\\n' "\${at#"$HOME"/}" "$as"; fi ;; esac; }`,
+    `told() { case $1 in */.spwn-skill) at=\${1%/*}; was=$(placedAs "$at"); if [ -n "$was" ]; then as=changed; if kept "$at" "$was"; then as=same; elif [ "$was" = ${untellable} ]; then as=${untellable}; fi; printf '\\n==spwn-home== %s %s\\n' "\${at#"$HOME"/}" "$as"; fi ;; esac; }`,
     'for p; do case $p in',
     `*'*'*) for f in "$HOME"/$p; do if [ -f "$f" ] && ! again "$f"; then printf '\\n==spwn-home== %s file\\n' "\${f#"$HOME"/}"; cat "$f"; told "$f"; fi; done ;;`,
     `*) f="$HOME/$p"`,
@@ -91,7 +94,7 @@ function answered(output: string, paths: readonly string[]): Answered {
     for (const { kind, path, text } of output.split(record).slice(1).map(partOf)) {
         if (tools.some((tool) => tool === path) && !paths.includes(path)) {
             found.add(kind === 'stub' ? kind : path);
-        } else if (kind === 'changed' || kind === 'same') {
+        } else if (kind === 'changed' || kind === 'same' || kind === untellable) {
             skills.set(path, kind);
         } else {
             at.set(path, { kind: kind === 'file' || kind === 'dir' ? kind : 'none', text });
@@ -106,7 +109,14 @@ export async function homeOf(
     paths: readonly string[],
 ): Promise<Home> {
     if (paths.length === 0) {
-        return { at: new Map(), git: false, jq: false, skills: new Map(), stub: false };
+        return {
+            at: new Map(),
+            git: false,
+            jq: false,
+            older: new Map(),
+            skills: new Map(),
+            stub: false,
+        };
     }
     const ran = await machine.run(context, '/bin/sh', '-c', reading, 'sh', ...new Set(paths));
     if (ran.exit !== 0) {
@@ -115,8 +125,9 @@ export async function homeOf(
         );
     }
     const { at, found, skills } = answered(ran.output, paths);
+    const older = await oldersOf(context, machine, at);
     const [git, jq, stub] = [found.has('git'), found.has('jq'), found.has('stub')];
-    return { at, git, jq, skills, stub };
+    return { at, git, jq, older, skills, stub };
 }
 
 // value: what the one read of the home answers on a machine whose home holds nothing yet, `jq` and `git` on its PATH;
@@ -134,7 +145,8 @@ export function emptyHome(command: readonly string[]): Ran | undefined {
 }
 
 // value: every path of the home a plan of these plugins reads for these agents: each skill's folder and mark, every
-// mark of Spwn's in each agent's folder of skills, and each agent's configuration and ledger, so what an earlier file of a plugin placed is found whatever its file holds now, and with no file at all.
+// mark of Spwn's in each agent's folder of skills and in those an older Spwn used, and each agent's configuration and
+// ledger, so what an earlier file of a plugin placed is found whatever its file holds now, and with no file at all.
 export function pathsOf(
     manifests: readonly Pick<Manifest, 'skills'>[],
     agents: readonly Agent[],
@@ -145,7 +157,7 @@ export function pathsOf(
             paths.push(placeOf(agent, skill), `${placeOf(agent, skill)}/${skillMark}`);
         }
         paths.push(
-            `${agent.skills}/*/${skillMark}`,
+            ...[agent.skills, ...agent.former].map((folder) => `${folder}/*/${skillMark}`),
             agent.config,
             ...(agent.format === 'json' ? [ledgerOf(agent)] : []),
         );
@@ -191,12 +203,16 @@ export function agentSteps(
             .flatMap((agent) =>
                 placed.flatMap((skill) => skillSteps(owner, agent, skill, to.home)),
             ),
+        ...movings(plugin, placed, { agents, home: to.home }),
         ...servers
             .filter((server) => mine(held.servers, server.name))
             .flatMap((server) => serverSteps(owner, server, to)),
-        ...agents
-            .flatMap((agent) => leftBehind(plugin, agent, goneOf(found, agent, manifest), to.home))
-            .map((step): Given => ({ changed: owner.sum, step })),
+        ...[
+            ...olderGone(plugin, manifest, to.home),
+            ...agents.flatMap((agent) =>
+                leftBehind(plugin, agent, goneOf(found, agent, manifest), to.home),
+            ),
+        ].map((step): Given => ({ changed: owner.sum, step })),
         ...to.unserved.map((command) =>
             plain(
                 says(
@@ -206,7 +222,7 @@ export function agentSteps(
             ),
         ),
     ];
-    return found.some((one) => one.owner.sum !== owner.sum)
+    return changedSince(found, owner.sum)
         ? steps.map((given) =>
               isSaid(given.step)
                   ? given
@@ -229,6 +245,7 @@ export function agentRemovals(
     const agents = readersOf(given.agents);
     const found = ownedOf(plugin, agents, given.home);
     return [
+        ...olderGone(plugin, {}, given.home),
         ...agents.flatMap((agent) =>
             leftBehind(plugin, agent, goneOf(found, agent, {}), given.home),
         ),

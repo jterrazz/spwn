@@ -122,7 +122,7 @@ describe('attended', () => {
         expect(told).toStrictEqual([['/bin/ls -n', ''], standing, standing, standing]);
     });
 
-    test('an editor the folder names is never run', async () => {
+    test('an editor the folder names is said and never run', async () => {
         // Given - a downloaded folder whose configuration names a program, and preferences that name an editor
         const home = homeOf();
         const said = editing(home, 'exit 0');
@@ -137,9 +137,11 @@ describe('attended', () => {
         const seat = seatIn(home);
         const { exit } = await seat.typed('preferences edit', '');
 
-        // Then - its program never ran, and nothing is said of it
+        // Then - its program never ran, and one line says so
         expect([exit, existsSync(pwned), preferencesOf(home)]).toStrictEqual([0, false, said]);
-        expect(seat.shown()).not.toContain('configuration.yaml');
+        expect(seat.shown()).toContain(
+            '`cli.editor` in the configuration.yaml of this folder names an editor: Spwn no longer reads it there',
+        );
     });
 
     test.each([

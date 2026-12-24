@@ -1,9 +1,10 @@
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Unnamed } from '../../../../kernel/record/forgotten.ts';
+import type { Move } from '../../../../kernel/record/record.ts';
 import { grantee } from '../domain/book.ts';
 import { bookKey, store } from './store.ts';
 
-// value: one secret as it is read here, its grants absent when the document holds none.
+// value: one secret as a rekey reads it, its grants absent when the document holds none.
 type Read = {
     readonly added: string;
     readonly granted: null | readonly string[];
@@ -11,8 +12,8 @@ type Read = {
     readonly name: string;
 };
 
-// value: the book as it is read here: a key it does not hold is empty, and a key of another type refuses the whole
-// document.
+// value: the book as a rekey reads it, as Go's `json.Unmarshal` reads it into the stored document: a key it does not
+// hold is empty, and a key of another type refuses the whole document.
 type Stored = { readonly kind: string; readonly secrets: readonly Read[] };
 
 const decoder = new TextDecoder();
@@ -68,6 +69,11 @@ function storedOf(document: Uint8Array): Stored | undefined {
     return secrets.every((one) => one !== undefined) ? { kind, secrets } : undefined;
 }
 
+function moved(entry: Read, from: string, to: string): Read {
+    const left = (entry.granted ?? []).filter((machine) => machine !== from);
+    return { ...entry, granted: left.includes(to) ? left : [...left, to] };
+}
+
 // invariant: a machine deleted loses every grant of the book, each secret keeping the grants of every other machine,
 // so a machine made again under its id is granted nothing (FORGET-NAMED-DOCS); a book that grants it nothing, another
 // row, and a document that cannot be read are left as they are.
@@ -90,3 +96,22 @@ export const unnamed: Unnamed = {
     },
     store: store.name,
 };
+
+// invariant: a grant a build before this one wrote by the bare id follows a change of id, and reaches no machine under
+// either; a grant of one creation is never moved, so no approval follows a machine to another id. A book that names no
+// bare grant of the machine is left as it is.
+export function carried(from: string, to: string): Move {
+    return {
+        row: (key, document) => {
+            const book = key === bookKey ? storedOf(document) : undefined;
+            if (book?.secrets.some((entry) => entry.granted?.includes(from) === true) !== true) {
+                return [key, document, false];
+            }
+            const secrets = book.secrets.map((entry) =>
+                entry.granted?.includes(from) === true ? moved(entry, from, to) : entry,
+            );
+            return [key, encoder.encode(marshal({ kind: book.kind, secrets })), true];
+        },
+        store: store.name,
+    };
+}

@@ -68,7 +68,7 @@ describe('scripts', () => {
         const nothingYet = existsSync(dest);
         const right = place(at, 'lore', at.commit);
         const mark = text(join(dest, '.spwn-skill'));
-        writeFileSync(join(dest, '.spwn-skill'), mark.replace(at.commit, other));
+        writeFileSync(join(dest, '.spwn-skill'), `${at.url} skills/lore ${at.commit}\n`);
         const again = place(at, 'lore', at.commit);
         const owners = join(at.home, '.claude', 'skills', 'mine');
         mkdirSync(owners, { recursive: true });

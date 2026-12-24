@@ -191,22 +191,26 @@ describe('receipts', () => {
         expect([removed, root.held.get('tool')]).toStrictEqual([0, true]);
     });
 
-    test('a record with no receipt gives the exact manual command and no removal right', async () => {
-        // Given - a row that holds no receipt
+    test('an old record gives the exact manual command and no removal right', async () => {
+        // Given - a row written before receipts
         const { dev, root, shelf } = bench();
         root.hold('plain', true);
         shelf.lay('plain on dev', laid('plain'));
         simulates(dev, 'plain');
 
-        // Then - the removal says why it stays, names the command, and does not run it
+        // Then - both say why it stays, the removal names the command, and neither runs it
+        const [, plan] = await dev.command('plugins', 'plan', '--on', 'dev', 'plain');
         const [exit, output] = await dev.command(...removal('plain'));
         expect([exit, root.ran, root.held.get('plain')]).toStrictEqual([0, [], true]);
         expect(
-            [output].map((shown) => [
+            [plan, output].map((shown) => [
                 shown.includes('no receipt'),
                 shown.includes('apt-get remove plain'),
             ]),
-        ).toStrictEqual([[true, true]]);
+        ).toStrictEqual([
+            [true, false],
+            [true, true],
+        ]);
     });
 
     test('a late replacement between simulation and authorization is protected', async () => {

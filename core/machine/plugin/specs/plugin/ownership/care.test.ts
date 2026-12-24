@@ -3,7 +3,7 @@ import { settled } from '@spwn/test/double';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../contract/documents.ts';
-import { bench, installing, removal, updating } from '../__setup__/bench.ts';
+import { bench, installing, removal, simulates, updating } from '../__setup__/bench.ts';
 import { requirements, walk } from './__setup__/walk.adapter.ts';
 
 const tool = '@fleet/tool';
@@ -74,6 +74,24 @@ describe('care', () => {
             expect(one.present('git')).toBe(true);
         },
     );
+
+    test('an old record says the same of what it had not added', async () => {
+        // Given - a row written before receipts, for a plugin that found git there
+        const { dev, root, shelf } = bench();
+        root.hold('plain', true);
+        shelf.lay(
+            'plain on dev',
+            `{"kind":"install","machine":"dev","plugin":"plain","way":"apt","names":["plain","git"],"added":["plain"],"source":"sha256:${'0'.repeat(64)}"}`,
+        );
+        simulates(dev, 'plain');
+
+        // Then - only the package Spwn may have added comes with a command
+        const [, output] = await dev.command(...removal('plain'));
+        const { notices = [] } = strict(output, changed);
+        expect(notices).toContain(`plain: left git, ${there}`);
+        expect(notices.join('\n')).toContain('sudo apt-get remove plain');
+        expect(notices.join('\n')).not.toContain('apt-get remove git');
+    });
 
     test('one call never says a package is both removed and left', async () => {
         // Given - two plugins name the same formula, and only the first brought it

@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { brewed } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import { unsure } from '../domain/record.ts';
 import { needing, simulation, widened } from '../domain/simulation.ts';
 import { inC } from '../domain/spoken.ts';
 import type { Exact } from './exact.ts';
@@ -59,10 +60,10 @@ const whys = {
     ],
 } as const;
 
-export type Why = keyof typeof whys;
+export type Why = 'unsure' | keyof typeof whys;
 
 export function reasonOf(why: Why, several = false): string {
-    return whys[why][several ? 1 : 0];
+    return whys[why === 'unsure' ? 'unknown' : why][several ? 1 : 0];
 }
 
 // value: what a removal by hand would take besides the names, as the manager says it now; none when it cannot say.
@@ -176,6 +177,14 @@ function pluginsOf(group: readonly LeftCopy[]): string {
     return [...new Set(group.map((one) => one.plugin))].join(', ');
 }
 
+// value: the sentence of the copies Spwn installed before it kept receipts, which wait for a person.
+function waits(old: readonly LeftCopy[]): string {
+    const names = [...new Set(old.map((one) => `${namesOf([one]).join('')} (${one.way})`))].join(
+        ', ',
+    );
+    return `Spwn installed ${names} before it kept receipts, so an update leaves what it cannot tell from another copy. Apply the file by day, or install again with the digest of the plan, to confirm that these copies are still its own: it then updates them again`;
+}
+
 // value: the reasons no command of Spwn's settles, which a person looks into.
 const unsettled: ReadonlySet<Why> = new Set([
     'apart',
@@ -192,8 +201,9 @@ export async function saidLeft(
     machine: Machine,
     left: readonly LeftCopy[],
 ): Promise<readonly string[]> {
+    const old = left.filter((one) => one.why === 'unsure');
     const said: string[] = [];
-    for (const group of grouped(left)) {
+    for (const group of grouped(left.filter(({ why }) => why !== 'unsure'))) {
         const [{ way, why } = { way: '', why: 'unknown' as const }] = group;
         const names = namesOf(group);
         const all = `${pluginsOf(group)}: left ${names.join(', ')}, ${reasonOf(why, names.length > 1)}`;
@@ -203,7 +213,7 @@ export async function saidLeft(
                 : `${all}. ${await choice(context, machine, { names, way, why })}`,
         );
     }
-    return said;
+    return [...said, ...(old.length === 0 ? [] : [waits(old)])];
 }
 
 // invariant: what a plan and its install say of a version that was there before, which Spwn's file now names. An install
@@ -229,7 +239,7 @@ export function shownNames({ names, way }: Pick<Install, 'names' | 'way'>): read
     return way === 'script' ? names.map(brief) : names;
 }
 
-const stays: ReadonlySet<Why> = new Set(['seen', 'confirmed', 'unfinished', 'unknown']);
+const stays: ReadonlySet<Why> = new Set(['seen', 'confirmed', 'unfinished', 'unknown', 'unsure']);
 
 // invariant: what a removal leaves is said the same way. A package one record takes back in this call is never also
 // said to be left by another.
@@ -263,4 +273,21 @@ export async function saidStays(
         notices.push({ plugin, says });
     }
     return notices;
+}
+
+// value: what a plan says of the names a record from before receipts holds, which a removal will leave. The removal
+// gives the command, and asks the manager then what else it would take: a plan asks nothing for it.
+export function legacy(record: Install | undefined): readonly string[] {
+    const names = record === undefined ? [] : unsure(record);
+    if (record === undefined || names.length === 0) {
+        return [];
+    }
+    const it = names.length > 1 ? 'them' : 'it';
+    const gives =
+        byHand(record.way, names) === undefined
+            ? ''
+            : `. Removing the plugin gives the command to remove ${it} yourself`;
+    return [
+        `${record.plugin}: leave ${shownNames({ names, way: record.way }).join(', ')} on removal, ${reasonOf('unknown', names.length > 1)}${gives}`,
+    ];
 }

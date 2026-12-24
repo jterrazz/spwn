@@ -43,7 +43,7 @@ import type { At, Foresees } from './reading.ts';
 import { appliedByDay, followedAgain } from './reasons.ts';
 import type { Tell } from './reasons.ts';
 import { changingOf } from './rowed.ts';
-import { associate, wordOf } from './sharing.ts';
+import { associate, grant, wordOf } from './sharing.ts';
 import { planDocument, rowOf, seenOf, valuesOf } from './shown.ts';
 import { validation } from './validating.ts';
 
@@ -156,6 +156,9 @@ export class Machinefiles {
         const every = { only: null, phase: '' };
         await this.#acting.taken(context, machine, 'the night', async () => {
             await night(context, machine, at, {
+                allow: async (file) => {
+                    await grant(context, machine, file, source.sources());
+                },
                 apply: async (machinefile, same, seen) => {
                     const input = { ...every, machinefile, remove: '', same, seen };
                     return await scoped.apply(context, machine, input);

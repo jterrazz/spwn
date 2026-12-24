@@ -6,6 +6,8 @@ import { way } from '../domain/method.ts';
 import type { Requirement } from '../domain/record.ts';
 import { names } from '../domain/steps.ts';
 import { keptBy } from '../domain/taken.ts';
+import { confirmed, confirming } from './confirming.ts';
+import type { Confirming } from './confirming.ts';
 import { still } from './exact.ts';
 import { asUser } from './guarding.ts';
 import { consented } from './judged.ts';
@@ -30,6 +32,7 @@ export type Asked = {
 };
 
 type Plan = {
+    readonly confirming: Confirming;
     readonly installs: readonly Act[];
     readonly begun: readonly Install[];
     readonly taking: Planned;
@@ -51,11 +54,13 @@ async function carriedOut(
     asUser(handed, acts);
     const mac = await onMac(context, handed, machine, acts);
     const given = { handed, mac, machine, root: plan.root };
-    const { begun } = plan;
+    const yes = await confirmed(context, given, plan.confirming, plan.begun);
+    const { begun, left } = yes;
+    const ran: Done[] = yes.ran.map((act) => ({ does: act.step.does(), output: '' }));
     const refreshing = await carry(context, given, refresh);
-    const ran: Done[] = [...ranOf(refreshing)];
+    ran.push(...ranOf(refreshing));
     if (refreshing.failed) {
-        return [ran, refreshing.failed, []];
+        return [ran, refreshing.failed, left];
     }
     try {
         await still(context, machine, rest);
@@ -66,9 +71,9 @@ async function carriedOut(
         const took = await carry(context, given, plan.taking.acts);
         ran.push(...ranOf(took));
         await settled(context, given, took, plan.taking);
-        return [ran, undefined, [...plan.terminal, ...keptBy(ran)]];
+        return [ran, undefined, [...left, ...plan.terminal, ...keptBy(ran)]];
     } catch (error) {
-        return [ran, errorOf(error), keptBy(ran)];
+        return [ran, errorOf(error), [...left, ...keptBy(ran)]];
     }
 }
 
@@ -206,7 +211,10 @@ export async function prepare(
         planned: { ...planned, acts: installing },
         wait: handed.wait,
     });
+    const mine = planned.needed.filter((name) => !theirs.includes(name));
+    const asking = await confirming(context, machine, records, mine);
     const plan: Plan = {
+        confirming: asking,
         begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
         installs: installing,
         taking,
@@ -222,7 +230,7 @@ export async function prepare(
         },
         removes: removesOf(left, taking.acts),
         // invariant: the very steps the witness was told of (`noted`): a copy of one is a step of no plugin.
-        steps: plan.installs.map((act) => act.step),
+        steps: [...asking.acts, ...plan.installs].map((act) => act.step),
         notices: [...notices, ...terminal],
     };
     const mute = new Set((taking.mute ?? []).map((one) => one.plugin));
