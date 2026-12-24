@@ -24,11 +24,13 @@ export class Host implements RootPort {
     }
 
     // invariant: the engine never holds sudo's ticket: without a terminal, sudo keys it to the process that ran it, so
-    // it is asked and used by a child started for this plan alone, and it dies with that child. Only one plan holds
-    // root at a time; another waits for it to end. The question names every admin step of the plan and its exact
-    // command before any runs; it is asked once, and a refusal gives back whatever was given and runs nothing. A run
-    // nobody watches, as the night's, whose word is withheld, never asks the owner: it is refused before a child
-    // starts, whatever face names a program to ask through.
+    // it is asked and used by a child started for this plan alone, and it serves no other process, the next engine's
+    // `sudo -k` included. A child killed before it gave it back leaves sudo's record of it, valid until sudo's timeout
+    // (five minutes by default) for a parent no process has any more. Only one plan holds root at a time; another waits
+    // for it to end. The question names every admin step of the plan and its exact command before any runs; it is asked
+    // once, and a refusal gives back whatever was given and runs nothing. A run nobody watches, as the night's, whose
+    // word is withheld, never asks the owner: it is refused before a child starts, whatever face names a program to ask
+    // through.
     async authorize(context: Context, steps: readonly Admin[]): Promise<Authorized> {
         sound(steps);
         if (isWithheld(context)) {

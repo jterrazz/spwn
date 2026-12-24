@@ -25,7 +25,7 @@ Three questions were open: who names the program, what the program is, and what 
 ## Consequences
 
 - A plan with an admin step can run on the owner's Mac from the app: Homebrew's package first, then the formulae of the same plan.
-- The engine of an app now runs `sudo -k` once at its start, as ADR-011 said it would once a plan can hold a ticket.
+- The engine of an app runs no `sudo` itself: only the child of a plan does (ADR-011, amended 2026-12-24).
 - The dialog is `osascript`'s, not a sheet of the window: it carries the app's name in its title and no icon of Spwn. A sheet drawn by the window is the desktop's to build; it replaces the program named here and nothing else.
 - Touch ID answers only where the owner enabled `pam_tid` for sudo himself (ADR-011); elsewhere he types his password. Spwn never edits sudo's configuration.
 - A headless Mac, reached over ssh with no app open, still cannot take an admin step. That is the ruling's "the plan asks the owner", and a far caller is refused before the port is asked.

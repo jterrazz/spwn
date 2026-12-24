@@ -80,9 +80,6 @@ async function served(): Promise<FailureError | undefined> {
             : await new Process({
                   ...handed(core),
                   data: place.data,
-                  forget: async () => {
-                      await Promise.resolve();
-                  },
                   held,
                   home: shipping.home,
                   keep: made.keep,

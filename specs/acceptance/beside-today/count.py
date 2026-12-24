@@ -2,7 +2,9 @@
 its children ran, by phase and per hour; every write, removal, link, clone and change of a file, judged against the
 engine's own folders by the path it reached, a name relative to a folder followed to that folder; the binds, listens
 and connects; the children of the engine still alive at the end; the calls and their exits; the paths dtrace could not
-copy in, by the probe that lost them. Run as
+copy in, by the probe that lost them. It ends 1, each reason on a line that opens with `red:`, when an engine the run
+started left no line in the trace, when dtrace says it dropped any of it, or when the engine ran sudo.
+Run as
 `python3 -I count.py <the run's folder> <the fake home> <the stand-ins' log>`.
 
 invariant: a name that is not a path from the root is joined to the folder it was named from: the working folder of
@@ -185,3 +187,17 @@ for line in open(os.path.join(run, "calls.txt")):
 print("== calls: phase, words, exit -> count")
 for (ph, words, code), count in sorted(calls.items()):
     print(f"  {count:5}  {ph:8} exit {code}  {words}")
+
+followed = {int(rest.split(" ", 1)[0]) for _, _, rest in events}
+red = [f"the trace followed nothing of the engine {pid}" for pid in engines if pid not in followed]
+if not engines:
+    red.append("the run started no engine")
+asked = sum(count for (ph, program), count in programs.items() if ph != "client" and program == "/usr/bin/sudo")
+if asked:
+    red.append(f"the engine ran sudo: {asked}")
+for line in open(os.path.join(run, "dtrace.log")):
+    if re.search(r"\bdrops?\b", line):
+        red.append(f"dtrace lost a part of the trace: {line.strip()}")
+for reason in red:
+    print("red:", reason)
+sys.exit(1 if red else 0)

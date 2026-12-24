@@ -69,9 +69,7 @@ local state can establish.
 - [Admin work on This Mac](asking.ts) requires the program resolved inside
   the app bundle on macOS. A source run cannot authorize it. The helper
   answers only the expected question, sends the answer only to `sudo` and
-  opens no engine. Cancellation leaves it unanswered. Where configured,
-  [startup cleanup](forgetting.ts) tries once to release rights a previous
-  plan may have left behind. A failure can stop startup.
+  opens no engine. Cancellation leaves it unanswered.
 - [Device keys](keyed.ts) need a Mac with a login keychain path. A Mac can
   supply a separate owner-presence prompt. Other systems get neither the
   enclave adapter nor this keychain anchor. The engine binary's `spwn devices key`

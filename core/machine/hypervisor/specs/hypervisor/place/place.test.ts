@@ -1,4 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { tartUntrusted, unplaced } from '../../../contract/modes.ts';
 import { own } from '../../../internal/infrastructure/tart/own.ts';
 import { install, pinned } from '../../../internal/infrastructure/tart/place.ts';
@@ -271,5 +272,37 @@ describe('place', () => {
             recorded.there,
             bit(recorded.mode, 0o020) || bit(recorded.mode, 0o002),
         ]).toStrictEqual([hex(new TextEncoder().encode('a program\n')), true, false]);
+    });
+
+    test('a placing sums the archive and the program where they lie, and never asks for the bytes of either', async () => {
+        // Given - a release, and a door of files that says each name it is asked the bytes of
+        const runner = new Runner({
+            '/usr/bin/curl': fetching(archive),
+            '/usr/bin/tar': unpacking('a program\n'),
+        });
+        const folder = await disk();
+        const { files } = folder;
+        const read = files.read.bind(files);
+        const reads: string[] = [];
+        Object.defineProperty(files, 'read', {
+            value: async (asked: Context, name: string, most: number) => {
+                reads.push(name);
+                return await read(asked, name, most);
+            },
+        });
+
+        // When - it is installed through that door
+        await install(
+            context,
+            { data: folder.root, files, runner },
+            { url: https, digest: hex(archive) },
+        );
+
+        // Then - it is placed with its sum, its archive is gone, and no bytes of it were asked for
+        expect([
+            new TextDecoder().decode(folder.holds(sumName).bytes),
+            folder.holds('tart/tart.tar.gz').there,
+            reads,
+        ]).toStrictEqual([hex(new TextEncoder().encode('a program\n')), false, []]);
     });
 });
