@@ -6,6 +6,8 @@ import { homeOf, pathsOf } from './agentry.ts';
 import type { Home } from './agentry.ts';
 import { marksOf, takingPaths } from './filing.ts';
 import { takenFrom } from './giving.ts';
+import { handmadeIn } from './handmade.ts';
+import type { Handmade } from './handmade.ts';
 import { foundIn } from './owning.ts';
 import { errorOf } from './reading.ts';
 import { shownNames } from './saying.ts';
@@ -31,11 +33,7 @@ function itemsOf(home: Home): readonly Item[] {
 // invariant: a plugin that installs no app keeps no record but what it placed in the home, which names it. So the home
 // says what such a plugin is there with, read once for them all, and a plugin is told there exactly while its removal
 // has something to take back: what is listed can be removed, and what is not cannot.
-export async function placedOn(
-    context: Context,
-    machine: Pick<Machine, 'name' | 'run'>,
-): Promise<readonly Carried[]> {
-    const home = await homeOf(context, machine, [...pathsOf([], agents), ...takingPaths()]);
+function placedIn(home: Home): readonly Carried[] {
     const items = itemsOf(home);
     return [...new Set(items.map((one) => one.plugin))]
         .filter((name) => takenFrom(home, { manifest: {}, name }).acts.length > 0)
@@ -46,16 +44,6 @@ export async function placedOn(
             const way = [...new Set(mine.map((one) => one.gives))].toSorted().join(', ');
             return { added: names, names, plugin, way };
         });
-}
-
-// value: a plugin by what it placed on the machine, none when it placed nothing there.
-export async function placedAs(
-    context: Context,
-    machine: Machine,
-    name: string,
-): Promise<Carried | undefined> {
-    const placed = await placedOn(context, machine);
-    return placed.find((one) => one.plugin === name);
 }
 
 // value: a recorded plugin as a machine carries it, what a script ran said by its number of lines.
@@ -70,20 +58,32 @@ export function carriedBy(record: Install): Carried {
     };
 }
 
-// invariant: every plugin of the machine is told once, a recorded one by its record. A home that cannot be read hides
-// no record: what it leaves unknown is said.
+// value: the plugins a machine carries, what a person changed by hand of what they placed, and why the home could not be
+// read when it could not.
+export type On = {
+    readonly plugins: readonly Carried[];
+    readonly handmade: readonly Handmade[];
+    readonly unread: readonly string[];
+};
+
+// invariant: every plugin of the machine is told once, a recorded one by its record, any other by what it placed, app or
+// none, and a list and a page both read it here. A home that cannot be read hides no record: what it leaves unknown is
+// said.
 export async function carriedOn(
     context: Context,
-    machine: Machine,
+    machine: Pick<Machine, 'name' | 'run'>,
     records: readonly Install[],
-): Promise<{ readonly plugins: readonly Carried[]; readonly unread: readonly string[] }> {
+): Promise<On> {
     const recorded = records.map(carriedBy);
     try {
-        const placed = await placedOn(context, machine);
-        const alone = placed.filter((one) => !records.some((at) => at.plugin === one.plugin));
-        return { plugins: [...recorded, ...alone], unread: [] };
+        const home = await homeOf(context, machine, [...pathsOf([], agents), ...takingPaths()]);
+        const alone = placedIn(home).filter(
+            (one) => !records.some((at) => at.plugin === one.plugin),
+        );
+        const handmade = await handmadeIn(context, machine, home);
+        return { handmade, plugins: [...recorded, ...alone], unread: [] };
     } catch (error) {
-        const says = `The plugins that install no app could not be read: ${errorOf(error).message}`;
-        return { plugins: recorded, unread: [says] };
+        const says = `What plugins placed in the home could not be read, so one that installs no app may be missing: ${errorOf(error).message}`;
+        return { handmade: [], plugins: recorded, unread: [says] };
     }
 }

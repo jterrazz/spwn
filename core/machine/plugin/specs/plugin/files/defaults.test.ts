@@ -5,7 +5,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Default } from '../../../../../plugin/manifest.ts';
 import { acted } from '../../../internal/application/giving.ts';
 import { consented } from '../../../internal/application/judged.ts';
-import { placedOn } from '../../../internal/application/marked.ts';
+import { carriedOn } from '../../../internal/application/marked.ts';
 import { markAt } from '../../../internal/application/marking.ts';
 import { isSaid } from '../../../internal/domain/agented.ts';
 import { unwritesDefault } from '../../../internal/domain/defaulted.ts';
@@ -266,9 +266,9 @@ describe('defaults', () => {
         const { exits } = await applied(at, manifestOf([autohide]));
 
         // When - what is placed on the Mac is read, then read again once the setting is given back
-        const there = await placedOn(background(), fakeMac(at));
+        const { plugins: there } = await carriedOn(background(), fakeMac(at), []);
         await removed(at);
-        const after = await placedOn(background(), fakeMac(at));
+        const { plugins: after } = await carriedOn(background(), fakeMac(at), []);
 
         // Then - it is there once, by the setting it wrote, then no more
         const key = ['com.apple.dock/autohide'];

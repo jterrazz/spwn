@@ -17,7 +17,7 @@ import type { Wanted } from './wanting.ts';
 export { markAt } from './marking.ts';
 
 // value: the sha256 of a block's lines as the machine sums them: each line with its line end.
-function bodySum(body: readonly string[]): string {
+export function bodySum(body: readonly string[]): string {
     return sha(`${body.join('\n')}\n`);
 }
 

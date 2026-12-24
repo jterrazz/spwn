@@ -67,7 +67,7 @@ export async function onOldNode(
 
 // value: what an update says of a plugin that is there by what it placed alone.
 function saidPlaced(plugin: string): string {
-    return `${plugin}: Spwn installed no app for it, so an update moves nothing. Installing it again places what its file gives now`;
+    return `${plugin}: no app of it is recorded here, so an update moves nothing. Installing it again places what its file gives now`;
 }
 
 // value: what an update of the names typed, or of every record, would run, what it leaves, and what it says beside: the

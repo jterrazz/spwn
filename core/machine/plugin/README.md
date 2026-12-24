@@ -543,6 +543,10 @@ plugin that installs no app has no record. The list and `spwn plugins show`
 its skills, its MCP servers and the macOS defaults it wrote. One that only
 offers settings or checks places nothing, so neither says it is installed.
 
+A file, a block or a skill you deleted or changed by hand
+[is said](internal/application/handmade.ts) in both, with what brings the
+plugin's own back. A removal leaves what you changed.
+
 For APT and Homebrew,
 `spwn plugins show` checks the current method against the machine. At
 [settlement](internal/application/settling.ts) every required package

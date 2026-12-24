@@ -48,17 +48,18 @@ function readOne(home: Home, path: string): string {
 }
 
 // value: how a skill Spwn placed stands, told after its mark. This home keeps no file of a skill, so each is as it was
-// placed and its mark holds no sum of them; the real shell proves the rest (`agents/kept.test.ts`).
-function stood(path: string): string {
+// placed unless a file `by-hand` is laid in it, and its mark holds no sum of them; the real shell proves the rest (`agents/kept.test.ts`).
+function stood(home: Home, path: string): string {
     const place = path.replace(/\/\.spwn-skill$/u, '');
-    return place === path ? '' : `\n==spwn-home== ${place} same\n`;
+    const as = home.has(`${place}/by-hand`) ? 'changed' : 'same';
+    return place === path ? '' : `\n==spwn-home== ${place} ${as}\n`;
 }
 
 function read(home: Home, paths: readonly string[], held: ReadonlySet<string>): Ran {
     const parts = paths.flatMap((path) =>
         path.includes('*')
             ? globbed(home, path).map(
-                  (one) => `\n==spwn-home== ${one} file\n${home.get(one) ?? ''}${stood(one)}`,
+                  (one) => `\n==spwn-home== ${one} file\n${home.get(one) ?? ''}${stood(home, one)}`,
               )
             : [readOne(home, path)],
     );

@@ -110,7 +110,7 @@ describe('shapes', () => {
         const file = { added: ['~/.hushlogin'], names: ['~/.hushlogin'], way: 'files' };
         expect(strict(list, carries).plugins).toStrictEqual([{ ...file, plugin: quiet }]);
         expect(strict(page, shown)).toMatchObject({ ...file, installed: true });
-        expect(updated).toContain('Spwn installed no app for it, so an update moves nothing');
+        expect(updated).toContain('no app of it is recorded here, so an update moves nothing');
         const rows = JSON.stringify(plugins(list));
         expect(rows).toContain(quiet);
     });
@@ -132,6 +132,6 @@ describe('shapes', () => {
 
         // Then - the app is there, and what could not be read is said
         expect(listed.map((one) => one.plugin)).toStrictEqual(['@spwn/ripgrep']);
-        expect(notices?.join('\n')).toContain('The plugins that install no app could not be read');
+        expect(notices?.join('\n')).toContain('What plugins placed in the home could not be read');
     });
 });

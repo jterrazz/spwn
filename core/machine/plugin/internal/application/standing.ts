@@ -12,7 +12,7 @@ import { newest } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { created, heldOf, heldUnlessAbsent, lost, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
-import { carriedBy, placedAs } from './marked.ts';
+import type { On } from './marked.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
 import { reasonOf, shownNames } from './saying.ts';
@@ -230,21 +230,33 @@ export async function standings(
     return standing;
 }
 
-// value: whether a plugin is on the machine, and by what: its record, else what it placed there.
+// value: what the page of a plugin says beside what it is there by: what a person changed by hand of it, an app of its
+// file that is not there though what it placed is, and a home that could not be read.
+function besideIt({ name, method }: Chosen, on: On, partly: boolean): readonly string[] {
+    return [
+        ...on.handmade.filter((each) => each.plugin === name).map((each) => each.says),
+        ...(partly && method !== undefined
+            ? [
+                  `${name}: only what it placed in the home is there, its app is not. Installing the plugin again brings it`,
+              ]
+            : []),
+        ...on.unread,
+    ];
+}
+
+// invariant: a plugin is told there by its page as the list tells it (`carriedOn`): by its record, else by what it
+// placed, though its file gives an app no record holds, which is then said. An app that is there with neither is told by
+// the way its file picks.
 export async function toldBy(
     context: Context,
     machine: Machine,
-    one: Chosen,
-    at: Install | undefined,
+    { at, on, one }: { readonly at: Install | undefined; readonly on: On; readonly one: Chosen },
 ) {
     const there = await present(context, machine, one, at);
-    if (at !== undefined) {
-        const { added, names, way: by } = carriedBy(at);
-        return { added, installed: there, names, way: by };
-    }
-    const placed = await placedAs(context, machine, one.name);
-    const { added, names, way: by } = placed ?? { added: [], names: [], way: '' };
-    return one.method === undefined
-        ? { added, installed: there || placed !== undefined, names, way: by }
-        : { added, installed: there, names, way: way(one.method) };
+    const picked = one.method === undefined ? '' : way(one.method);
+    const told = on.plugins.find((each) => each.plugin === one.name);
+    const alone = at === undefined && told !== undefined;
+    const { added, names, way: by } = told ?? { added: [], names: [], way: picked };
+    const notices = besideIt(one, on, alone && !there);
+    return { added, installed: there || alone, names, notices, way: by };
 }

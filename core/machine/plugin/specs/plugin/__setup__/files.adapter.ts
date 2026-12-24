@@ -4,6 +4,10 @@ import type { Ran } from '../../../../../extension/machine.ts';
 
 type Home = Map<string, null | string>;
 
+function summed(text: string): string {
+    return createHash('sha256').update(text).digest('hex');
+}
+
 // value: the one block of a text between two markers, its markers and their line ends included; none is ''.
 function blockOf(text: string, start: string, end: string): string {
     const from = text.indexOf(`${start}\n`);
@@ -19,8 +23,7 @@ function filePlaced(home: Home, args: readonly string[]): Ran {
     const [was = '', line = '', ...text] = given.split('\n');
     const content = text.join('\n');
     const now = home.get(rel);
-    const held =
-        typeof now === 'string' ? createHash('sha256').update(now).digest('hex') : undefined;
+    const held = typeof now === 'string' ? summed(now) : undefined;
     if ((was === '' && now !== undefined) || (was !== '' && held !== was)) {
         return { exit: 1, output: '' };
     }
@@ -32,7 +35,10 @@ function filePlaced(home: Home, args: readonly string[]): Ran {
 function fileUnplaced(home: Home, [rel = '', mark = '', plugin = '']: readonly string[]): Ran {
     const words = (home.get(mark) ?? '').split(' ');
     if (words[0] === plugin && words[3] === 'file') {
-        home.delete(rel);
+        const now = home.get(rel);
+        if (typeof now === 'string' && summed(now) === words[2]) {
+            home.delete(rel);
+        }
         home.delete(mark);
     }
     return { exit: 0, output: '' };
@@ -61,7 +67,7 @@ function fileBlocked(home: Home, args: readonly string[]): Ran {
     }
     const fresh = asked.at === 'top' ? `${block}${text}` : `${text}${block}`;
     home.set(rel, old === '' ? fresh : text.replace(old, block));
-    const holds = createHash('sha256').update(`${asked.body}\n`).digest('hex');
+    const holds = summed(`${asked.body}\n`);
     home.set(asked.mark ?? '', `${asked.plugin} ${asked.sum} ${holds} block ${rel}\n`);
     return { exit: 0, output: '' };
 }

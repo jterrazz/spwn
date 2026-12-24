@@ -74,7 +74,8 @@ export class Plugins {
         ]);
         const left = seen.filter((one) => !others.apps.some((app) => app.plugin === one.plugin));
         const said = await saidLeft(context, machine, left);
-        const notices = [...said, ...unread, ...others.unread, ...carried.unread];
+        const handmade = carried.handmade.map((one) => one.says);
+        const notices = [...said, ...unread, ...others.unread, ...handmade, ...carried.unread];
         return {
             machine: machine.name(),
             plugins: carried.plugins,
@@ -94,7 +95,8 @@ export class Plugins {
             throw await missingPlugin(context, this.#handed.library, input.plugin);
         }
         const at = records.find((record) => record.plugin === one.name);
-        const { way: by, ...told } = await toldBy(context, machine, one, at);
+        const on = await carriedOn(context, machine, records);
+        const { notices, way: by, ...told } = await toldBy(context, machine, { at, on, one });
         return {
             ...told,
             plugin: one.name,
@@ -102,6 +104,7 @@ export class Plugins {
             summary: one.manifest.summary,
             ...(await versionsOf(context, machine, at)),
             way: by,
+            ...(notices.length === 0 ? {} : { notices }),
         };
     }
 
