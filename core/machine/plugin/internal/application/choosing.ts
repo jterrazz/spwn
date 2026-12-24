@@ -7,7 +7,7 @@ import type { MoveInput, UpdateInput } from '../../contract/inputs.ts';
 import { notInstalled, noWay } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import { followedPolicies } from './followed.ts';
-import { keysOf, methodTo, movable, updatable } from './managed.ts';
+import { keysOf, methodTo, movable, saidUnread, updatable } from './managed.ts';
 import { missingPlugin, recordNamed } from './naming.ts';
 import { oldEnough, saidOld } from './oldest.ts';
 import { tellChosen } from './parting.ts';
@@ -78,7 +78,8 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
     } = typed.length === 0
         ? { named: [], ...(await sightedHere(context, at, records)) }
         : await typedOf(context, at, records, { names: typed });
-    const keys = await keysOf(context, handed.library, input.manager);
+    const covered = await keysOf(context, handed.library, input.manager);
+    const { keys } = covered;
     const chosen = records.filter(
         (record) =>
             (typed.length === 0 || only.includes(record.plugin)) &&
@@ -108,7 +109,7 @@ export async function updatingOf(context: Context, at: At, input: UpdateInput) {
         ...[...gone, ...besides].map((one) => one.says),
         ...older,
         ...(await saidLeft(context, machine, there)),
-        ...(keys.length === 0 ? unread : []),
+        ...(keys.length === 0 ? unread : saidUnread(input.manager, covered)),
     ];
     return { acts, here, left, told };
 }
@@ -163,10 +164,10 @@ export async function movingOf(
     if (app === undefined) {
         throw noWay.of(`${plugin} by ${typed.to}`);
     }
-    const keys = await keysOf(context, handed.library, typed.to);
+    const covered = await keysOf(context, handed.library, typed.to);
     const to = methodTo(
         app,
-        { ...typed, from: old.way, keys, plugin },
+        { ...typed, ...covered, from: old.way, plugin },
         await systemOf(context, machine, handed.wait),
     );
     const policies = await followedPolicies(context, handed, machine);
@@ -181,5 +182,13 @@ export async function movingOf(
             records,
         },
     );
-    return { app, old, records, runs, says, source, to };
+    return {
+        app,
+        old,
+        records,
+        runs,
+        says: [...saidUnread(typed.to, covered), ...says],
+        source,
+        to,
+    };
 }

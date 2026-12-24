@@ -1,3 +1,4 @@
+import { steppingOn } from '../../kernel/call/stepping.ts';
 import { background } from '../../kernel/confirmation/context.ts';
 import { hold } from '../../kernel/secret/value.ts';
 import { writes } from '../../kernel/step/step.ts';
@@ -43,5 +44,33 @@ describe('given', () => {
             { input: 'kept', words: ['confine', 'cat'] },
             { input: undefined, words: ['cat'] },
         ]);
+    });
+
+    test.each([
+        ['a guest', true, ['lent', 'run', 'back']],
+        ['this Mac', false, ['run']],
+    ])('the turn is lent while a step runs inside %s', async (_case, guest, told) => {
+        // Given - an act whose steps run beside the others, and a machine
+        const order: string[] = [];
+        const context = steppingOn(background(), async (part) => {
+            order.push('lent');
+            const ran = await part();
+            order.push('back');
+            return ran;
+        });
+        const machine: Machine = {
+            ...machineOf(),
+            guest: () => guest,
+            run: async () => {
+                order.push('run');
+                return await Promise.resolve({ exit: 0, output: '' });
+            },
+        };
+
+        // When - a step runs on it
+        await ranStep(context, machine, writes('Reads it', ['cat']));
+
+        // Then - a guest's step alone runs inside the loan
+        expect(order).toStrictEqual(told);
     });
 });

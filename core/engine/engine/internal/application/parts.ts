@@ -22,7 +22,7 @@ import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
 import type { Looking } from './looked.ts';
-import { namedOf } from './named.ts';
+import { identifiedBy, namedOf } from './named.ts';
 import { openers, reachedOf } from './opened.ts';
 import type { Opening, Settled } from './opened.ts';
 import { briefsOf, toldOf } from './pages.ts';
@@ -65,6 +65,8 @@ export type Parts = ReturnType<typeof namedOf> & {
     readonly keeping: ReturnType<typeof keepingOf>;
     // value: one machine the space gives found, and stopped, its disk kept.
     readonly reached: Pick<Machines, 'broken' | 'left' | 'locate' | 'preparing' | 'stop'>;
+    // value: the id of the machine a word names, by one read of the fleet.
+    readonly identified: (context: Context, word: string) => Promise<string>;
     readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
     // value: what an engine that died left, settled by the beat (`Fleet.settle`).
@@ -241,6 +243,7 @@ export function composeParts(given: Holding): Parts {
         pinned: settled.fleet.pinned ?? unpinned,
         place: homedOver(held, given.needs, () => settled.fleet, { known, switches }),
         reached: lifecycle(() => settled.fleet),
+        identified: identifiedBy(() => settled.fleet),
         ...readsOf(() => settled, known),
         ...ledOf(settled.fleet),
     };

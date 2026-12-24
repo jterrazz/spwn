@@ -1,3 +1,4 @@
+import { guest, steps } from './held.ts';
 import type { Key } from './held.ts';
 
 // value: the call that holds a key of the table, and the moment it took it.
@@ -26,7 +27,8 @@ function crosses(before: readonly Key[], after: readonly Key[]): boolean {
 // invariant: a key is held exclusive by one call, or shared by any number; a call is let go only once every key it
 // names is free for it and no call that asked before it still waits for one of them in a way it would cross, so a
 // waiting exclusive is never overtaken and no call holds a key while it waits for another, but one: a call that lent
-// one of its keys takes it back first, before every call that waits, so it waits only for those that hold it now.
+// one of its keys takes it back first, before every call that waits, so it waits only for those that hold it now. An act of
+// a Machinefile that waits for its machine keeps its place for that machine alone (`#kept`).
 export class Locks {
     readonly #keys = new Map<string, Hands>();
     #waiting: Waiter[] = [];
@@ -53,7 +55,7 @@ export class Locks {
     // invariant: a call that may not wait takes every key it names when each is free for it and no call waits for one
     // in a way it would cross, and says whether it took them; otherwise it takes nothing.
     tried(keys: readonly Key[], holder: Holder): boolean {
-        const waits = this.#waiting.some((one) => crosses(one.keys, keys));
+        const waits = this.#waiting.some((one) => crosses(this.#kept(one), keys));
         if (waits || !keys.every((key) => this.#fits(key))) {
             return false;
         }
@@ -110,6 +112,14 @@ export class Locks {
         return hands.sole === undefined && (key.shared || hands.shared.length === 0);
     }
 
+    // invariant: an act that shares the steps, whose machine another act holds, keeps its place for that machine alone,
+    // so an act on another machine passes it; once the machine is free, none passes it for any key.
+    #kept({ keys }: Waiter): readonly Key[] {
+        const held = keys.filter((key) => key.name.startsWith(guest('')) && !this.#fits(key));
+        const files = keys.some((key) => key.name === steps && key.shared);
+        return files && held.length > 0 ? held : keys;
+    }
+
     #take(keys: readonly Key[], holder: Holder): void {
         for (const key of keys) {
             const hands = this.#keys.get(key.name) ?? { shared: [], sole: undefined };
@@ -127,7 +137,7 @@ export class Locks {
     #let(): void {
         const still: Waiter[] = [];
         for (const one of this.#waiting) {
-            const crossed = still.some((before) => crosses(before.keys, one.keys));
+            const crossed = still.some((before) => crosses(this.#kept(before), one.keys));
             if (!crossed && one.keys.every((key) => this.#fits(key))) {
                 if (!one.gone) {
                     this.#take(one.keys, one.holder);

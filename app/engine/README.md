@@ -138,10 +138,13 @@ Reads and watches can run beside changes. Changes can wait for shared or
 exclusive [locks](locks.ts). The default [60-second wait](bounded.ts) for
 a turn can end in `engine.busy`. It is not a deadline for the work itself.
 An earlier conflicting request has priority. A timed-out or cancelled waiter
-leaves the queue. Actions on independent resources may overlap. Once quit
+takes nothing, but no later request passes it before its turn would have come.
+An act of a Machinefile that waits for its machine holds back that machine only. Actions on independent resources may overlap. Once quit
 or restart closes the turn, even an ordinary read can get `engine.busy`.
 
-An act of a Machinefile holds the machine it names to its end. It
+An act of a Machinefile holds the machine it names to its end. Each machine
+has one key, [its id](spelled.ts), whether you name it by its id or by its
+name. When the fleet cannot be read, the act takes the whole turn. It
 [lends the turn](lent.ts) while a step runs inside that guest, so acts on
 two machines wait only for each other's writes. The turn protects the
 engine's memory, the files of the project and of the Library, and this Mac.

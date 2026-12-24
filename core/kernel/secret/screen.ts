@@ -1,16 +1,32 @@
 import { unassigned } from './assigned.ts';
 import { ungiven } from './given.ts';
 import { issuedSpans, replaced } from './issued.ts';
+import type { Span } from './issued.ts';
 import { bare, credentials, header, privateKey, query, run } from './shapes.ts';
 import { marker } from './value.ts';
 import { wordsOf } from './words.ts';
 
-function bareRuns(text: string): string {
+function bareSpans(text: string): readonly Span[] {
     const words = wordsOf(text);
-    const spans = [...text.matchAll(run)]
-        .map((found) => [found.index, found.index + found[0].length] as const)
+    return [...text.matchAll(run)]
+        .map((found): Span => [found.index, found.index + found[0].length])
         .filter((at) => bare(text, words, at));
-    return replaced(text, spans);
+}
+
+// value: every token of a text by its shape alone, leftmost first, those that touch made one.
+export function tokens(text: string): readonly Span[] {
+    const spans: Span[] = [];
+    for (const [start, end] of [...issuedSpans(text), ...bareSpans(text)].toSorted(
+        (one, other) => one[0] - other[0],
+    )) {
+        const last = spans.at(-1);
+        if (last !== undefined && start <= last[1]) {
+            spans[spans.length - 1] = [last[0], Math.max(last[1], end)];
+        } else {
+            spans.push([start, end]);
+        }
+    }
+    return spans;
 }
 
 function named(...found: unknown[]): string {
@@ -30,7 +46,7 @@ export function screen(text: string): readonly [kept: string, withheld: boolean]
     words = unassigned(words);
     words = ungiven(words);
     words = replaced(words, issuedSpans(words));
-    words = bareRuns(words);
+    words = replaced(words, bareSpans(words));
     return [words, words !== text];
 }
 

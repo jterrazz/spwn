@@ -136,6 +136,8 @@ export type Core = Pick<ReturnType<typeof beaten>, 'beats'> &
         readonly acts: readonly string[];
         readonly agent: (context: Context, connection: Connection) => Promise<void>;
         readonly calls: readonly Handler[];
+        // value: the id of the machine a word names, its id or its name, as the fleet says it now.
+        readonly identified: (context: Context, word: string) => Promise<string>;
         readonly logSources: readonly string[];
         // value: what every part lets go once the engine takes no more calls.
         readonly end: (context: Context) => Promise<void>;
@@ -160,6 +162,9 @@ const stores = [vaultStore, findingsStore, clearedStore, ...extensionStores, fol
 export function compose(world: World): Core {
     return over(world, undefined);
 }
+
+// value: what a program reads of its parts beside their calls: their end, the id a word names and what opens them.
+const handing = ({ ends: end, identified, opens: open }: Parts) => ({ end, identified, open });
 
 // invariant: the engine holds whatever parts it is handed, none by name, over the spaces that give the machines. The
 // tree and its pages are composed over a space, so a program handed none declares no tree: its tree waits for the
@@ -219,8 +224,7 @@ export function over(
         }),
         acts: actsOf(held.parts, spaces?.lists),
         ...program,
-        end: held.ends,
-        open: held.opens,
+        ...handing(held),
         ...remembering(remembered),
         ...telling(bricks.notices, needs),
     };

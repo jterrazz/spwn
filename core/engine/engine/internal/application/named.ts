@@ -1,6 +1,7 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Button } from '../../../../kernel/page/button.ts';
+import { reachedOf } from './opened.ts';
 import type { Fleet } from './spaces.ts';
 
 // value: the machines as the tree and every other reader name them, read from the fleet the space settled: the ones
@@ -26,4 +27,11 @@ export function namedOf(fleet: () => Fleet): {
         machines: async (context) => await (fleet().names?.(context) ?? Promise.resolve([])),
         remedy: (error) => fleet().remedy?.(error),
     };
+}
+
+// value: the id of the machine a word names, as an act the owner asks finds it.
+export function identifiedBy(
+    fleet: () => Fleet,
+): (context: Context, word: string) => Promise<string> {
+    return async (context, word) => await reachedOf(fleet).locate(context, word);
 }
