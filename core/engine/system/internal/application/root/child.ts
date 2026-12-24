@@ -40,7 +40,7 @@ export type Served = {
 
 // invariant: whatever ticket of sudo the user holds on this computer is given back; a computer with no sudo holds
 // none. It is asked whatever ended the context it was asked in.
-export async function forget(programs: Runner): Promise<void> {
+async function forget(programs: Runner): Promise<void> {
     let exit: number;
     try {
         ({ exit } = await programs.run(background(), { args: ['-k'], program }));
