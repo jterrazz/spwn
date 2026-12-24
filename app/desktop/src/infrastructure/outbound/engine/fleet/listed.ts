@@ -34,7 +34,7 @@ const isKind = (value: unknown, kind: 'boolean' | 'number'): boolean =>
 
 type Optional = Pick<Listed, 'disk' | 'ephemeral' | 'kind' | 'title'>;
 
-// invariant: an older engine says no system and a newer one may say another: either way the machine is listed.
+// invariant: a system may be left out or unknown to this window: either way the machine is listed.
 function systemOf(value: unknown): Pick<Listed, 'system'> {
     const system = textOf(value, 'system');
     return system === 'linux' || system === 'macos' ? { system } : {};

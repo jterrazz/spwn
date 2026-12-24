@@ -7,8 +7,7 @@ import AppKit
 // invariant: for the bar it sits in. It has four forms and never a number: the ghost alone; with a dot at its bottom
 // invariant: right corner when something needs you, whatever the count; with three dots knocked out in turn in place of
 // invariant: its eye while an operation runs; dimmed and slashed when no engine answers. Each form is drawn at 18 pt,
-// invariant: the bar's, and 16 pt, the panel's, and the stories hold each to the renders of its SVG at 1x and 2x (plan
-// invariant: amendments 161, 165 and 172).
+// invariant: the bar's, and 16 pt, the panel's, and the stories hold each to the renders of its SVG at 1x and 2x.
 public enum Glyph {
     public enum Form: String, CaseIterable {
         case plain = "spwn.ghost"

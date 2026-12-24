@@ -132,7 +132,7 @@ describe('shown', () => {
     });
 
     test('optional hardware fields never stand in for absent measurements', () => {
-        // Given - legacy and current versions of devices.show
+        // Given - devices.show with its hardware and without
         const answer = { this: true, channels: [], fingerprint: 'example' };
         const hardware = {
             chip: 'M4',

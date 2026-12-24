@@ -7,7 +7,7 @@ let thisMac = "This Mac"
 let tones = ["bad": "exclamationmark.octagon", "warn": "exclamationmark.triangle"]
 
 // value: the status item: the form of its mark, whether it is dimmed, and the words a reader of the screen hears. It
-// value: holds no count: the item never says a number (plan amendment 164).
+// value: holds no count: the item never says a number.
 public struct Item: Equatable {
     public let form: Glyph.Form
     public let dimmed: Bool

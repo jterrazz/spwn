@@ -5,7 +5,7 @@ import { ALLOWED, FIRST, NOT_YET, REFUSED } from './walked.ts';
 
 describe('walk', () => {
     test(
-        'the Guide has four steps, the same for every account (DECISIONS 2026-12-15, "no marker")',
+        'the Guide has four steps, the same for every account',
         guideSteps,
     );
 

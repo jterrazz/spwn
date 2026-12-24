@@ -62,7 +62,7 @@ async function triedOnce(tried: Reached): Promise<{
 describe('guide', () => {
     // invariant: the Guide of the engine path names the app the window is drawn in, by the name its channel's build gives
     // it, in its title, its steps, its last button and what its own presses answer: the release's Spwn says each sentence
-    // as written, next's Spwn Next names itself and never the product's word alone (plan amendment 191).
+    // as written, next's Spwn Next names itself and never the product's word alone.
     test.each(['Spwn', 'Spwn Next'])(
         '%s: the Guide and the answers of its own presses name the app the window is drawn in',
         async (app) => {
@@ -158,7 +158,7 @@ describe('guide', () => {
         ]).toStrictEqual([true, false, true]);
     });
 
-    test('the name step proposes the name macOS says of this Mac, as the owner wrote it, until a name is kept (plan amendment 193 (3))', async () => {
+    test('the name step proposes the name macOS says of this Mac, as the owner wrote it, until a name is kept', async () => {
         // Given - the engine path on a Mac macOS calls "Mac Mini", an engine that keeps the name typed
         const engine = framed(
             asking().engine,
@@ -179,7 +179,7 @@ describe('guide', () => {
     });
 
     // invariant: a name the engine kept is drawn on its step: done, its field holding it, Next to go on; a name the
-    // engine refused draws nothing saved (QA-FINAL's R9).
+    // engine refused draws nothing saved.
     test('the name step, once the engine kept the name, says it is saved, holds it and goes on; a refused name saves nothing', async () => {
         // Given - the engine path open on the name step, an engine that keeps a name and one that refuses it
         const keeping = framed(asking().engine, { app: 'Spwn', mac: apple }, unknown);

@@ -171,7 +171,7 @@ function simple(target: string, [title, verb, body]: readonly [string, string, s
     return plain(target, { body, title, verb });
 }
 
-// value: each act's words, as the demo's confirmations say them (demo v9, src/js/main.js `A`).
+// value: each act's words, as the demo's confirmations say them.
 const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'accounts.sign-in': (call) =>
         simple(text(call, 'on'), [

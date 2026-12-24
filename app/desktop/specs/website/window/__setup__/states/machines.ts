@@ -27,7 +27,7 @@ const PARTS: readonly Part[] = [
     ['phone', '.tbl.fleet td.pm .pmt', '.tbl.fleet td.pm .pmt'],
 ];
 
-// value: the words Machines may show: 60 at 1440 and 90 on a phone (UI-SPEC, accepted 2026-12-13).
+// value: the words Machines may show: 60 at 1440 and 90 on a phone.
 const BUDGET = { 390: 90, 1440: 60 } as const;
 
 // value: a device's Machines tab draws its machines as the page draws a card: the same table, under the tab bar.

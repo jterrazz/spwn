@@ -60,8 +60,8 @@ fn the_process_starts_its_bundled_engine_and_what_the_owner_asks_of_a_machine() 
 
     // Then - the engine, by the path of the bundle, which the entry places from the folder of the bundle's resources
     // and starts once; and, only when the owner asks it of a machine from the window, macOS's own `open` at its
-    // absolute path on an opener of a session or of a sign-in, and the bundle's command line for one command (plan amendment 140 (c),
-    // QA-FINAL's N1); no installer, no helper, nothing found on the PATH
+    // absolute path on an opener of a session or of a sign-in, and the bundle's command line for one command;
+    // no installer, no helper, nothing found on the PATH
     assert_eq!(
         starting,
         [("engine_child.rs", vec!["Command::new"]), ("machines.rs", vec!["process::Command", "Command::new"])]
@@ -100,7 +100,7 @@ fn the_process_writes_the_opener_of_a_terminal_and_sets_the_memory_aside_and_no_
 
     // Then - one module writes, in two places: the folder of the openers, and a file in it, the opener or what it
     // reads; and one moves the engine's memory aside, by a second name then the first taken away, in its one function,
-    // which only the window's command reaches, and only on the owner's yes (plan amendment 178); nothing else removes,
+    // which only the window's command reaches, and only on the owner's yes; nothing else removes,
     // moves or copies a file
     assert_eq!(
         writing,
@@ -181,7 +181,7 @@ const PANEL: [(&str, &str); 14] = [
     ),
 ];
 
-// value: the one thing the panel opens: System Settings, on Privacy & Security, Local Network (plan amendment 137).
+// value: the one thing the panel opens: System Settings, on Privacy & Security, Local Network.
 const LOCAL_NETWORK_PANE: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork";
 

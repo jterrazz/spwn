@@ -35,7 +35,7 @@ export type Quit = {
 };
 
 // invariant: a quit the owner chose to wait for stays asked while anything runs, and is handed to the shell once the
-// invariant: window has seen the last of them end (plan amendment 162, LA-L4 finding 4); one asked while the window
+// invariant: window has seen the last of them end; one asked while the window
 // invariant: holds nothing running is never quit on its own, since nothing it holds can end.
 function useWaited(running: number, quit: (() => void) | undefined): () => void {
     const [waiting, waited] = useState(false);
@@ -56,7 +56,7 @@ function useWaited(running: number, quit: (() => void) | undefined): () => void 
 }
 
 // invariant: each Quit Spwn that waits because operations run is heard from the shell for the window's whole life and
-// invariant: asked of the owner, naming what runs (plan amendment 162); the yes to cancel them is the shell's quit and
+// invariant: asked of the owner, naming what runs; the yes to cancel them is the shell's quit and
 // invariant: nothing else quits. A shell that holds no engine hears none and answers none.
 export function useQuitting(
     shell: Shell | undefined,

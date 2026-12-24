@@ -96,7 +96,7 @@ export function Summary({
     );
 }
 
-// value: the spawn sheet is lot UI-11's; until it lands, Other… says so in the live region.
+// value: each job of the Library, and Other… for the sheet that asks for one.
 export function Spawn({
     library,
     open,

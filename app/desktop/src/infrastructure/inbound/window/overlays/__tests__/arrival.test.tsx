@@ -143,7 +143,7 @@ describe('arrival', () => {
     });
 
     test('an engine that says nothing of the job leaves the page short, never made up', async () => {
-        // Given - an older engine, and no way to run a command
+        // Given - a job that says its summary alone, and no way to run a command
         let [seen, first]: [string, readonly (null | string)[]] = ['', []];
         await spawn('', async (visitor) => {
             await visitor.see(button('Open terminal'));

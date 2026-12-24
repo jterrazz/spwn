@@ -89,7 +89,7 @@ export type Ran =
 
 /**
  * Why the engine the app started is not running: what it `said`, the refusal of its start in its own words, and
- * `fresh` when the process read, by the refusal's code, that a fresh memory repairs it (plan amendment 178).
+ * `fresh` when the process read, by the refusal's code, that a fresh memory repairs it.
  */
 export type Refusal = { readonly fresh?: true; readonly said: string };
 
@@ -115,11 +115,11 @@ export type Freshened =
  * starts the engine again, called only on the owner's yes, and there only where a process holds an engine. A machine
  * is reached through the bundle's own command line: `terminal` opens Terminal on it, `machines ssh`, and `exec` runs
  * one command there by its words, `machines exec`; `signIn` opens Terminal on the sign-in of a service there, by the
- * machine and the key of the service alone, and never says that anyone signed in; none of them is there where no process can reach a machine (plan
- * amendment 140 (c)). `login` registers the app to open at login, or unregisters it, only when the owner presses
+ * machine and the key of the service alone, and never says that anyone signed in; none of them is there where no process can reach a machine.
+ * `login` registers the app to open at login, or unregisters it, only when the owner presses
  * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
  * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
- * only where a process holds the engine (plan amendment 162). `choices` are what the owner chose of the app itself,
+ * only where a process holds the engine. `choices` are what the owner chose of the app itself,
  * there only where a process keeps them. `app` is the name of the app the window says, Tauri's
  * product name as its process gives it, so each channel's window names itself; every shell names one, and no part of
  * the window says a name of its own in its place.

@@ -205,7 +205,7 @@ for (name, event, expected) in launches {
 }
 
 // value: what macOS answers for the app's own login item, each with the code the process reads; macOS 26 says an app
-// value: it never registered, or one turned off, not found (MB-M7's VM proof), and the owner may still turn that one on.
+// value: it never registered, or one turned off, not found, and the owner may still turn that one on.
 let statuses: [(String, SMAppService.Status, Int32)] = [
     ("enabled", .enabled, 0),
     ("not registered", .notRegistered, 1),
@@ -288,7 +288,7 @@ MainActor.assumeIsolated {
 }
 
 // invariant: a quit macOS asks of the app, Cmd-Q or the Dock's Quit, is answered Later and handed to the process's
-// invariant: own quit, once per ask, on a delegate that had no answer of its own and on one that had (LA-L4 finding 4).
+// invariant: own quit, once per ask, on a delegate that had no answer of its own and on one that had.
 final class Unanswering: NSObject, NSApplicationDelegate {}
 final class Answering: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { .terminateNow }
@@ -317,7 +317,7 @@ MainActor.assumeIsolated {
 }
 
 // invariant: a quit macOS asks for a logout, a restart or a shutdown goes through at once, with nothing running and
-// invariant: nothing asked of the process: Spwn never cancels one (LA-L4 read finding 2). A quit whose event gives
+// invariant: nothing asked of the process: Spwn never cancels one. A quit whose event gives
 // invariant: another reason, or none, is still asked first.
 // value: -1 and 0 are kAutoGenerateReturnID and kAnyTransactionID of the Apple Event Manager.
 func quitFor(_ reason: String?) -> NSAppleEventDescriptor {
@@ -359,7 +359,7 @@ MainActor.assumeIsolated {
 }
 
 // invariant: a quit asked waits for one answer, as the process's own quit decided it, and is answered once: Quit, or
-// invariant: Stay; with none waiting, as after the menu bar's own Quit Spwn, nothing is answered (PREVIEW-FIX).
+// invariant: Stay; with none waiting, as after the menu bar's own Quit Spwn, nothing is answered.
 MainActor.assumeIsolated {
     replies = []
     let none = Quitting.answer(true)
@@ -379,7 +379,7 @@ MainActor.assumeIsolated {
 // invariant: the item's tick on a slow engine, on a clock moved by hand: a read still in flight is never asked again by
 // invariant: a tick, while the status, quick, is asked at each; the panel says it reads, with the age of its last
 // invariant: answer, and never that the engine stopped answering; an act owes one read more, asked once the one in
-// invariant: flight ends (LAT-2, state-and-latency sections 3.7 and 6.10).
+// invariant: flight ends.
 var clock = moment
 var asked: [String] = []
 var held: [String: [(Heard) -> Void]] = [:]

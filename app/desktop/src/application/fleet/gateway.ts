@@ -46,7 +46,7 @@ export type SignIn = {
 };
 
 // value: what the Library says of one file beyond its line: what it names, what it can do, the accounts its own work
-// value: waits for and what its sample does before any of them. An older engine leaves the last three out.
+// value: waits for and what its sample does before any of them. The last three are left out when it says none.
 export type About = {
     readonly names: readonly string[];
     readonly sample?: string;

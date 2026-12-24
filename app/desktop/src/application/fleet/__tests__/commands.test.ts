@@ -9,8 +9,8 @@ const engine = (name: string): boolean => ENGINE_ACTS.has(name);
 const oneMachine = (name: string, asked: Call): boolean =>
     ENGINE_ACTS.has(name) && asked.inputs.for !== 'all';
 
-// value: the acts the window draws that no contract of the engine carries in any form the window gives them
-// value: (UI-LOTS, the act table, rows 5, 14 and 15 to 23): each waits for an engine lot, drawn closed on the engine.
+// value: the acts the window draws that no contract of the engine carries in any form the window gives them:
+// value: each is drawn closed on the engine.
 const CLOSED: readonly string[] = [];
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -309,7 +309,7 @@ describe('commands', () => {
             // When - its read line is formed
             const got = readOf(extension, 'domekitchen-linux');
 
-            // Then - the line of COMMANDS.md, and none for an extension it gives no noun
+            // Then - the line of the command, and none for an extension it gives no noun
             expect(got).toBe(printed);
         },
     );

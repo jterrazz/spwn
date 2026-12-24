@@ -369,8 +369,7 @@ fn an_engine_that_ends_on_its_own_is_started_again_within_its_waits() {
     assert_eq!(LASTED, Duration::from_secs(60));
 }
 
-// invariant: an engine the app asked to quit is never started again once it ended, and the watch ends (plan amendment
-// invariant: 139 (Q3)).
+// invariant: an engine the app asked to quit is never started again once it ended, and the watch ends.
 #[test]
 fn an_engine_the_app_asked_to_quit_is_never_started_again() {
     // Given - an engine that answers the quit, then ends with status 0, held by the app
@@ -662,13 +661,13 @@ fn refused_within(engine: &Engine, limit: Duration, whole: impl Fn(&str) -> bool
 }
 
 // invariant: an engine that refuses its start is said in its own words: the last lines it wrote on its stream of
-// errors, once it has ended on its own (plan amendment 140 (a), QA-REAL part 3's R3).
+// errors, once it has ended on its own.
 #[test]
 fn an_engine_that_refuses_its_start_is_said_in_its_own_words() {
-    // Given - an engine that refuses as the old install refuses, in two lines, then ends with status 2
+    // Given - an engine that refuses its memory's file, in two lines, then ends with status 2
     let (program, pid) = stand_in(
         "refuses",
-        "echo 'the old Spwn still stands in this home: /h/.local/bin/old' >&2\necho '  repair: remove the old Spwn first, then open Spwn again' >&2\nexit 2",
+        "echo 'Spwn needs a private database file at this path: memory.db' >&2\necho '  repair: check the owner and permissions of memory.db and keep a backup before moving anything aside' >&2\nexit 2",
     );
     let engine = Engine::default();
 
@@ -677,7 +676,7 @@ fn an_engine_that_refuses_its_start_is_said_in_its_own_words() {
     started_pid(&pid);
 
     // Then - the window is handed its two lines, as it wrote them
-    let lines = "the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again";
+    let lines = "Spwn needs a private database file at this path: memory.db\n  repair: check the owner and permissions of memory.db and keep a backup before moving anything aside";
     let said = refused_within(&engine, Duration::from_secs(5), |said| said == lines);
     assert_eq!(said.as_deref(), Some(lines));
     engine.end();
@@ -719,7 +718,7 @@ fn only_the_last_lines_of_the_engines_errors_are_kept_each_cut() {
     assert_eq!(kept[3], "a".repeat(KEPT_LENGTH - 1));
 }
 
-// invariant: bytes that are no text never stop the read: the lines after them are kept (the REFUSE read's finding 3).
+// invariant: bytes that are no text never stop the read: the lines after them are kept.
 #[test]
 fn a_line_that_is_no_text_is_kept_as_read_and_the_lines_after_it_too() {
     // Given - a byte that is no UTF-8, then two lines
@@ -771,7 +770,7 @@ fn an_engine_that_writes_bytes_that_are_no_text_is_still_said_in_its_own_words()
 #[test]
 fn the_last_refusal_is_said_while_the_engine_started_again_runs() {
     // Given - an engine that refused its start, then one started again that runs
-    let (refusing, refused_pid) = stand_in("refused-once", "echo 'the old Spwn still stands in this home' >&2\nexit 2");
+    let (refusing, refused_pid) = stand_in("refused-once", "echo 'Spwn needs a private database file at this path' >&2\nexit 2");
     let (running, running_pid) = stand_in("runs-again", "cat > /dev/null");
     let engine = Engine::default();
     engine.hold(start(&refusing).unwrap());
@@ -785,7 +784,7 @@ fn the_last_refusal_is_said_while_the_engine_started_again_runs() {
     engine.end();
 
     // Then - the same refusal, before and while the new start runs
-    assert_eq!(first.as_deref(), Some("the old Spwn still stands in this home"));
+    assert_eq!(first.as_deref(), Some("Spwn needs a private database file at this path"));
     assert_eq!(again, first);
 }
 
@@ -801,11 +800,11 @@ fn ended_within(engine: &Engine, limit: Duration) -> bool {
 }
 
 // invariant: each start clears the refusal kept before it: only the engine it replaces may lend its own words, so an
-// old refusal is never said for a later end (plan amendment 146, the REFUSE read's LOW 3).
+// old refusal is never said for a later end.
 #[test]
 fn a_refusal_is_never_said_for_an_end_two_starts_later() {
     // Given - an engine that refused its start, then two started again that each end on their own, saying nothing
-    let (refusing, refused_pid) = stand_in("refused-then", "echo 'the old Spwn still stands in this home' >&2\nexit 2");
+    let (refusing, refused_pid) = stand_in("refused-then", "echo 'Spwn needs a private database file at this path' >&2\nexit 2");
     let (silent, silent_pid) = stand_in("silent-once", "exit 0");
     let (later, later_pid) = stand_in("silent-later", "exit 0");
     let engine = Engine::default();
@@ -824,7 +823,7 @@ fn a_refusal_is_never_said_for_an_end_two_starts_later() {
     engine.end();
 
     // Then - the refusal was said, both ended, and the third end is said refused by nobody's words
-    assert_eq!(first.as_deref(), Some("the old Spwn still stands in this home"));
+    assert_eq!(first.as_deref(), Some("Spwn needs a private database file at this path"));
     assert_eq!((second, third, said), (true, true, None));
 }
 
@@ -837,7 +836,7 @@ fn starts_within(file: &Path, at_least: usize, limit: Duration) -> usize {
 }
 
 // invariant: the engine ended on its own is kept with its pid, whatever it said, and still while the one started after
-// invariant: it runs for less than `LASTED`, so the refusal it left in its lock is matched to it (plan amendment 178).
+// invariant: it runs for less than `LASTED`, so the refusal it left in its lock is matched to it.
 #[test]
 fn an_engine_that_ended_is_kept_with_its_pid_and_its_words() {
     // Given - an engine that says nothing, one that runs after it, and one that refuses in a line
@@ -872,7 +871,7 @@ fn an_engine_that_ended_is_kept_with_its_pid_and_its_words() {
 }
 
 // invariant: after the owner's gesture an engine that ended on its own is started again at once, and an engine that
-// invariant: runs is left as it is (plan amendment 178).
+// invariant: runs is left as it is.
 #[test]
 fn an_engine_that_ended_is_started_again_at_once_and_one_that_runs_is_left() {
     // Given - an engine that ends at once, and one that runs, each counting its starts

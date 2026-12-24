@@ -107,7 +107,7 @@ describe('said', () => {
 
     test('a value kept says when it was read: seconds under a minute, the hour today, the day before', () => {
         // Given - the values this proof names
-        // Then - the stamps of design-system section 4, the day alone at a device's scale (UI-SPEC section 2)
+        // Then - the stamps, the day alone at a device's scale
         expect(asOf(NOW - 12_000, NOW, 'block')).toBe(`12${NB}s ago`);
         expect(asOf(NOW - 78 * MINUTE, NOW, 'block')).toBe('as of 08:42');
         expect(asOf(Date.parse('2026-12-09T10:02:00Z'), NOW, 'block')).toBe('as of Dec 9, 10:02');

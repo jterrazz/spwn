@@ -101,9 +101,9 @@ A lost reply does not mean that an action had no effect.
 
 ## Can I reach a terminal from the window?
 
-The [window button](../src/infrastructure/inbound/window/overlays/overlaid.tsx)
-still reports **Open terminal** as unavailable. The [native adapter](src/machines.rs)
-has its own commands outside the window's engine socket. For a guest it uses
+[Open terminal](../src/infrastructure/inbound/window/overlays/terminal.tsx) opens
+This Mac or a running local guest. The [native adapter](src/machines.rs) runs it
+outside the window's engine socket. For a guest it uses
 the bundled CLI, `Contents/Resources/bin/spwn`. A guest name must have 1–63 lowercase ASCII
 letters, digits or dashes and cannot begin with a dash.
 

@@ -62,8 +62,7 @@ const disk: Asked = (state) => {
     };
 };
 
-// value: what needs the owner, the subject first, one verb or the place where it is fixed, in the demo's order
-// value: (demo v9, state.js `needs`).
+// value: what needs the owner, the subject first, one verb or the place where it is fixed, in the demo's order.
 const ASKED: readonly Asked[] = [silent, github, disk];
 
 export function needsOf(state: Mutable, at: Instants): readonly Need[] {

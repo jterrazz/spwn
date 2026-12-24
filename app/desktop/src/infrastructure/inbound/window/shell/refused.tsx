@@ -42,7 +42,7 @@ type Asked = {
     readonly fresh: NonNullable<Shell['fresh']>;
 };
 
-// invariant: the repair of a memory of another shape runs only on the owner's yes (plan amendment 178): a press asks
+// invariant: the repair of a memory of another shape runs only on the owner's yes: a press asks
 // invariant: first, saying what moves and that nothing is deleted, and only the yes is handed to the shell, in the
 // invariant: work the window holds; Cancel hands nothing, and what the yes became is said.
 function Fresh({ app, begin, fresh }: Asked): ReactElement {

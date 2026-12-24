@@ -174,7 +174,7 @@ describe('compose', () => {
         ]);
     });
 
-    test("a release reads its engine's refusal again on the window's clock while nobody answers (PREVIEW-FIX)", async () => {
+    test("a release reads its engine's refusal again on the window's clock while nobody answers", async () => {
         // Given - a release whose engine nobody answers, and a shell that counts its reads of the refusal
         using scheduler = clock.run('2026-12-06T10:00:00Z');
         const work = working((error) => {

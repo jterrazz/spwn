@@ -382,10 +382,10 @@ fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
     }
 }
 
-// invariant: the calls only the old window asked are refused now, whatever word they carry: its pages, its tree's
-// places, its plans of an install and its follow of one operation.
+// invariant: a call of the engine the window never asks is refused, whatever word it carries: the machines alone, one
+// operation, the pages, a plan of an install and the settings.
 #[test]
-fn the_calls_only_the_old_window_asked_never_leave() {
+fn the_calls_the_window_never_asks_never_leave() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
     for call in [
         "machines.list",
@@ -401,7 +401,7 @@ fn the_calls_only_the_old_window_asked_never_leave() {
 }
 
 // invariant: the images are listed as a read, with no word; an image fetched and this Mac named are acts, each carrying
-// the word the owner gave, for the engine to judge (plan amendment 140 (a)).
+// the word the owner gave, for the engine to judge.
 #[test]
 fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
     let none = Word::default();
@@ -422,7 +422,7 @@ fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
     assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
 }
 
-// invariant: there is no act that sets an account up for machines (DECISIONS 2026-12-15, "no marker"): `setup.own`
+// invariant: there is no act that sets an account up for machines: `setup.own`
 // is refused as no call; the machines are read, never with a word, and the acts that wake, unlock or read the logs of
 // one stay refused.
 #[test]
@@ -440,7 +440,7 @@ fn no_account_is_set_up_and_the_machines_are_read_with_no_word() {
 }
 
 // invariant: a terminal and a command on a machine are reached through the bundle's command line alone: neither is
-// ever asked through the socket, whatever word it carries (plan amendment 140 (c)).
+// ever asked through the socket, whatever word it carries.
 #[test]
 fn a_terminal_and_a_command_never_go_through_the_socket() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None, seen: None };
@@ -519,7 +519,7 @@ fn the_hypervisor_is_asked_as_a_read() {
 }
 
 // invariant: the window tells the engine what it read of the permissions macOS says only to it, by
-// `permissions.tell`, which carries no word: a tell with one never leaves (plan amendment 195 (b)).
+// `permissions.tell`, which carries no word: a tell with one never leaves.
 #[test]
 fn the_window_tells_the_engine_its_permissions_and_a_tell_carries_no_word() {
     let none = Word::default();
@@ -530,7 +530,7 @@ fn the_window_tells_the_engine_its_permissions_and_a_tell_carries_no_word() {
     assert_eq!(refusal("permissions.tell", &input, &yes), Some(String::from("permissions.tell carries no word")));
 }
 
-// invariant: the window follows the operations by three calls and no other (LONG-ACTIONS section 4): the list and the
+// invariant: the window follows the operations by three calls and no other: the list and the
 // watch are reads, which carry no word; the cancel is an act, which carries the owner's yes.
 #[test]
 fn the_operations_are_followed_by_reads_and_cancelled_by_a_yes() {
@@ -549,7 +549,7 @@ fn the_operations_are_followed_by_reads_and_cancelled_by_a_yes() {
 }
 
 // invariant: a quit names, from the engine's own list, every operation that has not ended, and none of a line that is
-// no list of them (plan amendment 162).
+// no list of them.
 #[test]
 fn a_quit_names_the_operations_that_run_from_the_engines_list() {
     let line = r#"{"answer":{"operations":[{"label":"Fetching ubuntu","state":"running"},{"label":"Making web","state":"queued"},{"label":"Making dev","state":"done"},{"label":"Cancelling lab","state":"cancelling"}]}}"#;
@@ -615,8 +615,8 @@ const NEEDED_NAMING: &str = "{\"failure\":{\"code\":\"confirmation.needed\",\"sa
 // value: the same word when nothing runs.
 const NEEDED: &str = "{\"failure\":{\"code\":\"confirmation.needed\",\"says\":\"Spwn closes, and what it shares from this Mac ends with it\"}}\n";
 
-// invariant: LA-L4 finding 2: an engine that takes the quit's question and never answers holds the quit no longer than
-// its patience; LA-L4 read finding 4: past it, the quit is never confirmed against what the engine runs unnamed: the
+// invariant: an engine that takes the quit's question and never answers holds the quit no longer than
+// its patience; past it, the quit is never confirmed against what the engine runs unnamed: the
 // engine is asked `engine.quit` with no word, and an engine silent to both asks the owner in the window.
 #[test]
 fn an_engine_that_never_answers_holds_a_quit_no_longer_than_its_patience() {
@@ -631,7 +631,7 @@ fn an_engine_that_never_answers_holds_a_quit_no_longer_than_its_patience() {
     );
 }
 
-// invariant: LA-L4 read finding 4: an engine slow to list what runs, which then refuses the unconfirmed quit naming
+// invariant: an engine slow to list what runs, which then refuses the unconfirmed quit naming
 // what it would cancel, asks the owner in the window, naming each operation; one that names none is quit.
 #[test]
 fn a_slow_engine_is_asked_to_quit_unconfirmed_and_what_it_names_is_asked_in_the_window() {
@@ -716,8 +716,7 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
 }
 
 // invariant: the acts of the window the process lets through beside its older lists are these seventeen and no
-// other, each one a call of the engine a confirmation of that window ends with (UI-LOTS, the act table, rows 3 and 7
-// to 10).
+// other, each one a call of the engine a confirmation of that window ends with.
 #[test]
 fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
@@ -750,7 +749,7 @@ fn fitting(act: &str) -> Value {
 }
 
 // invariant: the update of an image nothing proves leaves with its name typed and the mark of its doubt, the deletion of one
-// as well, and the old input of either is no argument any more.
+// as well, and neither takes another argument.
 #[test]
 fn a_doubtful_image_is_answered_by_its_name_and_its_mark() {
     let typed = Word { confirmed: false, target: Some(String::from("macos")), typed: Some(String::from("macos")), seen: Some(String::from("doubt:0123456789abcdef")) };
@@ -951,7 +950,7 @@ fn the_plan_of_a_machinefile_is_asked_as_a_read() {
 }
 
 // invariant: an act the window draws that no call of the engine carries never leaves, whatever word it is
-// given (UI-LOTS, the act table, rows 15 to 23), nor does an act of a machinefile no page of that window forms.
+// given, nor does an act of a machinefile no page of that window forms.
 #[test]
 fn an_act_no_call_of_the_engine_carries_never_leaves() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")), seen: None };
