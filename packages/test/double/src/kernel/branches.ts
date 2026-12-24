@@ -14,7 +14,7 @@ const linux: readonly KernelName[] = Object.freeze(['linux']);
 
 // value: every branch an emulated verb answers through, `<verb>/<errno>` for a refusal and `<verb>/<tag>` for a value,
 // with the systems a kernel case names it on. A branch is added here only with the case that names it, run on both
-// kernels; `specs/port/kernel/branches.test.ts` holds the two to each other, and a branch left out is refused.
+// kernels; `specs/emulated/kernel/branches.test.ts` holds the two to each other, and a branch left out is refused.
 // invariant: the table and every list of systems in it are frozen, so no code handed the table can add or widen a
 // branch at run time.
 export const proven: Readonly<Record<string, readonly KernelName[]>> = Object.freeze({

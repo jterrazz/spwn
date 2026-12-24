@@ -174,6 +174,6 @@ export type Page = {
     readonly brief?: (context: Context, machine: Machine) => Promise<string>;
     // value: the refusals of its call that say a state of the machine, no fault: a fresh machine that follows no file, a
     // machine a Mac keeps awake. The page is read empty there, saying the refusal's sentence, never that it could not
-    // be read (QA-REAL part 3, R15). None: every refusal is one.
+    // be read. None: every refusal is one.
     readonly emptyWhen?: readonly Mode[];
 };

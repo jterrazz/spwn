@@ -19,7 +19,7 @@ export type Kind = 'device' | 'machine';
 
 export const systemName = (system: string): string => (system === 'macos' ? 'macOS' : 'Linux');
 
-// value: the system image a new machine starts from, by its system (demo v9, p-library.js planOf).
+// value: the system image a new machine starts from, by its system.
 export const imageOf = (system: string): string =>
     system === 'macos' ? 'macos-tahoe-base' : 'ubuntu-24.04';
 
@@ -29,8 +29,8 @@ export const LIFE: Readonly<Record<string, string>> = {
     temporary: 'Temporary · deleted after use',
 };
 
-// value: the settings `@spwn/base` declares for every machine of a system, then for a device (demo v9, data.js
-// value: declaredMF): Spwn checks them all, and the owner fixes a setting with a place himself.
+// value: the settings `@spwn/base` declares for every machine of a system, then for a device:
+// value: Spwn checks them all, and the owner fixes a setting with a place himself.
 const BASE: Readonly<Record<string, readonly Declared[]>> = {
     linux: [
         {

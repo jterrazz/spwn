@@ -10,8 +10,8 @@ export const template = `${tree}app/desktop/native/Info.plist`;
 
 // value: what a channel's bundle holds, by their paths, as `build-next.sh` or `build-release.sh` leaves it: its
 // Info.plist, its own program, the catalogue of its icon, the licenses of others, and the programs under its resources: its engine, the guard
-// of its root steps, and the command line the window's terminal and command run (QA-FINAL's N1). Their names inside
-// the bundle are no channel's.
+// of its root steps, and the command line the window's terminal and command run. Their names inside the bundle are no
+// channel's.
 export function bundleOf(channel: Channel): {
     readonly app: string;
     readonly bundled: string;
@@ -49,7 +49,7 @@ export const notices = `${tree}app/desktop/native/Credits.rtf`;
 export const everySaid = 'Nothing here is forced: skip any step and Spwn still runs.';
 export const fixtureSaid = 'Runs your machines at home, day and night';
 
-// value: the sentence macOS shows in the Local Network prompt of either channel's app (plan amendment 131).
+// value: the sentence macOS shows in the Local Network prompt of either channel's app.
 export const sentence = 'Spwn connects to the machines it runs on this Mac.';
 
 // value: the string a property list in XML holds under a key, none when it holds no such key.

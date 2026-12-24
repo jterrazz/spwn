@@ -59,9 +59,9 @@ async function unfound(running: Process): Promise<readonly Finding[]> {
     ];
 }
 
-// invariant: a PATH is judged only when the caller sent one: the command line sends the terminal's (plan amendment
-// 121 (a)), and a caller that sends none, as the desktop app or a terminal that sets no PATH, is told nothing of it,
-// never that no program of Spwn is on a PATH no one read (plan amendment 120, the T5-STORIES-2 read's finding 1).
+// invariant: a PATH is judged only when the caller sent one: the command line sends the terminal's, and a caller that
+// sends none, as the desktop app or a terminal that sets no PATH, is told nothing of it, never that no program of Spwn
+// is on a PATH no one read.
 async function installed(path: string, running: Process): Promise<readonly Finding[]> {
     if (path === '') {
         return [];

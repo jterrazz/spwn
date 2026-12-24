@@ -22,7 +22,7 @@ function interval() {
     const start = end - 8 * 3_600_000;
     expect(
         [start - 1, start, end - 1, end].map((at) =>
-            within({ at, who: 'legacy', what: 'done', duration: 0, where: '' }),
+            within({ at, who: 'anyone', what: 'done', duration: 0, where: '' }),
         ),
     ).toStrictEqual([false, true, true, false]);
 }

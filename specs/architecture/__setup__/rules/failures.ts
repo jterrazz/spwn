@@ -105,11 +105,11 @@ function nounsOf(tree: Tree, brick: string): readonly string[] {
     return nouns;
 }
 
-// value: the kernel's owner list, `core/kernel/failure/owners.ts`: the nouns of the codes the wire carried before
-// the port, each with the folder of the unit that says them (PLAN-TS amendment 119 (b)), as `{ <noun>: '<folder>' }`.
+// value: the kernel's owner list, `core/kernel/failure/owners.ts`: the nouns of the codes the wire carries, each with
+// the folder of the unit that says them, as `{ <noun>: '<folder>' }`.
 export const ownersFile = 'core/kernel/failure/owners.ts';
 
-// invariant: the owner list holds the nouns of the wire's codes amendment 119 (b) names, and no other: a noun it would
+// invariant: the owner list holds the nouns whose codes are on the wire and keep them, and no other: a noun it would
 // add owns another unit's codes, a baseline that only rises.
 const wireNouns: ReadonlySet<string> = new Set(['engine.', 'keychain.']);
 

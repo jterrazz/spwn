@@ -1,8 +1,8 @@
 import { named } from './places.ts';
 import { tooled } from './tooled.ts';
 
-// value: the managers an item of `plugins:` may name a package by, with no plugin file (N1, REPO-PROPOSAL v6): each a
-// key of `app.install` whose value is the one package's name.
+// value: the managers an item of `plugins:` may name a package by, with no plugin file: each a key of `app.install`
+// whose value is the one package's name.
 export const itemManagers: readonly string[] = ['apt', 'brew', 'bun', 'cask', 'mise', 'uv'];
 
 // value: an item named by its manager, `{ cask: tailscale-app }`: the manager, and the package it installs.

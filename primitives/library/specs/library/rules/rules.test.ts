@@ -266,7 +266,7 @@ describe('rules', () => {
     });
 
     // invariant: the kinds of the Library are the Machine's alone: a folder of a kind of the Agent or the OS space is
-    // no kind, and a file in it is no entry (`DECISIONS "beta 1.0 is the Machine domain alone"`).
+    // no kind, and a file in it is no entry.
     test('a source holds the kinds of the Machine alone: a folder of agents, teams, skills, workflows or projects is no kind', async () => {
         // Given - a source that holds a pack and a folder of each kind the Agent and OS spaces had
         const tree = new Mapped({
@@ -323,7 +323,7 @@ describe('rules', () => {
         // When - each is read
         const told = [summary(numbered), references(dated)];
 
-        // Then - the summary is none, and the name is the time as Go's JSON writes it
+        // Then - the summary is none, and the name is the time
         expect(told).toStrictEqual(['', ['2001-12-14T00:00:00Z']]);
     });
 });

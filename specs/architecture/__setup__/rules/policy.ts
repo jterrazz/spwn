@@ -10,8 +10,7 @@ const composing = `${systemFolder}/composition.ts`;
 
 // invariant: the system brick's policy runs over any kernel it is handed, so no file of the brick outside the real
 // kernel's own, the door's face and every file of the adapter the kernel reaches, imports a value of one: the
-// composition alone does, to hand the real kernel to a shipped program. A type is erased and reaches nothing
-// (TEST-SYSTEM 3.5, PLAN-TS amendment 24).
+// composition alone does, to hand the real kernel to a shipped program. A type is erased and reaches nothing.
 export const kernelAlone: Rule = {
     check(tree) {
         const own = adapter(tree);

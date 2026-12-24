@@ -106,8 +106,8 @@ function isNull(value: Value): boolean {
 }
 
 // invariant: the keys of a document are matched to the names it holds as Go matches them, the name itself first, then
-// in any case; a key no name holds refuses it in the oracle's words, and one name written twice in any case refuses it
-// where the oracle read the last.
+// in any case; a key no name holds refuses it in the words of the wire, and one name written twice in any case refuses
+// it.
 export function fieldsOf(
     value: Value,
     names: readonly string[],

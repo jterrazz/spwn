@@ -53,7 +53,7 @@ function letterOf(letter: string, escapeHTML: boolean): string {
 
 // value: the letters `letterOf` may write other than themselves: a control letter, a quote, a backslash, `<`, `>`, `&`,
 // U+2028, U+2029 and half of a surrogate pair. A text with none is quoted whole, as the loop would write it letter for
-// letter, with no text made for each letter (plan amendment 214).
+// letter, with no text made for each letter.
 const escapable = /[\p{Cc}\p{Cs}"\\<>&\u2028\u2029]/u;
 
 // invariant: a text is quoted as Go's encoding/json quotes it: `\b`, `\f`, `\n`, `\r`, `\t` short, every other

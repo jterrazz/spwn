@@ -103,10 +103,10 @@ describe('rows', () => {
     });
 
     test('a listing with no rows, or one row nobody can read, serves none of them', () => {
-        // Given - an older engine, and a row without its name
+        // Given - an answer without rows, and a row without its name
         const nameless = { files: [{ rows: [app('bun', 'present'), { kind: 'item' }] }] };
 
-        // Then - an older engine and a broken row leave the apps unserved rather than half drawn
+        // Then - no row and a broken row leave the apps unserved rather than half drawn
         expect(rowsOf({ files: [] }, AT)).toStrictEqual({});
         expect(rowsOf(nameless, AT)).toStrictEqual({});
     });

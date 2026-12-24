@@ -159,7 +159,7 @@ describe('settings', () => {
         ]);
     });
 
-    test("a setting's steps run in the home of the user they are for, its set and its undo alike, never where the machine starts a command (plan amendment 203 (b))", async () => {
+    test("a setting's steps run in the home of the user they are for, its set and its undo alike, never where the machine starts a command", async () => {
         // Given - a machine that paints and strips from its user's home alone
         const store = new Store({ name: 'timezone', values: ['utc'] });
         const dev = painted('dev', over(store, store, undefined, [wallpaper]));
@@ -178,7 +178,7 @@ describe('settings', () => {
         ]).toStrictEqual([0, 0, true, true, false]);
     });
 
-    test("a step its shell ends 70, as it ends one whose user has no home to enter, is refused in words that name the user's HOME (plan amendment 204)", async () => {
+    test("a step its shell ends 70, as it ends one whose user has no home to enter, is refused in words that name the user's HOME", async () => {
         // Given - a machine whose shell ends the step 70, as it does when the user's HOME is unset or no folder
         const store = new Store({ name: 'timezone', values: ['utc'] });
         const part = over(store, store, undefined, [wallpaper]);

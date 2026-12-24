@@ -32,8 +32,8 @@ export const readTimeout = new Mode({
     when: 'the engine did not finish the read in time',
 });
 
-// value: a call cancelled by the end of the engine while it ran beside the turn: a quit or a restart confirmed over it
-// (plan amendments 162 and 170), the subject naming the call and the end.
+// value: a call cancelled by the end of the engine while it ran beside the turn: a quit or a restart confirmed over it,
+// the subject naming the call and the end.
 export const interrupted = new Mode({
     code: 'engine.interrupted',
     repair: 'ask again once Spwn is open again',

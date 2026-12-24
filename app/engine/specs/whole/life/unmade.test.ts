@@ -9,8 +9,7 @@ afterAll(async () => {
 });
 
 // invariant: a delete of a machine whose make still runs cancels that make first, never leaves it to run on without
-// its record, and a make touches only the record its own claim wrote (plan amendment 179, long-actions-e-results.md
-// REFUSE 1 and 2), on the built engine.
+// its record, and a make touches only the record its own claim wrote, on the built engine.
 describe('unmade', () => {
     test('testADeleteDuringAMakeCancelsIt: a not-made machine deleted while its make follows a pull ends that pull, and made again from base is kept whole', async () => {
         // Given - a marked home whose engine's own `tart` holds its pull of macos, and a make of dev from it

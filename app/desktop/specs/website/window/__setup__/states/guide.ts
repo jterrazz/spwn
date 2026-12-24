@@ -1,7 +1,7 @@
 import type { Counted, Decided, Part, State } from '../state.ts';
 
-// invariant: the Guide of the first launch, measured against the owner's mock of 2026-12-14, variant A3: the demo's
-// invariant: `guide.html`, which draws the Guide over the demo's own window. The mock reads its state from the words
+// invariant: the Guide of the first launch, measured against the demo's
+// invariant: `guide.html`, a mock which draws the Guide over the demo's own window. The mock reads its state from the words
 // invariant: before the `#`, where a state's `demo` cannot name them, so each state is recorded alone, with its own
 // invariant: words given to the recorder beside the file and its record taken from a dry run:
 // invariant:   stories:record --states …/states/guide.ts --demo '<demo>/guide.html?<the words of MOCK>' --out <dry>

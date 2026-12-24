@@ -21,20 +21,19 @@ import {
 export type Target = { readonly kind: string; readonly name: string };
 
 // value: one step of an operation, by its name and where it stands (`waits`, `running`, `done`, `failed`, `skipped`),
-// and its last measure when its source gave one (LA-L3): told on the wire, never kept by the memory.
+// and its last measure when its source gave one: told on the wire, never kept by the memory.
 export type Step = {
     readonly measure?: Measure | undefined;
     readonly name: string;
     readonly state: string;
 };
 
-// value: an act that lasts, as the engine registers it once its word is given (LONG-ACTIONS section 3.3, as
-// JUDGEMENT-2026-12-05 section 1.4 amends it): a random id, its call, its target and label, who asked it, where it
-// stands, its steps, when it started and ended, the code it failed on and the words of that failure, kept so a reader
-// after a restart still says why (LA-L8 F5), whether it can be cancelled, and how much of its call it does (`whole`, or
-// the names of the items it was asked alone), so its time is compared with its like. It never holds the call's answer,
-// nor its input. Its state is `queued`, `running`, `cancelling`, `done`,
-// `failed`, `cancelled` or `interrupted`, and `by` is `owner` or `engine`.
+// value: an act that lasts, as the engine registers it once its word is given: a random id, its call, its target and
+// label, who asked it, where it stands, its steps, when it started and ended, the code it failed on and the words of
+// that failure, kept so a reader after a restart still says why, whether it can be cancelled, and how much of its call
+// it does (`whole`, or the names of the items it was asked alone), so its time is compared with its like. It never
+// holds the call's answer, nor its input. Its state is `queued`, `running`, `cancelling`, `done`, `failed`, `cancelled`
+// or `interrupted`, and `by` is `owner` or `engine`.
 export type Operation = {
     readonly by: string;
     readonly call: string;
@@ -128,7 +127,7 @@ export const storedOperation = new Document<Stored>({
 });
 
 // value: the memory's store of the operations, one row per operation by its id, which a reset empties: the engine
-// fills it again as acts last (LONG-ACTIONS section 3.3, "Persisted").
+// fills it again as acts last.
 export const operationsStore = declare('engine.operations', refillable, storedOperation);
 
 // value: an operation as the memory may keep it: its steps by their name and state alone, no measure.
@@ -189,7 +188,7 @@ export const cancelledOperation = new Mode({
     when: 'the operation was cancelled before it ran, so it did nothing',
 });
 
-// value: an operation cancelled once its work ran, which took back what it had begun (LA-L9 read finding 6).
+// value: an operation cancelled once its work ran, which took back what it had begun.
 export const cancelledRunning = new Mode({
     code: 'engine.cancelled',
     repair: 'ask the act again when you want it',

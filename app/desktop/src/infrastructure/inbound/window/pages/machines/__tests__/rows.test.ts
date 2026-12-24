@@ -248,7 +248,7 @@ describe('rows', () => {
     test('a load warning needs a core count and a real sample', () => {
         // Given - the meter already divides load by all processors
         const sample = { bars: [182], max: 182, sample: { at: NOW, value: 182 } };
-        // Then - a legacy reading is neutral, a gap is absent, a busy Mac is marked
+        // Then - a reading with no core count is neutral, a gap is absent, a busy Mac is marked
         expect(cpuOf(sample)?.strain).toBe('Busy');
         const load = [90, 91, 100, 101].map(
             (value) =>

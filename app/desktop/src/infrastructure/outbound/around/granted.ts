@@ -51,7 +51,7 @@ export const WAITS = 'Asking waits until this window reads the permissions';
 export const NETWORK = 'Local Network';
 export const PANE = 'pane';
 
-// value: what the window says where macOS held the ask of Local Network (plan amendment 137).
+// value: what the window says where macOS held the ask of Local Network.
 export const NOT_ALLOWED = 'Not allowed: open System Settings → Privacy & Security → Local Network';
 
 // value: what the window says where macOS held the first ask of this launch to its end: its prompt may still be up,
@@ -202,8 +202,8 @@ export function rowing(found: Reached): Action {
     return found === 'not-yet' ? trying('Try again', 'primary') : checking(found, 'primary');
 }
 
-// invariant: Local Network offers an Ask, since the app's first datagram on the local network has macOS show its prompt
-// invariant: (setup L2-mac's probe, 13 of 13; DECISIONS 2026-12-14, the Guide rounds 1 and 2). Next once an ask went
+// invariant: Local Network offers an Ask, since the app's first datagram on the local network has macOS show its prompt.
+// invariant: Next once an ask went
 // invariant: through; Try again, then the pane, where the first ask was held and its prompt may still be up; the pane,
 // invariant: then Try again, where a later one was, since macOS asks once; Ask again where it read nothing.
 export function tryingAll(found: Reached, next: string): readonly Action[] {

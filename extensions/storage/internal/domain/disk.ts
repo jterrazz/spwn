@@ -34,8 +34,8 @@ export function read(printed: string): Disk {
 }
 
 // value: the folder each system's disk is read on, by the system its facts name. A Mac's is the volume its data is on,
-// never its root, which is the sealed volume of the system and holds no file the owner writes (plan amendment 158
-// (S1)), as activity's meter reads it.
+// never its root, which is the sealed volume of the system and holds no file the owner writes, as activity's meter
+// reads it.
 const volumes: ReadonlyMap<string, string> = new Map([
     ['linux', '/'],
     ['macos', '/System/Volumes/Data'],

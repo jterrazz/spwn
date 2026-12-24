@@ -8,7 +8,7 @@ import { validPath } from '../../../internal/domain/filesystem.ts';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-// value: a tree of files in memory, Go's `fstest.MapFS`: each file by its path, every folder above one held too.
+// value: a tree of files in memory: each file by its path, every folder above one held too.
 export class Mapped implements Filesystem {
     readonly files: Map<string, Uint8Array>;
 

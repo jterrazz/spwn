@@ -80,7 +80,7 @@ function offered(script: string, written: RegExp): readonly string[] {
 }
 
 // invariant: the shipped command line opens the owner's preferences in the editor they name, or the default, at his
-// terminal alone, and writes nothing of them itself (audit C08).
+// terminal alone, and writes nothing of them itself.
 describe('attended', () => {
     test('the editor is handed the file last, at the terminal, and what it saved is kept word for word, valid or not', async () => {
         // Given - an editor that saves its words and lines Spwn cannot read

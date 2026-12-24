@@ -173,7 +173,7 @@ describe('own', () => {
         ]);
     });
 
-    test('a build guest is no machine: marked, then made by its build, it is never listed among the machines (LA-L8 F6)', async () => {
+    test('a build guest is no machine: marked, then made by its build, it is never listed among the machines', async () => {
         // Given - a machine dev, and the build guest of ubuntu-24.04 marked before its guest is made
         const technology = new Technology({ name: 'dev' });
         const shelf = inProcess();

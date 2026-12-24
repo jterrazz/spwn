@@ -1,4 +1,4 @@
-// value: UI-SPEC §7, one row of its table per entry, as the page computes it at 1440.
+// value: one group of tokens per entry, as the page computes it at 1440.
 export const TOKENS: readonly (readonly [string, unknown])[] = [
     [
         'surfaces',

@@ -212,7 +212,7 @@ export class Runner implements Runs {
     }
 
     // invariant: the input is written whole then ended, or ended at once when there is none, so the program reads it
-    // and nothing past it; a program that ends before it reads its input is no failure, as the Go's.
+    // and nothing past it; a program that ends before it reads its input is no failure.
     #fed(child: Child, command: Command): Fed {
         const feeding = (async (): Promise<void> => {
             const { input } = command;

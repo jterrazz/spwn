@@ -21,8 +21,7 @@ export type Found = readonly [given: Effect | undefined, declared: Declared];
 
 // invariant: the steps run in order, on the machine, each in the home of its user (`atHome`) through the handle, or,
 // an admin step, as it is through the rights of the plan; the first that does not succeed stops the rest, and nothing
-// is kept. Its exit is said, and an exit of 70 with what it means: the user's HOME could not be entered (plan amendment
-// 204).
+// is kept. Its exit is said, and an exit of 70 with what it means: the user's HOME could not be entered.
 async function run(
     context: Context,
     on: { readonly machine: Machine; readonly root: AsRoot | undefined },

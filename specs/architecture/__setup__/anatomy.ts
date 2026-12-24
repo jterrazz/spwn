@@ -223,5 +223,5 @@ export const anatomy: Rule = {
     check: (tree) => [...zones(tree), ...parents(tree), ...bricks(tree), ...composedProofs(tree)],
     id: 'V-01',
     name: 'a brick holds only the names of the anatomy',
-    protects: 'every brick reads the same way, in Go and in TypeScript',
+    protects: 'every brick reads the same way',
 };

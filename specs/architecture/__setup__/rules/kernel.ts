@@ -4,8 +4,7 @@ import { isScript, kernel, marker, walk, within, zoneScripts } from '../place.ts
 import type { Rule } from '../rule.ts';
 
 // invariant: a document of the kernel is the vocabulary every channel speaks, owned by none, so only the kernel
-// declares one: a document `wire.vocabulary` makes anywhere else would be left out of every channel's `needs`
-// (PLAN-TS amendment 29 a).
+// declares one: a document `wire.vocabulary` makes anywhere else would be left out of every channel's `needs`.
 export const kernelDocuments: Rule = {
     check(tree) {
         return [...zoneScripts(tree), ...walk(tree, marker, isScript)]

@@ -7,10 +7,8 @@ import { noFolder } from '../../system/contract/errors.ts';
 import { entries } from '../host.ts';
 import { door } from './__setup__/files.adapter.ts';
 
-// value: what the Go oracle's host read, frozen when the Go was deleted (tag `legacy-go`, by the test it laid,
-// `__legacy__/go/specs/port/entries/testdata/entries_test.go`): each document it was given, the stores' entries of that
-// day and the proof's own, and its answer for each, line for line.
-const frozen = join(import.meta.dir, '__fixtures__/oracle');
+// value: the frozen documents, entries of the stores and the proof's own, and the frozen answer to each, line for line.
+const frozen = join(import.meta.dir, '__fixtures__/frozen');
 
 type Case = { readonly bytes: Uint8Array; readonly kind: string; readonly name: string };
 
@@ -119,9 +117,9 @@ const documents: readonly Case[] = [
     written('second-document', 'kind: probe\n---\nkind: probe\n'),
 ];
 
-// value: what the port refuses and the oracle reads, on purpose:
+// value: what is refused where a plain reader of YAML reads it, on purpose:
 // an anchor, an alias, a merge key and a second document, which the strict tree refuses in every file, and an explicit
-// tag on a scalar, which the port refuses whatever it tags.
+// tag on a scalar, refused whatever it tags.
 const diverging = new Set([
     'anchor',
     'merge',
@@ -154,8 +152,8 @@ function textOf(value: unknown, key: string): string {
     return typeof found === 'string' ? found : '';
 }
 
-// value: each document the oracle was given, and what it answered for each, by `Entries` laid over its host.
-function oracleOf(): readonly [readonly Case[], readonly Answer[]] {
+// value: each frozen document, and the frozen answer to it.
+function frozenOf(): readonly [readonly Case[], readonly Answer[]] {
     const cases = lines('given.jsonl').map((one): Case => ({
         bytes: Uint8Array.from(Buffer.from(textOf(one, 'base64'), 'base64')),
         kind: textOf(one, 'kind'),
@@ -168,7 +166,7 @@ function oracleOf(): readonly [readonly Case[], readonly Answer[]] {
     return [cases, answers];
 }
 
-async function portOf(one: Case): Promise<Answer> {
+async function answerOf(one: Case): Promise<Answer> {
     const kind: Kind = {
         accepts: () => undefined,
         name: one.kind,
@@ -182,20 +180,22 @@ async function portOf(one: Case): Promise<Answer> {
     }
 }
 
-// value: how the port's answer differs from the oracle's, or nothing: the same document, or a refusal by both, in the
-// same words when they are the host's own; a refusal of the port alone where `diverging` names the case.
-function differs(one: Case, go: Answer, port: Answer): string {
+// value: how an answer differs from the frozen one, or nothing: the same document, or a refusal by both, in the
+// same words when they are the host's own; a refusal alone where `diverging` names the case.
+function differs(one: Case, wanted: Answer, given: Answer): string {
     if (diverging.has(one.name)) {
-        return go.error === '' && port.error !== ''
+        return wanted.error === '' && given.error !== ''
             ? ''
-            : `${one.name}: the divergence no longer holds: Go ${JSON.stringify(go)}, TypeScript ${JSON.stringify(port)}`;
+            : `${one.name}: the divergence no longer holds: frozen ${JSON.stringify(wanted)}, answered ${JSON.stringify(given)}`;
     }
-    const words = owned.find((said) => go.error.endsWith(said));
+    const words = owned.find((said) => wanted.error.endsWith(said));
     const alike =
-        go.error === ''
-            ? port.error === '' && port.written === go.written
-            : port.error !== '' && (words === undefined || port.error.endsWith(words));
-    return alike ? '' : `${one.name}: Go ${JSON.stringify(go)}, TypeScript ${JSON.stringify(port)}`;
+        wanted.error === ''
+            ? given.error === '' && given.written === wanted.written
+            : given.error !== '' && (words === undefined || given.error.endsWith(words));
+    return alike
+        ? ''
+        : `${one.name}: frozen ${JSON.stringify(wanted)}, answered ${JSON.stringify(given)}`;
 }
 
 function sayingOf(says: string): Uint8Array {
@@ -300,17 +300,17 @@ describe('entries', () => {
         expect(said).toBe('store/probe/no.yaml: the kind says no');
     });
 
-    test('the port reads every entry of the stores, and each document of the proof, as go-yaml and Go read them', async () => {
-        // Given - the stores' entries and the documents of the proof, each as the oracle's `Entries` read it
-        const [cases, answers] = oracleOf();
+    test('every entry of the stores, and each document of the proof, is read as frozen', async () => {
+        // Given - the stores' entries and the documents of the proof, each with its frozen answer
+        const [cases, answers] = frozenOf();
         const given = new Set(
             cases.map((one) => `${one.name} ${Buffer.from(one.bytes).toString('base64')}`),
         );
 
-        // When - the port reads each
-        const ported = await Promise.all(cases.map(async (one) => await portOf(one)));
+        // When - each is read
+        const found = await Promise.all(cases.map(async (one) => await answerOf(one)));
 
-        // Then - the oracle read every document of the proof, and each is read alike
+        // Then - every document of the proof is a frozen one, and each is read alike
         expect(
             documents.filter(
                 (one) => !given.has(`${one.name} ${Buffer.from(one.bytes).toString('base64')}`),
@@ -320,7 +320,7 @@ describe('entries', () => {
         const none = { error: 'none', written: '' };
         expect(
             cases
-                .map((one, at) => differs(one, answers[at] ?? none, ported[at] ?? none))
+                .map((one, at) => differs(one, answers[at] ?? none, found[at] ?? none))
                 .filter((said) => said !== ''),
         ).toStrictEqual([]);
     });

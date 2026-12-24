@@ -1,13 +1,13 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 
-const imported = 'a draft is reading, never a module of the port: nothing imports it';
-const read = 'a draft is reading, never a module of the port: no target of the Makefile reads it';
+const imported = 'a draft is reading, never a module of the engine: nothing imports it';
+const read = 'a draft is reading, never a module of the engine: no target of the Makefile reads it';
 const draft = '__drafts__/outline/primitives/spec/package/src/index.ts';
 
 export const fixturesI32: readonly Fixture[] = [
     {
         rule: 'I-32',
-        breaks: 'a brick of the port that imports a draft by its path',
+        breaks: 'a brick of the engine that imports a draft by its path',
         patch: {
             [draft]: 'export const check = 0;\n',
             'core/machine/machine/composition.ts':

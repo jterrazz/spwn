@@ -66,7 +66,7 @@ describe('usage', () => {
             new Disk({ bound: open, images: closed }).usage(context, guest),
         );
 
-        // Then - no images and no volume of the host, and the closed folder fails nothing (plan amendment 158 (S1))
+        // Then - no images and no volume of the host, and the closed folder fails nothing
         expect(beside).not.toHaveProperty('volume');
         expect(beside).toMatchObject({ images: 0, machine: 'dev' });
         expect(besideClosed).toMatchObject({ images: 0, machine: 'dev' });

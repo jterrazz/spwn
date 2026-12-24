@@ -73,7 +73,7 @@ describe('settings', () => {
 
     // invariant: every page of the desktop's own, each step of the Guide in every state it is read in and both tabs of
     // invariant: Settings, names the app the window is drawn in: the release's Spwn says each sentence as written,
-    // invariant: next's Spwn Next names itself and never the product's word alone (plan amendment 191).
+    // invariant: next's Spwn Next names itself and never the product's word alone.
     test.each(['Spwn', 'Spwn Next'])(
         '%s: every step of the Guide and every tab of Settings names the app the window is drawn in',
         async (app) => {

@@ -56,7 +56,7 @@ function reaches(edge: Edge): boolean {
 }
 
 // invariant: the emulator is a proof's: no product file imports it, whether a shipped entry reaches that file today or
-// not, so no program can be composed with an emulated system (PLAN-TS amendment 19).
+// not, so no program can be composed with an emulated system.
 export const proved: Rule = {
     check(tree) {
         return outside(tree)
@@ -97,8 +97,7 @@ export const throughItsApi: Rule = {
         "an extension's programs and slices are written against the package's primitives alone, so the package can change its machine without breaking one",
 };
 
-// value: the one file that reads the package's data into a folder, beside the data it reads, which the Go oracle reads
-// too through a copy.
+// value: the one file that reads the package's data into a folder, beside the data it reads.
 export const dataLoader = 'packages/test/case/own.ts';
 // value: where the package reads its data (`packages/test/double/src/data.ts`), the two functions that make the package's data and
 // the files that may name each: the loader reads the folder at a path, and the package's own tests of its strictness

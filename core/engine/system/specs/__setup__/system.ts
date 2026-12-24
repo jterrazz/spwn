@@ -187,8 +187,8 @@ export async function namedStderr(folders: Folders): Promise<readonly [string, b
 
 // invariant: every runner that stands for a computer passes the runner suite, under the title it is held to, as the
 // Go's `contracttest.Runner` holds the door and the fake. The suite's programs are shell scripts and the emulated
-// kernel runs no shell (PLAN-TS amendment 63), so the fake's twin runs over the real kernel alone, in a cell or a
-// contract, until an emulated computer runs them again.
+// kernel runs no shell, so the fake's twin runs over the real kernel alone, in a cell or a contract, until an emulated
+// computer runs them again.
 export const computers = [
     'testTheDoorRunsAProgramAsTheContractSays',
     'testTheFakeRunsAsTheComputerDoes',

@@ -185,7 +185,7 @@ export const installOf: Plans<typeof installInput, Changed> = {
 };
 
 // invariant: an update runs on the name typed again, the engine's word: the plugins it names, or, none named, the
-// machine's, since it then updates every plugin the machine holds; a yes never runs it (plan amendment 150 (b)).
+// machine's, since it then updates every plugin the machine holds; a yes never runs it.
 export const update: Plans<typeof updateInput, Changed> = {
     answers: changed,
     confirm: (input) => ({

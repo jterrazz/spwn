@@ -255,8 +255,8 @@ mod mac {
     }
 
     // invariant: a locked keychain answers errSecAuthFailed at once to a keep and a find, with the framework's user
-    // interaction off, never a prompt that waits on a person, in a session with a screen too (T1-ENGINE-2B's proof);
-    // it still lets spwn's items go, and the lookalikes stay whole.
+    // interaction off, never a prompt that waits on a person, in a session with a screen too; it still lets spwn's
+    // items go, and the lookalikes stay whole.
     #[test]
     fn a_locked_keychain_answers_at_once_that_no_person_may_be_asked() {
         let _one = serial();

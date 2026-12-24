@@ -64,7 +64,7 @@ function asking(engine: Engine, asked: string[][]): Engine {
     };
 }
 
-// value: what `use --json` answers for a terminal, as the oracle writes it.
+// value: what `use --json` answers for a terminal.
 function said(terminal: string, machine: string, before: string, since: string): string {
     return `{"data":{"terminal":"${terminal}","machine":"${machine}","before":"${before}","since":"${since}"},"citation":null,"machine":null}`;
 }

@@ -78,8 +78,8 @@ describe('registry', () => {
         expect([ended?.state, ended?.ended]).toStrictEqual(['interrupted', 4]);
     });
 
-    // invariant: LA-L4B read finding 3: a claim that comes after its make ended retargets nothing: the make keeps the
-    // invariant: target and label it ended with, and no watcher is told it again.
+    // invariant: a claim that comes after its make ended retargets nothing: the make keeps the target and label it
+    // invariant: ended with, and no watcher is told it again.
     test('a claim heard after its make ended changes nothing of it', () => {
         // Given - a make registered before its claim, then ended by the engine
         const registry = new Operations({ now: () => 4 });

@@ -12,7 +12,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { channels } from '../../../core/kernel/program/channels.ts';
@@ -284,4 +284,35 @@ describe('install', () => {
         );
         expect(taken.map(() => readFileSync(link, 'utf8'))).toStrictEqual(taken);
     });
+
+    test.each(['app', 'link'] as const)(
+        'a name already taken is refused before anything is fetched: the %s',
+        (place) => {
+            // Given - a Mac with the release on its page, where another program holds one name, and a fetch leaves a mark
+            const mac = macOf('Darwin', '501');
+            released(mac, 'release');
+            lay(join(mac.bin, 'curl'), '#!/bin/sh\ntouch "$HOME/fetched"\nexit 22\n', 0o755);
+            const { app, leaf } = channels.release;
+            const theirs = join(mac.home, '.other', 'gone');
+            mkdirSync(join(mac.home, 'Applications'));
+            const taken = {
+                app: join(mac.home, 'Applications', `${app}.app`),
+                link: join(mac.home, '.local', 'bin', leaf),
+            }[place];
+            symlinkSync(theirs, taken);
+
+            // When - the installer runs
+            const ran = installed(mac, []);
+
+            // Then - it names what is there, fetched nothing, and leaves it alone and nothing beside it
+            const told = ran.said.includes(`${basename(taken)} is already there`);
+            expect({ exit: ran.exit, told }).toStrictEqual({ exit: 1, told: true });
+            expect(names(mac, '')).not.toContain('fetched');
+            expect(readlinkSync(taken)).toBe(theirs);
+            expect(names(mac, 'Applications')).toStrictEqual(place === 'app' ? [`${app}.app`] : []);
+            expect(names(mac, '.local/bin')).toStrictEqual(
+                (place === 'link' ? [leaf, ...others] : others).toSorted(),
+            );
+        },
+    );
 });

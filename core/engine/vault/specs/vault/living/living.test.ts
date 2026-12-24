@@ -72,9 +72,11 @@ describe('living', () => {
             const revoked = await asked(mac, 'vault.revoke', { from: 'build', secret });
             const after = await book(mac);
 
-            // Then - it is no grant, and it can still be taken out of the book
-            expect([listing.secrets[0]?.granted, refused, code(revoked.error)]).toStrictEqual([
+            // Then - it is no grant, the list says why and what to do, and it can still be taken out of the book
+            const [row] = listing.secrets;
+            expect([row?.granted, row?.next, refused, code(revoked.error)]).toStrictEqual([
                 [],
+                'approved for build by an earlier Spwn, which hands nothing: run `spwn-next vault grant deploy-token --to build`',
                 'nothing',
                 '',
             ]);

@@ -50,7 +50,7 @@ const PANED: Outcome = {
 // invariant: on the engine path the window answers the permissions' buttons itself, through the shell: Allow for the
 // invariant: notifications, Local Network's Ask, which asks it once, its button to System Settings, and the switch
 // invariant: Open at login; any other call is the engine's. Once a try answered, or once the owner answered the prompt
-// invariant: of the notifications, every open page that says the permissions reads them again (plan amendment 193 (1)).
+// invariant: of the notifications, every open page that says the permissions reads them again.
 async function permitting(
     call: Call,
     permitted: Permitted,
@@ -115,8 +115,7 @@ function own(
     );
 }
 
-// invariant: the name the Guide saved is the one typed, once the engine said it kept it, never before nor on a refusal
-// invariant: (QA-FINAL's R9).
+// invariant: the name the Guide saved is the one typed, once the engine said it kept it, never before nor on a refusal.
 function keptName(call: Call, outcome: Outcome): string | undefined {
     const typed = call.arguments.name ?? '';
     return call.call === NAMING && outcome.state === 'done' && typed !== '' ? typed : undefined;

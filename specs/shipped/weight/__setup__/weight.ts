@@ -24,8 +24,8 @@ const tree = resolve(import.meta.dir, '../../../..');
 
 // value: how the engine is weighed, as `specs/acceptance/beside-today/weight.sh` weighs it: memory 5 s after it first
 // answers, after 300 s idle, what it kept of 100 calls a second for 30 s (the least read over the 2 s after the load,
-// plan amendment 214; the most read under it, every half second, is said beside as information), and 30 s after the
-// load; the command line's time the median of 50 warm runs after 5 not counted.
+// the most read under it, every half second, is said beside as information), and 30 s after the load; the command
+// line's time the median of 50 warm runs after 5 not counted.
 const settle = 5000;
 const idle = 300_000;
 const pace = 100;

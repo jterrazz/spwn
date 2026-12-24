@@ -34,15 +34,15 @@ export function deferred(read: () => Kept | undefined): Kept {
 }
 
 // value: how many operations the registry keeps, the most recent, and for how long one that ended is kept: the last
-// 100, or the last 7 days (LONG-ACTIONS section 3.3).
+// 100, or the last 7 days.
 export const most = 100;
 export const week = 7 * 24 * 60 * 60 * 1000;
 
 // value: the states of an operation that has not ended.
 export const unended = new Set<Operation['state']>(['cancelling', 'queued', 'running']);
 
-// value: the calls whose operation can be cancelled while it runs (LONG-ACTIONS section 3.4): a fetch, whose child is
-// killed and its guest removed, and a make, which takes its record back.
+// value: the calls whose operation can be cancelled while it runs: a fetch, whose child is killed and its guest
+// removed, and a make, which takes its record back.
 const cancellable = new Set(['images.update', 'machines.create']);
 
 // value: bytes written in hexadecimal, two digits each.
@@ -158,7 +158,7 @@ export class Operations {
     }
 
     // invariant: an operation registered before its claim named its machine takes the id the claim took as its target,
-    // and the label that says it, once, while it has not ended (LA-L4 read finding 5).
+    // and the label that says it, once, while it has not ended.
     claimed(id: string, target: Target): Operation | undefined {
         const one = this.#held.get(id);
         if (one === undefined || !unended.has(one.state)) {
@@ -170,7 +170,7 @@ export class Operations {
     }
 
     // invariant: an operation refused before its claim named its machine was never the owner's make: its watchers are
-    // told it failed, with its code, then the registry and the store keep nothing of it (LA-L4 finding 1's ruling).
+    // told it failed, with its code, then the registry and the store keep nothing of it.
     withdrawn(id: string, error: unknown): void {
         const one = this.#held.get(id);
         this.#cancels.delete(id);
@@ -192,8 +192,7 @@ export class Operations {
     }
 
     // invariant: an operation that ended begins no step, and takes no measure since its end ended its running step; a
-    // measure is told to the watchers and never written to the store (JUDGEMENT-2026-12-05 section 1.4: the store
-    // never keeps a measure).
+    // measure is told to the watchers and never written to the store (the store never keeps a measure).
     stepped(id: string, name: string): void {
         const one = this.#held.get(id);
         if (one !== undefined && unended.has(one.state)) {

@@ -41,7 +41,7 @@ describe('unset', () => {
     // invariant: a Spwn before this one left no word of the default it made, nor of one rustup refused: neither is told a
     // choice, and nothing is changed.
     test('no default over a toolchain nothing says Spwn chose is left to the person', () => {
-        // Given - a toolchain placed by an older Spwn, with no default
+        // Given - a toolchain Spwn's folder does not vouch for, with no default
         const one = ground();
         one.carry(rusted.put(plugin));
         one.run(['rustup', 'default', 'none']);
@@ -59,7 +59,7 @@ describe('unset', () => {
     });
 
     test('the plan of a tool with no default says that Spwn cannot tell why, and its removal takes the toolchain back', async () => {
-        // Given - a Linux whose toolchain, placed by an older Spwn, has no default
+        // Given - a Linux whose toolchain no file of Spwn vouches for has no default
         const dev = inWorld('linux');
         await dev.command(...installing(rust));
         dev.held.delete('rust:spwn');

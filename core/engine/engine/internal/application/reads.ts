@@ -3,8 +3,7 @@ import type { Here } from '../../../host/host.ts';
 import type { Fleet, Given } from './spaces.ts';
 
 // value: the title a face shows a machine by: for a machine always there, This Mac on a Mac, the name the first run
-// gave it, read when it is asked; none for any other machine, before a name was given, or where no space reads one
-// (QA-FINAL-B's F3).
+// gave it, read when it is asked; none for any other machine, before a name was given, or where no space reads one.
 async function titleOf(
     context: Context,
     always: readonly string[],

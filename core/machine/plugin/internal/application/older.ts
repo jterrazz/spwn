@@ -76,8 +76,10 @@ function reason({ by, is }: Standing): string {
         : 'it changed or Spwn cannot tell that it did not';
 }
 
+// invariant: a copy that stays is named with what it does and with what a person can do about it.
 function stays({ place, plugin }: Older, standing: Standing, then: string): Given {
-    return plain(says(plugin, `~/${place} stays, since ${reason(standing)}: ${then}`));
+    const out = 'remove that folder yourself if you no longer want it';
+    return plain(says(plugin, `~/${place} stays, since ${reason(standing)}: ${then}; ${out}`));
 }
 
 function moving(older: Older, standing: Standing): readonly Given[] {

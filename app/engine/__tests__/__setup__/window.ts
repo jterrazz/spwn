@@ -122,8 +122,7 @@ function checksOf(extension: Extension): readonly string[] {
 
 // invariant: an extension contributes the names of the checks and the histories it declares, which an engine answers;
 // its name; whether it is an outline; the icon and the order of its first page, when it lists one; the space it adds
-// to; and the title of its entry, the first page an outline declares, or its name with its first letter raised, as the
-// oracle wrote them (`skeleton_test.go:510`).
+// to; and the title of its entry, the first page an outline declares, or its name with its first letter raised.
 function contributed(extension: Extension, space: string): Contributed {
     const outlined = extension.outline;
     const pages = outlined === undefined ? (extension.pages ?? []) : (outlined.pages ?? []);

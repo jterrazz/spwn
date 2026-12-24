@@ -28,7 +28,7 @@ describe('about', () => {
     });
 
     test('an engine that serves neither says neither', () => {
-        // Given - the answer of an older engine
+        // Given - an answer that says neither sample nor waits
         const { read } = told(shown);
 
         // Then - nothing is filled in

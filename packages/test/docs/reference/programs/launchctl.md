@@ -11,32 +11,11 @@ Runs on macos.
 
 ## Cases
 
-### list-of-none
-
-a user whose domain holds no job lists the titles alone
-
-Case file: `programs/launchctl/cases/list-of-none.spec.yaml`
-
-- Runs on macos.
-- Environment: `HOME=$WORKDIR`.
-
-Run 1: `launchctl list`, which answers exit 0.
-
-Standard output:
-
-```text
-PID	Status	Label
-```
-
-Status:
-
-- macos: pending, no real run attested it
-
 ### bootout-in-an-ssh-session-on-darwin
 
 a session that came in over ssh has no graphical domain of its own to boot a job out of
 
-Case file: `programs/launchctl/emulated/bootout-in-an-ssh-session-on-darwin.spec.yaml`
+Case file: `programs/launchctl/cases/bootout-in-an-ssh-session-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
@@ -59,7 +38,7 @@ Status:
 
 a domain of another user is no one's to boot a job out of, whatever the job
 
-Case file: `programs/launchctl/emulated/bootout-of-another-user-on-darwin.spec.yaml`
+Case file: `programs/launchctl/cases/bootout-of-another-user-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
@@ -81,7 +60,7 @@ Status:
 
 a job the user's own domain does not hold is no process to boot out, and the run exits 3
 
-Case file: `programs/launchctl/emulated/bootout-of-none-in-the-user-domain-on-darwin.spec.yaml`
+Case file: `programs/launchctl/cases/bootout-of-none-in-the-user-domain-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
@@ -98,3 +77,24 @@ Boot-out failed: 3: No such process
 Status:
 
 - macos: attested by runner `ab743d81` on macOS 26.6.2, at 2026-12-02T13:20:00Z
+
+### list-of-none
+
+a user whose domain holds no job lists the titles alone
+
+Case file: `programs/launchctl/cases/list-of-none.spec.yaml`
+
+- Runs on macos.
+- Environment: `HOME=$WORKDIR`.
+
+Run 1: `launchctl list`, which answers exit 0.
+
+Standard output:
+
+```text
+PID	Status	Label
+```
+
+Status:
+
+- macos: pending, no real run attested it

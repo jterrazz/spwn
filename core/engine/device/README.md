@@ -99,7 +99,7 @@ never its host, so it asks once with the host of `device-target`. A script needs
 A plan and a question carry a mark, `seen`, of the host of a link, the key and the
 families of a pairing, or what a forgetting takes. A face sends it back with the
 word. If any of them changed since, nothing runs and `device.changed` asks again
-with what is there now. A word with no mark, as an older face sends, is held to
+with what is there now. A word with no mark, as a script sends, is held to
 none. The sheet of a pairing always says what is let in, and who is let go when
 the list starts again.
 

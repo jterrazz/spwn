@@ -7,7 +7,7 @@ import { badSwitches } from '../../../host/host.ts';
 import { notLetGo, switchUnread } from '../../contract/switches.ts';
 import type { Aimed, Switches } from './switches.ts';
 
-// value: what a machine says it is, as the engine last read it (plan amendment 159).
+// value: what a machine says it is, as the engine last read it.
 export type Told = (context: Context, machine: string) => Promise<Traits>;
 
 // value: what the one gate reads: what a machine says it is, and the switches of the parts.
@@ -34,10 +34,10 @@ export async function here(
     return part.adapters === undefined || applies(part, await gate.told(context, machine));
 }
 
-// invariant: the one gate (plan amendment 159, `design/EXTENSION-ADAPTERS.md` section 5): a part is active on a machine
-// where it applies and is on there. A part of a space, which no switch turns, is active wherever it applies. The jobs
-// and the checks read this one function: a part off or not applying runs no job and reads no check there, and one whose
-// switch cannot be read throws, so neither runs and each says why.
+// invariant: the one gate: a part is active on a machine where it applies and is on there. A part of a space, which no
+// switch turns, is active wherever it applies. The jobs and the checks read this one function: a part off or not
+// applying runs no job and reads no check there, and one whose switch cannot be read throws, so neither runs and each
+// says why.
 export async function active(
     gate: Gate,
     context: Context,

@@ -121,8 +121,8 @@ async function answerOf(
 // manager would read otherwise (a pattern, another package, a removal), one it does not hold, one it answers with
 // no version or a version no manager prints, or a name that is none for its way refuses the plan, before any record
 // is written and any step runs, and so does, on This Mac, a package its manager says it would install by reaching root
-// itself (`climbs`), a cask shipped as an installer package (RECONCILED U13). A way with no manager confirms nothing. apt is asked from the lists given: a plan's
-// archive, or the machine's own at the carry.
+// itself (`climbs`), a cask shipped as an installer package. A way with no manager confirms nothing. apt is asked from
+// the lists given: a plan's archive, or the machine's own at the carry.
 export async function exactly(
     context: Context,
     machine: Machine,
@@ -150,9 +150,9 @@ export async function exactly(
 }
 
 // invariant: the version a manager holds each of several names at now is read as the user in one read of them all
-// (`newest`, RECONCILED 3.4: one batched read per manager), from the lists given, never refreshed; a read that fails,
-// as one of a name the manager no longer holds fails whole, or a manager with no such read, is asked name by name as a
-// plan asks it (`exactly`). A name it answers no version a manager prints of, or none, is left out: it says nothing.
+// (`newest`: one batched read per manager), from the lists given, never refreshed; a read that fails, as one of a name
+// the manager no longer holds fails whole, or a manager with no such read, is asked name by name as a plan asks it
+// (`exactly`). A name it answers no version a manager prints of, or none, is left out: it says nothing.
 export async function newest(
     context: Context,
     machine: Machine,
@@ -204,8 +204,7 @@ export function managerOf(way: string): string {
 // invariant: a step whose manager an earlier step of the same plan installed asks that manager, as the user, just
 // before it runs and after that install, whether it holds exactly one package of its name, by the same question and
 // with the same refusal as a plan's (`exactly`): refused, the step does not run, nor any after it. Held, the step runs
-// at the version the manager answered, and that is what it says it ran (plan amendment 199, EXACT-LATER). Every other
-// step is left as the plan named it.
+// at the version the manager answered, and that is what it says it ran. Every other step is left as the plan named it.
 export async function checked<Each extends { readonly plugin: string; readonly step: Step }>(
     context: Context,
     machine: Machine,

@@ -18,7 +18,7 @@ export function operatingOn(context: Context, tell: (operation: unknown) => void
 }
 
 // value: what tells the operation lines of the call this context answers, none for a call that is not declared to
-// last (plan amendment 160, JUDGEMENT-2026-12-05 section 1.5).
+// last.
 export function operating(context: Context): ((operation: unknown) => void) | undefined {
     const held = value(context, teller);
     return held instanceof Teller ? held.tell : undefined;

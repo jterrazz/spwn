@@ -240,9 +240,8 @@ input covered by the call's confirmation can trigger a long-action notice.
 Rules [record their own runs](../../core/engine/rules/internal/application/actions.ts).
 
 Those entries name `upkeep`, the rule and its duration. An act can
-record a resolved machine name and the declared reason for a failure. Older rows can
-lack these fields. The measured duration excludes time waiting for the turn. [Recording](ended.ts)
-runs after the turn is released. The engine normally waits up to five seconds
+record a resolved machine name and the declared reason for a failure. The
+measured duration excludes time waiting for the turn. [Recording](ended.ts) runs after the turn is released. The engine normally waits up to five seconds
 for it. A failure or timeout leaves the action's result unchanged. The log
 says so, and [`spwn needs list`](../../core/engine/findings/README.md) shows the
 action as finished or failed with its [journal](../../primitives/journal/README.md)

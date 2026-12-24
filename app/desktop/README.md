@@ -135,6 +135,6 @@ no digest to approve. Select fewer keys and request a
 [complete preview with a fresh digest](../../docs/guides/approve-a-change.md#include-removals).
 
 The window cannot measure historical disk usage, extension policies, Library
-sectors and tags on older engines, detached disks or detailed start and stop steps from these
+sectors, detached disks or detailed start and stop steps from these
 reads. A device's space savings remain unavailable. Missing measurements
 do not establish that the amounts are zero.

@@ -162,11 +162,10 @@ function facts(seen: Seen): Block {
     };
 }
 
-// invariant: the presenter is pure: This Mac's place, as the approved demo draws it (plan amendment 145 (b), D3), says
-// nothing what it is handed did not give. Its head makes a machine, asking its name as the command line does, and opens
-// a terminal on This Mac; it offers no gesture of a machine's life, since This Mac is never started, stopped nor
-// deleted from Spwn (plan amendments 140 (a) and 143 (c)). It opens on its tiles, then the machines it runs, and closes
-// on its facts.
+// invariant: the presenter is pure: This Mac's place, as the approved demo draws it, says nothing what it is handed did
+// not give. Its head makes a machine, asking its name as the command line does, and opens a terminal on This Mac; it
+// offers no gesture of a machine's life, since This Mac is never started, stopped nor deleted from Spwn. It opens on
+// its tiles, then the machines it runs, and closes on its facts.
 export function thisMacPlace(seen: Seen): Document {
     const byName = asks({ input: 'name', kind: asksName });
     const nothing = asks({ kind: asksNothing });

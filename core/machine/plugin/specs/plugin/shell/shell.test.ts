@@ -33,7 +33,7 @@ function planOf(told: readonly [unknown, string, string]): readonly [string, rea
 describe('shell', () => {
     afterEach(settled);
 
-    test('a script fetched from its address runs by the shell its plugin declares: bash is handed the very bytes fetched as one word, never piped (plan amendment 203 (a))', async () => {
+    test('a script fetched from its address runs by the shell its plugin declares: bash is handed the very bytes fetched as one word, never piped', async () => {
         // Given - dev, the plugin whose fetched script is declared bash, and its address serving a body of bash
         const { dev, root } = bench();
         root.library.set('fetched', bashPlugin);
@@ -55,7 +55,7 @@ describe('shell', () => {
         ]).toStrictEqual([0, '', 1, true, false, false]);
     });
 
-    test('a script runs by its shell named from the root, /bin/sh or /bin/bash, never a shell found on a PATH (plan amendment 204)', async () => {
+    test('a script runs by its shell named from the root, /bin/sh or /bin/bash, never a shell found on a PATH', async () => {
         // Given - two machines, one whose plugin runs its fetched script by sh and one by bash
         const bySh = bench();
         bySh.root.library.set('fetched', fetchedPlugin);
@@ -82,7 +82,7 @@ describe('shell', () => {
         ]);
     });
 
-    test('a script fetched from its address that declares no shell runs by sh, as before (plan amendment 203 (a))', async () => {
+    test('a script fetched from its address that declares no shell runs by sh, as before', async () => {
         // Given - dev, the plugin whose fetched script declares no shell
         const { dev, root } = bench();
         root.library.set('fetched', fetchedPlugin);
@@ -101,7 +101,7 @@ describe('shell', () => {
         ]).toStrictEqual([0, '', true, false]);
     });
 
-    test('the shell is part of what the owner consents to: the plan says bash, its digest is not the one of the same script run by sh, and the digest of one never installs the other (plan amendment 203 (a))', async () => {
+    test('the shell is part of what the owner consents to: the plan says bash, its digest is not the one of the same script run by sh, and the digest of one never installs the other', async () => {
         // Given - two machines, one whose plugin runs its script by sh and one whose plugin runs it by bash
         const bySh = bench();
         bySh.root.library.set('fetched', fetchedPlugin);
@@ -142,7 +142,7 @@ describe('shell', () => {
             "kind: plugin\nsummary: 'A script.'\napp:\n    install:\n        script:\n            - run: install-it\n              installed-if: { path: ~/.it }\n              shell: bash\n",
         ],
     ])(
-        'a manifest with %s is refused as unfit before anything is fetched or run (plan amendment 203 (a))',
+        'a manifest with %s is refused as unfit before anything is fetched or run',
         async (_what, manifest) => {
             // Given - dev, and a plugin whose script names a shell it may not
             const { dev, root } = bench();

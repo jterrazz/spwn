@@ -33,8 +33,7 @@ state. An uncovered command can cause a refusal even if its caller
 would accept a nonzero exit.
 
 - Write one behavior in `programs/<program>/cases/*.spec.yaml`. The
-  [reader](../double/src/case.ts) also includes `emulated/` cases and
-  excludes matching entries in [dropped.txt](dropped.txt). Use
+  [reader](../double/src/case.ts) takes every one. Use
   `-on-linux` or `-on-darwin` before `.spec.yaml` for a kernel restriction.
 - Start with a fixture beside the case. Each case gets fresh state.
   List the arguments after the program in each run, separated by
@@ -244,7 +243,7 @@ use of these values.
 
 ### Hardware and disk readings
 
-- [Seeded cases](programs/sysctl/emulated/) can check formatting
+- [A seeded case](programs/sysctl/cases/hardware-seeded-on-darwin.spec.yaml) can check formatting
   without predicting real counters. The Mac models available memory
   as free pages and zeroes the other three counts. It has no `vm_stat`
   model, and a real run holds the four counts to that program's. Registry

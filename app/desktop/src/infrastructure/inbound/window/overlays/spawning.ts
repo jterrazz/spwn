@@ -27,7 +27,7 @@ export type Spawn = {
     readonly reread?: { readonly file: string; readonly job: Job | undefined };
 };
 
-// value: the most machines one spawn makes (UI-SPEC §4, "How many 1 to 3").
+// value: the most machines one spawn makes.
 export const MOST = 3;
 
 // value: images and Machinefiles a machine can be spawned from, except entries marked for the host.

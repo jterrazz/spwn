@@ -68,7 +68,7 @@ function effect(node: ts.Node): boolean {
 
 // invariant: a suite of a cell or a contract specification does nothing as it loads but declare: every call,
 // construction, wait or assignment that runs at its top is its `describe` itself, so the router's listing run and a
-// cell run the same file to the same names, and nothing runs on the guest or the VM outside a chain (TIER-R c10).
+// cell run the same file to the same names, and nothing runs on the guest or the VM outside a chain.
 export const declaresOnly: Rule = {
     check(tree) {
         return suitesOf(tree, real).flatMap((file) =>
@@ -121,7 +121,7 @@ function declaredIn(body: ts.Node): readonly { name: string; node: ts.Node }[] {
 }
 
 // invariant: within the describe of a cell suite, no two tests are declared under the same name: a cell is asked for
-// one name, and could not tell which of two it ran (TIER-R c11).
+// one name, and could not tell which of two it ran.
 export const namedOnce: Rule = {
     check(tree) {
         return suitesOf(tree, ['cell']).flatMap((file) =>
@@ -193,7 +193,7 @@ const fromTheBox = 'a real suite takes its folders from its service';
 
 // invariant: a folder a suite of a cell or a contract holds comes from its service's `folder()` alone, on a real file
 // system the service gives back: its files and the `__setup__` files they import make no temporary folder of their own
-// and name no path but the system's own places (TIER-R c7).
+// and name no path but the system's own places.
 export const foldersFromTheBox: Rule = {
     check(tree) {
         return heldFiles(tree).flatMap((file) =>

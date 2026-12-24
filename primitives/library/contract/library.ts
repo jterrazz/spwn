@@ -42,8 +42,7 @@ export const show: Reads<typeof showInput, Shown> = {
     summary: 'Show one file: what it names, which files name it, where it lives, and its text.',
 };
 
-// value: Go's `New`, named `create` here since `new` is a word of the language. It writes a file of the owner, so it
-// acts, though it asks no word.
+// value: `create` makes a new source. It writes a file of the owner, so it acts, though it asks no word.
 export const create: Acts<typeof newInput, Made> = {
     answers: made,
     errors: [badKind, badName, exists, unreadable],

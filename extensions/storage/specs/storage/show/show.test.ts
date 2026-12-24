@@ -54,8 +54,8 @@ const read = {
     used: 4748,
 };
 
-// value: the volume each system's disk is read on: a Mac's is the volume its data is on, never its sealed root
-// (plan amendment 158 (S1)), and what the read says of it there.
+// value: the volume each system's disk is read on: a Mac's is the volume its data is on, never its sealed root, and
+// what the read says of it there.
 type Held = { readonly free: number; readonly used: number; readonly volume?: string };
 
 const volumes: Readonly<Record<string, readonly [string, Held]>> = {

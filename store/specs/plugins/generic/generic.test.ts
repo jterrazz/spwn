@@ -7,7 +7,7 @@ import { installer } from '../__setup__/installer.ts';
 const folder = join(import.meta.dirname, '../../../plugins');
 
 // value: the generic tools of a Linux bench, each the store's because nothing in it is one person's, with the packages
-// it asks of apt on Debian (plan amendment 187: generic tools go to `@spwn`, the owner's pins stay in his fleet).
+// it asks of apt on Debian (generic tools go to `@spwn`, the owner's pins stay in his fleet).
 const fromApt: ReadonlyMap<string, readonly string[]> = new Map([
     ['bat', ['bat']],
     ['build-essential', ['build-essential']],
@@ -24,14 +24,14 @@ const fromApt: ReadonlyMap<string, readonly string[]> = new Map([
 ]);
 
 // value: the generic tools a Linux machine installs in the home by the script of their own makers, each fetched from
-// the address its maker serves it at (DECISIONS of 2026-12-14, "answers to the 12 questions", ruling 1).
+// the address its maker serves it at.
 const onLinux: ReadonlyMap<string, string> = new Map([
     ['mise', 'https://mise.run'],
     ['uv', 'https://astral.sh/uv/install.sh'],
 ]);
 
 // value: the generic tools a Mac's gates need in the home, each installed by the script of its own maker, from the
-// address its maker serves it at (plan amendment 210: the build Mac's gate toolchain).
+// address its maker serves it at (the build Mac's gate toolchain).
 const onAMac: ReadonlyMap<string, string> = new Map([
     ['mise', 'https://mise.run'],
     ['rustup', 'https://sh.rustup.rs'],
@@ -91,8 +91,7 @@ function readOf(name: string): Found {
 
 describe('generic', () => {
     // invariant: each generic tool of a Linux bench is a plugin of the store that anyone picks, installed on Debian by
-    // apt as root and naming exactly its packages, so a fleet names `@spwn/<tool>` and never writes its own copy (MF-6,
-    // plan amendment 187).
+    // apt as root and naming exactly its packages, so a fleet names `@spwn/<tool>` and never writes its own copy.
     test('every generic tool installed by apt is a plugin of the store, installed on Debian by its packages as root', () => {
         // Given - each generic tool apt installs, read from the store
         const read = [...fromApt.keys()].map((name) => [name, readOf(name)] as const);
@@ -137,7 +136,7 @@ describe('generic', () => {
     });
 
     // invariant: the generic tools a Mac's gates need in the home, mise and rustup, each install on macOS by the
-    // script of its maker, never as root (plan amendment 210: the build Mac's gate toolchain).
+    // script of its maker, never as root (the build Mac's gate toolchain).
     test("every generic tool a Mac installs in the home is installed by its maker's script, never as root", () => {
         // Given - mise and rustup, read from the store
         const read = [...onAMac.keys()].map((name) => [name, readOf(name)] as const);

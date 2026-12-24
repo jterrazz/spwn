@@ -309,7 +309,7 @@ describe('copy', () => {
         expect(c.dialed.filter((name) => name === 'raw' || name === 'off')).toStrictEqual([]);
     });
 
-    test('an end of a copy is read as the oracle reads it: a machine named as no machine may be, or a path that climbs, is refused', async () => {
+    test('an end of a copy that is a machine named as no machine may be, or a path that climbs, is refused', async () => {
         // Given - ends that name a machine wrongly, a path of a machine that climbs out of its home, or reads as a URL
         const c = await copying();
         const ends = [

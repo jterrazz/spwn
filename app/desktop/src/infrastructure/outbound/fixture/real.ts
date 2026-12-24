@@ -37,9 +37,9 @@ const HARDWARE = {
 const MAC = { ...HARDWARE, disk: 893 * 1024 ** 3 };
 
 // value: a machine works within what it was given, never within the Mac's own.
-function activity(at: number, span: unknown, legacy: boolean, room: ReturnType<typeof roomOf>) {
+function activity(at: number, span: unknown, uncounted: boolean, room: ReturnType<typeof roomOf>) {
     const { cores, disk: total, memoryBytes } = room ?? MAC;
-    const capacity = legacy ? {} : { cores };
+    const capacity = uncounted ? {} : { cores };
     const disk = { total, used: Math.round(total * 0.561) };
     const share = memoryBytes / HARDWARE.memoryBytes;
     const pace = room === undefined ? 1 : 0.3;
@@ -151,7 +151,7 @@ function extensions(machine: string) {
     };
 }
 
-function answers(at: number, legacy: boolean): Readonly<Record<string, unknown>> {
+function answers(at: number, uncounted: boolean): Readonly<Record<string, unknown>> {
     const machine = 'This Mac';
     return {
         'devices.show': {
@@ -160,7 +160,7 @@ function answers(at: number, legacy: boolean): Readonly<Record<string, unknown>>
             channels: ['machines'],
             fingerprint: 'example',
             paired: '',
-            ...(legacy ? {} : HARDWARE),
+            ...(uncounted ? {} : HARDWARE),
         },
         ...IDLE,
         'extensions.list': {
@@ -197,24 +197,25 @@ function answers(at: number, legacy: boolean): Readonly<Record<string, unknown>>
 export function realFleet(
     timer: Timer,
     {
-        legacy = false,
+        uncounted = false,
         macs = {},
         wrap,
     }: {
-        readonly legacy?: boolean;
+        // value: whether the Mac says no count of its processors, nor what it is made of.
+        readonly uncounted?: boolean;
         readonly macs?: Macs;
         readonly wrap?: (transport: Transport) => Transport;
     } = {},
 ): Fleet {
     const now = () => timer.now?.().getTime() ?? FIXED_NOW;
-    const docs = { ...answers(now(), legacy), ...(legacy ? {} : CAUSED) };
-    const asked = macsOf(now, { ...macs, legacy });
+    const docs = { ...answers(now(), uncounted), ...(uncounted ? {} : CAUSED) };
+    const asked = macsOf(now, macs);
     const transport: Transport = (call, input, heard, word) => {
         const answer =
             plannedOf(call, input, word) ??
             asked(call, input) ??
             (call === 'activity.show'
-                ? activity(now(), input.span, legacy, roomOf(macs.held, input.machine))
+                ? activity(now(), input.span, uncounted, roomOf(macs.held, input.machine))
                 : docs[call]);
         if (answer !== undefined) {
             heard({ kind: 'line', line: JSON.stringify({ answer }) });

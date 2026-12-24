@@ -6,15 +6,14 @@ import type { Job } from './life.ts';
 import type { Parts } from './parts.ts';
 import { settling } from './settling.ts';
 
-// value: the oracle's cadence (`E/activity/tiers.go:12-13`, `E/engine/jobs/sample.go:52-58`): a machine a window
-// watches is beaten every 2 s, any other every minute, in milliseconds.
+// value: the cadence: a machine a window watches is beaten every 2 s, any other every minute, in milliseconds.
 export const watchedEvery = 2000;
 export const idleEvery = 60_000;
 
-// value: the seconds between two runs of a job on one machine when it says none (`design/EXTENSION-ADAPTERS.md` 6).
+// value: the seconds between two runs of a job on one machine when it says none.
 const jobEvery = 60;
 
-// value: the longest a job may run, in milliseconds, whatever its `every` (`design/EXTENSION-ADAPTERS.md` section 6).
+// value: the longest a job may run, in milliseconds, whatever its `every`.
 export const boundMost = 30_000;
 
 // value: a page read keeps its machine on the faster beat for ten seconds.
@@ -23,8 +22,8 @@ const watchedFor = 10_000;
 // value: discovery follows the idle beat, but a stalled list still has a separate, shorter deadline.
 const listBound = 10_000;
 
-// value: the one lane of a machine that the beat and the long actions share (plan amendment 159): whether a long
-// action holds the machine now. The beat asks it and never holds it.
+// value: the one lane of a machine that the beat and the long actions share: whether a long action holds the machine
+// now. The beat asks it and never holds it.
 export type Lane = { readonly busy: (machine: string) => boolean };
 
 // value: the lane while no long action registers itself: no machine is ever held.
@@ -106,7 +105,7 @@ export class Beats {
     }
 
     // invariant: a page read marks its machine watched from the next tick, for `watchedFor`: what a window reads is
-    // what it watches (the oracle held a watch open on the machine instead, `E/engine/process/watching.go:36-51`).
+    // what it watches.
     seen(page: string, scope: string): void {
         const machine = watchedBy(page, scope);
         if (machine !== undefined) {

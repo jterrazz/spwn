@@ -1,6 +1,7 @@
 import { button, component, content, disabled, heading, link } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import { OLDER_SAID } from '../../../../../../application/fleet/read.ts';
 import { working } from '../../../../../../application/gateway/work.ts';
 import { windowVisibility } from '../../../../../outbound/shell/visibility.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
@@ -16,17 +17,18 @@ async function unmeasured() {
 
     const text = flat(result.content.text);
     expect(text).toContain(
-        'This Spwn is older: it does not give check results, rules or free memory. Install the latest Spwn to see them.',
+        'Checks This is another version of Spwn. Update it to see this. Rules This is another version of Spwn. Update it to see this.',
     );
     expect(result.html.text).not.toContain('class="sbar"');
     expect(text).not.toMatch(
         /unavailable|No reading of|\/ 43 pass|\/ 6 on|Last night|Software developer/u,
     );
     expect(text).toContain('Open the Library');
-    expect([text.includes('Other…'), result.html.text.includes('class="hi"')]).toStrictEqual([
-        false,
-        false,
-    ]);
+    expect([
+        text.includes('Other…'),
+        result.html.text.includes('class="hi"'),
+        result.html.text.includes(`title="${OLDER_SAID}"`),
+    ]).toStrictEqual([false, false, true]);
 }
 
 // value: the tones of the dots beside the names of the devices, in the order they are drawn.
@@ -45,8 +47,8 @@ describe('command', () => {
             },
         );
 
-        // Then - the reason is written once, and what it can do stays open
-        expect(result.content.text.match(/This Spwn cannot do this yet\./gu)).toHaveLength(1);
+        // Then - the reason is written on that one row, and what it can do stays open
+        expect(result.html.text.split(`<span>${OLDER_SAID}</span>`)).toHaveLength(2);
         expect(result.html.text).toMatch(/<button class="btn sm" type="button">Restart…/u);
     });
 
@@ -333,9 +335,9 @@ describe('command', () => {
             read: {
                 kind: 'unread',
                 older: true,
-                said: 'this Spwn is older and does not give checks',
+                said: OLDER_SAID,
             },
-            says: 'This Spwn is older: it does not give check results. Install the latest Spwn to see them.',
+            says: 'Checks This is another version of Spwn. Update it to see this.',
             state: 'an engine that does not know the call',
         },
         {
@@ -360,9 +362,9 @@ describe('command', () => {
             await visitor.see(heading('Command post'));
         });
 
-        // Then - only the engine that does not know the call is called older
+        // Then - only the engine that does not know the call is said to be another version
         const text = flat(result.content.text);
         expect(text).toContain(says);
-        expect(text.includes('Spwn is older')).toBe('older' in read);
+        expect(text.includes('another version of Spwn')).toBe('older' in read);
     });
 });

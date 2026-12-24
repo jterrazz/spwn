@@ -73,7 +73,7 @@ describe('records', () => {
             machine.run(['systemctl', 'is-active', 'constructor']).stdout,
         ];
 
-        // Then - each is answered as the Go answers a name the state does not hold
+        // Then - each is answered as the programs answer a name the state does not hold
         expect(asked).toStrictEqual([
             'nobody has proven what `sudo -n apt-get install -y -qq toString` answers on ubuntu-24.04: add a case',
             1,

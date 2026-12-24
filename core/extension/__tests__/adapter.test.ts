@@ -3,8 +3,8 @@ import { defineExtension } from '../extension.ts';
 import type { Traits } from '../machine.ts';
 import { machineOf } from './__setup__/machine.ts';
 
-// value: what real machines say they are, as the engine reads them (plan amendment 159, `design/EXTENSION-ADAPTERS.md`
-// section 4.2): this Mac, a macOS guest, Ubuntu 24.04, Debian 12, Rocky 9, and a Linux that says no distribution.
+// value: what real machines say they are, as the engine reads them: this Mac, a macOS guest, Ubuntu 24.04, Debian 12,
+// Rocky 9, and a Linux that says no distribution.
 const thisMac: Traits = {
     arch: 'arm64',
     distro: 'macos',

@@ -49,7 +49,7 @@ async function footprint(
 }
 
 // value: what the engine kept of a load, the least of its readings once the load ended, never the garbage not yet
-// collected under the load (plan amendment 214); nothing when no reading answered a number above 0.
+// collected under the load; nothing when no reading answered a number above 0.
 export function kept(readings: readonly (number | undefined)[]): number | undefined {
     const read = readings.filter((one): one is number => one !== undefined && one > 0);
     return read.length === 0 ? undefined : Math.min(...read);

@@ -19,8 +19,7 @@ const placeWords = [
 ];
 
 // value: the far calls whose input is named as a place and is none of the Mac that answers, each with why; a call is
-// written here only once its input was read and judged. The oracle's `agents.list` and `projects.show` left with the
-// Agent and OS spaces (DECISIONS "beta 1.0 is the Machine domain alone").
+// written here only once its input was read and judged.
 export const notAPlace: Readonly<Record<string, string>> = {
     'ports.declare':
         "`--url` is the address a route is reached at, kept in the machine's table and never opened by this Mac",

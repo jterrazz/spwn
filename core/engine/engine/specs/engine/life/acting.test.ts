@@ -30,9 +30,8 @@ function beating(job: Job): {
     };
 }
 
-// invariant: a job that acts (`acts` of the extension API's `Job`, the orchestrator's ruling B1 for SETUP-L6) runs as an
-// act under its own bound: what it runs on a guest is given no reading's time, and it is cut at its bound alone, never
-// at the 30 s of a job that reads.
+// invariant: a job that acts (`acts` of the extension API's `Job`) runs as an act under its own bound: what it runs on
+// a guest is given no reading's time, and it is cut at its bound alone, never at the 30 s of a job that reads.
 describe('acting', () => {
     test('a job that acts is an act under its own bound: a step of it longer than a reading, and than 30 s, completes', async () => {
         // Given - a job that acts for an hour at most, whose one step waits for a release, writing down what it is given

@@ -65,7 +65,7 @@ export function activity(): Extension {
         ],
         jobs: [
             // invariant: a sample is held to a bound of its own, past the beat's 2 s, since `netstat -ib` alone took 5 s
-            // on a Mac whose addresses are looked up by name (E2E-FIX-A #8): cut at the beat, no sample was ever read.
+            // on a Mac whose addresses are looked up by name: cut at the beat, no sample was ever read.
             {
                 acts: { bound: sampleBound },
                 every: 2,

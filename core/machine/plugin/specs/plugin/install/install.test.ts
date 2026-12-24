@@ -28,7 +28,7 @@ function scriptRan(line: string): boolean {
 describe('install', () => {
     afterEach(settled);
 
-    // invariant: a plugin no source holds is said unknown before an install asks its word (E2E-FIX-A #13).
+    // invariant: a plugin no source holds is said unknown before an install asks its word.
     test(
         'an install of a plugin no source holds is refused unknown before it asks anything',
         unknownPlugin,

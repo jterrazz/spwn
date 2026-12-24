@@ -75,7 +75,7 @@ describe('merged', () => {
     });
 
     // invariant: objects merge by key, his keys win and are never rewritten; arrays are a union, his entries first in his
-    // order, ours appended once; the mark says exactly the entries Spwn added (the orchestrator's ruling of L4b).
+    // order, ours appended once; the mark says exactly the entries Spwn added.
     test("a JSON file is merged into his by entries: his keys win, his array entries stay first, and the mark says only Spwn's", async () => {
         // Given - his settings, with a hook of his under the same array, his own model, and keys of his alone
         const at = seeded(`${JSON.stringify(his, undefined, 2)}\n`);

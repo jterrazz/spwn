@@ -249,7 +249,7 @@ function declared(dev: Machine): readonly string[] {
     });
 }
 
-// invariant: E2E-FIX-B #24: a sign-in its program leaves unread says why, and one that reads says no why.
+// invariant: a sign-in its program leaves unread says why, and one that reads says no why.
 async function unreadProvider(): Promise<void> {
     const bare = newMachine('bare', accounts())
         .answer('ada\n', 0, 'gh', 'api', 'user', '--jq', '.login')

@@ -137,8 +137,7 @@ describe('fleet', () => {
     afterEach(settled);
 
     // invariant: every plugin of the store the fleet's Linux bench names plans on a fresh Ubuntu of the world, alone and
-    // all together, so `machinefile plan` of `@fleet/workshop` is refused by no plugin of the store (MF day M1, plan
-    // amendment 198).
+    // all together, so `machinefile plan` of `@fleet/workshop` is refused by no plugin of the store.
     test('every plugin of the store @fleet/workshop installs plans on Linux, alone and all together', async () => {
         // Given - the store's plugins the fleet's Linux bench installs, read from its files
         const named = storePluginsOf('machinefiles/workshop.yaml');
@@ -180,7 +179,7 @@ describe('fleet', () => {
 
     // invariant: every plugin of the store the fleet's build Mac installs, its gate toolchain among them, plans on a fresh
     // Mac of the world, alone and all together, so `machinefile plan` of `@fleet/foundry` is refused by no plugin of
-    // the store (plan amendment 210).
+    // the store.
     test('every plugin of the store @fleet/foundry installs plans on macOS, alone and all together, mise and rustup among them', async () => {
         // Given - the store's plugins the fleet's build Mac installs, read from its files
         const named = storePluginsOf('machinefiles/foundry.yaml');
@@ -206,10 +205,10 @@ describe('fleet', () => {
     });
 
     // invariant: the whole Machinefile of the fleet's Linux bench, its packs and the fleet's plugins they name, plans and
-    // applies on a fresh Ubuntu of the world, which holds no Bun until the plan's own step installs it (plan amendment
-    // 199, EXACT-LATER): agent-browser's name is asked of Bun once the plan's own step installed it, and installed at
-    // the version it answered; the ink press's root part runs through the one port of root, as the admin step the
-    // plan authorized, before its user part runs as the user (plan amendment 200).
+    // applies on a fresh Ubuntu of the world, which holds no Bun until the plan's own step installs it: agent-browser's
+    // name is asked of Bun once the plan's own step installed it, and installed at the version it answered; the ink
+    // press's root part runs through the one port of root, as the admin step the plan authorized, before its user part
+    // runs as the user.
     test('the whole of @fleet/workshop plans and applies on a fresh Ubuntu with no Bun', async () => {
         // Given - a fresh Ubuntu of the world whose Library holds the store and the fleet's plugins and packs
         const dev = inWorld('linux', { beside: filesOf('plugins'), store: true }, filesOf('packs'));
@@ -260,7 +259,7 @@ describe('fleet', () => {
     });
 
     // invariant: the fleet's guest-shell adds its user to the group docker, so planned alone it installs Docker first,
-    // which makes that group, then runs as root (plan amendment 204 (b)).
+    // which makes that group, then runs as root.
     test('the guest shell planned alone installs Docker first, then runs as root', async () => {
         // Given - a fresh Ubuntu of the world whose Library holds the store and the fleet's plugins
         const dev = inWorld('linux', { beside: filesOf('plugins'), store: true });
@@ -282,7 +281,7 @@ describe('fleet', () => {
 
     // invariant: the ink press's root part reaches root only as the admin step its `sudo: true` makes it; the same
     // script run as the user refuses the whole apply before any step runs, as every step that is no admin step is
-    // judged (plan amendment 200).
+    // judged.
     test('the ink press root part run as the user refuses the apply of @fleet/workshop before anything runs', async () => {
         // Given - the fleet's plugins, ink-press-root's method without its `sudo: true`
         const plugins = new Map(filesOf('plugins'));

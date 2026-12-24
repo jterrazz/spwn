@@ -110,7 +110,7 @@ fn kept_of(text: &str) -> String {
 // invariant: engine's own; it is read for an engine of another pid only when no engine holds the lock now and that
 // invariant: engine said the very words the refusal tells, cut as the app keeps them (`kept_of`): a refused engine
 // invariant: the app started again leaves its own pid,
-// invariant: and the same refusal (PREVIEW-FIX, the preview of 2026-12-06's finding 1). A lock held, or other words,
+// invariant: and the same refusal. A lock held, or other words,
 // invariant: read none.
 fn left_unheld(state: &Path, said: Option<&str>) -> Option<Marked> {
     let (_, marked) = left(state)?;

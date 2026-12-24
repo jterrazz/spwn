@@ -3,8 +3,8 @@ import type { Machine } from '../../domain/machine.ts';
 import { building, systemOf, unread } from './record.ts';
 import type { Record } from './record.ts';
 
-// value: a machine whose make wrote its record and never its guest: a make that runs, or one cut before its guest
-// (JUDGEMENT-2026-12-05 section 1.4); the operations say which.
+// value: a machine whose make wrote its record and never its guest: a make that runs, or one cut before its guest; the
+// operations say which.
 export function notMade(one: Record): Machine {
     return {
         ...builds(one),

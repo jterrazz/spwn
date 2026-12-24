@@ -71,8 +71,8 @@ console.log(said.LANG ?? '');`;
 }
 
 describe('seat', () => {
-    // invariant: a person sits at the terminal only when its input, its output and its errors are each a terminal; the
-    // oracle also read TERM, NO_COLOR, CI and two variables more, which no file but the adapter may read (K-01).
+    // invariant: a person sits at the terminal only when its input, its output and its errors are each a terminal;
+    // no variable of the environment is asked, which no file but the adapter may read (K-01).
     test('a person sits at the terminal when its three streams are terminals, and no stream fewer', () => {
         // Given - the answers of isatty for the three streams, each with one stream that is no terminal or unread
         const yes = { value: true };
@@ -130,7 +130,7 @@ describe('seat', () => {
     });
 
     // invariant: `ssh` and an editor run at the terminal are handed the home, the kind of the terminal and the language
-    // the owner's environment says, and no other of its variables (plan amendment 112, the re-check's findings 5, 6).
+    // the owner's environment says, and no other of its variables.
     test('a program run at the terminal is handed the home, TERM and LANG alone', async () => {
         // Given - an environment that sets TERM, LANG and PATH, read by K-01's adapter, and a seat composed with it
         const terminal = readIn({
@@ -152,8 +152,7 @@ describe('seat', () => {
     });
 
     // invariant: the editor runs with no shell, its words split at spaces, the file its last word; a name that holds a
-    // word a shell reads, or whose program is not named from the root, is refused before anything runs (plan amendment
-    // 112, the re-check's finding 8).
+    // word a shell reads, or whose program is not named from the root, is refused before anything runs.
     test('the editor runs with no shell, by its path and plain words, and a name a shell would read is refused', async () => {
         // Given - a seat that records what it runs
         const [seat, asked] = recording(['HOME=/home/owner']);

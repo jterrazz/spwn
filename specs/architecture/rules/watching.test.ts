@@ -5,7 +5,7 @@ describe('watching', () => {
         // Given - the proofs T-01 leaves to read the real home, because the real home is what they prove
         const listed = Object.keys(watchingTheHome);
 
-        // Then - they are the two the rule was ported with: a line only leaves the list
+        // Then - they are the two it holds today: a line only leaves the list
         expect(listed).toStrictEqual([
             'app/engine/__tests__/grounded.test.ts',
             'app/engine/specs/whole/__setup__/apart.ts',

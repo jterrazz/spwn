@@ -69,7 +69,7 @@ function healthOf(document: Document): Extract<Block, { readonly kind: 'table' }
 }
 
 describe('thismac', () => {
-    test('the home of This Mac is drawn as the demo draws it: its tiles and Needs you, the machines it runs, Health, its switches, Facts (D3, amendment 158 X)', () => {
+    test('the home of This Mac is drawn as the demo draws it: its tiles and Needs you, the machines it runs, Health, its switches, Facts', () => {
         // Given - This Mac's place, nothing needed, one extension a switch turns
 
         // When - the engine lays in what it alone knows

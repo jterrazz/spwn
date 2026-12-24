@@ -20,7 +20,7 @@ export type Listing = {
 
 // invariant: the search for the plugin that brings a way reads every plugin of the Library and sets apart each it
 // cannot read, and each source it cannot read, which fail a plan only when no plugin read brings the way, as one of
-// them may be the one that would (MF day M1).
+// them may be the one that would.
 export async function allOf(context: Context, library: Library): Promise<Listing> {
     const held = new Map<string, Manifest>();
     const unread: Error[] = [];

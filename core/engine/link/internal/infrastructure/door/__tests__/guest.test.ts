@@ -162,8 +162,8 @@ describe('guest', () => {
         ]);
     });
 
-    // invariant: the growth of a machine's start (plan amendment 176): a program written into a machine reaches the
-    // channel as the very bytes handed, a view of the same memory, never a copy of a hundred megabytes.
+    // invariant: the growth of a machine's start: a program written into a machine reaches the channel as the very
+    // bytes handed, a view of the same memory, never a copy of a hundred megabytes.
     test("a command's input reaches the guest's channel as the bytes it was handed, never copied", async () => {
         // Given - a shell over a session that keeps what it is handed, and an input inside a larger buffer
         const channel = new Channel();

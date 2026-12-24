@@ -85,8 +85,7 @@ function checkedOf(guests: readonly Guest[], at: number) {
     };
 }
 
-// invariant: an engine of before leaves a machine's system out, as a real one does.
-function listOf(guests: readonly Guest[], legacy: boolean) {
+function listOf(guests: readonly Guest[]) {
     return {
         machines: [
             { id: MAC, kind: 'this-mac', name: MAC, state: 'running', title: 'Mac Mini' },
@@ -96,7 +95,7 @@ function listOf(guests: readonly Guest[], legacy: boolean) {
                 id,
                 name: id,
                 state,
-                ...(legacy ? {} : { system }),
+                system,
             })),
         ],
     };
@@ -105,7 +104,7 @@ function listOf(guests: readonly Guest[], legacy: boolean) {
 // value: the answers of an engine about its Mac, the machines on it and the Mac it is linked with.
 export function macsOf(
     now: () => number,
-    { held, legacy, linked = 'on' }: Macs & { readonly legacy: boolean },
+    { held, linked = 'on' }: Macs,
 ): (call: string, input: Readonly<Record<string, unknown>>) => object | undefined {
     const guests = HELD[held ?? ''] ?? SEVERAL;
     const link: Linked = LINKED.find((one) => one === linked) ?? 'on';
@@ -142,7 +141,7 @@ export function macsOf(
                     : { cpus: one.cpus, id: one.id, memory: one.memory * 1024, state: one.state };
             }
             case 'machines.watch': {
-                return listOf(guests, legacy);
+                return listOf(guests);
             }
             default: {
                 return;

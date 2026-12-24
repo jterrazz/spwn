@@ -33,7 +33,7 @@ checks the form the engine and native host can carry.
 The [address](shell/address.ts) records routes under `#/`. Navigation pushes
 an entry and focuses the page heading. Filtering replaces an entry. Back and
 Forward use browser history. The [router](../../../application/routes/route.ts)
-translates known older addresses. A missing machine tab falls back to Overview.
+lands a short address on its page. A missing machine tab falls back to Overview.
 If no page handles a route, the shell offers a link to the Command post.
 Below 720 px the navigation uses a [drawer](shell/drawer.ts).
 

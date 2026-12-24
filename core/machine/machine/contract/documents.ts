@@ -5,8 +5,7 @@ import { wire } from '../../../kernel/schema/schema.ts';
 // a throwaway, left out for a machine that is kept, its kind, left out for a machine of the fleet and `this-mac` for
 // the Mac the engine runs on, the system it runs, `linux` or `macos`, left out while nothing here knows it, and the
 // title a face shows it by, the name the first run gave This Mac, left out for every other machine and before one was
-// given (QA-FINAL-B's F3). A create says in note what its owner should know of
-// the machine it made, left out when there is nothing.
+// given. A create says in note what its owner should know of the machine it made, left out when there is nothing.
 export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
@@ -110,7 +109,7 @@ const page = wire.document('Page', {
 });
 
 // value: a machine shown: its id, its name and state, the processors and the memory in megabytes what runs it holds
-// now, each left out when it says none or could not be read (plan amendment 151), and its pages.
+// now, each left out when it says none or could not be read, and its pages.
 export type Leftover = {
     readonly origin: string;
     readonly disk: number;

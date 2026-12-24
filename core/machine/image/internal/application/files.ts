@@ -68,9 +68,9 @@ export class Files {
     }
 
     // invariant: a name the Library holds no image of is `noImage`, and so is one an image built here from another file
-    // has: that image is the one `list` and `show` read, never built over from the Library (plan amendment 118,
-    // SMOKE-FIX's re-check finding 1). A file of the Library is read for its recipe only when it is the image's own, so
-    // one that makes no recipe never refuses the update of another image.
+    // has: that image is the one `list` and `show` read, never built over from the Library. A file of the Library is
+    // read for its recipe only when it is the image's own, so one that makes no recipe never refuses the update of
+    // another image.
     async shelved(context: Context, name: string): Promise<Recipe> {
         const file = anImage(name) ? await this.#shelfFile(context, name) : undefined;
         const built = await saying('the images built here', this.#store.built(context));

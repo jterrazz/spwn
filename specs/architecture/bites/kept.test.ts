@@ -12,7 +12,6 @@ import { ownersKept } from './__fixtures__/failures.ts';
 import { heldKept } from './__fixtures__/held.ts';
 import { iconedKept } from './__fixtures__/iconed.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
-import { record, recordedAnswer } from './__fixtures__/oldprogram.ts';
 import { blockedKept } from './__fixtures__/pages.ts';
 import { programsKept } from './__fixtures__/programs.ts';
 import { proofsKept } from './__fixtures__/proofs.ts';
@@ -178,18 +177,6 @@ describe('kept', () => {
 
         // Then - the rule of the declared outcomes says nothing of them
         expect(said(rules, files, { ...none, rule: 'E-03' })).toStrictEqual([]);
-    });
-
-    test("the oracle's recorded answers that name the old program, and a prose file that quotes one whole", () => {
-        // Given - the sound tree with the desktop's recording keeping such an answer, and a row that quotes it
-        const files = {
-            ...sound(),
-            ...record,
-            'specs/port/notes.md': `| \`${recordedAnswer}\` | the oracle's answer |\n`,
-        };
-
-        // Then - the rule of the old program says nothing of them
-        expect(said(rules, files, { ...none, rule: 'I-34' })).toStrictEqual([]);
     });
 
     test("the kernel and the API that say the same blocks, and the command line's own terminal blocks", () => {

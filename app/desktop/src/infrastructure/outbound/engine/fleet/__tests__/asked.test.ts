@@ -31,7 +31,7 @@ describe('asked', () => {
             false,
         ]);
         expect(older).toMatchObject({
-            said: 'This Spwn is older and does not give this. Install the latest Spwn to see it.',
+            said: 'This is another version of Spwn. Update it to see this.',
         });
         expect(failed).toMatchObject({ kind: 'unread', said: 'the rules are locked' });
         expect(waiting.kind).toBe('waiting');

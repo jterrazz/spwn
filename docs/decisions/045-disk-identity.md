@@ -3,7 +3,7 @@
 **Status:** Proposed
 **Date:** 2026-12-19
 
-**Status note (2026-12-22):** the owner answered "Later" on 2026-12-19. This build checks a disk identity in some places, such as [image cleanup](../../core/machine/hypervisor/README.md#when-does-an-image-receipt-permit-cleanup) and automatic deletion. The full contract below is not built, and machine rebuild stays closed.
+This is a proposal. The full contract below is not built. Spwn checks a disk identity in some places, such as [image cleanup](../../core/machine/hypervisor/README.md#when-does-an-image-receipt-permit-cleanup) and automatic deletion. Machine rebuild stays closed ([ADR-042](042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)).
 
 ## Context
 
@@ -13,7 +13,7 @@ A guest can take a name between a clone and a later identity read, between two b
 
 ## Decision
 
-Have create and fetch return the system and an opaque identity. Clone under a random, single-use name. Require a successful exit, one new directory for the operation and a disk and directory distinct from those previously listed. Account separately for concurrent private stages and for other arrivals whose receipts this adapter can still verify. Create a fresh private marker exclusively there. Read it back between two samples of the directory and disk. Its digest and both device and inode pairs identify the disk across rename. Require that identity for MAC setup, publication and any cleanup. Recheck the published disk before returning the original receipt. Legacy completion may confirm only the receipt the same hypervisor obtained at creation.
+Have create and fetch return the system and an opaque identity. Clone under a random, single-use name. Require a successful exit, one new directory for the operation and a disk and directory distinct from those previously listed. Account separately for concurrent private stages and for other arrivals whose receipts this adapter can still verify. Create a fresh private marker exclusively there. Read it back between two samples of the directory and disk. Its digest and both device and inode pairs identify the disk across rename. Require that identity for MAC setup, publication and any cleanup. Recheck the published disk before returning the original receipt. Completion may confirm only the receipt the same hypervisor obtained at creation.
 
 Let the caller require an identity on create (the source), start, stop, exec, resize, rename and delete. Verify a unique exact guest and the required state. Carry the expectation through every dispatch, including private and shared boots, bridge, timeout probes, stop retries and cancellation cleanup. Check again after executable verification. A lockdown proof belongs to one guest, disk and run. The caller retains responsibility for authenticating the lockdown connection.
 

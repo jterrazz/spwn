@@ -1,8 +1,8 @@
 import { closed } from './closed.ts';
 import type { Machine, Role, Traits } from './machine.ts';
 
-// value: where an adapter is placed (plan amendment 159): a layer of systems, `any`, `unix`, a system as `linux` or
-// `macos`, or a distribution as `ubuntu` or `debian`; and, when only one role of machine has it, that role.
+// value: where an adapter is placed: a layer of systems, `any`, `unix`, a system as `linux` or `macos`, or a
+// distribution as `ubuntu` or `debian`; and, when only one role of machine has it, that role.
 export type On = { readonly system: string; readonly role?: Role };
 
 // value: one adapter of a part: where it is placed, and what it makes for a machine there. One with no `make` only

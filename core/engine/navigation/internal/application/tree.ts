@@ -23,8 +23,8 @@ const everyTitle = 'Extensions';
 export const fleetTitle = 'Machines';
 
 // invariant: the tree holds the three spaces the desktop switches between, and the Agent and OS spaces hold no page in
-// beta 1.0 (DECISIONS "beta 1.0 is the Machine domain alone"): their trees are empty, and the desktop draws a page of
-// its own for each, "coming", that asks the engine nothing.
+// beta 1.0: their trees are empty, and the desktop draws a page of its own for each, "coming", that asks the engine
+// nothing.
 export type Trees = {
     readonly agent: readonly Group[];
     readonly machine: Group[];
@@ -63,7 +63,7 @@ function isOpening(shown: Shown): boolean {
 }
 
 // invariant: a page of the core read over every machine, and a list of the space its brick lists under no title, is an
-// entry of the untitled group that opens the Machine tree, before the machines, by its order (QA-REAL part 3, R5).
+// entry of the untitled group that opens the Machine tree, before the machines, by its order.
 export function openingPage(pages: readonly Shown[], trees: Trees): void {
     const entries = ordered(pages)
         .filter((shown) => isOpening(shown))
@@ -82,8 +82,7 @@ export function isAcross(shown: Shown): boolean {
 
 // invariant: every living extension of the Machine space is an entry of the group Extensions, once, by its order, after
 // the machines: its page read over every machine, or, for a page read one machine at a time, the page of every machine
-// the core writes for it (QA-REAL part 3, R5); the page of an outline too. It opens the page of the space, never a
-// machine's.
+// the core writes for it; the page of an outline too. It opens the page of the space, never a machine's.
 export function everyPage(pages: readonly Shown[], trees: Trees): void {
     const entries = ordered(pages)
         .filter(

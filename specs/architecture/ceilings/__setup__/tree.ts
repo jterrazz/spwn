@@ -48,19 +48,7 @@ const portsOpen = [
     '',
 ].join('\n');
 
-// value: the rows that let a recorded line differ, each a call and what it follows, a decision or nobody.
-export function differences(...rows: readonly (readonly [string, string])[]): string {
-    return JSON.stringify(
-        rows.map(([call, by]) => ({
-            asked: `{"call":"${call}","input":{}}`,
-            by,
-            now: 'y',
-            recorded: 'x',
-        })),
-    );
-}
-
-// value: a tree with a count of each kind: lists, a baseline, the port's two lists, stories that
+// value: a tree with a count of each kind: lists, a baseline, the list of the stories that pass, stories that
 // answer only "Spwn is not open", one that tells, and a fixture that is never a debt.
 export function tree(
     more: Readonly<Record<string, string>> = {},
@@ -79,9 +67,7 @@ export function tree(
         'extensions/ports/specs/stories/pending.txt': 'option ports share --plan\n',
         'specs/architecture/baseline.txt':
             'I-04 a.tsx 2 T5-DESKTOP a reason\nI-04 b.tsx 4 T5-DESKTOP a reason\n',
-        'specs/port/stories-passing.txt': 'app/cli/specs/stories/bare/configuration.spec.yaml\n',
-        'specs/port/replay/differences.json': '[]\n',
-        'specs/port/untranslated.txt': 'a_test.go::TestA owed by T1-HOST: why\n',
+        'specs/stories/passing.txt': 'app/cli/specs/stories/bare/configuration.spec.yaml\n',
         'packages/test/systems/__fixtures__/pending.txt': 'a fixture is never a debt\n',
         'packages/test/systems/pending.txt': 'a\nb\n',
         ...more,
@@ -98,11 +84,7 @@ export const written = [
     'app/cli/specs/stories/pending.txt ceiling 3',
     'extensions/ports/specs/stories/pending.txt ceiling 4',
     'specs/architecture/baseline.txt ceiling 6',
-    'specs/port/stories-passing.txt floor 1',
-    'specs/port/replay/differences.json:lines ceiling 0',
-    'specs/port/untranslated.txt:calls ceiling 0',
-    'specs/port/untranslated.txt:dropped ceiling 0',
-    'specs/port/untranslated.txt:tests ceiling 1',
+    'specs/stories/passing.txt floor 1',
     'packages/test/systems/pending.txt ceiling 2',
     '',
 ].join('\n');

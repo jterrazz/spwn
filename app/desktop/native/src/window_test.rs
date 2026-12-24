@@ -278,8 +278,7 @@ fn the_app_is_in_the_dock_while_its_window_shows_and_leaves_it_when_the_window_c
 }
 
 // invariant: the read of this Mac never holds the window: `window_mac` runs off the main thread, and the name is read
-// from the system's configuration store, never by NSHost, which can wait seconds on a reverse lookup (GUIDE-FIX
-// finding 4).
+// from the system's configuration store, never by NSHost, which can wait seconds on a reverse lookup.
 #[test]
 fn the_read_of_this_mac_runs_off_the_main_thread_and_asks_no_name_server() {
     // Given - the command of the window and the native read of the name

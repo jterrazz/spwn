@@ -11,24 +11,18 @@ export default defineConfig({
         },
         knip: {
             entry: {
-                'port/ssh-settle/__setup__/marked.ts':
+                'adapters/ssh2/__setup__/marked.ts':
                     'the first thing run.sh runs: whether the guest is marked, before any container or sshd',
-                'port/ssh-settle/__setup__/settle.ts':
+                'adapters/ssh2/__setup__/settle.ts':
                     'the harness of the ssh transport as a program, which compiled.guest.test.ts builds with bun build --compile and runs',
-                'port/__setup__/stories-run.ts':
-                    'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
-                'port/__setup__/plan.ts':
-                    'the generator `make port-lots` runs to write lots.txt from the plan and its merges',
+                'stories/__setup__/run.ts':
+                    'the report of the command line stories, which `make cli-stories` runs after the stories',
                 'extensions/adapters/__setup__/generate.ts':
                     'the writer of specs/extensions/adapters/adapters.txt `make generate` runs, the matrix of where each extension applies',
                 'extensions/manifest/__setup__/generate.ts':
                     'the writer of every extension.yaml `make generate` runs, each from the value of its extension',
                 'architecture/surface/__setup__/generate.ts':
                     'the writer of the two api.txt `make generate` runs',
-                'port/replay/__setup__/engine.ts':
-                    "the engine of the recording's world as a program, which replay.test.ts runs in that world's home",
-                'port/replay/__setup__/tart.ts':
-                    "the stand-in of the engine's own tart in the recording's world, which world.ts builds with bun build --compile",
                 'architecture/toolchain/__setup__/run.ts':
                     'what the lint runs last: the sources its passes left unread, the fixtures typed, and the commits read for secrets',
                 'architecture/readiness/__setup__/run.ts':
@@ -55,9 +49,12 @@ export default defineConfig({
             acceptance: 'the measures on real machines, each a page and the script that attests it',
             adapters: 'the stories of a real adapter, the real sshd among them',
             architecture: 'the rules of the tree, each with the fixtures that prove it bites',
-            port: 'the proofs of the port to TypeScript against its Go oracle, deleted with the Go',
+            emulated:
+                'the emulated kernel held to its cases and to the real one of a guest, by verb and by drawn sequence',
             shipped:
                 'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
+            stories:
+                'the lists of the stories of the command line, the ones that pass and the ones parked for a later space, held to the run and to the calls',
             workspace: 'the proofs of the workspace itself: the one Bun every target runs',
         },
     },

@@ -9,7 +9,7 @@ export const followed = declare('sources.followed', kept, sourceDocument);
 
 const encoder = new TextEncoder();
 
-// value: a source written as the oracle writes it, its folder left out when it has none.
+// value: a source, its folder left out when it has none.
 function written(source: Source): Uint8Array {
     return encoder.encode(
         JSON.stringify({

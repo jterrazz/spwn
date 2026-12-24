@@ -1,9 +1,8 @@
 import { Dot, Section, ShareBar } from '@spwn/components/graphite';
-import { useEffect } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Device, Operation, Series } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
+import { OLDER_SAID, servedOf } from '../../../../../application/fleet/read.ts';
 import { askingTone, deviceState } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
@@ -88,16 +87,19 @@ function RoomHead({
     asks,
     dated,
     device,
+    older,
     room,
     said,
 }: {
     readonly asks: boolean;
     readonly dated: string | undefined;
     readonly device: Device;
+    readonly older: boolean;
     readonly room: Room;
     readonly said: string | undefined;
 }): ReactElement {
     const quiet = room.stale || said === undefined;
+    const unknown = older ? OLDER_SAID : 'Free memory: unknown';
     return (
         <div className="hd">
             <b title={room.measured ? `${room.name} · ${room.vitals}` : room.name}>{room.name}</b>
@@ -105,9 +107,7 @@ function RoomHead({
             <span className="sp" />
             <span
                 className={quiet ? 't3' : 'mono'}
-                title={
-                    said === undefined && dated === undefined ? 'Free memory: unknown' : undefined
-                }
+                title={said === undefined && dated === undefined ? unknown : undefined}
             >
                 {said ?? dated ?? '—'}
             </span>
@@ -126,13 +126,11 @@ function RoomCard({
     device,
     open,
     room,
-    lacking,
 }: {
     readonly asks: boolean;
     readonly open: (route: Route) => void;
     readonly room: Room;
     readonly device: Device;
-    readonly lacking: (id: string, is: boolean) => void;
 }): ReactElement {
     const { cpu, memory, free, older, strain } = useActivity(room.id);
     const said = memoryFree(room, free);
@@ -142,12 +140,6 @@ function RoomCard({
             ? lastReadOf(memory, clock())
             : undefined;
     const lacks = said === undefined && dated === undefined;
-    useEffect(() => {
-        lacking(room.id, lacks && older);
-        return () => {
-            lacking(room.id, false);
-        };
-    }, [lacking, lacks, older, room.id]);
     const go = (): void => {
         open({ machine: room.id, page: 'machine', tab: 'overview' });
     };
@@ -160,7 +152,14 @@ function RoomCard({
             role="link"
             tabIndex={0}
         >
-            <RoomHead asks={asks} dated={dated} device={device} room={room} said={said} />
+            <RoomHead
+                asks={asks}
+                dated={dated}
+                device={device}
+                older={older}
+                room={room}
+                said={said}
+            />
             {room.stale ? null : (
                 <Readings
                     cpu={cpu}
@@ -178,12 +177,10 @@ function RoomCard({
 
 export function Rooms({
     asks,
-    lacking,
     open,
     view,
 }: {
     readonly asks: (id: string) => boolean;
-    readonly lacking: (id: string, is: boolean) => void;
     readonly open: (route: Route) => void;
     readonly view: {
         readonly devices: readonly Device[];
@@ -217,7 +214,6 @@ export function Rooms({
                         asks={asks(device.id)}
                         device={device}
                         key={device.id}
-                        lacking={lacking}
                         open={open}
                         room={roomOf(device, view.operations)}
                     />

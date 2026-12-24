@@ -60,7 +60,7 @@ async function causes(asked: () => Promise<unknown>): Promise<string> {
 }
 
 describe('program', () => {
-    // invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux (amendment 106).
+    // invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux.
     test('git is searched for in /usr/bin alone, on a Mac as on Linux', () => {
         // Given - the folders git is searched for in on each system
         const searched = [gitSearched('darwin'), gitSearched('linux')];
@@ -100,7 +100,7 @@ describe('program', () => {
     });
 
     // invariant: the engine hands the journal every act that ended through the program's `keep`, which keeps its line
-    // on the shelf of the memory the core was given (PLAN-TS amendment 88); before the memory is given, it keeps none.
+    // on the shelf of the memory the core was given; before the memory is given, it keeps none.
     test('the keep the program hands the process keeps a line of the journal on the shelf of the memory', async () => {
         // Given - the program, its keep asked once before its memory is given, then once after
         const { grounds } = await laidOut();
@@ -150,8 +150,7 @@ describe('program', () => {
     });
 
     // invariant: a copy of a shared source is read through the real door below its own folder: a link inside it, to a
-    // file outside the copy, is refused and never read, while a file beside it is (PLAN-TS T2-CORE row, T3-PRIM-1 read
-    // finding 5).
+    // file outside the copy, is refused and never read, while a file beside it is.
     test('a link inside a copy of a shared source is refused on the real door, and a file beside it is read', async () => {
         // Given - a copy laid by git at a commit the record holds, whose plugin `y` holds a link to a file outside it
         const { above, grounds } = await laidOut();
@@ -195,7 +194,7 @@ describe('program', () => {
 
     // invariant: a file the store keeps for a plugin is read from the store the program carries, below the plugin's own
     // folder, as the bytes the file holds: a path the store does not carry is refused before the store is asked, and a
-    // file it does not hold is none (PLAN-TS T2-CORE row, T2-PLUGIN read 3, amendment 103 (b)).
+    // file it does not hold is none.
     test('a file the store keeps for a plugin is read as its bytes from the store the program carries, and a path the store does not carry is refused', async () => {
         // Given - a carried store whose plugin `p` keeps a file and a hidden one, and a file of `q`
         const encoder = new TextEncoder();
@@ -230,7 +229,7 @@ describe('program', () => {
 
     // invariant: the brick names a plugin by its Library name, and the store the program carries is the source `spwn`:
     // a file of `@spwn/p` is read below `p`'s own folder, and a plugin of another source keeps no file of this store
-    // (MF day M1: `@spwn/zed`'s files were looked for under `plugins/@spwn/zed/`, plan amendment 198).
+    // (`@spwn/zed`'s files were looked for under `plugins/@spwn/zed/`).
     test("a file the store keeps for a plugin is read by the plugin's Library name, and none of the store for a plugin of another source", async () => {
         // Given - a carried store whose plugin `p` keeps a file
         const encoder = new TextEncoder();
@@ -355,8 +354,7 @@ describe('program', () => {
     });
 
     // invariant: an image of the Library is read by its name as a Machinefile is, from the one file of its folder
-    // `images/`, and the program names every image the Library holds, so the images' brick lists and builds them (plan
-    // amendment 112).
+    // `images/`, and the program names every image the Library holds, so the images' brick lists and builds them.
     test('the readers of the Library hand an image by its name, and name every image it holds', async () => {
         // Given - a project whose Library holds an image of the owner's
         const { grounds } = await laidOut();

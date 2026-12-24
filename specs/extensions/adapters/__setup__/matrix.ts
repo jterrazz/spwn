@@ -8,9 +8,9 @@ export const extensions = resolvePath(import.meta.dir, '../../../../extensions')
 // value: the file the matrix is written to, beside its test: no file stands at the root of the extensions.
 export const matrixFile = resolvePath(import.meta.dir, '../adapters.txt');
 
-// value: the fixture machines every extension of the build is read against (plan amendment 159,
-// `design/EXTENSION-ADAPTERS.md` section 7.3): This Mac, a macOS guest, Ubuntu, Debian, and a Linux guest that says no
-// distribution. Debian is here from the first day: it proves a distribution needs no edit of the engine.
+// value: the fixture machines every extension of the build is read against: This Mac, a macOS guest, Ubuntu, Debian,
+// and a Linux guest that says no distribution. Debian is here from the first day: it proves a distribution needs no
+// edit of the engine.
 export const machines: readonly (readonly [string, Traits])[] = [
     [
         'this-mac',
@@ -102,7 +102,7 @@ function row(cells: readonly string[]): string {
 // applying somewhere, Debian losing a page: each is a diff of this one file.
 export function matrix(all: readonly Extension[]): string {
     const lines = [
-        '# Written by `make generate` from every extension of the build (plan amendment 159); compared by a test.\n',
+        '# Written by `make generate` from every extension of the build; compared by a test.\n',
         row(['extension', ...machines.map(([name]) => name)]),
     ];
     for (const extension of all) {

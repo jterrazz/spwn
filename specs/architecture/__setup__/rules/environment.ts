@@ -6,8 +6,8 @@ import type { Tree } from '../tree.ts';
 import { keyOf, loadsAny, makersOf, reachedInto, valueUse } from './loaders.ts';
 
 // value: the one file that reads the environment, the engine's process adapter, and the variables it reads: the home,
-// the kind of the terminal and the language a program run at the person's terminal is handed (plan amendment 112),
-// and the terminal's PATH, which the doctor alone is handed to judge (plan amendment 121 (a)).
+// the kind of the terminal and the language a program run at the person's terminal is handed, and the terminal's PATH,
+// which the doctor alone is handed to judge.
 const environmentAdapter = 'core/engine/engine/internal/infrastructure/process/environment.ts';
 const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'PATH', 'TERM']);
 

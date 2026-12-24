@@ -74,7 +74,7 @@ export function simulates(dev: Machine, name: string): void {
 }
 
 // value: the folder a machine of the proofs keeps the lists its plans read in, as the user, and the words that point apt
-// at its lists and its cache there (QA-FINAL's N2).
+// at its lists and its cache there.
 export const folder = '/home/me/.cache/spwn-next/apt';
 export const pointed = [
     '-o',

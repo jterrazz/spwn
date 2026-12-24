@@ -7,7 +7,7 @@ import type { Wired } from '../../../schema/schema.ts';
 import { greet, Hello, mark, of } from '../../channel.ts';
 import type { Description } from '../../channel.ts';
 
-// value: the documents of the oracle's proofs, each its Go type declared as a value.
+// value: the documents of the proofs, each its Go type declared as a value.
 export const greeting = wire.document('greeting', { answer: wire.text(), greeting: wire.text() });
 export const routed = wire.document('routed', {
     answer: wire.text(),
@@ -136,7 +136,7 @@ export function changed(
 const modulus = 2_147_483_647;
 
 // value: a generator of numbers drawn from a seed, the same on every run: the port's own (the Park and Miller
-// generator, whose products stay exact in a number), where the oracle drew from Go's PCG.
+// generator, whose products stay exact in a number).
 export function seeded(seed: number): (below: number) => number {
     let state = seed % modulus || 1;
     return (below) => {

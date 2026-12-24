@@ -79,7 +79,7 @@ async function stateOf(images: Images): Promise<readonly string[]> {
 
 describe('fetching', () => {
     // invariant: an image this engine is fetching is said `fetching` by images list and show for as long as its fetch
-    // runs, and nothing else: absent before, here once it is held (plan amendment 146, GUI-A3 (1)).
+    // runs, and nothing else: absent before, here once it is held.
     test('an image is listed as fetching while this engine fetches it, and here once its fetch ended', async () => {
         // Given - the images of this build, none held, each fetch held until let go
         const { began, go, images } = fetchingImages(true);

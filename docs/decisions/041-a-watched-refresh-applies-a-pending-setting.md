@@ -3,8 +3,6 @@
 **Status:** Accepted
 **Date:** 2026-12-16
 
-The owner accepted this decision without comment on 2026-12-19.
-
 ## Context
 
 A stopped machine can miss an inherited choice. Its next read must show what remains to apply. A kernel call marked `reads` promises that no machine changes. A level must never run unattended.
@@ -15,7 +13,7 @@ Keep `settings.levels` and `settings.show` read-only. Report a missed change as 
 
 ## Consequences
 
-Inspection can run unattended. The face must request the watched refresh explicitly. A machine that is never refreshed may remain behind. Removing a level still requires confirmation. Public choices and the last inherited value per creation survive reset. The new store starts empty on upgrade.
+Inspection can run unattended. The face must request the watched refresh explicitly. A machine that is never refreshed may remain behind. Removing a level still requires confirmation. Public choices and the last inherited value per creation survive reset.
 
 ## Recovery after an interrupted write
 

@@ -52,8 +52,8 @@ function handedWhole(written: readonly number[], inputs: readonly string[]): boo
 }
 
 // invariant: every verb of a child is a call of the driver, told to the scheduler first; a program is written only
-// the input a kernel case hands it, whole (PLAN-TS amendment 63), and a write leaves that input unanswered until the
-// driver next reads the child; a let go of its streams no case proves on the emulated kernel.
+// the input a kernel case hands it, whole, and a write leaves that input unanswered until the driver next reads the
+// child; a let go of its streams no case proves on the emulated kernel.
 export function childOf(
     processes: Processes,
     proc: Proc,

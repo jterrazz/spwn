@@ -14,7 +14,6 @@ import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { needsNamed } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Ghost } from '../../parts/ghost.tsx';
-import { useLacking } from '../../parts/older.tsx';
 import { Refusal } from '../../parts/refused.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { Bones } from '../../parts/wait.tsx';
@@ -165,15 +164,12 @@ export function CommandPost(): ReactElement {
     const ruled = useRead(fleet.rules);
     const journal = served(useRead(fleet.journal));
     const now = useNow();
-    const memory = useLacking();
     if (devices.kind !== 'read') {
         return <Waiting devices={devices} />;
     }
     const all = everyOne(view.devices);
     const { unchecked, first, verified } = statusOf(results, needs, devices, all);
-    const rooms = (
-        <Rooms asks={asking(needs, results)} lacking={memory.lacking} open={open} view={view} />
-    );
+    const rooms = <Rooms asks={asking(needs, results)} open={open} view={view} />;
     const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
     return (
         <>
@@ -196,14 +192,7 @@ export function CommandPost(): ReactElement {
                 />
             )}
             {unchecked ? null : (
-                <Summary
-                    health={results}
-                    journal={journal}
-                    memoryless={memory.some}
-                    now={now}
-                    open={open}
-                    rules={ruled}
-                />
+                <Summary health={results} journal={journal} now={now} open={open} rules={ruled} />
             )}
             {first ? <Start library={view.library} /> : null}
             {first ? <FirstLook entries={journal} now={now} rooms={rooms} /> : rooms}

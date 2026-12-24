@@ -70,8 +70,8 @@ export async function unlessGone(
 // version its manager holds it at; a plugin changed since its install (a byte of its file, or of a file it takes from
 // the store) refuses the update first, and so does a name its manager no longer holds as exactly one package of that
 // name. A script fetched from its address is fetched again and runs, as its maker's installer updates what it
-// installed when run again; its step names its address as an install's does, and no body is recorded or compared
-// (DECISIONS of 2026-12-14, the orchestrator's arbitration (b) on S4). A script written in its plugin is asked nothing.
+// installed when run again; its step names its address as an install's does, and no body is recorded or compared. A
+// script written in its plugin is asked nothing.
 async function updated(context: Context, at: At, record: Install): Promise<readonly Act[]> {
     const { handed, lists, machine } = at;
     const chosen = await read(context, handed, machine, {

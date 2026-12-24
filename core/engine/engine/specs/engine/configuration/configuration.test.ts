@@ -153,7 +153,7 @@ describe('configuration', () => {
         expect(read).toContain('"word":"hello"');
     });
 
-    test('no variable of the environment is read: the scoped reads hold with the oracle variables of both parts set', () => {
+    test('no variable of the environment is read: the scoped reads hold with a variable named for each part set', () => {
         // Given - the test above run by a Bun of its own, started with SPWN_EXAMPLE_WORD and SPWN_OTHER_WORD set
         const ran = Bun.spawnSync(
             [process.execPath, 'test', import.meta.filename, '-t', scopedTest],

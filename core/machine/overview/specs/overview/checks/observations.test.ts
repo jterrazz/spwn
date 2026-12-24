@@ -17,7 +17,7 @@ describe('observations', () => {
         ['{"ok":false}', 'needs a look'],
         ['extra {"ok":false}', 'unknown'],
     ] as const)('a mixed check reads %s according to each declaration', async (output, state) => {
-        // Given - legacy literals and a structured result share a check
+        // Given - literals and a structured result share a check
         const shelf = library({
             '@spwn/job': `kind: plugin
 summary: Job.

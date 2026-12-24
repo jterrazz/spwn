@@ -264,7 +264,7 @@ export class Run {
     }
 
     // value: whether the words typed, before any flag, open with a command declared `closed`, or reach the call of one
-    // by another name: `engine doctor` is `doctor`'s call (E2E-FIX-A #6).
+    // by another name: `engine doctor` is `doctor`'s call.
     private closed(args: readonly string[]): boolean {
         const { closed = [], named: naming } = this.composed;
         const [call, found] = naming?.(args) ?? ['', false];

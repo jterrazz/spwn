@@ -3,9 +3,9 @@ import type { Field, Shape } from './shape.ts';
 
 const carries: unique symbol = Symbol('carries');
 
-// value: a named document of the wire as it is declared: this one value is its identity wherever it is held, as the
-// oracle tells a Go type by its package and its name, so two documents of one name declared apart are two documents;
-// its name alone is what the wire writes. A document of the kernel is the vocabulary every channel speaks, owned by none.
+// value: a named document of the wire as it is declared: this one value is its identity wherever it is held, so two
+// documents of one name declared apart are two documents; its name alone is what the wire writes. A document of the
+// kernel is the vocabulary every channel speaks, owned by none.
 export type Named = { readonly kernel: boolean; readonly name: string };
 
 // value: what a document holds as the wire carries it: its name when it is a named document, the form a list or a map
@@ -113,10 +113,10 @@ function fieldsOf(
     return listed.toSorted((a, b) => byBytes(a.key, b.key));
 }
 
-// value: the forms a document of the wire is declared with, each described as the oracle's describer reads the Go
-// type it replaces: a text, a closed list of words, a yes or no, a number, bytes and an instant (each a text held to
-// its limit), anything at all, a list, a map of texts to one form, the variants of a union, a document by its keys,
-// a key that may be left out, and a document held again inside itself.
+// value: the forms a document of the wire is declared with, each described: a text, a closed list of words, a yes or
+// no, a number, bytes and an instant (each a text held to its limit), anything at all, a list, a map of texts to one
+// form, the variants of a union, a document by its keys, a key that may be left out, and a document held again inside
+// itself.
 // invariant: a document of no name is never held again inside itself, so it is never said `again` and has no
 // identity: what holds it owns it, as a Go struct of no name is no type of its own.
 function documentOf<F extends Keyed>(named: Named | undefined, fields: F): Wired<DocumentOf<F>> {
@@ -139,11 +139,10 @@ function nameOf(name: string, kernel: boolean): Named | undefined {
     return name === '' ? undefined : Object.freeze({ kernel, name });
 }
 
-// value: the forms a document of the wire is declared with, each described as the oracle's describer reads the Go
-// type it replaces: a text, a closed list of words, a yes or no, a number, a whole number signed or not (all described
-// as a number), bytes and an instant (each a text held to its limit), anything at all, a list, a map of texts to one
-// form, the variants of a union, a document by its keys, a document of the kernel, a key that may be left out, and a
-// document held again inside itself.
+// value: the forms a document of the wire is declared with, each described: a text, a closed list of words, a yes or
+// no, a number, a whole number signed or not (all described as a number), bytes and an instant (each a text held to its
+// limit), anything at all, a list, a map of texts to one form, the variants of a union, a document by its keys, a
+// document of the kernel, a key that may be left out, and a document held again inside itself.
 export const wire = {
     any: (): Wired<unknown> => form(() => shaped('any')),
     bool: (): Wired<boolean> => form(() => shaped('yes-or-no')),
@@ -221,7 +220,7 @@ const fieldDocument = wire.vocabulary('Field', {
 });
 
 // value: a description as the wire carries it, the document of the kernel that two builds exchange to say what they
-// read and answer: the oracle's `schema.Shape` as its describer reads it, its presence an open text.
+// read and answer, its presence an open text.
 export const shapeDocument: Wired<unknown> = wire.vocabulary('Shape', {
     Fields: wire.list(fieldDocument),
     Form: wire.text(),

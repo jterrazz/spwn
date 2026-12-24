@@ -47,7 +47,7 @@ function wireSays(tree: Tree): readonly string[] {
 // invariant: the root guard is named by one file of the program, the steps of the root child, which resolves it in the
 // folder of its own program; and the wire the engine writes to that child has no field a path of the guard could ride,
 // the input of a step among them, bytes no path is read from: so no engine, extension or plugin can hand root another
-// guard (ROOT-SUPERVISOR, the design's structural rule).
+// guard (the design's structural rule).
 export const guardNamed: Rule = {
     check(tree) {
         const naming = zoneScripts(tree)
@@ -63,8 +63,8 @@ export const guardNamed: Rule = {
 };
 
 // value: the crate of the door, and the most lines of Rust it holds outside its tests and its proofs: the addon, its
-// keychain over the Security framework (amendment 84), the Secure Enclave's key with the owner's sheet (amendment 69)
-// and the root guard, at their measured size and a small margin (PLAN-TS amendment 73).
+// keychain over the Security framework, the Secure Enclave's key with the owner's sheet and the root guard, at their
+// measured size and a small margin.
 const crate = 'native/door';
 const budget = 2460;
 const aside = new Set(['target', 'tests']);
