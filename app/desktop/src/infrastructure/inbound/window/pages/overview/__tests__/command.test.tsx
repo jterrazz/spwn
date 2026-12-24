@@ -24,10 +24,11 @@ async function unmeasured() {
         /unavailable|No reading of|\/ 43 pass|\/ 6 on|Last night|Software developer/u,
     );
     expect(text).toContain('Open the Library');
-    expect([text.includes('Other…'), result.html.text.includes('class="hi"')]).toStrictEqual([
-        false,
-        false,
-    ]);
+    expect([
+        text.includes('Other…'),
+        result.html.text.includes('class="hi"'),
+        result.html.text.includes(`title="${OLDER_SAID}"`),
+    ]).toStrictEqual([false, false, true]);
 }
 
 // value: the tones of the dots beside the names of the devices, in the order they are drawn.

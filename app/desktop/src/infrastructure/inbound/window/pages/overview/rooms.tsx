@@ -2,7 +2,7 @@ import { Dot, Section, ShareBar } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import type { Device, Operation, Series } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
+import { OLDER_SAID, servedOf } from '../../../../../application/fleet/read.ts';
 import { askingTone, deviceState } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
@@ -11,7 +11,6 @@ import type { Strain } from '../../parts/activity.ts';
 import { useNow } from '../../parts/aged.ts';
 import { OVER } from '../../parts/given.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { Older } from '../../parts/older.tsx';
 import { identified, useActivity } from '../../parts/readings.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { onEnter } from './linked.ts';
@@ -30,18 +29,25 @@ function Given({ room }: { readonly room: Room }): ReactElement {
     );
 }
 
-type Measured = {
+function Readings({
+    cpu,
+    dated,
+    memory,
+    device,
+    room,
+    strain,
+}: {
+    readonly room: Room;
     readonly strain: Strain | undefined;
     readonly dated: string | undefined;
     readonly cpu: Series | undefined;
     readonly memory: Series | undefined;
-    readonly older: boolean;
-};
-
-function Sparks({ cpu, dated, memory, older, strain }: Measured): ReactElement {
+    readonly device: Device;
+}): ReactElement {
+    const machines = servedOf(device.machines);
+    const disk = cpu?.disk?.free ?? servedOf(device.diskFree);
     return (
         <>
-            {older ? <Older /> : null}
             <div className="readings">
                 {cpu && cpu.bars.length > 0 ? (
                     <Spark cpu dated={dated} series={cpu} strain={strain} />
@@ -50,27 +56,6 @@ function Sparks({ cpu, dated, memory, older, strain }: Measured): ReactElement {
                     <Spark cpu={false} dated={dated} series={memory} />
                 ) : null}
             </div>
-        </>
-    );
-}
-
-function Readings({
-    cpu,
-    dated,
-    memory,
-    device,
-    older,
-    room,
-    strain,
-}: Measured & {
-    readonly room: Room;
-    readonly device: Device;
-}): ReactElement {
-    const machines = servedOf(device.machines);
-    const disk = cpu?.disk?.free ?? servedOf(device.diskFree);
-    return (
-        <>
-            <Sparks cpu={cpu} dated={dated} memory={memory} older={older} strain={strain} />
 
             <div className="room-info">
                 {disk === undefined ? null : (
@@ -102,16 +87,19 @@ function RoomHead({
     asks,
     dated,
     device,
+    older,
     room,
     said,
 }: {
     readonly asks: boolean;
     readonly dated: string | undefined;
     readonly device: Device;
+    readonly older: boolean;
     readonly room: Room;
     readonly said: string | undefined;
 }): ReactElement {
     const quiet = room.stale || said === undefined;
+    const unknown = older ? OLDER_SAID : 'Free memory: unknown';
     return (
         <div className="hd">
             <b title={room.measured ? `${room.name} · ${room.vitals}` : room.name}>{room.name}</b>
@@ -119,9 +107,7 @@ function RoomHead({
             <span className="sp" />
             <span
                 className={quiet ? 't3' : 'mono'}
-                title={
-                    said === undefined && dated === undefined ? 'Free memory: unknown' : undefined
-                }
+                title={said === undefined && dated === undefined ? unknown : undefined}
             >
                 {said ?? dated ?? '—'}
             </span>
@@ -166,14 +152,20 @@ function RoomCard({
             role="link"
             tabIndex={0}
         >
-            <RoomHead asks={asks} dated={dated} device={device} room={room} said={said} />
+            <RoomHead
+                asks={asks}
+                dated={dated}
+                device={device}
+                older={older}
+                room={room}
+                said={said}
+            />
             {room.stale ? null : (
                 <Readings
                     cpu={cpu}
                     dated={dated}
                     device={device}
                     memory={memory}
-                    older={older && lacks}
                     room={room}
                     strain={strain}
                 />
