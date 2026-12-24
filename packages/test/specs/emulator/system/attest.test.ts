@@ -86,11 +86,26 @@ describe('attest', () => {
         const findings = (stdout: string): number =>
             attest(packageData(), path, answering(stdout), marks).findings.length;
 
-        // Then - the order alone changes nothing, and a value or the order of the machines does
+        // When - gh, whose scenario promises no order, prints a case of its own, then its members in another
+        const unordered = 'programs/gh/cases/listed.spec.yaml';
+        const text =
+            'description: gh\nruns:\n    - command: api user --jq .login\n      exit: 0\n      stdout: |\n          {\n            "a": 1,\n            "b": 2\n          }\n';
+        const ordered = ['{\n  "a": 1,\n  "b": 2\n}\n', '{\n  "b": 2,\n  "a": 1\n}\n'].map(
+            (stdout) =>
+                attest(
+                    { files: { [unordered]: text }, path: '' },
+                    unordered,
+                    answering(stdout),
+                    marks,
+                ).findings.length,
+        );
+
+        // Then - the order of members alone changes Tart's answer in nothing, and gh's it does
         expect([
             findings(pretty),
             findings(pretty.replace('"stopped"', '"running"')),
             findings(pretty.replace('alpha', 'other').replace('zeta', 'alpha')),
-        ]).toStrictEqual([0, 1, 1]);
+            ...ordered,
+        ]).toStrictEqual([0, 1, 1, 0, 1]);
     });
 });

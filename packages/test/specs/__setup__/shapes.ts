@@ -84,7 +84,10 @@ export const shapes: Readonly<Record<string, Marks>> = {
         ...lines(stdout).slice(0, 2),
         ...columns(stdout),
     ],
-    'ubuntu-24.04: df -Pk /': (stdout) => [lines(stdout)[0] ?? '', ...columns(stdout)],
+    'ubuntu-24.04: df -Pk /': (stdout) => [
+        (lines(stdout)[0] ?? '').replaceAll(/ +/gu, ' '),
+        ...columns(stdout),
+    ],
 };
 
 // value: the answers a real run compares on one system, each with the command that asks for it and its shape.
