@@ -10,6 +10,7 @@ import type {
     Size,
     Sized,
 } from '../../../contract/hypervisor.ts';
+import type { Works } from '../../../contract/work.ts';
 import type { Boot, Neighbour } from '../../domain/fresh.ts';
 import type { Proof } from '../../domain/proof.ts';
 
@@ -74,6 +75,8 @@ export type Technology = {
         context: Context,
     ) => Promise<undefined | { readonly device: string; readonly free: number }>;
     readonly pending?: Pending;
+    // value: the programs an earlier engine left running for the images; none for a technology that starts none.
+    readonly works?: undefined | Works;
     // value: whether the guest is stopped and no run this engine started can still bring it up; stopped if it runs.
     readonly quiet?: (context: Context, name: string) => Promise<boolean>;
     readonly address: (

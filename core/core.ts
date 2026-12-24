@@ -20,7 +20,7 @@ import type { Store } from './kernel/record/record.ts';
 import { evidence, listing, compose as run, sources, store } from './machine/checks/composition.ts';
 import { opener, showing, standing, unplaced } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
-import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
+import { leaseOf } from './machine/hypervisor/contract/lease.ts';
 import {
     store as images,
     keyOf,

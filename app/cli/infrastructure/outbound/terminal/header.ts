@@ -105,9 +105,9 @@ export class Header implements Said {
         );
     }
 
-    // invariant: a step begun by a call that lasts is said in one line, in the accent for a person, plain for a pipe.
-    step(name: string): void {
-        this.line(name);
+    // invariant: a step begun by a call that lasts is said in one line, after the hour it began at.
+    step(name: string, began: Date): void {
+        this.line(`${this.hour(began)} ${name}`);
     }
 
     private line(said: string): void {

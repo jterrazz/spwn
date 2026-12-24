@@ -2,6 +2,7 @@ import { besideOf } from '@spwn/core/kernel/call/beside';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phased } from '@spwn/core/kernel/call/phased';
+import { stopping } from '@spwn/core/kernel/call/stopped';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
@@ -153,26 +154,46 @@ const stop = bind(
     async (_context, input) => await Promise.resolve(`stopped ${input.machine}`),
 );
 
-// value: an engine over one lock table whose build pins macos alone, its make staged, the reads and the quick acts
-// bounded to 50 ms, that ends when `ending` ends.
+// value: a delete of a machine not made, which stops the make its record names by the token
+// handed, and answers what goes on of its fetch.
+export const dropping = bind(
+    {
+        answers: wire.any(),
+        errors: [],
+        example: 'machines delete',
+        inputs: { token: { help: 'token', how: 'flag' } },
+        mark: 'acts',
+        name: 'machines.delete',
+        summary: 'Delete.',
+    },
+    async (context, input) => {
+        const left = await stopping(context)(input.token);
+        return left === undefined ? 'none' : `${left.image} ${left.why}`;
+    },
+);
+
+// value: an engine over one lock table whose build pins macos alone, its make staged, the reads, the quick acts
+// and a fetch told to end bounded to 50 ms, that ends when `ending` ends.
 export function engine(
     calls: readonly Handler[],
     registry: Operations,
     ending: Context = background(),
 ): readonly Handler[] {
+    const turn = {
+        grace: 50,
+        wait: async (ms: number) => {
+            await Bun.sleep(ms);
+        },
+    };
     return guarded(new One(), ending, {
+        bound: turn,
         calls: [...calls, stop, read('status', async () => await Promise.resolve('read'))],
         keyed: holds(names),
         log: { write: () => undefined },
         now: () => 0,
         operations: registry,
         staged: staged(names),
-        turn: {
-            grace: 50,
-            wait: async (ms) => {
-                await Bun.sleep(ms);
-            },
-        },
+        turn,
     });
 }
 

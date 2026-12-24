@@ -2,6 +2,7 @@ import { planning } from '@spwn/core/kernel/call/call';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
+import { build } from '@spwn/core/machine/image/contract/images';
 
 import { holds } from '../held.ts';
 import { Operations, targetOf } from '../operations.ts';
@@ -306,6 +307,18 @@ describe('operations', () => {
             ]).toStrictEqual([{ kind: 'machine', name: 'dev' }, label, true]);
         },
     );
+
+    test('a build of images is an operation, named in words, so its steps are told while it works', () => {
+        // Given - the keys the lock table names for a build of a Machinefile, and of every one
+        const target = targetOf('images.build', holds(names)('images.build', {}));
+
+        // Then - it is said a build of images, and of an image once one is named
+        expect([
+            build.lasts,
+            labelOf('images.build', target),
+            labelOf('images.build', { kind: 'image', name: 'dev' }),
+        ]).toStrictEqual(['operation', 'Building images', 'Building dev']);
+    });
 
     test('a fetch of an image is journaled once it ended, as a make is (LA-L8 F10)', async () => {
         // Given - a fetch of ubuntu, which asks no word

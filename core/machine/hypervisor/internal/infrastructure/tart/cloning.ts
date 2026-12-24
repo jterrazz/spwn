@@ -54,7 +54,8 @@ async function leftover(context: Context, technology: Technology, name: string):
 }
 
 // invariant: the caller holds the name lock. Image operations never infer ownership from a list
-// after a failure. Only a successful clone can receive a new identity for subsequent cleanup.
+// after a failure. Only a successful clone can receive a new identity for subsequent cleanup. One cancelled is followed
+// by one list, before which `tart` takes back by itself the layers no run of it still fetches (tart 2.42.0, `Root.swift`).
 export async function cloned(
     context: Context,
     technology: Technology,
@@ -69,6 +70,9 @@ export async function cloned(
     const failed = await cloning(context, runs, request);
     if (failed !== undefined) {
         if (image) {
+            if (context.signal.aborted) {
+                await technology.guests(withoutCancel(context)).catch(() => undefined);
+            }
             const warning = review(name, failed);
             warning.cause = failed;
             throw warning;

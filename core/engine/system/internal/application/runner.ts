@@ -7,7 +7,7 @@ import {
     UnstartedError,
 } from '../../contract/errors.ts';
 import type { Child, Exit, Kernel } from '../../contract/kernel.ts';
-import type { Command, Ran, Runner as Runs, Talk } from '../../contract/local.ts';
+import type { Command, Ending, Ran, Runner as Runs, Talk } from '../../contract/local.ts';
 import { environmentOf, resolved } from './resolved.ts';
 import { Said } from './said.ts';
 
@@ -94,9 +94,14 @@ export class Runner implements Runs {
             const why = this.#kernel.named(started.errno);
             throw new UnstartedError(failed, command.program, why);
         }
+        command.started?.(started.value.pid);
         const most = command.most !== undefined && command.most > 0 ? command.most : defaultMost;
         const { exit, said } = await this.#ended(context, started.value, command, most);
         return this.#answered(context, command.program, exit, said);
+    }
+
+    async signalled(leader: number, signal: Ending): Promise<void> {
+        await this.#kernel.kill(-leader, signal);
     }
 
     // invariant: a program too loud or stopped answers its error; in this process's session, a sudo that ended by

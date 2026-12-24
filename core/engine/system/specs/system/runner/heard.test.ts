@@ -2,6 +2,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { realKernel } from '../../../composition.ts';
 import type { Kernel } from '../../../contract/kernel.ts';
 import type { Ran } from '../../../contract/local.ts';
+import { Chosen } from '../../../internal/application/chosen.ts';
 import { Runner } from '../../../internal/application/runner.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 
@@ -115,8 +116,49 @@ describe('heard', () => {
         expect(ran.output).toBe('1%\n2%\n');
     });
 
+    test('the number of a run is told once it is started, before anything it says', async () => {
+        // Given - a program that says one line
+        const told: string[] = [];
+
+        // When - it is run with a command that is told its number and hears its output
+        await new Runner(saying([encoder.encode('1%\n')], [])).run(background(), {
+            heard: (said) => {
+                told.push(said);
+            },
+            program,
+            started: (pid) => {
+                told.push(String(pid));
+            },
+        });
+
+        // Then - its number came first
+        expect(told).toStrictEqual(['4242', '1%\n']);
+    });
+
     // invariant: a program whose output is no text, an object of git, is answered the bytes it said when its command
     // asks for them, and a command that does not ask is answered its text alone.
+    test('a signal to what a program started goes to the group it leads, however the runner is held', async () => {
+        // Given - a kernel that writes down each signal
+        const sent: [number, unknown][] = [];
+        const runner = new Runner({
+            ...saying([], []),
+            kill: async (pid, signal) => {
+                sent.push([pid, signal]);
+                return await Promise.resolve({ value: undefined });
+            },
+        });
+
+        // When - a leader is told to end by the runner, and by the one that chooses its git
+        await runner.signalled(4242, 'SIGTERM');
+        await new Chosen(runner).signalled(4242, 'SIGKILL');
+
+        // Then - each signal went to the group of that number
+        expect(sent).toStrictEqual([
+            [-4242, 'SIGTERM'],
+            [-4242, 'SIGKILL'],
+        ]);
+    });
+
     test('a program’s output is kept as the bytes it said when its command asks for them', async () => {
         // Given - a program that says bytes no text holds, in two chunks
         const output = [Uint8Array.from([0xff, 0x00]), Uint8Array.from([0x41, 0x80])];

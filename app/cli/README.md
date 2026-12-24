@@ -171,6 +171,10 @@ A [header adapter](infrastructure/outbound/terminal/header.ts) can announce
 the chosen machine on stderr, in color when stderr is a terminal. Help, opening notices
 and completion scripts are plain text.
 
+A long call such as `spwn images build` or `spwn apply` says each step on stderr
+as it begins, such as `14:02 fetch macos`. The answer stays alone on stdout, and
+`--json` says no step.
+
 For [guest sessions](application/command/reach.ts), `--json` can format a
 Spwn refusal before launch. Once SSH starts, even noninteractive
 `spwn machines exec` passes through SSH's stdout, stderr and exit status.

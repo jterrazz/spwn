@@ -252,6 +252,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         operations === undefined ? asked.calls : [...asked.calls, ...operationsCalls(operations)];
     const answered: { all: readonly Handler[] } = { all: [] };
     const fetches = new Fetches({
+        bound: asked.bound,
         engine: watching,
         registry: operations,
         show: () => answered.all.find((handler) => handler.meta().name === knownCall),

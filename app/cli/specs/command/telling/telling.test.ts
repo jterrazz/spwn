@@ -34,6 +34,7 @@ async function built(...args: readonly string[]): Promise<{ errors: string; out:
         },
         header: new Header({ err: errors, hour, reader: pipe, said: sayings() }),
         named: (words) => [words.slice(0, 2).join('.'), true],
+        now: () => new Date(2026, 10, 30, 14, 2),
         told: ['images.build'],
     });
     await run.do(background(), [...args]);
@@ -41,12 +42,12 @@ async function built(...args: readonly string[]): Promise<{ errors: string; out:
 }
 
 describe('telling', () => {
-    test('a build says each step once as it begins, beside its answer', async () => {
+    test('a build says each step once and the hour it begins at, beside its answer', async () => {
         // Given - a build typed for its words
         const said = await built('images', 'build', 'lab.yaml');
 
         // Then - the room and the swap are said on the stream of refusals, and the answer stays what it is
-        expect(said).toStrictEqual({ errors: `${room}\nreplace lab\n`, out: 'made\n' });
+        expect(said).toStrictEqual({ errors: `14:02 ${room}\n14:02 replace lab\n`, out: 'made\n' });
     });
 
     test('a program that reads data and a call outside those told are said no step', async () => {

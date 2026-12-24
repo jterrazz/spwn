@@ -73,6 +73,27 @@ machine made again under the name has none. A guest with a reservation that
 is still running when the engine checks its lockdown is stopped, since
 nothing proves how far its private boot went.
 
+## What if the engine dies while Tart works?
+
+A `tart` that clones an image or runs a build step is a process of its own.
+It survives an engine that is killed. So [the engine writes each one
+down](internal/infrastructure/tart/orphans.ts) as it starts, in a file of
+`runs/` under the data directory, mode `0600`, and removes the file when it
+ends. The file holds what the run is for, its pid, the pid of its engine,
+when it started and its command, without what a build runs in the guest.
+
+A run is taken for one of ours only when that pid, start and command are
+still those of one process, and its parent is no longer the engine that
+started it. Its name alone proves nothing, so a `tart` you run by hand is
+never touched. Before each signal the process is read again. `SIGTERM` goes
+to the process group it leads, then `SIGKILL` two seconds later. A
+`tart list` then lets Tart remove the layers it had half fetched. Tart keeps
+the ones another running `tart` holds.
+
+An engine killed in the instant between the start of a run and the end of
+that write leaves a run that no later engine recognizes. Stop that one by
+hand. The normal run of a machine is not written here.
+
 ## Which address can I trust?
 
 For a tracked bridged boot, [Tart's adapter](internal/infrastructure/tart/neighbours.ts)

@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { answers, endedWithin, homed, opened, placed, soon, unmade } from '../__setup__/homes.ts';
-import { call, fetching, guests, ownTart } from '../__setup__/life.ts';
-import { codeOf, field, operationsIn } from './__setup__/pulled.ts';
+import { call, fetching, ownTart } from '../__setup__/life.ts';
+import { codeOf, field, holding, operationsIn } from './__setup__/pulled.ts';
 
 afterAll(async () => {
     await unmade();
@@ -16,16 +16,6 @@ function cloned(runs: string): readonly string[] {
               .split('\n')
               .filter((run) => run.startsWith('clone '))
         : [];
-}
-
-// value: the emulated `tart` of the proof, whose clone of a base from the registry holds until the proof writes
-// `release`, then makes its guest.
-function holding(runs: string, release: string): string {
-    const to = "at(args[2] ?? '')";
-    return guests(runs).replace(
-        "case 'clone': {",
-        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), '{"os":"linux"}', { mode: 0o600 }); break; }`,
-    );
 }
 
 // value: an engine of a home that holds no image, whose own `tart` fetches a base at once, or holds its fetch
@@ -83,7 +73,7 @@ describe('absent', () => {
         60_000,
     );
 
-    test('testACancelledMakeEndsWhileItsLibraryImageIsBuilt: while ubuntu-24.04 is built for a make, other acts answer at once, and a cancel the owner confirms ends the make within 3 s while the build goes on', async () => {
+    test('testACancelledMakeEndsWithTheBuildOfItsLibraryImage: while ubuntu-24.04 is built for a make, other acts answer at once, and a cancel the owner confirms ends the make within 3 s and the build it alone waits for', async () => {
         // Given - a make of dev from ubuntu-24.04, whose build holds at the fetch of its base
         const { engine, opening, place, release, runs } = await bare(true);
         const making = call(
@@ -106,17 +96,17 @@ describe('absent', () => {
             3000,
         );
         const answered = await within(making, 3000);
-        const during = await operated(place);
-        writeFileSync(release, '', { mode: 0o600 });
-        const built = await soon(async () => {
+        const cancelledBuild = await soon(async () => {
             const now = await operated(place);
-            return now.includes('images.update done');
+            return now.includes('images.update cancelled');
         });
+        const after = await operated(place);
+        writeFileSync(release, '', { mode: 0o600 });
         const machines = await call(place, '{"call":"machines.list","input":{}}');
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - the stop was refused at once, the make ended cancelled while the build ran, which then ended done
+        // Then - the stop was refused at once, then the make and the build it alone waited for ended cancelled
         expect([
             opening,
             building,
@@ -124,8 +114,8 @@ describe('absent', () => {
             codeOf(stopped),
             cancelled === 'held',
             codeOf(answered),
-            during.toSorted(),
-            built,
+            cancelledBuild,
+            after.toSorted(),
             machines.includes('"id":"dev"'),
             ended,
         ]).toStrictEqual([
@@ -135,8 +125,8 @@ describe('absent', () => {
             'machine.no-machine',
             false,
             'engine.cancelled',
-            ['images.update running', 'machines.create cancelled', 'machines.stop failed'],
             true,
+            ['images.update cancelled', 'machines.create cancelled', 'machines.stop failed'],
             false,
             0,
         ]);

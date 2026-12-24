@@ -151,6 +151,13 @@ engine's memory, the files of the project and of the Library, and this Mac.
 Every other act still waits for the whole apply. A `--plan` changes nothing
 and [takes no lock](foreseen.ts).
 
+A new machine whose image is absent [follows one fetch](fetches.ts) of it.
+Deleting the machine, or cancelling its creation, ends that fetch when a
+creation started it and no other machine waits for it. The delete answers
+once the fetch has ended. A fetch you asked for yourself, or one another
+machine waits for, goes on, and the answer of the delete says so with the
+reason. It also says when a fetch told to end had not ended in time.
+
 Ordinary reads have a [30-second deadline](bounded.ts), kept by the [read route](reading.ts). The
 [dispatcher](guarded.ts) checks the call declaration. For example,
 [`machinefile.plan`](../../core/machine/machinefile/contract/machinefile.ts)

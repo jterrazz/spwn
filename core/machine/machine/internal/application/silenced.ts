@@ -24,11 +24,11 @@ export function silenced(host: Host, clock: () => Date = (): Date => new Date())
         silences.forget(id);
     };
     const forgetting =
-        (act: (context: Context, id: string) => Promise<void>) =>
-        async (context: Context, id: string): Promise<void> => {
+        <T>(act: (context: Context, id: string) => Promise<T>) =>
+        async (context: Context, id: string): Promise<T> => {
             forget(id);
             try {
-                await act(context, id);
+                return await act(context, id);
             } finally {
                 forget(id);
             }
@@ -39,9 +39,7 @@ export function silenced(host: Host, clock: () => Date = (): Date => new Date())
     const stop = forgetting(async (context, id) => {
         await host.stop(context, id);
     });
-    const remove = forgetting(async (context, id) => {
-        await host.delete(context, id);
-    });
+    const remove = forgetting(async (context, id) => await host.delete(context, id));
     const own: Partial<Host> = { run, start, stop, delete: remove };
     return new Proxy(host, {
         get: (target, key): unknown => {

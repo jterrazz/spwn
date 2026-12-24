@@ -22,6 +22,9 @@ export const ports = '/usr/sbin/networksetup';
 // value: the program that asks an address for an echo, by its absolute path.
 export const echo = '/sbin/ping';
 
+// value: the program that lists the runs of the computer, by its absolute path.
+export const lister = '/bin/ps';
+
 // value: whether a path is absolute and written as Go's `filepath.Clean` would leave it.
 export function clean(path: string): boolean {
     if (path === '/') {
