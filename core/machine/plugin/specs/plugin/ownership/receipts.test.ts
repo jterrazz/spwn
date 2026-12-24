@@ -202,8 +202,11 @@ describe('receipts', () => {
         const [exit, output] = await dev.command(...removal('plain'));
         expect([exit, root.ran, root.held.get('plain')]).toStrictEqual([0, [], true]);
         expect(
-            ['no receipt', 'apt-get remove plain'].map((words) => output.includes(words)),
-        ).toStrictEqual([true, true]);
+            [output].map((shown) => [
+                shown.includes('no receipt'),
+                shown.includes('apt-get remove plain'),
+            ]),
+        ).toStrictEqual([[true, true]]);
     });
 
     test('a late replacement between simulation and authorization is protected', async () => {

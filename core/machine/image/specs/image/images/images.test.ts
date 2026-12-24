@@ -3,13 +3,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { locks } from '../../../composition.ts';
-import {
-    absent,
-    build,
-    here,
-    older as olderState,
-    update,
-} from '../../../contract/images.ts';
+import { absent, here, older as olderState } from '../../../contract/images.ts';
 import { hostFailed, noImage, occupied, running } from '../../../contract/modes.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';

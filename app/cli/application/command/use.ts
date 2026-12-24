@@ -232,7 +232,7 @@ export async function opened(
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const { desktop, header, name = '', notOpened, opening } = run.composed;
+    const { desktop, name = '', notOpened, opening } = run.composed;
     let refused: unknown;
     let before = '';
     const program = new Program({
