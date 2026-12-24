@@ -166,7 +166,7 @@ if [ "$3" = keep ]; then
   said; exit 0
 fi
 t=$(mktemp -d "$d/.spwn-copy.XXXXXX") || exit 1
-trap 'rm -rf -- "$t"' EXIT
+trap 'removed "$t"' EXIT
 if [ "$4" = folder ]; then
   mkdir -- "$t/new" && tar -xf - -C "$t/new" || exit 1
 else

@@ -26,12 +26,17 @@ function waits(): void {
     Bun.sleepSync(3_600_000);
 }
 
-// value: the driver of the disk that, in the step that fills a copy, waits once its rows are written.
+// value: the driver of the disk that, in the step that fills a copy, waits once its rows are written. They go to the
+// disk as they come, as those of a memory longer than SQLite keeps at hand: the one of a Mac keeps 80 MB.
 const filling: Driver = {
     open: (at, name, how) => {
         const database = disk.open(at, name, how);
         const run = database.run.bind(database);
         const slow: typeof database.run = (sql, ...bindings) => {
+            if (sql.startsWith('INSERT INTO copy.row')) {
+                run('PRAGMA copy.cache_size = 100');
+                run('PRAGMA copy.cache_spill = 100');
+            }
             if (sql.startsWith('PRAGMA copy.user_version')) {
                 said('filling');
                 waits();

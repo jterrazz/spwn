@@ -99,7 +99,7 @@ describe('homed', () => {
                 said(place, words),
                 said(place, [...words, '--json']),
             ]);
-            const kept = inTree(['grep', '-rlaF', body, place.state, place.data]);
+            const kept = inTree(['grep', '-D', 'skip', '-rlaF', body, place.state, place.data]);
 
             // Then - every answer refuses the value itself without it, and no file but the source's own clone holds it
             expect(

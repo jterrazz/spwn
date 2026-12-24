@@ -1,11 +1,10 @@
 import { settled } from '@spwn/test/double';
+import { mountedAt, readingMounts, systemDisk } from '@spwn/test/mounted';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { writer } from '../../../internal/domain/copy.ts';
 import { cleaned, fresh, names, text } from '../__setup__/copying.ts';
-
-const root = '22 1 0:21 / / rw - ext4 /dev/sda1 rw\n';
 
 const swapped = 'mv -- "$t/new" "$p" || back';
 
@@ -22,9 +21,7 @@ async function over(
     const lines = join(at, 'mounts');
     writeFileSync(lines, list(site));
     const [from, to] = change;
-    const script = writer
-        .replaceAll('/proc/self/mountinfo', () => lines)
-        .replace(from, () => to.replaceAll('LIST', lines));
+    const script = readingMounts(writer, lines).replace(from, () => to.replaceAll('LIST', lines));
     const done = Bun.spawnSync(['sh', '-c', script, 'sh', at, 'site', 'replace', 'file'], {
         env: { HOME: at, PATH: '/usr/bin:/bin' },
         stderr: 'pipe',
@@ -32,10 +29,6 @@ async function over(
         stdout: 'pipe',
     });
     return { at, exit: done.exitCode, said: done.stderr.toString() };
-}
-
-function mountedAt(path: string): string {
-    return `30 22 0:21 /mine ${path} rw - ext4 /dev/sda1 rw\n`;
 }
 
 function aside(at: string): readonly string[] {
@@ -49,9 +42,9 @@ describe('mounted', () => {
 
     test('a copy never replaces a folder with something mounted in it, whenever it was mounted', async () => {
         // Given - a mount in the folder before the copy, and one made once the folder is renamed aside
-        const before = await over((site) => root + mountedAt(join(site, 'mnt')));
+        const before = await over((site) => systemDisk + mountedAt(join(site, 'mnt')));
         const during = await over(
-            () => root,
+            () => systemDisk,
             [swapped, `${swapped}; echo "${mountedAt('$t/old/mnt').trim()}" >> 'LIST'`],
         );
 
@@ -71,7 +64,7 @@ describe('mounted', () => {
     test('a folder that could not be put back is kept and said, never taken away', async () => {
         // Given - a rename of what came that fails, and one of the old folder back that fails too
         const { at, exit, said } = await over(
-            () => root,
+            () => systemDisk,
             [swapped, 'chmod 500 "$d"; false || back'],
         );
 
@@ -87,7 +80,7 @@ describe('mounted', () => {
     test('a folder whose name is taken is kept aside and said, never put inside what took it', async () => {
         // Given - a mount seen once the folder is aside, and what came that cannot be moved out of its name
         const { at, exit, said } = await over(
-            () => root,
+            () => systemDisk,
             [
                 `${swapped}\n  free "$t/old" || { echo "$in" >&2; mv -- "$p" "$t/new"; back; }`,
                 'mkdir "$p"; back',
@@ -106,7 +99,7 @@ describe('mounted', () => {
 
     test('a folder with nothing mounted in it is replaced', async () => {
         // Given - a mount beside the folder alone
-        const { at, exit } = await over((site) => root + mountedAt(`${site}s`));
+        const { at, exit } = await over((site) => systemDisk + mountedAt(`${site}s`));
 
         // Then - what came is at its name
         expect([exit, text(join(at, 'site')), aside(at)]).toStrictEqual([0, 'new', []]);

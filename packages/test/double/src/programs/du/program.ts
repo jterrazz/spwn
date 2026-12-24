@@ -11,7 +11,6 @@ function blocks(content: string): number {
 }
 
 // value: the folder and every folder under it the state holds, made, owned, given a mode, or holding a file, in order.
-
 function folders(state: Condition, at: string): string[] {
     const found = new Set([at]);
     for (const named of [
@@ -36,7 +35,6 @@ function folders(state: Condition, at: string): string[] {
 }
 
 // invariant: the machine's user reads a folder its mode lets its owner read when it owns it, or lets everyone read.
-
 function readable(state: Condition, folder: string): boolean {
     const [, other] = state.owner(folder).account();
     return reads(state.mode(folder), other);
@@ -55,12 +53,13 @@ function refusal(linux: boolean, named: string, gone: boolean): string {
 
 function folderSize(state: Condition, at: string, given: string): ReturnType<typeof said> {
     const linux = state.hardware.kernel === 'Linux';
-    const within = folders(state, at);
-    const unreadable = within.filter((folder) => !readable(state, folder));
+    const every = folders(state, at);
+    const closed = every.filter((folder) => !readable(state, folder));
+    const seen = (path: string): boolean => !closed.some((folder) => path.startsWith(`${folder}/`));
+    const within = every.filter(seen);
+    const unreadable = closed.filter(seen);
     const files = Object.entries(state.files).filter(
-        ([file]) =>
-            file.startsWith(`${at}/`) &&
-            !unreadable.some((folder) => file.startsWith(`${folder}/`)),
+        ([file]) => file.startsWith(`${at}/`) && seen(file),
     );
     const kibibytes =
         (linux ? within.length * (block / 1024) : 0) +
@@ -97,6 +96,6 @@ const size: Respond = (state, words) => {
 export const program = defineModel({
     scenarios: [{ respond: size, shape: '-skPx <path>' }],
     description:
-        "`du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words.",
+        "`du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words, and what such a folder holds is not counted.",
     program: 'du',
 });

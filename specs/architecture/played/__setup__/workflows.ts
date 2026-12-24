@@ -32,7 +32,7 @@ function targetsOf(command: string): readonly string[] {
 }
 
 // invariant: a workflow counts when a pull request or a push to `main` starts it: one started by a tag or by hand
-// tells of a red test after it was merged.
+// tells of a red test after it was merged. A job the day alone starts counts no more than they do.
 function counts(workflow: string): boolean {
     const [started = ''] = workflow.split('\njobs:\n');
     return /^ {4}(?:pull_request|push):\n {8}branches: \[main\]$/mu.test(started);
@@ -42,7 +42,10 @@ function jobsOf(workflow: string): readonly Job[] {
     const [, jobs = ''] = workflow.split('\njobs:\n');
     return jobs
         .split(/^(?= {4}[a-z-]+:$)/mu)
-        .filter((job) => job.trim() !== '')
+        .filter(
+            (job) =>
+                job.trim() !== '' && !job.includes("        if: github.event_name == 'schedule'\n"),
+        )
         .map((job) => {
             const runs = runsOf(job);
             return {

@@ -1,4 +1,5 @@
 import { guest, guestMarker } from '@spwn/test/bin';
+import { readingMounts } from '@spwn/test/mounted';
 import {
     chmodSync,
     existsSync,
@@ -209,12 +210,7 @@ export function cleared(): void {
     }
 }
 
-// value: a line of the list of mounts of Linux, of a folder of the same disk mounted at a path.
-export function mountedAt(path: string): string {
-    return `30 22 0:21 /mine ${path} rw - ext4 /dev/sda1 rw\n`;
-}
-
-// value: a home whose list of mounts is a file of the proof, written and read as Linux's whatever the host, and whose words are changed by the pairs given, each found.
+// value: a home whose list of mounts is a file of the proof, and whose words are changed by the pairs given, each found.
 export function listing(
     home: string,
     list: string,
@@ -222,9 +218,7 @@ export function listing(
 ): Home {
     const run = shell(home, []);
     const said = (word: string): string => {
-        let changed = word
-            .replaceAll('$(/usr/bin/uname -s 2> /dev/null)', () => 'Linux')
-            .replaceAll('/proc/self/mountinfo', () => list);
+        let changed = readingMounts(word, list);
         for (const [from, to] of changes) {
             changed = changed.replaceAll(from, () => to);
         }

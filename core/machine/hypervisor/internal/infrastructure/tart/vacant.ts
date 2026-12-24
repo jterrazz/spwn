@@ -57,7 +57,10 @@ export async function unheld(
         program: lister,
     });
     if (told.exit !== 0) {
-        throw unplaced.because(lister, new Error(told.errors));
+        throw unplaced.because(
+            lister,
+            new Error(told.errors || `it ended with ${String(told.exit)}`),
+        );
     }
     const at = place(data);
     if (told.output.split('\n').some((run) => run.trim() === at)) {

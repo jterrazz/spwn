@@ -29,6 +29,15 @@ guest check. These tests run separately from the [default suite](../../Makefile)
 Both tests attempt cleanup. Discard the guest after the run. A failure
 or interruption can leave files behind.
 
+## Does a plugin of the store really install?
+
+[The store test](store/store.guest.test.ts) installs one plugin by each way
+the store uses on Linux (APT, a script, mise, uv, Bun) from its real source.
+It starts the command, asks for the plan again and removes the plugin. Run it
+by `make store-installs`. It needs Docker and the network, and works in a
+container of its own, so the host needs no marker. A source that is down
+makes it red. Every other plugin of the store is held to the model alone.
+
 ## Where is the real SSH server tested?
 
 [The SSH harness](../port/ssh-settle/run.sh) belongs to `make port-ssh`.

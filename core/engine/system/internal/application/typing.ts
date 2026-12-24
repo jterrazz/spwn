@@ -59,11 +59,14 @@ export async function typing(
     door: () => Promise<Pick<Door, 'tcflush'>>,
 ): Promise<Keys> {
     const { tcflush } = await door();
+    // invariant: a Mac wakes the one who writes to the terminal before it empties the queue, so one whose paste filled it
+    // finds it full and sleeps on. It is let go twice, for the rest of a paste to come before the question, never after.
     const flush = async (): Promise<void> => {
-        const told = await tcflush(input);
-        if ('errno' in told) {
+        const answers = [await tcflush(input), await tcflush(input)];
+        const refused = answers.find((told) => 'errno' in told);
+        if (refused !== undefined && 'errno' in refused) {
             throw new Error(
-                `the system does not let go what was typed: ${kernel.named(told.errno)}`,
+                `the system does not let go what was typed: ${kernel.named(refused.errno)}`,
             );
         }
     };

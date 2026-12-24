@@ -1,6 +1,6 @@
 # du
 
-`du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words.
+`du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words, and what such a folder holds is not counted.
 
 Runs on ubuntu-24.04 and macos.
 

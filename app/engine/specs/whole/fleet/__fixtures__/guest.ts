@@ -488,16 +488,14 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
-// value: the address curl reads on its input, as the engine hands it: past the line the guest's shell takes first.
+// value: the address curl reads on its input, as the engine hands it.
 function addressRead(): string {
     return /^url = "(?<at>.*)"$/mu.exec(readFileSync(0, 'utf8'))?.groups?.at ?? '';
 }
 
-// value: the text a step reads on its input, past the line the guest's shell takes first, without the one that ends it.
+// value: the text a step reads on its input, without the line that ends it.
 function textRead(): string {
-    return readFileSync(0, 'utf8')
-        .replace(/^spwn-input\n/u, '')
-        .replace(/\nspwn-end$/u, '');
+    return readFileSync(0, 'utf8').replace(/\nspwn-end$/u, '');
 }
 
 // value: what a script answers: fetched from an address, the installer it serves; run, it ends well, and an installer
