@@ -18,6 +18,16 @@ export async function folderIdentity(reach: Reach, folder: string): Promise<Fold
     }
 }
 
+export async function folderMode(reach: Reach, folder: string): Promise<number> {
+    const fd = await reach.listed(folder);
+    try {
+        const { mode } = await reach.fstat(fd, folder);
+        return mode % 0o1000;
+    } finally {
+        await reach.close(fd);
+    }
+}
+
 // invariant: the absolute path is used only for comparison. All file access stays under the held root.
 async function rooted(reach: Reach, root: string): Promise<boolean> {
     if (!root.startsWith('/') || root.includes('\u0000')) {

@@ -1,5 +1,6 @@
 import { noProgram } from '../../../../../engine/system/contract/errors.ts';
 import type { Runner } from '../../../../../engine/system/contract/local.ts';
+import { untexted } from '../../../../../engine/system/contract/printed.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { counted } from '../../../../../kernel/confirmation/counting.ts';
@@ -171,6 +172,7 @@ export function beside(
             try {
                 const ran = await here.system.programs.run(context, {
                     args,
+                    bytes: true,
                     env: [
                         `PATH=${foldersOf(here.home.path)}`,
                         `HOME=${here.home.path}`,
@@ -183,6 +185,7 @@ export function beside(
                     exit: ran.exit,
                     output: ran.output,
                     ...(ran.errors ? { errors: ran.errors } : {}),
+                    ...untexted(ran),
                 };
             } catch (error) {
                 if (error instanceof FailureError && error.mode.code === noProgram.code) {

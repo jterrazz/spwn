@@ -14,6 +14,7 @@ import type { Fleet, Given } from './internal/application/fleet.ts';
 import type { Host, Machinefiles } from './internal/application/gateway/host.ts';
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
+import { Marks } from './internal/application/marks.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
@@ -22,6 +23,7 @@ import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
 import { inGuest } from './internal/infrastructure/here/local.ts';
+import { copiesOn } from './internal/infrastructure/own/copies.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
@@ -196,7 +198,9 @@ export type OwnFleet = Fleet &
         readonly unmark: (context: Context, name: string) => Promise<void>;
     };
 
-// value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says.
+// value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says; and
+// the copies that may have left something in one.
+export { stores } from './internal/infrastructure/own/copies.ts';
 export { creationOf, inventory, store, takenOn } from './internal/infrastructure/own/record.ts';
 
 // invariant: a command run on a machine looks at the machines again, in every fleet of the engine's own, so a machine
@@ -265,6 +269,7 @@ export function own(given: Owned): OwnFleet {
             pinned,
         },
         made: async (context, name) => await host.made(context, name),
+        marks: new Marks(copiesOn(given.shelf, given.clock)),
         started: given.started,
         unplaced: given.unplaced,
         ...(given.home && { home: given.home }),

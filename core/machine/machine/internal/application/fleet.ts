@@ -22,6 +22,7 @@ import type { Guests } from './gateway/guest.ts';
 import type { Host, Running } from './gateway/host.ts';
 import { knowing, knownBy } from './known.ts';
 import { Machines } from './machines.ts';
+import { Marks, unkept } from './marks.ts';
 import { changing } from './planned.ts';
 import type { Making } from './planned.ts';
 import { Keeper } from './program.ts';
@@ -47,6 +48,8 @@ export type Given = Making & {
     readonly guests?: Guests;
     readonly home?: (context: Context) => Promise<Home>;
     readonly made?: (context: Context, name: string) => Promise<boolean>;
+    // value: what names what a copy lays in a machine; none keeps the names for as long as the fleet is there.
+    readonly marks?: Marks;
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
@@ -193,7 +196,8 @@ function fleetOf(
     });
     const watching = watchOver(machines);
     const planned = changing(machines, given);
-    const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
+    const { home, marks = new Marks(unkept()), project = '' } = given;
+    const copier = new Copier({ guests, home, machines, marks, project });
     return {
         watching,
         resolve: async (context, name) => await knownBy(machines, context, name),
@@ -223,7 +227,7 @@ function fleetOf(
             const fleet = await machines.list(context, {});
             return fleet.machines.filter((one) => !absent.has(one.state)).map((one) => one.id);
         },
-        reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
+        reaching: (folder) => fleetOf(host, pages, { ...given, marks, project: folder }, proved),
         ...running(machines),
     };
 }

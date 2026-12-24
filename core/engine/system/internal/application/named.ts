@@ -6,16 +6,16 @@ import {
     notAFile,
     notOwner,
     openFolder,
-    tooLarge,
     twoNames,
 } from '../../contract/errors.ts';
-import type { Read, Seen } from '../../contract/files.ts';
+import type { Seen } from '../../contract/files.ts';
 import type { Described } from '../../contract/kernel.ts';
-import { chunks, readAll } from './chunks.ts';
+import { chunks } from './chunks.ts';
 import type { Reach, Spot } from './reach.ts';
 
-// value: the most bytes of a file a write reads again to hold it against what was seen.
-export const mostHeld = 64 * 1_048_576;
+// value: the most bytes of a file a write reads again, in parts, to hold it against what was seen: as many as the
+// biggest file a copy carries.
+export const mostHeld = 256 * 1_048_576;
 
 // value: how often a folder another holds is tried again, in milliseconds.
 const retried = 10;
@@ -186,11 +186,12 @@ export async function still(reach: Reach, spot: Spot, found: Found): Promise<voi
 }
 
 // invariant: the bytes are written whole to a new file of its own beside the name, at its mode, flushed; it answers
-// the name of that file, which nothing else can hold, and a file written in part is taken away.
+// the name of that file, which nothing else can hold, and a file written in part is taken away, as when a part of
+// bytes that come in parts does not come.
 export async function land(
     reach: Reach,
     spot: Spot,
-    data: Uint8Array,
+    data: AsyncIterable<Uint8Array> | Uint8Array,
     mode: number,
 ): Promise<string> {
     const { base, dir, name } = spot;
@@ -199,7 +200,11 @@ export async function land(
     const flags = numbers.O_WRONLY + numbers.O_CREAT + numbers.O_EXCL + numbers.O_NOFOLLOW;
     const fd = reach.sure(name, await reach.door.openat(dir, temporary, flags, mode));
     try {
-        await writeAll(reach, fd, data, { at: 0, name });
+        let at = 0;
+        for await (const part of data instanceof Uint8Array ? [data] : data) {
+            await writeAll(reach, fd, part, { at, name });
+            at += part.length;
+        }
         reach.sure(name, await reach.kernel.boot.fchmod(fd, mode));
         reach.sure(name, await reach.kernel.boot.fsync(fd));
     } catch (error) {
@@ -213,52 +218,4 @@ export async function land(
         throw reach.failed(name, closed.errno);
     }
     return temporary;
-}
-
-async function inspected<T>(
-    reach: Reach,
-    name: string,
-    most: number,
-    read: (file: Opened) => Promise<T>,
-): Promise<T> {
-    const [dir, base] = await reach.folder(name);
-    try {
-        const file = await openedFile(reach, dir, base, name);
-        if (file === undefined) {
-            throw noFile.of(name);
-        }
-        try {
-            if (file.stat.nlink > 1) {
-                throw twoNames.of(name);
-            }
-            if (file.stat.size > most) {
-                throw tooLarge.of(name);
-            }
-            return await read(file);
-        } finally {
-            await reach.close(file.fd);
-        }
-    } finally {
-        await reach.close(dir);
-    }
-}
-
-export async function readFile(reach: Reach, name: string, most: number): Promise<Read> {
-    return await inspected(reach, name, most, async (file) => {
-        const data = await readAll(reach, file.fd, most + 1, name);
-        if (data.bytes.length > most) {
-            throw tooLarge.of(name);
-        }
-        return { bytes: data.bytes, owner: file.stat.uid, seen: { sum: data.sum, there: true } };
-    });
-}
-
-export async function digestFile(reach: Reach, name: string, most: number): Promise<string> {
-    return await inspected(reach, name, most, async (file) => {
-        const { sum, total } = await chunks(reach, file.fd, most + 1, { name });
-        if (total > most) {
-            throw tooLarge.of(name);
-        }
-        return sum;
-    });
 }

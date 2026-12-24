@@ -145,8 +145,12 @@ its end, and one that waits for it holds back that machine only. Each machine
 has one key, [its id](spelled.ts), whether you name it by its id or by its
 name. An apply and an install [lend the turn](lent.ts) while a step runs
 inside their guest, so acts on two machines wait only for each other's
-writes. The turn protects the engine's memory, the files of the project and
-of the Library, and this Mac.
+writes. The creation of a machine holds its own name the same way, so it
+never waits for the commands of an apply on another guest. An operation that
+has to wait shows it as a step at once, `wait for machinefile.apply of dev`.
+A creation waits for its name as long as any turn, then ends in `engine.busy`
+with nothing made. The turn protects the engine's memory, the files of the
+project and of the Library, and this Mac.
 
 An act takes the whole turn when it names no machine, when it names this Mac,
 or when the fleet cannot be read. The few that name a machine and still take

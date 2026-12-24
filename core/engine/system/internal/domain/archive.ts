@@ -3,6 +3,7 @@ import type { Bounds } from '../../contract/files.ts';
 import { crc32 } from './crc.ts';
 import { Inflater } from './inflate.ts';
 import { clean } from './name.ts';
+import { rights } from './rights.ts';
 import { tarred } from './tar.ts';
 import type { Counting, Entry, Source } from './tar.ts';
 
@@ -225,7 +226,7 @@ function zipped(archive: Uint8Array, counter: Counter): readonly Entry[] {
         const bytes = mode.folder
             ? new Uint8Array()
             : counter.take(said, zipBody(archive, record, counter, said));
-        found.push({ bytes, folder: mode.folder, name, runs });
+        found.push({ bytes, folder: mode.folder, mode: rights(mode.perm), name, runs });
         record += 46 + length + u16(archive, record + 30) + u16(archive, record + 32);
     }
     return found;

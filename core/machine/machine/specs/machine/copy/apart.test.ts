@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { Copier } from '../../../internal/application/copy.ts';
+import { Marks, unkept } from '../../../internal/application/marks.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
 
 // value: a door that cannot place a path.
@@ -34,8 +35,9 @@ describe('apart', () => {
         const { files, guests, mac, machines } = c;
         const failing = { ...files, under: failed };
         const unread = async () => await Promise.resolve({ files: failing, path: mac });
-        const blind = new Copier({ guests, home: unread, machines, project: mac });
-        const homeless = new Copier({ guests, home: undefined, machines, project: mac });
+        const given = { guests, machines, marks: new Marks(unkept()), project: mac };
+        const blind = new Copier({ ...given, home: unread });
+        const homeless = new Copier({ ...given, home: undefined });
 
         // When - a copy of the config in sight is asked of each
         const source = `${mac}/dotfiles/ssh/config`;
