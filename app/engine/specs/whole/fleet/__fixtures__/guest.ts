@@ -23,6 +23,12 @@ type Where = '/' | '~';
 // run (plan amendment 203 (b)); the guest answers the command after them from its home.
 const atHome = 'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"';
 
+// value: whether a script moves to the home first: the words above, or those that choose a Git between the two.
+function movesHome(script = ''): boolean {
+    const [moves = ''] = atHome.split('; exec');
+    return script === atHome || (script.startsWith(`${moves}\n`) && script.endsWith('exec "$git" "$@"'));
+}
+
 // value: whether a body is a script of bash alone, which Ubuntu's `sh`, dash, refuses before it runs a line of it:
 // a test in `[[`, a function declared by its keyword, or an array.
 function bashOnly(body: string): boolean {
@@ -841,7 +847,7 @@ const asked = root ? args.slice(2) : [program, ...args];
 const homed =
     (asked[0] === 'sh' || asked[0] === '/bin/sh') &&
     asked[1] === '-c' &&
-    asked[2] === atHome &&
+    movesHome(asked[2]) &&
     asked[3] === 'sh';
 const argv = ofBun(homed ? asked.slice(4) : asked);
 const where: Where = homed ? '~' : '/';

@@ -17,19 +17,21 @@ async function rooted(real: Real, path: string): Promise<string> {
 
 // invariant: a person names a file wherever it is, and its parents are read from beside it, so nothing is refused: the
 // plan says each file that is not where its name puts it. The file itself, when a link leads to another place, and each
-// file it extends that is outside the folder the file is really in.
+// file it extends that is outside the folder the file is really in. A file named by a relative path is one of the
+// project, whose door refuses a link and a path that leaves it, so a parent named from the root alone can be outside.
 export async function outsideOf(
     real: Files['real'],
     file: string,
     names: Iterable<string>,
 ): Promise<readonly Notice[]> {
-    if (real === undefined || !file.startsWith('/')) {
+    if (real === undefined) {
         return [];
     }
+    const typed = file.startsWith('/');
     const at = await real(file);
-    const folder = folderOf(at);
+    const folder = typed ? folderOf(at) : await real('.');
     const linked =
-        at === (await rooted(real, file))
+        !typed || at === (await rooted(real, file))
             ? []
             : [{ key: '', says: `a link leads out of ${folderOf(file)}: the file read is ${at}` }];
     const others: Notice[] = [];

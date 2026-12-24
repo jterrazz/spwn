@@ -93,8 +93,9 @@ synchronously and return `undefined`. A throw or other return causes
 `memory.unmigrated` and leaves the prior version and its completed copy.
 
 [Opening](internal/infrastructure/sqlite/stamp.ts) refuses an unfamiliar
-shape with `memory.other-shape` before opening it for writing. Keep the database and any copies intact
-until you establish which release can read them. Changing the stamp alone
+shape with `memory.other-shape` before opening it for writing. Open the later release that wrote it. With none,
+move the files aside as the repair says: nothing is deleted, and Spwn starts
+with nothing remembered. Changing the stamp alone
 does not migrate the rows.
 
 Use [fresh databases](specs/memory/fresh/), [books](specs/memory/books/) and

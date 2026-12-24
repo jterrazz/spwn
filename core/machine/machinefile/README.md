@@ -39,7 +39,8 @@ normally resolves paths against your current directory before sending
 them. The engine opens an absolute path from its containing directory.
 Relative parent paths in `extends` then resolve [beside that file](internal/domain/beside.ts),
 including `..`. Check the entire chain before following a file. The plan [says](internal/application/outside.ts)
-which file it read when a link or `extends` led it out of the folder named.
+which file it read when a link or `extends` led it out of the folder named, or out of
+the project for a file named by a relative path.
 Relative paths received as such use the project file adapter, which
 rejects traversal. NUL, links and oversize reads can give
 `machinefile.unreadable`. Naming a file, even a Library name, makes

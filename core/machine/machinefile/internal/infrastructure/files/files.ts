@@ -41,7 +41,8 @@ function callable(value: unknown): value is (...args: readonly unknown[]) => unk
     return typeof value === 'function';
 }
 
-// value: the door of a project, and where an absolute path really is, none where nobody can say it.
+// value: the door of a project, and where a path really is, a relative one from the project's folder, none where nobody
+// can say it.
 export type Placed = Door & Pick<Files, 'real'>;
 
 // invariant: a Machinefile named by an absolute path, the one the command line makes of a path typed in the owner's
@@ -49,11 +50,12 @@ export type Placed = Door & Pick<Files, 'real'>;
 // own name alone; any other name is read below the project's folder, as before. Every other act of the door is the
 // project's.
 export function placed(
-    door: Door,
+    { files: door, path: root }: { readonly files: Door; readonly path: string },
     open: (root: string) => Promise<Door>,
     realpath?: Kernel['boot']['realpath'],
 ): Placed {
-    const real = async (path: string): Promise<string> => {
+    const real = async (name: string): Promise<string> => {
+        const path = resolve(root, name);
         const found = await realpath?.(path);
         return found === undefined || 'errno' in found ? path : found.value;
     };

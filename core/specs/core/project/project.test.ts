@@ -146,6 +146,11 @@ describe('project', () => {
         saidOutside,
     );
 
+    test(
+        'a parent out of the project is said for a file named by a relative path, and refused when it climbs there',
+        saidOfRelative,
+    );
+
     test('testAProjectStaysInsideItsFolder: a folder swapped for a link out and back while its file is read never lets one through', async () => {
         // Given - a project whose folder conf holds a Machinefile, and a thread that swaps conf for a link out and back
         const [on, outside] = await beside();
@@ -285,6 +290,31 @@ async function saidOutside(): Promise<void> {
             says: `the file read as its parent is ${outside}/Machinefile, outside ${project}/machines`,
         },
     ]);
+}
+
+async function saidOfRelative(): Promise<void> {
+    const [on, folder] = await beside();
+    const [project, outside] = [on.project, folder].map((path) => realpathSync(path));
+    lay(join(folder, 'Machinefile'), 'example: theirs\n');
+    lay(join(on.project, 'machines', 'base.yaml'), 'example: ours\n');
+    lay(join(on.project, 'in.yaml'), `extends: ${on.project}/machines/base.yaml\n`);
+    lay(join(on.project, 'out.yaml'), `extends: ${folder}/Machinefile\n`);
+    const climbs = relative(on.project, join(folder, 'Machinefile'));
+    lay(join(on.project, 'up.yaml'), `extends: ${climbs}\n`);
+
+    const said = [await readOf(on, 'in.yaml'), await readOf(on, 'out.yaml')];
+    const up = await on.run('machinefile', 'plan', '--on', 'dev', 'up.yaml');
+
+    expect(said).toStrictEqual([
+        [],
+        [
+            {
+                key: 'extends',
+                says: `the file read as its parent is ${outside}/Machinefile, outside ${project}`,
+            },
+        ],
+    ]);
+    expect(up).toStrictEqual([2, '', `machinefile.unreadable: system.outside: ${climbs}`]);
 }
 
 async function siblingParents(): Promise<void> {

@@ -1,3 +1,7 @@
+// value: what a Mac is told whose only Git is Apple's stand-in.
+export const noGit =
+    'this Mac has no Git that Spwn can use: its own is a stand-in for Apple’s developer tools, which are not installed';
+
 // value: where Homebrew keeps its Git, on Apple silicon then on Intel.
 const homebrewGits = '/opt/homebrew/bin/git /usr/local/bin/git';
 

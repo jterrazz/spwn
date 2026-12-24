@@ -1,10 +1,8 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { ownGit } from '../../contract/chosen.ts';
+import { noGit, ownGit } from '../../contract/chosen.ts';
 import type { Command, Ran, Runner } from '../../contract/local.ts';
 
-export const errNoGit = new Error(
-    'this Mac has no Git that Spwn can use: its own is a stand-in for Apple’s developer tools, which are not installed',
-);
+export const errNoGit = new Error(noGit);
 
 // value: the git a script that runs as the person takes, by its path, then the word that says the only one is Apple's
 // stand-in.
