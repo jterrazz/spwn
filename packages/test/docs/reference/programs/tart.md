@@ -234,7 +234,7 @@ Standard output, continued:
 
 Status:
 
-- macos: attested by runner `484f07c5` on macOS 26.6.2, at 2026-12-24T12:05:03Z
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-delete
 
@@ -257,7 +257,7 @@ VM "zeta" is running
 
 Status:
 
-- macos: attested by runner `484f07c5` on macOS 26.6.2, at 2026-12-24T12:05:03Z
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-exec
 
@@ -280,7 +280,7 @@ Failed to connect to the VM using its control socket: The operation couldn’t b
 
 Status:
 
-- macos: attested by runner `484f07c5` on macOS 26.6.2, at 2026-12-24T12:05:03Z
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-ip
 
@@ -327,7 +327,7 @@ no IP address found (not all Linux distributions are compatible with the ARP res
 
 Status:
 
-- macos: attested by runner `484f07c5` on macOS 26.6.2, at 2026-12-24T12:05:03Z
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-list
 
@@ -383,7 +383,7 @@ Standard output, continued:
 
 Status:
 
-- macos: attested by runner `484f07c5` on macOS 26.6.2, at 2026-12-24T12:05:03Z
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-rename
 
@@ -406,7 +406,7 @@ VM "zeta" is running
 
 Status:
 
-- macos: attested by runner `484f07c5` on macOS 26.6.2, at 2026-12-24T12:05:03Z
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### held-stop
 
@@ -441,7 +441,7 @@ Standard output:
 
 Status:
 
-- macos: attested by runner `484f07c5` on macOS 26.6.2, at 2026-12-24T12:05:03Z
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### ip-of-a-stopped-machine
 
@@ -602,7 +602,7 @@ Standard output, continued:
 
 Status:
 
-- macos: attested by runner `484f07c5` on macOS 26.6.2, at 2026-12-24T12:05:03Z
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### list-of-none
 

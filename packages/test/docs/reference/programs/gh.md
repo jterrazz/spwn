@@ -41,7 +41,7 @@ gh: Bad credentials (HTTP 401)
 Status:
 
 - ubuntu-24.04: pending, no real run attested it
-- macos: attested by runner `484f07c5` on macOS 26.6.2, at 2026-12-24T12:05:03Z
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### signed-out
 

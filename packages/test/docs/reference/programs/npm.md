@@ -6,7 +6,7 @@ Runs on ubuntu-24.04 and macos.
 
 ## Scenarios
 
-- `npm whoami --logs-max=0`: unattested on ubuntu-24.04, unattested on macos
+- `npm whoami --logs-max=0`: unattested on ubuntu-24.04, attested on macos
 - `npm config get cache`: attested on ubuntu-24.04, attested on macos
 
 ## Cases
@@ -102,7 +102,7 @@ npm error Log files were not written due to the config logs-max=0
 Status:
 
 - ubuntu-24.04: pending, no real run attested it
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z
 
 ### signed-out
 
@@ -127,4 +127,4 @@ npm error Log files were not written due to the config logs-max=0
 Status:
 
 - ubuntu-24.04: pending, no real run attested it
-- macos: pending, no real run attested it
+- macos: attested by runner `45d75526` on macOS 26.6.2, at 2026-12-24T12:16:04Z

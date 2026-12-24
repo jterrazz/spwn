@@ -1,6 +1,5 @@
 macos: launchctl list
 macos: lsof -nP -iTCP -sTCP:LISTEN <fields:-Fn|-Fnc>
-macos: npm whoami --logs-max=0
 macos: tailscale funnel --bg --https <port> <target>
 macos: tailscale funnel --https <port> off
 macos: tailscale funnel status --json
