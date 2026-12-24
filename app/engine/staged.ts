@@ -166,13 +166,13 @@ async function spelt(
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
 // the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
 // no bound but for one `awaited` and for a make that has claimed nothing yet, until it takes them or its own context
-// ends. A staged operation holds the registry's key alone to its end,
+// ends; an act that halts leaves its place as well once its person goes. A staged operation holds the registry's key alone to its end,
 // and takes the keys of each phase as it comes to it, its token its operation's id; an act no operation runs takes its
 // row's keys whole. One whose own context ended under it, by its cancel or the engine's end, is refused
 // `engine.cancelled-queued` while its claim had not run, and `engine.cancelled` once it had, so a make that claimed
 // its machine is never told it did nothing (LA-L9 read finding 6); never a failure its call does not declare.
 export function alone(handler: Handler, one: Under, asked: Guarding, lasts: boolean): Handler {
-    const { name } = handler.meta();
+    const { halts, name } = handler.meta();
     const keys = asked.keyed ?? unnamed;
     const stage = lasts ? asked.staged?.(name) : undefined;
     const { fetches } = asked;
@@ -185,7 +185,7 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
                 cancel,
                 name,
                 now: asked.now,
-                signal: lasts ? context.signal : undefined,
+                signal: lasts || halts === true ? context.signal : undefined,
                 turn: lasts && !awaited.has(name) ? undefined : asked.turn,
                 waits: progressOf(context).step,
             };

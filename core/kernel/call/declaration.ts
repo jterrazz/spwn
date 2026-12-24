@@ -76,11 +76,13 @@ export type Confirms<I extends Inputs, Out> = Lasting &
         readonly mark: 'confirm';
         readonly yesFor?: readonly string[];
     };
-// value: a call that `judges` holds the word to its plan itself, on the very plan it then runs (`judged`).
+// value: a call that `judges` holds the word to its plan itself, on the very plan it then runs (`judged`); one that
+// `halts` stops when the person who asked goes, and answers what stayed.
 export type Plans<I extends Inputs, Out> = Lasting &
     Stated<I, Out> &
     Worded & {
         readonly confirm?: Destroys<I>;
+        readonly halts?: true;
         readonly judges?: true;
         readonly mark: 'plans';
     };

@@ -31,7 +31,7 @@ if [ -f "$p" ]; then facts "$p" || exit 1; exit 23; fi
 trap '' PIPE; trap 'exit 1' HUP TERM INT
 ${archives}swept "$a" 0
 t=$a.$id; mkdir -m 700 -- "$t" || exit 1
-trap 'rm -rf -- "$t"' EXIT
+trap 'rm -rf -- "$t"; flushed "\${t%/*}/"' EXIT
 echo "$$" >"$t/by" || exit 1
 (cd "$p" && COPYFILE_DISABLE=1 tar -cf - .) >"$t/archive" && f=$(facts "$t/archive") && printf '%s %s' "$f" "$t" || exit 1
 trap - EXIT`;
@@ -93,7 +93,8 @@ const trading = `traded() {
 // away, and what could not be put back is kept and said. What came is on the disk before it takes a name.
 // invariant: what an earlier copy left there, or beside the nearest folder above that is there, is swept before anything
 // else, so a folder a cut copy had aside is back before what it holds is written, and what this one lays goes with it however
-// it ends; a reader gone (PIPE) never ends it on its way, and it is asked to stop only while the names are not moving.
+// it ends; a reader gone (PIPE) never ends it on its way. It stops when it is asked to until what came is on the disk; from
+// there, where names move, it goes to its end. What it took away is off the disk before it answers.
 export const writer = `id=$8; ended=$9; others=\${10}
 ${placed}${told}${sweeping}${trading}
 trap '' PIPE; trap 'exit 1' HUP TERM INT
@@ -109,7 +110,7 @@ if [ "$3" = keep ] && there; then said; exit 21; fi
 if [ "$4" = folder ]; then mkdir -p -- "$d" || exit 1; fi
 [ -d "$d" ] || { echo "no folder $d" >&2; exit 1; }
 t=\${d%/}/.spwn-copy.$id; mkdir -m 700 -- "$t" || exit 1
-trap 'removed "$t" 2>/dev/null || noted "this copy left $t, which could not be removed: remove it"' EXIT
+trap 'removed "$t" 2>/dev/null || noted "this copy left $t, which could not be removed: remove it"; flushed "$d"' EXIT
 echo "$$" >"$t/by" || exit 1
 cat >"$t/came" || exit 1
 n=$(size "$t/came")
@@ -125,6 +126,7 @@ else
 fi
 sync -f "$t" 2>/dev/null || sync
 [ -n "$s" ] || noted '${unsummed}'
+trap '' HUP TERM INT
 if [ "$3" = keep ]; then
   o=\${t##*/}
   mv -- "$t/new" "$t/$o" || exit 1
@@ -144,7 +146,6 @@ elif there; then
   kept() { trap - EXIT; echo "what was at $p is now $t/old" >&2; }
   back() { { ! there && mv -- "$t/old" "$p"; } || kept; exit 1; }
   free "$p" || { echo "$in" >&2; exit 1; }
-  trap '' HUP TERM INT
   if traded "$t/new" "$p"; then
     free "$t/new" || { echo "$in" >&2; traded "$t/new" "$p" || { mv -- "$t/new" "$t/old"; kept; }; exit 1; }
   else

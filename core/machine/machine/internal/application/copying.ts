@@ -9,6 +9,7 @@ import { looker, placer } from '../domain/scripts.ts';
 import { noted, ran, words } from './carried.ts';
 import type { Copier, End } from './copy.ts';
 import type { Said } from './gateway/guest.ts';
+import { toldOf } from './halted.ts';
 import { is, isFolder, standing } from './packed.ts';
 
 type Source = { readonly folder: boolean; readonly name: string; readonly size: number };
@@ -112,6 +113,14 @@ async function onMachine(
 // invariant: a copy foretold reads both ends and writes at neither: it is refused where the copy would be, and says
 // what it would carry, where it would land, and what there it would replace whole.
 export async function copying(copier: Copier, context: Context, input: CopyInput): Promise<Plan> {
+    try {
+        return await foretold(copier, context, input);
+    } catch (error) {
+        throw await toldOf(context, copier.machines, input, error);
+    }
+}
+
+async function foretold(copier: Copier, context: Context, input: CopyInput): Promise<Plan> {
     const [from, to] = await copier.ends(context, input);
     const source = await sourceOf(copier, context, from);
     const given = { overwrite: input.overwrite === 'true', source };

@@ -7,9 +7,12 @@ export const mark = 'spwn-note: ';
 // value: what a copy may leave in a machine when it is cut by what no program can answer, a kill or a power cut. Beside
 // the name it lands at, a folder `.spwn-copy.<id>`, the id the one the engine recorded for that copy before it laid
 // anything. It holds `by`, the number of the process that laid it, `came`, `new`, and, only where the system cannot
-// trade two names in one step, `old`, what was at `name` while `new` had not taken it yet. `live` ends well while that
+// trade two names in one step, `old`, what was at `name` while `new` had not taken it yet. `flushed` puts on the disk
+// what the folder `$1` holds and holds no more: a removal said done before that comes back when the machine loses its
+// power, of a copy nobody remembers by then. `live` ends well while that
 // process still runs that copy; `stranded` when a folder holds such an `old`, its name then in `n`.
 export const left = `noted() { printf '${mark}%s\\n' "$1" >&2; }
+flushed() { sync -f "$1" 2>/dev/null || sync; }
 any() { [ -e "$1" ] || [ -L "$1" ]; }
 line() { { tr '\\0' ' ' <"/proc/$1/cmdline" || ps -ww -o command= -p "$1"; } 2>/dev/null; }
 live() {
@@ -67,6 +70,7 @@ export const aside = `aside() {
 // cannot. Anything else a copy that ended left goes, or is said by its path. A link is never followed.
 export const sweeping = `${left}${mounts}
 swept() {
+  z=
   for o in "$1".*; do
     any "$o" && [ ! -L "$o" ] || continue
     case " $ended " in *" \${o##*spwn-copy.} "*) ;; *) [ "$2" != 0 ] || strange "$o"; continue ;; esac
@@ -77,14 +81,18 @@ swept() {
       sleep 1; i=$((i + 1))
     done
     if stranded "$o" && ! any "\${1%/*}/$n" && mv -- "$o/old" "\${1%/*}/$n"; then
+      z=1
       noted "an earlier copy was cut as it replaced \${1%/*}/$n, and what was there is back"
     fi
     if any "$o/old"; then
       noted "an earlier copy was cut and left what it was replacing at $o/old: move it where you want it, or remove it"
-    elif ! removed "$o" 2>/dev/null; then
+    elif removed "$o" 2>/dev/null; then
+      z=1
+    else
       noted "an earlier copy left $o, which could not be removed: remove it"
     fi
   done
+  [ -z "$z" ] || flushed "\${1%/*}/"
 }
 strange() {
   case " $others " in
@@ -95,6 +103,9 @@ strange() {
   noted "$1 is of a copy Spwn does not know to have ended here: it is left$n; remove it once no copy is at work there"
 }
 `;
+
+// value: the archive of a folder read, `$1`, taken away for good.
+export const remover = `${left}rm -rf -- "$1" && flushed "\${1%/*}/"`;
 
 // value: how the folders that hold the archives of folders read are named, before the id of each copy.
 export const archives = `a=\${TMPDIR:-/tmp}; a=\${a%/}/spwn-copy

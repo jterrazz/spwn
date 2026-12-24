@@ -1,12 +1,14 @@
 import { bindPlan } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { over } from '../../../composition.ts';
+import { unknownCopy } from '../../../contract/cancelled.ts';
 import type { Page } from '../../../contract/documents.ts';
 import { moved, strange, unproved as unidentified } from '../../../contract/guests.ts';
+import type { CopyInput } from '../../../contract/inputs.ts';
 import { copy } from '../../../contract/machines.ts';
 import {
     badMount,
@@ -19,6 +21,7 @@ import {
     unreached,
     unready,
 } from '../../../contract/modes.ts';
+import type { Copier } from '../../../internal/application/copy.ts';
 import { copying as foretelling } from '../../../internal/application/copying.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
@@ -291,15 +294,24 @@ describe('machines', () => {
     test('testEveryDeclaredOutcomeOfMachines', async () => {
         // Given - one host held in memory that the outcomes change in order, and hosts that refuse each in its way
         const c = await copying();
+        const [left, cancel] = withCancel(background());
+        cancel();
+        const copies = (
+            carry: (context: Context, input: CopyInput) => ReturnType<Copier['copy']>,
+        ) => [
+            bindPlan(
+                copy,
+                carry,
+                async (context, input) => await foretelling(c.copier, context, input),
+            ),
+        ];
         const calls = {
             ...hosts(),
-            onCopy: [
-                bindPlan(
-                    copy,
-                    async (context, input) => await c.copier.copy(context, input),
-                    async (context, input) => await foretelling(c.copier, context, input),
-                ),
-            ],
+            onCopy: copies(async (context, input) => await c.copier.copy(context, input)),
+            onDoubt: copies(
+                async (_, input) => await Promise.reject(unknownCopy.of(input.destination)),
+            ),
+            onLeft: copies(async (_, input) => await c.copier.copy(left, input)),
             onReach: reachable(
                 async (_context, name) =>
                     await Promise.resolve(name === 'loose' ? '' : `SHA256:${name}`),

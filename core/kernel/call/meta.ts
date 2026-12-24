@@ -24,6 +24,7 @@ export type Meta = {
     readonly example: string;
     readonly far: boolean;
     readonly follows: boolean;
+    readonly halts?: true | undefined;
     // value: whether the input, as it is sent, names a path of the Mac that answers; an input that does not read as the
     // call's document is said to. Undefined for a call that never names one.
     readonly here: ((raw: string) => boolean) | undefined;

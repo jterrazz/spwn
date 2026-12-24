@@ -2,7 +2,6 @@ import { badInput, isPanic, isPlanning, planning, unknown, writtenOnce } from '.
 import type { Handler, Meta } from '../call/call.ts';
 import { marshal } from '../call/json.ts';
 import { isGiven, namedOf, typedOf } from '../confirmation/confirmation.ts';
-import { withCancel } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import { shownOf } from '../confirmation/known.ts';
 import type { FailureError } from '../failure/failure.ts';
@@ -11,6 +10,7 @@ import { askedLine, askedOf, targeted, writtenTwice } from './asked.ts';
 import type { Asked } from './asked.ts';
 import { carriedOf, carry, failureOf } from './carried.ts';
 import { fieldsOf } from './document.ts';
+import { cancelLine, leaving } from './leaving.ts';
 import { encoder, lines } from './lines.ts';
 import type { Connection, Dialled, Lines } from './lines.ts';
 import { broke, lost } from './modes.ts';
@@ -104,55 +104,9 @@ async function answered(
     }
 }
 
-async function aborted(context: Context): Promise<void> {
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    if (context.signal.aborted) {
-        resolve(undefined);
-    } else {
-        context.signal.addEventListener(
-            'abort',
-            () => {
-                resolve(undefined);
-            },
-            { once: true },
-        );
-    }
-    await promise;
-}
-
-// value: the watch ended by its reader going, or by its context ending first; a read that fails is a reader gone.
-async function ended(reading: Lines, watching: Context, gone: () => void): Promise<void> {
-    try {
-        await Promise.race([reading.drain(), aborted(watching)]);
-    } catch {
-        return;
-    } finally {
-        gone();
-    }
-}
-
-// value: the context a watch or a follow answers in: it ends when its reader goes, the end of what the connection
-// reads after the call; and its end, which ends it and waits for the watch of its reader to settle.
-function watched(context: Context, reading: Lines): readonly [Context, () => Promise<void>] {
-    const [watching, gone] = withCancel(context);
-    const ending = ended(reading, watching, gone);
-    return [
-        watching,
-        async () => {
-            gone();
-            await ending;
-        },
-    ];
-}
-
-async function unwatched(): Promise<void> {
-    await Promise.resolve();
-}
-
 // invariant: one connection answers one call. The call is found among the handlers by its name, asked with the word
-// when it was given, and answered as lines: each document of a watch, then the answer or the failure. A watch or a
-// follow ends when its reader goes: the end of what the connection reads after the call ends it, so no watch outlives
-// the one who asked it. Any other call keeps the context it is handed, which may outlive its answer.
+// when it was given, and answered as lines: each document of a watch, then the answer or the failure. What the going
+// of its reader ends is `leaving`'s to say.
 export async function serve(
     context: Context,
     connection: Connection,
@@ -181,8 +135,7 @@ export async function serve(
         return;
     }
     const meta = handler.meta();
-    const [watching, gone] =
-        meta.watch || meta.follows ? watched(context, reading) : [context, unwatched];
+    const [watching, gone] = leaving(context, reading, { attended: asked.attended === true, meta });
     const asking =
         meta.lasts === 'operation'
             ? operatingOn(watching, (operation) => {
@@ -249,6 +202,7 @@ async function remotely(
     asking: { readonly each: ((document: unknown) => void) | undefined; readonly input: string },
 ): Promise<unknown> {
     const line = askedLine({
+        attended: meta.halts === true,
         call: meta.name,
         confirmed: isGiven(context),
         input: asking.input,
@@ -273,10 +227,23 @@ async function dialled(meta: Meta, dial: () => Promise<Dialled>): Promise<Dialle
     }
 }
 
+// value: the person's leave told on the connection; one that takes no more words is closed.
+function cancelled(connection: Dialled): () => void {
+    return () => {
+        try {
+            send(connection, cancelLine);
+        } catch {
+            connection.close();
+        }
+    };
+}
+
 // value: a call answered by a program in another process, reached through what `dial` opens: the same declaration,
 // and the same documents, so that it is drawn as a call answered here is. The connection is closed once the call is
 // answered, and as soon as the context it is asked in ends. The lines of its operation are told to whoever hears them in
 // that context, and to nobody otherwise.
+// invariant: a call that halts is told that its context ended and is listened to until it says how it ended, so the
+// person who cancelled is told what stayed; one whose context had ended before it was asked is closed as any other.
 export function remote(meta: Meta, dial: () => Promise<Dialled>): Handler {
     return {
         invoke: async (context, input, each) => {
@@ -284,14 +251,15 @@ export function remote(meta: Meta, dial: () => Promise<Dialled>): Handler {
             const close = (): void => {
                 connection.close();
             };
-            context.signal.addEventListener('abort', close, { once: true });
+            const leave = meta.halts === true ? cancelled(connection) : close;
+            context.signal.addEventListener('abort', leave, { once: true });
             if (context.signal.aborted) {
                 close();
             }
             try {
                 return await remotely(meta, connection, context, { each, input });
             } finally {
-                context.signal.removeEventListener('abort', close);
+                context.signal.removeEventListener('abort', leave);
                 close();
             }
         },

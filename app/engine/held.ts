@@ -1,6 +1,7 @@
 import { thisMac } from '@spwn/core/extension';
 
 import { namedIn, naming } from './naming.ts';
+import { placesOf } from './placing.ts';
 import { spelled } from './spelled.ts';
 import type { Identified, Spelled } from './spelled.ts';
 
@@ -103,6 +104,22 @@ function filed(named: Named, name: string, input: Given): readonly Key[] {
         : [alone, ...machines.map((one) => exclusive(guest(one))), shared(steps)];
 }
 
+// invariant: a copy is narrowed out of the turn: it holds the machines it names, and on this Mac the one place it
+// lands at, so acts on other machines run beside it however long it lasts. Two copies that land at one place, or one in
+// the folder the other replaces, wait for each other. It shares the steps, so an act on every machine waits for it. One
+// between no machine takes the turn, and is refused there.
+function copied(named: Named, input: Given): readonly Key[] {
+    const machines = filed(named, 'machines.cp', input).filter((key) => key.name !== turn);
+    if (machines.length === 0) {
+        return [alone];
+    }
+    const read = placesOf(word(input, 'source'));
+    const landed = placesOf(word(input, 'destination'));
+    const kept = landed.at === undefined ? [] : [exclusive(landed.at)];
+    const crossed = new Set([...landed.above, ...(read.at === undefined ? [] : [read.at])]);
+    return [...machines, ...kept, ...[...crossed].map((place) => shared(place))];
+}
+
 // invariant: a make names its own machine as every act that names one does, so it shares the steps: it waits for what an
 // act on another machine writes, never for the commands that act runs inside its guest. It never runs beside a fetch of
 // an image named as its id, or of its own image.
@@ -177,6 +194,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
             return [alone, ...guests.map((name) => exclusive(guest(name))), shared(images)];
         },
         'images.update': (input) => updated(named, input),
+        'machines.cp': (input) => copied(named, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
         'memory.reset': () => [alone, exclusive(images), registered],
         'operations.cancel': () => [registered],

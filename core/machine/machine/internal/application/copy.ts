@@ -12,9 +12,10 @@ import { unproved } from './carried.ts';
 import type { Load } from './carried.ts';
 import { fetched } from './fetched.ts';
 import type { Guests, Shell } from './gateway/guest.ts';
+import { toldOf } from './halted.ts';
 import type { Machines } from './machines.ts';
 import type { Marks } from './marks.ts';
-import { is, isFolder, packed, unpacked } from './packed.ts';
+import { is, isFolder, misread, packed, unpacked } from './packed.ts';
 import { sent } from './sent.ts';
 
 // value: the owner's home as a copy reaches it: its absolute path, and the door of its files, which follows no link.
@@ -22,6 +23,9 @@ export type Home = { readonly files: Files; readonly path: string };
 
 // value: one end of a copy: a machine and a path in it, or a path of this Mac below the home, the machine then empty.
 export type End = { readonly machine: string; readonly path: string };
+
+// value: what is said of a copy cancelled once nothing could stop it any more.
+const landedFirst = 'it had already taken its place when it was cancelled, so it is done';
 
 // value: what a copy needs: the machines, to find the ones it names; the way into them, under the host key pinned for
 // each; what names what a copy lays in one; the owner's home; and the folder a path of this Mac that is not absolute is read from.
@@ -68,12 +72,22 @@ export class Copier {
         return [from, to];
     }
 
+    // invariant: a copy cancelled before it took its place is told as cancelled; one that had is told as done.
     async copy(context: Context, input: CopyInput): Promise<Copied> {
+        try {
+            return await this.carried(context, input);
+        } catch (error) {
+            throw await toldOf(context, this.machines, input, error);
+        }
+    }
+
+    private async carried(context: Context, input: CopyInput): Promise<Copied> {
         const [from, to] = await this.ends(context, input);
         const over = async (read: Load): Promise<Copied> => {
             const overwrite = input.overwrite === 'true';
             const { destination, notes } = await this.write(context, to, read, overwrite);
-            const said = [...new Set([...unproved(read), ...notes])].join('; ');
+            const late = context.signal.aborted ? [landedFirst] : [];
+            const said = [...new Set([...late, ...unproved(read), ...notes])].join('; ');
             const note = said === '' ? {} : { note: said };
             return { source: input.source, destination, bytes: read.size, ...note };
         };
@@ -142,7 +156,7 @@ export class Copier {
         try {
             return await packed(context, home.files, path);
         } catch (error) {
-            throw badPath.because(path, error);
+            throw misread(path, error);
         }
     }
 
@@ -165,7 +179,7 @@ export class Copier {
                 }
                 throw is(error, exists)
                     ? exists.of(joined(home.path, at))
-                    : badPath.because(joined(home.path, at), error);
+                    : misread(joined(home.path, at), error);
             }
             return { destination: joined(home.path, at), notes: [] };
         }

@@ -2,7 +2,9 @@ import { changed, noFile, noFolder, taken } from '../../../../engine/system/cont
 import type { Files, Seen } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
+import { cancelledCopy } from '../../contract/cancelled.ts';
 import { badPath, exists } from '../../contract/modes.ts';
 import { archived, entered } from '../domain/archive.ts';
 import type { Entry } from '../domain/archive.ts';
@@ -12,11 +14,26 @@ import { base, folderOf } from '../domain/paths.ts';
 import { folderRights } from '../domain/rights.ts';
 import { proved } from './carried.ts';
 import type { Folder, Load } from './carried.ts';
+import { kept, unless } from './halted.ts';
 
 const unseen: Seen = { sum: '', there: false };
 
 export function is(error: unknown, mode: Mode): boolean {
     return failure(error)?.mode.code === mode.code;
+}
+
+// value: a path a copy refuses, for what it is about and why, said once: a refusal of the same kind it was refused with
+// further in is told by its words and not by its sentence again.
+export function misread(at: string, error: unknown): FailureError {
+    const inner = failure(error);
+    if (inner === undefined || inner !== error || inner.mode.code !== badPath.code) {
+        return badPath.because(at, error);
+    }
+    const [about = '', ...rest] = inner.subject.split(': ');
+    const own = at.endsWith(about) ? rest.join(': ') : inner.subject;
+    const cause = inner.unwrap();
+    const subject = own === '' ? at : `${at}: ${own}`;
+    return cause === undefined ? badPath.of(subject) : misread(subject, cause);
 }
 
 function absent(error: unknown): boolean {
@@ -113,14 +130,22 @@ export function judged(name: string, archive: Uint8Array, held: boolean): Folder
 // value: the door of the home a copy writes through, in the context it is asked in.
 export type Door = { readonly context: Context; readonly files: Files };
 
+function uncancelled(context: Context): void {
+    if (context.signal.aborted) {
+        throw cancelledCopy.of('');
+    }
+}
+
 // value: a file or a folder landed whole at a name: a file written over the one seen, or where none is when nothing
 // was seen; a folder unpacked at a name nothing holds, the folder above it made first. An empty folder that is not open
 // to all is made closed to all but its owner, never more open than the one read.
 async function land(door: Door, at: string, carried: Load, seen: Seen): Promise<void> {
     const { context, files } = door;
+    uncancelled(context);
     if (!carried.folder) {
         try {
-            await files.pour(context, at, { mode: carried.mode, parts: carried.parts(), seen });
+            const parts = unless(context.signal, carried.parts());
+            await files.pour(context, at, { mode: carried.mode, parts, seen });
         } catch (error) {
             throw is(error, changed) ? exists.of(at) : error;
         }
@@ -205,7 +230,7 @@ export async function standing(door: Door, at: string, overwrite: boolean): Prom
 // lands whole at a name nothing holds, or nothing lands. With it, what is there, a file or a folder, is replaced
 // whole: a file over a file is one write over the one seen; anything else lands whole beside it first, under a name
 // of its own, then trades places with it in one step, and only then is the old one taken away, so a copy cut short
-// leaves the old one whole where it was. A file takes the name only once its size and its sum are the ones it was read
+// leaves the old one whole where it was. One cancelled stops before that trade, and past it goes to its end. A file takes the name only once its size and its sum are the ones it was read
 // with, and one already there keeps its bits of permission.
 export async function unpacked(
     door: Door,
@@ -222,11 +247,13 @@ export async function unpacked(
     }
     const beside = joined(folderOf(at), `.${base(at)}.spwn-copy-${random()}`);
     await land(door, beside, carried, unseen);
+    const ending = { context: kept(context), files };
     try {
+        uncancelled(context);
         await files.exchange(context, beside, at);
     } catch (error) {
-        await gone(door, beside, carried.folder).catch(() => undefined);
+        await gone(ending, beside, carried.folder).catch(() => undefined);
         throw error;
     }
-    await gone(door, beside, folder);
+    await gone(ending, beside, folder);
 }

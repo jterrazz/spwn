@@ -6,6 +6,9 @@
 # The build guest's row has no machines.* writer: machines.stop machines.delete machines.edit machines.start
 # machines.restart machines.exec machines.ssh machines.cp machines.logs machines.cleanup would reach it by its name, and
 # each refuses a build guest as machine.no-machine (`acted`; own/acted.test).
+# A copy (machines.cp) is narrowed out of the turn too: it takes the guests it names exclusive, the steps shared, and
+# `place:<path>` of this Mac, exclusive where it lands and shared for each folder above it and for what it reads; the ids
+# of its marks (store `machine.copies`) are its own, one row each.
 # resource | keys that cover it | writers
 the hypervisor's guest named by an image | guest images! | images.update images.build images.delete machines.create engine.uninstall memory.reset
 the hypervisor's guest an image is built in, and the record that says Spwn made it | build images! | images.update images.build images.delete machines.create engine.uninstall

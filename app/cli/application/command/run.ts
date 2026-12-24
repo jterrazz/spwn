@@ -16,7 +16,7 @@ import { answeredFor } from './questions.ts';
 import type { Again } from './questions.ts';
 import { reached } from './reach.ts';
 import { nothing, reading } from './reading.ts';
-import { answered, interrupted, refuse, say } from './refused.ts';
+import { answered, attempted, interrupted, left, refuse, say } from './refused.ts';
 import { signing } from './signing.ts';
 import { telling } from './telling.ts';
 import { heldBack } from './unnamed.ts';
@@ -79,17 +79,6 @@ export type Composed = {
 // value: the option every command takes that picks the output, and no call reads.
 const asData = '--json';
 
-// value: what refused a step, none when it ended well.
-async function attempted(step: () => Promise<void>): Promise<unknown> {
-    let refused: unknown;
-    try {
-        await step();
-    } catch (error) {
-        refused = error;
-    }
-    return refused;
-}
-
 // value: the machine `--on` names in the words, given as two words or as one.
 function machineOn(args: readonly string[]): string {
     const [flags] = flagged(args);
@@ -116,7 +105,7 @@ export class Run {
     // invariant: a command answers through one output, and exits with the status of what refused it: the status of
     // the type of a failure, or the one of the message the command line says by itself. With the engine not there, a
     // command declared `closed` is asked of what answers alone, and any other says that Spwn is not open. A command
-    // interrupted prints nothing more and exits 130.
+    // interrupted exits 130 and prints no more than what the engine still said of it: how a call that halts ended.
     async do(context: Context, typed: readonly string[]): Promise<number> {
         let out = this.composed.drawn;
         let args = typed;
@@ -146,8 +135,12 @@ export class Run {
         let sent = args;
         let machine = '';
         let read = nothing;
+        let late: unknown;
         const answer = (one: Answer): void => {
             read();
+            if (context.signal.aborted && one.call !== '' && one.document === undefined) {
+                return;
+            }
             answered(out, one.call === '' ? one : { ...one, machine });
         };
         let error = await attempted(async () => {
@@ -162,11 +155,15 @@ export class Run {
             read = reading(this, out, sent, machine);
             await engine?.ask(telling(this, context, out, sent), sent, answer);
         });
+        late = context.signal.aborted ? error : undefined;
         read();
-        const through = (asked: Engine | undefined) => async (one: Again) =>
-            await attempted(async () => {
+        const through = (asked: Engine | undefined) => async (one: Again) => {
+            const refused = await attempted(async () => {
                 await asked?.ask(one.context, one.args, answer);
             });
+            late = context.signal.aborted ? refused : undefined;
+            return refused;
+        };
         const first: Again = { args: sent, context: telling(this, context, out, sent) };
         let last = first;
         [last, error] = await answeredFor(this, out, [first, error], through(engine));
@@ -175,7 +172,7 @@ export class Run {
             const beside = through(alone);
             [, error] = await answeredFor(this, out, [first, await beside(first)], beside);
         }
-        return await this.ended(context, out, error);
+        return context.signal.aborted ? left(out, late) : await this.ended(context, out, error);
     }
 
     async ended(context: Context, out: Output, error: unknown): Promise<number> {

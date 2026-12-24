@@ -1,0 +1,103 @@
+import { bindPlan } from '../../call/call.ts';
+import type { Handler } from '../../call/call.ts';
+import { background, withCancel } from '../../confirmation/context.ts';
+import type { Context } from '../../confirmation/context.ts';
+import type { Dialled } from '../lines.ts';
+import { remote } from '../wire.ts';
+import { pipe, servedOn } from './__setup__/connection.ts';
+import { greeting, nobody } from './__setup__/specimens.ts';
+import type { Greeting } from './__setup__/specimens.ts';
+import { failure } from './__setup__/told.ts';
+
+const encoder = new TextEncoder();
+
+type Carrying = { readonly begun: Promise<undefined>; readonly call: Handler; ended: boolean };
+
+// value: a call that halts: it runs until its context ends, then refuses, or answers by itself after a moment.
+function carrying(): Carrying {
+    const begun = Promise.withResolvers<undefined>();
+    const told: { ended: boolean } = { ended: false };
+    const run = async (context: Context): Promise<Greeting> => {
+        begun.resolve(undefined);
+        for (let beat = 0; beat < 20 && !context.signal.aborted; beat += 1) {
+            await Bun.sleep(10);
+        }
+        if (context.signal.aborted) {
+            told.ended = true;
+            throw nobody.of('stopped');
+        }
+        return { heard: null, text: 'carried' };
+    };
+    const call = bindPlan(
+        {
+            answers: greeting,
+            errors: [nobody],
+            example: 'specimen carry',
+            halts: true,
+            inputs: {},
+            mark: 'plans',
+            name: 'specimen.carry',
+            summary: 'Carry until asked to stop.',
+        },
+        run,
+        async () => await Promise.resolve({ steps: [], writes: [] }),
+    );
+    return Object.assign(told, { begun: begun.promise, call });
+}
+
+// value: whether a call asked with that line was ended once its reader did what is given.
+async function left(line: string, leave: (here: Dialled) => void) {
+    const carried = carrying();
+    const [here, there] = pipe();
+    const served = servedOn(there, [carried.call]);
+    here.write(encoder.encode(`${line}\n`));
+    await carried.begun;
+    leave(here);
+    await served;
+    return carried.ended;
+}
+
+function closes(here: Dialled): void {
+    here.close();
+}
+
+function says(here: Dialled): void {
+    here.write(encoder.encode('{"cancel":true}\n'));
+}
+
+const plain = '{"call":"specimen.carry"}';
+const attended = '{"call":"specimen.carry","attended":true}';
+
+// invariant: a person who goes ends what they asked, by a word or by their connection; a face that says nobody attends
+// ends nothing by going.
+describe('leaving', () => {
+    test('a call a person attends ends when they go or say so, and no other does', async () => {
+        // Given - one call, asked with and without a person who attends it
+        const ways = [await left(attended, says), await left(attended, closes)];
+        const window = await left(plain, closes);
+
+        // Then - it ends by the word and by the going of the one who attends, never by a window that closes
+        expect(ways).toStrictEqual([true, true]);
+        expect(window).toBe(false);
+    });
+
+    test('a person who cancels is told how what they asked ended', async () => {
+        // Given - the call asked across the socket, as the command line asks it
+        const carried = carrying();
+        const asked = remote(carried.call.meta(), async () => {
+            const [here, there] = pipe();
+            void servedOn(there, [carried.call]);
+            return await Promise.resolve(here);
+        });
+        const [context, cancel] = withCancel(background());
+
+        // When - the person cancels while it runs
+        const refused = failure(asked.invoke(context, '{}'));
+        await carried.begun;
+        cancel();
+
+        // Then - what the engine says of it is what they are told
+        const said = await refused;
+        expect([said?.mode.code, said?.subject]).toStrictEqual([nobody.code, 'stopped']);
+    });
+});

@@ -319,6 +319,15 @@ remain, and the next copy to that place removes it. An `old` is never removed.
 It goes back to its name when nothing has it, and otherwise the answer gives
 its path. A read of a name that is gone says when an `old` keeps it, and where.
 
+A copy belongs to the person who asked it. Ctrl-C, a closed terminal or a
+command ended by the system [stops it](internal/application/halted.ts) before
+it takes the final name, removes what it laid and answers
+`machine.copy-cancelled`. Once the names begin to move it goes to its end, and
+the answer says that it is done. When the guest does not say in 30 seconds, the
+answer is `machine.copy-unknown`. Closing the window cancels nothing. What a
+copy removes is flushed to the disk before the engine forgets its id, so a
+hard stop does not bring it back.
+
 The engine [records an id](internal/application/marks.ts) in `machine.copies`
 before a copy lays anything, and names the leftover by it. A sweep takes only
 the copies this engine recorded for that guest and knows to have ended. Any
