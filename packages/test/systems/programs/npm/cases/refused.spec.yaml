@@ -8,3 +8,4 @@ runs:
       stderr: |
           npm error code E401
           npm error 401 Unauthorized - GET https://registry.npmjs.org/-/whoami
+          npm error Log files were not written due to the config logs-max=0

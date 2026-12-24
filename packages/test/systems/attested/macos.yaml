@@ -267,3 +267,335 @@
   host: Manageds-Virtual-Machine.local
   runner: 8892133291f6e6278cd3e2cf93d90bd3376a6cc0
   at: '2026-12-16T06:30:11Z'
+- case: programs/brew/cases/list-of-none.spec.yaml
+  hash: sha256:b6a9c9814606b1b3879ae5ce3374120cbb229107000daeeda7417f9c199bccd9
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/defaults/cases/login-user.spec.yaml
+  hash: sha256:0980ccfc569b2dc816082feda5451976213cf01eb7a4f71a77e7b62d82c88104
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/gh/cases/signed-out.spec.yaml
+  hash: sha256:e3605f7cdde916edbf1dab407c920ffaf0f0203814a62469425e960279f0fee5
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/npm/cases/cache-elsewhere.spec.yaml
+  hash: sha256:c1ebd10bf0052a02ce3bfc68b7ab0dd778d7997e33ddd01314d4a9a23222d9ce
+  fixture: sha256:62e3f65f98a39de97f37f925c34bcf1f0882008417cc4430af930d8f46511013
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/npm/cases/cache-moved.spec.yaml
+  hash: sha256:6699d97f245bc1ea2d5abf269439de34214c9e61661984f3726639744caa4393
+  fixture: sha256:c88e5e14834f8d710363f443b0fd5284171d40f24f5ae885f9756901dd463574
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/npm/cases/cache-of-none.spec.yaml
+  hash: sha256:bba6aa852e74c3a83762fea41dadee5558a4a3d6df9be65eacca21c31f5e6509
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/clone-of-none.spec.yaml
+  hash: sha256:e5e58810382dda2050b3c4eb070f97a42de1e53c4ed2777641b5d1e82828984f
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/clone-onto-a-taken-name.spec.yaml
+  hash: sha256:bdd334cf9c058c360d32249a38ec68072482304c9281cacf8d7dc46cbda00105
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/clone-then-list.spec.yaml
+  hash: sha256:71af07f0b9dc1890144c21ec646fa4084621d5c6fcc22be5eedc6969ecf861a7
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/delete-of-none.spec.yaml
+  hash: sha256:3cb541118fab6fc479a99219550d2e4900d8c5070f80860b96df46bd7b4d1973
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/delete-then-list.spec.yaml
+  hash: sha256:26db467fc070fca552634cfc49414d9a983159b4d4ad00e99acb5f8fec63ff40
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/exec-on-a-stopped-machine.spec.yaml
+  hash: sha256:6b51ffc40ec99618b563505a0bf8a89e76f80f4ce4f136b64989d218a566198f
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/exec-on-none.spec.yaml
+  hash: sha256:9cfedb398b20d3737bc9d257fdf2b7865effba62609328bfde13aa15c82cfdd7
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/ip-of-a-stopped-machine.spec.yaml
+  hash: sha256:ae7125328895518432523db5e46e7ccebab792df38242139b5451c42a6b0652d
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/ip-of-none.spec.yaml
+  hash: sha256:3feab8b349840beea91804dbb2c7e78cfc2572f9980f4b97fe3dda39feb6e948
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/list-json-of-none.spec.yaml
+  hash: sha256:4fa7deaaaf66f73de91163dc4d3e84ebf486d58a4f06e0dd4f7776ca01fc2da8
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/list-of-none.spec.yaml
+  hash: sha256:c31f2af3c185a1b7b6566e0db730703bb079fbdd11b79230c69a5c3ca6172514
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/list-sorted.spec.yaml
+  hash: sha256:7f711a759768d911109a5622d3ea8c3ffab695e750b36a04a6c8433b0bfb1157
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/rename-of-none.spec.yaml
+  hash: sha256:11bd589789ac043eda44bd21ed7cd11d14f47a958d921c9b0ef61395ff631d5b
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/rename-onto-a-taken-name.spec.yaml
+  hash: sha256:02b87fee9801820be92fec2796970c7e8fb1cdbe6896422d4e02c6aa35c18b2e
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/rename-then-list.spec.yaml
+  hash: sha256:fb7e4b5331a5ed518b9c4750a9506e2b5fca3df128134d791f89f8dcb2b25fdf
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/run-bridged-of-none.spec.yaml
+  hash: sha256:84a0688fcc23fc556bede7be68b80f6c847ae45ff1b0c8df8b7394a4bad6fd78
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/run-of-none.spec.yaml
+  hash: sha256:90faeb14708203c442f3a1884ee5f9142a9825af9b08fb32384d54edc1ad3b06
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/set-random-mac.spec.yaml
+  hash: sha256:a0aecc31eaee23f0b9e517a31bf8db347423fd4b1118e2a1ccbe7628cfde5b95
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/stop-of-a-stopped-machine.spec.yaml
+  hash: sha256:d5329eebe41d902fd00e8923673d049c7b6b3d7629e654ad553dc12706cbf6ec
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/stop-of-none.spec.yaml
+  hash: sha256:0e210b60f32493ab104a05c835b6dea03abb0d98f7037cc5789c98be45895bab
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/tart/cases/version.spec.yaml
+  hash: sha256:ba3eb201fb8879ab4826d471d150ec432404029f0d6d6080bffcde12160f4e51
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: a896dda89adcbb41d6f753fca0e5c43c42c9a8b6
+  at: '2026-12-23T23:40:56Z'
+- case: programs/curl/cases/failing-status.spec.yaml
+  hash: sha256:04fc8b3c28d6a455df7cc42e3c0c061687c4b37532b11be43efe47bf315dc401
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/curl/cases/healthy.spec.yaml
+  hash: sha256:43438c8c1a3ff2cd3fb72dba103e00185992d1d2c78a118e4e1fc12d33890ead
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/gh/cases/refused.spec.yaml
+  hash: sha256:bec683b39a9a84a87877706031863c6a3eba4f7c90cec4d829484a2968ef3312
+  fixture: sha256:9fdbb8da3a1231246c0e2b723951a5f3cbc106db56fecda2f7e642a9335890c0
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/lsof/cases/listening.spec.yaml
+  hash: sha256:5f1d7d5ce5c536afc17cc96b45809e9e44be37a0ca60cfc311129d4f79bdac47
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/tart/cases/held-clone.spec.yaml
+  hash: sha256:c68ff54a17c94ffe023ad26ff5b96e85518f3f82938a24f1067a90134f61a10f
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/tart/cases/held-delete.spec.yaml
+  hash: sha256:1a5c4a04354b06e47e91340e7a354c0468b9ec65e5d0f2db065ecb11bc1cea85
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/tart/cases/held-exec.spec.yaml
+  hash: sha256:748f44bdb9eed2d1d467f37e824384a1c3d68373f58caacf860d975d4c1701cf
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/tart/cases/held-ip.spec.yaml
+  hash: sha256:03dbb49350d70a426b9c35444b29c52b3aac865c8a87cd2addd7bd7b5f53065b
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/tart/cases/held-list.spec.yaml
+  hash: sha256:26092b8b42850ebdfe846e2eaed64e025442b8c7ce51c26274e1f63d89cca936
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/tart/cases/held-rename.spec.yaml
+  hash: sha256:d6950ce1d59123739418f16827fac4c2c08cc217368fa0f1e75689b198f2564c
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/tart/cases/held-stop.spec.yaml
+  hash: sha256:bcdcdcce9c1dea497278b08e28e5adc5c03b6824cc2fe712006a2488ce67b7da
+  fixture: sha256:447d241ac80af3d2699e453a8955b9b70e9d275dc1c34fdca0f683f63ecdba37
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/tart/cases/list-json.spec.yaml
+  hash: sha256:fae8230b8e90cce5f6ade30f2c852f022a9b2d9fe8b3914e722fc51e084500fe
+  fixture: sha256:43192e9585638d1547c19ec62e5e64b50f3b9504c2c81b182860f5729d67a98d
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/lsof/cases/none.spec.yaml
+  hash: sha256:0ba8115f9216cb07d7a0862c411e1c76d83daba257593cef363d95d3c9acc843
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/du/cases/empty-on-darwin.spec.yaml
+  hash: sha256:d323997c6b4204926a6b6830689ce51386a5d6e977a2d7febe79962edf1d0b37
+  fixture: sha256:3c2f10344abcc3bd8222361f1591e7869525ca2ac1f8ba27cbbe9051ddd825a8
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/du/cases/folder-on-darwin.spec.yaml
+  hash: sha256:4362df7f51cd193cd9a84e06e66b56f1060978cff9a5f903d3241ac4a21ff87a
+  fixture: sha256:60292b87dd2b7613e7e879e90a966d2ca2a44a2a4e771896c63f512b1f1e091e
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'
+- case: programs/du/cases/missing-on-darwin.spec.yaml
+  hash: sha256:25917297035b9d51bf200a26ee828d6dda2d3ec126d83ff11a5d20eb6a935b76
+  image: tour-mac
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 484f07c512263666daba7e7467599c3ed00252a5
+  at: '2026-12-24T12:05:03Z'

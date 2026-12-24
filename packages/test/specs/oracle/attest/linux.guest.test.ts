@@ -7,6 +7,7 @@ import { ubuntu } from '../../../double/src/held-systems.ts';
 import type { Computer } from '../../../double/src/machine.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { volumes } from '../../../double/src/states.ts';
+import { shapesOn, strange } from '../../__setup__/shapes.ts';
 import { label, opened } from './__setup__/container.ts';
 import type { Container } from './__setup__/container.ts';
 import type { Printed } from './__setup__/docker.ts';
@@ -25,25 +26,6 @@ let held: Container | undefined;
 function here(): Container {
     held ??= opened();
     return held;
-}
-
-// value: three averages, the tasks that run among all, and the last process.
-const loads = /^(?:\d+\.\d\d ){3}\d+\/\d+ \d+\n$/u;
-
-// value: how many words the lines of a table hold, each count once.
-function columns(text = ''): readonly number[] {
-    const lines = text.trimEnd().split('\n');
-    return [...new Set(lines.map((line) => line.replace(':', ': ').trim().split(/\s+/u).length))];
-}
-
-// value: the two lines a table of the kernel opens with.
-function head(text = ''): string {
-    return text.split('\n').slice(0, 2).join('\n');
-}
-
-// value: a line with each number in it replaced by a mark as wide as the number and the blanks before it.
-function shape(line: string): string {
-    return line.replaceAll(/ *\d+(?:\.\d+)?/gu, (found) => '#'.repeat(found.length));
 }
 
 // value: what a model answers, without the word that says whether a case attested it.
@@ -85,20 +67,16 @@ describe('linux.guest', () => {
         );
     }, 300_000);
 
-    test('the memory and the load of a real kernel are written as the model writes them', () => {
-        // Given - the two files as the kernel says them now, and as the model does
-        const model = ubuntu(packageData()).boot({});
-        const [memory, load] = ['/proc/meminfo', '/proc/loadavg'].map((file) => ({
-            model: model.run(['cat', file]).stdout,
-            real: here().inside(['cat', file]).stdout,
-        }));
-        const heads = (memory?.model ?? '').trimEnd().split('\n').map(shape);
+    test.each(
+        shapesOn('ubuntu-24.04').map(([argv, marks]) => [argv.join(' '), argv, marks] as const),
+    )('%s is written by a real Ubuntu as the model writes it', (_, argv, marks) => {
+        // Given - what the kernel says now, and what the model does
+        const real = here().inside(argv);
+        const model = ubuntu(packageData()).boot({}).run(argv);
 
-        // Then - the head of the memory has the same names and columns, and the load the same five words
-        const real = (memory?.real ?? '').split('\n').slice(0, heads.length);
-        expect(real.map(shape)).toStrictEqual(heads);
-        expect(load?.model).toMatch(loads);
-        expect(load?.real).toMatch(loads);
+        // Then - both succeed, and the model says no line of a shape the kernel does not
+        expect([real.exit, real.stderr, model.exit]).toStrictEqual([0, '', 0]);
+        expect(strange(marks, model.stdout, real.stdout)).toStrictEqual([]);
     });
 
     test('the memory and the load a real kernel says are those of the model, digit for digit, once it has them', () => {
@@ -122,20 +100,6 @@ describe('linux.guest', () => {
         expect(memory.split('\n').filter((line) => read.includes(line))).toStrictEqual(read);
         const said = model.run(['cat', '/proc/loadavg']).stdout;
         expect(said.split(' ').slice(0, 3)).toStrictEqual(averages);
-    });
-
-    test('the network and the disks of a real kernel have the columns the model gives them', () => {
-        // Given - the two tables, from the kernel and from the model
-        const model = ubuntu(packageData()).boot({});
-        const [network, disks] = ['/proc/net/dev', '/proc/diskstats'].map((file) => ({
-            model: model.run(['cat', file]).stdout,
-            real: here().inside(['cat', file]).stdout,
-        }));
-
-        // Then - the head of the network is the same text, and each table counts the same columns
-        expect(head(network?.real)).toBe(head(network?.model));
-        expect(columns(network?.real)).toStrictEqual(columns(network?.model));
-        expect(columns(disks?.real)).toStrictEqual(columns(disks?.model));
     });
 
     test('the disk of the root is said as the model says it, to the byte, once the model has its numbers', () => {

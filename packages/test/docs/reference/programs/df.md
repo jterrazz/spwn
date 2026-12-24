@@ -6,7 +6,7 @@ Runs on ubuntu-24.04 and macos.
 
 ## Scenarios
 
-- `df -Pk /`: unattested on ubuntu-24.04, attested on macos
+- `df -Pk /`: compared by its shape on ubuntu-24.04, attested on macos
 - `df -Pk /System/Volumes/Data`: run by no case on ubuntu-24.04, attested on macos
 
 ## Cases

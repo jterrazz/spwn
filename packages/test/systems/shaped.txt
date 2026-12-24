@@ -1,0 +1,7 @@
+macos: ioreg -r -c IOBlockStorageDriver -k Statistics
+macos: netstat -ib
+ubuntu-24.04: cat /proc/diskstats
+ubuntu-24.04: cat /proc/loadavg
+ubuntu-24.04: cat /proc/meminfo
+ubuntu-24.04: cat /proc/net/dev
+ubuntu-24.04: df -Pk /

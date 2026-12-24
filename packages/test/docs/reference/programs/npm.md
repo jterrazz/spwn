@@ -1,13 +1,13 @@
 # npm
 
-Npm, as far as a case has said what it answers: `whoami --logs-max=0`, the account the registry takes the token of the home's `.npmrc` as, with no file of logs written, so nothing it prints names a moment. With no token it needs a sign-in, a token the registry refuses is a 401, each exiting 1; a token the state says the registry takes prints its account. And `config get cache`, the whole path of the folder it keeps its cache in.
+Npm, as far as a case has said what it answers: `whoami --logs-max=0`, the account the registry takes the token of the home's `.npmrc` as, with no file of logs written, so nothing it prints names a moment, and with no notice of a newer npm, which a real one adds the days it finds one. With no token it needs a sign-in, a token the registry refuses is a 401, each exiting 1; a token the state says the registry takes prints its account. And `config get cache`, the whole path of the folder it keeps its cache in.
 
 Runs on ubuntu-24.04 and macos.
 
 ## Scenarios
 
 - `npm whoami --logs-max=0`: unattested on ubuntu-24.04, unattested on macos
-- `npm config get cache`: attested on ubuntu-24.04, unattested on macos
+- `npm config get cache`: attested on ubuntu-24.04, attested on macos
 
 ## Cases
 
@@ -32,7 +32,7 @@ Standard output:
 Status:
 
 - ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:52:39Z
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### cache-moved
 
@@ -55,7 +55,7 @@ $WORKDIR/.cache/npm
 Status:
 
 - ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:52:39Z
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### cache-of-none
 
@@ -77,7 +77,7 @@ $WORKDIR/.npm
 Status:
 
 - ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:52:38Z
-- macos: pending, no real run attested it
+- macos: attested by runner `a896dda8` on macOS 26.6.2, at 2026-12-23T23:40:56Z
 
 ### refused
 
@@ -96,6 +96,7 @@ Standard error:
 ```text
 npm error code E401
 npm error 401 Unauthorized - GET https://registry.npmjs.org/-/whoami
+npm error Log files were not written due to the config logs-max=0
 ```
 
 Status:
@@ -118,8 +119,9 @@ Standard error:
 
 ```text
 npm error code ENEEDAUTH
-npm error need auth This command requires you to be logged in to https://registry.npmjs.org/
+npm error need auth This command requires you to be logged in.
 npm error need auth You need to authorize this machine using `npm adduser`
+npm error Log files were not written due to the config logs-max=0
 ```
 
 Status:

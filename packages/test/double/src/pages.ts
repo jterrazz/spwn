@@ -94,6 +94,9 @@ function scenarioLine(
         if (corpus.attested.unattested.includes(`${system.name}: ${named}`)) {
             return `unattested on ${system.name}`;
         }
+        if (corpus.attested.shaped.includes(`${system.name}: ${named}`)) {
+            return `compared by its shape on ${system.name}`;
+        }
         return `run by no case on ${system.name}`;
     });
     const keyed =

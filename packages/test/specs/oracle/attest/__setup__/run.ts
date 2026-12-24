@@ -17,6 +17,7 @@ import { attesting } from '../../../../double/src/attesting.ts';
 import type { Ground, Home } from '../../../../double/src/attesting.ts';
 import { guestMarker, guestNamed } from '../../../../double/src/bin.ts';
 import { committed, git, root } from './committed.ts';
+import { laid } from './laid.ts';
 
 // value: where a real run is asked for and answered: `ask.txt` holds a case a line, `rows.yaml` the rows of the cases
 // that agreed, and `findings.txt` what the others printed.
@@ -54,7 +55,8 @@ function standing(): Standing {
         committed: committed(),
         has: (program) => Bun.which(program, { PATH: path }) !== null,
         left: answers.filter((file) => existsSync(join(folder, file))),
-        listens: false,
+        listens: 'loopback',
+        locks: process.platform === 'darwin',
         made: undefined,
         marker: text(guestMarker),
         request: text(join(folder, 'ask.txt')),
@@ -72,12 +74,19 @@ function marks(): Marks {
     };
 }
 
+// invariant: a real program answers with no notice of a newer version of itself, which a day or a network brings.
 function asking(home: string, variables: readonly string[]): Ask {
     const own = variables.map((one) => {
         const at = one.indexOf('=');
         return [one.slice(0, at), one.slice(at + 1).replaceAll('$WORKDIR', home)] as const;
     });
-    const env = { LC_ALL: 'C', ...Object.fromEntries(own), HOME: home, PATH: path };
+    const env = {
+        LC_ALL: 'C',
+        NPM_CONFIG_UPDATE_NOTIFIER: 'false',
+        ...Object.fromEntries(own),
+        HOME: home,
+        PATH: path,
+    };
     return (program, words, stdin) => {
         const run = Bun.spawnSync([Bun.which(program, { PATH: path }) ?? program, ...words], {
             cwd: home,
@@ -92,16 +101,18 @@ function asking(home: string, variables: readonly string[]): Ask {
     };
 }
 
-function homeOf({ env, files }: Ground): Home {
+function homeOf({ env, files, serve }: Ground): Home {
     const home = mkdtempSync(join(tmpdir(), 'attest-'));
     chmodSync(home, 0o700);
     for (const [file, bytes] of Object.entries(files)) {
         mkdirSync(dirname(join(home, file)), { recursive: true });
         writeFileSync(join(home, file), bytes);
     }
+    const end = laid(home, serve);
     return {
         ask: asking(home, env),
         remove: () => {
+            end();
             rmSync(home, { force: true, recursive: true });
         },
     };

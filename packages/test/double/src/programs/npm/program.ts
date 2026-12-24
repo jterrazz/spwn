@@ -58,13 +58,16 @@ function kept(file: string): string {
     return '';
 }
 
+// value: what npm closes each failure with when it is told to keep no log of its runs.
+const unlogged = 'npm error Log files were not written due to the config logs-max=0\n';
+
 const whoami: Respond = (state) => {
     const token = kept(state.files[`${state.home}/${npmrc}`] ?? '');
     if (token === '') {
         return [
             said({
                 exit: 1,
-                stderr: 'npm error code ENEEDAUTH\nnpm error need auth This command requires you to be logged in to https://registry.npmjs.org/\nnpm error need auth You need to authorize this machine using `npm adduser`\n',
+                stderr: `npm error code ENEEDAUTH\nnpm error need auth This command requires you to be logged in.\nnpm error need auth You need to authorize this machine using \`npm adduser\`\n${unlogged}`,
             }),
             state,
         ];
@@ -76,7 +79,7 @@ const whoami: Respond = (state) => {
     return [
         said({
             exit: 1,
-            stderr: 'npm error code E401\nnpm error 401 Unauthorized - GET https://registry.npmjs.org/-/whoami\n',
+            stderr: `npm error code E401\nnpm error 401 Unauthorized - GET https://registry.npmjs.org/-/whoami\n${unlogged}`,
         }),
         state,
     ];
@@ -88,6 +91,6 @@ export const program = defineModel({
         { respond: cached, shape: 'config get cache' },
     ],
     description:
-        "Npm, as far as a case has said what it answers: `whoami --logs-max=0`, the account the registry takes the token of the home's `.npmrc` as, with no file of logs written, so nothing it prints names a moment. With no token it needs a sign-in, a token the registry refuses is a 401, each exiting 1; a token the state says the registry takes prints its account. And `config get cache`, the whole path of the folder it keeps its cache in.",
+        "Npm, as far as a case has said what it answers: `whoami --logs-max=0`, the account the registry takes the token of the home's `.npmrc` as, with no file of logs written, so nothing it prints names a moment, and with no notice of a newer npm, which a real one adds the days it finds one. With no token it needs a sign-in, a token the registry refuses is a 401, each exiting 1; a token the state says the registry takes prints its account. And `config get cache`, the whole path of the folder it keeps its cache in.",
     program: 'npm',
 });

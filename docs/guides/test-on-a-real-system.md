@@ -33,11 +33,12 @@ stop someone who means to get past it, so never write the mark on a machine you 
 
 ### On a marked macOS guest
 
-| Target              | What it runs                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `make mac-real`     | The contract suites                                                                                      |
-| `make guest-sheet`  | Where no finger can be read, Spwn answers at once and nobody is waited for                               |
-| `make guest-unseen` | Touch ID asked where no session is open on the screen. GitHub's Macs have one open, so no job can run it |
+| Target              | What it runs                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `make mac-real`     | The contract suites                                                                                         |
+| `make attest-mac`   | The answers only their [shape](../../packages/test/systems/shaped.txt) can be compared by, beside the model |
+| `make guest-sheet`  | Where no finger can be read, Spwn answers at once and nobody is waited for                                  |
+| `make guest-unseen` | Touch ID asked where no session is open on the screen. GitHub's Macs have one open, so no job can run it    |
 
 ### With other needs
 
