@@ -25,9 +25,9 @@ const half = 'it may be half done';
 // the guest; a clone tells its progress, so it is judged by its silence alone; the others write a configuration or
 // take a folder away.
 const limits: Readonly<Record<string, Limit>> = {
-    clone: { quiet: 300 * second, undone: 'the machine or image was not made' },
+    clone: { quiet: 300 * second, undone: 'the machine or image may not be made' },
     delete: { quiet: 300 * second, undone: half },
-    list: { quiet: 20 * second, undone: 'nothing was changed' },
+    list: { quiet: 20 * second, undone: 'nothing was read' },
     rename: { quiet: 300 * second, undone: half },
     set: { quiet: 300 * second, undone: half },
     stop: { quiet: 60 * second, undone: 'the machine may still run' },

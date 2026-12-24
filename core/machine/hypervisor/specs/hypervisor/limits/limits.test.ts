@@ -96,7 +96,7 @@ describe('limits', () => {
 
         // Then - each is answered, and its run was ended
         expect(ends).toStrictEqual([
-            'hypervisor.stalled tart list gave no sign for 20 s and was ended; nothing was changed',
+            'hypervisor.stalled tart list gave no sign for 20 s and was ended; nothing was read',
             'hypervisor.stalled dev: tart stop gave no sign for 60 s and was ended; the machine may still run',
             'hypervisor.stalled dev: tart ip gave no sign for 150 s and was ended; its address was not read',
             'hypervisor.stalled dev: tart delete gave no sign for 300 s and was ended; it may be half done',
@@ -141,7 +141,7 @@ describe('limits', () => {
 
         // Then - the first said why, and the second was run
         expect([first, clones]).toStrictEqual([
-            'hypervisor.stalled dev: tart clone gave no sign for 300 s and was ended; the machine or image was not made',
+            'hypervisor.stalled dev: tart clone gave no sign for 300 s and was ended; the machine or image may not be made',
             2,
         ]);
     });
@@ -219,6 +219,32 @@ describe('limits', () => {
         expect(runner.hung).toHaveLength(1);
     });
 
+    test('a list that hangs is the answer when the lock of one machine cannot be read', async () => {
+        // Given - a `tart` whose list hangs, and a machine whose stamp says nothing of its lock
+        const folder = await disk('spwn');
+        folder.lay('vms/vms/dev/config.json', '{"os":"linux"}', 0o600);
+        const { tart } = tarting(verbs('list'));
+        tart.reads(
+            new Proxy(folder.files, {
+                get: (files, key): unknown => {
+                    const own: unknown = Reflect.get(files, key, files);
+                    if (key === 'fileStamp') {
+                        return async () => await Promise.resolve('["1",2,3,null]');
+                    }
+                    return typeof own === 'function' ? own.bind(files) : own;
+                },
+            }),
+        );
+
+        // When - the machines are listed
+        const listed = await said(tart.guests(context));
+
+        // Then - the list is said to hang, and dev is never told as stopped
+        expect(listed).toBe(
+            'hypervisor.stalled tart list gave no sign for 20 s and was ended; nothing was read',
+        );
+    });
+
     test('an image fetched is never deleted once the list that tells its use hangs', async () => {
         // Given - an image Spwn fetched, and a `tart` whose list answers once, then hangs
         const source = `ghcr.io/cirruslabs/ubuntu@sha256:${'a'.repeat(64)}`;
@@ -244,7 +270,7 @@ describe('limits', () => {
 
         // Then - both say the list, and nothing was deleted
         const stalled =
-            'hypervisor.stalled tart list gave no sign for 20 s and was ended; nothing was changed';
+            'hypervisor.stalled tart list gave no sign for 20 s and was ended; nothing was read';
         expect(ends.map((end) => end.includes(stalled))).toStrictEqual([true, true]);
         expect(asked).toStrictEqual(['list', 'list', 'list']);
     });
@@ -288,6 +314,28 @@ describe('limits', () => {
         expect([ended, asked]).toStrictEqual([
             'hypervisor.silent dev: its agent answered nothing for 0.012 s while make ran, which may be half done',
             15,
+        ]);
+    });
+
+    test('an agent that fails each `true` at once is given the whole time its refusal says', async () => {
+        // Given - a guest whose agent fails at once, and a command that says nothing
+        const technology = new Technology({ name: 'dev', running: true });
+        technology.inside = async (_name, [word], signal) => {
+            if (word !== 'true') {
+                await once(signal, 'abort');
+            }
+            return { exit: 1, output: '' };
+        };
+
+        // When - the command is run in it, and looked at past the three waits between the asks alone
+        const run = { command: ['make'], name: 'dev' };
+        const ended = said(bounded(context, technology, run, { every: 5, most: 3, within: 95 }));
+        const early = await Promise.race([ended, Bun.sleep(150)]);
+
+        // Then - it still ran then, and ended at the time said
+        expect([early, await ended]).toStrictEqual([
+            undefined,
+            'hypervisor.silent dev: its agent answered nothing for 0.3 s while make ran, which may be half done',
         ]);
     });
 });

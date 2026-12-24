@@ -232,6 +232,27 @@ describe('left', () => {
         expect([lists, technology.pulls.sources()]).toStrictEqual([2, [pinned]]);
     });
 
+    test('a free cut short by a list that hangs says what went before it', async () => {
+        // Given - two images left, and a hypervisor whose list hangs once the first one went
+        const { images, technology } = engine();
+        technology.pulls.fetched(pinned);
+        technology.pulls.fetched(older);
+        let lists = 0;
+        technology.guests = async () => {
+            lists += 1;
+            return await (lists < 3 ? Promise.resolve([]) : Promise.reject(stalled.of('list')));
+        };
+
+        // When - both are freed
+        const freed = await images.pulls.free(context, [pinned, older]).then(String, from);
+
+        // Then - the one that went is told with the reason, and the other one stays
+        const [kept = ''] = technology.pulls.sources();
+        const went = kept === pinned ? older : pinned;
+        expect(technology.pulls.sources()).toHaveLength(1);
+        expect(freed).toMatchObject({ mode: stalled, subject: `list; gone: ${went}` });
+    });
+
     test('a machine made as an image is about to go keeps it', async () => {
         // Given - an image left, and a machine made from it between the list and the deletion
         let reads = 0;

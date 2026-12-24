@@ -67,7 +67,8 @@ const usual: Asking = { every: 30_000, most: 3, within: 30_000 };
 
 // invariant: a command given no time runs as long as its guest's agent answers, whatever the command says or does not
 // say. An agent that left every `true` of a row unanswered is gone, and the command with it: a wait on it would hold
-// whoever asked for good. One answer starts the row anew.
+// whoever asked for good. One answer starts the row anew, and a `true` that fails at once is given its whole time, so
+// the row lasts what its refusal says.
 async function living(
     context: Context,
     technology: Pick<Technology, 'exec'>,
@@ -80,7 +81,12 @@ async function living(
     let missed = 0;
     const lost = (async (): Promise<undefined> => {
         while (missed < most && (await after(beside, every))) {
-            missed = (await answers(beside, technology, name, within)) ? 0 : missed + 1;
+            const spent = after(beside, within);
+            const answered = await answers(beside, technology, name, within);
+            if (!answered) {
+                await spent;
+            }
+            missed = answered ? 0 : missed + 1;
         }
         return undefined;
     })();

@@ -1,4 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { from } from '../../../../../kernel/failure/mode.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Pulled } from '../../../../hypervisor/contract/pulls.ts';
@@ -89,7 +90,7 @@ export async function pulledLeft(context: Context, at: Using): Promise<readonly 
 }
 
 // value: of the sources named, the ones left that Spwn fetched and that no machine may share, freed; it answers the
-// ones that went.
+// ones that went. One that fails after some went says which.
 export async function pulledFreed(
     context: Context,
     at: Using,
@@ -102,8 +103,12 @@ export async function pulledFreed(
         (one) => one.ours && one.machines === undefined && sources.includes(one.source),
     )) {
         const unused = async () => isFree(usesOf(await keptOf(context, at)), source);
-        if ((await pulls?.free(context, source, unused)) === true) {
-            gone.push(source);
+        try {
+            if ((await pulls?.free(context, source, unused)) === true) {
+                gone.push(source);
+            }
+        } catch (error) {
+            throw gone.length === 0 ? error : from(error).adding(`gone: ${gone.join(', ')}`);
         }
     }
     return gone;
