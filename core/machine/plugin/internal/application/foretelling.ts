@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { InstallInput, MoveInput, PluginsInput, UpdateInput } from '../../contract/inputs.ts';
+import type { InstallInput, MoveInput, RemoveInput, UpdateInput } from '../../contract/inputs.ts';
 import { listsFolder } from './archive.ts';
 import { asUser } from './guarding.ts';
 import type { Act } from './planning.ts';
@@ -12,7 +12,7 @@ import { onMac } from './running.ts';
 export type Foresees = {
     readonly install: (context: Context, input: InstallInput) => Promise<Plan>;
     readonly move: (context: Context, input: MoveInput) => Promise<Plan>;
-    readonly remove: (context: Context, input: PluginsInput) => Promise<Plan>;
+    readonly remove: (context: Context, input: RemoveInput) => Promise<Plan>;
     readonly update: (context: Context, input: UpdateInput) => Promise<Plan>;
 };
 

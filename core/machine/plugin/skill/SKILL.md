@@ -119,7 +119,7 @@ When it fails:
 - `plugins.script-too-large` (refused, exit 2): the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran. Repair: install what the script installs by another method of the plugin, or run the script yourself on the machine.
 - `plugins.no-such-package` (refused, exit 2): a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran. Repair: read the name in the plugin's file against `apt-cache show`, `brew info --cask`, `brew info --formula` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old.
 - `plugins.signed-out` (refused, exit 2): a step would install an app of the App Store while no account is signed in there, and mas installs only an app the signed-in account already owns, so nothing ran. Repair: open the App Store on the machine and sign in with the account that owns the app, then plan again: Spwn signs into nothing.
-- `plugins.plan-changed` (refused, exit 2): the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran. Repair: read the plan again with `spwn plugins plan`, then install with the digest it answers.
+- `plugins.plan-changed` (refused, exit 2): the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran. Repair: read the plan again, with `spwn plugins plan` for an install or `spwn plugins remove --plan` for a removal, then give the digest it answers.
 - `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.
@@ -187,16 +187,17 @@ When it fails:
 
 ## plugins remove
 
-Uninstall plugins from a machine. What you changed by hand in their files stays.
+Uninstall plugins from a machine. What you changed by hand in their files stays, and so does what a script did when nothing takes it back: the answer names it.
 
 ```sh
 spwn-next plugins remove @spwn/zed --confirm @spwn/zed
 ```
 
-Usage: `spwn-next plugins remove <plugin...> [--on <machine>] [--plan] [--confirm <plugin>] [--json]`
+Usage: `spwn-next plugins remove <plugin...> [--on <machine>] [--seen <seen>] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
+- `--seen`: the digest of the plan you read; only that plan runs, and the removal is refused when the plan is no longer that one
 - `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
@@ -233,6 +234,8 @@ When it fails:
 - `plugins.script-too-large` (refused, exit 2): the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran. Repair: install what the script installs by another method of the plugin, or run the script yourself on the machine.
 - `plugins.no-such-package` (refused, exit 2): a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran. Repair: read the name in the plugin's file against `apt-cache show`, `brew info --cask`, `brew info --formula` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old.
 - `plugins.signed-out` (refused, exit 2): a step would install an app of the App Store while no account is signed in there, and mas installs only an app the signed-in account already owns, so nothing ran. Repair: open the App Store on the machine and sign in with the account that owns the app, then plan again: Spwn signs into nothing.
+- `plugins.still-needed` (refused, exit 2): a plugin that stays on the machine needs what the removal would take back, so nothing was removed. Repair: name both in one `spwn plugins remove`, or remove first the plugin that needs the other.
+- `plugins.plan-changed` (refused, exit 2): the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran. Repair: read the plan again, with `spwn plugins plan` for an install or `spwn plugins remove --plan` for a removal, then give the digest it answers.
 - `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `spwn sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check that the path exists and that you have permission to access it.

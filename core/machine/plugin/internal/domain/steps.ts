@@ -2,6 +2,7 @@ import { shownAddress } from '../../../../kernel/secret/address.ts';
 import { writesUnknown, writes as writing } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App, Script } from '../../../../plugin/manifest.ts';
+import type { Removal } from '../../contract/documents.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { runsScript, whole } from './handed.ts';
 import { removalStep, root, scriptedStep, shellOf, way } from './method.ts';
@@ -180,17 +181,12 @@ export function removes(
     return rooted(remove(taken, name, along), asRoot);
 }
 
-// invariant: what a script did is taken back by the script its plugin has for that, with the same rights; a plugin that
-// has none leaves it.
-export function undoes(name: string, app: App, method: Method): readonly Step[] {
-    const { removal } = method;
-    if (removal === undefined) {
-        return [];
-    }
+// invariant: what a script did is taken back by the script its install recorded, with the rights it recorded.
+export function undoes(name: string, removal: Removal): Step {
     const step = writesUnknown(
-        removalStep(name, removal),
+        removalStep(name, removal.script),
         runsScript(shells.sh),
         'it runs a script, whose writes are not declared',
-    );
-    return rooted([step.given(whole([], removal))], root(app, method));
+    ).given(whole([], removal.script));
+    return removal.root ? step.asRoot() : step;
 }

@@ -7,7 +7,7 @@ import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { runs, source } from '../../application/source.ts';
 import { textOf } from '../../domain/filed.ts';
-import { scriptFiles, withInstallers } from '../../domain/installers.ts';
+import { scriptFiles, unshipped, withInstallers } from '../../domain/installers.ts';
 import { itemManifest, itemOf } from '../../domain/item.ts';
 import { packDocument } from '../../domain/pack.ts';
 import { unreached } from '../../domain/places.ts';
@@ -161,7 +161,7 @@ export function files(
             const said: readonly string[] =
                 refusals.length > 0 || manifest === undefined
                     ? refusals.sentences()
-                    : unreached(manifest);
+                    : [...unreached(manifest), ...unshipped(name, manifest)];
             if (said.length > 0 || manifest === undefined || root === null) {
                 throw unfit.of(`${name}: ${said.join('; ')}`);
             }

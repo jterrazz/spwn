@@ -67,6 +67,7 @@ publishes:
             - { name: to, as: option, takes: text, grammar: name, required: true }
         plugins.remove:
             - { name: plugin, as: argument, of: plugins, required: true, many: true }
+            - { name: seen, as: option, takes: text, grammar: name }
         plugins.import:
             - { name: folder, as: argument, takes: text, grammar: free, required: true }
         plugins.allow:
@@ -198,6 +199,8 @@ publishes:
                 plugins.step-failed,
                 plugins.removal-widens,
                 plugins.still-required,
+                plugins.still-needed,
+                plugins.plan-changed,
                 plugins.not-installed,
                 plugins.unknown-writes,
                 plugins.escalates,

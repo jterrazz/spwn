@@ -6,7 +6,7 @@ import { ending } from '../../../../kernel/secret/value.ts';
 import type { Install } from '../../contract/documents.ts';
 import { planChanged, planUnread } from '../../contract/modes.ts';
 import { scriptOf } from '../domain/handed.ts';
-import type { Act } from './planning.ts';
+import type { Act, Planned } from './planning.ts';
 import { doneOf } from './running.ts';
 
 // value: a script a plan fetched: its plugin, and the sum of the bytes its step runs.
@@ -41,6 +41,19 @@ export function digestOf(
         .update(JSON.stringify([machine.name(), steps]))
         .digest('hex')
         .slice(0, 16);
+}
+
+// value: the digest of a removal that runs a script, said beside its plan, which `--seen` hands back; nothing for one that
+// runs none.
+export function boundOf(
+    machine: Pick<Machine, 'mark' | 'name'>,
+    { acts, records }: Pick<Planned, 'acts' | 'records'>,
+): readonly string[] {
+    return records.some((one) => one.removal !== undefined)
+        ? [
+              `this plan is ${digestOf(machine, acts)}. A removal given this digest by \`--seen\` runs these steps or refuses`,
+          ]
+        : [];
 }
 
 // invariant: the mark of an update holds what a person read of it: its steps, which name each version it brings, the

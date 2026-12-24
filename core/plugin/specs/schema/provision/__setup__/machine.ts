@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const name = '@case/clock';
+// value: the name of the same plugin in the store that ships inside Spwn, which alone may take a script back.
+export const shippedName = '@spwn/clock';
 export const pkg = 'https://get.example/Homebrew.pkg';
 export const server = '{"mcpServers":{"clock":{"command":"npx","args":["-y","clock-mcp@1.2.3"]}}}';
 // value: the script the plugin keeps beside its file for Linux, its last newline included.
@@ -26,6 +28,7 @@ export type Ground = {
     readonly manager?: boolean;
     readonly home?: string;
     readonly mac?: boolean;
+    readonly shipped?: boolean;
 };
 
 type Actions = readonly (readonly string[])[];

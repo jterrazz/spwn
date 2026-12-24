@@ -161,7 +161,7 @@ const scripted: Type<Scripted> = object(
         ),
         'removed-by': optional(
             remover,
-            'The file in the plugin that takes back what the script did, `scripts/remove.sh`: a removal shows it whole and runs it with the rights of the script.',
+            'The file in the plugin that takes back what the script did, `scripts/remove.sh`: a removal shows it whole and runs it with the rights of the script, as they were at the install. Only a plugin that ships inside Spwn may name one.',
             effect,
         ),
     },

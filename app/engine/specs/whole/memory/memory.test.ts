@@ -123,7 +123,7 @@ async function upgradedJournal(stamp: number): Promise<void> {
     );
     try {
         expect(db.query('PRAGMA user_version').get()).toStrictEqual({
-            user_version: 328_313_342,
+            user_version: 1_101_045_583,
         });
         const rows = db
             .query<{ document: Uint8Array }, []>(

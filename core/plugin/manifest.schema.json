@@ -179,7 +179,7 @@
                                         "x-spwn-role": "effect"
                                     },
                                     "removed-by": {
-                                        "description": "The file in the plugin that takes back what the script did, `scripts/remove.sh`: a removal shows it whole and runs it with the rights of the script.",
+                                        "description": "The file in the plugin that takes back what the script did, `scripts/remove.sh`: a removal shows it whole and runs it with the rights of the script, as they were at the install. Only a plugin that ships inside Spwn may name one.",
                                         "pattern": "^scripts/remove[.]sh$",
                                         "type": "string",
                                         "x-spwn-role": "effect"

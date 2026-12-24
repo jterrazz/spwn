@@ -499,10 +499,15 @@ the package steps. A failed write can leave some in place. If the
 [admin guard dies](specs/plugin/guards/) or guest admin work times out,
 earlier work might still be running. Inspect the machine before retrying.
 A script record names the URL or command. If the plugin names a removal
-script with `removed-by: scripts/remove.sh`, the removal shows it line by line
-and runs it with the rights of the install. The record goes only after it
-succeeds. Without one, forgetting the record does not reverse the script's
-writes.
+script with `removed-by: scripts/remove.sh`, the install records its words and
+its rights. The removal shows that recorded script line by line and runs it,
+even when the Library changed since or holds the plugin no more. The record goes
+only after it succeeds. Only a plugin that ships inside Spwn may name one.
+
+A removal is refused while another installed plugin requires what it takes back.
+Without a recorded script, what the install wrote stays, and the removal says
+so. `spwn plugins remove <name> --plan` answers a digest when a script would
+run: given back by `--seen`, that plan runs or the removal is refused.
 
 `spwn plugins list --on dev` shows records. For APT and Homebrew,
 `spwn plugins show` checks the current method against the machine. At

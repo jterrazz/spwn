@@ -47,7 +47,7 @@ const unread = `${JSON.stringify({
 
 // value: what an install says when the plan its digest names is no longer the one of now.
 function changed(seen: string): string {
-    return `the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran: ${seen}\n  repair: read the plan again with \`spwn-next plugins plan\`, then install with the digest it answers\n`;
+    return `the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran: ${seen}\n  repair: read the plan again, with \`spwn-next plugins plan\` for an install or \`spwn-next plugins remove --plan\` for a removal, then give the digest it answers\n`;
 }
 
 function kit(): string {

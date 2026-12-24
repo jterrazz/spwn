@@ -93,6 +93,15 @@ export function fits(method: Method, system: System): boolean {
     return true;
 }
 
+// value: the sign a script leaves on a machine, a path or a command, as a person reads it; none for a probe.
+export function signOf({ installedIf }: Method): string | undefined {
+    const { command, path } = installedIf ?? {};
+    if (path !== undefined) {
+        return path.join(' or ');
+    }
+    return command === undefined ? undefined : `the command ${command}`;
+}
+
 // value: the way of a method: the key of its manager.
 export function way(method: Method): string {
     return method.manager;

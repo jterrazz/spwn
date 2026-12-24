@@ -42,9 +42,14 @@ function kept(library: Library, plugin: string, from: string): Uint8Array | unde
     if (steps.some((step) => step === '' || step === '..' || /^[._]/u.test(step))) {
         return undefined;
     }
-    if (name === undefined) {
+    if (name === undefined || library.beside.has(plugin)) {
         const given = library.files?.get(`${plugin}/${from}`) ?? library.files?.get(from);
-        return given === undefined ? undefined : encoder.encode(given);
+        if (given !== undefined) {
+            return encoder.encode(given);
+        }
+    }
+    if (name === undefined) {
+        return undefined;
     }
     const path = join(folder, name, ...steps);
     return existsSync(path) ? readFileSync(path) : undefined;

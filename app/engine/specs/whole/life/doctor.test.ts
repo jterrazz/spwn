@@ -42,7 +42,7 @@ const damages: Readonly<
         exit: 2,
         leaves: later,
         stderr: [
-            'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 328313342',
+            'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 1101045583',
             '  repair: start fresh: quit Spwn, move memory.db, with memory.db-wal and memory.db-shm when they stand beside it, out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory',
             '',
         ].join('\n'),

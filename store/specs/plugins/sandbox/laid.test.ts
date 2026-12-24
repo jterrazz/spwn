@@ -51,7 +51,8 @@ function machine(limit: string | undefined) {
             .replaceAll('/opt/spwn', `${at}/opt/spwn`)
             .replaceAll('/etc/apparmor.d', `${at}/apparmor.d`)
             .replace(/^limit=.*$/mu, `limit=${at}/limit`)
-            .replace(/^loaded=.*$/mu, `loaded=${at}/loaded`);
+            .replace(/^loaded=.*$/mu, `loaded=${at}/loaded`)
+            .replace(/^enabled=.*$/mu, `enabled=${at}/enabled`);
         return Bun.spawnSync(['sh', '-c', here]).exitCode;
     };
     const there = () => (existsSync(join(at, 'opt/spwn')) ? readdirSync(join(at, 'opt/spwn')) : []);
@@ -175,6 +176,30 @@ describe('laid', () => {
         // Then - it fails, and nothing is taken
         expect(run('remove.sh')).not.toBe(0);
         expect([existsSync(profile), there()]).toStrictEqual([true, [root]]);
+    });
+
+    test('a right loaded by an install that was cut before its file goes too', () => {
+        // Given - the profile in the kernel, and no file that names it
+        const { at, profile, run } = machine('1');
+        expect(run('install.sh')).toBe(0);
+        rmSync(profile);
+
+        // Then - the kernel holds it no more
+        expect(run('remove.sh')).toBe(0);
+        expect(readFileSync(join(at, 'loaded'), 'utf8')).toBe('');
+    });
+
+    test('a removal that cannot read what the kernel holds says so and takes nothing', () => {
+        // Given - the profile on disk, and a list nobody can read under an AppArmor that runs
+        const { at, profile, run, there } = machine('1');
+        expect(run('install.sh')).toBe(0);
+        rmSync(join(at, 'loaded'));
+        writeFileSync(join(at, 'enabled'), 'Y\n');
+
+        // Then - it fails with everything in place, and passes where AppArmor is off
+        expect([run('remove.sh'), existsSync(profile), there()]).toStrictEqual([1, true, [root]]);
+        writeFileSync(join(at, 'enabled'), 'N\n');
+        expect([run('remove.sh'), existsSync(profile), there()]).toStrictEqual([0, false, []]);
     });
 
     test('a removal on a machine with no limit asks AppArmor nothing', () => {

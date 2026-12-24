@@ -49,7 +49,7 @@ async function tooOld({ machine, text }: Input): Promise<void> {
 
 // value: the removal runs the script the plugin has for it, once.
 async function takenBack({ machine, text }: Input): Promise<void> {
-    const { install, remove } = machine(text);
+    const { install, remove } = machine(text, { shipped: true });
     await install();
     const ran = await remove();
     equal(ran.filter((argv) => Bun.deepEquals(argv, ['/bin/sh', '-c', remover])).length, 1);

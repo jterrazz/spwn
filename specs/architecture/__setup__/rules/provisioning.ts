@@ -34,10 +34,11 @@ import { folder } from '../../../../core/machine/setting/specs/setting/__setup__
 import { document as manifest } from '../../../../core/plugin/manifest.ts';
 import { worker } from '../../../../core/plugin/specs/schema/provision/__setup__/batch.ts';
 import {
+    name as cased,
     files,
     formula,
-    name,
     pkg,
+    shippedName,
 } from '../../../../core/plugin/specs/schema/provision/__setup__/machine.ts';
 import type {
     Ground,
@@ -64,8 +65,11 @@ function marked(text: string, ...contents: readonly string[]): string {
     return runs(root, contents.map(bytes));
 }
 
+// value: the name of the plugin of a case: one of a shared source, unless the case is about what only the shipped store may do.
+const nameOf = (ground: Ground) => (ground.shipped === true ? shippedName : cased);
+
 function prepared(text: string, ground: Ground) {
-    const beside = new Map([[name, text]]);
+    const beside = new Map([[nameOf(ground), text]]);
     if (ground.manager === true) {
         beside.set('@case/tool', formula);
     }
@@ -129,7 +133,7 @@ function recording(
 // value: the settings of the plugin, set on dev as a person sets one and planned as a Machinefile does, over the
 // Library the engine reads and values kept in a folder of the proofs.
 async function setting(text: string): Promise<Setting> {
-    const part = settings(await filesAt(folder()), [], onlyOf(name, text));
+    const part = settings(await filesAt(folder()), [], onlyOf(cased, text));
     const dev = newMachine('dev', part);
     const filing = part.keys?.find((one) => one.name === 'settings');
     return {
@@ -152,7 +156,7 @@ async function setting(text: string): Promise<Setting> {
 // value: an update of what is behind its manager, whose version now is newer than the one recorded.
 async function updated(dev: ReturnType<typeof prepared>, words: readonly string[]): Promise<void> {
     await dev.shelf.aged(context);
-    const line = words.length === 0 ? updating(name) : [...updating(), ...words];
+    const line = words.length === 0 ? updating(cased) : [...updating(), ...words];
     const [exit, , error] = await dev.command(...line);
     deepStrictEqual([exit, error], [0, '']);
 }
@@ -160,6 +164,7 @@ async function updated(dev: ReturnType<typeof prepared>, words: readonly string[
 // value: what a removal by name asked the machine.
 async function takenBack(
     dev: ReturnType<typeof prepared>,
+    name: string,
     asked: readonly string[][],
 ): Promise<string[][]> {
     const before = asked.length;
@@ -170,6 +175,7 @@ async function takenBack(
 
 const machine: Machine = (text, ground = {}) => {
     const dev = prepared(text, ground);
+    const name = nameOf(ground);
     const key = dev.part.keys?.find((one) => one.name === 'plugins');
     const wanted = JSON.stringify([ground.manager === true ? '@case/tool' : name]);
     const filed = withDocuments(context, new Map([['plugins', wanted]]), new Map());
@@ -198,9 +204,6 @@ const machine: Machine = (text, ground = {}) => {
         const record = await recordOf(dev.shelf, context, name);
         return { admin, ran: asked.slice(before), record, steps };
     };
-    const update = async (...words: readonly string[]) => {
-        await updated(dev, words);
-    };
     const refuse = async () => {
         const told = await dev.command(...installing(name));
         deepStrictEqual([...(await dev.shelf.rows(context))], []);
@@ -218,11 +221,13 @@ const machine: Machine = (text, ground = {}) => {
         install,
         prepare,
         refuse,
-        remove: async () => await takenBack(dev, asked),
+        remove: async () => await takenBack(dev, name, asked),
         elsewhere,
         marked,
         origin,
-        update,
+        update: async (...words) => {
+            await updated(dev, words);
+        },
         held: (...at) => held(mac ?? '', ...at),
         judged: async (...asking) => await judgedBy(text, ...asking),
         setting: async () => await setting(text),

@@ -25,6 +25,16 @@ export const installInput = {
     attended,
 } as const;
 
+export const removeInput = {
+    plugin: { help: 'Library names', how: 'words' },
+    // value: the digest a plan of the removal answers when it runs a script; null when none was read.
+    seen: {
+        held: 'optional',
+        help: 'the digest of the plan you read; only that plan runs, and the removal is refused when the plan is no longer that one',
+        how: 'flag',
+    },
+} as const;
+
 export const updateInput = {
     plugin: { held: 'optional', help: 'only these', how: 'words' },
     manager: {
@@ -54,6 +64,7 @@ export type ListInput = InputOf<typeof listInput>;
 export type ShowInput = InputOf<typeof showInput>;
 export type PluginsInput = InputOf<typeof pluginsInput>;
 export type InstallInput = InputOf<typeof installInput>;
+export type RemoveInput = InputOf<typeof removeInput>;
 export type UpdateInput = InputOf<typeof updateInput>;
 export type MoveInput = InputOf<typeof moveInput>;
 export type ImportInput = InputOf<typeof importInput>;

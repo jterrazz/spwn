@@ -19,7 +19,9 @@ Prefer a path or command when one proves installation.
 
 If the installer writes as an administrator, add `scripts/remove.sh`, name it with
 `removed-by: scripts/remove.sh` and have it take back everything the installer
-wrote. See [the browser of the jobs](browser-sandbox.yaml).
+wrote. The install records its words and its rights, and a removal runs what was
+recorded. Only a plugin of this folder may name one: it ships inside Spwn and is
+signed with the app. See [the browser of the jobs](browser-sandbox.yaml).
 
 ## What may a script call?
 

@@ -3,9 +3,9 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Validated } from '../../contract/documents.ts';
 import { invalid, unreadable } from '../../contract/modes.ts';
 import type { Filesystem } from '../../contract/ports.ts';
-import { fileOf, references, said } from '../domain/layout.ts';
+import { fileOf, references, said, takesBack } from '../domain/layout.ts';
 import type { Fault } from '../domain/layout.ts';
-import { Name, named, resolved } from '../domain/name.ts';
+import { Name, named, resolved, shipped } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
 import { found, treeOf } from './reading.ts';
@@ -69,6 +69,9 @@ async function reaches(sources: Sources, context: Context, given: Given): Promis
     return '';
 }
 
+const unsigned =
+    '`removed-by` is kept for the plugins that ship inside Spwn, whose files are signed with the app: remove the line, and say in the summary what the script leaves';
+
 // invariant: a check reads files or a folder whole, judges every file the layout answers and every name it gives, and
 // refuses with every fault, each by its file; a check of one name judges that one file alone.
 export async function validated(
@@ -87,6 +90,9 @@ export async function validated(
             raw = await tree.read(context, fileOf(entry));
         } catch (error) {
             throw unreadable.because(fileOf(entry), error);
+        }
+        if (from !== shipped && takesBack(entry.kind, raw)) {
+            faults.push({ file: fileOf(entry), says: unsigned });
         }
         for (const reference of references(raw)) {
             const says = await reaches(sources, context, { from, own: tree, reference });

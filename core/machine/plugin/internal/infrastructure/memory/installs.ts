@@ -40,6 +40,8 @@ function written(install: Install): Uint8Array {
             ...(install.versions === undefined || install.versions.length === 0
                 ? {}
                 : { versions: install.versions }),
+            ...(install.removal === undefined ? {} : { removal: install.removal }),
+            ...(install.sign === undefined ? {} : { sign: install.sign }),
             ...(install.begun === true ? { begun: true } : {}),
         }),
     );

@@ -6,7 +6,7 @@ import { installing, recordOf, removal, updating } from '../__setup__/bench.ts';
 import { inWorld } from '../__setup__/store.ts';
 
 const context = background();
-const name = '@fleet/tool';
+const name = '@spwn/tool';
 const back = "set -eu\nrm -f /etc/tool.conf\nprintf 'gone'\n";
 
 const manifest = (rights: string) => `kind: plugin

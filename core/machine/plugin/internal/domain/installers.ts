@@ -12,6 +12,19 @@ export function scriptFiles(manifest: Manifest): readonly string[] {
     return [...new Set(named.filter((one) => one !== undefined))];
 }
 
+// invariant: a script that takes back an install runs with its rights long after a person read it. Only a plugin that ships
+// inside Spwn gives one, whose files are signed with the app; the source name `spwn` belongs to no other source.
+export function unshipped(name: string, manifest: Manifest): readonly string[] {
+    const takes = (manifest.app?.install?.script ?? []).some(
+        (one) => one['removed-by'] !== undefined,
+    );
+    return takes && !name.startsWith('@spwn/')
+        ? [
+              '`removed-by` is kept for the plugins that ship inside Spwn, whose files are signed with the app: remove the line, and say in the summary what the script leaves',
+          ]
+        : [];
+}
+
 function read(name: string, from: string, files: ReadonlyMap<string, Uint8Array>): string {
     const bytes = files.get(from);
     if (bytes === undefined) {

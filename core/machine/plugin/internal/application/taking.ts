@@ -1,10 +1,9 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { entries, fits, managersOf } from '../domain/method.ts';
+import { entries, managersOf } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
-import { removes, removesAsRoot, undoes } from '../domain/steps.ts';
+import { removes, removesAsRoot } from '../domain/steps.ts';
 import { unfollowed } from './following.ts';
 import { manifestOf } from './giving.ts';
 import { inventoryOf } from './held.ts';
@@ -14,7 +13,7 @@ import type { Handed } from './reading.ts';
 import { copies } from './receipts.ts';
 import type { Left } from './receipts.ts';
 import { brought, simulated } from './simulated.ts';
-import { systemOf } from './system.ts';
+import { undone } from './undoing.ts';
 
 // invariant: a copy that stays because nobody knows who installed it is asked for no longer by Spwn's own file of its
 // manager, once no plugin needs it: that file never decides what the machine runs for a plugin that is gone.
@@ -37,24 +36,6 @@ async function released(
         }
     }
     return acts;
-}
-
-// value: the step that takes back what a script did on this system, for a plugin that says how; none for any other way.
-async function undone(
-    context: Context,
-    { handed, machine }: { readonly handed: Handed; readonly machine: Machine },
-    { plugin, way }: Install,
-    app: App | undefined,
-): Promise<readonly Act[]> {
-    const ways = way === 'script' && app !== undefined ? entries(app) : [];
-    if (app === undefined || ways.every((one) => one.removal === undefined)) {
-        return [];
-    }
-    const system = await systemOf(context, machine, handed.wait);
-    return ways
-        .filter((one) => fits(one, system))
-        .flatMap((one) => undoes(plugin, app, one))
-        .map((step) => ({ fetched: false, plugin, step }));
 }
 
 // invariant: only matching receipts for packages nobody else needs can reach simulation. What followed the install goes
@@ -95,11 +76,16 @@ export async function takings(
     const follows = names.some(needed)
         ? { acts: [], notices: [] }
         : await unfollowed(context, machine, { asked, plugin, wait: handed.wait });
-    const back = await undone(context, at, record, app);
+    const back = undone(record, needed, manifest);
     const left = await unlinked(context, machine, record, taken);
     return {
-        acts: [...follows.acts, ...acts, ...back, ...(await released(context, machine, stays))],
-        notices: [...follows.notices, ...left],
+        acts: [
+            ...follows.acts,
+            ...acts,
+            ...back.acts,
+            ...(await released(context, machine, stays)),
+        ],
+        notices: [...follows.notices, ...left, ...back.notices],
         stays,
     };
 }

@@ -132,6 +132,8 @@ export const machineGuidance = {
         'Check the manifest, referenced files, install method and any step needing daytime consent. A script URL does not pin the response bytes.',
     'plugins.step-failed':
         'A plugin step failed. Later steps can be skipped. Check the actual installation and the record. They may differ.',
+    'plugins.still-needed':
+        'Another installed plugin needs what this removal takes back. Remove both in one command, or the other first.',
     'plugins.still-required':
         'An installed formula or cask needs the selected formula. Review dependencies before retrying removal.',
     'plugins.unknown-writes':
