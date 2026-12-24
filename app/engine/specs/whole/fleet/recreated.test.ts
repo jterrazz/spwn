@@ -40,7 +40,7 @@ afterAll(async () => {
 describe('recreated', () => {
     // invariant: the values of a machine are its creation's: deleted, they are forgotten, and a machine made again
     // under the same name starts with none, so its plan carries every setting of its file again, the identity
-    // @fleet/base gives among them (plan amendment 202, the read of WHOLE-FLEET 8ceb3b3de7).
+    // @fleet/base gives among them.
     test('a machine deleted and made again under the same name plans every setting again: delete, recreate, then the plan of @fleet/workshop carries set git-identity', async () => {
         // Given - `dev` applied @fleet/workshop through the program, and its timezone set
         const { engine, place, state } = await openedOver('linux');
@@ -117,8 +117,8 @@ describe('recreated', () => {
     }, 300_000);
 
     // invariant: every record kept about a machine is its creation's: deleted, they are all forgotten, and a machine
-    // made again under the same name lists no plugin, follows no file it inherited, and plans every step again (plan
-    // amendment 206, MF day M1); while it stood, every row the memory kept about it named its creation.
+    // made again under the same name lists no plugin, follows no file it inherited, and plans every step again; while
+    // it stood, every row the memory kept about it named its creation.
     test('a machine deleted and made again under its name inherits nothing: plugins list empty, follow answers no previous file, the first plan carries every step', async () => {
         // Given - `Dev`, selected by its id `dev`, applied @fleet/workshop through the program
         const { engine, place, state } = await openedOver('linux');

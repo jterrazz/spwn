@@ -15,12 +15,12 @@ type State = {
 };
 
 // value: the folder a run starts in: the root of the guest, stricter than a guest of `tart exec`, which starts a
-// command in its user's home (`pwd` in the guest, MF day M1), so a step that relies on where it starts is caught; or
-// the user's home, once the guest's shell was asked to move there.
+// command in its user's home (`pwd` in the guest), so a step that relies on where it starts is caught; or the user's
+// home, once the guest's shell was asked to move there.
 type Where = '/' | '~';
 
 // value: the words the engine asks the guest's shell to run a command in the user's home with, as a setting's steps
-// run (plan amendment 203 (b)); the guest answers the command after them from its home.
+// run; the guest answers the command after them from its home.
 const atHome = 'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"';
 
 // value: whether a script moves to the home first: the words above, or those that choose a Git between the two.
@@ -43,7 +43,7 @@ const refreshing = 'umask 077; export LC_ALL=C\n[ -n "$HOME" ]';
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
 // value: the addresses whose installer is a script of bash, as its maker served it on 2026-12-07: Homebrew's starts
-// `#!/bin/bash` and tests in `[[` (MF day M1, plan amendment 203).
+// `#!/bin/bash` and tests in `[[`.
 const bashed = new Set(['https://brew.sh/install.sh']);
 
 // value: what an address of the guest's network serves: a script that says which installer it is, written for bash
@@ -512,7 +512,7 @@ function textRead(): string {
 
 // value: what a script answers: fetched from an address, the installer it serves; run, it ends well, and an installer
 // puts its program on the guest. Ubuntu's `sh` is dash, which refuses a script of bash alone before it runs a line of
-// it, as it refused Claude Code's installer on MF day M1 (exit 2); a Mac's `sh` is bash.
+// it, as it refused Claude Code's installer on a real guest (exit 2); a Mac's `sh` is bash.
 function script(state: State, argv: readonly string[]): Ran | undefined {
     const [named, ...args] = argv;
     const program = named?.replace(/^\/bin\//u, '');

@@ -42,11 +42,11 @@ const manifest: Manifest = {
 export const back = (command: string): string =>
     `@fleet/lore: take back the skill lore of ${command} from ~/.${command}/skills/lore, where Spwn placed it, unless a file there changed; a link of yours to it from elsewhere will lead nowhere`;
 export const linked = (command: string, by: string): string =>
-    `@fleet/lore: ~/.${command}/skills/lore stays, since ~/${by} leads to it: ${command} may list the skill lore twice`;
+    `@fleet/lore: ~/.${command}/skills/lore stays, since ~/${by} leads to it: ${command} may list the skill lore twice; remove that folder yourself if you no longer want it`;
 export const doubted = (by: string): string =>
-    `@fleet/lore: ~/${codexs} stays, since Spwn cannot read ~/${by}, which may lead to it: codex may list the skill lore twice`;
+    `@fleet/lore: ~/${codexs} stays, since Spwn cannot read ~/${by}, which may lead to it: codex may list the skill lore twice; remove that folder yourself if you no longer want it`;
 export const unsure = (command: string): string =>
-    `@fleet/lore: ~/.${command}/skills/lore stays, since it changed or Spwn cannot tell that it did not: ${command} may list the skill lore twice`;
+    `@fleet/lore: ~/.${command}/skills/lore stays, since it changed or Spwn cannot tell that it did not: ${command} may list the skill lore twice; remove that folder yourself if you no longer want it`;
 
 // value: the mark of the skill `lore` as the plugin given placed it, at the commit given.
 export function mark(plugin = owner.plugin, at = commit): string {

@@ -108,7 +108,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
 
     test('unknown processor counts give no verdict and no line of a full machine', async () => {
         // Given - busy over 100 with no core count
-        const page = await preview(website, engine, `${MAC}overview`, 'legacy');
+        const page = await preview(website, engine, `${MAC}overview`, 'uncounted');
         const main = page.locator('main');
         await shown(page, 'main .spark', 1);
         // Then - two Overview graphs and no amber bars in Activity
@@ -129,7 +129,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
     });
 
     test('every installed extension has its icon', async () => {
-        // Given - all four formerly unmapped names
+        // Given - four extensions, each with an icon of its own
         const page = await preview(website, engine, `${MAC}overview`);
         await textOn(page, 'Automations');
         const icons = await Promise.all(

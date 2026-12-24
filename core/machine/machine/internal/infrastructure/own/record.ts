@@ -150,7 +150,7 @@ function filledOr(key: string, value: unknown, empty: boolean): object {
     return value === undefined || empty ? {} : { [key]: value };
 }
 
-// value: a record as the memory keeps it: its kind, then its fields in the oracle's order, the id before the name,
+// value: a record as the memory keeps it: its kind, then its fields in one order, the id before the name,
 // each optional one left out when it holds nothing.
 export function written(one: Record): Uint8Array {
     return encoder.encode(
@@ -193,8 +193,8 @@ export function takenOn(shelf: Shelf): (context: Context, name: string) => Promi
 }
 
 // invariant: the creation of a machine the engine made, by its name or its id: its id, an `@`, then the digits of when
-// its record was written, which a machine made again under the same name never shares and a rename keeps (plan
-// amendment 202). This Mac, which no record makes, is `this-mac`, with no `@`; a word no record holds is no machine.
+// its record was written, which a machine made again under the same name never shares and a rename keeps. This Mac,
+// which no record makes, is `this-mac`, with no `@`; a word no record holds is no machine.
 export function creationOf(shelf: Shelf): (context: Context, machine: string) => Promise<string> {
     const book = open(store, document, shelf);
     return async (context, machine) => {
@@ -268,7 +268,7 @@ export function verified(record: Record | undefined): void {
 // invariant: a machine is locked down as its image said when it was made, whatever that name holds since. Of a record
 // written before the policy was kept on it, one bridged was locked down, and any other is as its image says now. A
 // lockdown runs as root at every start, so the start of such a machine a paired device asked is refused before anything
-// runs (PLAN-TS amendment 101).
+// runs.
 export async function lockedFor(
     context: Context,
     name: string,

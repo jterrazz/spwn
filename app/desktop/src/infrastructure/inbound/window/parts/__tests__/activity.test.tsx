@@ -123,7 +123,9 @@ describe('activity', () => {
             const { command, activity, chart, capacity } = await screens(end);
             const [time, read] = end === 'old' ? ['09:00', '09:00'] : ['10:00', '09:59'];
             // Then - no bare hour in the place of a figure, and historical bars stay dated
-            expect(command).not.toMatch(/171%|88%|Calm|memory free|60 GB free|12%|Spwn is older/u);
+            expect(command).not.toMatch(
+                /171%|88%|Calm|memory free|60 GB free|12%|another version of Spwn/u,
+            );
             expect(capacity).not.toMatch(/Memory in use|Disk in use/u);
             expect(activity).not.toMatch(/Calm|Overloaded|% now/u);
             expect(chart).not.toMatch(/>now<\/span>|class="hi"/u);

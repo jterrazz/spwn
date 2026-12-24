@@ -7,13 +7,11 @@ import type {
     MachineChecks,
     Rules,
 } from '../../../../../application/fleet/model.ts';
-import { isOlder } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { agedOf } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { olderSaid } from '../../parts/older.tsx';
 import { onEnter } from './linked.ts';
 import { tileOf } from './older.ts';
 import { checksTile, jobsOf, rulesTile } from './post.ts';
@@ -51,7 +49,6 @@ export function Summary({
     now,
     health,
     journal,
-    memoryless,
     open,
     rules,
 }: {
@@ -59,44 +56,33 @@ export function Summary({
     readonly now: number;
     readonly journal: readonly JournalEntry[] | undefined;
     readonly open: (route: Route) => void;
-    readonly memoryless: boolean;
     readonly rules: Read<Served<Rules>>;
 }): ReactElement {
-    const older = olderSaid({
-        'check results': isOlder(health),
-        rules: isOlder(rules),
-        'free memory': memoryless,
-    });
     return (
         <section aria-label="Health and rules" className="sx">
-            {older === undefined ? null : <p className="t2">{older}</p>}
             <div className="sums">
-                {isOlder(health) ? null : (
-                    <SummaryTile
-                        aged={agedOf(health, now)}
-                        open={() => {
-                            open({ page: 'health' });
-                        }}
-                        tile={tileOf(health, checksTile)}
-                        title="Checks"
-                    />
-                )}
-                {isOlder(rules) ? null : (
-                    <SummaryTile
-                        aged={agedOf(rules, now)}
-                        open={() => {
-                            open({ page: 'rules' });
-                        }}
-                        tile={tileOf(rules, (value) => rulesTile(value, journal, now))}
-                        title="Rules"
-                    />
-                )}
+                <SummaryTile
+                    aged={agedOf(health, now)}
+                    open={() => {
+                        open({ page: 'health' });
+                    }}
+                    tile={tileOf(health, checksTile)}
+                    title="Checks"
+                />
+                <SummaryTile
+                    aged={agedOf(rules, now)}
+                    open={() => {
+                        open({ page: 'rules' });
+                    }}
+                    tile={tileOf(rules, (value) => rulesTile(value, journal, now))}
+                    title="Rules"
+                />
             </div>
         </section>
     );
 }
 
-// value: the spawn sheet is lot UI-11's; until it lands, Other… says so in the live region.
+// value: each job of the Library, and Other… for the sheet that asks for one.
 export function Spawn({
     library,
     open,

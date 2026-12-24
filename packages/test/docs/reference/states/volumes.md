@@ -6,4 +6,4 @@ It starts as `{"data":{"device":"/dev/disk3s5","free":0},"root":{"device":"/dev/
 
 No program declares it.
 
-Cases that start from it: `programs/df/emulated/data-seeded-on-darwin.spec.yaml`, `programs/df/emulated/root-seeded-on-darwin.spec.yaml`.
+Cases that start from it: `programs/df/cases/data-seeded-on-darwin.spec.yaml`, `programs/df/cases/root-seeded-on-darwin.spec.yaml`.

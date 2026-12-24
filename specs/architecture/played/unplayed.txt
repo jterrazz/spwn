@@ -4,8 +4,8 @@ the marked Mac of a tour, by `make guest-unseen`: a Mac runner of GitHub has a s
     make guest-unseen
 a person in a marked guest, by `make kernel-fuzz-long COUNT=<n>`: thousands of seeds take hours, and Real runs the same suite over its few seeds
     make kernel-fuzz-long
-the maker of a story, by `make port-stories`: it runs the stories owed as well, which are red until written, and Check runs those that pass
-    make port-stories
+the maker of a story, by `make cli-stories`: it runs the stories owed as well, which are red until written, and Check runs those that pass
+    make cli-stories
 a maker who has no time for the stories, by `make skeleton`: every command of it is in `make test`, which Check runs
     make skeleton
 a marked Mac guest, by `make attest-mac`: it asks the real programs of a Mac beside the model, and a runner of GitHub carries no marker of a throwaway guest

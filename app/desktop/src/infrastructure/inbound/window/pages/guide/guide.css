@@ -187,36 +187,6 @@ body.guide .root {
     box-shadow: inset 0 1px var(--hair);
 }
 
-.gd-ask-q {
-    display: grid;
-    gap: var(--sp2);
-    padding: var(--sp3) var(--sp4);
-    box-shadow: inset 0 1px var(--hair);
-    text-align: left;
-}
-
-.gd-ask-q b {
-    color: var(--t1);
-    font: 600 14px/20px var(--font);
-}
-
-.gd-ask-q p {
-    margin: 0;
-    color: var(--t2);
-    font: var(--f-label);
-}
-
-.gd-ask-q input {
-    height: var(--tab);
-    padding: 0 var(--sp3);
-    border: 0;
-    border-radius: var(--r-row);
-    background: var(--s2);
-    box-shadow: inset 0 0 0 1px var(--edge);
-    font: 14px/20px var(--font);
-    outline: none;
-}
-
 .gd-foot {
     color: var(--t3);
     font: var(--f-label);
@@ -423,7 +393,7 @@ body.guide .root {
     font: var(--f-label);
 }
 
-/* value: the Guide's ghost is 80 px (the owner's ruling of 2026-12-14); the ghost part draws 20, 64 and 120, so its 64
+/* value: the Guide's ghost is 80 px; the ghost part draws 20, 64 and 120, so its 64
    is sized here, its stroke kept at 1.4 px of the drawn size. */
 .gd-who .ghost {
     width: 80px;

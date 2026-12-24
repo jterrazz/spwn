@@ -13,17 +13,9 @@ const ledger: readonly Release[] = [
 
 const formed = (number: number) => ({ formed: true, number, objects: 1 });
 
-// invariant: these entries are on people's Macs. A new release goes after them; none of them is ever restamped, moved,
+// invariant: these shapes are on people's Macs. A new release goes after them; none of them is ever restamped, moved,
 // repeated or taken out, or a memory already stamped by one finds no way forward.
 const shipped: readonly Pick<Release, 'release' | 'stamp'>[] = [
-    { release: '0.1', stamp: 458_718_312 },
-    { release: '0.2', stamp: 200_704_365 },
-    { release: '0.3', stamp: 484_085_861 },
-    { release: '0.4', stamp: 157_050_867 },
-    { release: '0.5', stamp: 1_405_154_838 },
-    { release: '0.6', stamp: 220_679_002 },
-    { release: '0.7', stamp: 303_869_782 },
-    { release: '0.8', stamp: 108_223_761 },
     { release: '0.9', stamp: 74_867_634 },
     { release: '0.10', stamp: 1_154_421_698 },
     { release: '0.11', stamp: 1_490_653_364 },
@@ -72,33 +64,7 @@ function frozen(): void {
     ).toStrictEqual([false, false, false, false, false, false]);
 }
 
-function upgradeJournal(): void {
-    expect(releases[1]?.step).toBeTypeOf('function');
-    expect(verdict(formed(458_718_312), 200_704_365, releases.slice(0, 2))).toBe('migrated');
-    expect([
-        typeof releases[4]?.step,
-        verdict(formed(458_718_312), 1_405_154_838, releases.slice(0, 5)),
-        verdict(formed(200_704_365), 1_405_154_838, releases.slice(0, 5)),
-    ]).toStrictEqual(['function', 'migrated', 'migrated']);
-    expect(releases.every((one) => one.stamp > 0 && one.stamp < 2 ** 31)).toBe(true);
-}
-
-function completion() {
-    const opened = [458_718_312, 200_704_365, 1_405_154_838].map((stamp) =>
-        verdict(formed(stamp), 220_679_002, releases.slice(0, 6)),
-    );
-    expect(releases[6]?.step).toBeTypeOf('function');
-    expect(
-        [458_718_312, 200_704_365, 1_405_154_838, 220_679_002].map((stamp) =>
-            verdict(formed(stamp), 303_869_782, releases.slice(0, 7)),
-        ),
-    ).toStrictEqual(['migrated', 'migrated', 'migrated', 'migrated']);
-    expect(releases[5]?.step).toBeTypeOf('function');
-    expect(opened).toStrictEqual(['migrated', 'migrated', 'migrated']);
-}
-
-function integrated() {
-    expect(verdict(formed(200_704_365), 484_085_861, releases.slice(0, 3))).toBe('migrated');
+function forward() {
     const migrations = releases.slice(1).map((next, index) => {
         const previous = releases.slice(0, index + 1);
         const ledgerAtRelease = releases.slice(0, index + 2);
@@ -109,33 +75,8 @@ function integrated() {
             )
         );
     });
-    expect(migrations).toStrictEqual([
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-    ]);
-}
-
-function upgradeAddresses(): void {
-    expect(releases[3]?.step).toBeTypeOf('function');
-    expect(verdict(formed(484_085_861), 157_050_867, releases.slice(0, 4))).toBe('migrated');
+    expect(migrations).toStrictEqual(releases.slice(1).map(() => true));
+    expect(releases.every((one) => one.stamp > 0 && one.stamp < 2 ** 31)).toBe(true);
 }
 
 describe('releases', () => {
@@ -144,14 +85,7 @@ describe('releases', () => {
         frozen,
     );
 
-    test('adding device addresses preserves the previous release', upgradeAddresses);
-
-    test(
-        'every earlier shape migrates to each subsequent head including levels and upkeep',
-        integrated,
-    );
-
-    test('each previous memory opens without inventing a completion date', completion);
+    test('every shape of the ledger is brought forward to each one after it', forward);
 
     test('the verdict: open the build stamp, make an empty file, bring an earlier release forward, refuse the rest', () => {
         // Given - memories of each kind, judged by the last release and by a build of development
@@ -213,13 +147,9 @@ describe('releases', () => {
         expect(said.slice(1).every((one) => one.includes('append a release'))).toBe(true);
     });
 
-    test('the journal adds an optional field without rewriting earlier lines', upgradeJournal);
-
-    // invariant: under a ledger of one release no memory is brought forward: the head's stamp is opened, a file that
-    // holds nothing is made, and a memory of any other stamp, a formed one too, is refused with no step owed.
-    test.each([
-        379_964_600, 731_968_855, 1_238_457_447, 1_665_863_805, 440_048_404, 1_300_219_708, 7,
-    ])(
+    // invariant: a memory whose stamp the ledger does not hold is never brought forward: the head's stamp is opened, a
+    // file that holds nothing is made, and a memory of any other stamp, a formed one too, is refused with no step owed.
+    test.each([458_718_312, 108_223_761, 379_964_600, 7])(
         'under the ledger of the program a memory stamped %i is refused, and no step is owed it',
         (other) => {
             // Given - the head of the ledger, and a memory of another stamp over the table of rows alone

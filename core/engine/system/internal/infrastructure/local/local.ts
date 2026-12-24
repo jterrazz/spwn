@@ -29,7 +29,7 @@ const temporary = '/tmp';
 // invariant: the system a reader with no engine opens: the folders from the home to the folder of the state judged as
 // the engine's start judges them, and none made: one not there opens nothing, and loads no door. Where they all stand,
 // the door is loaded from a folder of its own under the system's temporary folder, taken away before it is handed, so
-// the reader writes nothing in the home (plan amendment 123 (a)).
+// the reader writes nothing in the home.
 export async function standing(
     kernel: Kernel,
     state: string,

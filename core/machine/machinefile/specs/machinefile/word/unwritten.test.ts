@@ -58,6 +58,28 @@ describe('unwritten', () => {
         expect(ran).toStrictEqual(runs);
     });
 
+    test('a word given for another file allows nothing on a follow cut before its own', async () => {
+        // Given - a word for one file, then a follow of another file of the same source whose word is not written
+        const files: Shelf = {
+            ...shelf('words: []\n'),
+            '@studio/next': { commit, from: 'https://git.test/studio', text: 'words: [hello]\n' },
+        };
+        const on = await sleeping({ keys: [hooked(quiet)], shelf: files });
+        await on.ask('follow', '@studio/dev', '--nightly', '03:00');
+        refusing(on, 'shares');
+        const said = await on.ask('follow', '@studio/next', '--nightly', '03:00').catch(fails);
+        await on.night('2026-12-01T12:00');
+
+        // Then - the night adds nothing of the file nobody allowed
+        const [ran] = await on.night('2026-12-02T03:00');
+        const left = await on.left();
+        expect(said).toContain('disk is full');
+        expect([ran, left]).toStrictEqual([
+            ['say done'],
+            [{ key: '', says: unread.replaceAll('@studio/dev', '@studio/next') }],
+        ]);
+    });
+
     test.each([
         ['another form', '{"file":"@studio/dev","sources":["@studio"]}'],
         ['no form at all', '{"file":'],

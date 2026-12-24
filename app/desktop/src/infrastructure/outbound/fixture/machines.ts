@@ -1,6 +1,6 @@
 import type { Raw } from './shapes.ts';
 
-// value: the demo's fixture, ported value for value from demo v9 final (src/js/data.js); its fields keep the demo's
+// value: the demo's fixture, ported value for value from the demo (src/js/data.js); its fields keep the demo's
 // value: names, so a line here reads against its line there.
 
 export const MACHINES: Readonly<Record<string, Raw>> = {

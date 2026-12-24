@@ -129,7 +129,7 @@ async function stepped(building: Active, step: string, act: () => Promise<void>)
 // invariant: the build guest is fetched from the base by its digest, boots behind the Mac, never onto the network, has
 // the image phase of the Machinefile run there and the login its base gave locked as its system asks, and is stopped.
 // Its operation tells two steps: `fetch <image>` while its base is pulled, measured by the percent the pull prints,
-// as a fetch of a pinned image is (LA-L8 F6), then `build <image>`, with no measure.
+// as a fetch of a pinned image is, then `build <image>`, with no measure.
 async function baked(building: Active): Promise<System> {
     const { context, handed, opened, recipe } = building;
     const guest = recipe.guest();

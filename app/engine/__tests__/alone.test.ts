@@ -144,8 +144,7 @@ describe('alone', () => {
         standaloneCalls,
     );
 
-    // invariant: with no engine the status answers that Spwn is not open, as its document, never as a refusal
-    // (E2E-FIX-A #6).
+    // invariant: with no engine the status answers that Spwn is not open, as its document, never as a refusal.
     test(
         'a status with no engine answers it is not open, and the socket it would answer on',
         closedStatus,

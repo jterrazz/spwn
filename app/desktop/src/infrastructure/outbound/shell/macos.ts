@@ -251,7 +251,7 @@ function kept(store: Store, key: string): string | undefined {
  * The shell of macOS: the process shows the window once the page has drawn; what the desktop keeps is one text its
  * webview holds; `allow` reaches the process's one ask of the notifications, `login` its switch Open at login; `mac`
  * is what it read of this Mac at the launch, and `home` its HOME, which what it keeps is kept under, since the webview
- * keeps its store under the real user's Library, so a test's run reads nothing another kept (QA-REAL's finding 14).
+ * keeps its store under the real user's Library, so a test's run reads nothing another kept.
  * What it asks is begun in `work`; `store` is the webview's unless a proof hands one; Local Network is the process's.
  * `app` is the name of the app its process gives, and every sentence the shell says names it.
  */

@@ -14,8 +14,7 @@ export const commandLine = 'spwn';
 // invariant: the program a folder of the search holds under the name is the first regular file there that someone
 // may run, in the order of the folders, a folder that is no absolute path skipped as the system skips it; it is
 // this program's own when it is a program of its install, links followed: the file this process runs, or the
-// command line its install puts beside it, each known by its device and inode (plan amendment 124 (a)). Nothing is
-// run or written to read it.
+// command line its install puts beside it, each known by its device and inode. Nothing is run or written to read it.
 export async function firstOf(
     senses: Pick<Senses, 'executable' | 'stat'>,
     name: string,

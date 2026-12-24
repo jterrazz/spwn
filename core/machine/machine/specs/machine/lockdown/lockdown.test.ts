@@ -45,7 +45,7 @@ describe('lockdown', () => {
         ]).toStrictEqual([lockedDown, true, pinned, true, lockedDown, 'en0']);
     });
 
-    test('amendment 99, the lockdown: root is handed exactly its fixed list, the print, the key, the password, the marker made, left and read, the same for every machine, nothing of the input in it', async () => {
+    test('the lockdown: root is handed exactly its fixed list, the print, the key, the password, the marker made, left and read, the same for every machine, nothing of the input in it', async () => {
         // Given - two machines made from the image that declares a lockdown, and a port of root that keeps each list
         const l = lockable();
         const lists: string[][] = [];
@@ -76,7 +76,7 @@ describe('lockdown', () => {
         expect(lists).toStrictEqual([list, list]);
     });
 
-    test('amendment 101: a paired device that starts a machine whose image declares a lockdown is refused system.root-refused before any step, and the same start on This Mac runs the lockdown', async () => {
+    test('a paired device that starts a machine whose image declares a lockdown is refused system.root-refused before any step, and the same start on This Mac runs the lockdown', async () => {
         // Given - a machine made from an image that declares a lockdown, and a start a paired Mac asked
         const l = lockable();
         await l.host.create(context, order);

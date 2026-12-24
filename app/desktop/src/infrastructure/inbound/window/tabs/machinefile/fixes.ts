@@ -36,7 +36,7 @@ function freeOf(needs: readonly Need[], device: string): Call {
 
 const act = (label: string, call: Call): Verb => ({ call, hover: false, kind: 'act', label });
 
-// value: how a failing setting is met: the place to fix it, or the verb Spwn runs (demo v9, p-machine.js `resVerb`).
+// value: how a failing setting is met: the place to fix it, or the verb Spwn runs.
 function fixOf(row: Check, joinedIn: Joined): Verb {
     const { machine, needs } = joinedIn;
     if ('where' in row.fix) {

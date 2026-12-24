@@ -24,8 +24,8 @@ export const treedKept: Readonly<Record<string, string>> = {
     [apiTree]: `${shape('NavigationEntry', 'label: string', 'note?: NavigationNote')}${shape('NavigationGroup', 'entries: readonly NavigationEntry[]')}export type Navigation<Spaces extends string = 'machine'> = Readonly<\n    Record<Spaces, readonly NavigationGroup[]>\n> & {\n    readonly inbox?: NavigationInbox;\n};\n`,
 };
 
-// value: the oracle's fixtures of P-04 (`p04_treed_test.go`), under their names: the Go kernel's `navigation.go` is the
-// kernel's `navigation.ts`, and the package `@spwn/extension` is the API's `navigation.ts`.
+// value: crossings of P-04: the tree is the kernel's `navigation.ts`, and the package `@spwn/extension` is the API's
+// `navigation.ts`.
 export const fixturesP04: readonly Fixture[] = [
     {
         rule: 'P-04',

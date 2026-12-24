@@ -25,8 +25,8 @@ describe('gestures', () => {
     // the place is no page of a part and declares no act: a gesture added to the place and not to `LIFE` would be
     // refused by the process, and one in `LIFE` that no place offers would let a call through that no button makes. The
     // places are read from the recording, which the engine answers word for word: `dev` running, `lab` stopped. Beside
-    // them, the calls the window adds, one list of `life-beyond-oracle.txt` that the oracle's own test reads too (plan
-    // amendment 147), the two switches each card of a machine's home presses among them (amendment 145 (a), D9).
+    // them, the calls the window adds, one list of `life-beyond-oracle.txt`, the two switches each card of a machine's
+    // home presses among them.
     test('testTheProcessLetsThroughTheGesturesOfAMachinesPlace', () => {
         // Given - the line LIFE of the desktop's process, and the places of dev and lab the recording answers
         const line = lifeLine.exec(readFileSync(join(desktop, 'native/src/next.rs'), 'utf8'));

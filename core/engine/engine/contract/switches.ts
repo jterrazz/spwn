@@ -122,8 +122,8 @@ export const strangeName = new Mode({
     when: 'a line under `extensions:` names no extension of this build, so it would turn nothing on or off',
 });
 
-// invariant: a page or a call of an extension switched off on the machine it names is refused before it runs (plan
-// amendment 159, `design/EXTENSION-ADAPTERS.md` section 5); one marked `opt` is not, since its calls turn it on.
+// invariant: a page or a call of an extension switched off on the machine it names is refused before it runs; one
+// marked `opt` is not, since its calls turn it on.
 export const switchedOff = new Mode({
     code: 'engine.off',
     repair: 'turn it on for the machine: `spwn extensions on <extension> --machine <machine>`',

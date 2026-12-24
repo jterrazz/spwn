@@ -4,7 +4,6 @@ import { osZone, product, sound, zone } from '../__fixtures__/sound.ts';
 import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
-import { stood } from '../__setup__/rules/oldprogram.ts';
 import { rust } from './__fixtures__/guard.ts';
 
 describe('left', () => {
@@ -26,7 +25,7 @@ describe('left', () => {
     });
 
     test('a file of Go under __drafts__ is a draft, which no rule judges, and a draft that imports itself is read by none', () => {
-        // Given - the sound tree with the Go of a dropped brick saved among the drafts, an outline's code importing its own file, and a Makefile whose comment names the drafts
+        // Given - the sound tree with a brick saved among the drafts, an outline's code importing its own file, and a Makefile whose comment names the drafts
         const files = {
             ...sound(),
             '__drafts__/go/core/agent/agent/agent.go': 'package agent\n',
@@ -40,22 +39,6 @@ describe('left', () => {
 
         // Then - no rule says anything of them
         expect(judged(rules, files)).toStrictEqual({});
-    });
-
-    test('the words of the old program spare the words that only end in them, and the folders of the root the repository leaves be', () => {
-        // Given - the sound tree with a word that ends in the name, one that holds it after a letter, and the files of the drafts and of a build, each at its own root path
-        const files = {
-            ...sound(),
-            'docs/guides/words.md': 'An attestation and a workstation.\n',
-            '__drafts__/old.md': `The ${stood} runs it.\n`,
-            'app/desktop/dist/old.js': `The ${stood} runs it.\n`,
-            'app/desktop/native/target/old.rs': `The ${stood} runs it.\n`,
-        };
-
-        // Then - the rule of the old program says nothing of them
-        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-34', says: [] })).toStrictEqual(
-            [],
-        );
     });
 
     test('a crate of the door at its budget is refused by no rule, its tests, its proofs and its build left out', () => {
@@ -75,7 +58,7 @@ describe('left', () => {
         );
     });
 
-    test('a file of Go in a brick is no longer left to the oracle by the anatomy', () => {
+    test('a file in a folder the anatomy does not name is refused, whatever its language', () => {
         // Given - the sound tree with a Go file where the anatomy knows no folder
         const files = { ...sound(), 'primitives/board/helpers/x.go': 'package helpers\n' };
 

@@ -49,8 +49,8 @@ function declared(): ReadonlyMap<string, string> {
     return found;
 }
 
-// value: the stores that keep a record about a machine, each keyed by its creation (plan amendment 206), and every
-// history of every part, a store `<part>.<history>` the histories declare.
+// value: the stores that keep a record about a machine, each keyed by its creation, and every history of every part, a
+// store `<part>.<history>` the histories declare.
 const aboutMachines: readonly Store[] = [
     installs,
     switches,

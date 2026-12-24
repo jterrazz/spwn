@@ -46,7 +46,7 @@ export function askedOf(line: string): Asked {
     };
 }
 
-// value: a key of the line written twice in any case, which `serve` refuses before any field is read (WIRE-ONE-KEY).
+// value: a key of the line written twice in any case, which `serve` refuses before any field is read.
 export function writtenTwice(line: string): string | undefined {
     return twice(keys(line) ?? []);
 }

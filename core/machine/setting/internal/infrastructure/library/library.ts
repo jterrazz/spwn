@@ -8,7 +8,7 @@ import type { Declared } from '../../domain/setting.ts';
 
 // value: the settings the plugins of the Library declare, read as the plugin brick reads them: every plugin by its
 // name, through the one description of the plugin API, so a setting is found in the store the program carries and in
-// every source the owner added, whatever folder the engine was started in (plan amendment 201).
+// every source the owner added, whatever folder the engine was started in.
 export class Library implements Shelf {
     readonly #plugins: Plugins;
 
@@ -17,9 +17,9 @@ export class Library implements Shelf {
     }
 
     // invariant: of the plugins whose file declares the name, the one `holder` picks holds the setting, as the plugin
-    // brick picks the plugin that brings a way (plan amendment 202); a file that does not fit the plugin API holds none
-    // and is passed over, and when no plugin holds the name, the first source that cannot be read, or else the first
-    // such file, refuses the reading, since the setting may be the one it declares.
+    // brick picks the plugin that brings a way; a file that does not fit the plugin API holds none and is passed over,
+    // and when no plugin holds the name, the first source that cannot be read, or else the first such file, refuses the
+    // reading, since the setting may be the one it declares.
     async snapshot(context: Context): Promise<Shelf> {
         const read = new Map<string, Manifest>();
         const unfit: string[] = [];

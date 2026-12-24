@@ -77,7 +77,7 @@ and your Mac.
 If you change a build, four more facts matter:
 
 - When Bun changes, read its source for new switches and rerun the
-  [startup tests](../../specs/port/hardened/) on the new build. The build can only refuse the names it
+  [startup tests](../../specs/shipped/hardened/) on the new build. The build can only refuse the names it
   knows.
 - The [signing rules](../../Makefile) use `SPWN_SIGNING_IDENTITY`, or the signer of the build
   keychain. With that keychain present, a missing signer can stop the build. Without it, a local

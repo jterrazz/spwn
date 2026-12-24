@@ -101,10 +101,9 @@ function unreadable(message: string, reading: Reading): void {
     reading.refuse(new Node(nothing, line, 1), '', 'unreadable', `it is not YAML: ${says}`);
 }
 
-// invariant: a document is read strictly: one document a file, no anchor, no alias, no merge key, no key written
-// twice, every key a plain word. What is refused here is refused before any schema reads the tree. The keeping
-// reading, for a caller that rewrites a document as the oracle's yaml.Node holds it, keeps both writings of a key
-// and hands a reading it never lists.
+// invariant: a document is read strictly: one document a file, no anchor, no alias, no merge key, no key written twice,
+// every key a plain word. What is refused here is refused before any schema reads the tree. The keeping reading, for a
+// caller that rewrites a document keeps both writings of a key and hands a reading it never lists.
 function read(raw: string | Uint8Array, reading: Reading, twice: Twice): Node | null {
     const bytes = bytesOf(raw);
     if (bytes === undefined) {

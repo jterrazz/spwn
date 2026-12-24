@@ -189,8 +189,8 @@ export function read(listed: string): readonly Job[] {
 const endedByLaunchd: ReadonlySet<number> = new Set([-9]);
 
 // invariant: a job that waits after a last run that failed is failing, Spwn's own included; a running one is never,
-// nor one launchd itself ended by a signal (E2E-FIX-A #9). Then Spwn's own is Spwn's; then a job whose program is gone
-// is an orphan; then one of an app Spwn knows is known, with its app; the rest is unknown.
+// nor one launchd itself ended by a signal. Then Spwn's own is Spwn's; then a job whose program is gone is an orphan;
+// then one of an app Spwn knows is known, with its app; the rest is unknown.
 function groupOf(job: Job, gone: boolean, knownApp: boolean): string {
     if (job.run === waiting && job.exit !== 0 && !endedByLaunchd.has(job.exit)) {
         return failing;

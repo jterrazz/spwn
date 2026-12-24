@@ -11,7 +11,7 @@ describe('sudo', () => {
 
     // invariant: a cask shipped as an installer package has Homebrew run sudo itself, an admin command the plan neither
     // names nor authorizes once: on This Mac it is refused by its name and sentence before anything runs, and in a
-    // machine of the fleet it is planned as any cask (RECONCILED U13, R2; no way on a host is proved in this lot).
+    // machine of the fleet it is planned as any cask (no way on a host is proved yet).
     test.each([
         [
             'This Mac',

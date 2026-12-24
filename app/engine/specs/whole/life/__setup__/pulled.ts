@@ -11,7 +11,7 @@ export async function heldPast(ms: number): Promise<string> {
 }
 
 // value: what the emulated pull prints on its output before it holds, and once let go, as the real `tart clone` prints
-// it on a pipe (LA-L0's recording, `toolkit/t0/la-l0-measure.txt`, H1): the disk's compressed size, then whole percents.
+// it on a pipe (as recorded from the real one): the disk's compressed size, then whole percents.
 export const pulledBefore = 'pulling manifest...\npulling disk (3.1 GB compressed)...\n0%\n4%\n';
 const pulledAfter = '100%\npulling NVRAM...\n';
 

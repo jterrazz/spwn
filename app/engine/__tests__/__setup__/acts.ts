@@ -6,9 +6,8 @@ export const actsFile = fileURLToPath(
 );
 
 // invariant: the acts the process of the desktop lets through to the engine are the ones the pages of the program
-// declare, its core parts' and its extensions', each once and in the order of their names, as the oracle wrote them
-// (`__legacy__/go/specs/architecture/skeleton/skeleton_test.go:552`): a call no page offers never leaves the window,
-// and no file of the desktop names an extension's call by hand.
+// declare, its core parts' and its extensions', each once and in the order of their names: a call no page offers never
+// leaves the window, and no file of the desktop names an extension's call by hand.
 export function emitActs(acts: readonly string[]): string {
     const offered = [...new Set(acts)].toSorted();
     return [

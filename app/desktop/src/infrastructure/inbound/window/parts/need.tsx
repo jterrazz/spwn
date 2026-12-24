@@ -5,6 +5,7 @@ import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { needOf } from '../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
+import { OLDER_SAID } from '../../../../application/fleet/read.ts';
 import { Icon } from './icons.tsx';
 
 export type Verb =
@@ -34,9 +35,7 @@ function VerbOf({ verb }: { readonly verb: Verb }): ReactElement {
 
 // invariant: a need the engine read is met by its own id, and is never held.
 export function heldOf({ built }: Pick<Fleet, 'built'>, call: Call): string | undefined {
-    return needOf(call) === '' && !built(call.name, call)
-        ? 'This Spwn cannot do this yet.'
-        : undefined;
+    return needOf(call) === '' && !built(call.name, call) ? OLDER_SAID : undefined;
 }
 
 // invariant: a click on the row pins its sentence, unless it lands on one of the row's own buttons.

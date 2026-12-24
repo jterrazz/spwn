@@ -39,7 +39,7 @@ async function said(reading: Promise<unknown>): Promise<string> {
 
 describe('library', () => {
     // invariant: the shelf of the composed engine finds a setting in the plugins of the Library, as the plugin brick
-    // finds a plugin, and never in a folder of the project (plan amendment 201).
+    // finds a plugin, and never in a folder of the project.
     test('a setting is found in the plugin of the Library that declares it, with its values', async () => {
         // Given - a Library holding a plugin of the store with the clock's setting, after one listed with no file
         const shelf = new Library(plugins(['@acme/gone', undefined], ['@spwn/system', clock]));
@@ -67,7 +67,7 @@ describe('library', () => {
     });
 
     // invariant: a setting several plugins declare is held by the plugin the plugin brick would pick to bring a way
-    // several plugins bring: the first by name, whatever order the Library lists them in (plan amendment 202).
+    // several plugins bring: the first by name, whatever order the Library lists them in.
     test('a setting two plugins of two sources declare is held by the first of them by name, whatever order the Library lists them in', async () => {
         // Given - a Library listing the store's clock before a source's, which declares the setting with other values
         const fleetClock = clock.replace('europe/paris', 'europe/london');

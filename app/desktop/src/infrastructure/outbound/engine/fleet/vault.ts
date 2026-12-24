@@ -10,6 +10,7 @@ type Row = {
     readonly granted: readonly string[];
     readonly kind: string;
     readonly name: string;
+    readonly next?: string;
 };
 
 function copyOf(value: unknown): Copy | undefined {
@@ -19,6 +20,7 @@ function copyOf(value: unknown): Copy | undefined {
 
 function rowOf(value: unknown): Row | undefined {
     const [name, kind] = [textOf(value, 'name'), textOf(value, 'kind')];
+    const next = textOf(value, 'next');
     const granted = everyOf(isObject(value) ? value.granted : undefined, (one) =>
         typeof one === 'string' ? one : undefined,
     );
@@ -29,6 +31,7 @@ function rowOf(value: unknown): Row | undefined {
               granted,
               kind,
               name,
+              ...(next === undefined ? {} : { next }),
           };
 }
 
@@ -44,15 +47,20 @@ function heldOf(row: Row, machine: readonly string[] | undefined): Pick<Secret, 
     return said.length === 0 ? {} : { held: said.join(', ') };
 }
 
-// value: a removal cut short (`VaultUnfinished` of the same contract): the secret, and what a person does to finish it,
-// value: as a sentence of the window, with no backtick.
+// value: what a person does, as a sentence of the window, with no backtick.
+function sentence(next: string): string {
+    const plain = next.replaceAll('`', '');
+    return `${plain.charAt(0).toUpperCase()}${plain.slice(1)}.`;
+}
+
+// value: a removal cut short (`VaultUnfinished` of the same contract): the secret, and what a person does to finish it.
 type Cut = { readonly name: string; readonly unfinished: string };
 
 function cutOf(value: unknown): Cut | undefined {
-    const [name, next] = [textOf(value, 'name'), textOf(value, 'next')?.replaceAll('`', '')];
+    const [name, next] = [textOf(value, 'name'), textOf(value, 'next')];
     return name === undefined || next === undefined
         ? undefined
-        : { name, unfinished: `${next.charAt(0).toUpperCase()}${next.slice(1)}.` };
+        : { name, unfinished: sentence(next) };
 }
 
 // invariant: a secret leaves this adapter as a name, a kind, what became of its copy and an unserved purpose, each written here field by field:
@@ -65,9 +73,10 @@ export function secretsOf(
 ): readonly Secret[] | undefined {
     const rows = everyOf(isObject(answer) ? answer.secrets : undefined, rowOf);
     const cuts = everyOf(isObject(answer) ? answer.unfinished : undefined, cutOf) ?? [];
-    const cut = ({ name }: Row): Pick<Secret, 'unfinished'> => {
-        const found = cuts.find((one) => one.name === name);
-        return found === undefined ? {} : { unfinished: found.unfinished };
+    const cut = ({ name, next }: Row): Pick<Secret, 'unfinished'> => {
+        const found = cuts.find((one) => one.name === name)?.unfinished;
+        const said = found ?? (next === undefined ? undefined : sentence(next));
+        return said === undefined ? {} : { unfinished: said };
     };
     if (rows === undefined) {
         return undefined;

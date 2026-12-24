@@ -33,7 +33,7 @@ function unreached(error: unknown): unknown {
     return new Error(`${errUnreachable.message}: ${words(error)}`, { cause: error });
 }
 
-// value: a folder written at its shortest, as Go's `filepath.Clean` writes it.
+// value: a folder written at its shortest.
 function cleaned(folder: string): string {
     const held = normalize(folder);
     return held.length > 1 && held.endsWith('/') ? held.slice(0, -1) : held;

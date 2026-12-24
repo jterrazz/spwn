@@ -265,7 +265,7 @@ export class Vault {
 
     // invariant: a machine deleted loses its grants in one change of the vault, so a grant asked before the delete and
     // waiting on the owner is written before they go, never after; the machines of this Mac are read inside that change,
-    // as a grant reads them, and one there again under the id keeps the book as it is (FORGET-NAMED-DOCS).
+    // as a grant reads them, and one there again under the id keeps the book as it is.
     async unnamed(context: Context, creation: string): Promise<number> {
         const { machines, shelf } = this.#given;
         const naming = {

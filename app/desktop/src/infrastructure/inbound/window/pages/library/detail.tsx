@@ -69,7 +69,7 @@ function Code({
     );
 }
 
-// invariant: the YAML is shown on demand; its Edit adds one line, Bun at 1.3 (demo v9), and Apply asks the apply of its
+// invariant: the YAML is shown on demand; its Edit adds one line, Bun at 1.3, and Apply asks the apply of its
 // file to the machines that follow it, through the Ask port; with no YAML served there is nothing to edit.
 export function Detail({
     every,

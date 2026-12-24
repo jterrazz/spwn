@@ -46,9 +46,8 @@ function callable(value: unknown): value is (...args: readonly unknown[]) => unk
 export type Placed = Door & Pick<Files, 'real'>;
 
 // invariant: a Machinefile named by an absolute path, the one the command line makes of a path typed in the owner's
-// folder (E2E-FIX-A #1), is read through the door of the folder that holds it, opened as every folder is, and by its
-// own name alone; any other name is read below the project's folder, as before. Every other act of the door is the
-// project's.
+// folder, is read through the door of the folder that holds it, opened as every folder is, and by its own name alone;
+// any other name is read below the project's folder, as before. Every other act of the door is the project's.
 export function placed(
     { files: door, path: root }: { readonly files: Door; readonly path: string },
     open: (root: string) => Promise<Door>,
@@ -167,7 +166,7 @@ function textOf(name: string, word: string, json: string | undefined): string | 
 // invariant: an image of the Library is read as a Machinefile whose one key is `vm`, a sealed build: `vm.image.from` is
 // the base it says it starts from, and `vm.image.bake` the plugins it says are cooked in it, each named in the source
 // the image is named in (`@spwn/ubuntu-24.04` cooking `git` bakes `@spwn/git`); its other words, its system among them,
-// describe it and declare nothing (plan amendment 112).
+// describe it and declare nothing.
 function imaged(name: string, keys: ReadonlyMap<string, string>): ReadonlyMap<string, string> {
     const from = textOf(name, 'from', keys.get('from'));
     const cooked: unknown = JSON.parse(keys.get('cooked') ?? 'null');

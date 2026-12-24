@@ -84,9 +84,9 @@ export type Rooted = {
 // its hypervisor.
 export type Role = 'guest' | 'host';
 
-// value: what a machine says it is, read by the engine once per start of the machine (plan amendment 159): its role;
-// its system, the kernel's name lowercased, Darwin said `macos`; the distribution it says it is, `macos` on a Mac and
-// empty when it says none; the distributions it says it is like, in its order; its version; and its architecture.
+// value: what a machine says it is, read by the engine once per start of the machine: its role; its system, the
+// kernel's name lowercased, Darwin said `macos`; the distribution it says it is, `macos` on a Mac and empty when it
+// says none; the distributions it says it is like, in its order; its version; and its architecture.
 export type Traits = {
     readonly role: Role;
     readonly system: string;

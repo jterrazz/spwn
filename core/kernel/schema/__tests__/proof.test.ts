@@ -95,7 +95,7 @@ describe('proof', () => {
             },
         ],
         [
-            'a key written twice, both writings kept as the oracle keeps them',
+            'a key written twice, both writings kept',
             {
                 document:
                     'kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: low\nheat: high\n',

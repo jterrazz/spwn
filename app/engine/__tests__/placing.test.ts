@@ -45,6 +45,21 @@ async function asked(handler: Handler | undefined, input: object, context = back
     return answer instanceof Error ? answer.message.split(':')[0] : answer;
 }
 
+const busy = 'engine.busy';
+const copied = 'machines.cp';
+const refused = [busy, copied];
+
+// value: what a copy is answered when it is asked while a first one lasts, then what the first is.
+async function met(first: object, second: object): Promise<readonly unknown[]> {
+    const { calls, letGo } = engine();
+    const lasting = asked(calls[0], first);
+    await Bun.sleep(10);
+    const other = asked(calls[0], second);
+    await Bun.sleep(100);
+    letGo.resolve(undefined);
+    return [await other, await lasting];
+}
+
 const into = { destination: 'dev:~/', source: '/Users/someone/report.pdf' };
 
 // invariant: a copy holds the machines it names and the place it lands at, and nothing else.
@@ -71,20 +86,67 @@ describe('placing', () => {
     });
 
     test.each([
-        ['/Users/someone/site', '/Users/someone/site', 'engine.busy'],
-        ['/Users/someone/site/', '/Users/someone/site/assets', 'engine.busy'],
-        ['/Users/someone/site', '/Users/someone/other', 'machines.cp'],
-    ])('a copy that lands at %s and one at %s answer %#', async (first, second, expected) => {
+        ['lands on what another lands on', '/Users/me/site', '/Users/me/site', busy],
+        ['lands below what another lands on', '/Users/me/site/', '/Users/me/site/assets', busy],
+        ['lands above what another lands on', '/Users/me/site/assets', '/Users/me/site', busy],
+        ['lands beside it', '/Users/me/site', '/Users/me/site-2', copied],
+        ['lands through a climb', '/Users/me/site', '/Users/me/x/../site/a', busy],
+        ['lands under other capitals', '/Users/me/Site', '/users/ME/site/a', busy],
+        ['lands under another accent form', '/Users/me/caf\u00E9', '/Users/me/cafe\u0301/a', busy],
+        ['lands from a folder it does not say', '/Users/me/site', './site', busy],
+    ])('a copy that %s waits for it only when they meet', async (_, first, second, expected) => {
         // Given - a copy out of dev that lasts, and one out of lab
-        const { calls, letGo } = engine();
-        const copying = asked(calls[0], { destination: first, source: 'dev:~/a' });
-        await Bun.sleep(10);
-        const other = asked(calls[0], { destination: second, source: 'lab:~/a' });
-        await Bun.sleep(expected === 'engine.busy' ? 100 : 20);
-        letGo.resolve(undefined);
+        const said = await met(
+            { destination: first, source: 'dev:~/a' },
+            { destination: second, source: 'lab:~/a' },
+        );
 
         // Then - one place is written by one copy at a time
-        expect([await other, await copying]).toStrictEqual([expected, 'machines.cp']);
+        expect(said).toStrictEqual([expected, copied]);
+    });
+
+    // invariant: a folder read as it is replaced would arrive as a mix of old files and new ones, and be told copied.
+    test.each([
+        ['the folder read', '/Users/me/site', '/Users/me/site', busy],
+        ['a folder above it', '/Users/me/site/assets', '/Users/me/site', busy],
+        ['a file below it', '/Users/me/site', '/Users/me/site/assets/a.png', busy],
+        ['a folder above it, by a climb', '/Users/me/x/../site/assets', '/Users/me/site', busy],
+        ['a folder above it, in capitals', '/Users/me/site/assets', '/Users/me/SITE', busy],
+        ['a file below the disk whole', '/', '/Users/me/site', busy],
+        ['the folder beside it', '/Users/me/site/assets', '/Users/me/site/images', copied],
+    ])(
+        'no copy lands on %s while it is read, in either order',
+        async (_, read, landed, expected) => {
+            // Given - a copy into dev that reads this Mac, and one out of lab that lands on it
+            const reading = { destination: 'dev:~/', source: read };
+            const landing = { destination: landed, source: 'lab:~/a' };
+
+            // When - each is asked while the other lasts
+            const said = [await met(reading, landing), await met(landing, reading)];
+
+            // Then - the second waits for the first wherever the two meet
+            expect(said).toStrictEqual([
+                [expected, copied],
+                [expected, copied],
+            ]);
+        },
+    );
+
+    test('a folder of a machine is not read while a folder above it is replaced', async () => {
+        // Given - a copy that replaces a folder of dev, and one that reads a folder in it, by a link or a climb
+        const landing = { destination: 'dev:~/site', source: '/Users/me/site' };
+        const paths = ['dev:~/site/assets', 'dev:~/link/assets', 'dev:~/x/../site/assets'];
+
+        // When - each reading is asked while the landing lasts, and the other way round
+        const said = await Promise.all(
+            paths.flatMap((source) => {
+                const reading = { destination: '/Users/me/out', source };
+                return [met(landing, reading), met(reading, landing)];
+            }),
+        );
+
+        // Then - the machine is one place, however its folder is spelled
+        expect(said).toStrictEqual(paths.flatMap(() => [refused, refused]));
     });
 
     test('a copy cancelled as it waits for its machine never runs', async () => {
@@ -112,8 +174,8 @@ describe('placing', () => {
 
         // Then - each names the places it writes
         expect(ends.map(placesOf)).toStrictEqual([
-            { above: ['place:/', 'place:/a'], at: 'place:/a/b' },
-            { above: ['place:/'], at: 'place:/' },
+            { above: ['/', '/a'], at: '/a/b' },
+            { above: [], at: '/' },
             { above: [] },
             { above: [] },
         ]);

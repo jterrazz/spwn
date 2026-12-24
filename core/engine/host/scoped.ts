@@ -69,8 +69,7 @@ function configurationOf(e: Extension, machine: Machine): Values {
 }
 
 // invariant: a home is reached by an extension that declares the grant `host-files` alone: This Mac's through the door
-// of its files, a guest's through its own commands (plan amendment 159), and any other machine is refused before it is
-// asked.
+// of its files, a guest's through its own commands, and any other machine is refused before it is asked.
 async function homeOf(e: Extension, machine: Machine, context: Context): Promise<Home> {
     const refusal = granted(e, hostFiles);
     if (refusal !== undefined) {

@@ -13,7 +13,7 @@ const memoryMadeStore =
 
 const unheld = `${described}: describes a document \`documents\` does not list: its properties are on no page of what is supported, and none is proved or pending`;
 
-// value: the oracle's fixtures of S-13 (`s13_held_documents_test.go`), under their names.
+// value: crossings of S-13.
 export const fixturesS13: readonly Fixture[] = [
     {
         rule: 'S-13',
@@ -61,8 +61,8 @@ export const fixturesS13: readonly Fixture[] = [
 ];
 
 // value: what the rule of the held documents leaves alone: a record of the memory, described in a contract and
-// declared by a store of the product, one declared with the creation its keys are about (plan amendment 206), and one
-// made by a function a store calls, under the record brick's namespace.
+// declared by a store of the product, one declared with the creation its keys are about, and one made by a function a
+// store calls, under the record brick's namespace.
 export const heldKept: Readonly<Record<string, string>> = {
     [described]: memoryRecord,
     [kept]: memoryStore,

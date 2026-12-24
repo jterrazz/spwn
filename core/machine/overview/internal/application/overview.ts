@@ -97,10 +97,10 @@ export class Overviews {
     }
 
     // invariant: a machine stopped is said stopped, beside the needs the needs brick read of it, which are none while
-    // it is (plan amendment 140 (c)); a machine that runs, or one no reader says is stopped, carries no such mark. The
-    // processors and the memory are what runs the machine holds at this reading, never a record of them (plan
-    // amendment 151); a size none says, or one that could not be read, is left out. A machine given a title carries it,
-    // the name the first run gave This Mac (QA-FINAL-B's F3); a title that could not be read is left out.
+    // it is; a machine that runs, or one no reader says is stopped, carries no such mark. The processors and the memory
+    // are what runs the machine holds at this reading, never a record of them; a size none says, or one that could not
+    // be read, is left out. A machine given a title carries it, the name the first run gave This Mac; a title that
+    // could not be read is left out.
     async read(context: Context, machine: Machine): Promise<Overview> {
         const needs = await this.#needs(context, machine.name());
         const stopped = (await this.#stopped?.(context, machine.name())) === true;

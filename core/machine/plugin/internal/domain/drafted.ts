@@ -57,9 +57,9 @@ function heldWays(
 // invariant: a plugin of the Library is one the machine holds when a way its app names for the machine's system asks
 // a manager that was read for names it holds every one of; a way that names no package, a script or an installer
 // package, is never matched, since no manager lists it. Of several plugins whose way asks one manager for the very
-// same names, the first by name is the one known, as `holder` picks (plan amendment 202), and the others are left out
-// rather than listed twice. A package a known plugin names is sorted; every other one the Library lacks, and stays in
-// the order its manager listed it.
+// same names, the first by name is the one known, as `holder` picks, and the others are left out rather than listed
+// twice. A package a known plugin names is sorted; every other one the Library lacks, and stays in the order its
+// manager listed it.
 export function sorted(
     held: readonly Held[],
     library: ReadonlyMap<string, Manifest>,
@@ -101,11 +101,11 @@ function quoted(text: string): string {
     return `'${text.replaceAll("'", "''")}'`;
 }
 
-// invariant: the draft is a Machinefile of the owner's folder, planned as it is written (E2E-FIX-A #2): its one key is
-// `plugins`, each plugin known that is no plumbing, once, by its Library name, in the order of those names, under what
-// it is said as a comment, which no reader of the file reads; no `kind:` and no `summary:`, which only a file of the
-// Library says. It pins no manager and no version: the owner's files say which manager he prefers, and a machine that
-// holds an item keeps it where it is.
+// invariant: the draft is a Machinefile of the owner's folder, planned as it is written: its one key is `plugins`, each
+// plugin known that is no plumbing, once, by its Library name, in the order of those names, under what it is said as a
+// comment, which no reader of the file reads; no `kind:` and no `summary:`, which only a file of the Library says. It
+// pins no manager and no version: the owner's files say which manager he prefers, and a machine that holds an item
+// keeps it where it is.
 export function draftOf(known: readonly Known[]): string {
     const names = [...new Set(known.filter((one) => !one.brought).map((one) => one.plugin))];
     const listed =

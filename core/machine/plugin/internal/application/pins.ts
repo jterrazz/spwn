@@ -38,9 +38,9 @@ const pinDocument = wire.document('PluginPin', {
 // entry is a name or a pin.
 export const pluginsDocument = wire.list(wire.any());
 
-// invariant: an entry of `plugins:` is a Library name; an item named by its manager, `{ cask: tailscale-app }` (N1),
-// read as the name `cask:tailscale-app` pinned to that manager; or a map that names one with `name` and may pin it with
-// `via` and `version`, and nothing else: a key no pin has, a manager no file may name, a version that is no plain version
+// invariant: an entry of `plugins:` is a Library name; an item named by its manager, `{ cask: tailscale-app }`, read as
+// the name `cask:tailscale-app` pinned to that manager; or a map that names one with `name` and may pin it with `via`
+// and `version`, and nothing else: a key no pin has, a manager no file may name, a version that is no plain version
 // (one a manager would read as a path or a reference), or a value of another kind refuses the whole document.
 export function entriesOf(listed: readonly unknown[]): readonly Entry[] {
     return listed.map((one, at) => {

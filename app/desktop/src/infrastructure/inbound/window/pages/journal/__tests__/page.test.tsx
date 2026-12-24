@@ -42,7 +42,7 @@ function historyOf() {
                     },
                     {
                         at: '2026-12-11T03:00:00Z',
-                        call: 'legacy',
+                        call: 'unsigned',
                         outcome: 'failed',
                         failure: 'plugin.failed',
                     },
@@ -76,7 +76,7 @@ function bounded() {
     ).toStrictEqual([
         ['Today', ['day', 'new']],
         ['Yesterday', ['old']],
-        ['Dec 11, 2026', ['legacy']],
+        ['Dec 11, 2026', ['unsigned']],
     ]);
     expect(entries.filter(matching({ night: '1' }, NOW)).map((row) => row.who)).toStrictEqual([
         'new',

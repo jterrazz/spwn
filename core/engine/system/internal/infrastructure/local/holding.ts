@@ -51,8 +51,7 @@ async function asked(fd: number, into: Uint8Array): Promise<number> {
 }
 
 // invariant: a read refused because the descriptor does not wait is asked again a moment later, in a loop that holds
-// nothing of the reads before it, so a hold on such a descriptor costs the same however long it lasts (SMOKE-FIX's
-// re-check finding 4).
+// nothing of the reads before it, so a hold on such a descriptor costs the same however long it lasts.
 async function readOnce(fd: number, into: Uint8Array): Promise<number> {
     for (;;) {
         try {
@@ -79,8 +78,8 @@ async function drained(fd: number): Promise<void> {
 
 // invariant: the stdin the process is held by is read by its descriptor, through `node:fs`, to its end, never as
 // Bun's stream: on macOS that stream of a named pipe never ends once the last process that held its other end is gone,
-// where the descriptor reads its end as the oracle's does (SMOKE-REAL's F2, plan amendment 108 (d)). Letting go ends
-// the hold at once; a read still asked is left to the end of the process.
+// where the descriptor reads its end. Letting go ends the hold at once; a read still asked is left to the end of the
+// process.
 export function descriptor(fd: number): Hold {
     const { promise, resolve } = Promise.withResolvers<undefined>();
     return {

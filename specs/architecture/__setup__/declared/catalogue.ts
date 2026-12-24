@@ -7,7 +7,7 @@ export { readsThough } from './confirmed.ts';
 export { notAPlace } from './pathed.ts';
 export { unplanned } from './planned.ts';
 
-// value: every border judged over the declared calls, in the order of the oracle's catalogue.
+// value: every border judged over the declared calls.
 export const declaredRules: readonly DeclaredRule[] = [confirmedRule, pathedRule, plannedRule];
 
 // value: what every rule says of a program, by id, the rules that say nothing left out.

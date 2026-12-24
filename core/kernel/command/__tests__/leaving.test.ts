@@ -1,11 +1,14 @@
-import { bindPlan } from '../../call/call.ts';
+import { bind, bindPlan, planning } from '../../call/call.ts';
 import type { Handler } from '../../call/call.ts';
+import { given, named } from '../../confirmation/confirmation.ts';
 import { background, withCancel } from '../../confirmation/context.ts';
 import type { Context } from '../../confirmation/context.ts';
+import { GoesOnError } from '../leaving.ts';
 import type { Dialled } from '../lines.ts';
+import { lines } from '../lines.ts';
 import { remote } from '../wire.ts';
 import { pipe, servedOn } from './__setup__/connection.ts';
-import { greeting, nobody } from './__setup__/specimens.ts';
+import { erase, greeting, nobody, status } from './__setup__/specimens.ts';
 import type { Greeting } from './__setup__/specimens.ts';
 import { failure } from './__setup__/told.ts';
 
@@ -65,6 +68,40 @@ function says(here: Dialled): void {
     here.write(encoder.encode('{"cancel":true}\n'));
 }
 
+// value: what a person who goes is told of a call the engine has not answered, and whether it was asked at all.
+async function heard(call: Handler, context: Context, early = false) {
+    const [here, there] = pipe();
+    const [asking, cancel] = withCancel(context);
+    const asked = remote(call.meta(), async () => {
+        if (early) {
+            cancel();
+        }
+        return await Promise.resolve(here);
+    }).invoke(asking, '{"name":"letter"}');
+    const line = await lines(there).next();
+    cancel();
+    there.close();
+    try {
+        return [line !== undefined, await asked];
+    } catch (error) {
+        return [line !== undefined, error instanceof GoesOnError ? error.meta.name : error];
+    }
+}
+
+// value: an act no word is asked for.
+const resting = bind(
+    {
+        answers: greeting,
+        errors: [],
+        example: 'specimen rest',
+        inputs: {},
+        mark: 'acts',
+        name: 'specimen.rest',
+        summary: 'Rest a while.',
+    },
+    async (): Promise<Greeting> => await Promise.resolve({ heard: null, text: 'rested' }),
+);
+
 const plain = '{"call":"specimen.carry"}';
 const attended = '{"call":"specimen.carry","attended":true}';
 
@@ -99,5 +136,39 @@ describe('leaving', () => {
         // Then - what the engine says of it is what they are told
         const said = await refused;
         expect([said?.mode.code, said?.subject]).toStrictEqual([nobody.code, 'stopped']);
+    });
+
+    test('an act that runs without the one who left is told to go on, and nothing else is', async () => {
+        // Given - an act, one given its word, one given its name, one with neither, a plan, a read, and one that halts
+        const here = background();
+        const yes = given(here);
+        const goes = await Promise.all([
+            heard(resting, here),
+            heard(erase, yes),
+            heard(erase, named(here, 'letter')),
+        ]);
+        const stays = await Promise.all([
+            heard(erase, here),
+            heard(erase, planning(yes)),
+            heard(status, here),
+            heard(carrying().call, yes),
+        ]);
+
+        // When - the person had left before it was asked
+        const never = await heard(resting, here, true);
+
+        // Then - only what the engine goes on doing is said, and what was never asked is not
+        expect(goes).toStrictEqual([
+            [true, 'specimen.rest'],
+            [true, 'specimen.erase'],
+            [true, 'specimen.erase'],
+        ]);
+        expect(stays).toStrictEqual([
+            [true, undefined],
+            [true, undefined],
+            [true, undefined],
+            [true, undefined],
+        ]);
+        expect(never).toStrictEqual([false, undefined]);
     });
 });

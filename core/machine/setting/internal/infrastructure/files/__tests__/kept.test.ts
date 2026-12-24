@@ -52,8 +52,8 @@ function records(
 }
 
 describe('kept', () => {
-    // invariant: an engine with no project keeps the values of a machine by its creation, never its name (plan
-    // amendment 202): a machine made again under the same name starts with no values.
+    // invariant: an engine with no project keeps the values of a machine by its creation, never its name: a machine
+    // made again under the same name starts with no values.
     test('a machine made again under the same name starts with no values, its first creation kept apart', async () => {
         // Given - the data folder of an engine, and `dev` made once
         const { at, files } = await data();
@@ -89,7 +89,7 @@ describe('kept', () => {
     });
 
     // invariant: a creation deleted has its own values forgotten, and no other creation's, of its id or of another
-    // machine (plan amendment 206); a bare id forgets nothing, and a data folder that never kept a value forgets nothing.
+    // machine; a bare id forgets nothing, and a data folder that never kept a value forgets nothing.
     test('a creation forgotten loses its own values, and no other creation of its id nor any other machine its own', async () => {
         // Given - values kept for two creations of `dev` and for `dev-2`, and a data folder that kept none
         const { at, files } = await data();

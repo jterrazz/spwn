@@ -8,7 +8,6 @@ extensions/ports/specs/stories/pending.txt ceiling 0
 extensions/servers/specs/stories/pending.txt ceiling 0
 extensions/storage/specs/stories/pending.txt ceiling 1
 packages/test/systems/declared.txt ceiling 1
-packages/test/systems/dropped.txt ceiling 5
 packages/test/systems/pending.txt ceiling 10
 packages/test/systems/typed.txt ceiling 3
 packages/test/systems/unattested.txt ceiling 22
@@ -16,10 +15,5 @@ specs/acceptance/pending.txt ceiling 16
 specs/architecture/baseline.txt ceiling 0
 specs/architecture/channels/owed.txt ceiling 0
 specs/architecture/patched.txt ceiling 1
-specs/port/replay/differences.json:lines ceiling 23
-specs/port/station-words.txt ceiling 4
-specs/port/stories-dropped.txt ceiling 29
-specs/port/stories-passing.txt floor 282
-specs/port/untranslated.txt:calls ceiling 0
-specs/port/untranslated.txt:dropped ceiling 207
-specs/port/untranslated.txt:tests ceiling 0
+specs/stories/parked.txt ceiling 26
+specs/stories/passing.txt floor 283

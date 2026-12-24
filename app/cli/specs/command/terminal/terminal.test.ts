@@ -339,7 +339,7 @@ describe('terminal', () => {
     });
 
     // invariant: the four calls the command line binds are declared by the engine's contract and bound by no engine;
-    // the port declares them through the list the command line gives of them (plan amendment 82).
+    // the program declares them through the list the command line gives of them.
     test('the calls only the command line binds are the four the engine declares and never binds', () => {
         // Given - the list the command line gives of the calls it binds alone
         const names = [...bound];

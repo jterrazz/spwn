@@ -51,7 +51,7 @@ function reachesHarness(edge: Edge): boolean {
 }
 
 // invariant: tier R's harness is a test's: no file of the product and no file of the emulator imports it, so no
-// program is composed with a box and no emulated machine leans on one (TIER-R c10).
+// program is composed with a box and no emulated machine leans on one.
 export const harnessApart: Rule = {
     check(tree) {
         return outside(tree)
@@ -72,7 +72,7 @@ export const harnessApart: Rule = {
 };
 
 // invariant: the harness imports no member of the workspace, by its name or by a path out of its folder: it holds
-// tests of the product and is held by none of it (TIER-R c10).
+// tests of the product and is held by none of it.
 export const harnessAlone: Rule = {
     check(tree) {
         return sandboxFolders
@@ -114,7 +114,7 @@ export function isText(
 }
 
 // invariant: only the harness reads the folder of the box it is in: a test asks the harness, so what a box hands
-// its subject can change with the harness alone (TIER-R c10).
+// its subject can change with the harness alone.
 export const boxRead: Rule = {
     check(tree) {
         return outside(tree)
@@ -149,7 +149,7 @@ const unread: ReadonlySet<string> = new Set(['docs']);
 
 // invariant: the words that mark a CI runner as a throwaway guest, which let a box open on it, are written by the
 // workflow of tier R alone and read by the marker's two predicates: no other script, configuration or test says them, so
-// no other host can be marked by the tree (TIER-R c9). The workflow's folder is a dot folder, which no walk enters.
+// no other host can be marked by the tree. The workflow's folder is a dot folder, which no walk enters.
 export const markedOnce: Rule = {
     check(tree) {
         return tree.files

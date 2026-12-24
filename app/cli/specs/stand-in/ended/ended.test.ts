@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { internalEngine, standIn } from '../../__setup__/stand-in.js';
+import { standIn } from '../../__setup__/stand-in.js';
 
 const made: string[] = [];
 
@@ -33,7 +33,7 @@ describe('ended', () => {
             standIn({
                 engine: '/nonexistent',
                 node: process.execPath,
-                opening: internalEngine,
+                opens: program,
                 program,
             }),
             {

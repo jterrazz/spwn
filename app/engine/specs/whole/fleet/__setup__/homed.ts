@@ -19,7 +19,7 @@ export function publicKey(byte: number): string {
 
 // value: the emulated guest given a home of its own on this computer, whose shell is the real one: what a setting runs
 // there runs whole, with that home as its HOME and nothing else of this computer named. It says it is a Linux, as the
-// guest it stands for, on a Mac too.
+// guest it stands for, on a Mac too. The refresh of apt's lists stays the emulated shell's: apt here is this computer's.
 export function realHome(place: Place): string {
     const home = homed();
     chmodSync(home, 0o755);
@@ -34,11 +34,10 @@ export function realHome(place: Place): string {
         '#!/bin/sh\n[ "$*" != -s ] || { echo Linux; exit; }\nexec /usr/bin/uname "$@"\n',
         { mode: 0o755 },
     );
-    writeFileSync(
-        join(programs, 'sh'),
-        `exec /usr/bin/env -i HOME='${home}' PATH='${own}:/usr/bin:/bin' /bin/sh "$@"\n`,
-        { mode: 0o700 },
-    );
+    const shell = join(programs, 'sh');
+    const real = `exec /usr/bin/env -i HOME='${home}' PATH='${own}:/usr/bin:/bin' /bin/sh "$@"`;
+    const refreshes = `case "$2" in *'/.cache/spwn-next/apt"'*) ;; *) ${real} ;; esac`;
+    writeFileSync(shell, `${refreshes}\n${readFileSync(shell, 'utf8')}`);
     return home;
 }
 

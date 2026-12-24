@@ -43,7 +43,7 @@ export default defineConfig({
             specification:
                 'the builder a suite declares its services in, in the shape of the toolchain: specification.integration() and specification.cli(), the chain and its result',
             systems: {
-                reason: "the package's data beside its code, kept byte for byte: the cases of its programs and the grounds they stand on (`__fixtures__/` folders), what real runs attested of them by the hash of those bytes, and its ledgers, which the Go oracle reads through a copy; data alone, no code",
+                reason: "the package's data beside its code, kept byte for byte: the cases of its programs and the grounds they stand on (`__fixtures__/` folders), what real runs attested of them by the hash of those bytes, and its ledgers; data alone, no code",
                 verbatim: true,
             },
         },

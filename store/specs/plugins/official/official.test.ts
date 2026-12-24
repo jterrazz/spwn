@@ -87,8 +87,8 @@ const startupEditors: ReadonlyMap<string, string> = new Map([
 ]);
 
 // invariant: Spwn removes only what it installed, and writes a startup file of the shell only inside its own managed
-// block (DECISIONS of 2026-12-13): a maker's script that edits those files outside any block leaves edits no removal
-// takes back, so a script of such a maker is written to run it with its switch that leaves them alone.
+// block: a maker's script that edits those files outside any block leaves edits no removal takes back, so a script of
+// such a maker is written to run it with its switch that leaves them alone.
 function editsStartupFiles(
     name: string,
     method: Method,
@@ -192,9 +192,8 @@ describe('official', () => {
     // invariant: a plugin of the store installs by a package manager, or by what its maker publishes to install it: a
     // script fetched from its address, a script written in the plugin or an installer package. The one thing held is
     // the address: https, for a script, for what a written script fetches and for a package. No sum is written beside
-    // a version, and none is asked (DECISIONS of 2026-12-14, "answers to the 12 questions", ruling 1). A written script
-    // that pipes a download to a shell fails when its fetch fails, so a machine the script never reached is not
-    // recorded as holding what it installs.
+    // a version, and none is asked. A written script that pipes a download to a shell fails when its fetch fails, so a
+    // machine the script never reached is not recorded as holding what it installs.
     test('every plugin of the store that fetches fetches over https, and fails when its fetch fails', () => {
         // Given - every plugin of the store
         const plugins = store();

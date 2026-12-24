@@ -6,7 +6,6 @@ import type { Extension, Need, Operation } from '../../../../../application/flee
 import { isOlder, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
-import { olderSaid } from '../../parts/older.tsx';
 import { useActivity } from '../../parts/readings.ts';
 import { useRead } from '../../shell/context.tsx';
 import { Overview } from '../../tabs/overview/overview.tsx';
@@ -82,13 +81,7 @@ export function OverviewOf({
             journal={valueOf(journal)}
             needs={needs}
             now={now}
-            older={olderSaid({
-                CPU: older,
-                memory: older,
-                accounts: isOlder(accounts),
-                ports: isOlder(network),
-                awake: isOlder(awake),
-            })}
+            older={older || [accounts, awake, network].some((read) => isOlder(read))}
             operations={operations}
             place={seat}
             widgets={widgets}

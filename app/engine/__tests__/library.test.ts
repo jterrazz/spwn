@@ -118,7 +118,7 @@ describe('library', () => {
         ]);
     });
 
-    test('the Library is the tree of its files in the order the demo shelves them, the open one current (D6)', () => {
+    test('the Library is the tree of its files in the order the demo shelves them, the open one current', () => {
         // Given - a Library of the owner's and of Spwn, the plugin of Spwn open
         const page = drawn([git]);
 
@@ -154,7 +154,7 @@ describe('library', () => {
         ]);
     });
 
-    test('the Library heads its page with New file and Add a source, as the demo does, each waiting for its sheet (D6)', () => {
+    test('the Library heads its page with New file and Add a source, as the demo does, each waiting for its sheet', () => {
         // Given - a Library of the owner's and of Spwn, a file open
         const page = drawn([git]);
 

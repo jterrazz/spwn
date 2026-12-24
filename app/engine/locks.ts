@@ -21,8 +21,8 @@ function crosses(before: readonly Key[], after: readonly Key[]): boolean {
     );
 }
 
-// value: the engine's lock table (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4): a call takes every key it
-// names at once, in the order it asked, and holds them until it frees them.
+// value: the engine's lock table: a call takes every key it names at once, in the order it asked, and holds them until
+// it frees them.
 // invariant: a key is held exclusive by one call, or shared by any number; a call is let go only once every key it
 // names is free for it and no call that asked before it still waits for one of them in a way it would cross, so a
 // waiting exclusive is never overtaken and no call holds a key while it waits for another, but one: a call that lent

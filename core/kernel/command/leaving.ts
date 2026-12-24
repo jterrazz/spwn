@@ -1,10 +1,34 @@
+import { asksFor, isPlanning } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
+import { worded } from '../call/meta.ts';
+import { isGiven, namedOf, typedOf } from '../confirmation/confirmation.ts';
 import { withCancel } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import type { Lines } from './lines.ts';
 
 // value: the one line a face says after its call: the person who asked no longer wants it.
 export const cancelLine = '{"cancel":true}';
+
+// value: what a face is told of an act its person left before it ended: it was asked, and the engine runs it to its end.
+export class GoesOnError extends Error {
+    readonly meta: Meta;
+    override readonly name = 'GoesOnError';
+
+    constructor(meta: Meta) {
+        super(`${meta.name} goes on`);
+        this.meta = meta;
+    }
+}
+
+// value: whether what was asked goes on once its asker went: an act, neither its plan, nor one that halts, nor one
+// that waits for a word it was not given.
+export function goesOn(meta: Meta, context: Context, input: string): boolean {
+    if (!(meta.acts || meta.confirms || meta.plans) || meta.halts === true || isPlanning(context)) {
+        return false;
+    }
+    const asks = meta.confirms && (meta.when === '' || worded(meta, input)) && asksFor(meta, input);
+    return !asks || isGiven(context) || `${typedOf(context)}${namedOf(context)}` !== '';
+}
 
 async function aborted(context: Context): Promise<void> {
     const { promise, resolve } = Promise.withResolvers<undefined>();

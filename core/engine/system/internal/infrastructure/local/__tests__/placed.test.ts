@@ -27,7 +27,7 @@ onGuest('placed', () => {
     afterEach(settled);
 
     // invariant: a reader with no engine loads its door from a folder of its own under the temporary folder, and takes
-    // that folder away before it hands the door, so nothing of the load is left anywhere (plan amendment 123 (a)).
+    // that folder away before it hands the door, so nothing of the load is left anywhere.
     test('a door borrowed for a read is loaded from a folder of its own, taken away before the door is handed', async () => {
         // Given - a temporary folder holding nothing
         const kernel = realKernel(ending);

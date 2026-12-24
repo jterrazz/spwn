@@ -262,9 +262,8 @@ describe('guarded', () => {
         ]);
     });
 
-    // invariant: a call marked `reads` takes no turn: while an act holds the engine, the solver's 5 s `machines.create`
-    // of the LONG-ACTIONS probe, a read answers at once whatever bound its turn has, and the act still ends as it would
-    // (plan amendment 160, JUDGEMENT-2026-12-05 section 1.6, L1a).
+    // invariant: a call marked `reads` takes no turn: while an act holds the engine, the solver's 5 s
+    // `machines.create`, a read answers at once whatever bound its turn has, and the act still ends as it would.
     test('a read asked while an act holds the engine answers within 200 ms, a read bounded by 2 s is never refused engine.busy, and the act ends as it would', async () => {
         // Given - one turn, an act that holds it 5 s, a read whose turn is bounded by a minute and one bounded by 2 s
         const one = new One();

@@ -9,7 +9,7 @@ const none = (): Ground => ({ declared: '', follows: '' });
 
 const exampleOnDev = 'machine/dev/example';
 
-// value: what the probe's call answers on dev while it is off there: refused before it runs (plan amendment 159).
+// value: what the probe's call answers on dev while it is off there: refused before it runs.
 const probeOff = [2, '', 'engine.off: probe on dev'] as const;
 
 describe('switches', () => {

@@ -25,7 +25,7 @@ const REACHED: Readonly<Record<Reached, string>> = {
 
 // invariant: what the window read of the permissions macOS says only to it, and what its last ask of Local Network
 // found, is told the engine by `permissions.tell`, with no word, each permission by its flag in the engine's word, so
-// the engine's status and the menu bar say what was read rather than not-read (plan amendment 195 (b)). The answer is
+// the engine's status and the menu bar say what was read rather than not-read. The answer is
 // the engine's to keep, and nothing waits for it.
 export function tellerOf(transport: Line): (read: Permissions) => void {
     return (read) => {

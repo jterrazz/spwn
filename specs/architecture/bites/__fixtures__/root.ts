@@ -117,9 +117,9 @@ export const fixturesW04: readonly Fixture[] = [
     },
 ];
 
-// value: what the two rules of root and of the agent leave alone: the port's own files, a failure that tells the owner
-// the line to type, the word of the plugin's manifest that names the need, a type of that word, the link's agent, and a
-// proof that clears the variable for the program it runs.
+// value: what the two rules of root and of the agent leave alone: the engine's own files, a failure that tells the
+// owner the line to type, the word of the plugin's manifest that names the need, a type of that word, the link's agent,
+// and a proof that clears the variable for the program it runs.
 export const rootKept: Readonly<Record<string, string>> = {
     'core/engine/system/internal/application/root/steps.ts': `export const program = '/usr/bin/${word}';\n`,
     'core/engine/system/contract/errors.ts': `export const given = { code: 'system.root-held', repair: 'give them back yourself with \`${word} -k\` in a terminal', when: 'a step ran as root' };\n`,

@@ -12,7 +12,7 @@ export function hourOf(said: string): void {
     }
 }
 
-// value: the key of a Machinefile that says when Spwn updates what it installed (K8): a time of day, or `never`.
+// value: the key of a Machinefile that says when Spwn updates what it installed: a time of day, or `never`.
 export const updateAtKey = 'update-at';
 
 // value: the word of `update-at` that turns the night off for every machine of the file.
@@ -35,9 +35,9 @@ export function updateAtOf(raw: string | undefined): string | undefined {
     return written;
 }
 
-// invariant: a Machinefile's `update-at` is the brick's own key (K8), beside the keys the program was given unless one
-// of them is that key: it plans nothing, since the night reads it, and a document that is neither a time of day as
-// HH:MM nor `never` is refused when the file is read.
+// invariant: a Machinefile's `update-at` is the brick's own key, beside the keys the program was given unless one of
+// them is that key: it plans nothing, since the night reads it, and a document that is neither a time of day as HH:MM
+// nor `never` is refused when the file is read.
 export function updateAt(given: readonly Key[]): readonly Key[] {
     if (given.some((key) => key.name === updateAtKey)) {
         return [];

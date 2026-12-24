@@ -1,8 +1,12 @@
+import { bind } from '@spwn/core/kernel/call/call';
+import { GoesOnError } from '@spwn/core/kernel/command/leaving';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { refused } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
+import { wire } from '@spwn/core/kernel/schema/schema';
 import { describe, expect, test } from 'vitest';
 
+import { goingOn } from '../../../application/command/going.ts';
 import { Run } from '../../../application/command/run.ts';
 import type { Answer } from '../../../application/gateway/engine.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
@@ -16,8 +20,12 @@ const cancelled = new Mode({
 });
 
 // value: what a person reads and the status they get, when they cancel as the engine answers what is given.
-async function left(told: (each: (answer: Answer) => void) => void) {
-    const { data, drawn: output, errors, out } = drawn(sayings(), pipe);
+async function left(
+    told: (each: (answer: Answer) => void) => void,
+    words: readonly string[] = ['machines', 'cp', 'a', 'dev:'],
+) {
+    const said = sayings();
+    const { data, drawn: output, errors, out } = drawn(said, pipe);
     const [context, cancel] = withCancel(background());
     const run = new Run({
         data,
@@ -29,10 +37,34 @@ async function left(told: (each: (answer: Answer) => void) => void) {
                 told(each);
             },
         },
+        goesOn: (call) => said[goingOn(call, call.confirms)],
         named: () => ['machines.cp', true],
     });
-    const exit = await run.do(context, ['machines', 'cp', 'a', 'dev:']);
+    const exit = await run.do(context, words);
     return { err: errors.said, exit, out: out.said };
+}
+
+// value: an act the engine goes on with once its person left.
+function goes(name: string, confirms = true) {
+    return (): never => {
+        const call = bind(
+            {
+                answers: wire.document('Nothing', {}),
+                errors: [],
+                example: name.replace('.', ' '),
+                inputs: {},
+                mark: 'acts',
+                name,
+                summary: 'Run on.',
+            },
+            async () => await Promise.resolve({}),
+        );
+        throw new GoesOnError({ ...call.meta(), confirms });
+    };
+}
+
+function goesOn(command: string): string {
+    return `Spwn goes on with \`spwn-next ${command}\`\n`;
 }
 
 describe('leaving', () => {
@@ -57,5 +89,50 @@ describe('leaving', () => {
             130,
             'copied\n',
         ]);
+    });
+
+    test('a person who leaves an act that goes on is told so once, and where to see it', async () => {
+        // Given - an act the journal keeps, a start, one that closes the engine, one nothing keeps, and a lookup
+        const said = await Promise.all([
+            left(goes('machines.delete'), ['machines', 'delete', 'web', '--yes']),
+            left(goes('machines.start', false), ['machines', 'start', 'web']),
+            left(goes('engine.quit'), ['quit', '--yes']),
+            left(goes('settings.set', false), ['settings', 'set', 'theme', 'dark']),
+            left(goes('machines.delete'), ['--yes', 'machines', 'delete', 'web']),
+            left(goes('machines.exec', false), ['machines', 'exec', 'web', '--', 'ls']),
+        ]);
+
+        // Then - each is named as it was typed, up to its first option, and exits as interrupted
+        const journal = '  repair: once it has ended, `spwn-next journal` says how\n';
+        expect(said.map(({ err }) => err)).toStrictEqual([
+            `${goesOn('machines delete web')}${journal}`,
+            `${goesOn('machines start web')}  repair: \`spwn-next machines\` says when it runs\n`,
+            goesOn('quit'),
+            goesOn('settings set theme'),
+            `${goesOn('machines delete')}${journal}`,
+            '',
+        ]);
+        expect(said.map(({ exit, out }) => [exit, out])).toStrictEqual(said.map(() => [130, '']));
+    });
+
+    test('a program that leaves an act that goes on is told so as its data', async () => {
+        // Given - the same act, asked as data
+        const { err, exit, out } = await left(goes('machines.delete'), [
+            'machines',
+            'delete',
+            'web',
+            '--yes',
+            '--json',
+        ]);
+
+        // Then - it reads the code, the sentence and where to see it
+        expect([err, exit]).toStrictEqual(['', 130]);
+        expect(JSON.parse(out)).toMatchObject({
+            error: {
+                code: 'goes-on-journal',
+                repair: 'once it has ended, `spwn-next journal` says how',
+                type: 'interrupted',
+            },
+        });
     });
 });

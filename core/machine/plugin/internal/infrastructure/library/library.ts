@@ -137,8 +137,8 @@ function pluginsOf(name: string, raw: Uint8Array): readonly string[] {
 // reach is refused the same way, every place said, before anything of it is written, fetched or run; and so is one
 // that takes a file the store does not give, or any file when no reader of the store is handed, since the owner
 // consents to bytes that were read; the servers' file is one of them, summed after the settings' files. A file is read
-// from the store only by a path the places allow. An item named by its manager (N1, `cask:tailscale-app`) is read as
-// the manifest it stands for, through the same description, and no source is asked for it.
+// from the store only by a path the places allow. An item named by its manager (`cask:tailscale-app`) is read as the
+// manifest it stands for, through the same description, and no source is asked for it.
 export function files(
     read: Read | undefined,
     names: Names | undefined,

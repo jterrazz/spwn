@@ -16,7 +16,7 @@ describe('page', () => {
         );
 
         // Then - it is answered by the list, declares the three acts, and the page offers the install; each row updates
-        // Then - and removes the plugin as the call's named target, on its name typed again (amendment 150 (b))
+        // Then - and removes the plugin as the call's named target, on its name typed again
         expect([page?.id, page?.answers, page?.acts]).toStrictEqual([
             'plugins',
             'plugins.list',

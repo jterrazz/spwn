@@ -17,14 +17,15 @@ const tooLarge = 63;
 // value: the one byte no word of a command holds: a script with it would reach the shell cut there, so it never runs.
 const uncarried = 0;
 
-// value: a script is fetched while a plan waits for it: one minute, and the most a machine takes in one word.
+// value: a script is fetched while a plan waits for it: one minute, and the most a step hands a machine on its input.
 const bound = { bytes: mostBody, seconds: 60 };
 
 // invariant: a script's body is fetched once per act, as the user, into the engine, which hands the very same bytes to
-// the step that runs them: nothing between the fetch and the run is read again, from the address or from a file. No file is written, and a script's body goes in on its step's input; so a body past the most a
-// machine takes in one word refuses the plan here, before anything of it runs. They are never read as text: one in
-// another encoding runs as its maker serves it. curl reads the address as it is
-// written, never as a pattern of several (`--globoff`), and over https alone, its redirects too.
+// the step that runs them: nothing between the fetch and the run is read again, from the address or from a file. No
+// file is written: the body goes in on its step's input, and one past the most a step hands a machine refuses the plan
+// here, before anything of it runs. The bytes are never read as text: a script in another encoding runs as its maker
+// serves it. curl reads the address as it is written, never as a pattern of several (`--globoff`), and over https
+// alone, its redirects too.
 export async function fetched(
     context: Context,
     machine: Machine,

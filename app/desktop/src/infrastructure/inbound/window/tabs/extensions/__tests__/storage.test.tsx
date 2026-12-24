@@ -131,7 +131,7 @@ describe('storage', () => {
     });
 
     test('images nobody sized are absent, never 0', async () => {
-        // Given - an older engine, which sizes none
+        // Given - an image that was not sized
         const result = await draw(disk, [image(UNSERVED)]);
 
         // Then - nothing is said of them

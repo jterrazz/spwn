@@ -25,8 +25,8 @@ const bell = wire.document('bell', { loud: wire.number(), times: wire.sometimes(
 const lamp = wire.document('lamp', { lit: wire.bool() });
 const shown = wire.list(wire.variants('kind', { bell, lamp }));
 
-// value: the documents of the oracle's link and a specimen of every form, declared as values: what the oracle's
-// describer read of their Go types is `__fixtures__/described.json`, written by `specs/port/schema-fuzz/driver -describe`.
+// value: the documents of a link and a specimen of every form, declared as values: the frozen description of each is
+// in `__fixtures__/described.json`.
 const documents: Readonly<Record<string, Wired<unknown>>> = {
     'specimen.answer': wire.document('Answer', {
         document: wire.sometimes(wire.any()),
@@ -83,9 +83,9 @@ const golden: unknown = JSON.parse(
 
 describe('described', () => {
     test.each(Object.keys(documents))(
-        'a document declared as a value is described as the oracle describes its Go type: %s',
+        'a document declared as a value is described as frozen: %s',
         (name) => {
-            // Given - the document, declared once, and what the oracle's describer answered for its Go type
+            // Given - the document, declared once, and its frozen description
             const wanted: unknown =
                 typeof golden === 'object' && golden !== null
                     ? Object.entries(golden).find(([key]) => key === name)?.[1]
@@ -94,7 +94,7 @@ describe('described', () => {
             const shaped = declared === undefined ? undefined : described(declared);
             const written = shaped === undefined ? undefined : wireShape(shaped, 'null');
 
-            // Then - its shape, written as Go writes it, is the oracle's, byte for byte
+            // Then - its shape, is the frozen one, byte for byte
             expect(JSON.stringify(written)).toBe(JSON.stringify(wanted));
         },
     );

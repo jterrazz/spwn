@@ -129,7 +129,7 @@ describe('rename', () => {
         const back = await on.run('extensions', 'on', 'example', '--machine', 'DEV');
         const beat = await on.run('engine', 'beat', 'Build Box');
 
-        // Then - every row written is keyed by the creation of the id (plan amendment 206), none by the word asked
+        // Then - every row written is keyed by the creation of the id, none by the word asked
         const written = read(await on.rows())
             .filter((row) => !before.includes(row))
             .map((row) => row.slice(0, row.indexOf(': ')));

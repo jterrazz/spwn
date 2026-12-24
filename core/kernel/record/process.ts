@@ -10,8 +10,8 @@ function compared(a: string, b: string): number {
 // value: a shelf held in the memory of the process and lost with it, for the proofs of a brick that keeps a store;
 // it passes the contract every shelf passes.
 // invariant: each method runs whole before it answers, with no wait between its read and its write, so each is one
-// step, as the Go's lock made it; a change or a move that asks the shelf again from inside its step is refused, as the
-// Go's lock would have held it forever. Every document is copied as it comes in and as it goes out, so no caller holds
+// step; a change or a move that asks the shelf again from inside its step is refused, since
+// it would wait for itself forever. Every document is copied as it comes in and as it goes out, so no caller holds
 // the bytes the shelf keeps.
 export class Process implements Shelf {
     readonly #rows = new Map<string, Map<string, Uint8Array>>();

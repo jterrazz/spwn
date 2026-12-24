@@ -48,10 +48,10 @@ export type Fleet = {
 // the values of the one section of the configuration that part declared, the histories of the memory, the home of
 // This Mac, as the engine opened it once, none when the engine was handed no home, and the one port of root of the
 // machine, none when no space hands one. Its histories are kept under its creation, so a machine made again under
-// its name reads none of the ones of the machine deleted (plan amendment 206). The files of a guest's home, and the
-// home itself, are reached through the guest's own commands (`guestDoor`, `guestHome`, plan amendment 159); This
-// Mac's plain files are not yet, so the handle refuses each there in the words of what it lacks. Root is asked of
-// the port alone, which refuses a far call a paired device asked (`rooted`).
+// its name reads none of the ones of the machine deleted. The files of a guest's home, and the home itself, are reached
+// through the guest's own commands (`guestDoor`, `guestHome`); This Mac's plain files are not yet, so the handle
+// refuses each there in the words of what it lacks. Root is asked of the port alone, which refuses a far call a paired
+// device asked (`rooted`).
 export type Handed = {
     readonly creation: string;
     readonly facts: Traits;

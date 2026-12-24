@@ -6,9 +6,8 @@ const composition = 'core/machine/machine/composition.ts';
 const reads = (file: string, line: number, said: string): string =>
     `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home, the terminal's kind, the language and the terminal's PATH alone; a unit declares its section of the configuration and is handed its values`;
 
-// value: the forms the T5-RULES-2F read found K-01 let pass: the global object under its other names, `import.meta`
-// handed on or reached by a key no one can name, a loader reached by a written key, and the process taken out of the
-// global object by its name.
+// value: the forms K-01 once let pass: the global object under its other names, `import.meta` handed on or reached by a
+// key no one can name, a loader reached by a written key, and the process taken out of the global object by its name.
 export const fixturesK01Reached: readonly Fixture[] = [
     {
         rule: 'K-01',
@@ -69,8 +68,8 @@ const memoryStore =
 const unheld = (file: string): string =>
     `${file}: describes a document \`documents\` does not list: its properties are on no page of what is supported, and none is proved or pending`;
 
-// value: the forms the T5-RULES-2F read found S-13 let pass: a record keyed by its folder, so a document of the same
-// name in another file of it passed, and a description written through a name the file gives the schema's `Document`.
+// value: the forms S-13 once let pass: a record keyed by its folder, so a document of the same name in another file of
+// it passed, and a description written through a name the file gives the schema's `Document`.
 export const fixturesS13Reached: readonly Fixture[] = [
     {
         rule: 'S-13',

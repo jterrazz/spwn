@@ -252,15 +252,14 @@ function ranTimed(chain: Chain, argv: readonly string[]): readonly [string, bool
 }
 
 // invariant: every build of the engine made on a Mac is signed by one identity of that Mac with the one identifier
-// sh.spwn.next.engine (PLAN-TS amendment 90), so an item a build keeps holds every later build to that identity and
-// that identifier: a build of changed source signed by the same identity finds the item, changes it and forgets it;
-// an ad hoc build, and a build signed by another identity, are refused it as `keychain.untrusted`, at once and with no
-// prompt. A name that is no identity of the search list whole, though one holds it in part, leaves the build ad hoc,
-// as codesign alone would sign with the identity holding it in part. macOS holds the item's owner, whose right a forget needs, to the path
-// of the program that kept it, so every build runs from the engine's one path, as an install leaves it. A build an
-// identity signs runs under the hardened runtime, entitled to its JIT and never to the variables of dyld (PLAN-TS
-// amendment 94), and still loads its door and reads its item. The identities and keychains are the chain's, never
-// the owner's.
+// sh.spwn.next.engine, so an item a build keeps holds every later build to that identity and that identifier: a build
+// of changed source signed by the same identity finds the item, changes it and forgets it; an ad hoc build, and a build
+// signed by another identity, are refused it as `keychain.untrusted`, at once and with no prompt. A name that is no
+// identity of the search list whole, though one holds it in part, leaves the build ad hoc, as codesign alone would sign
+// with the identity holding it in part. macOS holds the item's owner, whose right a forget needs, to the path of the
+// program that kept it, so every build runs from the engine's one path, as an install leaves it. A build an identity
+// signs runs under the hardened runtime, entitled to its JIT and never to the variables of dyld, and still loads its
+// door and reads its item. The identities and keychains are the chain's, never the owner's.
 describe('signed', () => {
     test('a build signed by the identity that kept an item finds it, changes it and forgets it; an ad hoc build and another identity are refused', async () => {
         // Given - two identities; a and b (changed source) by the first, c by none, d by the second, e by a name none holds whole

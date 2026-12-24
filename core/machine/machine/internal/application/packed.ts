@@ -230,8 +230,9 @@ export async function standing(door: Door, at: string, overwrite: boolean): Prom
 // lands whole at a name nothing holds, or nothing lands. With it, what is there, a file or a folder, is replaced
 // whole: a file over a file is one write over the one seen; anything else lands whole beside it first, under a name
 // of its own, then trades places with it in one step, and only then is the old one taken away, so a copy cut short
-// leaves the old one whole where it was. One cancelled stops before that trade, and past it goes to its end. A file takes the name only once its size and its sum are the ones it was read
-// with, and one already there keeps its bits of permission.
+// leaves the old one whole where it was. One cancelled stops before that trade, and past it goes to its end. A file
+// takes the name only once its size and its sum are the ones it was read with, and one already there keeps its bits of
+// permission.
 export async function unpacked(
     door: Door,
     at: string,

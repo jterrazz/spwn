@@ -257,11 +257,11 @@ async function shell(page: Document): Promise<void> {
     };
     const drawn = ASKED.has('real')
         ? realFleet(timer, {
-              legacy: ASKED.has('legacy'),
               macs: {
                   held: ASKED.get('real') ?? undefined,
                   linked: ASKED.get('linked') ?? undefined,
               },
+              uncounted: ASKED.has('uncounted'),
               wrap: ASKED.has('store') ? stored : held,
           })
         : fixtureFleet({

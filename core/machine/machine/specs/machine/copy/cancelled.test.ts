@@ -74,6 +74,22 @@ async function* slow(): AsyncGenerator<Uint8Array> {
     }
 }
 
+// value: this Mac, whose person leaves at the very moment what was copied stands whole on it.
+function leftOnceLanded(c: Copying, leave: () => void): void {
+    const pour = c.files.pour.bind(c.files);
+    const unpack = c.files.unpack.bind(c.files);
+    Object.assign(c.files, {
+        pour: async (...asked: Parameters<typeof pour>) => {
+            await pour(...asked);
+            leave();
+        },
+        unpack: async (...asked: Parameters<typeof unpack>) => {
+            await unpack(...asked);
+            leave();
+        },
+    });
+}
+
 // value: what the machine held at its last flush, by name.
 function onDisk(c: Copying): string {
     return (
@@ -160,6 +176,31 @@ describe('cancelled', () => {
                 text(join(c.mac, 'Downloads/site/index.html')),
                 text(join(c.mac, 'Downloads/report.pdf')),
             ]).toStrictEqual([['report.pdf', 'site'], 'old', 'old']);
+        },
+    );
+
+    test.each(['site', 'report.pdf'])(
+        'a copy of %s cancelled as it stands beside the folder it replaces takes no place',
+        async (name) => {
+            // Given - a folder of that name on this Mac, and a person who cancels once the new one came whole
+            const [context, cancel] = withCancel(background());
+            const c = await guestsOf([]);
+            mkdirSync(join(home(c), 'site'));
+            writeFileSync(join(home(c), 'site/index.html'), 'new');
+            writeFileSync(join(home(c), 'report.pdf'), 'new');
+            mkdirSync(join(c.mac, 'Downloads', name));
+            writeFileSync(join(c.mac, 'Downloads', name, 'index.html'), 'old');
+            leftOnceLanded(c, cancel);
+
+            // When - it is copied over the folder
+            const said = await copied(c, context, `build:${name}`, `${c.mac}/Downloads`);
+
+            // Then - the old one is whole, with nothing beside it
+            expect(said).toStartWith('machine.copy-cancelled: ');
+            expect([
+                names(join(c.mac, 'Downloads')),
+                text(join(c.mac, 'Downloads', name, 'index.html')),
+            ]).toStrictEqual([[name], 'old']);
         },
     );
 

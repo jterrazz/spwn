@@ -56,7 +56,7 @@ function Technical({
 }
 
 // value: the Machinefile tab (F6 A): the ring line, every area with its failing settings open and its passing ones
-// value: folded, the programs installed by hand, and the technical detail (demo v9, p-machine.js `mMachinefile`).
+// value: folded, the programs installed by hand, and the technical detail.
 export function MachinefileBody({
     pressed,
     seen,

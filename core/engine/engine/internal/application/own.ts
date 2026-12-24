@@ -14,8 +14,8 @@ import { showPreferences } from './preferences.ts';
 
 // value: the engine's own calls of how it runs: its status, its configuration over a space, the owner's preferences,
 // read by the names it is handed, and the judge of a face's build. A program handed no space declares no configuration:
-// the sections of the Machine space and of the faces are the composition's that names them (PLAN-TS amendment 76),
-// and it is never answered short of them.
+// the sections of the Machine space and of the faces are the composition's that names them, and it is never answered
+// short of them.
 export function own(
     started: Omit<Status, 'open'>,
     spaced: boolean,

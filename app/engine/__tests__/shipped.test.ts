@@ -154,7 +154,7 @@ describe('shipped', () => {
         ]).toStrictEqual([false, 0, [['plugin', ['tools']]], 0]);
     }, 20_000);
 
-    test("an engine started inside a project keeps the owner's own Library in the project, as the oracle does", async () => {
+    test("an engine started inside a project keeps the owner's own Library in the project", async () => {
         // Given - a fresh home and a project folder of his, the engine's entry started in the project
         const home = heldFolder('y');
         folders.push(home);

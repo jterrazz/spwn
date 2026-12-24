@@ -65,9 +65,9 @@ function inside(document: Wired<unknown>): readonly Wired<unknown>[] {
     return [...seen];
 }
 
-// invariant: a description says a document held again inside itself by its name alone, as the oracle's says `again`
-// with the bare name of the Go type, and the wire carries no other name; so a document held inside another of its
-// name, declared apart, would be said `again` where it is not, and the program that holds one does not compose.
+// invariant: a description says a document held again inside itself by its name alone, and the wire carries no other
+// name; so a document held inside another of its name, declared apart, would be said `again` where it is not, and the
+// program that holds one does not compose.
 function apart(calls: readonly Meta[]): void {
     const checked = new Set<Named>();
     for (const document of calls.flatMap((meta) => [meta.reads, meta.answers])) {
@@ -93,12 +93,11 @@ function sorted(names: Iterable<string>): string[] {
 }
 
 // invariant: a channel is declared by nobody: one is taken from each family of the calls a program composed, so a
-// family a program adds has a channel without a line written. A guard is named by what composes the program; a
-// channel needs another when one of its documents holds a document that one other family alone reads or answers: a
-// document several families answer is a word they share, owned by none, and a document of the kernel is owned by no
-// channel. A document is told by its declaration, as the oracle tells a Go type by its package and its name, so two
-// documents of one name declared apart are two documents. A closed list lives inside the document that carries it, so
-// every word of the wire is described.
+// family a program adds has a channel without a line written. A guard is named by what composes the program; a channel
+// needs another when one of its documents holds a document that one other family alone reads or answers: a document
+// several families answer is a word they share, owned by none, and a document of the kernel is owned by no channel. A
+// document is told by its declaration, so two documents of one name declared apart are two documents. A closed list
+// lives inside the document that carries it, so every word of the wire is described.
 export function of(calls: readonly Meta[], guards: readonly string[]): readonly Description[] {
     apart(calls);
     const families = new Map<string, Meta[]>();

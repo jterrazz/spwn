@@ -16,7 +16,7 @@ const optional = wire.document('Note', {
 
 describe('empty', () => {
     // invariant: an answer that is null, a document missing a key, or a key set to null reads as the empty value of its
-    // shape, as the strict decoder of the oracle reads it, and never as null.
+    // shape, and never as null.
     test.each<[string, unknown]>([
         ['null', null],
         ['an empty document', {}],

@@ -3,13 +3,13 @@ import { join } from 'node:path';
 
 // value: the folders the proof reads: the store, the owner's target fleet and the Library's launch jobs.
 const store = join(import.meta.dir, '../../../../../store');
-const fleet = join(import.meta.dir, '__fixtures__/v7/harbour-fleet');
+const fleet = join(import.meta.dir, '__fixtures__/aimed/harbour-fleet');
 const library = join(import.meta.dir, 'target/library');
 
 // value: the names of the store his repo and the jobs name that this build does not hold yet, each with what owes it:
 // a setting the core does not apply yet, a check no read can take yet, or an app no package manager carries and whose maker
-// publishes no script to install it (DECISIONS of 2026-12-14, ruling 1). An app or a program of the same name seen on
-// a machine settles none of them: what is owed is a way to install or to read it.
+// publishes no script to install it. An app or a program of the same name seen on a machine settles none of them: what
+// is owed is a way to install or to read it.
 const owed: ReadonlyMap<string, string> = new Map([
     [
         'disk-encrypted',
@@ -67,8 +67,8 @@ function heldByStore(name: string): boolean {
 
 describe('held', () => {
     // invariant: every name of the store the owner's target fleet and the Library's five launch jobs write is a file of
-    // the store, or one a later lot owes by name (RECONCILED part 5, row L9): a name of his repo or of a job that
-    // nothing holds and nothing owes fails here, before any target is judged.
+    // the store, or one a later lot owes by name: a name of his repo or of a job that nothing holds and nothing owes
+    // fails here, before any target is judged.
     test("every name of the store his repo and the Library's jobs write is held by the store, or owed by a named lot", () => {
         // Given - the names of the store the target fleet and the launch jobs write
         const named = [...new Set([...namedIn(fleet), ...namedIn(library)])].toSorted();

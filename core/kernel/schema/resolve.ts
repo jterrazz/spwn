@@ -3,7 +3,7 @@ import type { Form } from './node.ts';
 
 const longPrefix = 'tag:yaml.org,2002:';
 
-// value: a tag as the oracle writes it short: `tag:yaml.org,2002:int` is `!!int`, any other tag is itself.
+// value: a tag in its short form: `tag:yaml.org,2002:int` is `!!int`, any other tag is itself.
 export function shortTag(tag: string): string {
     return tag.startsWith(longPrefix) ? `!!${tag.slice(longPrefix.length)}` : tag;
 }

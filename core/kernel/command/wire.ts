@@ -10,7 +10,7 @@ import { askedLine, askedOf, targeted, writtenTwice } from './asked.ts';
 import type { Asked } from './asked.ts';
 import { carriedOf, carry, failureOf } from './carried.ts';
 import { fieldsOf } from './document.ts';
-import { cancelLine, leaving } from './leaving.ts';
+import { cancelLine, goesOn, GoesOnError, leaving } from './leaving.ts';
 import { encoder, lines } from './lines.ts';
 import type { Connection, Dialled, Lines } from './lines.ts';
 import { broke, lost } from './modes.ts';
@@ -83,8 +83,8 @@ async function invoked(
     }
 }
 
-// invariant: the input is read whole before anything reads part of it: one written twice is refused (WIRE-ONE-KEY),
-// then the target is placed, then the word is judged, then the call runs.
+// invariant: the input is read whole before anything reads part of it: one written twice is refused, then the target is
+// placed, then the word is judged, then the call runs.
 async function answered(
     context: Context,
     handler: Handler,
@@ -216,7 +216,11 @@ async function remotely(
     } catch (error) {
         throw lost.because(meta.name, error);
     }
-    return await listened(meta, context, lines(connection), asking.each);
+    const answer = await listened(meta, context, lines(connection), asking.each);
+    if (answer === undefined && context.signal.aborted && goesOn(meta, context, asking.input)) {
+        throw new GoesOnError(meta);
+    }
+    return answer;
 }
 
 async function dialled(meta: Meta, dial: () => Promise<Dialled>): Promise<Dialled> {
@@ -243,7 +247,8 @@ function cancelled(connection: Dialled): () => void {
 // answered, and as soon as the context it is asked in ends. The lines of its operation are told to whoever hears them in
 // that context, and to nobody otherwise.
 // invariant: a call that halts is told that its context ended and is listened to until it says how it ended, so the
-// person who cancelled is told what stayed; one whose context had ended before it was asked is closed as any other.
+// person who cancelled is told what stayed. An act that goes on without its asker is told as one, by `GoesOnError`,
+// and a call whose context had ended before it was asked is never asked.
 export function remote(meta: Meta, dial: () => Promise<Dialled>): Handler {
     return {
         invoke: async (context, input, each) => {
@@ -251,13 +256,13 @@ export function remote(meta: Meta, dial: () => Promise<Dialled>): Handler {
             const close = (): void => {
                 connection.close();
             };
+            const unasked = context.signal.aborted;
             const leave = meta.halts === true ? cancelled(connection) : close;
             context.signal.addEventListener('abort', leave, { once: true });
-            if (context.signal.aborted) {
-                close();
-            }
             try {
-                return await remotely(meta, connection, context, { each, input });
+                return unasked
+                    ? undefined
+                    : await remotely(meta, connection, context, { each, input });
             } finally {
                 context.signal.removeEventListener('abort', leave);
                 close();

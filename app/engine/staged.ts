@@ -59,10 +59,10 @@ const awaited: ReadonlySet<string> = new Set(['plugins.update']);
 // value: the call whose operation a stop cancels, the make.
 const makeCall = 'machines.create';
 
-// invariant: a stop cancels the running make of that token alone (plan amendment 179): a token of another call, of
-// no operation this engine runs, or of one that ended or is being cancelled already, cancels nothing. It answers what
-// goes on of the fetch that make followed, once a fetch nobody else waits for has ended; it never waits for the make,
-// whose undoing takes the keys the stop holds.
+// invariant: a stop cancels the running make of that token alone: a token of another call, of no operation this engine
+// runs, or of one that ended or is being cancelled already, cancels nothing. It answers what goes on of the fetch that
+// make followed, once a fetch nobody else waits for has ended; it never waits for the make, whose undoing takes the
+// keys the stop holds.
 function stopOf(registry: Operations | undefined, fetches: Fetches | undefined): Stop {
     return async (token) => {
         const making = registry?.list().find((one) => one.id === token);
@@ -83,9 +83,9 @@ type Went = { claimed: boolean; refused?: unknown };
 
 // value: the phases a staged act runs in, each taking its own keys on the act's own wait, none holding one across the
 // next; the fetch between them follows the one shared fetch of the image. Its claim tells its operation the id it
-// took, which acks it under that id (LA-L4 finding 1). Its token is its operation's id, and its
-// undoing takes the claim's keys again on a wait no cancel ends, so a make cancelled still takes its record back. The
-// wait of its claim alone has a bound: once claimed, a make waits for its keys whole.
+// took, which acks it under that id. Its token is its operation's id, and its undoing takes the claim's keys again on a
+// wait no cancel ends, so a make cancelled still takes its record back. The wait of its claim alone has a bound: once
+// claimed, a make waits for its keys whole.
 function phasesOf(
     one: Under,
     stage: Stage,
@@ -170,7 +170,7 @@ async function spelt(
 // and takes the keys of each phase as it comes to it, its token its operation's id; an act no operation runs takes its
 // row's keys whole. One whose own context ended under it, by its cancel or the engine's end, is refused
 // `engine.cancelled-queued` while its claim had not run, and `engine.cancelled` once it had, so a make that claimed
-// its machine is never told it did nothing (LA-L9 read finding 6); never a failure its call does not declare.
+// its machine is never told it did nothing; never a failure its call does not declare.
 export function alone(handler: Handler, one: Under, asked: Guarding, lasts: boolean): Handler {
     const { halts, name } = handler.meta();
     const keys = asked.keyed ?? unnamed;

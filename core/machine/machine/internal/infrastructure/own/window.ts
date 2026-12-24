@@ -4,8 +4,8 @@ import { selfAssigned } from '../../../../hypervisor/contract/modes.ts';
 import { joined, paused } from './said.ts';
 
 // value: how long a machine booted onto the network is waited for at an address of its own and for its ssh there, in
-// milliseconds from its boot (plan amendment 210), the first and the longest wait between two dials, and what is
-// said while no such address was seen.
+// milliseconds from its boot, the first and the longest wait between two dials, and what is said while no such address
+// was seen.
 const onNetwork = 90_000;
 const firstWait = 250;
 const longest = 5000;
@@ -73,9 +73,9 @@ export class Window {
     // for, and dialed again while no address is seen or nothing answers at it, each wait twice the one before, until
     // the window after its boot ends; it then fails in words that name what was waited for and the last thing met, and
     // the start stops it `machine.unreached`. A host key that is not the one pinned, a key it does not let in, or any
-    // other failure of the dial ends it at once (plan amendment 210). A machine locked down and kept behind the Mac is
-    // waited for the same way, located again at each dial, so an address its earlier run left is never the only one
-    // tried (BENCH-NAT). Any other machine is dialed as it is handed.
+    // other failure of the dial ends it at once. A machine locked down and kept behind the Mac is waited for the same
+    // way, located again at each dial, so an address its earlier run left is never the only one tried. Any other
+    // machine is dialed as it is handed.
     async dial<T>(
         context: Context,
         name: string,

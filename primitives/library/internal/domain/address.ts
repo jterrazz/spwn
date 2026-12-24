@@ -3,10 +3,10 @@ import { badAddress, signedAddress } from '../../contract/modes.ts';
 // value: the git address of a shared source, as it was checked: over https or ssh alone.
 export type Address = string;
 
-// value: the short ssh form git reads, `user@host:path`, which names no scheme; the space Go's `\s` reads is ASCII's.
+// value: the short ssh form git reads, `user@host:path`, which names no scheme; a space is ASCII's.
 const scp = /^(?:[A-Za-z0-9._-]+@)?[A-Za-z0-9.-]+:[^/][^\t\n\f\r ]*$/u;
 
-// value: what Go's `net/url` reads of an address with a scheme, the parts the Library judges: the scheme in small
+// value: what is read of an address with a scheme, the parts the Library judges: the scheme in small
 // letters, whether a sign-in is written before the host, whether it holds a password and whether it is the user `git`
 // alone, the host without its port, and whether the address is opaque, a scheme with no `//` after it.
 type Parsed = {
@@ -19,7 +19,7 @@ type Parsed = {
 };
 
 // value: an address the system's git reaches, as its typed program says one: `https://` or `ssh://` written in small
-// letters, or the short ssh form with its user, `user@host:path`; the space Go's `\s` reads is ASCII's.
+// letters, or the short ssh form with its user, `user@host:path`; a space is ASCII's.
 const reached =
     /^(?:https:\/\/[^\t\n\f\r /@]+\/[^\t\n\f\r ]+|ssh:\/\/[^\t\n\f\r ]+|[\w.-]+@[A-Za-z0-9.-]+:[^\t\n\f\r ]+)$/u;
 
@@ -29,7 +29,7 @@ const hostWord = /^[A-Za-z0-9\-._~!$&'()*+,;=:<>"\u0080-￿]*$/u;
 const userWord = /^[A-Za-z0-9\-._~!$&'()*+,;=:%@]*$/u;
 const port = /^(?::\d*)?$/u;
 
-// value: whether a text holds a byte of control, which Go's `url.Parse` refuses.
+// value: whether a text holds a byte of control, which an address refuses.
 function controlled(written: string): boolean {
     for (let at = 0; at < written.length; at += 1) {
         const code = written.codePointAt(at) ?? 0;
@@ -54,7 +54,7 @@ function authorityOf(authority: string, scheme: string): Parsed | undefined {
     });
 }
 
-// invariant: an address is read as Go's `url.Parse` reads one, for what the Library judges of it, and refused where it
+// invariant: an address is read for what the Library judges of it, and refused where it
 // refuses one: a byte of control, an escape that is not two hexadecimal digits, a sign-in or a host written with a
 // character it does not take, a port that is not digits; anything refused is undefined.
 function parsed(written: string): Parsed | undefined {

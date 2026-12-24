@@ -52,7 +52,7 @@ fn shape_words() -> String {
 }
 
 // invariant: a child that refuses its memory's shape is said in its own words, with the code it left in its lock, which
-// invariant: the window offers its repair by (plan amendment 178).
+// invariant: the window offers its repair by.
 #[test]
 fn a_child_that_refuses_its_memory_shape_is_said_in_its_words_with_its_code() {
     // Given - an engine that leaves the memory's refusal in its lock and says it on its stream of errors
@@ -103,7 +103,7 @@ fn a_child_that_wrote_no_words_is_said_by_the_refusal_it_left() {
 }
 
 // invariant: a release that could not bring its memory forward offers the same fresh memory, the memory kept as it was
-// invariant: and its copy beside it (MEM-MIGRATE, the coordinator's ruling 2).
+// invariant: and its copy beside it.
 #[test]
 fn a_child_that_could_not_bring_its_memory_forward_offers_a_fresh_memory() {
     // Given - an engine that leaves the memory's refusal of a failed migration in its lock, and its line
@@ -223,8 +223,7 @@ fn after_a_later_engine(name: &str, left: &str, held: bool) -> Option<Refusal> {
 
 // invariant: the refusal left in a lock nobody holds is the refusal of the last engine that took it, so it is read for
 // invariant: the engine the app saw end when that one said the very words it tells, whatever pid it names: a refused
-// invariant: engine started again leaves its own pid there, and the fresh memory is still offered (PREVIEW-FIX,
-// invariant: the preview of 2026-12-06's finding 1).
+// invariant: engine started again leaves its own pid there, and the fresh memory is still offered.
 #[test]
 fn a_refusal_left_in_a_lock_nobody_holds_is_read_for_the_same_words_of_another_pid() {
     // Given - the app's engine that refused its memory's shape, and the same refusal left by another pid, unheld

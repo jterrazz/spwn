@@ -85,8 +85,8 @@ export function carriedBy(identify: Identify, from: string, to: string): Move {
 }
 
 // invariant: a machine of this Mac deleted loses every clear of a need this Mac read of it, so a machine made again
-// under its id finds none of them cleared (FORGET-NAMED-DOCS). A clear of another machine, of another Mac's need, or
-// one that cannot be read, is left.
+// under its id finds none of them cleared. A clear of another machine, of another Mac's need, or one that cannot be
+// read, is left.
 export const unnamed: Unnamed = {
     row: (_key, document, id) => {
         const clearance = clearanceOf(document);

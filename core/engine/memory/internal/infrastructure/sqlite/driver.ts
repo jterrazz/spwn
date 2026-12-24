@@ -18,7 +18,7 @@ function addressed(path: string): string {
 const reading = constants.SQLITE_OPEN_READONLY + constants.SQLITE_OPEN_URI;
 
 // invariant: a database opened to write keeps no log beside it once its last connection closes, on every system: the
-// SQLite of macOS keeps its log by default, and the memory's folder holds only what the oracle's leaves. Each commit
+// SQLite of macOS keeps its log by default, and the memory's folder holds none. Each commit
 // reaches the disk before it answers: `synchronous` full, and on macOS, where a plain flush stops at the drive's cache,
 // the full flush for the commits and the checkpoints (a setting the SQLite of Linux reads and ignores).
 function written(path: string): Database {

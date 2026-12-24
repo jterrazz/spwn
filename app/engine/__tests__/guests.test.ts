@@ -56,8 +56,7 @@ async function readOf(guest: Guest): Promise<string> {
 
 describe('guests', () => {
     // invariant: a guest's program is shipped only beside the sum its build recorded, its bytes held to it when read;
-    // one with no sum or a name that is not `<os>-<arch>` is left out, and one whose bytes differ is refused when read
-    // (plan amendment 173).
+    // one with no sum or a name that is not `<os>-<arch>` is left out, and one whose bytes differ is refused when read.
     test('testAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded', async () => {
         // Given - the files a build embedded: one program held to its sum, one swapped, one with no sum, one misnamed
         const files = [
@@ -126,7 +125,7 @@ describe('guests', () => {
 
     // invariant: one guest's program at most is unpacked at a time, whatever the number of machines started together
     // and whichever their systems: each write waits its turn, its program is unpacked only once its turn comes, and it
-    // is let go before the next is unpacked (plan amendment 173, ENGINE-MEM's read).
+    // is let go before the next is unpacked.
     test('machines started together write one program at a time: the peak holds one unpacked program', async () => {
         // Given - two programs packed beside their sums, listed once as the engine lists them
         const linux = packed('linux-arm64', 'linux program');

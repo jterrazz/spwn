@@ -74,7 +74,7 @@ describe('validating', () => {
     });
 
     // invariant: a file a validation passes is one a plan passes: a key its owner refuses as it plans is said by the
-    // validation, which then refuses with `machinefile.invalid` (E2E-FIX-A #10); a file every owner plans is valid.
+    // validation, which then refuses with `machinefile.invalid`; a file every owner plans is valid.
     test(
         'a validation refuses what its plan refuses, and passes what its plan passes',
         validatePlan,

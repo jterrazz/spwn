@@ -1,14 +1,12 @@
 import AppKit
 
-// invariant: the item's mark is G2 of GLYPH-R4, the Dock ghost upright and symmetric with a soft cloth hem, filled with
-// invariant: its eye knocked out on its axis, as tall as the bar's system items (the owner, 2026-12-10: "G2 mais plus
-// invariant: haut je pense, pour match la taille des autres icons macos"), drawn from the SVGs of
-// invariant: `icons/source/` point for point in an 18 pt frame, black on alpha, a template macOS tints
-// invariant: for the bar it sits in. It has four forms and never a number: the ghost alone; with a dot at its bottom
-// invariant: right corner when something needs you, whatever the count; with three dots knocked out in turn in place of
-// invariant: its eye while an operation runs; dimmed and slashed when no engine answers. Each form is drawn at 18 pt,
-// invariant: the bar's, and 16 pt, the panel's, and the stories hold each to the renders of its SVG at 1x and 2x (plan
-// invariant: amendments 161, 165 and 172).
+// invariant: the item's mark is the Dock ghost upright and symmetric with a soft cloth hem, filled with its eye knocked
+// invariant: out on its axis, as tall as the bar's system items, drawn from the SVGs of `icons/source/` point for point
+// invariant: in an 18 pt frame, black on alpha, a template macOS tints for the bar it sits in. It has four forms and
+// invariant: never a number: the ghost alone; with a dot at its bottom right corner when something needs you, whatever
+// invariant: the count; with three dots knocked out in turn in place of its eye while an operation runs; dimmed and
+// invariant: slashed when no engine answers. Each form is drawn at 18 pt, the bar's, and 16 pt, the panel's, and the
+// invariant: stories hold each to the renders of its SVG at 1x and 2x.
 public enum Glyph {
     public enum Form: String, CaseIterable {
         case plain = "spwn.ghost"

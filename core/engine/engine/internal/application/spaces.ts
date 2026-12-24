@@ -57,7 +57,7 @@ export type Fleet = Partial<Reached> & {
     readonly looking?: Looking;
     readonly wake?: () => void;
     // value: the creation of the machine a word names, its id, an `@`, then when its record was written, which every
-    // record the engine keeps about it is keyed by (plan amendment 206); none keys each by the word.
+    // record the engine keeps about it is keyed by; none keys each by the word.
     readonly creation?: (context: Context, machine: string) => Promise<string>;
     readonly made?: Made;
     // value: whether the guest of a machine is proved to be the one Spwn made, which nothing but proof says; none proves none.
@@ -90,16 +90,15 @@ export type Fleet = Partial<Reached> & {
     readonly preparing?: Preparing;
     // value: a machine stopped, its disk kept, answering whether it ran; none stops none, and says no machine is there.
     readonly stop?: (context: Context, machine: string) => Promise<boolean>;
-    // value: whether a machine is stopped now, so nothing is read on it while it is (plan amendment 140 (c)); none
-    // says no machine is.
+    // value: whether a machine is stopped now, so nothing is read on it while it is; none says no machine is.
     readonly stopped?: (context: Context, machine: string) => Promise<boolean>;
-    // value: the processors and the memory in megabytes what runs a machine holds now, read at each asking (plan
-    // amendment 151); none says it holds none.
+    // value: the processors and the memory in megabytes what runs a machine holds now, read at each asking; none says
+    // it holds none.
     readonly sized?: (context: Context, machine: string) => Promise<Sized>;
     // value: one step run as root in a machine Spwn made, by this Mac's own engine alone; none runs none.
     readonly rooted?: (context: Context, machine: string, step: Admin) => Promise<void>;
     // value: the system a machine runs, `linux` or `macos`, as its record holds it: what a machine never read is taken
-    // to run (plan amendment 159); none says the record holds none, as a build guest's, whose record never reads it.
+    // to run; none says the record holds none, as a build guest's, whose record never reads it.
     readonly system?: (context: Context, machine: string) => Promise<string>;
     // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
     readonly unled?: (context: Context) => Promise<void>;

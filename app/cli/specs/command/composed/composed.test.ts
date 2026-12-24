@@ -96,8 +96,8 @@ describe('composed', () => {
     });
 
     // invariant: the shipped command line declares every call of the program, the core's, the Library's, the journal's
-    // and the extensions' beside the engine's own, as the Go's composed the whole program (plan amendment 107 (a)): a
-    // call of the core is asked of the engine, never refused locally as a call of no name.
+    // and the extensions' beside the engine's own, as the Go's composed the whole program: a call of the core is asked
+    // of the engine, never refused locally as a call of no name.
     test('every call of the program is declared, so a call of the core asks the engine', async () => {
         // Given - a home with no engine
         const home = homeOf();
@@ -143,8 +143,8 @@ describe('composed', () => {
         ]);
     });
 
-    // invariant: the terminal's PATH is sent to the engine with the doctor alone (plan amendment 121 (a)): a call other
-    // than the doctor, asked from a terminal that sets a PATH, carries no word of that PATH.
+    // invariant: the terminal's PATH is sent to the engine with the doctor alone: a call other than the doctor, asked
+    // from a terminal that sets a PATH, carries no word of that PATH.
     test('the PATH of the terminal is sent with the doctor alone, never with another call', async () => {
         // Given - a home whose socket keeps what each connection sends, then ends it, and a terminal's PATH of its own
         const home = homeOf();
@@ -184,7 +184,7 @@ describe('composed', () => {
     });
 
     // invariant: with no engine, the doctor answered by the command line says nothing false of the PATH: a terminal that
-    // sets no PATH sends none (plan amendment 121 (a)), so the doctor judges none, and says that Spwn is not open.
+    // sets no PATH sends none, so the doctor judges none, and says that Spwn is not open.
     test('the doctor of Spwn closed judges no PATH it was not sent', async () => {
         // Given - a home with no engine
         const home = homeOf();

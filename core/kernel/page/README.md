@@ -78,5 +78,5 @@ A successful answer provides no subscription.
 ## Where does a new block need to work?
 
 Start with the closed list in [block.ts](block.ts) and its [tests](__tests__/blocks.test.ts).
-Check the [reader](read.ts) and each place that draws the document.
-The [shared components](../../../ui/components/README.md) own the presentation.
+Check the [reader](read.ts) and each place that draws the document,
+which owns its presentation.

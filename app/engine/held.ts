@@ -26,8 +26,7 @@ export type Given = Readonly<Record<string, unknown>>;
 // value: the keys a call takes, from its input alone.
 export type Hold = (input: Given) => readonly Key[];
 
-// value: the old turn of the engine, every act's until it is narrowed out of it (plan amendment 160,
-// JUDGEMENT-2026-12-05 section 1.4).
+// value: the old turn of the engine, every act's until it is narrowed out of it.
 export const turn = 'turn';
 
 // value: the steps an act runs inside one guest: shared by every act that names its machine, each beside that guest,
@@ -61,7 +60,7 @@ const shared = (name: string): Key => ({ name, shared: true });
 const alone: Key = exclusive(turn);
 
 // invariant: an act that takes the turn and says nothing of the steps takes them exclusive: it waits for the whole of
-// an apply, as the oracle's one mutex made it wait, whatever turn that apply lent meanwhile.
+// an apply, whatever turn that apply lent meanwhile.
 export function whole(keys: readonly Key[]): readonly Key[] {
     const turned = keys.some((key) => key.name === turn && !key.shared);
     return turned && !keys.some((key) => key.name === steps) ? [...keys, exclusive(steps)] : keys;
@@ -74,9 +73,9 @@ export function word(input: Given, field: string): string {
 }
 
 // invariant: an update of one image is narrowed out of the turn, a fetch of an image this build pins by digest and a
-// build of one of the Library alike (LA-L9 read finding 1): it holds its guest's name exclusive, the name its new copy
-// is made under, and a build the name of the guest it is built in too, the image store shared, and nothing else, so an
-// act on any other guest runs beside it. A bare update fetches every image held: it keeps the turn.
+// build of one of the Library alike: it holds its guest's name exclusive, the name its new copy is made under, and a
+// build the name of the guest it is built in too, the image store shared, and nothing else, so an act on any other
+// guest runs beside it. A bare update fetches every image held: it keeps the turn.
 function updated(named: Named, input: Given): readonly Key[] {
     const image = word(input, 'image');
     if (image === '') {
@@ -105,9 +104,10 @@ function filed(named: Named, name: string, input: Given): readonly Key[] {
 }
 
 // invariant: a copy is narrowed out of the turn: it holds the machines it names, and on this Mac the one place it
-// lands at, so acts on other machines run beside it however long it lasts. Two copies that land at one place, or one in
-// the folder the other replaces, wait for each other. It shares the steps, so an act on every machine waits for it. One
-// between no machine takes the turn, and is refused there.
+// lands at or reads, so acts on other machines run beside it however long it lasts. Two copies wait for each other when
+// one lands where the other lands or reads, above it or below it, so no copy reads a folder half replaced; two that
+// read one place wait too, since a key told exclusive is what holds a landing below it. It shares the steps, so an act
+// on every machine waits for it. One between no machine takes the turn, and is refused there.
 function copied(named: Named, input: Given): readonly Key[] {
     const machines = filed(named, 'machines.cp', input).filter((key) => key.name !== turn);
     if (machines.length === 0) {
@@ -115,9 +115,15 @@ function copied(named: Named, input: Given): readonly Key[] {
     }
     const read = placesOf(word(input, 'source'));
     const landed = placesOf(word(input, 'destination'));
-    const kept = landed.at === undefined ? [] : [exclusive(landed.at)];
-    const crossed = new Set([...landed.above, ...(read.at === undefined ? [] : [read.at])]);
-    return [...machines, ...kept, ...[...crossed].map((place) => shared(place))];
+    return [
+        ...machines,
+        ...(landed.at === undefined ? [] : [exclusive(`place:${landed.at}`)]),
+        ...landed.above.flatMap((at) => [shared(`place:${at}`), shared(`below:${at}`)]),
+        ...(read.at === undefined
+            ? []
+            : [shared(`place:${read.at}`), exclusive(`below:${read.at}`)]),
+        ...read.above.map((at) => shared(`place:${at}`)),
+    ];
 }
 
 // invariant: a make names its own machine as every act that names one does, so it shares the steps: it waits for what an
@@ -134,9 +140,9 @@ function made(id: string, input: Given): readonly Key[] {
     ];
 }
 
-// value: an act that takes its keys one phase at a time (plan amendment 174, JUDGEMENT-2026-12-05 section 1.4): the
-// keys of its claim, from its input; those of its make, from the id its claim wrote and its image; and whether the
-// engine fetches that image, between the two, when it is absent. Its row holds every key of both phases.
+// value: an act that takes its keys one phase at a time: the keys of its claim, from its input; those of its make, from
+// the id its claim wrote and its image; and whether the engine fetches that image, between the two, when it is absent.
+// Its row holds every key of both phases.
 export type Stage = {
     readonly claim: Hold;
     readonly fetches: (image: string) => boolean;
@@ -151,9 +157,9 @@ export type Staged = (name: string) => Stage | undefined;
 export const across: readonly Key[] = [registered];
 
 // invariant: a make claims under the turn and its id's guest exclusive, fetches the image it names, absent, holding
-// nothing, by the one images.update that fetches a pinned image or builds one of the Library (LA-L8 F1), and makes
-// under the turn, its own guest exclusive and its image's guest, the image store and the steps shared: the keys
-// of `made`, its row, split, so a make never holds a key while it waits for a fetch.
+// nothing, by the one images.update that fetches a pinned image or builds one of the Library, and makes under the turn,
+// its own guest exclusive and its image's guest, the image store and the steps shared: the keys of `made`, its row,
+// split, so a make never holds a key while it waits for a fetch.
 export function staged(named: Named): Staged {
     const stages: Readonly<Record<string, Stage>> = {
         'machines.create': {
@@ -204,7 +210,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
     };
 }
 
-// value: every other act the program declares, each holding the turn alone, as the oracle's one mutex held it.
+// value: every other act the program declares, each holding the turn alone.
 export const turned: readonly string[] = [
     'rules.enable',
     'rules.disable',
@@ -264,7 +270,7 @@ export function given(raw: string): Given {
         : {};
 }
 
-// value: the keys of a machine's beat, its guest and the turn shared (JUDGEMENT-2026-12-05 section 1.4).
+// value: the keys of a machine's beat, its guest and the turn shared.
 export function beaten(machine: string): readonly Key[] {
     return [shared(guest(machine)), shared(turn)];
 }

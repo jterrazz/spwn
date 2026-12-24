@@ -18,7 +18,7 @@ export function UsedBy({ image }: { readonly image: Image }): ReactElement {
     );
 }
 
-// value: whether any image of a list was sized: an older engine sizes none, and there is no column to draw.
+// value: whether any image of a list was sized: with none there is no column to draw.
 export const isSized = (images: readonly Image[]): boolean =>
     images.some((one) => servedOf(one.size) !== undefined);
 

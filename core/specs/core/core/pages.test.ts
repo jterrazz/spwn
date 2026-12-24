@@ -25,7 +25,7 @@ const mode = new Effect({
 
 const encoder = new TextEncoder();
 
-// value: two greetings of the specimen kept on dev, as its job leaves them, under dev's creation (plan amendment 206).
+// value: two greetings of the specimen kept on dev, as its job leaves them, under dev's creation.
 const history = JSON.stringify({
     documents: ['{"at":"1970-01-01T00:01:00Z"}', '{"at":"1970-01-01T00:02:00Z"}'],
     kind: 'history',
@@ -36,8 +36,7 @@ const kept = {
     store: 'example.greetings',
 };
 
-// value: the entries of the tree for dev, welcomed, and for lab, stopped, which needs nothing of its owner while it is
-// value: (plan amendment 140 (c)).
+// value: the entries of the tree for dev, welcomed, and for lab, stopped, which needs nothing of its owner while it is.
 const dev = '{"label":"dev","mark":"blue","nested":true,"page":"machine/dev"}';
 const lab = '{"label":"lab","mark":"purple","nested":true,"page":"machine/lab"}';
 

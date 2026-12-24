@@ -3,7 +3,7 @@ import { casesIn, readiness } from './__setup__/readiness.ts';
 import type { Evidence } from './__setup__/readiness.ts';
 
 const passing = 'app/cli/specs/stories/bare/one.spec.yaml';
-const dropped = 'app/cli/specs/stories/bare/two.spec.yaml';
+const parked = 'app/cli/specs/stories/bare/two.spec.yaml';
 const uncounted = 'extensions/ports/specs/stories/new.spec.yaml';
 
 function story(command: string, stdout: string): string {
@@ -21,28 +21,28 @@ const ready: Evidence = {
     cases: passed,
     counts: [
         { count: 0, direction: 'ceiling', name: 'specs/acceptance/pending.txt' },
-        { count: 1, direction: 'floor', name: 'specs/port/stories-passing.txt' },
-        { count: 1, direction: 'ceiling', name: 'specs/port/stories-dropped.txt' },
+        { count: 1, direction: 'floor', name: 'specs/stories/passing.txt' },
+        { count: 1, direction: 'ceiling', name: 'specs/stories/parked.txt' },
     ],
     drifted: [],
     elsewhere: [cell],
     files: filesOf({
         [uncounted]: story('ports list', 'none'),
-        'specs/port/stories-dropped.txt': `${dropped} dropped by DECISIONS "one": reason\n`,
-        'specs/port/stories-passing.txt': `${passing}\n`,
+        'specs/stories/parked.txt': `${parked} parked for the Agent space\n`,
+        'specs/stories/passing.txt': `${passing}\n`,
     }),
-    tracked: [passing, dropped, 'app/cli/specs/stand-in/ended/ended.test.ts'],
+    tracked: [passing, parked, 'app/cli/specs/stand-in/ended/ended.test.ts'],
 };
 
 describe('readiness', () => {
-    test('a tree with nothing owed is ready, and what a decision dropped is counted apart', () => {
+    test('a tree with nothing owed is ready, and what is parked is counted apart', () => {
         // Given - empty ledgers, each story counted, the proof of another host reported, no file drifted
         const found = readiness(ready);
 
-        // Then - no gap is left, and the drop is still said
+        // Then - no gap is left, and what is parked is still said
         expect(found).toStrictEqual({
-            dropped: ['dropped by a decision: specs/port/stories-dropped.txt holds 1'],
             gaps: [],
+            parked: ['parked for later: specs/stories/parked.txt holds 1'],
         });
     });
 
@@ -88,8 +88,8 @@ describe('readiness', () => {
             {
                 files: filesOf({
                     'core/plugin/specs/schema/no-consumer.yaml': 'service: No relay runs.\n',
-                    'specs/port/stories-dropped.txt': `${dropped} dropped by DECISIONS "one": reason\n`,
-                    'specs/port/stories-passing.txt': `${passing}\n`,
+                    'specs/stories/parked.txt': `${parked} parked for the Agent space\n`,
+                    'specs/stories/passing.txt': `${passing}\n`,
                 }),
             },
             'no effect: core/plugin/specs/schema/no-consumer.yaml holds 1',

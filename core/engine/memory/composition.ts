@@ -27,8 +27,7 @@ export { released, releases } from './internal/domain/releases.ts';
 export type { Release } from './internal/domain/releases.ts';
 export { shapes } from './internal/domain/shape.ts';
 
-// value: the print of one shape: its description as the oracle writes it as data, hashed, so two shapes print the
-// same only when they are the same.
+// value: the print of one shape: its description, hashed, so two shapes print the same only when they are the same.
 export function print(document: Described): string {
     const written = marshal(wireShape(document.describe(), 'null'));
     return createHash('sha256').update(written).digest('hex').slice(0, 16);

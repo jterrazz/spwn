@@ -193,7 +193,7 @@ fn state_folder() -> std::path::PathBuf {
 
 // invariant: the page reads why its engine is not running each time no engine answers: the last lines the engine the
 // invariant: app started wrote on its stream of errors before it ended on its own, or the refusal it left in its lock,
-// invariant: and whether a fresh memory repairs it, never the refusal's code; none while it runs (plan amendment 178).
+// invariant: and whether a fresh memory repairs it, never the refusal's code; none while it runs.
 #[tauri::command]
 pub fn window_refused(
     engine: State<'_, std::sync::Arc<crate::engine_child::Engine>>,
@@ -375,7 +375,7 @@ pub async fn window_permissions() -> Option<serde_json::Value> {
 // invariant: the Mac is read once the page asks, at its launch: its chip, the room on the volume of its HOME and the
 // invariant: name macOS says of it; a HOME that is missing or cannot be read gives no answer, and the page says it was
 // invariant: not read.
-// invariant: it runs off the main thread, so no read of this Mac can hold the window at launch (GUIDE-FIX finding 4).
+// invariant: it runs off the main thread, so no read of this Mac can hold the window at launch.
 #[tauri::command(async)]
 pub fn window_mac() -> Option<Mac> {
     let home = std::env::var_os("HOME")?;
@@ -402,7 +402,7 @@ pub fn launched() -> Vec<String> {
 // value: the smallest window the page is drawn for, the configuration's `minWidth` and `minHeight`.
 pub const FLOOR: (f64, f64) = (900.0, 640.0);
 
-// invariant: a size a launch asks is never under the floor: each side under it is raised to it (QA-REAL's finding 12).
+// invariant: a size a launch asks is never under the floor: each side under it is raised to it.
 pub fn floored(width: f64, height: f64) -> (f64, f64) {
     (width.max(FLOOR.0), height.max(FLOOR.1))
 }

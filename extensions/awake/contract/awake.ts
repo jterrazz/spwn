@@ -43,8 +43,8 @@ const kept = wire.document('', {
     lid: wire.bool(),
 });
 
-// invariant: the document is written whole, `kept` null when nothing holds the Mac, as the oracle writes a pointer;
-// read back, a null `kept` is left out.
+// invariant: the document is written whole, `kept` null when nothing holds the Mac; read back, a null `kept` is left
+// out.
 export const awake: Wired<Awake> = wire.document('', {
     machine: wire.text(),
     battery: wire.bool(),

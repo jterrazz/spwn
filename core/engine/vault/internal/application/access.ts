@@ -3,7 +3,7 @@ import { held, notFound } from '../../../../kernel/failure/failure.ts';
 import { isCreation } from '../../../../kernel/record/forgotten.ts';
 import { benchDenied, noPresence, presenceRefused, unknownMachine } from '../../contract/modes.ts';
 import type { GrantInput } from '../../contract/vault.ts';
-import { creationIn, grantee } from '../domain/book.ts';
+import { approval, creationIn, grantee } from '../domain/book.ts';
 import { accepted, declined } from './gateway/gateway.ts';
 import type { Presence } from './gateway/gateway.ts';
 
@@ -73,6 +73,25 @@ export async function grantedNow(
         }
     }
     return ids;
+}
+
+// value: the ids of the machines that live now and that an earlier build recorded an approval for, by the bare id or by
+// their creation alone: it hands nothing until their owner approves again.
+export async function grantedBefore(
+    given: Machines,
+    context: Context,
+    granted: readonly string[],
+): Promise<readonly string[]> {
+    const ids = new Set<string>();
+    for (const grant of granted.filter((one) => creationIn(one) === undefined)) {
+        const machine = grantee(grant);
+        const creation = await standing(given, context, machine);
+        const isApproved = creation !== undefined && granted.includes(approval(creation));
+        if (creation !== undefined && !isApproved && [machine, creation].includes(grant)) {
+            ids.add(machine);
+        }
+    }
+    return [...ids];
 }
 
 // invariant: the owner is asked at this Mac, every time, and the machine he accepted must still be the one that lives

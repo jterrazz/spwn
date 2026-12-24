@@ -56,7 +56,7 @@ describe('gone', () => {
             expect([exits, gone.says]).toStrictEqual([
                 [0],
                 [
-                    `@fleet/lore: ~/${codexs} stays, since it changed or Spwn cannot tell that it did not: codex still reads the skill lore there`,
+                    `@fleet/lore: ~/${codexs} stays, since it changed or Spwn cannot tell that it did not: codex still reads the skill lore there; remove that folder yourself if you no longer want it`,
                 ],
             ]);
             expect([home.stands(shared), home.text(`${codexs}/notes.md`)]).toStrictEqual([
@@ -115,7 +115,7 @@ describe('gone', () => {
 
         // Then - the plan names the link, which still reads
         expect(gone.says).toStrictEqual([
-            `@fleet/lore: ~/${codexs} stays, since ~/${shared} leads to it: codex still reads the skill lore there`,
+            `@fleet/lore: ~/${codexs} stays, since ~/${shared} leads to it: codex still reads the skill lore there; remove that folder yourself if you no longer want it`,
         ]);
         expect(home.holds(shared)).toBe(true);
     });

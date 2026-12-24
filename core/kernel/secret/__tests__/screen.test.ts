@@ -227,9 +227,9 @@ const ownData: readonly string[] = [
     'PWD=/srv OLDPWD=/home/dev TOKEN_FILE=/run/token max_tokens=4096',
 ];
 
-// value: the oracle's JWT shape as Go writes it, which a backtracking engine reads in quadratic time; the screen reads
+// value: the JWT shape as a pattern, which a backtracking engine reads in quadratic time; the screen reads
 // the same shape by a scan of its own, held equal to this pattern on drawn texts.
-const oracleJwt = /\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/gu;
+const jwtPattern = /\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/gu;
 
 // value: the Lehmer generator of Park and Miller, seeded, so a drawn text is the same on every run and every host.
 function drawer(seed: number): (below: number) => number {
@@ -365,7 +365,7 @@ describe('screen', () => {
     });
 
     // invariant: the bound is the test's own timeout, which a linear screen keeps by far on 400 kB, and which the
-    // oracle's JWT pattern overruns on a backtracking engine, as a screen that reads a word once per run does.
+    // JWT pattern overruns on a backtracking engine, as a screen that reads a word once per run does.
     test.each(hostile)(
         'a hostile text is screened in linear time on a backtracking engine: %s',
         (_what, text) => {
@@ -377,13 +377,13 @@ describe('screen', () => {
         300,
     );
 
-    test("the JWT shape is read as the oracle's pattern reads it", () => {
+    test('the JWT shape is read as its pattern reads it', () => {
         // Given - 4000 texts drawn from the letters of the shape, too short to be any other shape
         const draw = drawer(2026);
         const texts = Array.from({ length: 4000 }, () => drawn(draw));
 
-        // Then - the screen withholds exactly what the oracle's pattern matches
-        const differ = texts.filter((text) => kept(text) !== text.replaceAll(oracleJwt, marker));
+        // Then - the screen withholds exactly what the pattern matches
+        const differ = texts.filter((text) => kept(text) !== text.replaceAll(jwtPattern, marker));
         expect(differ).toStrictEqual([]);
     });
 });

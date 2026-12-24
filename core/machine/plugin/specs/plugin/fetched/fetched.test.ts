@@ -272,7 +272,7 @@ describe('fetched', () => {
 
     // invariant: an update of a plugin installed by the script its maker serves fetches that script again and runs it,
     // as its maker's installer updates what it installed when run again; its step names the address as an install's
-    // does, and no body is recorded or compared (DECISIONS of 2026-12-14, the orchestrator's arbitration (b) on S4).
+    // does, and no body is recorded or compared.
     test('an update of a fetched script fetches it again and runs what its address serves now', async () => {
         // Given - the fetched plugin installed with its first body, then served another
         const { dev, shelf } = await installedFirst();
@@ -297,9 +297,9 @@ describe('fetched', () => {
         ]).toStrictEqual([0, '', 1, true, true, before]);
     });
 
-    // invariant: an install holds what the address of a script serves to nothing (DECISIONS of 2026-12-14, "answers to
-    // the 12 questions", ruling 1): a body served differently since the install refuses no install, and is fetched by
-    // none while the plugin's record is settled, named again or not; the update alone runs it again.
+    // invariant: an install holds what the address of a script serves to nothing: a body served differently since the
+    // install refuses no install, and is fetched by none while the plugin's record is settled, named again or not; the
+    // update alone runs it again.
     test('a body served differently since the install refuses no install, named again or not, and none of them fetches or runs it', async () => {
         // Given - the fetched plugin installed with its first body, then served another
         const { dev } = await installedFirst();

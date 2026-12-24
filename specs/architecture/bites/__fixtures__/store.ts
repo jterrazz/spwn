@@ -6,7 +6,7 @@ const named = (extension: string, entry: string): string =>
 
 const timezone = sound()['store/plugins/timezone.yaml'] ?? '';
 
-// value: the oracle's fixtures of V-04 (`v04_features_test.go`), under their names.
+// value: crossings of V-04.
 export const fixturesV04: readonly Fixture[] = [
     {
         rule: 'V-04',
@@ -30,7 +30,7 @@ export const fixturesV04: readonly Fixture[] = [
 const claims = (file: string): string =>
     `${file}: says \`lockdown\`: the proof of lockdown is the hypervisor's, and the document of an image never claims it`;
 
-// value: the oracle's fixture of S-07 (`s07_lockdown_test.go`), under its name, and the image folder it walks whole.
+// value: crossings of S-07, and the image folder it walks whole.
 export const fixturesS07: readonly Fixture[] = [
     {
         rule: 'S-07',
@@ -49,7 +49,7 @@ export const fixturesS07: readonly Fixture[] = [
 // value: the manifest of accounts that owns the kind of a sign-in, as the real one does.
 const signingIn = manifest('accounts', accountsMore, 'kinds:\n    - sign-in\n');
 
-// value: the oracle's fixtures of S-01 (`s01_stored_test.go`), under their names.
+// value: crossings of S-01.
 export const fixturesS01: readonly Fixture[] = [
     {
         rule: 'S-01',
@@ -103,7 +103,7 @@ export const fixturesS01: readonly Fixture[] = [
 
 const owners = 'a template names an image and packs, a pack names plugins, a plugin names the plugins it requires';
 
-// value: the oracle's fixtures of S-02 (`s02_nested_test.go`), under their names.
+// value: crossings of S-02.
 export const fixturesS02: readonly Fixture[] = [
     {
         rule: 'S-02',

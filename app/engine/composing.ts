@@ -40,8 +40,8 @@ function withoutPrograms(sections: Sections, told: (line: string) => void): Sect
 }
 
 // invariant: the configuration of the engine is the configuration.yaml of the folder it starts in, read through that
-// folder's door once as it is composed (Go `composition.go:507`); a file that holds no sections of keys, or that is not
-// the user's the engine runs as, refuses the start as `configuration.refused`, naming what it read.
+// folder's door once as it is composed; a file that holds no sections of keys, or that is not the user's the engine
+// runs as, refuses the start as `configuration.refused`, naming what it read.
 export async function configured(
     files: Awaited<ReturnType<Local['files']>>,
     uid: number,
@@ -58,10 +58,10 @@ export async function configured(
 }
 
 // invariant: an engine with no project, started in the root of the computer as the app starts it, keeps the values of
-// the settings of its machines in its data folder, below `settings`, never in `/` (plan amendment 202); an engine
-// started in a project keeps them in the project, as the oracle does. A data folder not made yet is made through the
-// door of the home, closed to others, when a value is first written; one that stands and that the door cannot open, or
-// one outside the home, refuses the start, naming the folder: it never falls back to `/`.
+// the settings of its machines in its data folder, below `settings`, never in `/`; an engine started in a project keeps
+// them in the project. A data folder not made yet is made through the door of the home, closed to others, when a value
+// is first written; one that stands and that the door cannot open, or one outside the home, refuses the start, naming
+// the folder: it never falls back to `/`.
 export async function settingsOf(
     local: Pick<Local, 'files'>,
     at: { readonly data: string; readonly home: string; readonly project: string },
@@ -100,9 +100,9 @@ export async function settingsOf(
     return { made, open };
 }
 
-// invariant: the link of this Mac is joined once the engine is composed, on every call it answers and their channels,
-// as the oracle's program joins it (Go `program.go:203`): its door then answers those calls behind the book of devices,
-// and its ssh agent answers; a program whose calls give no channels refuses the start.
+// invariant: the link of this Mac is joined once the engine is composed, on every call it answers and their channels:
+// its door then answers those calls behind the book of devices, and its ssh agent answers; a program whose calls give
+// no channels refuses the start.
 export function joined<Composed extends Pick<Core, 'calls' | 'link'>>(
     core: Composed | FailureError,
 ): Composed | FailureError {

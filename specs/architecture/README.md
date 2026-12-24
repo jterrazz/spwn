@@ -56,19 +56,11 @@ and I-08. A repository check alone does not run the toolchain's checks.
 
 ### Which files have special restrictions?
 
-- [I-27](__setup__/rules/oracle.ts) keeps source files of the retired
-  implementation in the draft tree. It refuses `go.mod`, `go.sum` and
-  `go.work` even there.
-  [I-32](__setup__/rules/drafts.ts) keeps draft imports out of the
+- [I-32](__setup__/rules/drafts.ts) keeps draft imports out of the
   program and references out of non-comment Makefile lines.
 - [I-33](__setup__/rules/words.ts) checks identifiers in `packages/test`.
   Avoid `sandbox`, `mock`, `fake`, `stub`, `world`, `shim` and `kit`,
   including plurals, and words beginning with `simulat`.
-- [I-34](__setup__/rules/oldprogram.ts) checks retired names in paths
-  and text. It excludes drafts and build artifacts, the two lists and
-  two recorded files, and discounts recognized replay data. Each
-  remaining exception needs a path and known lot in the [list](../port/station-words.txt).
-  Remove a stale line. This count cannot increase.
 - [I-35 and I-36](__setup__/rules/guard.ts) reserve `spwn-supervise` in
   non-test zone scripts for [the plan child](../../core/engine/system/internal/application/root/steps.ts).
   Its request and step types have an allowed field list with no guard
@@ -97,6 +89,10 @@ and I-08. A repository check alone does not run the toolchain's checks.
   out, is held to its inputs in the [command line](../../app/cli/commands.yaml),
   or to the usage its brick's guide prints.
   What a person named a thing, as in a folder named `spwn notes`, is not judged.
+- [I-41](__setup__/rules/cited.ts) refuses a comment that cites a plan, a
+  review or a lot that is not in the repository. Write the reason itself, or
+  nothing. It reads the lines that are a comment whole, in every language of
+  the tree outside `__drafts__`, and never a string or a comment after code.
 
 ### What must a call declare?
 
@@ -120,7 +116,7 @@ before changing a type or literal. Run `make generate` and review the diff.
 
 A ceiling says a debt does not grow. `make readiness` says whether one remains. It lists
 [each gap](readiness/__setup__/readiness.ts) and stays red until none is left.
-What a decision dropped is counted apart. Pass JUnit reports in `REPORTS`:
+What waits for a later space is counted apart. Pass JUnit reports in `REPORTS`:
 
 - `.artifacts/reach/tests.xml`, which `make test` writes, names the tests this system skips;
 - the reports of `make real` make the suites of another host count as run.
@@ -139,12 +135,10 @@ reads it where the branch last took `origin/main`. If the file is absent there,
   lot and reason. Both extra crossings and stale counts fail. The
   ceiling counts crossings. Pending CLI and extension stories include
   obligations covered only by a closed-app result.
-- Ceilings for outstanding work, including untranslated calls and tests,
-  can fall. The floor for passing story files can rise. Do not reverse a direction or remove a count still measured.
+- Ceilings for outstanding work can fall. The floor for passing story files can rise. Do not reverse a direction or remove a count still measured.
   The sum of ordinary debt cannot grow, even across renames.
-- [Exceptions](__setup__/debts.ts) let specified counts of
-  dropped cases, stories, entries and documented differences rise with
-  the required citations. These and patches are outside the sum. The
+- [Exceptions](__setup__/debts.ts) let the count of
+  parked stories rise, each line with its space. It and the patches are outside the sum. The
   retired-name and channel lists also sit outside it and cannot grow.
 - I-10 requires a full [patch record](patched.txt) per patched dependency.
   Give the name, exact version, lowercase SHA-256 of the patch, decision

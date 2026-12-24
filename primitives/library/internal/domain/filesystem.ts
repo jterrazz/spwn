@@ -1,7 +1,7 @@
 import { errInvalid } from '../../contract/ports.ts';
 import type { Filesystem } from '../../contract/ports.ts';
 
-// value: a path written with `/` at its shortest, as Go's `path.Clean` writes it: one `/` between names, no `.`, no
+// value: a path written with `/` at its shortest: one `/` between names, no `.`, no
 // name followed by `..`, `..` dropped at the root, `.` for nothing.
 export function clean(path: string): string {
     const rooted = path.startsWith('/');
@@ -25,7 +25,7 @@ export function clean(path: string): string {
     return written === '' ? '.' : written;
 }
 
-// invariant: a path of a tree, as Go's `fs.ValidPath` reads one: names joined by `/`, none empty, `.` or `..`, with no
+// invariant: a path of a tree: names joined by `/`, none empty, `.` or `..`, with no
 // `/` before or after; `.` alone is the root. Nothing else names a path of a tree, so nothing climbs out of one.
 export function validPath(path: string): boolean {
     if (path === '.') {
@@ -34,12 +34,12 @@ export function validPath(path: string): boolean {
     return path.split('/').every((name) => name !== '' && name !== '.' && name !== '..');
 }
 
-// value: two paths of a tree joined, as Go's `path.Join` joins them.
+// value: two paths of a tree joined.
 export function joined(folder: string, name: string): string {
     return clean(`${folder}/${name}`);
 }
 
-// invariant: a tree below one of its folders, as Go's `fs.Sub` gives one: the folder must be a path of the tree, and
+// invariant: a tree below one of its folders: the folder must be a path of the tree, and
 // every path asked of it must be one too, so nothing it answers lies outside the folder.
 export function sub(tree: Filesystem, folder: string): Filesystem {
     if (!validPath(folder)) {

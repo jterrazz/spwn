@@ -197,7 +197,7 @@ describe('macos', () => {
         ]);
     });
 
-    test('this Mac carries the name macOS says of it, and a name that is no words is none (plan amendment 193 (3))', () => {
+    test('this Mac carries the name macOS says of it, and a name that is no words is none', () => {
         // Given - the process answers a Mac with its name, with an empty one, and with one that is no text
         const answers = [
             { arm64: true, free: 1, name: 'Mac Mini' },
