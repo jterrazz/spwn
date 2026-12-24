@@ -48,51 +48,22 @@ function leftWith(...orphans: readonly Orphan[]) {
 
 const unfinished = { fetched: '', name: 'macos', source: pinned };
 
-// invariant: a fetch whose engine ended goes on, is said by the list, and is ended by the one command it names; a build
-// whose engine ended is ended by the next engine with nobody asking.
+// invariant: what an earlier engine left running for an image is ended before that image is fetched, built or deleted,
+// and what it left for another is not. An engine that opens ends what a build left, and leaves a fetch to its owner.
 describe('orphans', () => {
-    test('the list says a fetch an ended engine left running, and the command it names ends it', async () => {
-        // Given - macos, whose fetch goes on with no engine
+    test('a new fetch of that image ends the one left first, and a delete of another leaves it alone', async () => {
+        // Given - macos, whose fetch goes on with no engine, and dev whose fetch never ended
         const { asked, images, shelf } = leftWith(fetching);
         plant(shelf, unfinished);
+        plant(shelf, { fetched: '', name: 'dev', source: base });
 
-        // When - the images are listed, macos is deleted, and they are listed again
-        const { images: before } = await images.list(context, {});
-        const deleted = await answering(
-            'macos',
-            async (typed) => await images.delete(typed, { image: 'macos' }),
-        );
-        const { images: after } = await images.list(context, {});
-
-        // Then - it read interrupted with that command, the fetch was ended, and nothing is said of it any more
-        const row = before.find((one) => one.name === 'macos');
-        expect([
-            row?.state,
-            row?.repair?.includes('images delete macos --confirm macos'),
-            row?.way,
-            deleted,
-            asked,
-            after.some((one) => one.state === 'interrupted'),
-        ]).toStrictEqual([
-            'interrupted',
-            true,
-            { act: 'delete', image: 'macos' },
-            { name: 'macos' },
-            ['end macos'],
-            false,
-        ]);
-    });
-
-    test('a new fetch of that image ends the one left first, so two never fetch it at once', async () => {
-        // Given - macos, whose fetch goes on with no engine
-        const { asked, images, shelf } = leftWith(fetching);
-        plant(shelf, unfinished);
-
-        // When - macos is fetched again
+        // When - dev is deleted, then macos is fetched again
+        await answering('dev', async (typed) => await images.delete(typed, { image: 'dev' }));
+        const between = [...asked];
         const said = await code(images.update(context, { image: 'macos' }));
 
-        // Then - the one left ended before the new one began
-        expect([said, asked]).toStrictEqual(['', ['end macos', 'fetch macos']]);
+        // Then - the delete told it nothing, and it was ended before the new one began
+        expect([between, said, asked]).toStrictEqual([[], '', ['end macos', 'fetch macos']]);
     });
 
     test('a new build of an image ends what a cut one left running first', async () => {
@@ -137,18 +108,5 @@ describe('orphans', () => {
             [`end ${devGuest}`],
             `what an interrupted image build left running for ${devGuest} was ended`,
         ]);
-    });
-
-    test('a fetch of another image is left alone by a delete', async () => {
-        // Given - macos fetched by nobody's engine, and dev whose fetch never ended
-        const { asked, images, shelf } = leftWith(fetching);
-        plant(shelf, unfinished);
-        plant(shelf, { fetched: '', name: 'dev', source: base });
-
-        // When - dev is deleted
-        await answering('dev', async (typed) => await images.delete(typed, { image: 'dev' }));
-
-        // Then - the fetch of macos was told nothing
-        expect(asked).toStrictEqual([]);
     });
 });

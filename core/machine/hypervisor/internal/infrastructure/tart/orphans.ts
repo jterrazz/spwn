@@ -1,6 +1,8 @@
+import { changed } from '../../../../../engine/system/contract/errors.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { workOf } from '../../../contract/work.ts';
 import type { Orphan, Work, Works } from '../../../contract/work.ts';
 import { lister, programs } from './home.ts';
@@ -10,6 +12,9 @@ import { absent, nothing, withoutCancel } from './said.ts';
 // value: the folder of the runs under way in the engine's folder of data, and how much of one is read.
 const folder = 'runs';
 const most = 16 * 1024;
+
+// value: the name a run is kept under, its pid and its start; the draft a write lands through never reads as one.
+const record = /^\d+-\d+$/u;
 
 // value: how far apart two readings of one start may be, how long a run told to end is given, and each look at it.
 const drift = 2000;
@@ -123,12 +128,13 @@ function same(kept: Child, now: Seen): boolean {
     );
 }
 
+// invariant: a record is never written twice, so one that changed since it was read was dropped by another at once.
 async function dropped(context: Context, files: Files, name: string): Promise<void> {
     try {
         const { seen: there } = await files.read(context, `${folder}/${name}`, most);
         await files.remove(context, `${folder}/${name}`, there);
     } catch (error) {
-        if (!absent(error)) {
+        if (!absent(error) && held(error)?.mode.code !== changed.code) {
             throw error;
         }
     }
@@ -205,7 +211,8 @@ async function orphan(
 
 async function names(context: Context, files: Files): Promise<readonly string[]> {
     try {
-        return await files.list(context, folder);
+        const all = await files.list(context, folder);
+        return all.filter((name) => record.test(name));
     } catch (error) {
         if (absent(error)) {
             return [];

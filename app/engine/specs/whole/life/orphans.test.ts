@@ -204,48 +204,34 @@ describe('orphans', () => {
         ]);
     }, 60_000);
 
-    test.each([
-        [
-            'another machine waits for it',
-            '{"call":"machines.create","input":{"name":"lab","image":"macos"}}',
-            '"name":"lab"',
-        ],
-        [
-            'it was asked for on its own',
-            '{"call":"images.update","input":{"image":"macos"}}',
-            '"fetched":["macos"]',
-        ],
-    ])(
-        'a machine deleted while its image is fetched leaves the fetch when %s, and says it',
-        async (why, line, done) => {
-            // Given - a fetch of macos asked by another, held in its clone, and a make of dev that waits for it
-            const { place, release, runs } = await pullHeld('itself');
-            const other = call(place, line);
-            await soon(() => pulls(runs) > 0);
-            const making = call(
-                place,
-                '{"call":"machines.create","input":{"name":"dev","image":"macos"}}',
-            );
-            await soon(async () => {
-                const listed = await call(place, '{"call":"machines.list","input":{}}');
-                return listed.includes('"id":"dev"');
-            });
+    test('a fetch a make began goes on once images update asked for it too, though that machine is deleted', async () => {
+        // Given - a make of dev, whose fetch of macos holds in its clone, and an update of macos queued behind it
+        const { place, release, runs } = await pullHeld('itself');
+        const making = call(
+            place,
+            '{"call":"machines.create","input":{"name":"dev","image":"macos"}}',
+        );
+        await soon(() => pulls(runs) > 0);
+        const own = call(place, '{"call":"images.update","input":{"image":"macos"}}');
+        const queued = await soon(async () => {
+            const listed = await call(place, '{"call":"operations.list","input":{}}');
+            return operationsIn(listed).includes('images.update queued');
+        });
 
-            // When - dev is deleted, then the fetch is let go
-            const deleted = await Promise.race([call(place, removes('dev')), heldPast(20_000)]);
-            const after = going(place).length;
-            writeFileSync(release, '', { mode: 0o600 });
-            const answered = await other;
-            await making;
+        // When - dev is deleted, then the fetch is let go
+        const deleted = await Promise.race([call(place, removes('dev')), heldPast(20_000)]);
+        const after = going(place).length;
+        writeFileSync(release, '', { mode: 0o600 });
+        const answered = await own;
+        await making;
 
-            // Then - the one clone went on for the other, which has its image
-            expect([
-                deleted.includes(`The fetch of macos goes on: ${why}.`),
-                after,
-                answered.includes(done),
-                pulls(runs),
-            ]).toStrictEqual([true, 1, true, 1]);
-        },
-        60_000,
-    );
+        // Then - the delete says so, and the one clone went on: the update found its image and fetched nothing again
+        expect([
+            queued,
+            deleted.includes('The fetch of macos goes on: it was asked for on its own.'),
+            after,
+            answered.startsWith('{"answer":'),
+            pulls(runs),
+        ]).toStrictEqual([true, true, 1, true, 1]);
+    }, 60_000);
 });

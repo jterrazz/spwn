@@ -89,6 +89,8 @@ const source =
 const words = `${binary} clone ${source} macos`;
 const kept = `${String(pid)}-${String(Date.parse(start))}`;
 const child = { act: 'fetch', guest: 'macos', parent: engine, pid, started: start, words };
+const orphan = { act: 'fetch', guest: 'macos', kept } as const;
+const orphaned: Row = { parent: 1, started: start, words };
 
 // value: the runs written down in the engine's folder of data, each as it reads.
 function written(folder: Disk): readonly string[] {
@@ -184,69 +186,49 @@ describe('orphans', () => {
         ]).toStrictEqual([1, true, false, []]);
     });
 
-    test('a clone whose engine ended is listed, ended by the group it leads, and its layers are taken back', async () => {
-        // Given - the clone an ended engine wrote down, now a child of the system
-        const { folder, processes, works } = await leftBy({ parent: 1, started: start, words });
+    test.each<[string, readonly Ending[], readonly Ending[]]>([
+        ['ends at the first signal', [], ['SIGTERM']],
+        ['ignores the first signal is killed', ['SIGTERM'], ['SIGTERM', 'SIGKILL']],
+        ['outlasts both is said', ['SIGTERM', 'SIGKILL'], ['SIGTERM', 'SIGKILL']],
+    ])(
+        'a clone whose engine ended is listed, and one that %s, its layers taken back once it ended',
+        async (_, outlasts, sent) => {
+            // Given - the clone an ended engine wrote down, now a child of the system
+            const { folder, processes, works } = await leftBy(orphaned);
+            for (const signal of outlasts) {
+                processes.outlasts.add(signal);
+            }
+            const stays = outlasts.length === 2;
 
-        // When - what is left is listed, and it is ended
-        const left = await works.left(context);
-        for (const one of left) {
-            await works.end(context, one);
-        }
+            // When - what is left is listed, and it is ended
+            const left = await works.left(context);
+            const said = await failed(works.end(context, orphan));
 
-        // Then - it was told once to end, by its number, `tart` was run after to take back its layers, nothing stays
-        expect([left, processes.signals, processes.lists, written(folder)]).toStrictEqual([
-            [{ act: 'fetch', guest: 'macos', kept }],
-            [`SIGTERM ${String(pid)}`],
-            1,
-            [],
-        ]);
-    });
-
-    test('a clone that ignores a first signal is killed, and one that outlasts both is said', async () => {
-        // Given - two computers whose clone outlasts the first signal, and both
-        const [one, two] = [
-            await leftBy({ parent: 1, started: start, words }),
-            await leftBy({ parent: 1, started: start, words }),
-        ];
-        one.processes.outlasts.add('SIGTERM');
-        two.processes.outlasts.add('SIGTERM').add('SIGKILL');
-        const orphan = { act: 'fetch', guest: 'macos', kept } as const;
-
-        // When - each is ended
-        const said = [
-            await failed(one.works.end(context, orphan)),
-            await failed(two.works.end(context, orphan)),
-        ];
-
-        // Then - each was told twice, and the one still there is a failure, its record kept
-        const both = [`SIGTERM ${String(pid)}`, `SIGKILL ${String(pid)}`];
-        expect([
-            said,
-            one.processes.signals,
-            two.processes.signals,
-            two.processes.lists,
-            written(two.folder).length,
-        ]).toStrictEqual([[false, true], both, both, 0, 1]);
-    });
+            // Then - the group it leads was told, and `tart` run after it ended alone; one still there is a failure
+            expect([left, said, processes.signals]).toStrictEqual([
+                [orphan],
+                stays,
+                sent.map((signal) => `${signal} ${String(pid)}`),
+            ]);
+            expect([processes.lists, written(folder).length]).toStrictEqual(
+                stays ? [0, 1] : [1, 0],
+            );
+        },
+    );
 
     test.each<[string, Row | undefined, unknown]>([
         ['ended since', undefined, child],
         [
             'is a clone a person began later by hand, its number the same',
-            { parent: 1, started: 'Thu Dec 24 10:00:05 2026', words },
+            { ...orphaned, started: 'Thu Dec 24 10:00:05 2026' },
             child,
         ],
         [
             'is another program now, begun in the same second',
-            { parent: 1, started: start, words: '/opt/homebrew/bin/tart clone a b' },
+            { ...orphaned, words: '/opt/homebrew/bin/tart clone a b' },
             child,
         ],
-        [
-            'was written down by no engine',
-            { parent: 1, started: start, words },
-            { ...child, pid: 1 },
-        ],
+        ['was written down by no engine', orphaned, { ...child, pid: 1 }],
     ])('what %s is never listed nor signalled, and is forgotten', async (_, row, document) => {
         // Given - what is written down of a clone, and the process that has its number
         const { folder, processes, works } = await leftBy(row, document);
@@ -254,7 +236,7 @@ describe('orphans', () => {
         // When - what is left is listed, and that one is told to end
         const left = await works.left(context);
         folder.lay(`runs/${kept}`, JSON.stringify(document), 0o600);
-        await works.end(context, { act: 'fetch', guest: 'macos', kept });
+        await works.end(context, orphan);
 
         // Then - nothing is listed, no signal was sent, and nothing stays written
         expect([left, processes.signals, written(folder)]).toStrictEqual([[], [], []]);
@@ -262,16 +244,32 @@ describe('orphans', () => {
 
     test('a clone of an engine that still runs is neither listed nor signalled, and stays written', async () => {
         // Given - the clone of a living engine, its parent the one written down
-        const { folder, processes, works } = await leftBy({
-            parent: engine,
-            started: start,
-            words,
-        });
+        const { folder, processes, works } = await leftBy({ ...orphaned, parent: engine });
 
         // When - what is left is listed
         const left = await works.left(context);
 
         // Then - none, and its record stays for the day its engine is killed
         expect([left, processes.signals, written(folder).length]).toStrictEqual([[], [], 1]);
+    });
+
+    test('a record on its way to its name, and one its own run drops at once, fail no list and lose nothing', async () => {
+        // Given - the draft a write lands through, and the record of a run that ends as the list drops it
+        const { folder, works } = await leftBy(undefined);
+        const draft = `runs/.${kept}.spwn-0`;
+        folder.lay(draft, '', 0o600);
+        const remove = folder.files.remove.bind(folder.files);
+        Object.assign(folder.files, {
+            remove: async (...asked: Parameters<typeof remove>) => {
+                await remove(...asked);
+                await remove(...asked);
+            },
+        });
+
+        // When - what is left is listed
+        const left = await works.left(context);
+
+        // Then - none, the record is gone, and the draft stays for its write
+        expect([left, folder.there(draft), written(folder)]).toStrictEqual([[], true, ['']]);
     });
 });

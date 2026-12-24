@@ -46,13 +46,10 @@ function idOf(operation: unknown): string {
     return typeof id === 'string' ? id : '';
 }
 
-// value: a fetch a make started, by the id of its operation, and the makes that wait for it, by their tokens.
-type Own = { readonly id: string; readonly makes: Set<string> };
-
-// value: a make that waits for its image: the fetch it follows, none before one runs, `asked` for one its owner asked,
-// and what is left of it once the make let it go.
+// value: a make that waits for its image: the fetch it follows, by the id of its operation, `own` for one a make
+// started, none before one runs; and what is left of it once the make let it go.
 type Follower = {
-    follows?: 'asked' | Own;
+    follows?: { readonly id: string; readonly own: boolean };
     readonly image: string;
     left?: Promise<Left | undefined>;
 };
@@ -80,11 +77,10 @@ type Asked = {
 // read: the image it finds or does not, and why the fetch failed, answered as the cause of a make that finds none.
 // invariant: a make cancelled while it follows ends, and the fetch a make started ends with the last make that waits
 // for it, by the cancel of its own operation, which ends the one program it holds. One another make waits for, or one
-// its owner asked, goes on.
+// its owner asked, goes on, and so does one behind which its owner's own is queued.
 export class Fetches {
     readonly #asked: Asked;
     readonly #followers = new Map<string, Follower>();
-    readonly #own = new Map<string, Own>();
 
     constructor(asked: Asked) {
         this.#asked = asked;
@@ -93,7 +89,7 @@ export class Fetches {
     async followed(image: string, { name, signal, token }: Following): Promise<unknown> {
         const one: Follower = { image };
         this.#followers.set(token, one);
-        const shared = this.#ran(one, token, signal);
+        const shared = this.#ran(one, signal);
         try {
             const ended = await (signal === undefined
                 ? shared
@@ -105,7 +101,7 @@ export class Fetches {
             return ended;
         } finally {
             if (one.left === undefined) {
-                this.#forgotten(token, one);
+                this.#followers.delete(token);
             }
         }
     }
@@ -120,48 +116,47 @@ export class Fetches {
         return await one.left;
     }
 
-    #forgotten(token: string, one: Follower): void {
-        if (typeof one.follows === 'object') {
-            one.follows.makes.delete(token);
-        }
-        this.#followers.delete(token);
-    }
-
-    // value: the fetch of an image that goes on without a make that never began one, none when none runs.
-    #unjoined(image: string): Left | undefined {
-        const running = this.#running(image);
-        if (running === undefined) {
-            return undefined;
-        }
-        if (running.state === 'cancelling') {
-            return { image, why: 'ending' };
-        }
-        return { image, why: this.#own.get(image)?.id === running.id ? 'awaited' : 'asked' };
-    }
-
     async #let(one: Follower, token: string): Promise<Left | undefined> {
         try {
-            return await this.#ended(one, token);
+            return await this.#ended(one);
         } finally {
-            this.#forgotten(token, one);
+            this.#followers.delete(token);
         }
     }
 
-    async #ended({ follows, image }: Follower, token: string): Promise<Left | undefined> {
+    // value: whether a make waits for the fetch of that id that a make started, the one that lets it go aside.
+    #awaited(id: string, but?: Follower): boolean {
+        return [...this.#followers.values()].some(
+            (one) =>
+                one !== but &&
+                one.left === undefined &&
+                one.follows?.own === true &&
+                one.follows.id === id,
+        );
+    }
+
+    // value: why the fetch of an image goes on once a make lets it go, none for one that make alone began.
+    #why(one: Follower, now: Operation, queued: readonly Operation[]): Left['why'] | undefined {
+        const own = one.follows?.own === true && one.follows.id === now.id;
+        if (now.state === 'cancelling') {
+            return own ? undefined : 'ending';
+        }
+        if (this.#awaited(now.id, one)) {
+            return 'awaited';
+        }
+        return !own || queued.some(({ state }) => state === 'queued') ? 'asked' : undefined;
+    }
+
+    async #ended(one: Follower): Promise<Left | undefined> {
         const { bound, engine, registry } = this.#asked;
-        if (registry === undefined || engine.signal.aborted) {
+        const { image } = one;
+        const [now, ...queued] = this.#fetches(image);
+        if (registry === undefined || engine.signal.aborted || now === undefined) {
             return undefined;
         }
-        if (typeof follows !== 'object') {
-            return this.#unjoined(image);
-        }
-        follows.makes.delete(token);
-        if (follows.makes.size > 0) {
-            return { image, why: 'awaited' };
-        }
-        const now = registry.list().find((one) => one.id === follows.id);
-        if (now === undefined || !unended.has(now.state)) {
-            return undefined;
+        const why = this.#why(one, now, queued);
+        if (why !== undefined) {
+            return { image, why };
         }
         if (now.state !== 'cancelling') {
             registry.cancel(now.id);
@@ -184,35 +179,25 @@ export class Fetches {
         return false;
     }
 
-    // value: the operation of the fetch of an image that runs now, none when none does.
-    #running(image: string): Operation | undefined {
-        return this.#asked.registry
-            ?.list()
-            .find(
-                (one) =>
-                    one.call === fetchCall &&
-                    one.target.kind === 'image' &&
-                    one.target.name === image &&
-                    unended.has(one.state),
-            );
+    // value: the operations of the fetches of an image that have not ended: the one that runs, then those queued behind.
+    #fetches(image: string): readonly Operation[] {
+        const all = (this.#asked.registry?.list() ?? []).filter(
+            (one) =>
+                one.call === fetchCall &&
+                one.target.kind === 'image' &&
+                one.target.name === image &&
+                unended.has(one.state),
+        );
+        return all.toSorted(
+            (one, other) => Number(one.state === 'queued') - Number(other.state === 'queued'),
+        );
     }
 
     async #ceased(image: string): Promise<void> {
         const { registry } = this.#asked;
-        const running = this.#running(image);
+        const [running] = this.#fetches(image);
         if (registry !== undefined && running !== undefined) {
             await ending(registry, running.id);
-        }
-    }
-
-    // value: a make that follows the fetch of that id: one a make started counts it, one its owner asked does not.
-    #joined(one: Follower, token: string, id: string): void {
-        const own = this.#own.get(one.image);
-        if (own?.id === id) {
-            own.makes.add(token);
-            one.follows = own;
-        } else {
-            one.follows = 'asked';
         }
     }
 
@@ -220,22 +205,22 @@ export class Fetches {
     // operation of its image before the make waits for it, so every make after it finds it there. An engine that
     // serves no fetch says so as the fetch's failure, never as a fetch that ended well (LA-L8 F1). A make cancelled
     // before a fetch runs starts none, and one asked while a fetch is told to end waits for that end and starts another.
-    async #ran(one: Follower, token: string, signal: AbortSignal | undefined): Promise<unknown> {
+    async #ran(one: Follower, signal: AbortSignal | undefined): Promise<unknown> {
         const { image } = one;
         const { engine, registry, update } = this.#asked;
         if (await this.#unknown(image)) {
             return undefined;
         }
         try {
-            while (this.#running(image)?.state === 'cancelling') {
+            while (this.#fetches(image)[0]?.state === 'cancelling') {
                 await this.#ceased(image);
             }
             if (signal?.aborted === true) {
                 return undefined;
             }
-            const running = this.#running(image);
+            const [running] = this.#fetches(image);
             if (running !== undefined && registry !== undefined) {
-                this.#joined(one, token, running.id);
+                one.follows = { id: running.id, own: this.#awaited(running.id) };
                 return await ending(registry, running.id);
             }
             const fetching = update();
@@ -245,10 +230,7 @@ export class Fetches {
                 );
             }
             const told = operatingOn(engine, (operation) => {
-                if (one.follows === undefined) {
-                    one.follows = { id: idOf(operation), makes: new Set([token]) };
-                    this.#own.set(image, one.follows);
-                }
+                one.follows ??= { id: idOf(operation), own: true };
             });
             await fetching.invoke(told, JSON.stringify({ image }));
         } catch (error) {

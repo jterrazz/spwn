@@ -195,6 +195,26 @@ describe('fetches', () => {
         ]);
     });
 
+    test('a fetch a make started goes on once its owner asked it too, though that machine is deleted', async () => {
+        // Given - dev, whose make started the fetch of macos, and the owner's own queued behind it
+        const { drop, fetch, invoked, ran, registry } = await follow(['dev']);
+        const own = invoked('images.update', { image: 'macos' });
+        await reached(registry, 'queued');
+
+        // When - dev is deleted, then the fetch is let go
+        const answered = await drop('dev');
+        const between = [...ran];
+        fetch.letGo();
+
+        // Then - the fetch dev began was never ended, and the owner's own answered
+        expect([answered, between, await own, ran.includes('ended macos')]).toStrictEqual([
+            'macos asked',
+            ['fetch macos'],
+            'macos',
+            false,
+        ]);
+    });
+
     test('a machine deleted while the fetch it would follow is told to end says that fetch is ending', async () => {
         // Given - dev, whose make started the fetch of macos, cancelled, and a fetch slow to end
         const ends = Promise.withResolvers<undefined>();
