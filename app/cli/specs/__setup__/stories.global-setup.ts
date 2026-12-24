@@ -30,6 +30,7 @@ const wrapper = [
 // is refused by name, so a story never passes on a run the stand-in does not hold.
 // invariant: only a guest with replies.json answers exec. Match arguments as data, identifying a door script by
 // invariant: a full line and all its arguments. The guest runs no command, even when its answer changes its state.
+// invariant: a running guest with no answer of its own to the read of its home answers that nothing Spwn places is there.
 export const OWN_TART = `import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const home = process.env['TART_HOME'] ?? '';
@@ -43,8 +44,8 @@ const last = args[args.length - 1] ?? '';
 if (args[0] === 'list') {
     const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')).toSorted() : [];
     process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: existsSync(join(at(name), 'running')), Disk: 50 })).join(',') + ']' + nl);
-} else if (args[0] === 'exec' && args[1] === 'dev' && existsSync(join(at('dev'), 'running')) && existsSync(join(home, 'replies.json'))) {
-    const replies = JSON.parse(readFileSync(join(home, 'replies.json'), 'utf8'));
+} else if (args[0] === 'exec' && args[1] === 'dev' && existsSync(join(at('dev'), 'running')) && (existsSync(join(home, 'replies.json')) || args.some((word) => word.includes('==spwn-home==')))) {
+    const replies = existsSync(join(home, 'replies.json')) ? JSON.parse(readFileSync(join(home, 'replies.json'), 'utf8')) : [];
     const marker = join(at('dev'), 'state');
     const state = existsSync(marker) ? readFileSync(marker, 'utf8') : '';
     const wrapper = ${JSON.stringify(wrapper)};
@@ -54,6 +55,10 @@ if (args[0] === 'list') {
     const reply = replies.find(({ argv, after, until }) =>
         (!after || after === state) && until !== state && argv.length === words.length &&
         argv.every((word, i) => door && i === 2 ? words[i].split(nl).includes(word) : word === words[i]));
+    if (!reply && door && words[2].includes('==spwn-home==')) {
+        process.stdout.write(words.slice(4).filter((path) => !path.includes('*')).map((path) => nl + '==spwn-home== ' + path + ' none' + nl).join(''));
+        process.exit(0);
+    }
     if (!reply) { refuse('the guest has no answer for ' + words.join(' '), 64); }
     if (reply.becomes) { writeFileSync(marker, reply.becomes); }
     if (reply.output) { process.stdout.write(reply.output); }

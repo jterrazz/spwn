@@ -80,10 +80,10 @@ export function skillsIn(folder: string, at: Home['at']): readonly [string, Owne
     });
 }
 
-// value: every item Spwn placed for these agents that says it came from the plugin given: each skill whose mark names
-// it, in the folder its agent reads or one an older Spwn placed it in, each JSON entry its ledger gives it, each TOML
-// block that says it.
-export function ownedOf(plugin: string, agents: readonly Reader[], home: Home): readonly Found[] {
+// value: every item Spwn placed for these agents that says the plugin it came from: each skill whose mark names one, in
+// the folder its agent reads or one an older Spwn placed it in, each JSON entry its ledger gives one, each TOML block
+// that says one.
+export function foundIn(agents: readonly Reader[], home: Home): readonly Found[] {
     const found: Found[] = [];
     for (const agent of agents) {
         const { command } = agent;
@@ -91,18 +91,18 @@ export function ownedOf(plugin: string, agents: readonly Reader[], home: Home): 
         for (const folder of folders) {
             const former = folder !== agent.skills;
             for (const [name, owner] of skillsIn(folder, home.at)) {
-                if (owner.plugin === plugin) {
-                    found.push({ agent: command, folder, former, kind: 'skill', name, owner });
-                }
+                found.push({ agent: command, folder, former, kind: 'skill', name, owner });
             }
         }
         for (const [name, owner] of serversOf(agent, home)) {
-            if (owner.plugin === plugin) {
-                found.push({ agent: command, kind: 'server', name, owner });
-            }
+            found.push({ agent: command, kind: 'server', name, owner });
         }
     }
     return found;
+}
+
+export function ownedOf(plugin: string, agents: readonly Reader[], home: Home): readonly Found[] {
+    return foundIn(agents, home).filter((one) => one.owner.plugin === plugin);
 }
 
 // invariant: an MCP server Spwn wrote for an agent is taken back for the plugin its block or its ledger entry names

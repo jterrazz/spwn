@@ -1,0 +1,30 @@
+description: a malformed entry of the followed file is refused until it is corrected in that file
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/switches/]
+
+runs:
+    - command: machinefile follow --on dev ext.yaml --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","file":"$PROJECT/ext.yaml","was":""},"citation":null,"machine":"dev"}
+      stderr: ''
+    - command: machinefile follow --on dev bad.yaml --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","file":"$PROJECT/bad.yaml","was":"$PROJECT/ext.yaml"},"citation":null,"machine":"dev"}
+      stderr: ''
+    - command: extensions on storage -m dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"engine.bad-switches","type":"refused","subject":"storage: maybe","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `spwn-next extensions list` names them"}}
+      stderr: ''
+    - command: servers enable --on dev --plan --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"engine.bad-switches","type":"refused","subject":"servers: perhaps","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `spwn-next extensions list` names them"}}
+      stderr: ''
+    - command: servers enable --on dev --confirm dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"engine.bad-switches","type":"refused","subject":"servers: perhaps","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `spwn-next extensions list` names them"}}
+      stderr: ''

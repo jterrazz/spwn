@@ -12,15 +12,17 @@ import { newest } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { created, heldOf, heldUnlessAbsent, lost, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
+import { carriedBy, placedAs } from './marked.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
-import { reasonOf } from './saying.ts';
+import { reasonOf, shownNames } from './saying.ts';
 import { leftNow } from './sharing.ts';
 
 function keptOf(at: Install): NonNullable<Standing['kept']> {
     const [pkg = ''] = at.names;
     const version = at.versions?.find((one) => one.name === pkg)?.version;
-    return { manager: at.way, pkg, ...(version === undefined ? {} : { version }) };
+    const [shown = ''] = shownNames(at);
+    return { manager: at.way, pkg: shown, ...(version === undefined ? {} : { version }) };
 }
 
 // value: the newest version each recorded app's manager names, by the plugin that recorded it.
@@ -147,7 +149,7 @@ async function gone(
 
 // invariant: a plugin is shown as installed when its script ran whole and what it brought is there still, or when the
 // machine holds it, whoever installed it.
-export async function present(
+async function present(
     context: Context,
     machine: Machine,
     one: Chosen,
@@ -226,4 +228,23 @@ export async function standings(
         standing.push({ kept: keptOf(at), named: false, plugin: at.plugin });
     }
     return standing;
+}
+
+// value: whether a plugin is on the machine, and by what: its record, else what it placed there.
+export async function toldBy(
+    context: Context,
+    machine: Machine,
+    one: Chosen,
+    at: Install | undefined,
+) {
+    const there = await present(context, machine, one, at);
+    if (at !== undefined) {
+        const { added, names, way: by } = carriedBy(at);
+        return { added, installed: there, names, way: by };
+    }
+    const placed = await placedAs(context, machine, one.name);
+    const { added, names, way: by } = placed ?? { added: [], names: [], way: '' };
+    return one.method === undefined
+        ? { added, installed: there || placed !== undefined, names, way: by }
+        : { added, installed: there, names, way: way(one.method) };
 }

@@ -80,9 +80,11 @@ export async function recordsOf(
             );
         }
     }
-    // value: a record an older engine wrote holds the whole address of its script.
+    // value: a record an older engine wrote holds the whole address of its script, among what it added too.
     return records.map((record) =>
-        record.way === 'script' ? { ...record, names: shownWords(record.names) } : record,
+        record.way === 'script'
+            ? { ...record, added: shownWords(record.added), names: shownWords(record.names) }
+            : record,
     );
 }
 

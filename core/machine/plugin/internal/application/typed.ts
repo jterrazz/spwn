@@ -90,18 +90,17 @@ async function markedOf(
     return names.filter((name) => acts.some((act) => act.plugin === name));
 }
 
-// invariant: a name a person typed is a recorded plugin, for a removal one whose marks are on the machine
-// (`markedOf`), or one whose tool is seen there, which is left. Any other is refused as not installed.
+// invariant: a name a person typed is a recorded plugin, one whose marks are on the machine (`markedOf`), or one whose tool is seen there, which is left. Any other is refused as not installed.
 export async function typedOf(
     context: Context,
     { handed, machine }: At,
     records: readonly Install[],
-    asked: { readonly names: readonly string[]; readonly removes?: boolean },
-): Promise<Sighted & { readonly named: readonly string[] }> {
+    asked: { readonly names: readonly string[] },
+): Promise<Sighted & { readonly marked: readonly string[]; readonly named: readonly string[] }> {
     const named = recordNamed(records, asked.names);
     const others = named.filter((name) => !records.some((record) => record.plugin === name));
     if (others.length === 0) {
-        return { named, seen: [], unread: [] };
+        return { marked: [], named, seen: [], unread: [] };
     }
     const wanted = await sourcedNames(context, handed.library, others.join(' '));
     const policies = await followedPolicies(context, handed, machine);
@@ -110,16 +109,13 @@ export async function typedOf(
         requiring: false,
         wanted,
     }).catch(() => []);
-    // invariant: a home that cannot be read ends the removal of a plugin the Library holds, and hides no name it lacks.
-    const marked =
-        asked.removes === true
-            ? await markedOf(context, { handed, machine }, wanted).catch((error: unknown) => {
-                  if (chosen.length > 0) {
-                      throw error;
-                  }
-                  return [];
-              })
-            : [];
+    // invariant: a home that cannot be read ends the act on a plugin the Library holds, and hides no name it lacks.
+    const marked = await markedOf(context, { handed, machine }, wanted).catch((error: unknown) => {
+        if (chosen.length > 0) {
+            throw error;
+        }
+        return [];
+    });
     const beside = await appsApart(context, { handed, machine }, records, wanted);
     const besides = [...beside.missed, ...beside.apps.map((app) => app.plugin)];
     const seen = await sightedOf(
@@ -139,6 +135,7 @@ export async function typedOf(
         }),
     );
     return {
+        marked,
         named: [...named.filter((name) => !others.includes(name)), ...marked],
         seen,
         unread: [...beside.apps.map(saidApart), ...beside.unread],

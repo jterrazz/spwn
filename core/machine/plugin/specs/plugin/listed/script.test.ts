@@ -110,6 +110,54 @@ describe('script', () => {
         expect(`${listed}${page}`).not.toContain(token);
     });
 
+    test('a record an older engine wrote, whose address is among what it added, says it without its token', async () => {
+        // Given - a script at an address installed, its record holding the address whole among what it added
+        const address = 'https://get.example/install.sh';
+        const from = oneLine
+            .replace(/run: '.*'/u, () => `url: '${address}'\n              shell: sh`)
+            .replace(/ +removed-by: .*\n/u, '');
+        const dev = inWorld('linux', { beside: new Map([[sends, from]]), store: false });
+        const [exit, , refusal] = await dev.command(...installing(sends));
+        expect([exit, refusal]).toStrictEqual([0, '']);
+        const [[key, row] = ['', '']] = [...(await dev.shelf.rows(background()))];
+        const added = `"added":["${address}?k=${token}"]`;
+        dev.shelf.lay(
+            key,
+            row.replace('"added":[]', () => added),
+        );
+        const older = await dev.shelf.rows(background());
+        expect([...older.values()].join('')).toContain(token);
+
+        // When - it is listed and shown
+        const [, listed] = await dev.command('plugins', 'list', '--on', 'dev');
+        const [, page] = await dev.command('plugins', 'show', '--on', 'dev', sends);
+
+        // Then - the address is said, and what it hides withheld
+        expect(strict(listed, carries).plugins.map((each) => each.added)).toStrictEqual([
+            [`${address}?withheld`],
+        ]);
+        expect(strict(page, shown).added).toStrictEqual([`${address}?withheld`]);
+        expect(`${listed}${page}`).not.toContain(token);
+    });
+
+    test('a removal that cannot undo a script of one line says how long it was, never its words', async () => {
+        // Given - a script that nothing takes back installed, and no sign of it in its record or its plugin
+        const from = oneLine.replace(/ +removed-by: .*\n/u, '');
+        const beside = new Map([[sends, from]]);
+        const dev = inWorld('linux', { beside, store: false });
+        await dev.command(...installing(sends));
+        const [[key, row] = ['', '']] = [...(await dev.shelf.rows(background()))];
+        dev.shelf.lay(key, row.replace(/,"sign":"[^"]*"/u, ''));
+        beside.set(sends, from.replace(/ +installed-if: .*\n/u, ''));
+
+        // When - it is removed
+        const removed = await dev.command(...removal(sends));
+
+        // Then - what is left is said by its lines, and the token nowhere
+        expect(removed.join('\n')).toContain('It ran a script of 1 line.');
+        expect(removed.join('\n')).not.toContain(token);
+    });
+
     test('a plan whose script changed by its token alone is another plan', async () => {
         // Given - one plugin, and the same with another token
         const other = oneLine.replace(token, `tk-${'7qZ9f4'.repeat(6)}`);

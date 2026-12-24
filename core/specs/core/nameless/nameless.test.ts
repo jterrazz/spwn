@@ -47,7 +47,7 @@ const unasked: Readonly<Record<string, string>> = { 'storage.erase': 'storage.ma
 const unplanned: Readonly<Record<string, string>> = {
     'plugins.install': 'extension.machine-unreachable',
     'plugins.remove': 'extension.machine-unreachable',
-    'plugins.update': 'plugins.not-installed',
+    'plugins.update': 'extension.machine-unreachable',
     'storage.move': 'storage.machine-off',
 };
 

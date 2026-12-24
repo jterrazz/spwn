@@ -284,4 +284,39 @@ describe('locks', () => {
         // Then - the later shared taker waited behind the exclusive
         expect([before, ran]).toStrictEqual([[], ['first', 'sole', 'later']]);
     });
+
+    test('an act refused after its wait lets the next one pass, while the one it waited for still holds', async () => {
+        // Given - an act that holds a key, one that waits 50 ms for that key and another, and a third behind it
+        const one = new One();
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const taking = async (name: string, words: readonly string[], turn?: Bound) => {
+            const keys = words.map((word) => ({ name: word, shared: false }));
+            await one.under(
+                keys,
+                async () => {
+                    ran.push(name);
+                    await (name === 'first' ? letGo.promise : undefined);
+                },
+                { name, now: () => 0, turn },
+            );
+        };
+        const first = taking('first', ['held']);
+        const refused = settled(taking('second', ['held', 'free'], brief));
+        const third = taking('third', ['free']);
+        await Bun.sleep(5);
+        const before = [...ran];
+
+        // When - the second is refused at the end of its wait, the first still holding
+        const answer = await refused;
+        await Bun.sleep(20);
+        const after = [...ran];
+        letGo.resolve(undefined);
+        await Promise.all([first, third]);
+
+        // Then - the third ran as the second left, not as the first ended
+        expect(before).toStrictEqual(['first']);
+        expect(said(answer)).toContain('engine.busy: first holds the engine');
+        expect(after).toStrictEqual(['first', 'third']);
+    });
 });

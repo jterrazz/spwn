@@ -160,6 +160,20 @@ export async function agentActs(
     };
 }
 
+// value: what a taking back of one plugin does on a home read, by what the home alone says Spwn placed of it.
+export function takenFrom(
+    home: Home,
+    { manifest, name }: { readonly name: string; readonly manifest: Pick<Manifest, 'skills'> },
+): Gave {
+    return acted(name, [
+        ...[
+            ...agentRemovals(name, { agents, home, skills: manifest.skills }),
+            ...fileRemovals(name, home),
+        ].map((step) => ({ step })),
+        ...defaultTakings(name, marksOf(home)),
+    ]);
+}
+
 // invariant: the skills and MCP servers of the plugins taken back are taken back from every agent of the machine
 // before any app is, and only what Spwn placed: an item's mark, ledger entry or block on the machine, which names the
 // plugin it came from, is what says Spwn placed it, read for every agent Spwn knows, whether its plugin is still there
@@ -189,15 +203,7 @@ export async function agentTakings(
         ),
         ...takingPaths(),
     ]);
-    const taken = read.map((one) =>
-        acted(one.name, [
-            ...[
-                ...agentRemovals(one.name, { agents, home, skills: one.manifest.skills }),
-                ...fileRemovals(one.name, home),
-            ].map((step) => ({ step })),
-            ...defaultTakings(one.name, marksOf(home)),
-        ]),
-    );
+    const taken = read.map((one) => takenFrom(home, one));
     return {
         acts: taken.flatMap((one) => one.acts),
         notices: taken.flatMap((one) => one.notices),

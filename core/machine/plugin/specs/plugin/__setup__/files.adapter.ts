@@ -11,10 +11,12 @@ function blockOf(text: string, start: string, end: string): string {
     return from === -1 || to < from ? '' : text.slice(from, to + end.length + 1);
 }
 
-// value: a whole file placed as its step places it: over nothing, or over the bytes the plan saw; then its mark.
+// value: a whole file placed as its step places it: over nothing, or over the bytes the plan saw; then its mark. An
+// empty file placed over nothing is one line of input, told without the line ends around it.
 function filePlaced(home: Home, args: readonly string[]): Ran {
     const [rel = '', mark = '', , input = ''] = args;
-    const [was = '', line = '', ...text] = input.split('\n');
+    const given = input.includes('\n') ? input : `\n${input}\n`;
+    const [was = '', line = '', ...text] = given.split('\n');
     const content = text.join('\n');
     const now = home.get(rel);
     const held =

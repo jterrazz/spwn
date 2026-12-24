@@ -27,6 +27,7 @@ app/cli/specs/stories/doctor/shadowed-open.spec.yaml
 app/cli/specs/stories/doctor/shadowed.spec.yaml
 app/cli/specs/stories/doctor/without-tart-linux.spec.yaml
 app/cli/specs/stories/extensions/followed-linux.spec.yaml
+app/cli/specs/stories/extensions/followed-malformed-linux.spec.yaml
 app/cli/specs/stories/extensions/off-and-on.spec.yaml
 app/cli/specs/stories/extensions/refuse-an-act-linux.spec.yaml
 app/cli/specs/stories/extensions/scopes-linux.spec.yaml
@@ -188,6 +189,7 @@ app/cli/specs/stories/settings/values-linux.spec.yaml
 app/cli/specs/stories/sources/closed-source-management.spec.yaml
 app/cli/specs/stories/sources/folder-linux.spec.yaml
 app/cli/specs/stories/sources/follow-a-clone-linux.spec.yaml
+app/cli/specs/stories/sources/refuse-a-clone-linux.spec.yaml
 app/cli/specs/stories/sources/remove-linux.spec.yaml
 app/cli/specs/stories/sources/remove-unknown-linux.spec.yaml
 app/cli/specs/stories/sources/unread-linux.spec.yaml
@@ -227,6 +229,7 @@ extensions/activity/specs/stories/span.spec.yaml
 extensions/activity/specs/stories/unread-linux.spec.yaml
 extensions/automations/specs/stories/absent-linux.spec.yaml
 extensions/automations/specs/stories/agents-linux.spec.yaml
+extensions/automations/specs/stories/agents-remove-linux.spec.yaml
 extensions/automations/specs/stories/jobs.spec.yaml
 extensions/automations/specs/stories/not-open.spec.yaml
 extensions/awake/specs/stories/closed.spec.yaml
