@@ -140,9 +140,16 @@ export const badLines = new Mode({
 
 export const unlocked = new Mode({
     code: 'machine.unlocked',
-    repair: 'delete it with `spwn machines delete <machine> --confirm <machine>`, then make it again',
+    repair: 'start it again with `spwn machines start <machine>`: its disk is as it was. When it fails again, the words after its name say why. If it prints another host key, ask who changed it before you use it',
     type: failed,
     when: 'the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network',
+});
+
+export const unready = new Mode({
+    code: 'machine.unready',
+    repair: 'start it again with `spwn machines start <machine>`: its disk is as it was, and a slow boot alone can end this way. When it fails again, `spwn machines logs <machine>` says what it printed',
+    type: failed,
+    when: 'the machine did not finish starting in the time its start waits for it, so it was stopped; nothing says that it is not locked down',
 });
 
 export const interrupted = new Mode({

@@ -16,8 +16,10 @@ import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contra
 import type { Shell } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
 import { bridged } from '../../domain/network.ts';
+import { awaited, boot, carried } from './late.ts';
 import type { Record } from './record.ts';
-import { channel, joined, withoutCancel } from './said.ts';
+import { carries, channel, joined, withoutCancel } from './said.ts';
+import { unanswered } from './window.ts';
 
 export type { Shell } from '../../application/gateway/guest.ts';
 
@@ -239,9 +241,10 @@ export async function answered(
     }
 }
 
-// value: what a lockdown reads of the host whose machine it locks: whether Spwn made the guest, the port of root,
+// value: what a lockdown reads of the host whose machine it locks: the time a boot is given, whether Spwn made the guest, the port of root,
 // this Mac's key, and the pin of the key a guest printed.
 export type Locking = {
+    readonly boot: number;
     readonly keys: Keys | undefined;
     readonly made: (context: Context, name: string) => Promise<boolean>;
     readonly pin: (context: Context, guest: string, said: Ran) => Promise<string>;
@@ -252,7 +255,8 @@ export type Locking = {
 // that Spwn made the guest, read again here and never a constant: a guest with no record runs nothing. The host key
 // the guest prints is pinned in its record at its first lockdown, and kept there whatever follows, the dial dropped
 // after the print included; a guest that prints another key than the one pinned, or no key, is not locked down, and
-// nothing more runs in it. The password of `admin` is taken away only once this Mac's key is in and a login by it at
+// nothing more runs in it. A guest that does not answer yet, or whose sshd has made no key or does not listen, is
+// asked again until its boot is spent, and is then late, never said unlocked. The password of `admin` is taken away only once this Mac's key is in and a login by it at
 // the guest's address over the pinned channel answered: with no key to put in, the lockdown refuses after the pin as
 // `keyless`, and the password stays, so the owner is never locked out. The marker is read back only after every step
 // answered.
@@ -280,14 +284,27 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
             const authorized = await host.root(guest, made, run).authorize(context, steps);
             try {
                 progressOf(context).step(`verify host key ${guest}`);
-                const print = await authorized.run(context, printed.command);
-                const key = await host.pin(context, guest, print);
-                if (keyed === undefined) {
+                const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
+                const key = await awaited(
+                    context,
+                    { deadline, early: (error) => carries(error, unprinted) },
+                    async (asked) => {
+                        const print = await carried(
+                            async () => await authorized.run(asked, printed.command),
+                            unprinted,
+                        );
+                        return await host.pin(context, guest, print);
+                    },
+                );
+                const login = keyed;
+                if (login === undefined) {
                     throw refusal;
                 }
                 await answered(context, authorized, install);
                 progressOf(context).step(`verify device login ${guest}`);
-                await keyed.prove(context, address, key);
+                await awaited(context, { deadline, early: unanswered }, async (asked) => {
+                    await login.prove(asked, address, key);
+                });
                 await answered(context, authorized, [closed, folder, marked]);
                 const ran = await authorized.run(context, looked.command);
                 return { read: ran.exit === 0 };

@@ -68,6 +68,7 @@ import {
     unlocked,
     unpinned,
     unreached,
+    unready,
 } from './modes.ts';
 import { idle } from './resting.ts';
 
@@ -103,6 +104,7 @@ export const start: Plans<typeof nameInput, Machine> = {
         crowded,
         badMount,
         unlocked,
+        unready,
         unpinned,
         unreached,
         interrupted,

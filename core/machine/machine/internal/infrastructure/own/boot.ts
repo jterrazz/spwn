@@ -5,18 +5,13 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { noKey, unpinned, unreached } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
+import { boot, firstWait, longest } from './late.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { carries, channel, halted, joined, paused, withoutCancel } from './said.ts';
 import type { At } from './said.ts';
-
-// value: how long a guest that booted is given to print its host key over the hypervisor's channel, and the first and
-// the longest wait between two asks, in milliseconds.
-const boot = 120_000;
-const firstWait = 250;
-const longest = 5000;
 
 // value: what a boot reads of the host whose machine it pins and keys: its records, the time a boot is given, this
 // Mac's key, whether Spwn made an image and locks a machine made from it, the port of root, whether Spwn made a guest,

@@ -14,7 +14,7 @@ export const unseen =
 
 // value: whether a dial failed for want of an answer at the address, or of an address: nothing listening yet, nothing
 // answering at it, no route to it yet, or no address of the guest's own seen yet, a link-local one alone included.
-function unanswered(error: unknown): boolean {
+export function unanswered(error: unknown): boolean {
     if (held(error)?.mode.code === selfAssigned.code) {
         return true;
     }

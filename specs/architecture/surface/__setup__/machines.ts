@@ -16,7 +16,7 @@ export const machineGuidance = {
     'hypervisor.tart-untrusted':
         'The Tart file failed a path, ownership, identity or recorded checksum check. Refuse this copy. The checksum does not authenticate its original download.',
     'hypervisor.unaddressed':
-        'Spwn obtained no address for lockdown. Check that the guest stopped.',
+        'Spwn obtained no address for lockdown. Check that the guest stopped, then start it again.',
     'hypervisor.unbridged':
         'The default network interface is absent or unreadable. Check the guest before another bridged start.',
     'hypervisor.unlocked':
@@ -65,6 +65,8 @@ export const machineGuidance = {
         'Creation succeeded but following the requested Machinefile failed. Check the machine and its followed path.',
     'machine.unlocked':
         'Lockdown failed or the key differed from the first pin. Check the guest and its network before retrying.',
+    'machine.unready':
+        'The guest leased no address or did not answer before its boot was spent. Start it again: nothing says that its lockdown failed.',
     'machine.unpinned':
         'A required host key is absent, late or different from the pin. Spwn refuses the unverified connection. Check that a guest started for this request stopped.',
     'machine.unreached':

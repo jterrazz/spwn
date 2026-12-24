@@ -5,7 +5,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Ran } from '../../../../hypervisor/contract/hypervisor.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { noMachine, unlocked } from '../../../contract/modes.ts';
+import { noMachine, unlocked, unready } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import type { Host, Keys } from '../../../internal/infrastructure/own/host.ts';
 import { lockdown } from '../../../internal/infrastructure/own/lockdown.ts';
@@ -270,6 +270,74 @@ describe('lockdown', () => {
             another,
             ['', false],
         ]);
+    });
+
+    test('a good machine whose boot is slow is asked again until it answers, then locked down', async () => {
+        // Given - a machine locked down once, whose next boot has an agent that answers nothing at its first ask, prints
+        // no host key at its second, and whose sshd listens after its first dial
+        const l = lockable();
+        await l.host.create(context, order);
+        await l.host.start(context, 'mac-1');
+        await l.host.stop(context, 'mac-1');
+        const inside = l.technology.inside;
+        const early = [
+            { exit: 1, output: '' },
+            { exit: 0, output: '' },
+        ];
+        l.technology.inside = async (name, command) => {
+            const first = command.includes('/bin/cat') ? early.shift() : undefined;
+            return first ?? (await inside(name, command));
+        };
+        const taken = l.host.keys;
+        let dials = 0;
+        l.host.keys = {
+            install: async (asked, system) => (await taken?.install(asked, system)) ?? [],
+            prove: async (asked, address, hostKey) => {
+                dials += 1;
+                if (dials === 1) {
+                    throw Object.assign(new Error('refused'), { code: 'ECONNREFUSED' });
+                }
+                await taken?.prove(asked, address, hostKey);
+            },
+        };
+        Object.assign(l.host, { boot: 5000 });
+        const before = l.ran.length;
+
+        // When - it is started again
+        const started = await code(l.host.start(context, 'mac-1'));
+
+        // Then - it is locked down as at any start, and on the network
+        expect([
+            started,
+            early.length,
+            dials,
+            l.ran.slice(before),
+            bridged(l.technology),
+        ]).toStrictEqual(['', 0, 2, lockedDown, ['en0', true]]);
+    });
+
+    test('a machine that never answers within its boot is said not ready, never unlocked, and is not to be deleted', async () => {
+        // Given - a guest whose agent answers nothing, then one that leases no address
+        const l = lockable();
+        l.technology.inside = async () => await Promise.resolve({ exit: 1, output: '' });
+        await l.host.create(context, order);
+        const none = new Technology({ disk: 256, name: 'macos' }).mac('macos');
+        const unleased = owned(none, inProcess());
+        unleased.locks = async () => await Promise.resolve(true);
+        await unleased.create(context, order);
+
+        // When - each is started
+        const silent = await code(l.host.start(context, 'mac-1'));
+        const lost = await code(unleased.start(context, 'mac-1'));
+
+        // Then - both stopped off the network and said not ready, and no repair of a start says to delete the machine
+        expect([silent, bridged(l.technology), lost, none.where('mac-1')]).toStrictEqual([
+            unready.code,
+            ['', false],
+            unready.code,
+            '',
+        ]);
+        expect(`${unready.repair} ${unlocked.repair}`).not.toContain('delete');
     });
 
     test('testALockdownWhoseMarkerIsNotReadStopsTheMachine', async () => {

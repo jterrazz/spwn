@@ -22,6 +22,7 @@ import {
     unlocked,
     unpinned,
     unreached,
+    unready,
 } from '../../contract/modes.ts';
 import { sized } from '../domain/defaults.ts';
 import { mounts } from '../domain/machine.ts';
@@ -65,6 +66,7 @@ const said = new Set(
         unlocked,
         unpinned,
         unreached,
+        unready,
         strange,
         unproved,
         changed,
