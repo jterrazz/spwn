@@ -118,6 +118,19 @@ export function own(given: {
     );
 }
 
+// value: the system of an image by its name: the one this build fetches it for, or else the one its record says, empty
+// for an image this Mac does not hold.
+function systemOn(shelf: Shelf): (context: Context, name: string) => Promise<string> {
+    return async (context, name) => {
+        const pin = fetched.find((one) => one.name === name);
+        if (pin !== undefined) {
+            return pin.system;
+        }
+        const [record, found] = await opened(kept, document, shelf).get(context, name);
+        return found ? (record?.system ?? '') : '';
+    };
+}
+
 // invariant: what an image bakes is installed by the plugins key alone, handed exactly the list `vm.image.bake` says:
 // nothing else is taken back, and a list with no key to install it is refused, never skipped.
 async function baked(
@@ -181,17 +194,24 @@ function told(shelf: Shelf): Images {
     });
 }
 
+type Knows = (context: Context, name: string) => Promise<boolean>;
+
 // value: whether a machine made from that image is locked down before it reaches the network, as this build declares
 // it or its record on shelf says the system it runs. An image Spwn neither fetched nor built declares none.
-export function locks(shelf: Shelf): (context: Context, name: string) => Promise<boolean> {
+export function locks(shelf: Shelf): Knows {
     const images = told(shelf);
     return async (context, name) => await images.locks(context, name);
 }
 
 // value: whether Spwn fetched or built the image of that name, so knows how its login was set.
-export function knows(shelf: Shelf): (context: Context, name: string) => Promise<boolean> {
+export function knows(shelf: Shelf): Knows {
     const images = told(shelf);
     return async (context, name) => await images.knows(context, name);
+}
+
+// value: what is known of an image by its name: the two above, and the system it runs.
+export function knowing(shelf: Shelf) {
+    return { knows: knows(shelf), locks: locks(shelf), system: systemOn(shelf) };
 }
 
 // value: what needs its owner, among what was left.

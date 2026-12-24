@@ -143,6 +143,7 @@ export const create: Plans<typeof createInput, Machine> = {
         hostFailed,
     ],
     example: "machines create 'Dev Linux' --image base-ubuntu --disk 100G",
+    here: (input) => input.from !== '',
     inputs: createInput,
     lasts: 'operation',
     mark: 'plans',

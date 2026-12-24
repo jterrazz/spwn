@@ -116,6 +116,11 @@ a script fetched from its address, a key planned on the machine alone.
 Each has a `kind`. `coverable` is false when one of them leaves a step
 unread, and the plan of such a preview is never covered.
 
+It plans [for the system the file asks for](internal/application/targets.ts):
+the one its image says, or the one it builds. `--system` wins over both.
+A file that names neither is planned for Linux, and the preview says it
+assumed it.
+
 `spwn machines create --from <file> --preview <digest> --press <word>` ties the
 preview to the machine it makes, in this engine's memory. It makes nothing
 when the file no longer reads as that preview, when that preview is not

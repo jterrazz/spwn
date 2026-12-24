@@ -127,7 +127,7 @@ export const documents: Readonly<Record<string, unknown>> = {
         ],
         sources: [{ digest: 'sha256:2bm3', kind: 'pack', name: 'kit' }],
         steps: [{ does: 'install git', key: 'plugins', root: true, run: 'apt-get install git' }],
-        target: { arch: 'arm64', distro: 'ubuntu', release: '24.04', system: 'linux' },
+        target: { arch: 'arm64', by: 'image', distro: 'ubuntu', release: '24.04', system: 'linux' },
         coverable: true,
         unknown: [{ key: '', kind: 'held', says: 'what the image already holds' }],
         values: [{ from: '@spwn/developer', key: 'image', value: '@spwn/ubuntu-24.04' }],

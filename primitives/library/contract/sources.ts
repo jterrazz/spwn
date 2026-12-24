@@ -43,6 +43,7 @@ export const add: Acts<typeof addInput, Followed> = {
         unkept,
     ],
     example: 'sources add studio git@github.com:harbour--example/harbour-fleet.git',
+    here: (input) => input.clone !== '',
     inputs: addInput,
     mark: 'acts',
     name: 'sources.add',

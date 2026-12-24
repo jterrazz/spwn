@@ -72,6 +72,7 @@ publishes:
         - machines.cp
         - machines.logs
     here:
+        - machines.create
         - machines.cp
     plans:
         - machines.start

@@ -52,6 +52,7 @@ publishes:
         - machinefile.follow
         - machinefile.explain
         - machinefile.validate
+        - machinefile.preview
     pages:
         - machinefile
     plans:

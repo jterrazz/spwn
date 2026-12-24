@@ -17,14 +17,6 @@ type Mine = (id: string) => boolean;
 const word = (value: unknown): string | undefined =>
     typeof value === 'string' ? value : undefined;
 
-// value: the system an image is made of, by the name its own file has in the Library. A name that says none is asked
-// value: for Linux, and what it does not say is left out.
-function targetOf(image: string | undefined): Readonly<Record<string, string>> {
-    const said = /^(?<system>debian|ubuntu)(?:-(?<release>\d+(?:\.\d+)?))?$/u.exec(image ?? '');
-    const { release, system = 'linux' } = said?.groups ?? {};
-    return { system, ...(release === undefined ? {} : { release }) };
-}
-
 function brought(value: unknown): Brought | undefined {
     const name = textOf(value, 'name');
     if (name === undefined || !isObject(value) || typeof value.admin !== 'boolean') {
@@ -77,14 +69,14 @@ function foreseen(answer: unknown, file: string): Foreseen | undefined {
     };
 }
 
+// invariant: the engine reads the system from the file and its image, so the window names none.
 // invariant: a preview that is refused, late or of another shape is none, and the job is then set up as it is without.
 export async function foreseenOf(
     link: Link,
     file: string,
-    image: string | undefined,
     attempt?: Attempt,
 ): Promise<Foreseen | undefined> {
-    const input = { machinefile: file, ...targetOf(image) };
+    const input = { machinefile: file };
     const told = await once(link, { call: 'machinefile.preview', input, word: {} }, attempt);
     return told.kind === 'answer' ? foreseen(told.answer, file) : undefined;
 }

@@ -228,7 +228,7 @@ function foreseeing(link: Link, call: string, see: (value: unknown) => void) {
         const seen = { digest: 'sha256:1', press: '1' };
         return call === 'machinefile.covered'
             ? await coveredOf(link, () => true)('m1', seen, attempt)
-            : await foreseenOf(link, '@spwn/web', 'ubuntu', attempt);
+            : await foreseenOf(link, '@spwn/web', attempt);
     }, see);
 }
 

@@ -144,6 +144,7 @@ export async function pressing(extensions: Options['extensions'] = []): Promise<
 
 type Previewed = {
     readonly digest: string;
+    readonly target: object;
     readonly plugins: readonly object[];
     readonly sources: readonly { readonly kind: string; readonly name: string }[];
     readonly steps: readonly { readonly does: string; readonly key: string }[];
@@ -178,7 +179,7 @@ function holding(read: unknown, ...keys: readonly string[]): boolean {
 }
 
 function isPreviewed(read: unknown): read is Previewed {
-    return holding(read, 'coverable', 'digest', 'plugins', 'sources', 'steps', 'unknown');
+    return holding(read, 'coverable', 'digest', 'plugins', 'sources', 'steps', 'target', 'unknown');
 }
 
 function isCovered(read: unknown): read is Covered {
@@ -200,7 +201,8 @@ export async function preview(
     of = file,
     system: readonly string[] = ubuntu,
 ): Promise<Previewed> {
-    const read = await answered(on, 'machinefile', 'preview', of, '--system', ...system);
+    const flags = system.length === 0 ? [] : ['--system', ...system];
+    const read = await answered(on, 'machinefile', 'preview', of, ...flags);
     if (!isPreviewed(read)) {
         throw new Error('the preview answered another document');
     }

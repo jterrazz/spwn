@@ -1,0 +1,23 @@
+description: a system typed wins over the image of the file, and the preview says it was asked
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/planned/, ./__fixtures__/targeted/]
+
+runs:
+    - command: machinefile preview mac.yaml --system ubuntu --release 24.04
+      exit: 0
+      stdout: |
+          file	$PROJECT/mac.yaml
+          for	ubuntu linux 24.04, as asked
+          one yes can cover it	yes
+          preview	{{any}}
+          hello	Say hello	a script	user		
+          plugins	run the install script of hello:
+          inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
+          +echo hello
+          image	"@spwn/macos"	$PROJECT/mac.yaml
+          plugins	["hello"]	$PROJECT/mac.yaml
+          file	$PROJECT/mac.yaml	sha256:6cb83b0016b2473d09f5f27039e5780505561188cc5559e5bdfd322b78ac8133
+          plugin	hello	sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece
+          	what the image already holds: a step it makes needless is left out of the plan
+          	the architecture of the system: none was given
+          create it: `spwn-next machines create <name> --from $PROJECT/mac.yaml --preview {{any}} --press <word>`

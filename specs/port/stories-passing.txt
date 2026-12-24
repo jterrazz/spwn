@@ -78,6 +78,10 @@ app/cli/specs/stories/machinefile/closed-machinefile-reads.spec.yaml
 app/cli/specs/stories/machinefile/confirm-digests-linux.spec.yaml
 app/cli/specs/stories/machinefile/different-linux.spec.yaml
 app/cli/specs/stories/machinefile/explain-a-path-below-a-key.spec.yaml
+app/cli/specs/stories/machinefile/foresee-asked-linux.spec.yaml
+app/cli/specs/stories/machinefile/foresee-assumed-linux.spec.yaml
+app/cli/specs/stories/machinefile/foresee-the-image-linux.spec.yaml
+app/cli/specs/stories/machinefile/foresee-the-system-linux.spec.yaml
 app/cli/specs/stories/machinefile/follow-at-a-nightly-hour.spec.yaml
 app/cli/specs/stories/machinefile/follow-without-schedule-linux.spec.yaml
 app/cli/specs/stories/machinefile/invalid-linux.spec.yaml

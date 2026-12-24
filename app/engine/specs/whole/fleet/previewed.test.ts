@@ -36,8 +36,7 @@ describe('previewed', () => {
             const file = `@spwn/${job}`;
             try {
                 // When - it is previewed, created with that preview and started, and its plan held to it
-                const target = ['--system', 'ubuntu', '--release', '24.04'];
-                const seen = run('machinefile', 'preview', file, ...target, '--json');
+                const seen = run('machinefile', 'preview', file, '--json');
                 const digest = digestOf(seen.stdout);
                 const made = [
                     run(
@@ -83,7 +82,7 @@ describe('previewed', () => {
                 expect([
                     dataOf(seen.stdout, 'coverable'),
                     ...saidOf(seen.stdout, 'unknown', 'kind'),
-                ]).toStrictEqual([true, 'chosen', 'held', 'target']);
+                ]).toStrictEqual([true, 'chosen', 'held']);
             } finally {
                 await engine.stdin.end();
                 await endedWithin(engine);

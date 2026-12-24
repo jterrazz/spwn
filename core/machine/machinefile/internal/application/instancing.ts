@@ -28,7 +28,7 @@ const asking: Extension = {
 
 // value: what previews are read with, and the one memory of presses this brick and a create share.
 export function foreseeing(
-    given: Pick<Foresee, 'blank' | 'unchosen'>,
+    given: Pick<Foresee, 'blank' | 'known' | 'unchosen'>,
     creation: Foresee['creation'] | undefined,
     engine: {
         readonly mark: Foresee['mark'];

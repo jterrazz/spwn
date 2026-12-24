@@ -20,9 +20,9 @@ spwn-next machinefile preview @spwn/developer --system ubuntu --release 24.04 --
 Usage: `spwn-next machinefile preview <machinefile> [--system <system>] [--release <release>] [--arch <arch>] [--json]`
 
 - `<machinefile>`: the Machinefile, by its Library name or a path of the project, as `spwn machines create --from` names it
-- `--system`: the system of the machine it would make: ubuntu, debian, linux or macos; linux when left out
-- `--release`: the version of that system, like 24.04; not checked when left out
-- `--arch`: the architecture, like arm64; not checked when left out
+- `--system`: the system of the machine it would make: ubuntu, debian, linux or macos; the one its image runs when left out, or linux when nothing says it
+- `--release`: the version of that system, like 24.04; when left out, the one its image says, or not checked
+- `--arch`: the architecture, like arm64; when left out, the one its image says, or not checked
 
 When it fails:
 
