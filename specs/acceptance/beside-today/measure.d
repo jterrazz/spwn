@@ -9,7 +9,8 @@
    named from and the descriptor it got, so a name relative to a descriptor is followed to a path; every change of the
    working folder; every rename, removal, link, clone, folder made, change of owner, mode, times, attributes or size,
    each path with the folder it was named from; every bind, listen and connect, with the address family and a local
-   socket's path. A process is followed from the first spwn-next down.
+   socket's path. A process is followed from the first one of either name down: the engine's, handed
+   first, and the command line's, handed second, both by `measure.sh`, so that no name is written here.
    A path is copied in when its call returns, never at entry: the page that holds it may not be resident yet when the
    call enters, and the call itself faults it in. A copy that still fails is an error line of dtrace naming its probe.
    The words of a run are not read: the page of a forked child that holds them is not resident at execve, so they
@@ -19,7 +20,7 @@
 int tracked[int];
 
 proc:::create
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	tracked[args[0]->pr_pid] = 1;
 	printf("%d fork %d %d\n", walltimestamp / 1000000000, pid, args[0]->pr_pid);
@@ -33,13 +34,13 @@ proc:::exit
 }
 
 proc:::exec
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	printf("%d argv %d %s\n", walltimestamp / 1000000000, pid, stringof(args[0]));
 }
 
 syscall::open:entry, syscall::open_nocancel:entry, syscall::open_dprotected_np:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg0;
 	self->flags = arg1;
@@ -48,7 +49,7 @@ syscall::open:entry, syscall::open_nocancel:entry, syscall::open_dprotected_np:e
 }
 
 syscall::openat:entry, syscall::openat_nocancel:entry, syscall::openat_dprotected_np:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg1;
 	self->flags = arg2;
@@ -57,7 +58,7 @@ syscall::openat:entry, syscall::openat_nocancel:entry, syscall::openat_dprotecte
 }
 
 syscall::guarded_open_np:entry, syscall::guarded_open_dprotected_np:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg0;
 	self->flags = arg3;
@@ -78,7 +79,7 @@ syscall::open:return, syscall::open_nocancel:return, syscall::open_dprotected_np
 }
 
 syscall::chdir:entry, syscall::rmdir:entry, syscall::unlink:entry, syscall::mkdir:entry, syscall::chmod:entry, syscall::truncate:entry, syscall::chown:entry, syscall::lchown:entry, syscall::utimes:entry, syscall::setattrlist:entry, syscall::setxattr:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg0;
 	self->dir = -2;
@@ -86,7 +87,7 @@ syscall::chdir:entry, syscall::rmdir:entry, syscall::unlink:entry, syscall::mkdi
 }
 
 syscall::unlinkat:entry, syscall::mkdirat:entry, syscall::fchmodat:entry, syscall::fchownat:entry, syscall::setattrlistat:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg1;
 	self->dir = (int)arg0;
@@ -94,7 +95,7 @@ syscall::unlinkat:entry, syscall::mkdirat:entry, syscall::fchmodat:entry, syscal
 }
 
 syscall::symlink:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg1;
 	self->dir = -2;
@@ -102,7 +103,7 @@ syscall::symlink:entry
 }
 
 syscall::symlinkat:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg2;
 	self->dir = (int)arg1;
@@ -110,7 +111,7 @@ syscall::symlinkat:entry
 }
 
 syscall::fclonefileat:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg2;
 	self->dir = (int)arg1;
@@ -118,7 +119,7 @@ syscall::fclonefileat:entry
 }
 
 syscall::rename:entry, syscall::link:entry, syscall::exchangedata:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg1;
 	self->dir = -2;
@@ -129,7 +130,7 @@ syscall::rename:entry, syscall::link:entry, syscall::exchangedata:entry
 }
 
 syscall::renameat:entry, syscall::renameatx_np:entry, syscall::linkat:entry, syscall::clonefileat:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->path = arg3;
 	self->dir = (int)arg2;
@@ -159,19 +160,19 @@ syscall::chdir:return, syscall::rmdir:return, syscall::unlink:return, syscall::m
 }
 
 syscall::fchdir:entry, syscall::fchmod:entry, syscall::fchown:entry, syscall::futimes:entry, syscall::fsetattrlist:entry, syscall::fsetxattr:entry, syscall::ftruncate:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	printf("%d %s %d %s fd %d\n", walltimestamp / 1000000000, probefunc, pid, execname, (int)arg0);
 }
 
 syscall::bind:entry, syscall::listen:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	printf("%d %s %d %s\n", walltimestamp / 1000000000, probefunc, pid, execname);
 }
 
 syscall::connect:entry, syscall::connect_nocancel:entry
-/execname == "spwn-next" || tracked[pid]/
+/(execname == $$1 || execname == $$2) || tracked[pid]/
 {
 	self->address = arg1;
 	self->connecting = 1;

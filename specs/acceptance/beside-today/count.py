@@ -2,7 +2,9 @@
 its children ran, by phase and per hour; every write, removal, link, clone and change of a file, judged against the
 engine's own folders by the path it reached, a name relative to a folder followed to that folder; the binds, listens
 and connects; the children of the engine still alive at the end; the calls and their exits; the paths dtrace could not
-copy in, by the probe that lost them. Run as
+copy in, by the probe that lost them. It ends 1, each reason on a line that opens with `red:`, when an engine the run
+started left no line in the trace, or when the engine asked sudo for more than the one ticket each opening gives back.
+Run as
 `python3 -I count.py <the run's folder> <the fake home> <the stand-ins' log>`.
 
 invariant: a name that is not a path from the root is joined to the folder it was named from: the working folder of
@@ -19,6 +21,7 @@ run, home, recorder = sys.argv[1], sys.argv[2], sys.argv[3]
 own = [home + "/.local/state/spwn-next", home + "/.local/share/spwn-next", home + "/.config/spwn-next", home + "/.cache/spwn-next"]
 roots = [home + "/.local/state", home + "/.local/share", home + "/.config", home + "/.cache"]
 here = "-2"
+tickets = "/private/var/db/sudo/ts/"
 writing = 0x60B
 named = {"rmdir", "unlink", "mkdir", "chmod", "truncate", "chown", "lchown", "utimes", "setattrlist", "setxattr", "unlinkat", "mkdirat", "fchmodat", "fchownat", "setattrlistat", "symlink", "symlinkat", "fclonefileat", "rename", "link", "exchangedata", "renameat", "renameatx_np", "linkat", "clonefileat"}
 named |= {one + "-from" for one in ("rename", "link", "exchangedata", "renameat", "renameatx_np", "linkat", "clonefileat")}
@@ -78,9 +81,11 @@ def under(pid):
     return False
 
 
-def judged(path):
+def judged(path, process):
     if path is None:
         return "OUTSIDE (a descriptor the trace never saw opened)"
+    if process == "sudo" and path.startswith(tickets):
+        return "sudo's own tickets"
     if path.startswith("/dev/"):
         return "a device"
     if path == recorder:
@@ -135,7 +140,7 @@ for at, kind, rest in events:
         if int(got) >= 0 and path is not None:
             files.setdefault(pid, {})[int(got)] = path
         if int(flags, 16) & writing and path != "/dev/dtracehelper":
-            effects[(judged(path), who, "write-open", process, path or "?")] += 1
+            effects[(judged(path, process), who, "write-open", process, path or "?")] += 1
     elif kind == "chdir":
         _, process, dirfd, got, path = rest.split(" ", 4)
         path = reached(pid, dirfd, path)
@@ -148,11 +153,11 @@ for at, kind, rest in events:
     elif kind in named:
         _, process, dirfd, got, path = rest.split(" ", 4)
         path = reached(pid, dirfd, path)
-        effects[(judged(path), who, kind, process, path or "?")] += 1
+        effects[(judged(path, process), who, kind, process, path or "?")] += 1
     elif kind in descriptors:
         _, process, _, fd = rest.split(" ")
         path = files.get(pid, {}).get(int(fd))
-        effects[(judged(path), who, kind, process, path or f"fd {fd}")] += 1
+        effects[(judged(path, process), who, kind, process, path or f"fd {fd}")] += 1
 
 print("phases (minutes):", ", ".join(f"{name} {value:.1f}" for name, value in sorted(minutes.items())))
 print("== programs the engine and its children ran: phase, program -> count (per hour)")
@@ -185,3 +190,14 @@ for line in open(os.path.join(run, "calls.txt")):
 print("== calls: phase, words, exit -> count")
 for (ph, words, code), count in sorted(calls.items()):
     print(f"  {count:5}  {ph:8} exit {code}  {words}")
+
+followed = {int(rest.split(" ", 1)[0]) for _, _, rest in events}
+red = [f"the trace followed nothing of the engine {pid}" for pid in engines if pid not in followed]
+if not engines:
+    red.append("the run started no engine")
+asked = sum(count for (ph, program), count in programs.items() if ph != "client" and program == "/usr/bin/sudo")
+if asked > len(engines):
+    red.append(f"the engine ran sudo {asked} times over {len(engines)} openings")
+for reason in red:
+    print("red:", reason)
+sys.exit(1 if red else 0)
