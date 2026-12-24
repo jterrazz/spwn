@@ -107,7 +107,7 @@ export const machineGuidance = {
     'machinefile.unseen':
         'The apply request, or an update with steps, lacks the plan digest. Read the steps before authorizing them.',
     'plugins.already-there':
-        'The command stands there with no record of Spwn. Check who installed it before moving or removing it.',
+        'The command stands there and Spwn cannot call it its own. Do what the refusal says of the file it names.',
     'plugins.draft-unwritten':
         'Spwn could not write the draft to the named folder. Check for partial output.',
     'plugins.dump-unread':

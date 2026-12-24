@@ -10,7 +10,7 @@ export const stillNeeded = new Mode({
 
 export const alreadyThere = new Mode({
     code: 'plugins.already-there',
-    repair: 'move the file it names away, or remove it the way it was installed, then install again',
+    repair: 'do what it says of the file it names, then install again',
     type: refused,
-    when: 'a command the plugin gives is already on the machine with no record of Spwn, so nothing was installed',
+    when: 'a command the plugin gives is already on the machine and Spwn cannot call it its own, so nothing was installed',
 });

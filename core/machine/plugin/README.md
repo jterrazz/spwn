@@ -521,6 +521,12 @@ Because Spwn has no record of it, so it is yours: a file you put in
 away, then install again to have the copy Spwn installs. A plugin that only
 requires the command uses yours.
 
+A command another plugin of Spwn gives is no refusal: `@spwn/job-uv` gives `uv`,
+so `spwn plugins install @spwn/uv` names `@spwn/job-uv`, installs nothing and
+exits 0. Use the command as it is, and leave its file: moving it breaks the role.
+If the install of that plugin did not finish, the refusal asks you to install
+it again first.
+
 A package that `apt-get remove` took off keeps its settings, and counts as not
 installed. The next install of Spwn has its receipt.
 

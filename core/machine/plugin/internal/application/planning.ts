@@ -70,7 +70,7 @@ export type Planned = {
     readonly besides?: readonly Notice[] | undefined;
     // value: the plugins it was asked for whose command a file Spwn did not install holds.
     readonly taken?: readonly Notice[] | undefined;
-    // value: the notices of what stands in the place of what a tool needs, which its answer says too.
+    // value: the notices of what stands in the place of what a tool needs or gives, which its answer says too.
     readonly stands?: readonly Notice[] | undefined;
     // value: the tools already there that no record names, which the plan leaves.
     readonly seen?: readonly LeftCopy[];
@@ -200,8 +200,8 @@ export async function installs(
         const asked = { requiring: true, wanted: given.wanted, policies: given.policies };
         const chosen = await read(context, handed, reads.machine, asked);
         const lists = foreseeing(reads, archive, { chosen, records: given.records });
-        const taken = await occupied(context, reads.machine, chosen, given);
-        const notices: Notice[] = [...taken];
+        const held = await occupied(context, { ...handed, machine: reads.machine }, chosen, given);
+        const notices: Notice[] = [...held.taken, ...held.given];
         for (const one of chosen) {
             const { app } = one.manifest;
             const there = await sightedOf(context, reads.machine, [one], { ...given, brought });
@@ -236,8 +236,8 @@ export async function installs(
         notices.push(...foretoldOf(allows), ...silences(context, await archive.stale()));
         noted(context, chosen, acts);
         const needed = chosen.map(({ name }) => name);
-        const said = { besides, notices, provides: promised(chosen), seen, stands, taken };
-        return { acts, allows, needed, records, ...said };
+        const said = { besides, notices, provides: promised(chosen), seen, taken: held.taken };
+        return { acts, allows, needed, records, ...said, stands: [...held.given, ...stands] };
     });
 }
 
