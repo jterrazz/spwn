@@ -1,0 +1,21 @@
+description: a cache folder the guest cannot read is named, never left out
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/unread/]
+
+runs:
+    - command: storage show --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          used	28.5 GB
+          free	0.4 GB
+          images	0 GB
+          npm	npm cache	0 GB
+          Library/Developer/Xcode/DerivedData	not read
+          .cache	not read
+      stderr: ''
+    - command: storage show --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","used":29162,"free":425,"images":0,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3}],"unread":[{"folder":"Library/Developer/Xcode/DerivedData","why":"unreadable"},{"folder":".cache","why":"unreadable"}]},"citation":null,"machine":"dev"}
+      stderr: ''

@@ -149,4 +149,37 @@ describe('storage', () => {
         expect(full.html.text).toContain('data-tone="warn"');
         expect(full.content.text).toContain('85% used');
     });
+
+    test.each([MAC, LINUX])(
+        'a cache folder of %s with no size is named with why, and the total says it lacks it',
+        async (place) => {
+            // Given - a disk with one folder that could not be read and one too slow to size, then with a sized one too
+            const unsized = [
+                { name: 'Library/Developer/Xcode/DerivedData' },
+                { name: '.cache', slow: true as const },
+            ];
+            const sized = { ...disk, rebuilt: [{ name: 'npm cache', size: 3 }], unsized };
+
+            // When - each is drawn, then the disk with every folder sized
+            const [alone, beside, whole] = [
+                await draw({ ...disk, unsized }, [], place),
+                await draw(sized, [], place),
+                await draw(disk, [], place),
+            ];
+
+            // Then - each folder has its row, the disk says where they are counted, and only a sized one can be freed
+            const told =
+                /Xcode\/DerivedData\s*Could not be read\s*\.cache\s*Took too long to size/u;
+            const counted = '2 cache folders could not be sized, so counted in Used.';
+            const texts = [alone, beside, whole].map((one) => one.content.text);
+            expect(texts.map((text) => [told.test(text), text.includes(counted)])).toStrictEqual([
+                [true, true],
+                [true, true],
+                [false, false],
+            ]);
+            expect(alone.content.text).not.toContain('Free space…');
+            expect(beside.content.text.includes('Free space…')).toBe(place === LINUX);
+            expect(whole.content.text).not.toMatch(/could not be sized|Could not be read/u);
+        },
+    );
 });

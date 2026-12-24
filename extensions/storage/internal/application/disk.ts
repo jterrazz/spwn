@@ -8,7 +8,7 @@ import {
     unchanged,
     writesUnknown,
 } from '@spwn/core/extension';
-import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
+import type { Context, Finding, Machine, Ran, Step } from '@spwn/core/extension';
 
 import { cacheFolder } from '../../contract/acts.ts';
 import {
@@ -42,6 +42,7 @@ import {
     unread as notRead,
     read as readDisk,
     size as sizeOf,
+    sizing,
     slow,
     nearlyFull as tight,
     volume,
@@ -158,16 +159,16 @@ export class Disk {
     // back.
     async sized(context: Context, machine: Machine, folder: string): Promise<Sized> {
         const [bounded, passed] = this.#bound(context);
-        let ran: undefined | { readonly exit: number; readonly output: string };
+        let ran: Ran | undefined;
         try {
-            ran = await machine.run(bounded, '/usr/bin/du', '-skPx', folder);
+            ran = await machine.run(bounded, ...sizing(folder));
         } catch {
             ran = undefined;
         }
         if (passed()) {
             return slow;
         }
-        return ran === undefined ? notRead : sizeOf(ran.exit, ran.output);
+        return ran === undefined ? notRead : sizeOf(ran.exit, ran.output, ran.errors ?? '');
     }
 }
 

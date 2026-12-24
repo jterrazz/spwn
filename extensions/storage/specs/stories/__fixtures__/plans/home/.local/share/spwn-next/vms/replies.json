@@ -51,6 +51,8 @@
   },
   {
     "argv": [
+      "/usr/bin/env",
+      "LC_ALL=C",
       "/usr/bin/du",
       "-skPx",
       "/srv/dev/.npm"
