@@ -13,21 +13,13 @@ export type Rows = {
 // renamed or emptied, over the one table, which never changes.
 export type Step = (rows: Rows) => void;
 
-// value: one release the owner was given: its name, the stamp of the shape of its memory, and, for every release after
-// the first, the step that brings the memory of the release before it to its own shape.
+// value: one shape of the memory, by the name of its entry: its stamp and, for every entry after the first, the step
+// that brings the memory of the entry before it to its own shape.
 export type Release = { readonly release: string; readonly stamp: number; readonly step?: Step };
 
 // invariant: optional journal, package, image and machine fields, and the copies a move left, need no row rewrite.
 export const releases: readonly Release[] = [
-    { release: '0.1', stamp: 458_718_312 },
-    { release: '0.2', stamp: 200_704_365, step: () => undefined },
-    { release: '0.3', stamp: 484_085_861, step: () => undefined },
-    { release: '0.4', stamp: 157_050_867, step: () => undefined },
-    { release: '0.5', stamp: 1_405_154_838, step: () => undefined },
-    { release: '0.6', stamp: 220_679_002, step: () => undefined },
-    { release: '0.7', stamp: 303_869_782, step: () => undefined },
-    { release: '0.8', stamp: 108_223_761, step: () => undefined },
-    { release: '0.9', stamp: 74_867_634, step: () => undefined },
+    { release: '0.9', stamp: 74_867_634 },
     { release: '0.10', stamp: 1_154_421_698, step: () => undefined },
     { release: '0.11', stamp: 1_490_653_364, step: () => undefined },
     { release: '0.12', stamp: 1_187_370_051, step: () => undefined },

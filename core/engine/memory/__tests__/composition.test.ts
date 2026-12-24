@@ -95,7 +95,7 @@ describe('composition', () => {
         // When - each is checked against the ledger of the releases
         const said = [released(stamp(), releases), released(stamp(movedStore), releases)];
 
-        // Then - the shape is the head, the ledger's one release, and the moved one is told to append a release
+        // Then - the shape is the head, and the moved one is told to append a release
         expect(releases.at(-1)?.stamp).toBe(golden);
         expect(said[0]).toBe('');
         expect(said[1]).toContain(`stamped ${String(stamp(movedStore))}`);
