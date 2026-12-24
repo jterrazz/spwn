@@ -14,12 +14,14 @@ import type {
 import type { AddInput } from '../../contract/inputs.ts';
 import {
     invalid,
+    noGit,
     notFollowed,
     taken,
     unkept,
     unreachable,
     unreadable,
 } from '../../contract/modes.ts';
+import { errNoGit } from '../../contract/ports.ts';
 import type { Filesystem } from '../../contract/ports.ts';
 import { addressed, same } from '../domain/address.ts';
 import { cloned } from '../domain/clone.ts';
@@ -109,8 +111,13 @@ async function faultsOf(
         const [, faults] = await read(context, await reading);
         return faults;
     } catch (error) {
-        throw unreadable.because(name, error);
+        throw error === errNoGit ? noGit.of(name) : unreadable.because(name, error);
     }
+}
+
+// value: the failure of a copy that could not be fetched: a Mac with no Git reached nothing, and its address is sound.
+function unfetched(name: string, error: unknown): Error {
+    return error === errNoGit ? noGit.of(name) : unreachable.because(name, error);
 }
 
 // invariant: a source is followed only once its address is checked, its copy is whole, stands at the commit fetched
@@ -137,7 +144,7 @@ export async function added(
     try {
         commit = await sources.copies.fetch(context, name, address);
     } catch (error) {
-        throw unreachable.because(name, error);
+        throw unfetched(name, error);
     }
     const faults = await faultsOf(
         name,
@@ -190,7 +197,7 @@ async function moved(sources: Sources, context: Context, one: Source): Promise<M
         commit = await sources.copies.fetch(context, one.name, addressed(one.address));
         changed = await sources.copies.changed(context, one.name, one.commit, commit);
     } catch (error) {
-        throw unreachable.because(one.name, error);
+        throw unfetched(one.name, error);
     }
     try {
         await sources.followed.follow(context, { ...one, commit });

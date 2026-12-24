@@ -258,6 +258,7 @@ publishes:
                 machine.two-macs,
                 machine.bad-mount,
                 machine.unlocked,
+                machine.unready,
                 machine.unpinned,
                 machine.unreached,
                 machine.host-failed,

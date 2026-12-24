@@ -314,8 +314,9 @@ describe('build', () => {
     // lockdown a machine of a fetched macOS image is, run at its start before it reaches the network, which keeps it
     // off the network while no key of this Mac can take the password's place.
     test('testAMachineMadeFromABuiltImageHasNoDefaultPasswordLogin: the Linux base locks admin before its image is made, and a machine of the macOS base is held to its lockdown at its start', async () => {
-        // Given - the composed core over a registry that holds the Ubuntu base and a macOS base, and a Machinefile of each
+        // Given - a registry of an Ubuntu and a macOS base, a Machinefile of each, and a guest mac that prints its key alone
         const rooted: string[] = [];
+        const guests = baking(rooted);
         const on = await fleet(
             [
                 { name: 'ubuntu', recorded: false, running: false, whole: true },
@@ -324,7 +325,14 @@ describe('build', () => {
             {
                 besides: library,
                 guests: {
-                    ...baking(rooted),
+                    ...guests,
+                    answers: (name, command, input) =>
+                        guests.answers?.(name, command, input) === undefined ||
+                        name !== 'mac' ||
+                        command[0] !== 'sudo' ||
+                        command.at(-1)?.endsWith('_key.pub') === true
+                            ? guests.answers?.(name, command, input)
+                            : { errors: '', exit: 1, output: '' },
                     bases: { [macRepository]: { machine: 'macos', os: 'darwin' } },
                     resizes: true,
                     route: '   route to: default\n  interface: en0\n',

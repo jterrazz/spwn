@@ -11,6 +11,10 @@ import type { Machine } from '../../../../extension/machine.ts';
 // value: a machine that answers nothing and notes which grant each reach would need.
 export function probe(): { readonly machine: Machine; readonly reached: Grant[] } {
     const reached: Grant[] = [];
+    const holdsNo = (what: string) => async (): Promise<never> => {
+        reached.push(homeFiles);
+        return await Promise.reject(new Error(`the probe holds no ${what}`));
+    };
     const machine: Machine = {
         address: async () => {
             reached.push(runOnMachine);
@@ -26,24 +30,17 @@ export function probe(): { readonly machine: Machine; readonly reached: Grant[] 
             reached.push(hostFiles);
             return await Promise.reject(new Error('the probe has no home'));
         },
-        installed: async () => {
-            reached.push(homeFiles);
-            return await Promise.reject(new Error('the probe holds no program'));
-        },
+        installed: holdsNo('program'),
+        installedEach: holdsNo('program'),
         name: () => 'probe',
         mark: () => '',
         now: () => '1970-01-01T00:00:00.000Z',
-        read: async () => {
-            reached.push(homeFiles);
-            return await Promise.reject(new Error('the probe holds no file'));
-        },
+        read: holdsNo('file'),
+        readEach: holdsNo('file'),
         remember: async () => {
             await Promise.resolve();
         },
-        remove: async () => {
-            reached.push(homeFiles);
-            await Promise.reject(new Error('the probe holds no file'));
-        },
+        remove: holdsNo('file'),
         root: async () => {
             reached.push(runAsRoot);
             return await Promise.reject(new Error('the probe runs nothing as root'));

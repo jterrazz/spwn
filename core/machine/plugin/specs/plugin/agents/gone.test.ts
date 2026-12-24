@@ -5,7 +5,25 @@ import { roots } from '../__setup__/shell.ts';
 import { back, bare, codexs, lair, shared } from './__setup__/older.ts';
 import type { Lair } from './__setup__/older.ts';
 
+// value: what a step prints, run by the real shell in a home.
+function printed(home: string, run: readonly string[]): string {
+    return Bun.spawnSync([...run], {
+        env: { HOME: home, PATH: '/usr/bin:/bin' },
+    }).stdout.toString();
+}
+
 // invariant: a skill given no more takes its older copy back by the same rule as a move: only as Spwn placed it.
+// value: what the step that takes back the older of two copies prints, when the home changed after its plan.
+async function toldAfter(change: (home: Lair) => void): Promise<string> {
+    const home = lair();
+    home.copy(shared);
+    home.copy(codexs);
+    const plan = await home.plan(['codex']);
+    change(home);
+    const [act] = plan.acts;
+    return printed(home.at(''), act?.step.run() ?? []);
+}
+
 describe('gone', () => {
     afterEach(settled);
 
@@ -65,6 +83,25 @@ describe('gone', () => {
             expect([shared, codexs].map(home.stands)).toStrictEqual([false, false]);
         },
     );
+
+    test('a copy that is no longer alone, or no longer as placed, says which when its step runs', async () => {
+        // Given - a plan of the older copy, read while it was as Spwn placed it (`toldAfter`)
+        const at = `~/${codexs} stays`;
+
+        // When - a file is written in it, or a link is made to it, before the step
+        const edited = await toldAfter((home) => {
+            writeFileSync(home.at(`${codexs}/notes.md`), 'mine\n');
+        });
+        const reached = await toldAfter((home) => {
+            home.link(`../../${codexs}`, '.claude/skills/mine');
+        });
+
+        // Then - each says what is true of the copy, and nothing of when it came
+        expect([edited, reached]).toStrictEqual([
+            `${at}: it is not just what Spwn placed there, or Spwn cannot tell\n`,
+            `${at}: ~/.claude/skills/mine leads to it\n`,
+        ]);
+    });
 
     test.each(ways)('a copy the link of a person leads to stays when %s', async (_what, plan) => {
         // Given - one copy, and a link to it where the new one would be

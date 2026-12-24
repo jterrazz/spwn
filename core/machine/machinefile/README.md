@@ -38,7 +38,9 @@ kinds are refused.
 normally resolves paths against your current directory before sending
 them. The engine opens an absolute path from its containing directory.
 Relative parent paths in `extends` then resolve [beside that file](internal/domain/beside.ts),
-including `..`. Check the entire chain before following a file.
+including `..`. Check the entire chain before following a file. The plan [says](internal/application/outside.ts)
+which file it read when a link or `extends` led it out of the folder named, or out of
+the project for a file named by a relative path.
 Relative paths received as such use the project file adapter, which
 rejects traversal. NUL, links and oversize reads can give
 `machinefile.unreadable`. Naming a file, even a Library name, makes
@@ -174,7 +176,9 @@ Edit that file for a lasting exclusion. Unknown phases give
 [Approve a change](../../../docs/guides/approve-a-change.md) walks through
 `--seen` and bare `--yes`. Without a digest, ordinary apply and updates with
 steps refuse with `machinefile.unseen`. Its [subject](../../kernel/failure/failure.ts)
-can stop after 4,096 characters even in JSON. Never approve a truncated
+says each step in one line, and a script by how many lines it has:
+`spwn machinefile plan --json` writes the added ones whole. It can stop
+after 4,096 characters even in JSON. Never approve a truncated
 preview. Removal requests have an additional size check below. A mismatched
 digest gives `machinefile.plan-changed` before execution. The [machine
 page](internal/infrastructure/page/plan.ts) offers Apply only for a plan
@@ -282,8 +286,10 @@ can give `machinefile.root-refused` without starting the plan. Ordinary
 steps use the machine handle. The root provider depends on the target.
 
 A reported step failure stops that key and blocks dependent work.
-Independent keys can finish. `machinefile.step-failed` can report how
-many steps ran and which waited. The engine tries to record completed
+Independent keys can finish. `machinefile.step-failed` names the machine,
+the step, its exit and the end of what the step answered: at most five
+lines and 600 letters, with secrets withheld. It can report how many
+steps ran and which waited. The engine tries to record completed
 keys on apply. The record write itself can fail after changes have
 landed. Read the new plan before retrying. It can repeat work.
 

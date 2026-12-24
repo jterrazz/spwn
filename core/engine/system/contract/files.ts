@@ -73,6 +73,7 @@ export type Files = {
     readonly nonce?: () => Uint8Array;
     readonly holdFile?: (context: Context, root: string, name: string) => Promise<HeldFile>;
     readonly fileStamp?: (context: Context, name: string) => Promise<string>;
+    readonly fileTakes?: (context: Context, name: string) => Promise<number | undefined>;
     readonly fileIdentity?: (context: Context, name: string) => Promise<Identity>;
     readonly identity: (context: Context, folder: string) => Promise<FolderIdentity>;
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;

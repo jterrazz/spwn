@@ -2,7 +2,9 @@ import { settled } from '@spwn/test/double';
 
 import { defineKey } from '../../../../../extension/key.ts';
 import type { Key } from '../../../../../extension/key.ts';
+import { strict } from '../../../../../extension/strict.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
+import { plan } from '../../../contract/documents.ts';
 import { commit, sleeping } from '../__setup__/nights.ts';
 import { eachWord, listOfWords } from '../__setup__/proofs.ts';
 
@@ -53,6 +55,21 @@ describe('left', () => {
         // Then - both steps ran, the journal has no line, and the listing says once what was left
         expect([ran, journal, asked]).toStrictEqual([[['say hello', 'say left'], ''], [], 0]);
         expect(listed).toStrictEqual([{ key: 'words', says: 'the folder was left whole' }]);
+    });
+
+    test('a sentence of the plan that the step says again is read once in the answer of the apply', async () => {
+        // Given - a key whose plan already says what its step answers
+        const now = { asked: 0, says: 'the folder was left whole' };
+        const { ask } = await sleeping({ keys: [leaving(now)], shelf });
+        const { digest } = strict(await ask('plan', file), plan);
+
+        // When - it is applied
+        const answer = await ask('apply', file, '--yes', '--seen', digest);
+
+        // Then - it is there once
+        expect(field(answer, 'notices')).toStrictEqual([
+            { key: 'words', says: 'the folder was left whole' },
+        ]);
     });
 
     test('a plan says the notice beside its steps, and one that changes leaves the digest as it was', async () => {

@@ -1,4 +1,4 @@
-import { entriesOf, noted, program, thisMac, writesUnknown } from '@spwn/core/extension';
+import { entriesOf, noted, pasted, program, writesUnknown } from '@spwn/core/extension';
 import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
 
 import { kind, provider } from '../../contract/provider.ts';
@@ -223,7 +223,7 @@ export async function plan(
         }
         if (one.terminal === true) {
             throw new Error(
-                `a person signs in to ${one.label} at a terminal, never an apply: take ${name} out of signins, then run \`${program} accounts sign-in ${name} --on ${machine.name()}\``,
+                `a person signs in to ${one.label} at a terminal, never an apply: take ${name} out of signins, then run \`${program} accounts sign-in ${name} --on ${pasted(machine.name())}\``,
             );
         }
         const found = await readOne(context, machine, one);
@@ -248,7 +248,7 @@ export async function expired(context: Context, machine: Machine): Promise<reado
         machine,
         providers.filter((one) => one.expired !== undefined),
     );
-    const target = machine.name() === thisMac ? `'${thisMac}'` : machine.name();
+    const target = pasted(machine.name());
     return readings
         .filter((one) => one.state === expiredState)
         .map((one) => ({

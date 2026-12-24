@@ -2,6 +2,8 @@ kind: plugin
 summary: "mise, the one manager of the versions of every language, in the home: installed by its maker's script, in ~/.local/bin."
 provides:
     - mise
+requires:
+    - '@spwn/curl'
 app:
     install:
         script:

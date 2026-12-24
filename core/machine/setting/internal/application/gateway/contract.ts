@@ -19,6 +19,8 @@ export type Homes = (context: Context, machine: Machine) => Promise<HomeFiles>;
 export type Shelf = {
     readonly snapshot?: (context: Context) => Promise<Shelf>;
     readonly names?: () => Promise<readonly string[]>;
+    // value: why each source that cannot be read is not, so a list says what it may lack.
+    readonly unread?: readonly string[];
     readonly setting: (name: string) => Promise<readonly [declared: Declared, found: boolean]>;
 };
 
@@ -29,7 +31,11 @@ export type Plugins = {
         context: Context,
         name: string,
     ) => Promise<readonly [raw: Uint8Array, found: boolean]>;
-    readonly plugins: (context: Context) => Promise<readonly string[]>;
+    // value: a source that cannot be read is handed to `unread`, and refuses none of the others.
+    readonly plugins: (
+        context: Context,
+        unread?: (error: Error) => void,
+    ) => Promise<readonly string[]>;
 };
 
 // value: the creation of a machine, by the name it is called now: a word its record keeps for as long as it lives,

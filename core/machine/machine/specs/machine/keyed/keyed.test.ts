@@ -2,7 +2,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Program } from '../../../composition.ts';
-import { unpinned, unreached } from '../../../contract/modes.ts';
+import { unpinned, unreached, unready } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { fingerprint, Keyed, unkeyed } from '../../../internal/infrastructure/own/lockdown.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
@@ -218,10 +218,10 @@ describe('keyed', () => {
             later.push([said, fleet.map((one) => one.state), await host.pinned(context, 'dev')]);
         }
 
-        // Then - pinned at the first boot over the channel, nothing dialed; each later boot unpinned, stopped, pin kept
+        // Then - pinned at the first boot, nothing dialed; another key is unpinned, none is late; the pin is kept
         expect([first, later]).toStrictEqual([
             [want, true, []],
-            [0, 1, 2].map(() => [unpinned.code, ['stopped'], want]),
+            [unpinned, unready, unready].map((mode) => [mode.code, ['stopped'], want]),
         ]);
     });
 

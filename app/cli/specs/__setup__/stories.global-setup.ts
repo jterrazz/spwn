@@ -25,7 +25,8 @@ const wrapper = [
 
 // invariant: the engine's own `tart` of the stories, which keeps its guests as folders under TART_HOME, as the oracle's
 // replaced one does: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes, the folder itself removed by a delete. A
-// TART_HOME that holds `unanswered` makes every run fail, as a `tart` that does not answer. Anything else it is asked
+// TART_HOME that holds `unanswered` makes every run fail, as a `tart` that does not answer. One that holds `unleased`
+// boots a guest until it is stopped, and leases it no address. Anything else it is asked
 // is refused by name, so a story never passes on a run the stand-in does not hold.
 // invariant: only a guest with replies.json answers exec. Match arguments as data, identifying a door script by
 // invariant: a full line and all its arguments. The guest runs no command, even when its answer changes its state.
@@ -63,6 +64,12 @@ if (args[0] === 'list') {
 } else if (args[0] === 'delete') {
     if (!existsSync(at(last))) { refuse('the virtual machine "' + last + '" does not exist', 1); }
     rmSync(at(last), { recursive: true });
+} else if (args[0] === 'run' && existsSync(join(home, 'unleased'))) {
+    const marker = join(at(last), 'running');
+    writeFileSync(marker, '');
+    while (existsSync(marker)) { await new Promise((next) => { setTimeout(next, 20); }); }
+} else if (args[0] === 'ip' && existsSync(join(home, 'unleased'))) {
+    refuse('no IP address found', 1);
 } else {
     refuse('the tart of the stories is not asked this: ' + args.join(' '), 64);
 }

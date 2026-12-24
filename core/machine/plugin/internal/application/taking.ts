@@ -13,6 +13,7 @@ import type { Handed } from './reading.ts';
 import { copies } from './receipts.ts';
 import type { Left } from './receipts.ts';
 import { brought, simulated } from './simulated.ts';
+import { undone } from './undoing.ts';
 
 // invariant: a copy that stays because nobody knows who installed it is asked for no longer by Spwn's own file of its
 // manager, once no plugin needs it: that file never decides what the machine runs for a plugin that is gone.
@@ -75,10 +76,16 @@ export async function takings(
     const follows = names.some(needed)
         ? { acts: [], notices: [] }
         : await unfollowed(context, machine, { asked, plugin, wait: handed.wait });
+    const back = undone(record, needed, manifest);
     const left = await unlinked(context, machine, record, taken);
     return {
-        acts: [...follows.acts, ...acts, ...(await released(context, machine, stays))],
-        notices: [...follows.notices, ...left],
+        acts: [
+            ...follows.acts,
+            ...acts,
+            ...back.acts,
+            ...(await released(context, machine, stays)),
+        ],
+        notices: [...follows.notices, ...left, ...back.notices],
         stays,
     };
 }

@@ -10,14 +10,14 @@ export const missing = new Mode({
 
 export const unlocked = new Mode({
     code: 'hypervisor.unlocked',
-    repair: 'start it again; if it fails again, delete it and create it from its image',
+    repair: 'start it again; its disk is as it was. When it fails again, the words after its name say why',
     type: failed,
     when: 'the guest was not read locked down behind the Mac, so it was stopped and never put on the network',
 });
 
 export const unaddressed = new Mode({
     code: 'hypervisor.unaddressed',
-    repair: 'start it again; if it leases no address again, delete it and create it from its image',
+    repair: 'start it again; a slow boot alone can end this way, and its disk is as it was',
     type: failed,
     when: 'the guest behind the Mac leased no address, so its lockdown could not run and it was stopped',
 });

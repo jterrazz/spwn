@@ -10,6 +10,7 @@ needs:
     - core/kernel/program
     - core/kernel/schema
     - core/kernel/secret
+    - core/kernel/step
     - core/engine/findings
 handed:
     - briefs

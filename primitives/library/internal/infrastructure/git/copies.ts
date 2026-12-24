@@ -1,7 +1,7 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { basename, dirname, join, normalize } from 'node:path';
 
-import { errNoFolder, errNotExist } from '../../../contract/ports.ts';
+import { errNoFolder, errNoGit, errNotExist } from '../../../contract/ports.ts';
 import type { Filesystem, Folder, Git, Copies as Kept } from '../../../contract/ports.ts';
 import { errUnreachable } from '../../application/gateway/gateways.ts';
 import type { Copies as Held } from '../../application/gateway/gateways.ts';
@@ -26,7 +26,10 @@ function words(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-function unreached(error: unknown): Error {
+function unreached(error: unknown): unknown {
+    if (error === errNoGit) {
+        return error;
+    }
     return new Error(`${errUnreachable.message}: ${words(error)}`, { cause: error });
 }
 

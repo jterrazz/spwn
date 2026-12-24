@@ -17,6 +17,7 @@ import {
     noMachine,
     unpinned,
     unreached,
+    unready,
 } from '../../../contract/modes.ts';
 import { copying as foretelling } from '../../../internal/application/copying.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
@@ -84,6 +85,7 @@ function hosts() {
     const unkept = new Host(
         { name: 'pinless', state: 'stopped' },
         { name: 'keyless', state: 'stopped' },
+        { name: 'slow', state: 'stopped' },
         { name: 'crowd', state: 'stopped' },
         { name: 'swapped', state: 'stopped' },
         { name: 'halfway', state: 'stopped' },
@@ -96,6 +98,7 @@ function hosts() {
     unkept.fails = new Map([
         ['pinless', unpinned],
         ['keyless', unreached],
+        ['slow', unready],
         ['crowd', crowded],
         ['swapped', badMount],
         ['halfway', interrupted],
@@ -185,6 +188,7 @@ const lines = [
     'machines.start | machine.unlocked | onUnlocked | machines start mac-1 | 1 |  | machine.unlocked: mac-1',
     'machines.start | machine.unpinned | onUnkept | machines start pinless | 2 |  | machine.unpinned: pinless',
     'machines.start | machine.unreached | onUnkept | machines start keyless | 1 |  | machine.unreached: keyless',
+    'machines.start | machine.unready | onUnkept | machines start slow | 1 |  | machine.unready: slow',
     'machines.start | machine.crowded | onUnkept | machines start crowd | 2 |  | machine.crowded: crowd',
     'machines.start | machine.bad-mount | onUnkept | machines start swapped | 2 |  | machine.bad-mount: swapped',
     'machines.start | machine.interrupted | onUnkept | machines start halfway | 2 |  | machine.interrupted: halfway',

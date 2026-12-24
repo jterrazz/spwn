@@ -2,7 +2,7 @@ import { bind } from '../../call/call.ts';
 import type { Handler } from '../../call/call.ts';
 import { background } from '../../confirmation/context.ts';
 import { wire } from '../../schema/schema.ts';
-import { operating } from '../operation.ts';
+import { operating, operatingOn } from '../operation.ts';
 import { heardOf, toldLine } from '../wire.ts';
 import { across, served } from './__setup__/connection.ts';
 
@@ -63,6 +63,27 @@ describe('operation', () => {
 
         // Then - the answer is read whole
         expect(answer).toStrictEqual({ fetched: true });
+    });
+
+    test('a reader that wants the operation lines is told each, as the call says it', async () => {
+        // Given - the call reached across a connection, by a client that hears its operation
+        const [asked] = across([fetch]);
+        const heard: unknown[] = [];
+        const context = operatingOn(background(), (operation) => {
+            heard.push(operation);
+        });
+
+        // When - it is asked
+        const answer = await asked?.invoke(context, '{}');
+
+        // Then - each line is told in its order, and the answer stays whole
+        expect([heard, answer]).toStrictEqual([
+            [
+                { id: 'a', state: 'queued' },
+                { id: 'a', state: 'done' },
+            ],
+            { fetched: true },
+        ]);
     });
 
     test('a line of a kind no reader knows is passed over', () => {

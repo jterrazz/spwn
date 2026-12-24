@@ -85,12 +85,14 @@ Without a report, expect `not-read`. Match each row to the
 Use a disposable project on **case-insensitive APFS**. Put a link named
 `Out` there to a separate test folder with a sample Machinefile. Record
 the built program's output and status for `spwn machinefile plan --on dev out/Machinefile`
-with a test machine named `dev`. Also check the file adapter's reads and
+with a test machine named `dev`. A person who names a file is given it
+[wherever it is](../../core/machine/machinefile/README.md#which-file-will-spwn-read).
+Require the plan to say, for each of `Out`, `out` and `OUT`, that a link
+leads out and which file it read. Then check the file adapter's reads and
 writes through `out/`, `OUT/` and `oUt/`. Require a [file refusal](../../core/engine/system/contract/errors.ts)
-(`system.link` or `system.no-folder`) for each and evidence of **no read
+(`system.link` or `system.no-folder`) for each from the adapter and evidence that it made **no read
 or change** outside the project. A different failure proves nothing.
-Check the [CLI path resolution](../../core/machine/machinefile/README.md#which-file-will-spwn-read)
-as well as the adapter. A case-sensitive Linux run cannot settle this.
+A case-sensitive Linux run cannot settle this.
 
 The analogous agent case is deferred with the [agent draft](../../product.yaml).
 On the same volume, `agents/Neo/agent.yaml` must keep its bytes when

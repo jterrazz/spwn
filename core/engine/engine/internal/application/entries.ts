@@ -2,6 +2,7 @@ import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { nearest } from '../../../../kernel/schema/wording.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import { badSwitches } from '../../../host/host.ts';
 import { strangeName, switchesKey } from '../../contract/switches.ts';
 import type { Check } from './planned.ts';
@@ -104,7 +105,7 @@ export function linesCheck(
         name: 'switches',
         read: async (context, machine) => {
             const [file, { said, strangers, whole }] = await declared(context, machine);
-            const unfollow = `or stop following the file: \`${program} machinefile unfollow --on ${machine}\``;
+            const unfollow = `or stop following the file: \`${program} machinefile unfollow --on ${pasted(machine)}\``;
             if (whole !== undefined) {
                 return [
                     {

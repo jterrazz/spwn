@@ -19,11 +19,14 @@ export type Listing = {
 };
 
 // invariant: the search for the plugin that brings a way reads every plugin of the Library and sets apart each it
-// cannot read, which fails a plan only when no plugin read brings the way, as it may be the one that would (MF day M1).
+// cannot read, and each source it cannot read, which fail a plan only when no plugin read brings the way, as one of
+// them may be the one that would (MF day M1).
 export async function allOf(context: Context, library: Library): Promise<Listing> {
     const held = new Map<string, Manifest>();
     const unread: Error[] = [];
-    const plugins = await library.plugins(context);
+    const plugins = await library.plugins(context, (error) => {
+        unread.push(error);
+    });
     const batch = 8;
     for (let at = 0; at < plugins.length; at += batch) {
         const chunk = plugins.slice(at, at + batch);
@@ -56,23 +59,31 @@ export async function bringersOf(context: Context, library: Library): Promise<Br
     };
 }
 
+// value: the keys a word covers, and what was not read that may give it others.
+export type Covered = { readonly keys: readonly string[]; readonly unread: readonly Error[] };
+
+// value: what an act by that word says of each thing that was not read.
+export function saidUnread(word: string, { unread }: Covered): readonly string[] {
+    return unread.map(
+        (error) =>
+            `${word}: read as that one manager, since what may bring it was not read: ${error.message}`,
+    );
+}
+
 // invariant: a manager named on the command line (`--manager`, `--to`) covers every key of `install:` the plugin that
 // brings it answers to, by its `manager: { keys }`: `brew` is Homebrew's formulae and casks alike; a word no plugin
-// brings, `cask` or `apt`, covers that key alone.
-export async function keysOf(
-    context: Context,
-    library: Library,
-    word: string,
-): Promise<readonly string[]> {
+// brings, `cask` or `apt`, covers that key alone. While something of the Library is not read, it may hold the plugin that
+// brings that word, so each failure is handed beside the word's own key.
+export async function keysOf(context: Context, library: Library, word: string): Promise<Covered> {
     if (word === '') {
-        return [];
+        return { keys: [], unread: [] };
     }
-    const { read } = await allOf(context, library);
+    const { read, unread } = await allOf(context, library);
     const bringing = [...read]
         .filter(([, manifest]) => (manifest.provides ?? []).includes(word))
         .map(([, manifest]) => manifest.manager?.keys ?? [])
         .find((keys) => keys.length > 0);
-    return bringing ?? [word];
+    return bringing === undefined ? { keys: [word], unread } : { keys: bringing, unread: [] };
 }
 
 // value: what in a file's policy forbids a manager for a plugin, each word covering the keys its manager answers to
@@ -117,10 +128,11 @@ export function updatable(policies: Policies | undefined, records: readonly Inst
 }
 
 // value: the method of the manager a move names, by any key it answers to (`keysOf`), that fits the machine's system
-// and asks it for a name, one of another key than the record's first; none refuses the move.
+// and asks it for a name, one of another key than the record's first; none refuses the move, by what was not read when
+// it may bring the way.
 export function methodTo(
     app: App,
-    input: MoveInput & { readonly keys: readonly string[]; readonly from: string },
+    input: Covered & MoveInput & { readonly from: string },
     system: Awaited<ReturnType<typeof systemOf>>,
 ): Method {
     const fitting = entries(app).filter(
@@ -129,7 +141,7 @@ export function methodTo(
     );
     const to = fitting.find((method) => way(method) !== input.from) ?? fitting[0];
     if (to === undefined) {
-        throw noWay.of(`${input.plugin} by ${input.to}`);
+        throw input.unread[0] ?? noWay.of(`${input.plugin} by ${input.to}`);
     }
     return to;
 }

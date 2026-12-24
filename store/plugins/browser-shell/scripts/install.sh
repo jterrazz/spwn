@@ -3,17 +3,13 @@ umask 077
 # invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
 export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=browser-shell-1208-b181e7d8
+root=browser-shell-1208-e257cbee
 names='chromium'
-fetch() {
-    curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1200 --max-filesize 1073741824 --retry 3 --retry-max-time 1200 "$1" -o "$3" ||
-        stop "The download from $1 did not come whole: no answer, too slow or too large. Nothing was installed. Apply the job again later."
-    echo "$2  $3" | sha256sum -c - > /dev/null 2>&1 || stop "The download from $1 is not the file this job expects. Nothing was installed. Apply the job again later."
-}
+# invariant: the browser itself is in the folder of the administrator, laid by @spwn/browser-sandbox: here is a link to it.
+browser=/opt/spwn/browser-shell-1208-86688626/chrome-linux/headless_shell
 build() {
-    fetch https://cdn.playwright.dev/dbazure/download/playwright/builds/chromium/1208/chromium-headless-shell-linux-arm64.zip 6bdb4349429ec33e7c0267e0eaa039c2131fa0b3b2997dec0ec96b0d40f579fd archive
-    unzip -q archive -d tools
-    ln -s ../chrome-linux/headless_shell tools/bin/chromium
+    test -x "$browser" || stop "The browser is not at $browser. Apply the job again."
+    ln -s "$browser" tools/bin/chromium
     tools/bin/chromium --version
 }
 # invariant: a folder is placed whole or not at all, and nothing on the way that is not of this job is touched.

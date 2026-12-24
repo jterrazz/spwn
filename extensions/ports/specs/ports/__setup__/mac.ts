@@ -145,11 +145,9 @@ export function signedInMac(): Mac {
     let [out, bare] = [false, false];
     const run: Handle['run'] = async (_context, ...command) => {
         ran.push(command.join(' '));
-        if (command[0] === 'ifconfig') {
-            return await Promise.resolve(said(interfaces));
-        }
-        if (command[0] === 'lsof') {
-            return await Promise.resolve(said(lsof(listening)));
+        if (command[0] === 'ifconfig' || command[0] === 'lsof') {
+            const heard = command[0] === 'lsof' ? lsof(listening) : interfaces;
+            return await Promise.resolve(said(heard));
         }
         if (command[0] !== 'tailscale' || bare) {
             return await Promise.resolve(said('', 127));
@@ -170,8 +168,10 @@ export function signedInMac(): Mac {
         history: machine.history,
         home: machine.home,
         installed: machine.installed,
+        installedEach: machine.installedEach,
         name: machine.name,
         read: machine.read,
+        readEach: machine.readEach,
         remember: machine.remember,
         remove: machine.remove,
         root: machine.root,

@@ -67,8 +67,8 @@ things unless you ask. Ask **without** `--seen` first, to get the list:
 spwn machinefile apply --on dev --remove --confirm dev
 ```
 
-Read every addition and removal. Then repeat the same command with `--seen` and the digest it
-gave you. `--yes` cannot stand in for the machine's name here.
+Read every addition and removal. A command of several lines is said by how many it has. Then
+repeat the same command with `--seen` and the digest it gave you. `--yes` cannot stand in for the machine's name here.
 
 If the list would pass 4,096 characters, Spwn refuses with `machinefile.preview-too-large` and
 gives no digest, in JSON and in the window too. Narrow the work with `--only` and ask again.

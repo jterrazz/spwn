@@ -200,7 +200,7 @@ describe('remove', () => {
         expect(failed).toStrictEqual([
             1,
             '',
-            'machinefile.step-failed: chores: say shout (exit 1); chores: 1 step(s) after it not run; 1 other step(s) ran',
+            'machinefile.step-failed: dev: chores: say shout (exit 1): say: a word is said, never shouted; chores: 1 step(s) after it not run; 1 other step(s) ran',
         ]);
         expect(dev.ran).toStrictEqual(['say shout', 'say hi']);
         expect(kept).toStrictEqual([['Machinefile', { words: ['hi'] }]]);

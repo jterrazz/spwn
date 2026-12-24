@@ -19,6 +19,7 @@ needs:
     - core/kernel/record
     - core/kernel/schema
     - core/kernel/secret
+    - core/kernel/step
     - core/engine/device
     - core/engine/engine
     - core/engine/findings

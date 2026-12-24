@@ -85,7 +85,7 @@ export function cleared(): void {
 
 // value: what ran on the machine, the reads of the door aside.
 export function runs(machine: Machine): readonly string[] {
-    return machine.ran.filter((ran) => !ran.startsWith('read: '));
+    return machine.ran.filter((ran) => !/^(?:installed|read): /u.test(ran));
 }
 
 export function drawn(answer: string): Document {

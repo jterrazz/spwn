@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Install, Standing } from '../../contract/documents.ts';
+import type { Install, Shown, Standing } from '../../contract/documents.ts';
 import { managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { newer } from '../domain/ordering.ts';
@@ -73,6 +73,24 @@ function held(one: Chosen, at: Install, latest: Latest): Standing {
         ...(one.moves === undefined ? {} : { moves: one.moves }),
         ...(same(at, one) ? {} : { rewritten: true }),
         ...(newer(at.way, keptOf(at).version, now) ? { latest: now ?? '' } : {}),
+    };
+}
+
+// value: the versions a record holds of an app, and the one its manager names now when it is newer than them.
+export async function versionsOf(
+    context: Context,
+    machine: Machine,
+    at: Install | undefined,
+): Promise<Pick<Shown, 'newest' | 'versions'>> {
+    if (at === undefined) {
+        return {};
+    }
+    const latest = await latestOf(context, machine, [at]);
+    const now = latest.get(at.plugin);
+    const versions = (at.versions ?? []).map(({ name, version }) => ({ name, version }));
+    return {
+        ...(now !== undefined && newer(at.way, keptOf(at).version, now) ? { newest: now } : {}),
+        ...(versions.length === 0 ? {} : { versions }),
     };
 }
 

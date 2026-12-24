@@ -163,7 +163,7 @@ describe('carried', () => {
         expect([
             exit,
             refused.startsWith(
-                'machinefile.step-failed: carried: machinefile.root-refused: carried: install sneak as root: no admin step of the plan that was read',
+                'machinefile.step-failed: dev: carried: machinefile.root-refused: carried: install sneak as root: no admin step of the plan that was read',
             ),
         ]).toStrictEqual([1, true]);
         expect([root.ran, await recorded(dev)]).toStrictEqual([[], []]);
@@ -185,7 +185,7 @@ describe('carried', () => {
         expect([
             exit,
             refused.startsWith(
-                'machinefile.step-failed: carried: machinefile.root-refused: carried: install lift as root: it ran once already, as the plan named it',
+                'machinefile.step-failed: dev: carried: machinefile.root-refused: carried: install lift as root: it ran once already, as the plan named it',
             ),
         ]).toStrictEqual([1, true]);
         expect([root.ran, await recorded(dev)]).toStrictEqual([['apt-get install lift'], []]);
@@ -227,7 +227,7 @@ describe('carried', () => {
         expect([
             exit,
             refused.startsWith(
-                'machinefile.step-failed: carried: machinefile.root-refused: carried: install sneak as root: no admin step of the plan that was read',
+                'machinefile.step-failed: dev: carried: machinefile.root-refused: carried: install sneak as root: no admin step of the plan that was read',
             ),
         ]).toStrictEqual([1, true]);
         expect(root.ran).toStrictEqual([]);

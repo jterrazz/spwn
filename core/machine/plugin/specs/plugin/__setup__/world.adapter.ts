@@ -45,6 +45,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             [archiveRead.update, { exit: 0, output: archiveRead.current }],
             [archiveRead.anew, { exit: 0, output: archiveRead.current }],
             ['apt-get update -qq', { exit: 0, output: '' }],
+            ['/bin/sh -c test -e "$1" sh /usr/bin/curl', { exit: 0, output: '' }],
         ]),
     ],
     [
@@ -64,6 +65,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
         new Map<string, Ran>([
             ['uname -s', { exit: 0, output: 'Darwin\n' }],
             ['/usr/bin/id -un', { exit: 0, output: 'admin\n' }],
+            ['/bin/sh -c test -e "$1" sh /System/Library/Fonts', { exit: 0, output: '' }],
         ]),
     ],
 ]);
@@ -80,11 +82,9 @@ export const brewInstaller = 'https://brew.example/install.sh';
 export const bunInstaller = 'https://bun.sh/install';
 export const miseInstaller = 'https://mise.run';
 
-// value: the folder of the store's plugins.
-const storeFolder = join(import.meta.dir, '../../../../../../store/plugins');
-
 // value: the line a machine of the world ran once the store's written script of Bun was handed to `sh`.
-export const bunPlaced = `/bin/sh -c ${readFileSync(join(storeFolder, 'bun/scripts/install.sh'), 'utf8')}`;
+const bunScript = join(import.meta.dir, '../../../../../../store/plugins/bun/scripts/install.sh');
+export const bunPlaced = `/bin/sh -c ${readFileSync(bunScript, 'utf8')}`;
 
 // value: the program each installer of the world puts on the machine once it ran, by the script it served.
 const installers = new Map([
@@ -107,7 +107,7 @@ function installedBy(body: string): string | undefined {
 const confined = '/usr/bin/sandbox-exec';
 
 // value: the systems of the world: a fresh Ubuntu, a fresh Mac whose Homebrew holds nothing, and a Mac with no
-// Homebrew at all.
+// Homebrew at all. The Ubuntu is the image of the store, which holds curl and not unzip.
 export type System = 'bare macos' | 'linux' | 'macos';
 
 // value: the state a machine of the world holds: the programs and packages on it, what Bun's registry answers of a

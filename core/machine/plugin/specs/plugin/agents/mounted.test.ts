@@ -1,4 +1,5 @@
 import { settled } from '@spwn/test/double';
+import { mountedAt, readingMounts } from '@spwn/test/mounted';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -30,20 +31,18 @@ describe('mounted', () => {
         const dest = join(at.home, '.claude', 'skills', 'lore');
         const placed = place(at, 'lore', at.commit);
         const list = join(at.root, 'mounts');
-        const line = `30 22 0:21 /mine ${dest}/mnt rw - ext4 /dev/sda1 rw\n`;
-        const words = (step: readonly string[]) =>
-            step.map((word) => word.replaceAll('/proc/self/mountinfo', () => list));
+        const words = (step: readonly string[]) => step.map((word) => readingMounts(word, list));
         const one = skill('lore', at.commit);
         const again = words(local(placesSkill(owner, claude, one.skill, one.from), at.url));
         const back = words(unplacesSkill(owner.plugin, loreOfClaude).run());
         writeFileSync(join(dest, 'mine'), 'mine');
-        writeFileSync(list, line);
+        writeFileSync(list, mountedAt(`${dest}/mnt`));
 
         // When - it is placed again and taken back, then taken back as it was placed with nothing mounted in it
         const refused = [ran(at.home, again), ran(at.home, back)];
         const kept = existsSync(join(dest, 'mine'));
         rmSync(join(dest, 'mine'));
-        writeFileSync(list, line.replace(`${dest}/mnt`, '/elsewhere'));
+        writeFileSync(list, mountedAt('/elsewhere'));
         const taken = ran(at.home, back);
 
         // Then - the first two are refused with every file there, and the last one takes it

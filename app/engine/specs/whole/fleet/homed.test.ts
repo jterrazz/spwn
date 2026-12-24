@@ -82,7 +82,7 @@ describe('homed', () => {
             expect(JSON.parse(ran.stdout)).toMatchObject({
                 error: {
                     subject:
-                        "settings: authorized-key: .ssh/authorized_keys: a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written; to keep your edit, run `spwn-next settings unset authorized-key --on dev`: Spwn leaves the block and stops managing it; take the setting out of the Machinefile too. To give it back to Spwn, run the same command, delete the block with its markers, then set it again; 1 other step(s) ran",
+                        "dev: settings: authorized-key: .ssh/authorized_keys: a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written; to keep your edit, run `spwn-next settings unset authorized-key --on dev`: Spwn leaves the block and stops managing it; take the setting out of the Machinefile too. To give it back to Spwn, run the same command, delete the block with its markers, then set it again; 1 other step(s) ran",
                 },
             });
             expect(JSON.parse(zone.stdout)).toMatchObject({ data: { value: 'europe/paris' } });
@@ -99,7 +99,7 @@ describe('homed', () => {
                 said(place, words),
                 said(place, [...words, '--json']),
             ]);
-            const kept = inTree(['grep', '-rlaF', body, place.state, place.data]);
+            const kept = inTree(['grep', '-D', 'skip', '-rlaF', body, place.state, place.data]);
 
             // Then - every answer refuses the value itself without it, and no file but the source's own clone holds it
             expect(

@@ -19,6 +19,7 @@ import { noDoor, rootRefused } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
 import { guestDoor, guestHome } from './door.ts';
+import type { Door } from './door.ts';
 import type { Histories, Place } from './gateway/histories.ts';
 import { keptBy, unkept } from './keeping.ts';
 import type { Upholding } from './spaces.ts';
@@ -118,6 +119,21 @@ function switching(
     };
 }
 
+// invariant: This Mac's files are reached by its own door alone, never by a command of a guest, so here they are refused.
+function filesOf(machine: string, run: Parameters<typeof guestDoor>[1]): Door {
+    if (machine !== thisMac) {
+        return guestDoor(machine, run);
+    }
+    const refused = async (): Promise<never> => await Promise.reject(noDoor.of(machine));
+    return {
+        installed: refused,
+        installedEach: refused,
+        read: refused,
+        readEach: refused,
+        remove: refused,
+    };
+}
+
 export function handle(given: Handed): Machine {
     const { creation, fleet, machine, of, port } = given;
     const kept = (history: string): Place => ({
@@ -126,7 +142,6 @@ export function handle(given: Handed): Machine {
     });
     const run = async (context: Context, command: readonly string[]): Promise<Ran> =>
         await fleet.run(context, machine, command);
-    const door = machine === thisMac ? undefined : guestDoor(machine, run);
     const opened: Machine = {
         address: async (context, name) =>
             name === thisMac ? '' : await fleet.address(context, name),
@@ -143,25 +158,12 @@ export function handle(given: Handed): Machine {
             return await given.histories.read(context, kept(history));
         },
         home: async () => await homeOf(given),
-        installed: async (context, path) =>
-            door === undefined
-                ? await Promise.reject(noDoor.of(machine))
-                : await door.installed(context, path),
         mark: (input) => given.mark(input),
         name: () => machine,
         now: () => given.now().toISOString(),
-        read: async (context, folder, name) =>
-            door === undefined
-                ? await Promise.reject(noDoor.of(machine))
-                : await door.read(context, folder, name),
         remember: async (context, history, document) => {
             const most = keeps(of, history);
             await given.histories.append(context, kept(history), document, most);
-        },
-        remove: async (context, folder, name) => {
-            await (door === undefined
-                ? Promise.reject(noDoor.of(machine))
-                : door.remove(context, folder, name));
         },
         root: async (context, name) => {
             const declared = plan(of, name);
@@ -173,6 +175,7 @@ export function handle(given: Handed): Machine {
         run: async (context, ...command) => await run(context, command),
         runGiven: async (context, input, ...command) =>
             await fleet.run(context, machine, command, input),
+        ...filesOf(machine, run),
         ...switching(given),
         upheld: async (context, keep) => await upheldOf(context, given, keep),
     };

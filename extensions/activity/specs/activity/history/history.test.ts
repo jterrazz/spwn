@@ -110,7 +110,7 @@ describe('history', () => {
                 },
             ],
             [],
-            '120% busy, 120% at its peak',
+            'fully busy, with 1.2 times the work its processors can do',
         ]);
     });
 
@@ -137,6 +137,15 @@ describe('history', () => {
         await work.sample(context, flat, at(0));
         await work.sample(context, flat, at(60));
         const flatLine = await brief(context, flat);
+        const calmed = newMachine('calmed', configured);
+        for (const [second, busy] of [
+            [0, 1081],
+            [60, 40],
+        ] as const) {
+            meter.set('calmed', reading(busy));
+            await work.sample(context, calmed, at(second));
+        }
+        const calmLine = await brief(context, calmed);
 
         // Then - the gap says why, breaks the streak, leaves no verdict, and a flat line names no peak
         expect([gap, gapLine, afterGap]).toStrictEqual([
@@ -145,7 +154,10 @@ describe('history', () => {
             [],
         ]);
         expect([gapRead.overloaded, gapRead.limit]).toStrictEqual([undefined, 90]);
-        expect(flatLine).toBe('40% busy');
+        expect([flatLine, calmLine]).toStrictEqual([
+            '40% busy',
+            '40% busy, fully busy at its peak',
+        ]);
     });
 
     test('testAGapKeepsNoSecretOfWhy: the gap a machine leaves keeps why it was not read screened, so its words and the line that reads them hold no secret a tool wrote', async () => {

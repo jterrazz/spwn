@@ -65,6 +65,17 @@ const versioned = object(
     },
 );
 
+const removal = object(
+    'the removal of a script',
+    'What takes back what an install script did, as it was when the install ran it.',
+    {
+        script: required(name, 'the words of the script, which a removal shows and runs', label),
+        root: required(bool(), 'whether it runs as an administrator, as the install did', label),
+    },
+);
+
+export type Removal = typeof removal extends Type<infer V> ? V : never;
+
 // invariant: a record names its machine, its plugin, its way and at least one name: an empty record is unfit, and is
 // never read as one that added nothing.
 const install = object(
@@ -112,6 +123,16 @@ const install = object(
         versions: optional(
             list(versioned),
             'each name its manager was asked for, with the version it answered and the step installed it at; none for a script, and none for a step whose manager the same plan installed until it ran',
+            label,
+        ),
+        removal: optional(
+            removal,
+            'for a script, what takes back what it did; none when its plugin gave none',
+            label,
+        ),
+        sign: optional(
+            name,
+            'for a script, the path or the command that shows it ran, which a removal names when it stays',
             label,
         ),
         begun: optional(
@@ -182,7 +203,8 @@ export const carries = wire.document('Carries', {
 });
 
 // value: one plugin of the Library on a machine: whether it is installed, by which way, the method chosen for the
-// machine's system, what it requires, and what its install added.
+// machine's system, what it requires, what its install added, and each name its manager was asked for with the version
+// Spwn installed it at, none when nobody said one, and the version its manager names now when it is newer (`newest`).
 export type Shown = {
     readonly plugin: string;
     readonly summary: string;
@@ -191,7 +213,11 @@ export type Shown = {
     readonly requires: readonly string[];
     readonly names: readonly string[];
     readonly added: readonly string[];
+    readonly versions?: readonly { readonly name: string; readonly version: string }[];
+    readonly newest?: string;
 };
+
+const version = wire.document('PluginVersion', { name: wire.text(), version: wire.text() });
 
 export const shown = wire.document('PluginShown', {
     plugin: wire.text(),
@@ -201,6 +227,8 @@ export const shown = wire.document('PluginShown', {
     requires: texts,
     names: texts,
     added: texts,
+    versions: wire.sometimes(wire.list(version)),
+    newest: wire.sometimes(wire.text()),
 });
 
 // value: one step that ran, the words a person approved, whether it ran as root, and the files it said it may change,

@@ -37,6 +37,7 @@ const methodless: ReadonlyMap<'linux' | 'macos', readonly string[]> = new Map([
     [
         'macos',
         [
+            '@spwn/browser-sandbox',
             '@spwn/bookkeeper-sample',
             '@spwn/browser-libraries',
             '@spwn/browser-shell',
@@ -104,12 +105,12 @@ describe('store', () => {
             }
 
             // Then - each plans, but those with no method there, refused as such
+            const refusals = new Map(none.map((name) => [name, 'plugins.no-method'] as const));
             expect(told).toStrictEqual(
-                stored.map((name) =>
-                    none.includes(name)
-                        ? ([name, 2, 'plugins.no-method'] as const)
-                        : ([name, 0, ''] as const),
-                ),
+                stored.map((name) => {
+                    const code = refusals.get(name) ?? '';
+                    return [name, code === '' ? 0 : 2, code];
+                }),
             );
         },
     );

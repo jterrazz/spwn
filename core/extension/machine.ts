@@ -186,4 +186,17 @@ export type Machine = {
     // invariant: whether a program is at an absolute path of the machine, its links followed, read through the one
     // door and never run. A machine whose files the engine holds no door to refuses.
     readonly installed: (context: Context, path: string) => Promise<boolean>;
+    // invariant: what `installed` answers of each of those paths, asked together in as few commands as the machine
+    // needs; a path it refuses is left out, never said not installed.
+    readonly installedEach: (
+        context: Context,
+        paths: readonly string[],
+    ) => Promise<ReadonlyMap<string, boolean>>;
+    // invariant: what `read` answers of each of those names, right under one folder, asked together in as few commands
+    // as the machine needs; a file it refuses, one that is not there among them, is left out.
+    readonly readEach: (
+        context: Context,
+        folder: string,
+        names: readonly string[],
+    ) => Promise<ReadonlyMap<string, Uint8Array>>;
 };

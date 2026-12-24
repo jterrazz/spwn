@@ -2,6 +2,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
@@ -13,6 +14,7 @@ import type { Lists } from './archive.ts';
 import { saidBeside } from './asides.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
+import { manifestOf } from './giving.ts';
 import { lost } from './held.ts';
 import { confirming } from './judged.ts';
 import { journaled, silences } from './noting.ts';
@@ -167,7 +169,7 @@ function passed(machine: Machine, record: Install, error: unknown): Notice | und
         const again = confirming(plugin, machine.name()).replace(/^; /u, '');
         return {
             plugin,
-            says: `${plugin}: its file changed since its install, so this update leaves it. Read what it runs now with \`${program} plugins show ${plugin} --on ${machine.name()}\`, then ${again}`,
+            says: `${plugin}: its file changed since its install, so this update leaves it. Read what it runs now with \`${program} plugins show ${plugin} --on ${pasted(machine.name())}\`, then ${again}`,
         };
     }
     if (!distant(record)) {
@@ -180,6 +182,25 @@ function passed(machine: Machine, record: Install, error: unknown): Notice | und
 // value: who asks for an update: a person who names its plugins, one who names none (`all`), or the file a machine
 // follows (`file`).
 export type Asker = 'all' | 'file' | 'named';
+
+// value: what an update a person asks by name says of a plugin whose own script installs one version: that there is no
+// other to bring, and what the plugin says of itself, where it says why it holds that one.
+async function fixed(
+    context: Context,
+    at: At & { readonly asker: Asker },
+    { plugin, way: by }: Install,
+): Promise<readonly Notice[]> {
+    if (at.asker !== 'named' || by !== 'script') {
+        return [];
+    }
+    const manifest = await manifestOf(context, at.handed.library, plugin);
+    return [
+        {
+            plugin,
+            says: `${plugin}: nothing to update: the plugin's own script installs one version, and another comes with a newer plugin. ${manifest?.summary ?? ''}`.trim(),
+        },
+    ];
+}
 
 // value: the steps of each record, what is said of the plugins left, and the copies left. An update that names its
 // plugins stops at the first that cannot move; any other leaves that one, says why, and the others go on. The file's
@@ -196,7 +217,9 @@ async function each(
     const unheard: Unheard[] = [];
     for (const record of mine.records) {
         try {
-            all.push(...(await updated(context, at, record)));
+            const acts = await updated(context, at, record);
+            all.push(...acts);
+            edited.push(...(acts.length === 0 ? await fixed(context, at, record) : []));
         } catch (error) {
             const why = at.asker === 'named' ? undefined : passed(at.machine, record, error);
             if (why === undefined) {

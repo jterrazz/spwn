@@ -4,12 +4,14 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { tart } from '../../../composition.ts';
 import { unplaced } from '../../../contract/modes.ts';
+import { owned } from '../../../internal/infrastructure/tart/owned.ts';
 import { install, pinned } from '../../../internal/infrastructure/tart/place.ts';
 import { code } from '../../__setup__/contract.ts';
 import { fetching, unpacking } from '../../__setup__/release.adapter.ts';
 import { Runner } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { hex, hosting } from '../__setup__/told.ts';
+import { mac, release, taken } from './__setup__/mac.adapter.ts';
 
 const context = background();
 
@@ -111,5 +113,20 @@ describe('held', () => {
             true,
             [],
         ]);
+    });
+
+    test.each([
+        ['', 'it ended with 3'],
+        ['ps: denied', 'ps: denied'],
+    ])('a list of the runs that fails saying "%s" is told as %s', async (fails, why) => {
+        // Given - a program gone, and a `ps` that fails with that word or none
+        const { folder, opening } = await mac({ ps: { exits: 3, fails } });
+        taken(folder);
+
+        // When - the hypervisor is opened
+        const said = await owned(context, opening, release).catch(String);
+
+        // Then - the refusal carries what it said, and how it ended when it said nothing
+        expect(said).toContain(why);
     });
 });

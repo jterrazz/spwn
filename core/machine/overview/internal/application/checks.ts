@@ -6,6 +6,7 @@ import { byBytes } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import type { Check } from '../../../../plugin/manifest.ts';
 import { observedSettings } from '../../contract/manual.ts';
 import { check, item, needsALook, unknown, verdictOf } from '../../contract/rows.ts';
@@ -184,7 +185,7 @@ export class Judging {
         try {
             const read = await items(context, machine);
             // value: how a command names this machine; This Mac is where its commands run already.
-            const on = machine.name() === thisMac ? '' : ` --on ${machine.name()}`;
+            const on = machine.name() === thisMac ? '' : ` --on ${pasted(machine.name())}`;
             return read.map((one) => rowOf(one, on));
         } catch (error) {
             return [{ item: 'plugins', kind: item, state: unknown, why: said(error) }];

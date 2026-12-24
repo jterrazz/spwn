@@ -1,3 +1,6 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Refused } from '../../../contract/status.ts';
+
 // value: the process the program runs in, as the calls of its own life ask it: the engine held open by its app, or
 // the command line that answers a call by itself. Only `answers` is asked of every process; a process that gives no
 // other is no engine held open: it ignores an end, holds nothing, finds nothing foreign, left or first.
@@ -5,6 +8,9 @@ export type Process = {
     // value: whether an engine answers on the socket at the engine's place.
     readonly answers: () => boolean;
     readonly bundled?: () => string;
+    // value: whether the app that started this engine starts it again when it ends without the app being quit, as a
+    // `quit` asked in a terminal ends it; none is known when it is absent.
+    readonly comesBack?: () => boolean;
     // invariant: asked by the call that ends the engine: the engine ends once that call answered and every call it took
     // has, then starts again in the same process when `again`. It answers whether the end was kept: an end asked of no
     // engine held open, or behind another end, is not.
@@ -20,6 +26,10 @@ export type Process = {
     readonly foreign?: () => Promise<string>;
     // value: whether this process is the engine, held open by its app.
     readonly held?: () => boolean;
+    // value: the folder the install links the program in, when the link there is this program's own; empty when it is not.
+    readonly linked?: () => Promise<string>;
+    // value: why the last start of an engine at this place was refused, as that engine left it; none when it was not.
+    readonly refused?: (context: Context) => Promise<Refused | undefined>;
     // value: the operations that run now beside the engine's turn, each by its call and the guests it holds, which an
     // end cancels (plan amendments 162 and 170); none when it runs none.
     readonly running?: () => readonly string[];

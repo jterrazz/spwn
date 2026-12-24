@@ -41,11 +41,16 @@ export const interrupted = new Mode({
     when: 'Spwn closed or started again while the call ran, and cancelled it',
 });
 
+// value: why the last start of the engine was refused, as that engine said it, and what sets it right.
+export type Refused = { readonly repair: string; readonly says: string };
+
 // value: whether Spwn is open: the process of its engine, since when it runs, and the socket it answers on, in the
-// order Go writes them.
+// order Go writes them; with no engine, `refused` and `repair` when its last start was refused.
 export type Status = {
     readonly open: boolean;
     readonly pid: number;
+    readonly refused?: string;
+    readonly repair?: string;
     readonly since: string;
     readonly socket: string;
 };
@@ -53,6 +58,8 @@ export type Status = {
 const status = wire.document('Status', {
     open: wire.bool(),
     pid: wire.number(),
+    refused: wire.sometimes(wire.text()),
+    repair: wire.sometimes(wire.text()),
     since: wire.text(),
     socket: wire.text(),
 });

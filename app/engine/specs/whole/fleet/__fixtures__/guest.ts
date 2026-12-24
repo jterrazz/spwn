@@ -23,6 +23,12 @@ type Where = '/' | '~';
 // run (plan amendment 203 (b)); the guest answers the command after them from its home.
 const atHome = 'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"';
 
+// value: whether a script moves to the home first: the words above, or those that choose a Git between the two.
+function movesHome(script = ''): boolean {
+    const [moves = ''] = atHome.split('; exec');
+    return script === atHome || (script.startsWith(`${moves}\n`) && script.endsWith('exec "$git" "$@"'));
+}
+
 // value: whether a body is a script of bash alone, which Ubuntu's `sh`, dash, refuses before it runs a line of it:
 // a test in `[[`, a function declared by its keyword, or an array.
 function bashOnly(body: string): boolean {
@@ -488,16 +494,14 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
-// value: the address curl reads on its input, as the engine hands it: past the line the guest's shell takes first.
+// value: the address curl reads on its input, as the engine hands it.
 function addressRead(): string {
     return /^url = "(?<at>.*)"$/mu.exec(readFileSync(0, 'utf8'))?.groups?.at ?? '';
 }
 
-// value: the text a step reads on its input, past the line the guest's shell takes first, without the one that ends it.
+// value: the text a step reads on its input, without the line that ends it.
 function textRead(): string {
-    return readFileSync(0, 'utf8')
-        .replace(/^spwn-input\n/u, '')
-        .replace(/\nspwn-end$/u, '');
+    return readFileSync(0, 'utf8').replace(/\nspwn-end$/u, '');
 }
 
 // value: what a script answers: fetched from an address, the installer it serves; run, it ends well, and an installer
@@ -843,7 +847,7 @@ const asked = root ? args.slice(2) : [program, ...args];
 const homed =
     (asked[0] === 'sh' || asked[0] === '/bin/sh') &&
     asked[1] === '-c' &&
-    asked[2] === atHome &&
+    movesHome(asked[2]) &&
     asked[3] === 'sh';
 const argv = ofBun(homed ? asked.slice(4) : asked);
 const where: Where = homed ? '~' : '/';

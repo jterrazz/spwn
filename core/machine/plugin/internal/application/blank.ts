@@ -214,6 +214,7 @@ export function blank(facts: Traits): Blank {
         history: async () => await Promise.resolve([]),
         home: nowhere,
         installed: nowhere,
+        installedEach: nowhere,
         mark: unmarked,
         name: () => unmade,
         now: () => {
@@ -221,6 +222,7 @@ export function blank(facts: Traits): Blank {
             return never;
         },
         read: nowhere,
+        readEach: nowhere,
         remember: nowhere,
         remove: nowhere,
         root: nowhere,

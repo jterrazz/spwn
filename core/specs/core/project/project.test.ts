@@ -15,6 +15,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { Worker } from 'node:worker_threads';
 
+import { strict } from '../../../extension/strict.ts';
+import { plan as planDocument } from '../../../machine/machinefile/contract/documents.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 
@@ -137,6 +139,18 @@ describe('project', () => {
         siblingParents,
     );
 
+    // invariant: a person may name a file, or a parent, wherever it is, by a link too: the plan says what is read out of
+    // the folder named, and nothing when all of it is there.
+    test(
+        'a file read through a link, and a parent from another folder, are said by the plan',
+        saidOutside,
+    );
+
+    test(
+        'a parent out of the project is said for a file named by a relative path, and refused when it climbs there',
+        saidOfRelative,
+    );
+
     test('testAProjectStaysInsideItsFolder: a folder swapped for a link out and back while its file is read never lets one through', async () => {
         // Given - a project whose folder conf holds a Machinefile, and a thread that swaps conf for a link out and back
         const [on, outside] = await beside();
@@ -239,6 +253,68 @@ async function absoluteFile(): Promise<void> {
         true,
         before,
     ]);
+}
+
+// value: what a plan says of the files it read, each by the key it says it of.
+async function readOf(on: Awaited<ReturnType<typeof beside>>[0], file: string): Promise<unknown> {
+    const [exit, answered] = await on.run('machinefile', 'plan', '--on', 'dev', file);
+    expect(exit).toBe(0);
+    return strict(answered, planDocument).notices ?? [];
+}
+
+async function saidOutside(): Promise<void> {
+    const [on, folder] = await beside();
+    const [project, outside] = [on.project, folder].map((path) => realpathSync(path));
+    symlinkSync(folder, join(on.project, 'Out'));
+    lay(join(folder, 'Machinefile'), 'example: theirs\n');
+    lay(join(on.project, 'machines', 'base.yaml'), 'example: ours\n');
+    lay(join(on.project, 'machines', 'inside.yaml'), 'extends: base.yaml\n');
+    lay(join(on.project, 'machines', 'above.yaml'), 'extends: ../Out/Machinefile\n');
+
+    const [linked, inside, above] = [
+        await readOf(on, join(on.project, 'Out', 'Machinefile')),
+        await readOf(on, join(on.project, 'machines', 'inside.yaml')),
+        await readOf(on, join(on.project, 'machines', 'above.yaml')),
+    ];
+
+    expect(linked).toStrictEqual([
+        {
+            key: '',
+            says: `a link leads out of ${join(on.project, 'Out')}: the file read is ${outside}/Machinefile`,
+        },
+    ]);
+    expect(inside).toStrictEqual([]);
+    expect(above).toStrictEqual([
+        {
+            key: 'extends',
+            says: `the file read as its parent is ${outside}/Machinefile, outside ${project}/machines`,
+        },
+    ]);
+}
+
+async function saidOfRelative(): Promise<void> {
+    const [on, folder] = await beside();
+    const [project, outside] = [on.project, folder].map((path) => realpathSync(path));
+    lay(join(folder, 'Machinefile'), 'example: theirs\n');
+    lay(join(on.project, 'machines', 'base.yaml'), 'example: ours\n');
+    lay(join(on.project, 'in.yaml'), `extends: ${on.project}/machines/base.yaml\n`);
+    lay(join(on.project, 'out.yaml'), `extends: ${folder}/Machinefile\n`);
+    const climbs = relative(on.project, join(folder, 'Machinefile'));
+    lay(join(on.project, 'up.yaml'), `extends: ${climbs}\n`);
+
+    const said = [await readOf(on, 'in.yaml'), await readOf(on, 'out.yaml')];
+    const up = await on.run('machinefile', 'plan', '--on', 'dev', 'up.yaml');
+
+    expect(said).toStrictEqual([
+        [],
+        [
+            {
+                key: 'extends',
+                says: `the file read as its parent is ${outside}/Machinefile, outside ${project}`,
+            },
+        ],
+    ]);
+    expect(up).toStrictEqual([2, '', `machinefile.unreadable: system.outside: ${climbs}`]);
 }
 
 async function siblingParents(): Promise<void> {

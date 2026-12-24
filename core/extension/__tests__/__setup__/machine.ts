@@ -28,10 +28,12 @@ export function machineOf(
         history: async (_context, history) => [...(histories.get(history) ?? [])],
         home: refused,
         installed: refused,
+        installedEach: refused,
         mark,
         name: () => given.name ?? 'dev',
         now: () => '1970-01-01T00:00:00.000Z',
         read: refused,
+        readEach: refused,
         remember: async (_context, history, document) => {
             histories.set(history, [...(histories.get(history) ?? []), document]);
         },

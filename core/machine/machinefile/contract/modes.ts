@@ -173,7 +173,7 @@ export const previewTooLarge = new Mode({
 
 export const unseen = new Mode({
     code: 'machinefile.unseen',
-    repair: 'read the plan, then apply it with `--seen` and its digest: only that plan runs',
+    repair: 'read the plan, then run the same command again with `--seen` and its digest: only that plan runs',
     type: needsConfirmation,
     when: 'nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest',
 });

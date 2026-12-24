@@ -15,43 +15,27 @@ import {
     tooLarge,
     twoNames,
 } from '../../../system/contract/errors.ts';
-import { decoded, inHome, most, reading, refusedAs, said, system } from './walk.ts';
+import { each } from './many.ts';
+import { holding, holdingEach, notHeld, readingEach, readNamed, removing } from './scripts.ts';
+import { asideOf, bothKept, kept } from './unfinished.ts';
+import { decoded, inHome, reading, refusedAs, said, system } from './walk.ts';
 import type { Run } from './walk.ts';
 
 // value: the files of a guest's home an extension reaches, through the guest's own commands (plan amendment 159).
 export type Door = {
     readonly installed: (context: Context, path: string) => Promise<boolean>;
+    readonly installedEach: (
+        context: Context,
+        paths: readonly string[],
+    ) => Promise<ReadonlyMap<string, boolean>>;
     readonly read: (context: Context, folder: string, name: string) => Promise<Uint8Array>;
+    readonly readEach: (
+        context: Context,
+        folder: string,
+        names: readonly string[],
+    ) => Promise<ReadonlyMap<string, Uint8Array>>;
     readonly remove: (context: Context, folder: string, name: string) => Promise<void>;
 };
-
-// value: how the door's words end when a program is not at the path asked: a status of its own, never a run's 1.
-const notHeld = 69;
-
-// value: the walk from the guest's home to a plain file of one name, right under a folder of it, `$1` the folder and
-// `$2` the name: a home the guest does not say is 70, a link on the way or at the file 71, a folder not there 72, no
-// file 73, no plain file 74, a file of a second name 75. Each step is a folder the walk tests before it goes on, and
-// no word is ever expanded as a pattern.
-const walked = [
-    'h=$HOME; [ -n "$h" ] && [ -d "$h" ] || exit 70',
-    'set -f; p=$h; IFS=/',
-    'for part in $1; do p=$p/$part; if [ -L "$p" ]; then exit 71; fi; if [ ! -d "$p" ]; then exit 72; fi; done',
-    'unset IFS; f=$p/$2',
-    'if [ -L "$f" ]; then exit 71; fi',
-    'if [ ! -e "$f" ]; then exit 73; fi',
-    'if [ ! -f "$f" ]; then exit 74; fi',
-    `if [ -z "$(${system.find} "$f" -prune -type f -links 1 -print)" ]; then exit 75; fi`,
-].join('\n');
-
-// value: the read: past the bound is 76, else the bytes, in base64 so no byte is lost on the way.
-const readNamed = `${walked}\nn=$(${system.wc} -c < "$f"); if [ $((n)) -gt ${String(most)} ]; then exit 76; fi\n${system.base64} < "$f"`;
-
-// value: the removal of the plain file the walk reached, and of nothing else.
-const removing = `${walked}\n${system.rm} -f "$f"`;
-
-// value: whether a program is at the path, its links followed: a plain file the user may run is 0, anything else is
-// the door's own status for none.
-const holding = `if [ -f "$1" ] && [ -x "$1" ]; then exit 0; fi; exit ${String(notHeld)}`;
 
 // value: what each status of the walk is refused as.
 const walkedRefusals: ReadonlyMap<number, Mode> = new Map([
@@ -71,10 +55,24 @@ function plain(name: string): boolean {
     return name !== '' && name !== '.' && name !== '..' && !/[/\\\0]/u.test(name);
 }
 
+function whole(path: string): boolean {
+    return path !== '/' && !path.includes('\0') && clean(path);
+}
+
+// value: the bytes a guest said of a file, or none where the engine refuses what it said.
+function readable(where: string, words: string): Uint8Array | undefined {
+    try {
+        return decoded(where, words);
+    } catch {
+        return undefined;
+    }
+}
+
 // invariant: a guest's file door is its own commands, run as its user, in its home alone: a folder that is no clean
 // path below the home or a name that is no plain name is refused before anything runs; a link on the way or at the
 // file, a file of a second name, a file not there, no plain file, and a file past 64 KiB are refused in the words of
-// the files door, and nothing is read or removed; a guest whose home is not said has no door. A program is installed
+// the files door, and nothing is read or removed; many are asked in one command by the very words that ask one, and one
+// refused is left out, never answered; a guest whose home is not said has no door. A program is installed
 // when a plain file its user may run is at the absolute clean path, its links followed, and the program never runs.
 export function guestDoor(machine: string, run: Run): Door {
     const walk = async (context: Context, script: string, folder: string, name: string) => {
@@ -95,7 +93,7 @@ export function guestDoor(machine: string, run: Run): Door {
     };
     return {
         installed: async (context, path) => {
-            if (path === '/' || path.includes('\0') || !clean(path)) {
+            if (!whole(path)) {
                 throw outside.of(`${machine}: ${path}`);
             }
             const ran = await run(context, ['/bin/sh', '-c', holding, said, path]);
@@ -103,6 +101,26 @@ export function guestDoor(machine: string, run: Run): Door {
                 return ran.exit === 0;
             }
             throw failed.of(`${machine}: ${path} answered exit ${String(ran.exit)}`);
+        },
+        installedEach: async (context, paths) =>
+            await each(
+                machine,
+                async (asked) => await run(context, ['/bin/sh', '-c', holdingEach, said, ...asked]),
+                paths.filter(whole),
+                (_path, exit) => (exit === 0 || exit === notHeld ? exit === 0 : undefined),
+            ),
+        readEach: async (context, folder, names) => {
+            if (!folderOf(folder)) {
+                throw outside.of(`${machine}: ${folder}`);
+            }
+            return await each(
+                machine,
+                async (asked) =>
+                    await run(context, ['/bin/sh', '-c', readingEach, said, folder, ...asked]),
+                names.filter(plain),
+                (name, exit, words) =>
+                    exit === 0 ? readable(`${machine}: ${folder}/${name}`, words) : undefined,
+            );
         },
         read: async (context, folder, name) =>
             decoded(`${machine}: ${folder}/${name}`, await walk(context, readNamed, folder, name)),
@@ -139,7 +157,7 @@ const acts = {
         'n "$f" || exit $?; if [ -e "$d" ] || [ -L "$d" ]; then exit 82; fi',
         `${mv} -- "$f" "$d" || exit 82`,
         'if [ -L "$d" ] || [ ! . -ef "$d" ]; then b 81; fi; n "$d" || b $?',
-        `cd / && ${rm} -rf -- "$d" && exit 0; if [ -e "$d" ] || [ -L "$d" ]; then printf %s "$$"; exit 88; fi; exit 82`,
+        `cd / && removed "$d" && exit 0; if [ -e "$d" ] || [ -L "$d" ]; then printf %s "$$"; exit 88; fi; exit 82`,
     ],
     holds: ['w "$1" || exit 1; [ -d "$p" ] || exit 1; exit 0'],
     home: ['printf %s "$h"'],
@@ -168,26 +186,10 @@ const acts = {
         `i="$t/$(${basename} -- "$n")"; if [ -d "$i" ]; then ${rm} -rf -- "$i"; exit 80; fi`,
         `${diff} -r -- "$f" "$t" > /dev/null || exit 90`,
         'n "$f"; case $? in (0) ;; (79) exit 91;; (*) exit 92;; esac',
-        `${rm} -rf -- "$f"`,
+        'removed "$f"',
     ],
     read: reading,
 } as const;
-
-// value: an erase that could not finish, with the name what is left has now, which the guest says by a number alone, and
-// the way out. Another folder that took the name meanwhile is whole there, and is never said to be a rest.
-function asideOf(machine: string, folder: string, { exit, output: told }: Ran): Error {
-    const cut = folder.lastIndexOf('/') + 1;
-    const number = /^\d+$/u.test(told) ? told : '<number>';
-    const now = `${folder.slice(0, cut)}.${folder.slice(cut)}.erased.${number}`;
-    if (exit === 87) {
-        return failed.of(
-            `${machine}: ${folder}: another folder took its name meanwhile and is whole at ~/${now}; give it its name back by hand`,
-        );
-    }
-    return failed.of(
-        `${machine}: ${folder}: what is left of it is ~/${now}; unmount what is mounted in it, then remove it by hand`,
-    );
-}
 
 // invariant: a guest that tells a folder by anything but its three words tells none, and that is an error. One that says
 // no moment it was made is not sure.
@@ -202,24 +204,6 @@ function identityIn(
         throw failed.of(`${where} answered no identity`);
     }
     return { is: `${made}${output}`, sure: !/:(?:0|-)$/u.test(output) };
-}
-
-// value: why a move kept both once its copy landed, what that copy is, and what to do before it is moved again.
-const kept: ReadonlyMap<number, readonly [why: string, copy: string, first: string]> = new Map([
-    [90, ['it changed as it was moved', 'a copy without that change', '']],
-    [91, ['something was mounted in it as it was moved', 'its copy', 'unmount that, ']],
-    [92, ['what is mounted in it could not be read once it was copied', 'its copy', '']],
-]);
-
-// value: a move that kept its source once its copy landed, with where both are and the way out: neither is removed,
-// since the copy at its place may hold what another program wrote since.
-function bothKept(
-    [machine, from = '', to = '']: readonly string[],
-    [why, copy, first]: readonly [string, string, string],
-): Error {
-    return failed.of(
-        `${machine}: ${from}: ${why}, so it is whole there still, and ~/${to} is ${copy}; ${first}move ~/${to} aside, then move ~/${from} again`,
-    );
 }
 
 // invariant: a guest's home is its own commands, run as its user, each path a word handed to its shell and never

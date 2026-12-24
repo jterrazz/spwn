@@ -81,6 +81,19 @@ export async function letGo(
     }
 }
 
+// invariant: a start its memory refused is one line of the log, with its repair, so the log of a closed Spwn says why.
+export function loggedRefusal(
+    refused: FailureError,
+    logged: { readonly log: Log | undefined; readonly now: () => number },
+): void {
+    if (logged.log !== undefined) {
+        write(logged.log, logged.now(), {
+            about: 'engine',
+            says: `refused to open: ${sentence(refused)}; to repair it: ${refused.mode.repair}`,
+        });
+    }
+}
+
 function sentence(refused: FailureError): string {
     return [refused.mode.when, about(refused)].filter((one) => one !== '').join(': ');
 }

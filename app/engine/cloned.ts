@@ -1,9 +1,13 @@
-import { clone as cloneOf, errForeign as systemForeign } from '@spwn/core/engine/system';
+import {
+    clone as cloneOf,
+    errForeign as systemForeign,
+    errNoGit as systemNoGit,
+} from '@spwn/core/engine/system';
 import type { Judge } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { errForeign } from '@spwn/primitives/library';
-import type { Clone } from '@spwn/primitives/library';
+import { errForeign, errNoGit } from '@spwn/primitives/library';
+import type { Clone, Git } from '@spwn/primitives/library';
 
 import { fileOf } from './shelved.ts';
 
@@ -14,14 +18,39 @@ const unjudged: Omit<Judge, 'refused'> = {
     uid: -1,
 };
 
-// value: a run of git in a clone, a clone the system refuses as a link, another user's or written by others said as
-// the Library's errForeign.
+// value: a run of git, a clone the system refuses as a link, another user's or written by others said as the Library's
+// errForeign, and a Mac with no git Spwn can use as its errNoGit.
 async function said<Value>(run: () => Promise<Value>): Promise<Value> {
     try {
         return await run();
     } catch (error) {
+        if (error === systemNoGit) {
+            throw errNoGit;
+        }
         throw error === systemForeign ? errForeign : error;
     }
+}
+
+// value: git in the copies as the Library asks for it, its failures in the Library's words.
+export function copiesFor(typed: Git): Git {
+    return {
+        checkout: async (context, copy, commit) => {
+            await said(async () => {
+                await typed.checkout(context, copy, commit);
+            });
+        },
+        clone: async (context, address, into) => {
+            await said(async () => {
+                await typed.clone(context, address, into);
+            });
+        },
+        changed: async (context, copy, from, to) =>
+            await said(async () => await typed.changed(context, copy, from, to)),
+        fetch: async (context, address, copy) =>
+            await said(async () => await typed.fetch(context, address, copy)),
+        head: async (context, copy) => await said(async () => await typed.head(context, copy)),
+        status: async (context, copy) => await said(async () => await typed.status(context, copy)),
+    };
 }
 
 // invariant: git in a clone the owner keeps reaches the Library as the system's read-only typed program, found where

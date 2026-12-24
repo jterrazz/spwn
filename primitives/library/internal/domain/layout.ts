@@ -137,6 +137,27 @@ function namesOf(document: ReadonlyMap<string, Plain>): readonly string[] {
     return names;
 }
 
+function under(value: Plain | undefined, key: string): Plain | undefined {
+    return value instanceof Map ? (value as ReadonlyMap<string, Plain>).get(key) : undefined;
+}
+
+// invariant: a script that takes back what an install did is kept for the plugins that ship inside Spwn, whose files are
+// signed with the app, so a file of any other source that names one is at fault.
+export function takesBack(kind: Kind, raw: Uint8Array): boolean {
+    let document: Plain;
+    try {
+        document = documentOf(raw);
+    } catch {
+        return false;
+    }
+    const scripts = under(under(under(document, 'app'), 'install'), 'script');
+    return (
+        kind.word === foldered &&
+        Array.isArray(scripts) &&
+        (scripts as readonly Plain[]).some((one) => under(one, 'removed-by') !== undefined)
+    );
+}
+
 // value: the one sentence a file of the Library gives about itself, its summary.
 export function summary(raw: Uint8Array): string {
     try {

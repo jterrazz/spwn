@@ -25,6 +25,7 @@ import {
 import type { Job } from '../domain/automations.ts';
 import { same, unreadOf } from './marks.ts';
 import type { Marks } from './marks.ts';
+import { gone } from './orphans.ts';
 
 const listed = ['launchctl', 'list'];
 const numbered = ['id', '-u'];
@@ -37,29 +38,6 @@ type Shown = {
     readonly automations: readonly Job[];
     readonly folded: readonly { readonly group: string; readonly jobs: number }[];
 };
-
-// value: what a reach answers, or nothing when it is refused.
-async function unless<T>(reach: () => Promise<T>): Promise<T | undefined> {
-    try {
-        return await reach();
-    } catch {
-        return undefined;
-    }
-}
-
-async function gone(context: Context, machine: Machine, job: Job): Promise<boolean> {
-    const name = await unless(async () => await Promise.resolve(file(job.label)));
-    if (name === undefined || own(job.label)) {
-        return false;
-    }
-    const plist = await unless(async () => await machine.read(context, folder, name));
-    const held = plist === undefined ? '' : new TextDecoder().decode(plist);
-    const runs = program(held);
-    if (labelled(held) !== job.label || !runs.startsWith('/')) {
-        return false;
-    }
-    return (await unless(async () => await machine.installed(context, runs))) === false;
-}
 
 // invariant: a machine whose shell has no `launchctl` has no job manager of a Mac, and is refused. A job is an orphan
 // when its file, in the user's `~/Library/LaunchAgents`, carries its label and names a program that is not
@@ -85,11 +63,8 @@ async function read(context: Context, machine: Machine): Promise<readonly Job[]>
     } catch (error) {
         throw unreadable.because(machine.name(), error);
     }
-    const judged: Job[] = [];
-    for (const job of jobs) {
-        judged.push(judge(job, await gone(context, machine, job)));
-    }
-    return sorted(judged);
+    const orphans = await gone(context, machine, jobs);
+    return sorted(jobs.map((job) => judge(job, orphans.has(job.label))));
 }
 
 // invariant: every job is judged, then the list says whole the groups that need the owner, and every other group as

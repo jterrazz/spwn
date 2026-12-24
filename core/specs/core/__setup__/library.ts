@@ -95,7 +95,7 @@ const known: readonly (readonly [RegExp, Ran])[] = [
 ];
 
 // value: a Debian guest of the proofs, which the double of `tart` cannot stand: it boots, prints its host key, says its
-// system, reports `tool` installed once apt ran in that guest, and lets `sudo -n` run anything, writing each command run as
+// system, to root as to anybody, reports `tool` installed once apt ran in that guest, and lets `sudo -n` run anything, writing each command run as
 // root in `rooted`, by the machine it ran in.
 export function debian(rooted: string[]): Guests {
     return {
@@ -104,7 +104,7 @@ export function debian(rooted: string[]): Guests {
             const line = command.join(' ');
             if (command[0] === 'sudo') {
                 rooted.push(`${name}: ${command.slice(command.indexOf('--') + 1).join(' ')}`);
-                return said('');
+                return said(line.endsWith('ssh_host_ed25519_key.pub') ? `${hostKey}\n` : '');
             }
             if (
                 command[0] === 'dpkg-query' &&

@@ -135,7 +135,18 @@ const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Key', ['left', 'notices']],
     [
         'Machine',
-        ['address', 'facts', 'fileNaming', 'mark', 'now', 'runGiven', 'turnedHere', 'upheld'],
+        [
+            'address',
+            'facts',
+            'fileNaming',
+            'installedEach',
+            'mark',
+            'now',
+            'readEach',
+            'runGiven',
+            'turnedHere',
+            'upheld',
+        ],
     ],
     ['Prepared', ['notices']],
 ]);

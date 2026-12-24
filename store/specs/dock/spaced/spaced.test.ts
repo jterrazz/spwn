@@ -75,7 +75,7 @@ describe('spaced', () => {
 
         // Then - each is refused, and an app's name rides only as plain text
         const noDock =
-            'it is no Dock: `apps:`, a list of apps and spacers, `autohide:`, yes or no, or both, and no other key';
+            'it is no Dock: `apps:`, a list of apps and spacers, `autohide:`, `true` or `false`, or both, and no other key';
         expect(said).toStrictEqual([
             noDock,
             noDock,

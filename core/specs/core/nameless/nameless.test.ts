@@ -46,7 +46,7 @@ const unasked: Readonly<Record<string, string>> = { 'storage.erase': 'storage.ma
 // read; a script is still told what the call waits for.
 const unplanned: Readonly<Record<string, string>> = {
     'plugins.install': 'extension.machine-unreachable',
-    'plugins.remove': 'plugins.not-installed',
+    'plugins.remove': 'extension.machine-unreachable',
     'plugins.update': 'plugins.not-installed',
     'storage.move': 'storage.machine-off',
 };

@@ -32,6 +32,9 @@ afterEach(() => {
     }
 });
 
+// value: the folders of the system's own programs: one on Linux, where `/bin` is `/usr/bin`, and two on a Mac.
+const systemFolders = process.platform === 'linux' ? '/usr/bin' : '/usr/bin:/bin';
+
 // value: a program written as the lines given, run through the stand-in and its guard: how it ended, what it printed,
 // and each program refused, with the folder of the run written `$1`, which `$1` names in the lines too.
 function ran(lines: string, reach = '') {
@@ -50,7 +53,7 @@ function ran(lines: string, reach = '') {
     const { status, stderr, stdout } = spawnSync('/bin/sh', [script, cwd], {
         cwd,
         encoding: 'utf8',
-        env: { HOME: folder('home'), PATH: '/usr/bin' },
+        env: { HOME: folder('home'), PATH: systemFolders },
     });
     const said = stderr.split('\n').map((line) => line.replace(/ asked by .*$/u, ''));
     return { said: said.map((line) => line.replace(cwd, '$1')), status, stdout };

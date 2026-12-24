@@ -150,6 +150,21 @@ describe('plans', () => {
         },
     );
 
+    test('the first build of an image says the size of its base, or that nothing says it yet', async () => {
+        // Given - a Mac that holds nothing, and a file from a base this build knows no size of, then from a pinned image
+        const unsized = await empty().images.building(context, { machinefile: devFile });
+        const sized = await empty(new Map([[devFile, from(pinned)]])).images.building(context, {
+            machinefile: devFile,
+        });
+
+        // Then - each plan says what its image may take
+        const build = `Build dev from ${devFile}, in build-dev, starting from`;
+        expect([unsized.steps, sized.steps]).toStrictEqual([
+            [`${build} ${base}, its size known only once fetched`],
+            [`${build} ${pinned}, up to 50 GB`],
+        ]);
+    });
+
     test('an image already at its digest is left as it is', async () => {
         // Given - the pinned image, just fetched
         const mac = empty();

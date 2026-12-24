@@ -261,6 +261,88 @@ describe('door', () => {
         expect(read).toBe('mine');
     });
 
+    test('many files are read in a few commands, each as a read of it alone answers, and one it refuses is left out', async () => {
+        // Given - six hundred names, of which four are there, a link, a second name and one past the bound among them
+        const home = madeHome();
+        const folder = join(home, 'Library', 'LaunchAgents');
+        const bytes = Uint8Array.from({ length: 4096 }, (_, at) => at % 256);
+        writeFileSync(join(folder, 'last one.plist'), bytes);
+        writeFileSync(join(folder, 'empty.plist'), '');
+        symlinkSync(join(folder, 'empty.plist'), join(folder, 'linked.plist'));
+        writeFileSync(join(folder, 'twice.plist'), 'x');
+        linkSync(join(folder, 'twice.plist'), join(home, 'second'));
+        writeFileSync(join(folder, 'large.plist'), new Uint8Array(64 * 1024 + 1));
+        const { door, ran } = guest(home);
+        const none = Array.from({ length: 600 }, (_, at) => `none-${String(at)}.plist`);
+
+        // When - they are read together
+        const read = await door.readEach(background(), 'Library/LaunchAgents', [
+            'linked.plist',
+            'twice.plist',
+            'large.plist',
+            'empty.plist',
+            '../second',
+            ...none,
+            'last one.plist',
+        ]);
+
+        // Then - the two plain files are answered whole, in three commands
+        expect([...read]).toStrictEqual([
+            ['empty.plist', new Uint8Array()],
+            ['last one.plist', bytes],
+        ]);
+        expect(ran).toHaveLength(3);
+    });
+
+    test('files that say more than one command may are read whole by the next ones', async () => {
+        // Given - twenty files at the bound, well past a mebibyte together
+        const home = madeHome();
+        const names = Array.from({ length: 20 }, (_, at) => `${String(at)}.plist`);
+        for (const [at, name] of names.entries()) {
+            writeFileSync(
+                join(home, 'Library', 'LaunchAgents', name),
+                new Uint8Array(64 * 1024).fill(at),
+            );
+        }
+        const { door, ran } = guest(home);
+
+        // When - they are read together
+        const read = await door.readEach(background(), 'Library/LaunchAgents', names);
+
+        // Then - each is whole and its own, in four commands
+        expect([...read].map(([name, held]) => [name, held.length, held[7]])).toStrictEqual(
+            names.map((name, at) => [name, 64 * 1024, at]),
+        );
+        expect(ran).toHaveLength(4);
+    });
+
+    test('many programs are looked at in one command, one that is not a path of its own left out; a command that fails says nothing of any', async () => {
+        // Given - a guest, and one whose run ends otherwise
+        const { door, ran } = guest(madeHome());
+        const failing = answering(1, '');
+
+        // When - each is asked for programs
+        const there = await door.installedEach(background(), [
+            '/bin/sh',
+            '/no/such one',
+            'sh',
+            '/',
+        ]);
+        const said = [
+            await ended(failing.installedEach(background(), ['/bin/sh'])),
+            await ended(failing.readEach(background(), 'a', ['b'])),
+            await ended(answering(0, '').readEach(background(), 'a', ['b'])),
+        ];
+
+        // Then - each program is there or not, in one command, and the failures are failures
+        expect([...there]).toStrictEqual([
+            ['/bin/sh', true],
+            ['/no/such one', false],
+        ]);
+        expect(ran).toHaveLength(1);
+        expect(said).toStrictEqual(['system.failed', 'system.failed', 'system.failed']);
+    });
+
     test('an answer the engine did not ask for is refused on its own side: no base64 fails, past 64 KiB is too large, at the bound is read', async () => {
         // Given - answers of no base64, of a file past the bound, of one at it, and words far past it, counted first
         const past = Buffer.from(new Uint8Array(64 * 1024 + 1)).toString('base64');

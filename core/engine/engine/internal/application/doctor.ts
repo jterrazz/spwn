@@ -30,6 +30,35 @@ type Asked = {
     readonly preparing?: Preparing | undefined;
 };
 
+// value: what is said when no program of the name is on the PATH sent: a link where the install links it, outside that
+// PATH, is never asked to be made again.
+async function unfound(running: Process): Promise<readonly Finding[]> {
+    const linked = (await running.linked?.()) ?? '';
+    if (linked !== '') {
+        return [
+            {
+                check: 'path',
+                says: `${program} is linked in ${linked}, which is not on the PATH of the terminal that asked, so that terminal cannot run ${app} by its name`,
+                repair: `add ${linked} to PATH in the profile of your shell, open a new terminal, then run doctor again`,
+            },
+        ];
+    }
+    const bundled = running.bundled?.() ?? '';
+    const source =
+        bundled === ''
+            ? '"$PWD/Contents/Resources/bin/spwn"'
+            : `'${bundled.replaceAll("'", String.raw`'\''`)}'`;
+    const select =
+        bundled === '' ? `change directory to the installed ${app}.app bundle, then ` : '';
+    return [
+        {
+            check: 'install',
+            says: `no program named ${program} is on PATH, so a terminal cannot run ${app}`,
+            repair: `${select}link ${program} into a folder on PATH with \`ln -s ${source} ~/.local/bin/${program}\`, then run doctor again`,
+        },
+    ];
+}
+
 // invariant: a PATH is judged only when the caller sent one: the command line sends the terminal's (plan amendment
 // 121 (a)), and a caller that sends none, as the desktop app or a terminal that sets no PATH, is told nothing of it,
 // never that no program of Spwn is on a PATH no one read (plan amendment 120, the T5-STORIES-2 read's finding 1).
@@ -42,20 +71,7 @@ async function installed(path: string, running: Process): Promise<readonly Findi
         path: '',
     };
     if (first === '') {
-        const bundled = running.bundled?.() ?? '';
-        const source =
-            bundled === ''
-                ? '"$PWD/Contents/Resources/bin/spwn"'
-                : `'${bundled.replaceAll("'", String.raw`'\''`)}'`;
-        const select =
-            bundled === '' ? `change directory to the installed ${app}.app bundle, then ` : '';
-        return [
-            {
-                check: 'install',
-                says: `no program named ${program} is on PATH, so a terminal cannot run ${app}`,
-                repair: `${select}link ${program} into a folder on PATH with \`ln -s ${source} ~/.local/bin/${program}\`, then run doctor again`,
-            },
-        ];
+        return await unfound(running);
     }
     return own
         ? []
@@ -68,11 +84,16 @@ async function installed(path: string, running: Process): Promise<readonly Findi
           ];
 }
 
-async function unopened(running: Process): Promise<readonly Finding[]> {
+// invariant: an engine whose last start was refused is told with that refusal and its repair alone, never by the
+// advice to open it, which ends in the same refusal.
+async function unopened(context: Context, running: Process): Promise<readonly Finding[]> {
     if (running.answers()) {
         return [];
     }
     const socket = (await running.stale?.()) ?? '';
+    const refused = await running.refused?.(context);
+    const unread =
+        'the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked';
     return [
         ...(socket === ''
             ? []
@@ -83,11 +104,17 @@ async function unopened(running: Process): Promise<readonly Finding[]> {
                       repair: `open ${app}: its engine removes a socket that answers nobody before it binds its own`,
                   },
               ]),
-        {
-            check: 'open',
-            says: `${app} is not open, so the records of its memory, the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked`,
-            repair: `open ${app}, then run doctor again`,
-        },
+        refused === undefined
+            ? {
+                  check: 'open',
+                  says: `${app} is not open, so ${unread}`,
+                  repair: `open ${app}, then run doctor again`,
+              }
+            : {
+                  check: 'open',
+                  says: `${app} is not open, and its engine refused to open the last time: ${refused.says}. Until it opens, ${unread}`,
+                  repair: refused.repair,
+              },
     ];
 }
 
@@ -183,7 +210,7 @@ export async function doctor(
         ...(await installed(input.path, running)),
     ];
     if (running.held?.() !== true) {
-        return { findings: [...findings, ...(await unopened(running))] };
+        return { findings: [...findings, ...(await unopened(context, running))] };
     }
     const records = await unreadIn(context, given.damaged);
     const machines = await machinesOf(context, given);

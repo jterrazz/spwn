@@ -33,6 +33,7 @@ import { nightDigest } from './moving.ts';
 import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.ts';
 import { coming, night, nightOf } from './nightly.ts';
 import type { Hour, Once } from './nightly.ts';
+import { outsideOf } from './outside.ts';
 import { tellPart } from './parting.ts';
 import { picked } from './picking.ts';
 import { noticesOf, ownersOf } from './planning.ts';
@@ -62,9 +63,10 @@ export class Machinefiles {
     async plan(context: Context, machine: Machine, input: FileInput): Promise<Plan> {
         const file = await fileOf(context, machine, input.machinefile);
         const asked = { phase: input.phase, remove: false };
-        const [all, pins] = await planKeys(context, this.#at(machine), file, asked);
+        const [all, pins, names] = await planKeys(context, this.#at(machine), file, asked);
         const pick = picked(all, input.only, this.#owners);
-        return planDocument(machine, file, input.phase, { ...pick, pins });
+        const outside = await outsideOf(this.#files.real, file, names);
+        return planDocument(machine, file, input.phase, { ...pick, outside, pins });
     }
 
     // invariant: check the whole selection and digest before authorizing any step.

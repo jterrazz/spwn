@@ -4,6 +4,7 @@ import { program } from '../../../../kernel/configuration/place.ts';
 import { needed } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import { notSet } from '../../contract/errors.ts';
 import type { Removal, Scope, SetInput } from '../../contract/settings.ts';
 import { replacing } from '../domain/level.ts';
@@ -159,7 +160,7 @@ export class Foretelling {
             return joined([], plan, noted(`${name}/${machine}`));
         }
         if (way.kind === 'stopped' || way.kind === 'waits') {
-            const later = `\`${program} settings refresh ${name} --on ${machine}\``;
+            const later = `\`${program} settings refresh ${name} --on ${pasted(machine)}\``;
             const left =
                 way.kind === 'stopped'
                     ? `which is stopped, until ${later} once it runs`

@@ -4,10 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const name = '@case/clock';
+// value: the name of the same plugin in the store that ships inside Spwn, which alone may take a script back.
+export const shippedName = '@spwn/clock';
 export const pkg = 'https://get.example/Homebrew.pkg';
 export const server = '{"mcpServers":{"clock":{"command":"npx","args":["-y","clock-mcp@1.2.3"]}}}';
 // value: the script the plugin keeps beside its file for Linux, its last newline included.
 export const installer = 'install-clock on-linux\n';
+// value: the script that takes back what an installer did.
+export const remover = 'remove-clock\n';
 export const files = new Map([
     ['clock.txt', 'Time: 09:00\nπ'],
     ['clock.ini', '[clock]\n\tzone = UTC\n'],
@@ -15,6 +19,7 @@ export const files = new Map([
     ['servers.json', server],
     ['scripts/install.sh', 'install-clock anywhere\n'],
     ['scripts/install-linux.sh', installer],
+    ['scripts/remove.sh', remover],
 ]);
 export const formula = 'kind: plugin\nsummary: A tool.\napp: {install: {brew: clock}}\n';
 export type Ground = {
@@ -23,6 +28,7 @@ export type Ground = {
     readonly manager?: boolean;
     readonly home?: string;
     readonly mac?: boolean;
+    readonly shipped?: boolean;
 };
 
 type Actions = readonly (readonly string[])[];
@@ -55,6 +61,8 @@ export type Machine = (
     readonly setting: () => Promise<Setting>;
     readonly update: (...words: readonly string[]) => Promise<void>;
     readonly prepare: () => Promise<unknown>;
+    // value: what a removal by name runs on the machine.
+    readonly remove: () => Promise<Actions>;
     readonly refuse: () => Promise<readonly unknown[]>;
     readonly elsewhere: () => void;
     readonly marked: (text: string, ...contents: readonly string[]) => string;

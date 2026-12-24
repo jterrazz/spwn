@@ -165,7 +165,7 @@ ${asksOwn ? oracle : ''}`;
 // story (plan amendment 121 (d)): the engine's own `tart` of the stories at its place in the folder of data, with the
 // sum recorded beside it, every folder at 0700; and each guest the file names, a line `<name> running` or
 // `<name> stopped`, or `<name> interrupted` for one whose private boot an engine never finished, a folder of the guests that `tart` keeps, or, for a line `unanswered`, a `tart` that answers no
-// run.
+// run, or, for a line `unleased`, one whose guests boot and lease no address.
 function ownTart(tart: string, sum: string): string {
     return `if [ -e own-tart ] && [ ! -e "$HOME/.local/share/spwn-next/tart/tart.sum" ]; then
     data="$HOME/.local/share/spwn-next"
@@ -178,7 +178,7 @@ function ownTart(tart: string, sum: string): string {
     while read -r guest state; do
         case "$guest" in
             '') ;;
-            unanswered) : > "$data/vms/unanswered" ;;
+            unanswered | unleased) : > "$data/vms/$guest" ;;
             *)
                 mkdir -m 700 "$data/vms/vms/$guest"
                 [ "$state" = running ] && : > "$data/vms/vms/$guest/running"

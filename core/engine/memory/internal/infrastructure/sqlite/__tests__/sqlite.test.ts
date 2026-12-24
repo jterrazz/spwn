@@ -231,7 +231,7 @@ describe('sqlite', () => {
         // Then - it is refused as of another shape, naming the fresh start, and its file is as it was
         expect([named?.mode.code, named?.mode.repair]).toStrictEqual([
             otherShape.code,
-            'start fresh: quit Spwn, move memory.db, with memory.db-wal and memory.db-shm when they stand beside it, out of the folder of Spwn in ~/.local/state, and open Spwn again, which makes an empty memory',
+            'open the later release of Spwn that wrote it. If there is none, quit Spwn, make a folder of your own and move into it memory.db, with memory.db-wal and memory.db-shm when they stand beside it, from the folder of Spwn in ~/.local/state: nothing is deleted, and Spwn then starts with nothing remembered. Then open Spwn again',
         ]);
         expect(readFileSync(join(dir, file)).equals(kept)).toBe(true);
     });

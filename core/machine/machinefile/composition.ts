@@ -33,7 +33,7 @@ import { ending } from './internal/application/presses.ts';
 import { needed, telling } from './internal/application/reasons.ts';
 import { rowed } from './internal/application/rowed.ts';
 import { imaging, projectOf, recipeFile, sourced } from './internal/infrastructure/files/files.ts';
-import type { Library } from './internal/infrastructure/files/files.ts';
+import type { Library, Placed } from './internal/infrastructure/files/files.ts';
 import { plan } from './internal/infrastructure/page/plan.ts';
 
 export { foreseeing } from './internal/application/instancing.ts';
@@ -109,7 +109,7 @@ function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readon
 // machine's rows, the overview's, and the journal a night writes its line in.
 export type Composed = {
     readonly journal?: Journal | undefined;
-    readonly project: Door;
+    readonly project: Placed;
     readonly keys: readonly Key[];
     readonly root: Root | undefined;
     readonly library?: Library | undefined;
@@ -123,7 +123,7 @@ export type Composed = {
 // verdict; with none it carries neither.
 export function composed(given: Composed): Extension {
     const { journal, judges, keys, library, project, root, seer } = given;
-    const files = sourced(projectOf(project), library);
+    const files = { ...sourced(projectOf(project), library), real: project.real };
     const machinefiles = new Machinefiles(files, keys, root);
     return {
         name: 'machinefile',

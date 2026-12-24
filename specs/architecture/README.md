@@ -2,16 +2,16 @@
 
 The rules of the tree, each a border with the fixtures that prove it bites, and the pages generated from them.
 
-| To trace                             | Start with                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| A unit or declaration                | [Tree](__setup__/tree.ts) and [repository rules](__setup__/catalogue.ts)       |
-| The dependency behind a refusal      | [Graph](__setup__/graph.ts) and [layers](__setup__/layers.ts)                  |
-| A rule's failure on a sample tree    | [Fixtures](bites/) and [fixture reader](__setup__/bites.ts)                    |
-| A change to an API or generated page | [Surface checks](surface/)                                                     |
-| What the lint really read            | [Toolchain](toolchain/), each source held to the passes that opened it         |
-| What the menu bar's panel can read   | [Panel](panel/), its Swift reader held to the engine's contracts               |
-| Which tests no job of CI runs        | [Played](played/), each silent file named with who runs it and why             |
-| An existing exception or count       | [Baseline](baseline.txt), [limits](ceilings.txt) and [their checks](ceilings/) |
+| To trace                             | Start with                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| A unit or declaration                | [Tree](__setup__/tree.ts) and [repository rules](__setup__/catalogue.ts)                          |
+| The dependency behind a refusal      | [Graph](__setup__/graph.ts) and [layers](__setup__/layers.ts)                                     |
+| A rule's failure on a sample tree    | [Fixtures](bites/) and [fixture reader](__setup__/bites.ts)                                       |
+| A change to an API or generated page | [Surface checks](surface/)                                                                        |
+| What the lint really read            | [Toolchain](toolchain/), each source held to the passes that opened it                            |
+| What the menu bar's panel can read   | [Panel](panel/), its Swift reader held to the engine's contracts                                  |
+| Which tests no job of CI runs        | [Played](played/), each silent file named with who runs it and why, and when a job asks for a Mac |
+| An existing exception or count       | [Baseline](baseline.txt), [limits](ceilings.txt) and [their checks](ceilings/)                    |
 
 ## Owns
 
@@ -92,8 +92,10 @@ and I-08. A repository check alone does not run the toolchain's checks.
 - [I-40](__setup__/rules/referenced.ts) refuses a command shown after the
   program's name, in those same sentences and in the plugins of the store,
   when the [reference](../../docs/reference/commands.md) has no such command or
-  no such option of it. A command the command line lists for a developer is
-  known by its name alone.
+  no such option of it. A command of a developer, which the reference leaves
+  out, is held to its inputs in the [command line](../../app/cli/commands.yaml),
+  or to the usage its brick's guide prints.
+  What a person named a thing, as in a folder named `spwn notes`, is not judged.
 
 ### What must a call declare?
 

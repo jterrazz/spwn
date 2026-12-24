@@ -55,13 +55,23 @@ export class Images {
     // its file pins, its system unknown until it is built; one whose name an image fetched or built here already has is
     // that image, never a second one, and of two the Library holds under one name, the first it names is the one
     // (plan amendment 112).
-    async #shelved(context: Context, taken: readonly Known[]): Promise<readonly Shelved[]> {
+    async #shelved(
+        context: Context,
+        taken: readonly Known[],
+        unread: Error[],
+    ): Promise<readonly Shelved[]> {
         if (this.library === undefined) {
             return [];
         }
         const shelved: Shelved[] = [];
         const names = new Set(taken.map((one) => one.name));
-        for (const file of await saying('the images of the Library', this.library(context))) {
+        const files = await saying(
+            'the images of the Library',
+            this.library(context, (error) => {
+                unread.push(error);
+            }),
+        );
+        for (const file of files) {
             const name = imageOf(file);
             if (names.has(name)) {
                 continue;
@@ -88,10 +98,11 @@ export class Images {
         ];
     }
 
-    // value: every image this Mac may hold, then the images of the Library no build has made yet, absent.
-    async #listed(context: Context): Promise<readonly Known[]> {
+    // value: every image this Mac may hold, then the images of the Library no build has made yet, absent; the failure of
+    // each source that cannot be read is added to `unread`.
+    async #listed(context: Context, unread: Error[] = []): Promise<readonly Known[]> {
         const all = await this.#all(context);
-        const shelved = await this.#shelved(context, all);
+        const shelved = await this.#shelved(context, all, unread);
         return [...all, ...shelved.map((one) => one.image)];
     }
 
@@ -110,11 +121,16 @@ export class Images {
         return { images: joined(listed, await left(context, this.store)) };
     }
 
-    // invariant: what is left is read only for a name it can have, so an unknown one is said with no hypervisor there.
+    // invariant: what is left is read only for a name it can have, so an unknown one is said with no hypervisor there; a
+    // source that cannot be read may hold it, so it is named instead.
     async show(context: Context, input: ImageInput): Promise<Image> {
-        const listed = await this.#listed(context);
+        const unread: Error[] = [];
+        const listed = await this.#listed(context, unread);
         const known = listed.some(({ name }) => name === input.image);
         if (!known && !besideName(input.image)) {
+            if (unread[0] !== undefined) {
+                await saying(input.image, Promise.reject(unread[0]));
+            }
             throw noImage.of(input.image);
         }
         const cut = await left(context, this.store);

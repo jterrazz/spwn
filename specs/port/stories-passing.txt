@@ -1,6 +1,6 @@
 app/cli/specs/stories/bare/configuration.spec.yaml
 app/cli/specs/stories/bare/extensions.spec.yaml
-app/cli/specs/stories/bare/machines.spec.yaml
+app/cli/specs/stories/bare/machines-linux.spec.yaml
 app/cli/specs/stories/bare/manual-linux.spec.yaml
 app/cli/specs/stories/bare/missing-linux.spec.yaml
 app/cli/specs/stories/bare/needs.spec.yaml
@@ -9,14 +9,14 @@ app/cli/specs/stories/bare/permissions.spec.yaml
 app/cli/specs/stories/completion/no-shell.spec.yaml
 app/cli/specs/stories/devices/bad-target-linux.spec.yaml
 app/cli/specs/stories/devices/forget-linked-linux.spec.yaml
-app/cli/specs/stories/devices/forget-unknown.spec.yaml
+app/cli/specs/stories/devices/forget-unknown-linux.spec.yaml
 app/cli/specs/stories/devices/key-unavailable-linux.spec.yaml
-app/cli/specs/stories/devices/link-asked.spec.yaml
-app/cli/specs/stories/devices/link-planned.spec.yaml
-app/cli/specs/stories/devices/none-paired.spec.yaml
+app/cli/specs/stories/devices/link-asked-linux.spec.yaml
+app/cli/specs/stories/devices/link-planned-linux.spec.yaml
+app/cli/specs/stories/devices/none-paired-linux.spec.yaml
 app/cli/specs/stories/devices/not-open.spec.yaml
 app/cli/specs/stories/devices/pair-planned-linux.spec.yaml
-app/cli/specs/stories/devices/pair-refused.spec.yaml
+app/cli/specs/stories/devices/pair-refused-linux.spec.yaml
 app/cli/specs/stories/doctor/closed.spec.yaml
 app/cli/specs/stories/doctor/hypervisor.spec.yaml
 app/cli/specs/stories/doctor/not-installed.spec.yaml
@@ -29,7 +29,7 @@ app/cli/specs/stories/doctor/without-tart-linux.spec.yaml
 app/cli/specs/stories/extensions/followed-linux.spec.yaml
 app/cli/specs/stories/extensions/off-and-on.spec.yaml
 app/cli/specs/stories/extensions/refuse-an-act-linux.spec.yaml
-app/cli/specs/stories/extensions/scopes.spec.yaml
+app/cli/specs/stories/extensions/scopes-linux.spec.yaml
 app/cli/specs/stories/extensions/show-no-extension.spec.yaml
 app/cli/specs/stories/extensions/switch-no-machine.spec.yaml
 app/cli/specs/stories/extensions/switch-not-open.spec.yaml
@@ -118,6 +118,7 @@ app/cli/specs/stories/machines/refuse-a-word-linux.spec.yaml
 app/cli/specs/stories/machines/rename-running-linux.spec.yaml
 app/cli/specs/stories/machines/requests-linux.spec.yaml
 app/cli/specs/stories/machines/running-linux.spec.yaml
+app/cli/specs/stories/machines/slow-boot-linux.spec.yaml
 app/cli/specs/stories/machines/ssh-needs-terminal.spec.yaml
 app/cli/specs/stories/machines/unanswered-linux.spec.yaml
 app/cli/specs/stories/machines/unknown-linux.spec.yaml
@@ -131,6 +132,7 @@ app/cli/specs/stories/needs/unknown-id-linux.spec.yaml
 app/cli/specs/stories/open/no-mac-linux.spec.yaml
 app/cli/specs/stories/open/not-started.spec.yaml
 app/cli/specs/stories/open/read-as-every-command.spec.yaml
+app/cli/specs/stories/open/refused-memory.spec.yaml
 app/cli/specs/stories/open/starts-the-app.spec.yaml
 app/cli/specs/stories/overview/closed-reads.spec.yaml
 app/cli/specs/stories/overview/disk-warning-linux.spec.yaml
@@ -200,7 +202,7 @@ app/cli/specs/stories/unknown/spelling-linux.spec.yaml
 app/cli/specs/stories/upkeep/hour.spec.yaml
 app/cli/specs/stories/use/closed.spec.yaml
 app/cli/specs/stories/use/no-terminal.spec.yaml
-app/cli/specs/stories/vault/add-refused.spec.yaml
+app/cli/specs/stories/vault/add-refused-linux.spec.yaml
 app/cli/specs/stories/vault/book-unread-linux.spec.yaml
 app/cli/specs/stories/vault/not-open.spec.yaml
 app/cli/specs/stories/vault/preview-grant-linux.spec.yaml
@@ -208,7 +210,7 @@ app/cli/specs/stories/vault/preview-linux.spec.yaml
 app/cli/specs/stories/vault/refuse-an-act-linux.spec.yaml
 app/cli/specs/stories/vault/removal-cut-linux.spec.yaml
 app/cli/specs/stories/vault/revoke-linux.spec.yaml
-app/cli/specs/stories/vault/unknown.spec.yaml
+app/cli/specs/stories/vault/unknown-linux.spec.yaml
 extensions/accounts/specs/stories/closed.spec.yaml
 extensions/accounts/specs/stories/expired-linux.spec.yaml
 extensions/accounts/specs/stories/guest.spec.yaml

@@ -117,6 +117,10 @@ export const errForeign = new Error(
     'the clone or its .git is a link, another user’s, or written by others',
 );
 
+// value: the failure of a run of git on a Mac that has none Spwn can use, its own being the stand-in that opens Apple's
+// install window.
+export const errNoGit = new Error('this Mac has no Git that Spwn can use');
+
 // value: where the copies of the shared sources are kept, one folder each by its name: the absolute path git is
 // handed, and each copy read through the door once it is laid.
 export type Copies = {

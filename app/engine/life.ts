@@ -1,11 +1,13 @@
 import type { Line, Log as Logged, Process } from '@spwn/core/engine/engine';
+import type { Refused } from '@spwn/core/engine/engine/contract/status';
 import type { Held, Hold, Local, Stat } from '@spwn/core/engine/system/contract';
-import { socket as socketName } from '@spwn/core/kernel/configuration/place';
+import { program, socket as socketName } from '@spwn/core/kernel/configuration/place';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { dirname, isAbsolute, join } from 'node:path';
 
 import { One } from './guarded.ts';
+import { commandLine, firstOf } from './linked.ts';
 import { Log, logFile, logFolder } from './log.ts';
 
 // value: what the system answers of a path, or the number of its refusal.
@@ -31,15 +33,6 @@ export type Holding = {
     readonly wait: Local['wait'];
 };
 
-// value: whether a mode lets its owner, its group or the others run the file.
-function runs(mode: number): boolean {
-    return [0o100, 0o10, 0o1].some((bit) => Math.floor(mode / bit) % 2 === 1);
-}
-
-// value: the name of the command line in the folder of the engine's program, where its install puts it beside the
-// engine (the Makefile's PROGRAMS, `spwn:app/cli/spwn.bin.ts`).
-export const commandLine = 'spwn';
-
 // value: the end a call asked of the engine: nothing yet, a quit, or a restart.
 type Ending = 'again' | 'none' | 'quit';
 
@@ -62,17 +55,24 @@ export class Life implements Process {
     readonly #senses: Senses;
     readonly #state: string;
     readonly #foreign: () => Promise<string>;
+    readonly #links: string;
+    readonly #refused: (context: Context) => Promise<Refused | undefined>;
     #ending: Ending = 'none';
     #holding: Holding | undefined;
 
     constructor(given: {
         readonly foreign: () => Promise<string>;
+        readonly links?: string;
+        readonly refused?: (context: Context) => Promise<Refused | undefined>;
         readonly senses: Senses;
         readonly state: string;
     }) {
         this.#senses = given.senses;
         this.#state = given.state;
         this.#foreign = given.foreign;
+        this.#links = given.links ?? '';
+        this.#refused =
+            given.refused ?? (async () => await Promise.resolve<Refused | undefined>(undefined));
     }
 
     hold(holding: Holding): void {
@@ -127,6 +127,10 @@ export class Life implements Process {
         return this.#holding !== undefined;
     }
 
+    async refused(context: Context): Promise<Refused | undefined> {
+        return await this.#refused(context);
+    }
+
     async foreign(): Promise<string> {
         return await this.#foreign();
     }
@@ -155,37 +159,21 @@ export class Life implements Process {
             : '';
     }
 
-    // invariant: the program a folder of the search holds under the name is the first regular file there that someone
-    // may run, in the order of the folders, a folder that is no absolute path skipped as the system skips it; it is
-    // this program's own when it is a program of its install, links followed: the file this process runs, or the
-    // command line its install puts beside it, each known by its device and inode (plan amendment 124 (a)). Nothing is
-    // run or written to read it.
+    // invariant: the app starts the engine of its bundle again, held open, after every end it did not ask itself.
+    comesBack(): boolean {
+        return this.held() && this.bundled() !== '';
+    }
+
+    async linked(): Promise<string> {
+        const { own } = await this.first(program, [this.#links]);
+        return own ? this.#links : '';
+    }
+
     async first(
         name: string,
         search: readonly string[],
     ): Promise<{ readonly own: boolean; readonly path: string }> {
-        const { executable } = this.#senses;
-        const installed = await Promise.all(
-            (isAbsolute(executable)
-                ? [executable, join(dirname(executable), commandLine)]
-                : [executable]
-            ).map(async (path) => await this.#senses.stat(path)),
-        );
-        for (const folder of search) {
-            if (!isAbsolute(folder)) {
-                continue;
-            }
-            const path = join(folder, name);
-            const found = await this.#senses.stat(path);
-            if ('value' in found && found.value.kind === 'file' && runs(found.value.mode)) {
-                const { dev, ino } = found.value;
-                const own = installed.some(
-                    (one) => 'value' in one && one.value.dev === dev && one.value.ino === ino,
-                );
-                return { own, path };
-            }
-        }
-        return { own: false, path: '' };
+        return await firstOf(this.#senses, name, search);
     }
 
     // value: the log the engine writes in its folder, read through the folder its run holds; with none held, no line.
@@ -287,10 +275,10 @@ export function heldOnce(held: () => Hold): () => Hold {
 
 // invariant: the engine is run again in this process, by its own composition, for as long as a run ends on a
 // restart, so the pid and the stream the parent holds stay the same; what a run is refused ends them all.
-export async function lived<Refused>(
+export async function lived<Refusal>(
     life: Life,
-    run: () => Promise<Refused | undefined>,
-): Promise<Refused | undefined> {
+    run: () => Promise<Refusal | undefined>,
+): Promise<Refusal | undefined> {
     for (;;) {
         const refused = await run();
         if (refused !== undefined || !life.restarted()) {

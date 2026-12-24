@@ -18,6 +18,7 @@ async function saidOf(
     guest: Guest,
     space: Hypervisor['space'],
     held = true,
+    takes?: Hypervisor['takes'],
 ): Promise<readonly unknown[]> {
     const technology = new Technology().registry(pinned, 'macos');
     const shelf = inProcess();
@@ -27,6 +28,7 @@ async function saidOf(
     const opened = Object.assign(fake(technology), {
         guests: async () => await Promise.resolve([guest]),
         space,
+        takes,
     });
     const calls = own({
         builds: new Built(() => false).builds(),
@@ -58,6 +60,28 @@ const measured = async () =>
 const refused = async () => await Promise.reject(new Error('refused'));
 
 describe('sized', () => {
+    // invariant: `tart` cuts 5.3 GB to 5: the size said is never below what the disk of the image takes.
+    test.each([
+        { says: 5054, takes: 5054 },
+        { says: 4768, takes: 12 },
+        { says: 4768, takes: undefined },
+    ])(
+        'an image counted at 5 GB, its disk taking $takes MB, says $says',
+        async ({ says, takes }) => {
+            // Given - macos, that its hypervisor counts at 5 whole gigabytes, and what its disk takes
+            const read = async () => await Promise.resolve(takes);
+
+            // When - the images are listed, and it is shown
+            const answered = await saidOf({ ...uncounted, taken: 4768 }, onDisk, true, read);
+
+            // Then - both say the larger of the two
+            expect(answered).toStrictEqual([
+                [String(says), volume],
+                [String(says), volume],
+            ]);
+        },
+    );
+
     test('an image says what its hypervisor counts of it, and the volume it is on', async () => {
         // Given - macos, held, which takes 28,610 MB of the disk of this Mac
         // When - the images are listed, and it is shown

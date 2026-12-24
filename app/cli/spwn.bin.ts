@@ -16,7 +16,7 @@ import {
 } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { build } from '@spwn/core/kernel/program/channels';
-import { alone, unheld } from '@spwn/engine/alone';
+import { alone, lastRefusal, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
 import { extensions } from '@spwn/engine/extensions';
 
@@ -206,7 +206,8 @@ function waitingLine(line: string): void {
     err.write(`\r\u001B[2K${line}`);
 }
 
-// value: what the command line says when the engine is not there, or when a command cannot run as it was typed.
+// value: what the command line says when the engine is not there, why its last start was refused, or when a command
+// cannot run as it was typed.
 function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
     return {
         needsTerminal: said['needs-terminal'],
@@ -214,6 +215,11 @@ function sentencesOf(said: ReturnType<typeof composedOnce>['said']) {
         notOpen: said['not-open'],
         notOpened: said['not-opened'],
         opening: said.opening,
+        refusedLast: async (context: Parameters<typeof lastRefusal>[0]) => {
+            const last = await lastRefusal(context, { home: home() ?? '', system });
+            const leads = said['refused-last']?.says ?? '';
+            return last === undefined ? undefined : { ...last, leads };
+        },
     };
 }
 
@@ -254,6 +260,7 @@ async function runOf(): Promise<Run> {
         name: named,
         named: (asked) => program.named(asked),
         ...(sitting ? { importing: announceImport } : {}),
+        told: ['images.build', 'images.update'],
         waiting: { on: listDownloading, says: waitingLine },
         ...sentencesOf(said),
         on: (words) => program.on(words),

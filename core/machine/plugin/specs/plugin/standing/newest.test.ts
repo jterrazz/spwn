@@ -1,10 +1,37 @@
 import { settled } from '@spwn/test/double';
 
+import { strict } from '../../../../../extension/strict.ts';
+import { shown } from '../../../contract/documents.ts';
 import { recordedAs } from '../__setup__/recorded.ts';
 import { library, node, record, tool, world } from './__setup__/standing.ts';
 
 describe('newest', () => {
     afterEach(settled);
+
+    // invariant: a person who asks for one plugin reads the version Spwn installed, and the newer one its manager names.
+    test('a plugin shown says the version it was installed at, and the newest only when it is another', async () => {
+        // Given - an Ubuntu whose record holds the tool at 0.9, then at 1.0, apt naming 1.0
+        const { dev, shelf } = world({ plugins: '["@fleet/tool"]' });
+        dev.held.add('apt:tool');
+        const told: unknown[] = [];
+
+        // When - it is shown
+        for (const version of ['0.9', '1.0']) {
+            shelf.lay(
+                '@fleet/tool on dev',
+                record('apt', tool, { versions: [{ name: 'tool', version }] }),
+            );
+            const [, answer] = await dev.command('plugins', 'show', '--on', 'dev', '@fleet/tool');
+            const { newest, versions } = strict(answer, shown);
+            told.push([versions, newest]);
+        }
+
+        // Then - each says its version, and the older one the newest too
+        expect(told).toStrictEqual([
+            [[{ name: 'tool', version: '0.9' }], '1.0'],
+            [[{ name: 'tool', version: '1.0' }], undefined],
+        ]);
+    });
 
     // invariant: an app recorded at a version its manager no longer names is behind: the standing carries the version
     // the manager names now (`latest`), read from the lists the machine already holds, never refreshed, and the

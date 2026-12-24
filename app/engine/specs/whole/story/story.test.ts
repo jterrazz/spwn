@@ -46,6 +46,8 @@ const inside: Readonly<Record<string, string>> = {
     ].join('\n'),
     pmset: "echo 'sh: pmset: not found' >&2\nexit 127\n",
     ss: "echo 'LISTEN 0 4096 0.0.0.0:22 0.0.0.0:*'\n",
+    // value: a start on a Mac puts this Mac's device key in the guest as root, which it takes with nothing said.
+    sudo: 'exit 0\n',
     uname: 'echo Linux\n',
 };
 
@@ -59,7 +61,7 @@ const beat =
 
 // value: the line of every page that says one, as the menu bar reads it.
 const lines =
-    'lines\nactivity\tActivity\t200% busy\nawake\tAwake\tFollows its Mac\nports\tPorts\tNothing shared\n';
+    'lines\nactivity\tActivity\tfully busy, with 2 times the work its processors can do\nawake\tAwake\tFollows its Mac\nports\tPorts\tNothing shared\n';
 
 // value: one step of the story: what it shows, the words typed, and what the command line ends with and prints.
 type Step = {

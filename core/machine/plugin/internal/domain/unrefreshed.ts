@@ -1,5 +1,6 @@
 import { program } from '../../../../kernel/configuration/place.ts';
 import { shownAddresses } from '../../../../kernel/secret/address.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 
 // value: a line whose addresses are said as an address is shown.
 function bare(line: string): string {
@@ -131,7 +132,7 @@ function counted(number: number, one: string): string {
 function notAsked(server: string, ago: number, machine: string): string {
     const since = ago < 60 ? 'less than a minute' : counted(Math.floor(ago / 60), 'minute');
     const left = counted(Math.max(1, Math.ceil((kept - ago) / 60)), 'minute');
-    return `${server} was not asked for its package lists on ${machine}: it did not answer ${since} ago. It is asked again in ${left}, or now by \`${program} plugins update --on ${machine}\``;
+    return `${server} was not asked for its package lists on ${machine}: it did not answer ${since} ago. It is asked again in ${left}, or now by \`${program} plugins update --on ${pasted(machine)}\``;
 }
 
 // value: what a plan says of the sources whose lists are not of now: each server it passed over, whatever the age of its

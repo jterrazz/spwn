@@ -49,14 +49,16 @@ export function movedOf(call: Call, place: string, answer: unknown): Ran | undef
 // value: (core/machine/plugin, `stoppedAt`).
 const STOPPED =
     /^(?<app>[^\s:]+): (?<what>.*?)(?:; updated before it: (?<done>[^;]+))?(?:; not tried: (?<later>[^;]+))?$/su;
-const EXIT = /\((?<exit>exit \d+)\)$/u;
+const EXIT = /\((?<exit>exit \d+)\)(?<said>: .+)?$/su;
 
 function causeOf(code: string, what: string): string {
     if (code === refusals.noSuchPackage) {
         return 'its package manager no longer has it as it was shown';
     }
-    const exit = EXIT.exec(what)?.groups?.exit;
-    return exit === undefined ? what : `its package manager stopped with an error (${exit})`;
+    const { exit, said = '' } = EXIT.exec(what)?.groups ?? {};
+    return exit === undefined
+        ? what
+        : `its package manager stopped with an error (${exit})${said.replace(/\.$/u, '')}`;
 }
 
 // value: where an update stood when it stopped; a failure that names neither those moved nor those not begun did

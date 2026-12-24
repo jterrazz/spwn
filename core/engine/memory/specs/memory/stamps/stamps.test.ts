@@ -98,7 +98,7 @@ describe('stamps', () => {
     });
 
     test.each(releases.slice(0, -1).map((one) => one.stamp))(
-        'upgrading stamp %i grants no automatic deletion',
+        'upgrading stamp %i loses no row and grants no automatic deletion',
         async (previous) => {
             // Given - an earlier memory with machines and no consent to automatic deletion
             const { place, dir } = await madeAt(previous);
@@ -108,8 +108,9 @@ describe('stamps', () => {
             const switches = await memory.shelf.list(context, 'rules.switches');
             await close();
 
-            // Then - the upgrade ran and neither old-benches nor images was enabled
+            // Then - the upgrade ran, every row is the row it was, and neither old-benches nor images was enabled
             expect(shapeOf(join(dir, 'memory.db'))).toBe(stamp());
+            expect(rowsIn(join(dir, 'memory.db'))).toStrictEqual(written);
             expect(switches).toStrictEqual([]);
         },
     );
@@ -137,7 +138,7 @@ describe('stamps', () => {
 
     // invariant: a memory of any other stamp is refused by the engine and by the read with no engine, before anything
     // is written: its file is the bytes it was, nothing is made beside it, no copy and no companion, and the refusal's
-    // repair is the fresh start, which sets the memory aside and never removes it.
+    // repair is the later release, then the fresh start, which sets the memory aside and never removes it.
     test.each(others)(
         'a memory stamped %i is refused and kept, to the byte, with the fresh start offered',
         async (other) => {
@@ -158,7 +159,7 @@ describe('stamps', () => {
             expect([names(dir), shapeOf(join(dir, 'memory.db'))]).toStrictEqual([before, other]);
             expect(rowsIn(join(dir, 'memory.db'))).toStrictEqual(written);
             expect(otherShape.repair).toMatch(
-                /^start fresh: .*move memory\.db, with memory\.db-wal and .* out of the folder of Spwn/u,
+                /^open the later release .* move into it memory\.db, with memory\.db-wal and .*: nothing is deleted/u,
             );
         },
     );

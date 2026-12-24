@@ -22,6 +22,7 @@ import { answeredHere } from './local.ts';
 import { refuse, say } from './refused.ts';
 import type { Run } from './run.ts';
 import { back, nameless } from './unnamed.ts';
+import { refusedBefore } from './unopened.ts';
 
 // value: when a choice was made, in UTC; the start of time when it says no time RFC 3339 reads.
 export function chosenAt(choice: Choice): Date {
@@ -223,7 +224,8 @@ function repaired(says: Message | undefined, refused: unknown): Message | undefi
 
 // invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
 // app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it,
-// screened, when it could not be started; a program the folder names is said, and is not the one asked. Words that
+// screened, when it could not be started; a last start its engine refused is read before the app is asked, since the
+// next start blanks it, and said after, so an engine that will refuse again is never only said to be opening; a program the folder names is said, and is not the one asked. Words that
 // name no `open` are not asked here.
 export async function opened(
     run: Run,
@@ -233,12 +235,14 @@ export async function opened(
 ): Promise<number | undefined> {
     const { desktop, header, name = '', notOpened, opening, strayed } = run.composed;
     let refused: unknown;
+    let before = '';
     const program = new Program({
         calls: [
             bind(openOf, async (asking, input) => {
                 if ((await strayed?.(desktopKey)) === true) {
                     header?.strayed(desktopKey);
                 }
+                before = await refusedBefore(run, asking);
                 try {
                     await desktop?.open(asking, input.background === 'true');
                 } catch (error) {
@@ -260,6 +264,6 @@ export async function opened(
     if (refused !== undefined) {
         return say(out, repaired(notOpened, refused), 'failed', causeOf(refused));
     }
-    out.answer({ call: '', document: undefined, words: `${opening?.says ?? ''}\n` });
+    out.answer({ call: '', document: undefined, words: `${opening?.says ?? ''}\n${before}` });
     return opening?.exit ?? 0;
 }

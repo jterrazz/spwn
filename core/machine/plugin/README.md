@@ -100,6 +100,10 @@ the new manager. Remove the old copy yourself with its manager. A copy
 you installed again under the same name stays, and the answer names it.
 A move has no typed confirmation.
 
+A move of Node is refused with `plugins.node-too-old` when the copy it brings is
+[older](internal/application/oldest.ts) than an installed plugin needs. The
+answer names each plugin and its version, in the plan too, and nothing runs.
+
 ## What does a direct plugin plan cover?
 
 `spwn plugins plan @spwn/git --on dev --json` returns a digest of the machine
@@ -152,9 +156,14 @@ fetches the script without running it, shows its SHA-256 and covers its
 bytes with the plan digest. An install with `--seen` refuses if the
 address now serves other bytes. Without `--seen` a confirmed install
 runs what the address serves then. A [direct update](internal/application/updating.ts)
-fetches and trusts the script again. Inline scripts and local installer files have no such update step.
+fetches and trusts the script again. Inline scripts and local installer files have no such update step:
+an update that names their plugin says so, with the plugin's own summary.
 A manager you took off the machine by hand is left out of an update, which says
 so: an apply brings it back.
+
+When two plugins [give the same command](internal/application/rivals.ts), such
+as `rg`, the plan names both. A terminal runs the one it finds first. Nothing is
+refused.
 
 An update, asked for or run at night, says when Node is [older](internal/application/oldest.ts)
 than a plugin it moves needs. It still runs.
@@ -489,8 +498,16 @@ After authorization the engine can write several `begun` records before
 the package steps. A failed write can leave some in place. If the
 [admin guard dies](specs/plugin/guards/) or guest admin work times out,
 earlier work might still be running. Inspect the machine before retrying.
-A script record names the URL or command. Forgetting it does not reverse
-the script's writes.
+A script record names the URL or command. If the plugin names a removal
+script with `removed-by: scripts/remove.sh`, the install records its words and
+its rights. The removal shows that recorded script line by line and runs it,
+even when the Library changed since or holds the plugin no more. The record goes
+only after it succeeds. Only a plugin that ships inside Spwn may name one.
+
+A removal is refused while another installed plugin requires what it takes back.
+Without a recorded script, what the install wrote stays, and the removal says
+so. `spwn plugins remove <name> --plan` answers a digest when a script would
+run: given back by `--seen`, that plan runs or the removal is refused.
 
 `spwn plugins list --on dev` shows records. For APT and Homebrew,
 `spwn plugins show` checks the current method against the machine. At

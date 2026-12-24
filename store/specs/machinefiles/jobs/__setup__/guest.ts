@@ -25,6 +25,10 @@ export function rootOf(script: string): string {
     return /^root=(?<root>\S+)$/mu.exec(script)?.groups?.root ?? 'no-versioned-folder';
 }
 
+// value: what Linux, the one system of these scripts, lists on a guest with nothing mounted but its disk: a Mac that
+// plays them has no such list.
+export const nothingMounted = '22 1 0:21 / / rw - ext4 /dev/sda1 rw\n';
+
 const empty = `printf '#!/bin/sh\\nexit 0\\n' >`;
 
 // value: the downloads, archives and package managers a script asks, each laying the files the real one lays.
@@ -32,6 +36,7 @@ const doubles: Readonly<Record<string, string>> = {
     curl: `echo asked >> "$(dirname "$0")/../downloads"
 while [ "$1" != -o ]; do shift; done
 ${empty} "$2"`,
+    headless_shell: ':',
     npm: `while [ "$1" != --prefix ]; do shift; done
 mkdir -p "$2/node_modules/.bin"
 ${empty} "$2/node_modules/.bin/hyperframes"
@@ -43,8 +48,9 @@ mkdir -p "$2/bin"
 for one in bin/node bin/npm uv uvx rtk duckdb; do ${empty} "$2/$one"; chmod +x "$2/$one"; done`,
     uname: 'echo aarch64',
     unzip: `while [ "$1" != -d ]; do shift; done
-mkdir -p "$2/chrome-linux"
-for one in chrome-linux/headless_shell bun; do ${empty} "$2/$one"; chmod +x "$2/$one"; done`,
+mkdir -p "$2"
+${empty} "$2/bun"
+chmod +x "$2/bun"`,
     uv: `test "$UV_PYTHON_PREFERENCE" = only-managed
 for last; do :; done
 if [ "$1" = venv ]; then
@@ -72,11 +78,13 @@ export function guest() {
     const stubs = join(home, 'doubles');
     mkdirSync(stubs);
     for (const [name, text] of Object.entries(doubles)) {
-        const note = `echo "${name} $HOME \${NODE_OPTIONS-}\${PYTHONPATH-}\${XDG_CONFIG_HOME-}" >> "$(dirname "$0")/notes"`;
+        const note = `echo "${name} $HOME \${NODE_OPTIONS-}\${PYTHONPATH-}\${XDG_CONFIG_HOME-}" >> "${stubs}/notes"`;
         writeFileSync(join(stubs, name), `#!/bin/sh\nset -eu\n${note}\n${text}\n`, {
             mode: 0o755,
         });
     }
+    const mounts = join(stubs, 'mountinfo');
+    writeFileSync(mounts, nothingMounted);
     const env = {
         HOME: home,
         NODE_OPTIONS: '--require=hostile.js',
@@ -84,8 +92,13 @@ export function guest() {
         PYTHONPATH: home,
         XDG_CONFIG_HOME: join(home, '.config'),
     };
-    // value: the script with the doubles in the first folder of the system it looks in.
-    const doubled = (script: string) => script.replace('PATH="/usr/local/bin:', `PATH="${stubs}:`);
+    // value: the script with the doubles in the first folder of the system it looks in, the browser of the administrator
+    // among them, and the list of mounts of a guest.
+    const doubled = (script: string) =>
+        script
+            .replace('PATH="/usr/local/bin:', `PATH="${stubs}:`)
+            .replace(/^browser=.*$/mu, `browser=${stubs}/headless_shell`)
+            .replaceAll('/proc/self/mountinfo', () => mounts);
     const run = (script: string) => Bun.spawnSync(['sh', '-c', doubled(script)], { env }).exitCode;
     const lastWord = (script: string) =>
         Bun.spawnSync(['sh', '-c', doubled(script)], { env })

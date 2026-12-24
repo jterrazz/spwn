@@ -41,7 +41,7 @@ export class Inheritance {
 
     async read(context: Context, only: string): Promise<Levels> {
         const machines = await this.#over.names(context);
-        const { view, list, followed } = await declarations(context, this.#over, only);
+        const { view, list, followed, lacking } = await declarations(context, this.#over, only);
         const settings: Levels['settings'][number][] = [];
         for (const name of list) {
             const [, declared] = await this.#over.settings.visible(name, view);
@@ -85,7 +85,7 @@ export class Inheritance {
                 machines: rows,
             });
         }
-        return { settings };
+        return { settings, ...lacking };
     }
 
     async question(

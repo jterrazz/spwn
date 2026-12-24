@@ -8,6 +8,7 @@ import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import type { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Builds } from '../../../composition.ts';
 import { digest } from '../../../internal/application/digest.ts';
+import type { Library } from '../../../internal/application/gateway/store.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { fetched as known } from '../../../internal/domain/image.ts';
 import { underway } from '../../../internal/infrastructure/own/interrupted.ts';
@@ -195,13 +196,14 @@ export function builder(
     technology: Technology,
     shelf: Shelf,
     files: Project,
-    opened: Hypervisor = fake(technology),
+    { library, opened = fake(technology) }: { library?: Library; opened?: Hypervisor } = {},
 ): readonly [Images, Built] {
     technology.registry(base, 'linux');
     const b = new Built((guest) => technology.where(guest) !== '');
     return [
         new Images({
             known,
+            ...(library === undefined ? {} : { library }),
             recipes: read(files),
             store: new Own({
                 book: bookOn(shelf),

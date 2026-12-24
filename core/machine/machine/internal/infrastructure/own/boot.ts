@@ -3,20 +3,15 @@ import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import { noKey, unpinned, unreached } from '../../../contract/modes.ts';
+import { noKey, unpinned, unreached, unready } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
+import { boot, firstWait, LateError, longest } from './late.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { verified, written } from './record.ts';
 import type { Record } from './record.ts';
-import { carries, channel, halted, joined, paused, withoutCancel } from './said.ts';
+import { carries, channel, halted, joined, paused, withoutCancel, words } from './said.ts';
 import type { At } from './said.ts';
-
-// value: how long a guest that booted is given to print its host key over the hypervisor's channel, and the first and
-// the longest wait between two asks, in milliseconds.
-const boot = 120_000;
-const firstWait = 250;
-const longest = 5000;
 
 // value: what a boot reads of the host whose machine it pins and keys: its records, the time a boot is given, this
 // Mac's key, whether Spwn made an image and locks a machine made from it, the port of root, whether Spwn made a guest,
@@ -44,9 +39,9 @@ export async function pin(
     said: Ran,
 ): Promise<string> {
     const output = said.output.trim();
-    const words = output === '' ? [] : output.split(/\s+/u);
-    const key = words.slice(0, 2).join(' ');
-    if (said.exit !== 0 || words.length < 2 || !hostKey.test(key)) {
+    const fields = output === '' ? [] : output.split(/\s+/u);
+    const key = fields.slice(0, 2).join(' ');
+    if (said.exit !== 0 || fields.length < 2 || !hostKey.test(key)) {
         throw unprinted;
     }
     let first = false;
@@ -101,7 +96,7 @@ async function printedKey(context: Context, host: Booting, at: At): Promise<void
         }
         const left = deadline - Date.now();
         if (left <= 0) {
-            throw why;
+            throw new LateError(`it did not finish starting: ${words(why)}`, { cause: why });
         }
         if (!(await paused(context, Math.min(wait, left)))) {
             throw joined(why, context.signal.reason);
@@ -145,12 +140,14 @@ export async function listened<T>(
     }
 }
 
-// invariant: a guest that printed no host key within its boot, or another, is stopped and is `machine.unpinned`.
+// invariant: a guest that prints another host key than its own is stopped and is `machine.unpinned`. One that printed
+// none within its boot is stopped too and is `machine.unready`: nothing was read that speaks against it.
 export async function pinBehind(context: Context, host: Booting, at: At): Promise<void> {
     try {
         await printedKey(context, host, at);
     } catch (error) {
-        throw unpinned.because(at.name, joined(error, await halted(context, at)));
+        const mode = LateError.in(error) === undefined ? unpinned : unready;
+        throw mode.because(at.name, joined(error, await halted(context, at)));
     }
 }
 

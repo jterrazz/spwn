@@ -5,7 +5,7 @@ import { statusOf } from '@spwn/core/engine/engine/contract/status';
 import { uninstallOf } from '@spwn/core/engine/engine/contract/uninstall';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { socket } from '@spwn/core/kernel/configuration/place';
+import { linksOf, socket } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -17,6 +17,7 @@ import { foreign } from './modes.ts';
 import { placed } from './placed.ts';
 import type { Placing } from './placed.ts';
 import { recall } from './recall.ts';
+import { refusedLast } from './refusing.ts';
 import { anew, installOf, placesOf } from './shipped.ts';
 
 // value: the calls the command line answers by itself with no engine, as the oracle's `Unheld` names them
@@ -34,6 +35,16 @@ export const unheld: readonly string[] = [
 // value: whether the engine's own call of that name is handed back as it is: an unheld call but the status and the dump.
 function owned(name: string): boolean {
     return unheld.includes(name) && name !== statusOf.name && name !== dumpOf.name;
+}
+
+// value: why the last start of the engine of a home was refused, as it left it in its folder of state; none when it was
+// not, or when nothing there can be read.
+export async function lastRefusal(
+    context: Context,
+    given: Pick<Given, 'home'> & { readonly system: Parameters<typeof refusedLast>[1]['system'] },
+): ReturnType<typeof refusedLast> {
+    const { state } = placesOf(given.home);
+    return await refusedLast(context, { home: given.home, state, system: given.system });
 }
 
 // value: what a process of the command line is given to answer the calls it answers alone.
@@ -112,6 +123,24 @@ function closedDump(
     };
 }
 
+// value: why the state here is another's or cannot be held, empty when it can be or there is none.
+async function foreignTo(
+    system: ReturnType<typeof anew>['system'],
+    state: string,
+    home: string,
+): Promise<string> {
+    const standing = await system.standing(state, home);
+    if (standing === undefined) {
+        return '';
+    }
+    const folder = 'refused' in standing ? standing.refused : await standing.local.held(state);
+    if (typeof folder === 'string') {
+        return folder;
+    }
+    await folder.close();
+    return '';
+}
+
 // invariant: the calls the command line answers alone are the engine's own, composed in the process of the command
 // line over the real system of this computer, as the oracle's command line composed the whole program (Go
 // `app/cli/main.go:63`): the process is no engine held open, so it answers no socket, holds no end and reads the log
@@ -121,20 +150,11 @@ function closedDump(
 export async function alone(given: Given): Promise<readonly Handler[]> {
     const made = anew(given);
     const { state } = placesOf(given.home);
+    const at = { home: given.home, state, system: made.system };
     const life = new Life({
-        foreign: async () => {
-            const standing = await made.system.standing(state, given.home);
-            if (standing === undefined) {
-                return '';
-            }
-            const folder =
-                'refused' in standing ? standing.refused : await standing.local.held(state);
-            if (typeof folder === 'string') {
-                return folder;
-            }
-            await folder.close();
-            return '';
-        },
+        foreign: async () => await foreignTo(made.system, state, given.home),
+        links: linksOf(given.home),
+        refused: async (context) => await refusedLast(context, at),
         senses: {
             dial: given.kernel.dial,
             executable: given.kernel.self.executable,
@@ -159,16 +179,16 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
         log: closedLog(given, made, state),
         process: life,
     });
-    const closed = bind(
-        statusOf,
-        async () =>
-            await Promise.resolve({
-                open: false,
-                pid: 0,
-                since: '',
-                socket: state === '' ? '' : join(state, socket),
-            }),
-    );
+    const closed = bind(statusOf, async (context) => {
+        const refused = await refusedLast(context, at);
+        return {
+            open: false,
+            pid: 0,
+            ...(refused === undefined ? {} : { refused: refused.says, repair: refused.repair }),
+            since: '',
+            socket: state === '' ? '' : join(state, socket),
+        };
+    });
     return [
         ...core.calls.filter((call) => owned(call.meta().name)),
         ...core.calls

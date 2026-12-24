@@ -69,4 +69,33 @@ describe('expected', () => {
         // Then - it plans no step, ever, and refuses a check nothing reads or a value it never answers
         expect([owner?.name, planned, dev.ran]).toStrictEqual(['checks', said, []]);
     });
+
+    test('a source that cannot be read refuses only a check no other source gives', async () => {
+        // Given - the store, beside a source that cannot be read
+        const whole = library();
+        const part = compose(undefined, [], undefined, {
+            checked: {
+                declared: expecting({}),
+                plugin: whole.plugin,
+                plugins: async (asked, unread) => {
+                    unread?.(new Error('library.unreadable: tour: no such folder'));
+                    return (await whole.plugins?.(asked, unread)) ?? [];
+                },
+            },
+        });
+        const dev = newMachine('dev', part);
+        const [owner] = part.keys ?? [];
+        const planned = async (wanted: string): Promise<unknown> =>
+            await owner?.plan?.(context, dev, wanted).catch(String);
+
+        // When - a check of the store is planned, then one nothing read gives
+        const sip = await planned('{"sip":"on"}');
+        const lights = await planned('{"lights":"on"}');
+
+        // Then - the first is planned, and the other is refused, the source named
+        expect([sip, lights]).toStrictEqual([
+            [],
+            'Error: library.unreadable: tour: no such folder',
+        ]);
+    });
 });

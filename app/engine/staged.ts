@@ -8,13 +8,14 @@ import { withCancel } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
 import type { Fetches } from './fetches.ts';
-import { across, given, unnamed } from './held.ts';
+import { across, given, unnamed, word } from './held.ts';
 import type { Given, Holds, Key, Stage, Staged } from './held.ts';
 import { lending } from './lent.ts';
-import type { Lend } from './lent.ts';
+import type { Lend, Lending } from './lent.ts';
 import { unended } from './registry.ts';
 import type { Operations } from './registry.ts';
 import { claimedOf, operationOf } from './running.ts';
+import type { Spelled } from './spelled.ts';
 
 // value: the call that asks for the turn: its name, the clock its moment is read on, how long it waits, and what cancels
 // its work, none when nothing does.
@@ -42,6 +43,7 @@ type Guarding = {
     readonly keyed?: Holds | undefined;
     readonly now: () => number;
     readonly operations?: Operations | undefined;
+    readonly spelled?: Spelled | undefined;
     readonly staged?: Staged | undefined;
     readonly turn?: Bound | undefined;
 };
@@ -102,6 +104,34 @@ function phasesOf(
     };
 }
 
+// invariant: an act that names its machine by any word holds the key of the machine that word names while it runs: the
+// word is read before the keys are taken and again under them, since a machine may be renamed while the act waits, and
+// an act whose word names another machine by then lets its keys go and takes the other's.
+async function spelt(
+    one: Under,
+    words: Given,
+    act: {
+        readonly asking: Asking;
+        readonly invoke: (lend: Lend, lent: Lending) => Promise<unknown>;
+        readonly keys: Holds;
+        readonly named: () => Promise<Given>;
+    },
+): Promise<unknown> {
+    const { name } = act.asking;
+    const taken = async (input: Given): Promise<unknown> => {
+        const lent = { input, keys: act.keys(name, input), name };
+        const under = async (lend: Lend): Promise<{ answer: unknown } | { moved: Given }> => {
+            const now = await act.named();
+            return word(now, 'machine') === word(input, 'machine')
+                ? { answer: await act.invoke(lend, lent) }
+                : { moved: now };
+        };
+        const ended = await one.under(lent.keys, under, act.asking);
+        return 'moved' in ended ? await taken(ended.moved) : ended.answer;
+    };
+    return await taken(await act.named());
+}
+
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
 // the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
 // no bound but for one `awaited`, until it takes them or its own context ends. A staged operation holds the registry's key alone to its end,
@@ -128,12 +158,13 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
             };
             const token = operationOf(context);
             if (stage === undefined || fetches === undefined || token === undefined) {
-                return await one.under(
-                    keys(name, words),
-                    async (lend) =>
-                        await handler.invoke(lending(acting, lend, name, words), input, each),
+                return await spelt(one, words, {
                     asking,
-                );
+                    invoke: async (lend, lent) =>
+                        await handler.invoke(lending(acting, lend, lent), input, each),
+                    keys,
+                    named: async () => (await asked.spelled?.(acting, name, words)) ?? words,
+                });
             }
             const tell = claimedOf(context);
             let ran = false;

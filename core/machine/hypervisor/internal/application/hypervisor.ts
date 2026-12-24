@@ -5,9 +5,9 @@ import { behind, identityOf } from '../../contract/hypervisor.ts';
 import type {
     Hypervisor as Contract,
     Expected,
-    Guest,
     Lockdown,
     Made,
+    Network,
     Share,
     Size,
     Sized,
@@ -60,15 +60,13 @@ export class Hypervisor implements Contract {
         await identityOf(this.technology, context, name, issue);
     readonly bearer: NonNullable<Contract['bearer']> = async (context, name, kept) =>
         await bearerOf(this.technology, { kept, name }, context);
-    async stamp(context: Context, name: string): Promise<string | undefined> {
-        return await this.technology.stamp?.(context, name);
-    }
-
-    async guests(context: Context): Promise<readonly Guest[]> {
-        return await this.technology.guests(context);
-    }
-
+    readonly stamp: NonNullable<Contract['stamp']> = async (context, name) =>
+        await this.technology.stamp?.(context, name);
+    readonly takes: NonNullable<Contract['takes']> = async (context, name) =>
+        await this.technology.takes?.(context, name);
     readonly space = async (context: Context) => await this.technology.space?.(context);
+
+    readonly guests: Contract['guests'] = async (context) => await this.technology.guests(context);
 
     readonly settle = async (context: Context, name: string) => {
         await settled(this.technology, context, name);
@@ -243,12 +241,12 @@ export class Hypervisor implements Contract {
     readonly exec: Contract['exec'] = async (context, name, command, given = {}) =>
         await bounded(context, this.technology, { command, name, ...given });
 
-    async located(context: Context, name: string): Promise<string> {
+    async located(context: Context, name: string, on?: Network): Promise<string> {
         const booted = await this.#booted.located(context, this.technology, name);
         if (booted !== undefined) {
             return booted;
         }
-        return await addressed(this.technology, context, name, foundWait);
+        return await addressed(this.technology, context, { name, on, wait: foundWait });
     }
 
     // invariant: only the lease of a running guest is trusted for a share (plan amendment 141).

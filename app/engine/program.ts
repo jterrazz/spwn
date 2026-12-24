@@ -21,7 +21,7 @@ import type { Folder } from '@spwn/primitives/library';
 import { carried, titles } from '@spwn/store';
 import { join } from 'node:path';
 
-import { cloneFor, pinnedOf } from './cloned.ts';
+import { cloneFor, copiesFor, pinnedOf } from './cloned.ts';
 import type { Keep } from './ended.ts';
 import { libraryPage } from './library.ts';
 import { journalPage } from './lists.ts';
@@ -31,7 +31,8 @@ import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 
 // invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux, never on a PATH of the
-// environment nor in a folder its user may write, so no variable and no user chooses which git runs (amendment 106).
+// environment, so no variable chooses which git runs (amendment 106). The one other git is Homebrew's by its full path,
+// on a Mac whose own is only the stand-in for Apple's developer tools (`chosen`).
 const searchedFor = '/usr/bin';
 
 export function gitSearched(_platform: NodeJS.Platform): string {
@@ -143,19 +144,21 @@ export function program(grounds: Grounds): Program {
             const library = composeLibrary({
                 clone: cloneFor(grounds),
                 copies: { at: copies, open: opening },
-                git: gitOf(grounds.programs, grounds.path, grounds.home, {
-                    at: copies,
-                    locks: {
-                        read: async (context, name, most) => {
-                            const opened = await locks();
-                            return await opened.read(context, name, most);
+                git: copiesFor(
+                    gitOf(grounds.programs, grounds.path, grounds.home, {
+                        at: copies,
+                        locks: {
+                            read: async (context, name, most) => {
+                                const opened = await locks();
+                                return await opened.read(context, name, most);
+                            },
+                            remove: async (context, name, seen) => {
+                                const opened = await locks();
+                                await opened.remove(context, name, seen);
+                            },
                         },
-                        remove: async (context, name, seen) => {
-                            const opened = await locks();
-                            await opened.remove(context, name, seen);
-                        },
-                    },
-                }),
+                    }),
+                ),
                 open: opening,
                 project: held(once(grounds.files, root), grounds.yours?.made),
                 root,
@@ -167,11 +170,11 @@ export function program(grounds: Grounds): Program {
                 calls: [...journal.calls, ...library.calls],
                 journal: { keep: journal.keep, lines: journal.runs },
                 file: storeFile(store, library.files),
-                images: async (context) => await library.names(context, 'image'),
+                images: async (context, unread) => await library.names(context, 'image', unread),
                 library: pinnedOf(library.pinned, 'machinefiles/', 'images/'),
                 pack: fileOf(library.files, 'packs/'),
                 plugin: fileOf(library.files, 'plugins/'),
-                plugins: async (context) => await library.names(context, 'plugin'),
+                plugins: async (context, unread) => await library.names(context, 'plugin', unread),
             };
         },
         keep: async (context, name, ended, detail) => {

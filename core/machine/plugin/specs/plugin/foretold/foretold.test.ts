@@ -117,12 +117,13 @@ describe('foretold', () => {
         const kept = JSON.stringify(await dev.shelf.all(context));
         const done = await dev.command(...words);
 
-        // Then - the same steps, and none ran for the plan
+        // Then - the same steps, then what it says beside them, and none ran for the plan
         expect([plan[0], plan[2], done[0], done[2]]).toStrictEqual([0, '', 0, '']);
         expect(asked.filter(changes)).toStrictEqual([]);
         expect(dev.ran.slice(ran + asked.length).filter(changes)).not.toStrictEqual([]);
         expect(kept).toBe(records);
-        expect(strict(plan[1], foretold).steps).toStrictEqual(said(done[1]));
+        const beside = strict(done[1], changed).notices ?? [];
+        expect(strict(plan[1], foretold).steps).toStrictEqual([...said(done[1]), ...beside]);
     });
 
     test('an update that leaves a manager taken off by hand says so in its plan, as once done', async () => {

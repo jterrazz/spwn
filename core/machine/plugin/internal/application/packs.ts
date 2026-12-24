@@ -4,6 +4,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import { program } from '../../../../kernel/configuration/place.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { pasted } from '../../../../kernel/step/pasted.ts';
 import { noPack } from '../../contract/modes.ts';
 import { prepare } from './key.ts';
 import type { Asked } from './key.ts';
@@ -90,7 +91,7 @@ async function staying(
     }
     const [verb, them] = left.length > 1 ? ['stay', 'them'] : ['stays', 'it'];
     return [
-        `${left.join(', ')} ${verb} installed, though the file no longer names ${them}: \`${program} machinefile apply --on ${machine.name()} --remove\` shows what taking ${them} back does`,
+        `${left.join(', ')} ${verb} installed, though the file no longer names ${them}: \`${program} machinefile apply --on ${pasted(machine.name())} --remove\` shows what taking ${them} back does`,
     ];
 }
 

@@ -1,0 +1,13 @@
+kind: plugin
+summary: 'unzip, which opens the zip archives some installers fetch. A fresh Ubuntu does not ship it. A Mac has its own.'
+why: 'The installer opens a zip archive with it.'
+internal: true
+provides:
+    - unzip
+app:
+    installed-if:
+        path:
+            - /System/Library/Fonts
+            - /usr/bin/unzip
+    install:
+        apt: unzip
