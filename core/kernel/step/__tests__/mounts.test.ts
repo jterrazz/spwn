@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    realpathSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,15 +18,21 @@ const root = '/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n'
 // value: how this computer says the device and the number of a folder, in place of the `stat` of a Mac on Linux.
 const stat = process.platform === 'darwin' ? '/usr/bin/stat -L -f' : '/usr/bin/stat -L -c';
 
-// value: how the reading of a Mac ends for a folder, with the list given in place of what `/sbin/mount` prints.
-function read(folder: string, list: string): number {
-    const script = mounts
-        .replace('$(/usr/bin/uname -s 2> /dev/null)', () => 'Darwin')
-        .replaceAll('/usr/bin/stat -L -f', () => stat)
-        .replace('/sbin/mount', () => String.raw`printf '%s' "$LIST"`);
-    return Bun.spawnSync(['/bin/sh', '-c', `${script}\nmounted "$1"`, 'sh', folder], {
+// value: the script as a Mac runs it, with the list given in place of what `/sbin/mount` prints.
+const onDarwin = mounts
+    .replace('$(/usr/bin/uname -s 2> /dev/null)', () => 'Darwin')
+    .replace('/sbin/mount', () => String.raw`printf '%s' "$LIST"`);
+
+function ended(script: string, folder: string, list: string): number {
+    return Bun.spawnSync(['/bin/sh', '-c', script, 'sh', folder], {
         env: { LIST: list, PATH: '/usr/bin:/bin' },
     }).exitCode;
+}
+
+// value: how the reading of a Mac ends for a folder, with the list given.
+function read(folder: string, list: string): number {
+    const script = onDarwin.replaceAll('/usr/bin/stat -L -f', () => stat);
+    return ended(`${script}\nmounted "$1"`, folder, list);
 }
 
 function at(place: string): string {
@@ -43,6 +58,32 @@ const spellings: readonly Spelling[] = [
 describe('mounts', () => {
     const made = mkdtempSync(join(tmpdir(), 'a (mount) on '));
     const folder = realpathSync(made);
+
+    // value: a program of the proof's own, by its path in single quotes, for the folder's name holds spaces.
+    const program = (name: string, body: string): string => {
+        const path = join(folder, name);
+        writeFileSync(path, `#!/bin/sh\n${body}\n`);
+        chmodSync(path, 0o755);
+        return `'${path}'`;
+    };
+
+    // value: how the removal of a folder ends on a system whose list says a disk at one place.
+    const removal = (gone: string, place: string, system: string): number => {
+        if (system === 'Darwin') {
+            const script = onDarwin.replaceAll('/usr/bin/stat -L -f', () => stat);
+            return ended(`${script}\nremoved "$1"`, gone, at(place));
+        }
+        const list = join(folder, 'mountinfo');
+        const written = place.replaceAll(' ', String.raw`\040`);
+        writeFileSync(
+            list,
+            `21 1 0:2 / / rw - ext4 a rw\n22 21 0:3 / ${written} rw - tmpfs b rw\n`,
+        );
+        const script = mounts
+            .replace('$(/usr/bin/uname -s 2> /dev/null)', () => system)
+            .replaceAll('/proc/self/mountinfo', () => `'${list}'`);
+        return ended(`${script}\nremoved "$1"`, gone, '');
+    };
 
     afterAll(() => {
         rmSync(folder, { force: true, recursive: true });
@@ -79,16 +120,10 @@ describe('mounts', () => {
 
     test('a Mac that cannot say what a folder is takes nothing for free', () => {
         // Given - a `stat` that answers nothing
-        const mute = mounts
-            .replace('$(/usr/bin/uname -s 2> /dev/null)', () => 'Darwin')
-            .replaceAll('/usr/bin/stat -L -f', () => 'false')
-            .replace('/sbin/mount', () => String.raw`printf '%s' "$LIST"`);
-        const ran = Bun.spawnSync(['/bin/sh', '-c', `${mute}\nmounted "$1"`, 'sh', folder], {
-            env: { LIST: root, PATH: '/usr/bin:/bin' },
-        });
+        const mute = onDarwin.replaceAll('/usr/bin/stat -L -f', () => 'false');
 
         // Then - it is a doubt
-        expect(ran.exitCode).toBe(mountsUnread);
+        expect(ended(`${mute}\nmounted "$1"`, folder, root)).toBe(mountsUnread);
     });
 
     test('what removes a tree takes it whole, a name that opens with a dash and a link itself included', () => {
@@ -107,6 +142,63 @@ describe('mounts', () => {
         // Then - they went, and what the link led to is there
         const left = ['-gone', 'link', 'kept'].map((name) => existsSync(join(folder, name)));
         expect([ran.exitCode, ...left]).toStrictEqual([0, false, false, true]);
+    });
+
+    // invariant: a disk mounted between the look and the removal is told by the removal itself.
+    test.each(['Darwin', 'Linux'])(
+        'what removes a tree empties no disk mounted at it or in it, on %s',
+        (system) => {
+            // Given - a folder with a file, and the list that says a disk at it, then in it
+            const disk = join(folder, `disk-${system}`);
+            mkdirSync(join(disk, 'in'), { recursive: true });
+            writeFileSync(join(disk, 'x'), 'x');
+
+            // When - it is removed under each list, then under one that says neither
+            const ran = [disk, join(disk, 'in'), `${disk}s`].map((place) => [
+                removal(disk, place, system),
+                existsSync(join(disk, 'x')),
+            ]);
+
+            // Then - the first two are refused with everything kept, and the last takes it whole
+            expect([...ran, existsSync(disk)]).toStrictEqual([
+                [mountedIn, true],
+                [mountedIn, true],
+                [0, false],
+                false,
+            ]);
+        },
+    );
+
+    test('what removes a tree tells its tool to stay on the disk it began on, and ends badly when that tool cannot', () => {
+        // Given - a folder, and a `find` that knows no way to stay on one disk
+        const disk = join(folder, 'one-disk');
+        mkdirSync(disk);
+        writeFileSync(join(disk, 'x'), 'x');
+        const old = program(
+            'old-find',
+            'for one; do [ "$one" != -xdev ] || exit 1; done; exec /usr/bin/find "$@"',
+        );
+        const script = mounts.replace('/usr/bin/find', () => old);
+
+        // When - it is removed with that tool
+        const ran = Bun.spawnSync(['/bin/sh', '-c', `${script}\nremoved "$1"`, 'sh', disk], {
+            env: { PATH: '/usr/bin:/bin' },
+        });
+
+        // Then - it is refused, and nothing went
+        expect([ran.exitCode === 0, existsSync(join(disk, 'x'))]).toStrictEqual([false, true]);
+    });
+
+    test('a Mac tells a folder of another disk than the one above it, though its list names no disk there', () => {
+        // Given - a `stat` that says one disk for the folder and another for all the rest
+        const other = program(
+            'other-stat',
+            'shift 3; for one; do case "$one" in (.) echo 2:7;; (*) echo 1:5;; esac; done',
+        );
+        const script = onDarwin.replaceAll('/usr/bin/stat', () => other);
+
+        // Then - a disk is told there
+        expect(ended(`${script}\nmounted "$1"`, folder, root)).toBe(mountedIn);
     });
 
     test('a list of a Mac that is empty or holds a line with no place is a doubt', () => {

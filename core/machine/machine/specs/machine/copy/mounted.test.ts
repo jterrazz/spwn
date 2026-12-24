@@ -8,6 +8,9 @@ import { cleaned, fresh, names, text } from '../__setup__/copying.ts';
 
 const swapped = 'mv -- "$t/new" "$p" || back';
 
+// value: a rename that the list of mounts follows, as the system's does: a disk goes with the folder put back.
+const followed = `mv() { command mv "$@" || return; [ -e "$t/old" ] || echo "${systemDisk}${mountedAt('$p/mnt').trim()}" > 'LIST'; }`;
+
 // value: a home that holds a folder, and a write of a file over it, with the list of mounts given in place of the
 // system's and the words of the script changed by the pair given.
 async function over(
@@ -45,7 +48,10 @@ describe('mounted', () => {
         const before = await over((site) => systemDisk + mountedAt(join(site, 'mnt')));
         const during = await over(
             () => systemDisk,
-            [swapped, `${swapped}; echo "${mountedAt('$t/old/mnt').trim()}" >> 'LIST'`],
+            [
+                swapped,
+                `${swapped}; echo "${mountedAt('$t/old/mnt').trim()}" >> 'LIST'; ${followed}`,
+            ],
         );
 
         // Then - both are refused and say why, with the folder whole at its name and nothing aside
