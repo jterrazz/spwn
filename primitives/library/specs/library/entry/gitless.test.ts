@@ -74,7 +74,8 @@ describe('gitless', () => {
         const program = new Program({ calls: library.calls, name: 'spwn' });
         const failed = await program
             .answer(context, words.split(' '), () => undefined)
-            .then(() => undefined, from);
+            .then(() => undefined)
+            .catch(from);
 
         // Then - the Mac is said to hold no Git, with the one step that brings one, and nothing else is blamed
         expect(failed?.error()).toBe(`library.unreadable: ${name}`);

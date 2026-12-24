@@ -224,10 +224,10 @@ async function needsOf(given: Homed, context: Context, machine: string): Promise
     if (await given.stopped(context, machine)) {
         return { unread: `Nothing is read on ${machine} while it is stopped.` };
     }
-    return await given.needs(context, machine).then(
-        (needs) => needs,
-        (error: unknown) => ({ unread: kept(from(error).mode.when) }),
-    );
+    return await given
+        .needs(context, machine)
+        .then((needs) => needs)
+        .catch((error: unknown) => ({ unread: kept(from(error).mode.when) }));
 }
 
 // invariant: the home is read where the space gives a place, and nowhere else; what a machine needs is read only while

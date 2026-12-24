@@ -170,10 +170,9 @@ describe('contract', () => {
         keychain.locked = true;
 
         // When - a value is kept and an item opened while it is locked, then both are opened unlocked
-        const refused = await kept(keychain, ['vault.npm']).then(
-            () => 'kept',
-            () => 'refused',
-        );
+        const refused = await kept(keychain, ['vault.npm'])
+            .then(() => 'kept')
+            .catch(() => 'refused');
         const locked = await opened(keychain, 'vault.deploy-token');
         keychain.locked = false;
         const after = [

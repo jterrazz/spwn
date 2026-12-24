@@ -87,7 +87,9 @@ describe('space', () => {
         const { calls, host, run } = cleanup(4096, true);
 
         // When - the second deletion fails
-        const failure = await run().then(() => '', String);
+        const failure = await run()
+            .then(() => '')
+            .catch(String);
 
         const remaining = await host.machines();
 
@@ -114,7 +116,9 @@ describe('space', () => {
         const { calls, run } = cleanup(4096, true, '/dev/test', 'third');
 
         // When - they are cleaned up
-        const failure = await run().then(() => '', String);
+        const failure = await run()
+            .then(() => '')
+            .catch(String);
 
         // Then - the third is removed too, and the failure says what went and what stays
         expect(calls).toStrictEqual(['sample', 'first', 'second', 'third', 'sample']);
@@ -139,7 +143,9 @@ describe('space', () => {
         };
 
         // When - they are cleaned up
-        const failure = await run().then(() => undefined, held);
+        const failure = await run()
+            .then(() => undefined)
+            .catch(held);
 
         // Then - each is told apart, by the mode of the one that failed, and asks no question
         expect(failure?.subject).toBe(

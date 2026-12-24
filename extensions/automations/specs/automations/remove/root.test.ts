@@ -8,10 +8,10 @@ describe('root', () => {
         const machine = newMachine('mac', automations());
 
         // When - a plan of root is asked
-        const rooted = await machine.root(background(), 'bootout').then(
-            () => 'answered',
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const rooted = await machine
+            .root(background(), 'bootout')
+            .then(() => 'answered')
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
         // Then - root is not granted, and nothing ran
         expect([rooted, machine.ran]).toStrictEqual([

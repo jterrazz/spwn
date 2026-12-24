@@ -29,7 +29,7 @@ async function both(on: Fleet): Promise<{
 }> {
     const build = on.calls.find((handler) => handler.meta().name === 'images.build');
     const said = async (context: ReturnType<typeof background>): Promise<string> =>
-        await (build?.invoke(context, input) ?? Promise.resolve()).then(() => 'done', String);
+        await (build?.invoke(context, input) ?? Promise.resolve()).then(() => 'done').catch(String);
     const before = await on.rows();
     const plan = await said(planning(background()));
     const same = Bun.deepEquals(await on.rows(), before);

@@ -283,7 +283,9 @@ describe('reviewed', () => {
                 ['foreign', '# >>> spwn setting key >>>'],
             ]);
             const value = values.get(kind) ?? '';
-            const preview = await plan('motd', value).then(() => '', fails);
+            const preview = await plan('motd', value)
+                .then(() => '')
+                .catch(fails);
             const [exit] = await set('motd', value);
             const [kept] = await store.get('dev', 'motd');
 
@@ -300,7 +302,9 @@ describe('reviewed', () => {
     test('a plan refuses text that UTF-8 cannot carry, which a direct call never hands over', async () => {
         // Given - half of a character, which a file would hold as another
         const { home, plan } = fixture();
-        const refused = await plan('motd', '\uD800').then(() => '', fails);
+        const refused = await plan('motd', '\uD800')
+            .then(() => '')
+            .catch(fails);
 
         // Then - the value is refused and the file is his
         expect([refused.split(':')[0], read(home, '.motd')[0]]).toStrictEqual([

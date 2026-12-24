@@ -48,10 +48,9 @@ function on(machine: string, shelf: ReturnType<typeof inProcess>): Given {
 }
 
 async function refusedBy(call: () => Promise<unknown>): Promise<unknown> {
-    return await call().then(
-        () => undefined,
-        (error: unknown) => error,
-    );
+    return await call()
+        .then(() => undefined)
+        .catch((error: unknown) => error);
 }
 
 describe('clear', () => {

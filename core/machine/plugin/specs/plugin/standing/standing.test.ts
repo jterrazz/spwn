@@ -240,7 +240,9 @@ describe('standing', () => {
         dev.listExit = 1;
 
         // Then - the read is refused
-        const told = await read().then(() => '', String);
+        const told = await read()
+            .then(() => '')
+            .catch(String);
         expect(told).toContain('cannot read package inventory with bun');
     });
 
@@ -262,7 +264,11 @@ describe('standing', () => {
                 (found ? dev.held : dev.fails).add(
                     found ? `command:${manager}` : '/bin/sh -c command -v',
                 );
-                told.push(await read().then(() => '', String));
+                told.push(
+                    await read()
+                        .then(() => '')
+                        .catch(String),
+                );
             }
 
             // Then - both say which list could not be read

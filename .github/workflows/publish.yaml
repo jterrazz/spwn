@@ -73,7 +73,7 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/install.sh
+            - run: make install
             - name: Hold the tag to the store whose sums are recorded
               if: startsWith(github.ref, 'refs/tags/v')
               run: pnpm --filter @spwn/store recorded "$GITHUB_SHA"
@@ -112,7 +112,7 @@ jobs:
                   xcodebuild -version
                   swift --version
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/install.sh
+            - run: make install
             - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
               with:
                   name: linux-door

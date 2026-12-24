@@ -28,10 +28,8 @@ describe('chain', () => {
                     return 'swallowed';
                 }
             })
-            .then(
-                (result) => `answered ${JSON.stringify(result)}`,
-                (error: unknown) => (error instanceof Error ? error.message : String(error)),
-            );
+            .then((result) => `answered ${JSON.stringify(result)}`)
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
         // Then - the chain fails, naming the run no case has said
         expect(failed).toBe(

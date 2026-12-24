@@ -10,7 +10,7 @@ const context = background();
 
 // value: a refusal as a person reads it: its code, what it is about, and its way out.
 async function refusal(asked: Promise<unknown>): Promise<readonly [string, string, string]> {
-    const error = await asked.then(() => undefined, failure);
+    const error = await asked.then(() => undefined).catch(failure);
     return [error?.mode.code ?? '', error?.subject ?? '', error?.repair ?? ''];
 }
 

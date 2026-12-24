@@ -15,15 +15,14 @@ const put = { data: new TextEncoder().encode('ours\n'), mode: 0o600 };
 
 // value: what an act was refused with: its code, and where it says it stopped.
 async function refusal(asked: Promise<unknown>): Promise<readonly string[]> {
-    return await asked.then(
-        () => ['done'],
-        (error: unknown) => {
+    return await asked
+        .then(() => ['done'])
+        .catch((error: unknown) => {
             const refused = held(error);
             return refused === undefined
                 ? [String(error)]
                 : [refused.mode.code, refused.subject, refused.said()];
-        },
-    );
+        });
 }
 
 describe('planned', () => {

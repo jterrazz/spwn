@@ -27,7 +27,7 @@ function splitStem(p: Scan, stem: number): void {
     if (stem === 0) {
         return;
     }
-    let token: Token | undefined = undefined;
+    let token: Token | undefined;
     try {
         token = peekToken(p);
     } catch (error) {

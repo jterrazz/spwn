@@ -123,14 +123,15 @@ export class Clones implements Read {
             return [];
         }
         const after = said(await this.#clone.entries(context, clone, to, ''));
-        const before = await this.#clone
+        const entries = await this.#clone
             .entries(context, clone, from, '')
-            .then(said, (error: unknown) => {
+            .catch((error: unknown) => {
                 if (error === errForeign) {
                     throw error;
                 }
-                return new Map<string, string>();
+                return [];
             });
+        const before = said(entries);
         const paths = new Set([...before.keys(), ...after.keys()]);
         return [...paths].filter((one) => before.get(one) !== after.get(one)).toSorted(byBytes);
     };

@@ -105,11 +105,11 @@ describe('neighbours', () => {
                 addressless.neighbours(context, 'dev', 'en1'),
             ].map(
                 async (read) =>
-                    await read.then(
-                        () => 'read',
-                        (error: unknown) =>
+                    await read
+                        .then(() => 'read')
+                        .catch((error: unknown) =>
                             error instanceof Error ? error.message : String(error),
-                    ),
+                        ),
             ),
         );
 
@@ -163,11 +163,11 @@ describe('neighbours', () => {
                 technology.probe(context, '-f', '192.168.1.42'),
             ].map(
                 async (probe) =>
-                    await probe.then(
-                        () => 'probed',
-                        (error: unknown) =>
+                    await probe
+                        .then(() => 'probed')
+                        .catch((error: unknown) =>
                             error instanceof Error ? error.message : String(error),
-                    ),
+                        ),
             ),
         );
 

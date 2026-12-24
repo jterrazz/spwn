@@ -106,10 +106,10 @@ describe('kernel', () => {
         const machine = newMachine('dev', probe);
 
         // When - it is read
-        const why = await kernel.read(background(), machine).then(
-            () => '',
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const why = await kernel
+            .read(background(), machine)
+            .then(() => '')
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
         // Then - it is not read, for the first program, and nothing else was asked
         expect({ ran: machine.ran.length <= 1, why }).toStrictEqual({
@@ -139,10 +139,10 @@ async function failedProgram(): Promise<void> {
         get: (target, key): unknown => (key === 'run' ? failing : Reflect.get(target, key)),
     });
 
-    const why = await kernel.read(background(), machine).then(
-        () => '',
-        (error: unknown) => (error instanceof Error ? error.message : ''),
-    );
+    const why = await kernel
+        .read(background(), machine)
+        .then(() => '')
+        .catch((error: unknown) => (error instanceof Error ? error.message : ''));
 
     expect(why).toBe('`uname -s` did not answer: the machine did not answer in time');
 }

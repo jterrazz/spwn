@@ -11,7 +11,10 @@ describe('exec', () => {
         // Given - a specification of the built `touch` and a machine alone, and a line that would make a file
         const folder = mkdtempSync(join(tmpdir(), 'spwn-exec-'));
         const made = join(folder, 'made');
-        const answer = await cli.exec(made).then(() => 'ran', said);
+        const answer = await cli
+            .exec(made)
+            .then(() => 'ran')
+            .catch(said);
         const touched = existsSync(made);
         rmSync(folder, { force: true, recursive: true });
 
@@ -24,7 +27,10 @@ describe('exec', () => {
 
     test('a line that holds a quote is refused, since its words are split as a shell would not', async () => {
         // Given - a line whose quoted words a shell would keep together
-        const answer = await cli.exec("'two words'").then(() => 'ran', said);
+        const answer = await cli
+            .exec("'two words'")
+            .then(() => 'ran')
+            .catch(said);
 
         // Then - it is refused before anything runs, naming the line
         expect(answer).toBe(

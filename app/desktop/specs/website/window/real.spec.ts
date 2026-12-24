@@ -13,6 +13,7 @@ import {
 } from './__setup__/drawn.ts';
 
 afterAll(closed);
+
 const MAC = 'machine/This%20Mac/';
 
 describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {

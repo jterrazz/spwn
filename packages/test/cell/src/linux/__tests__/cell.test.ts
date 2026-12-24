@@ -223,13 +223,12 @@ describe('cell', () => {
             hostname: '127.0.0.1',
             port: 2222,
             socket: { data: () => undefined },
-        }).then(
-            (socket) => {
+        })
+            .then((socket) => {
                 socket.end();
                 return 'open';
-            },
-            () => 'closed',
-        );
+            })
+            .catch(() => 'closed');
         const [first, second] = await both;
 
         // Then - each heard itself, and the guest's own port is closed

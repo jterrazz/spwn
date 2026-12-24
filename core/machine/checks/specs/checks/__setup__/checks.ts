@@ -21,10 +21,10 @@ const judges: Reader['judges'] = async (asked, machine, only) => {
         if (only !== undefined && only !== item) {
             continue;
         }
-        const reached = await machine.run(asked, program, 'status').then(
-            () => true,
-            () => false,
-        );
+        const reached = await machine
+            .run(asked, program, 'status')
+            .then(() => true)
+            .catch(() => false);
         const head = { item, kind: check, want: 'on' };
         rows.push(
             reached ? { ...head, state: asExpected, have: 'on' } : { ...head, state: unknown },

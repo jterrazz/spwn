@@ -333,7 +333,9 @@ describe('proved', () => {
             technology.rename = async () => {
                 await Promise.reject(new Error('refused'));
             };
-            const failed = await ask(name).then(() => '', String);
+            const failed = await ask(name)
+                .then(() => '')
+                .catch(String);
             technology.rename = rename;
             const asked = technology.asked().length;
 

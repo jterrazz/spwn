@@ -15,7 +15,7 @@ describe('off', () => {
         const mac = on(laptop(85, false));
 
         // When - it is turned off, kept for 30 minutes, and turned off again
-        const none = await a.off(background(), mac, {}).then(answering, refusedWith);
+        const none = await a.off(background(), mac, {}).then(answering).catch(refusedWith);
         await a.keep(background(), mac, term('30m'));
         const shown = await a.off(background(), mac, {});
 

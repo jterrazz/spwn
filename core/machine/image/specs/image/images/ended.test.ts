@@ -35,7 +35,10 @@ describe('ended', () => {
 
         // When - every image held is updated, and the call is ended while that one is fetched
         const context = endingAt(technology, image);
-        const said = await i.update(context, { image: '' }).then(() => '', String);
+        const said = await i
+            .update(context, { image: '' })
+            .then(() => '')
+            .catch(String);
 
         // Then - it says what became of each, and why it stopped
         expect(said).toContain(`image.host-failed: ${became}: `);
@@ -55,7 +58,10 @@ describe('ended', () => {
 
         // When - every image is built, and the call is ended while the second is
         const context = endingAt(technology, 'lab');
-        const said = await i.build(context, { machinefile: '' }).then(() => '', String);
+        const said = await i
+            .build(context, { machinefile: '' })
+            .then(() => '')
+            .catch(String);
 
         // Then - it says what became of each of the three
         expect(said).toContain('dev built, lab not built, web not tried: ');

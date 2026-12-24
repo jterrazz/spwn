@@ -39,7 +39,8 @@ describe('answered', () => {
         // When - it is asked, asked with none left, and planned
         const failed = await program
             .answer(background(), ['specimen', 'turn', 'lab dev'], each)
-            .then(() => undefined, held);
+            .then(() => undefined)
+            .catch(held);
         const told = await Promise.all(
             [['lab dev'], ['none'], ['lab', '--plan']].map(
                 async (words) => await program.told(background(), ['specimen', 'turn', ...words]),

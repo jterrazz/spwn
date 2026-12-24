@@ -174,10 +174,9 @@ export async function newest(
     }
     const each = new Map<string, string>();
     for (const name of asking) {
-        const at = await exactly(context, machine, of, [name]).then(
-            (answered) => answered.get(name),
-            () => undefined,
-        );
+        const at = await exactly(context, machine, of, [name])
+            .then((answered) => answered.get(name))
+            .catch(() => undefined);
         if (at !== undefined) {
             each.set(name, at);
         }

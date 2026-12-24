@@ -11,6 +11,8 @@ import type { Fields } from './program.ts';
 import { messageOf, RefusedError } from './refused.ts';
 import { all } from './systems.ts';
 
+const nothing = (): void => undefined;
+
 // value: the exit of a run a bin refused, as a shell says of a program it cannot run.
 
 const refusedExit = 127;
@@ -158,12 +160,8 @@ async function answer(folder: string, words: readonly string[], stdin: string): 
     return ran.exit;
 }
 
-function unlocked(): void {
-    return undefined;
-}
-
 async function main(folder: string, words: readonly string[]): Promise<number> {
-    let release = unlocked;
+    let release: () => void = nothing;
     try {
         const stdin = process.stdin.isTTY ? '' : await Bun.stdin.text();
         release = locked(folder);

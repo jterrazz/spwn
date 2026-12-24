@@ -322,10 +322,9 @@ describe('choices', () => {
                 },
             ]) {
                 refused.push(
-                    await asked().then(
-                        () => 'kept',
-                        (error: unknown) => from(error).mode.code,
-                    ),
+                    await asked()
+                        .then(() => 'kept')
+                        .catch((error: unknown) => from(error).mode.code),
                 );
             }
         }

@@ -37,7 +37,8 @@ describe('held', () => {
         );
         const again = await a
             .keep(background(), held, term('4h', { lid: true }))
-            .then(answering, refusedWith);
+            .then(answering)
+            .catch(refusedWith);
         const shown = await a.show(background(), held, {});
 
         // Then - the port refuses, naming the step and its command, nothing held the Mac, and the earlier keep holds
@@ -82,7 +83,8 @@ describe('held', () => {
         // When - it is kept with its lid closed
         const refused = await a
             .keep(background(), mac, term('4h', { lid: true }))
-            .then(answering, refusedWith);
+            .then(answering)
+            .catch(refusedWith);
 
         // Then - it fails, the rights are given back, the lid is let sleep again, and nothing holds the Mac
         expect(refused).toBe('awake.lid-not-held: mac: `pmset -a disablesleep 1` answered exit 1');

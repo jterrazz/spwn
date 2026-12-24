@@ -43,7 +43,6 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make real
@@ -65,7 +64,6 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make -k kernel-cases guest-engine guest-adapters port-ssh
@@ -79,7 +77,6 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make store-installs
@@ -98,6 +95,6 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
             - run: bash .github/release/setup.sh
-            - run: bash .github/release/install.sh
+            - run: make install
             - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
             - run: make -k mac-real kernel-cases guest-engine guest-adapters guest-sheet port-ssh

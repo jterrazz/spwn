@@ -219,10 +219,9 @@ describe('instance', () => {
             read,
             context,
             asked({ from, press: 'mine', preview: 'shown' }),
-        ).then(
-            () => undefined,
-            (error: unknown) => held(error)?.mode.code,
-        );
+        )
+            .then(() => undefined)
+            .catch((error: unknown) => held(error)?.mode.code);
 
         // Then - it is refused by its mode, and nothing was made or followed
         expect([refused, host.orders, read.followed]).toStrictEqual([code, [], []]);

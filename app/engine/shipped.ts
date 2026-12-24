@@ -192,10 +192,10 @@ export async function composing(
         return install;
     }
     const installed = { ...world, ...(install === undefined ? {} : { install }) };
-    const project = await opened.local.files(cwd).then(
-        (files) => ({ files, path: cwd }),
-        () => undefined,
-    );
+    const project = await opened.local
+        .files(cwd)
+        .then((files) => ({ files, path: cwd }))
+        .catch(() => undefined);
     if (project === undefined) {
         return joined(composedOr(() => composeEngine(installed)));
     }

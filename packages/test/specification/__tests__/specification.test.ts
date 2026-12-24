@@ -11,10 +11,10 @@ describe('specification', () => {
         // Given - a specification of /usr/bin/touch whose one service says it is a cell, and a file it would make
         const folder = mkdtempSync(join(tmpdir(), 'spwn-forged-'));
         const made = join(folder, 'made');
-        const answer = await cli.exec(made).then(
-            () => 'ran',
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const answer = await cli
+            .exec(made)
+            .then(() => 'ran')
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
         const ran = existsSync(made);
         rmSync(folder, { force: true, recursive: true });
 

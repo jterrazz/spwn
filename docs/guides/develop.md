@@ -18,18 +18,6 @@ tests must never touch a real person's keychain or machines.
 
 [The setup script of CI](../../.github/release/setup.sh) has the exact versions.
 
-### Prepare the two workspace packages
-
-The lockfile reads two packages from local archives, in `.artifacts/packages/`. Build them first, or put
-archives you already verified there:
-
-```sh
-RUNNER_TEMP="$(mktemp -d)" bash .github/release/packages.sh
-```
-
-The [script](../../.github/release/packages.sh) builds each package from a fixed revision and checks both sums.
-If a check fails, stop: something in your toolchain differs.
-
 ### Install and build the native part
 
 ```sh

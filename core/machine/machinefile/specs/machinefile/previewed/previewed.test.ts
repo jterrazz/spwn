@@ -109,10 +109,8 @@ describe('previewed', () => {
                 release: '',
                 system: 'windows',
             })
-            .then(
-                () => undefined,
-                (error: unknown) => held(error),
-            );
+            .then(() => undefined)
+            .catch((error: unknown) => held(error));
 
         // Then - its own mode says it, and no guest was asked for
         expect([refused?.mode.code, refused?.subject, asked]).toStrictEqual([

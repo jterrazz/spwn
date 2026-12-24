@@ -231,10 +231,9 @@ describe('forgotten', () => {
         ]);
 
         // When - a creation is forgotten
-        const thrown = await forget(background(), 'dev@20261207T145131Z').then(
-            () => '',
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const thrown = await forget(background(), 'dev@20261207T145131Z')
+            .then(() => '')
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
         // Then - all three were asked, in order, and both causes are named
         expect([asked, thrown]).toStrictEqual([
@@ -265,10 +264,9 @@ describe('forgotten', () => {
         const sole = forgettingAll([counting('needs', 1), counting('stores', 2)]);
 
         // When - a creation is forgotten by each
-        const thrown = await forget(background(), 'dev@20261207T145131Z').then(
-            String,
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const thrown = await forget(background(), 'dev@20261207T145131Z')
+            .then(String)
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
         const count = await sole(background(), 'dev@20261207T145131Z');
 
         // Then - every one was asked in order, the refusal thrown, and the counts of those that answered summed

@@ -210,17 +210,17 @@ describe('composition', () => {
         const shut = await memory.open(place);
         const reset = handler(memory.calls, 'memory.reset');
         const said = async (input: string): Promise<string> =>
-            await reset.invoke(context, input).then(
-                () => 'answered',
-                (error: unknown) => {
+            await reset
+                .invoke(context, input)
+                .then(() => 'answered')
+                .catch((error: unknown) => {
                     const refused = failure(error);
                     return refused === undefined
                         ? 'no code'
                         : [refused.mode.code, refused.said()]
                               .filter((one) => one !== '')
                               .join(': ');
-                },
-            );
+                });
 
         // When - it is asked to start fresh with no word, with a value that is no switch, and with a field it does not read
         const told = [

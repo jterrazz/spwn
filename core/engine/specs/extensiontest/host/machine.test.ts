@@ -99,10 +99,10 @@ describe('machine', () => {
         const machine = newMachine('dev', example()).on(systemOf(ubuntu));
 
         // When - it is asked a program no case has said
-        const refused = await machine.run(background(), 'motd').then(
-            (ran) => `answered ${JSON.stringify(ran)}`,
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const refused = await machine
+            .run(background(), 'motd')
+            .then((ran) => `answered ${JSON.stringify(ran)}`)
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 
         // Then - the run is refused in its sentence, and the proof's end names it though the proof caught it
         const unproven = 'nobody has proven what `motd` answers on ubuntu-24.04: add a case';

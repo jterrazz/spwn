@@ -36,10 +36,10 @@ async function answers(benched: Bench, ran: number): Promise<readonly unknown[]>
     const record = await recordOf(shelf, context, 'tool');
     const recorded = record?.source ?? '';
     const updated = await dev.command(...updating('tool'));
-    const keyed = await part.keys?.[0]?.prepare?.(context, dev, '["tool"]', []).then(
-        (prepared) => markedOver(prepared, recorded),
-        (error: unknown) => (error instanceof Error ? error.message : ''),
-    );
+    const keyed = await part.keys?.[0]
+        ?.prepare?.(context, dev, '["tool"]', [])
+        .then((prepared) => markedOver(prepared, recorded))
+        .catch((error: unknown) => (error instanceof Error ? error.message : ''));
     return [updated, keyed, root.ran.length - ran];
 }
 

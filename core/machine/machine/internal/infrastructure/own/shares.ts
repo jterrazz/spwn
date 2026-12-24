@@ -34,10 +34,7 @@ function inside(home: string, folder: string): string {
 
 // value: a door that cannot answer refuses, as one that says the folder is under or above another.
 async function refusing(asked: Promise<boolean>): Promise<boolean> {
-    return await asked.then(
-        (holds) => holds,
-        () => true,
-    );
+    return await asked.then((holds) => holds).catch(() => true);
 }
 
 // invariant: a folder shared is told from what no machine shares by the device and the number of each folder, as the

@@ -156,10 +156,9 @@ describe('terminal', () => {
         const dev = guest(signedOut, 1);
 
         // When - a Machinefile asks it among its sign-ins, then the check looks for what expired
-        const refused = await planned(dev, '["claude"]').then(
-            () => '',
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
+        const refused = await planned(dev, '["claude"]')
+            .then(() => '')
+            .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
         await findings(dev);
 
         // Then - the plan says who signs in and how, and Claude never ran

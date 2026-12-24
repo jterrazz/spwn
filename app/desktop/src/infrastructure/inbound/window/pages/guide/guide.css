@@ -322,7 +322,7 @@ body.guide .root {
 }
 
 .v-a3 .gd-ft .btn.ghost:first-child {
-    margin-left: calc(var(--sp4)*-1);
+    margin-left: calc(var(--sp4) * -1);
 }
 
 .gd-pv {

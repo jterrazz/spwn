@@ -87,10 +87,9 @@ function unlisted(error: unknown): Seen['machines'] {
 // why they were not listed, and This Mac's memory and data volume, each read alone.
 async function seenHere(context: Context, asked: Router, owned: Pick<Owned, 'run'>): Promise<Seen> {
     const [machines, memory, disk] = await Promise.all([
-        ask(context, asked, list, {}).then(
-            (fleet): Seen['machines'] => fleet.machines,
-            (error: unknown) => unlisted(error),
-        ),
+        ask(context, asked, list, {})
+            .then((fleet): Seen['machines'] => fleet.machines)
+            .catch((error: unknown) => unlisted(error)),
         readOf(context, owned.run, memoryRead, memoryOf),
         readOf(context, owned.run, diskRead, diskOf),
     ]);

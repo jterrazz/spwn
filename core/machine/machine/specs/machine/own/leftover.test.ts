@@ -65,10 +65,9 @@ describe('leftover', () => {
 
         // When - the guest of one is proved, and so is a machine that is no build
         await proven(context, host.book, { id: 'build-late', identity: 'late' });
-        const refused = await proven(context, host.book, { id: 'lab', identity: 'x' }).then(
-            () => '',
-            String,
-        );
+        const refused = await proven(context, host.book, { id: 'lab', identity: 'x' })
+            .then(() => '')
+            .catch(String);
 
         // Then - each build is read back as it was left, and the machine is as it was
         expect([refused, await unfinished(context, host.book)]).toStrictEqual([

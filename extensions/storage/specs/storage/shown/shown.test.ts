@@ -89,7 +89,9 @@ describe('shown', () => {
         const here = await homedWith(storage(), root, swapping(root));
 
         // When - it is erased
-        const refused = await erase(context, here, { plugin: 'npm' }).then(() => 'erased', String);
+        const refused = await erase(context, here, { plugin: 'npm' })
+            .then(() => 'erased')
+            .catch(String);
 
         // Then - it is said to be another folder, left there, and both folders are there
         expect(refused).toContain('storage.replaced');

@@ -99,7 +99,9 @@ describe('swap', () => {
             const asked = technology.asked().length;
 
             // When - it is asked for
-            const message = await ask(name).then(() => '', String);
+            const message = await ask(name)
+                .then(() => '')
+                .catch(String);
             const [kept] = await bookOn(shelf).get(context, name);
 
             // Then - without the room nothing was asked, and the refusal says both sizes and the other choice

@@ -213,10 +213,10 @@ describe('sourced', () => {
 
         // When - it is planned, and the next night comes
         const [planned, , said] = await dev.command('machinefile', 'plan', '--on', 'dev');
-        const nightly = await night?.run(background(), dev, new Date('2026-12-02T03:30')).then(
-            () => 'ran',
-            () => 'refused',
-        );
+        const nightly = await night
+            ?.run(background(), dev, new Date('2026-12-02T03:30'))
+            .then(() => 'ran')
+            .catch(() => 'refused');
 
         // Then - the plan is refused with the Library's reason, and the night was refused with nothing run
         expect([

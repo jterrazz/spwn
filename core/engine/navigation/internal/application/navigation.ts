@@ -58,10 +58,10 @@ function pageOf(name: string, document: Document | undefined, error: unknown): R
 }
 
 async function readOf(name: string, reads: () => Promise<Document>): Promise<Read> {
-    return await reads().then(
-        (document) => pageOf(name, document, undefined),
-        (error: unknown) => pageOf(name, undefined, error),
-    );
+    const read = await reads()
+        .then((document) => ({ document, error: undefined }))
+        .catch((error: unknown) => ({ document: undefined, error }));
+    return pageOf(name, read.document, read.error);
 }
 
 async function onOf(context: Context, shown: Shown, names: readonly string[]): Promise<string[]> {
@@ -224,10 +224,9 @@ export class Navigation {
         if (this.#machines === undefined) {
             return { names: [], refused: false };
         }
-        return await this.#machines(context).then(
-            (names): There => ({ names, refused: false }),
-            (error: unknown): There => ({ error, names: this.#here, refused: true }),
-        );
+        return await this.#machines(context)
+            .then((names): There => ({ names, refused: false }))
+            .catch((error: unknown): There => ({ error, names: this.#here, refused: true }));
     }
 
     // invariant: a page of every machine is read over the scope asked: every machine there is where its part is on, or
