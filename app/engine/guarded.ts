@@ -11,7 +11,8 @@ import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
 import { fetchCall, Fetches, knownCall } from './fetches.ts';
-import { beaten, images, turn, unnamed } from './held.ts';
+import { foreseen } from './foreseen.ts';
+import { beaten, images, steps, turn, unnamed } from './held.ts';
 import type { Holds, Key, Staged } from './held.ts';
 import { labelOf, turning, waited } from './holder.ts';
 import type { Lend } from './lent.ts';
@@ -99,7 +100,9 @@ export class One {
             held = keys.filter((key) => !away.includes(key));
             this.#locks.free(away, holder);
             const ended = await part();
-            await taken(away, true);
+            // invariant: an act that holds the turn is in the middle of what it writes: it waits for its keys as long
+            // as they are held, a close of the table included, so it always records what it did.
+            await (turning(keys) ? this.#locks.asked(away, holder, true) : taken(away, true));
             held = keys;
             return ended;
         };
@@ -192,7 +195,7 @@ export function beat(one: One, machine: string): (() => void) | undefined {
 // value: the engine taken by a work of its own beat: the turn and the images, or the turn alone for a work it names.
 export function maintenance(context: Context, one: One, now: () => number = () => 0): Context {
     return withMaintenance(context, (work) => {
-        const keys = work === undefined ? [turn, images] : [turn];
+        const keys = work === undefined ? [turn, steps, images] : [turn, steps];
         return one.tried(
             keys.map((name) => ({ name, shared: false })),
             work ?? 'engine.beat',
@@ -264,7 +267,11 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                 : logging(
                       reads(meta)
                           ? beside(acting, one, asked.read)
-                          : acted(acting, one, { ...asked, fetches }, watching),
+                          : foreseen(
+                                acting,
+                                acted(acting, one, { ...asked, fetches }, watching),
+                                one,
+                            ),
                       asked,
                   );
         return writing && keep !== undefined

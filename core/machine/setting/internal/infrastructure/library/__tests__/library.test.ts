@@ -1,3 +1,4 @@
+import { background } from '../../../../../../kernel/confirmation/context.ts';
 import type { Plugins } from '../../../application/gateway/contract.ts';
 import { Library } from '../library.ts';
 
@@ -92,5 +93,29 @@ describe('library', () => {
                 'TypeError: a plugin of the Library does not fit the plugin API: @fleet/broken: ',
             ),
         ).toBe(true);
+    });
+
+    test('a source that cannot be read refuses only a setting no other source declares', async () => {
+        // Given - the clock of the store, beside a source that cannot be read
+        const whole = plugins(['@spwn/system', clock]);
+        const shelf = new Library({
+            plugin: whole.plugin,
+            plugins: async (context, unread) => {
+                unread?.(new Error('library.unreadable: tour: no such folder'));
+                return await whole.plugins(context, unread);
+            },
+        });
+
+        // When - the clock's setting and one no plugin read declares are read
+        const found = await said(shelf.setting('timezone'));
+        const refused = await said(shelf.setting('hostname'));
+        const { unread } = await shelf.snapshot(background());
+
+        // Then - the first is found, the second refused with the source named, and a list says which is unread
+        expect([found, refused, unread]).toStrictEqual([
+            '[{"name":"timezone","values":["utc","europe/paris"]},true]',
+            'Error: library.unreadable: tour: no such folder',
+            ['library.unreadable: tour: no such folder'],
+        ]);
     });
 });

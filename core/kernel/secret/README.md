@@ -16,6 +16,7 @@ need separate protection. Screening cannot recognize all private text.
 - [What is shown of an address](address.ts): its scheme, host and path. Its user part, its
   query and its fragment read `withheld`, whatever they hold. In what a tool says of it, only
   [what asks a build](asking.ts) stays: the value of a name such as `platform` or `version`.
+- [What a failed command said](said.ts): the end of its answer, bounded and screened, beside its exit.
 - [What another device reads](hidden.ts) in place of a secret's name and of the machine
   approved for it.
 

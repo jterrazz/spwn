@@ -26,7 +26,9 @@ export async function declarations(
             files.set(machine, file);
             return await file;
         };
-        return { list, view, followed };
+        const { unread = [] } = view;
+        const lacking = only === '' && unread.length > 0 ? { unread } : {};
+        return { list, view, followed, lacking };
     } catch (error) {
         throw storeFailed.because(only || 'settings', error);
     }

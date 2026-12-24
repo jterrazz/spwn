@@ -1,4 +1,4 @@
-import { inertOutput, managerText } from '../../../../kernel/secret/screen.ts';
+import { inertOutput, managerText } from './screen.ts';
 
 const most = 65_536;
 const lines = 5;
@@ -101,4 +101,16 @@ export function lastSaid(errors: string, script = ''): string {
     return room < 2
         ? ending(sentence.slice(0, -2), letters)
         : `${sentence}${ending(drawn(told.slice(at + 1).slice(1 - lines)), room)}`;
+}
+
+// value: a failed command's exit with the end of what it answered, its errors or else its output, as `lastSaid` tells
+// them; the exit alone when it wrote nothing that can be told.
+export function exitSaid(
+    ran: { readonly errors?: string; readonly exit: number; readonly output: string },
+    script: readonly string[] = [],
+): string {
+    const whole = script.join('\n');
+    const said = lastSaid(ran.errors ?? '', whole) || lastSaid(ran.output, whole);
+    const exit = `(exit ${String(ran.exit)})`;
+    return said === '' ? exit : `${exit}: ${said}`;
 }

@@ -62,7 +62,8 @@ levels or refresh them.
 
 ### What does a shared change leave pending?
 
-Run `spwn settings levels timezone` to inspect the choices. Changing a
+Run `spwn settings levels timezone` to inspect the choices. The whole list says,
+as `unread`, which Library source could not be read. Changing a
 shared level saves the choice before attempting individual machines.
 Inspection can report `unknown` and `pending`. A stopped guest can stay
 pending until you run `spwn settings refresh timezone --on dev` while

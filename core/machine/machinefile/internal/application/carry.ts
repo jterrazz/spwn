@@ -1,63 +1,16 @@
 import { Witness, witnessed } from '../../../../engine/host/told.ts';
-import {
-    tooLong,
-    rootUnsupervised as unsupervisedBySystem,
-} from '../../../../engine/system/contract/errors.ts';
-import type { Admin, Authorized } from '../../../../engine/system/contract/root.ts';
-import { ranStep } from '../../../../extension/given.ts';
+import type { Authorized } from '../../../../engine/system/contract/root.ts';
+import { aside, ranStep } from '../../../../extension/given.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { held } from '../../../../kernel/failure/failure.ts';
+import { exitSaid } from '../../../../kernel/secret/said.ts';
 import type { Applied, Done, Notice } from '../../contract/documents.ts';
 import { rootKept, rootRefused, rootUnsupervised, stepFailed } from '../../contract/modes.ts';
+import { authorize, unsupervised } from './authorizing.ts';
 import type { Root } from './gateway/root.ts';
 import { errorOf, flat, noticesOf } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
 import { command, rights } from './rights.ts';
-
-// invariant: a plan with no admin step asks nothing; one with some names each, in its order, with its exact command,
-// to the port of the machine, which is asked once. A plan whose port is not handed, or refuses, runs no step.
-export async function authorize(
-    context: Context,
-    machine: Machine,
-    root: Root | undefined,
-    planned: readonly Planned[],
-): Promise<Authorized | undefined> {
-    const admin: Admin[] = [];
-    for (const p of planned.filter((one) => one.step.root())) {
-        if (p.step.run().length === 0) {
-            throw rootRefused.of(`${p.key}: ${p.step.does()}`);
-        }
-        admin.push({ command: command(p.step), does: `${p.key}: ${p.step.does()}` });
-    }
-    if (admin.length === 0) {
-        return undefined;
-    }
-    if (root === undefined) {
-        throw rootRefused.of(machine.name());
-    }
-    try {
-        const port = await root(context, machine);
-        return await port.authorize(context, admin);
-    } catch (error) {
-        throw rootRefused.because(machine.name(), error);
-    }
-}
-
-// value: whether a failure says what an admin step started may still run as root: its guard was killed before it ended
-// it, or the step ran past its bound in a guest (`system.too-long`).
-function unsupervised(error: unknown): boolean {
-    for (let at: unknown = error; at !== undefined; at = held(at)?.unwrap()) {
-        const code = held(at)?.mode.code;
-        if (code === unsupervisedBySystem.code || code === tooLong.code) {
-            return true;
-        }
-        if (held(at) === undefined) {
-            return false;
-        }
-    }
-    return false;
-}
 
 // value: what a carry did so far: the steps that ran, the failures said, the keys stopped and on what, the steps of a
 // key that did not run, what a key left since its plan, and the failure that stopped the whole plan, if one did.
@@ -127,8 +80,16 @@ async function ranOf(
     if (authorized === undefined) {
         throw rootRefused.of(`${p.key}: ${p.step.does()}`);
     }
-    const ran = await authorized.run(context, command(p.step));
-    return { exit: ran.exit, output: ran.output };
+    const ran = await aside(
+        context,
+        machine,
+        async () => await authorized.run(context, command(p.step)),
+    );
+    return {
+        exit: ran.exit,
+        output: ran.output,
+        ...(ran.errors ? { errors: ran.errors } : {}),
+    };
 }
 
 type Given = {
@@ -140,7 +101,7 @@ type Given = {
 };
 
 async function carried(context: Context, given: Given, k: Keyed): Promise<void> {
-    const { authorized, carrying } = given;
+    const { authorized, carrying, machine } = given;
     const count = k.steps.length + k.removes.length;
     const own = k.carry;
     // invariant: an authorized carry verifies the whole key even when the last retry ran every command.
@@ -155,7 +116,10 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
         return;
     }
     const witness = new Witness(() => carrying.started.add(k.key));
-    const [did, error, left = []] = await own(witnessed(context, witness), rights(authorized, k));
+    const [did, error, left = []] = await own(
+        witnessed(context, witness),
+        rights(authorized, k, machine),
+    );
     carrying.done.push(
         ...did.map((one) => ({ key: k.key, does: one.does, output: one.output.trim() })),
     );
@@ -201,7 +165,7 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
         return;
     }
     if (ran.exit !== 0) {
-        carrying.failed.push(`${p.key}: ${p.step.does()} (exit ${String(ran.exit)})`);
+        carrying.failed.push(`${p.key}: ${p.step.does()} ${exitSaid(ran, p.step.run())}`);
         carrying.stopped.add(p.key);
         return;
     }
@@ -251,7 +215,7 @@ async function ranAll(
         throw rootUnsupervised.because(machine.name(), carrying.halted);
     }
     if (carrying.failed.length > 0) {
-        throw stepFailed.of(carrying.told(keys, head.copies));
+        throw stepFailed.of(`${machine.name()}: ${carrying.told(keys, head.copies)}`);
     }
     return {
         machine: machine.name(),

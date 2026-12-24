@@ -62,7 +62,7 @@ describe('waits', () => {
         expect(failed).toStrictEqual([
             1,
             '',
-            'machinefile.step-failed: chores: say shout (exit 1); chores: 1 step(s) after it not run; alarm: 1 step(s) not run, waiting on chores; 1 other step(s) ran',
+            'machinefile.step-failed: dev: chores: say shout (exit 1): say: a word is said, never shouted; chores: 1 step(s) after it not run; alarm: 1 step(s) not run, waiting on chores; 1 other step(s) ran',
         ]);
         expect([dev.ran, await recorded(dev)]).toStrictEqual([
             ['say shout', 'say hi'],
@@ -86,7 +86,7 @@ describe('waits', () => {
         expect(failed).toStrictEqual([
             1,
             '',
-            'machinefile.step-failed: chores: say shout (exit 1); chores: 1 step(s) after it not run; carried: 1 step(s) not run, waiting on chores',
+            'machinefile.step-failed: dev: chores: say shout (exit 1): say: a word is said, never shouted; chores: 1 step(s) after it not run; carried: 1 step(s) not run, waiting on chores',
         ]);
         expect([key.carried, await recorded(dev)]).toStrictEqual([0, []]);
     });

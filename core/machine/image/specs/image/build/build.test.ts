@@ -383,12 +383,9 @@ describe('build', () => {
     test('testABuildWhoseImageIsTakenLeavesNoBuildGuest', async () => {
         // Given - a hypervisor that refuses every make as the name taken
         const technology = new Technology();
-        const [i, b] = builder(
-            technology,
-            inProcess(),
-            project([devFile, from(base)]),
-            takenOnCreate(fake(technology)),
-        );
+        const [i, b] = builder(technology, inProcess(), project([devFile, from(base)]), {
+            opened: takenOnCreate(fake(technology)),
+        });
 
         // When - the image is built
         const built = await code(i.build(context, { machinefile: devFile }));

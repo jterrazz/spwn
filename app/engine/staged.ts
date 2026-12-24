@@ -128,10 +128,10 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
             };
             const token = operationOf(context);
             if (stage === undefined || fetches === undefined || token === undefined) {
+                const lent = { input: words, keys: keys(name, words), name };
                 return await one.under(
-                    keys(name, words),
-                    async (lend) =>
-                        await handler.invoke(lending(acting, lend, name, words), input, each),
+                    lent.keys,
+                    async (lend) => await handler.invoke(lending(acting, lend, lent), input, each),
                     asking,
                 );
             }

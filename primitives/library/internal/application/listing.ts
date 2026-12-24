@@ -11,11 +11,11 @@ import { kindOf, kinds } from '../domain/kind.ts';
 import type { Kind as Of } from '../domain/kind.ts';
 import { fileOf, references, summary } from '../domain/layout.ts';
 import type { ListedEntry } from '../domain/layout.ts';
-import { Name, named, resolved, shipped } from '../domain/name.ts';
+import { Name, named, resolved, shipped, yours } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
 import { all, entriesOf, found, pinnedOf, sourced, textOf } from './reading.ts';
-import type { Read } from './reading.ts';
+import type { Read, Unread } from './reading.ts';
 import { shownSkills } from './skills.ts';
 
 const decoder = new TextDecoder();
@@ -83,15 +83,63 @@ async function kindsOf(
     return said;
 }
 
-export async function listed(sources: Sources, context: Context, input: ListInput): Promise<Tree> {
-    const only = input.kind === '' ? undefined : kindOf(input.kind);
-    const every = await all(sources, context);
-    if (input.source !== '' && !every.some((one) => one.name === input.source)) {
-        throw noSource.of(input.source);
+// invariant: a shared source whose files cannot be told is told apart, and refuses none of the others; yours and what
+// ships refuse the read.
+async function apart<Value>(
+    one: Read,
+    unread: Unread,
+    reading: () => Promise<Value>,
+): Promise<undefined | Value> {
+    try {
+        return await reading();
+    } catch (error) {
+        if (one.name === yours || one.name === shipped || !(error instanceof Error)) {
+            throw error;
+        }
+        unread(one.name, error);
+        return undefined;
     }
+}
+
+// invariant: a source that cannot be read is listed with why and no file, its failure handed to `unread`; the source
+// asked by its name is refused instead.
+export async function listed(
+    sources: Sources,
+    context: Context,
+    input: ListInput,
+    unread?: Unread,
+): Promise<Tree> {
+    const only = input.kind === '' ? undefined : kindOf(input.kind);
+    const failed = new Map<string, Error>();
+    const telling: Unread = (name, error) => {
+        failed.set(name, error);
+    };
     const told: Source[] = [];
-    for (const one of every.filter((each) => input.source === '' || each.name === input.source)) {
-        told.push({ source: one.name, kinds: await kindsOf(sources, context, one, only) });
+    for (const one of await all(sources, context, telling)) {
+        if (input.source === '' || one.name === input.source) {
+            const held = await apart(
+                one,
+                telling,
+                async () => await kindsOf(sources, context, one, only),
+            );
+            if (held !== undefined) {
+                told.push({ source: one.name, kinds: held });
+            }
+        }
+    }
+    const refused = failed.get(input.source);
+    if (refused !== undefined) {
+        throw refused;
+    }
+    if (input.source !== '') {
+        if (told.length === 0) {
+            throw noSource.of(input.source);
+        }
+        return { sources: told };
+    }
+    for (const [name, error] of failed) {
+        unread?.(name, error);
+        told.push({ source: name, kinds: [], unread: error.message });
     }
     return { sources: told };
 }
@@ -107,18 +155,35 @@ function namesIt(text: Uint8Array, from: string, name: Name): boolean {
     });
 }
 
-async function usedBy(sources: Sources, context: Context, name: Name): Promise<string[]> {
+async function usersIn(context: Context, one: Read, name: Name): Promise<readonly string[]> {
     const users: string[] = [];
-    for (const one of await all(sources, context)) {
-        const [entries] = await read(context, one.tree);
-        for (const other of entries) {
-            const text = await textOf(context, one.tree, other, one.name);
-            if (namesIt(text, sourced(one.name), name)) {
-                users.push(new Name(sourced(one.name), other.base).toString());
-            }
+    const [entries] = await read(context, one.tree);
+    for (const other of entries) {
+        const text = await textOf(context, one.tree, other, one.name);
+        if (namesIt(text, sourced(one.name), name)) {
+            users.push(new Name(sourced(one.name), other.base).toString());
         }
     }
     return users;
+}
+
+// value: the files of the Library that name a file, and the shared sources that could not be read for one.
+async function usedBy(
+    sources: Sources,
+    context: Context,
+    name: Name,
+): Promise<Pick<Shown, 'unread' | 'usedBy'>> {
+    const users: string[] = [];
+    const failed: string[] = [];
+    const telling: Unread = (source) => {
+        failed.push(source);
+    };
+    for (const one of await all(sources, context, telling)) {
+        users.push(
+            ...((await apart(one, telling, async () => await usersIn(context, one, name))) ?? []),
+        );
+    }
+    return { usedBy: users, ...(failed.length === 0 ? {} : { unread: failed }) };
 }
 
 export async function shownOf(sources: Sources, context: Context, written: string): Promise<Shown> {
@@ -134,7 +199,7 @@ export async function shownOf(sources: Sources, context: Context, written: strin
             : `@${name.source}/${fileOf(entry)}`,
         summary: summary(raw),
         names: references(raw),
-        usedBy: await usedBy(sources, context, name),
+        ...(await usedBy(sources, context, name)),
         text: decoder.decode(raw),
         ...(card === undefined ? {} : { start: card.start }),
         ...(await shownSkills(sources, context, raw, card?.skills ?? [])),

@@ -89,5 +89,9 @@ export type Store = {
 // its chain resolved, with the document under it as JSON.
 export type Recipes = (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
 
-// value: the images of the Library, by their Library names, each a file recipes reads as a build of that image.
-export type Library = (context: Context) => Promise<readonly string[]>;
+// value: the images of the Library, by their Library names, each a file recipes reads as a build of that image; a
+// source that cannot be read is handed to `unread` and refuses none of the others.
+export type Library = (
+    context: Context,
+    unread: (error: Error) => void,
+) => Promise<readonly string[]>;

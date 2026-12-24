@@ -106,7 +106,12 @@ export function openedFile(sources: Tree['sources'], path: string): string | und
 
 function rowsOf(sources: Tree['sources'], open: Shown | undefined): Twig[] {
     return ordered(sources).flatMap((one) => [
-        twig({ deep: 0, id: one.source, label: labelOf(one.source), small: shortOf(one.source) }),
+        twig({
+            deep: 0,
+            id: one.source,
+            label: labelOf(one.source),
+            small: one.unread === undefined ? shortOf(one.source) : 'cannot be read',
+        }),
         ...kindsOf(one).flatMap((kind) => [
             twig({
                 deep: 1,
