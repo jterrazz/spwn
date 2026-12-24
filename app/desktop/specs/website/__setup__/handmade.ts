@@ -15,7 +15,7 @@ const MADE = {
     gone: {
         fix: 'Install the plugin again',
         state: 'gone',
-        why: 'its file is gone, ~/.hushlogin',
+        why: '~/.hushlogin is gone',
     },
 };
 

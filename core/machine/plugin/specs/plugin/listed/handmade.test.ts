@@ -49,7 +49,7 @@ describe('handmade', () => {
         await edited.command(...removal(quiet));
 
         // Then - each surface says the same of it with what repairs it, the repair holds, and the person's file stays
-        const lost = `${quiet}: its file is gone, ~/.hushlogin. Install the plugin again`;
+        const lost = `${quiet}: ~/.hushlogin is gone. Install the plugin again`;
         const his = `${quiet}: ~/.hushlogin changed by hand, so a removal leaves it. Move it away, then install again`;
         expect(told.map((one) => [one.said, one.notices])).toStrictEqual([
             [[], []],

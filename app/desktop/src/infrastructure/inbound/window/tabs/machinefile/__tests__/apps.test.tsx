@@ -75,7 +75,7 @@ describe('apps', () => {
         // Given - an app untouched, one whose file is gone and one changed by hand
         const made = {
             fix: 'Install the plugin again',
-            why: 'its file is gone, ~/.a',
+            why: '~/.a is gone',
         };
         const rows = [
             PRESENT,

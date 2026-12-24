@@ -29,7 +29,7 @@ describe('retouched', () => {
                 handmade: {
                     fix: 'Install the plugin again',
                     state: 'gone',
-                    why: 'its file is gone, ~/.hushlogin',
+                    why: '~/.hushlogin is gone',
                 },
                 named: true,
                 placed: true,

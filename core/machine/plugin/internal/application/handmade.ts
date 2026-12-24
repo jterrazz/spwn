@@ -50,7 +50,7 @@ function fileSaid({ holds, plugin, rel }: Mark, seen: Seen | undefined): Handmad
             fix: 'Install the plugin again',
             plugin,
             state: 'gone',
-            why: `its file is gone, ~/${rel}`,
+            why: `~/${rel} is gone`,
         };
     }
     return seen.kind === 'file' && sha(seen.text) === holds

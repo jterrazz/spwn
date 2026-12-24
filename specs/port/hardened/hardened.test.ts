@@ -24,11 +24,12 @@ interface Driven {
     readonly environment?: Readonly<Record<string, string>>;
 }
 
+type Way = (world: World, planted: string) => Driven;
+
 // invariant: a program is driven in a world of its own under /tmp: a home it alone may enter, a working folder, and a
 // plant, a file that writes the world's mark when anything runs it. The program runs from the working folder with that
-// home, a PATH of the system and what the way adds, its input closed, for twenty seconds at most; it was driven when
-// the mark is there.
-function driven(way: (world: World, planted: string) => Driven, by = program): boolean {
+// home, a PATH of the system and what the way adds, its input closed, for twenty seconds at most.
+function readied(way: Way, by: string) {
     const folder = mkdtempSync('/tmp/port-hardened-');
     worlds.push(folder);
     const [home = '', work = '', mark = ''] = ['home', 'work', 'ran'].map((name) =>
@@ -46,41 +47,66 @@ function driven(way: (world: World, planted: string) => Driven, by = program): b
         { folder, plant, work },
         plant(join(folder, 'planted.js')),
     );
-    Bun.spawnSync([by, ...command], {
-        cwd: work,
-        env: { HOME: home, PATH: '/usr/bin:/bin', ...environment },
-        stderr: 'ignore',
-        stdin: 'ignore',
-        stdout: 'ignore',
-        timeout: 20_000,
-    });
+    return {
+        command: [by, ...command],
+        mark,
+        options: {
+            cwd: work,
+            env: { HOME: home, PATH: '/usr/bin:/bin', ...environment },
+            stderr: 'ignore',
+            stdin: 'ignore',
+            stdout: 'ignore',
+            timeout: 20_000,
+        },
+    } as const;
+}
+
+// value: whether a way ran the plant: the mark is there once the program ended.
+function driven(way: Way, by = program): boolean {
+    const { command, mark, options } = readied(way, by);
+    Bun.spawnSync(command, options);
     return existsSync(mark);
 }
 
-// value: whether a program dialed the debugger it was told to connect to: a socket of its world listens while it
-// runs, named by `BUN_INSPECT_CONNECT_TO`, and a connection it made is taken once it has ended.
-async function dialed(by = program, script = false): Promise<boolean> {
-    let came = false;
-    let listening: undefined | { readonly stop: (closeActiveConnections?: boolean) => void };
-    driven(({ folder }, planted) => {
+const patience = 15_000;
+
+// value: how long a program took, in milliseconds from its start, to dial the debugger it was told to connect to
+// (`BUN_INSPECT_CONNECT_TO`), a socket of its world that listens while it runs; none when it never did. The dial itself
+// is waited for: it is never only once the program has ended and `within` has passed. A script given stays that long.
+async function dialed(by: string, within: number, script = false): Promise<number | undefined> {
+    const dial = Promise.withResolvers<number>();
+    let started = 0;
+    const listening: { readonly stop: (closeActiveConnections?: boolean) => void }[] = [];
+    const { command, options } = readied(({ folder }) => {
         const socket = join(folder, 'debugger.sock');
-        listening = Bun.listen({
-            socket: {
-                data: () => undefined,
-                open: () => {
-                    came = true;
+        const stays = join(folder, 'stays.js');
+        writeFileSync(stays, `setTimeout(() => undefined, ${String(within)});\n`);
+        listening.push(
+            Bun.listen({
+                socket: {
+                    data: () => undefined,
+                    open: () => {
+                        dial.resolve(performance.now() - started);
+                    },
                 },
-            },
-            unix: socket,
-        });
+                unix: socket,
+            }),
+        );
         return {
-            command: script ? [planted] : [],
+            command: script ? [stays] : [],
             environment: { BUN_INSPECT_CONNECT_TO: `unix://${socket}` },
         };
     }, by);
-    await Bun.sleep(500);
-    listening?.stop(true);
-    return came;
+    started = performance.now();
+    const child = Bun.spawn(command, options);
+    const never = Promise.all([child.exited, Bun.sleep(within)]).then(() => undefined);
+    const took = await Promise.race([dial.promise, never]);
+    child.kill();
+    await child.exited;
+    for (const one of listening) {
+        one.stop(true);
+    }
+    return took;
 }
 
 // invariant: the engine runs no code but its own (PLAN-TS amendment 94). A program running as the user starts the
@@ -99,11 +125,12 @@ describe('hardened', () => {
     });
 
     test('the debugger a program is told to connect to is dialed by Bun itself, and never by the engine', async () => {
-        // Given - a debugger listening, named to Bun running the plant, then to the engine
-        const came = { bun: await dialed(process.execPath, true), engine: await dialed() };
+        // Given - a debugger listening, named to Bun running a script, then to the engine for no less than that dial took
+        const bun = await dialed(process.execPath, patience, true);
+        const engine = await dialed(program, Math.max(500, bun ?? 0));
 
         // Then - Bun dialed it, so the way is live, and the engine did not
-        expect(came).toStrictEqual({ bun: true, engine: false });
+        expect([bun, engine]).toStrictEqual([expect.any(Number), undefined]);
     }, 60_000);
 
     test('no switch of Bun, no file of the working folder and no module beside it runs a planted file inside the engine', () => {
