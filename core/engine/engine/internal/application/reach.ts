@@ -12,7 +12,7 @@ import {
     unnamed as findingsUnnamed,
 } from '../../../findings/composition.ts';
 import type { Memory } from '../../../memory/composition.ts';
-import { carried as vaultCarried, unnamed as vaultUnnamed } from '../../../vault/composition.ts';
+import { unnamed as vaultUnnamed } from '../../../vault/composition.ts';
 import type { Vault } from '../../../vault/composition.ts';
 import { handedAt } from './handed.ts';
 import { homedOf } from './handle.ts';
@@ -125,7 +125,7 @@ export function reachOf(
         late.notices?.tell(title, body);
     };
     return {
-        carries: [switchesCarried, findingsCarried, vaultCarried],
+        carries: [switchesCarried, findingsCarried],
         follow,
         homed: homedOf(world.home),
         mark: markedBy(drawn(world.random)),

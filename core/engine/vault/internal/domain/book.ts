@@ -45,15 +45,15 @@ export function held(secret: string): string {
     return `vault:${secret}`;
 }
 
-// value: the id of the machine a grant names: a grant is of a creation, `<id>@<when it was made>`, and one a build
-// before this one wrote is the bare id, which no creation equals, so it reaches no machine.
+// value: the id of the machine a grant names: a grant is of a creation, `<id>@<when it was made>`. A bare id
+// equals no creation, so it reaches no machine.
 export function grantee(grant: string): string {
     const at = grant.indexOf('@');
     return at === -1 ? grant : grant.slice(0, at);
 }
 
-// value: an approval as the book keeps it: the creation it is of, and that its owner was told the value goes there. An
-// approval recorded while no build handed a value is the creation alone, equals none of these, and hands nothing.
+// value: an approval as the book keeps it: the creation it is of, and that its owner was told the value goes there. A
+// creation alone equals none of these, and hands nothing.
 const handed = '+value';
 
 export function approval(creation: string): string {

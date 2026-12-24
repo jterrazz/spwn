@@ -119,8 +119,8 @@ A grant is of **one creation** of a machine, its id and when it was made. A
 machine deleted and made again under the same id is another one. It holds
 no grant, even if the cleanup of the first failed. The listing shows only the
 grants of machines that still exist. Granting again asks you and replaces what
-the earlier machine left. An approval recorded by a build that handed no value hands
-none now. Approve that machine again.
+the earlier machine left. An approval that does not record the value hands none.
+Approve that machine again.
 
 Every new grant needs a known local machine and a fresh approval here.
 A duplicate is refused. The [presence prompt](internal/infrastructure/presence/presence.ts)
