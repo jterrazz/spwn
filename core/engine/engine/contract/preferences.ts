@@ -1,4 +1,5 @@
 import type { Acts, Reads } from '../../../kernel/call/call.ts';
+import { preferences as placed } from '../../../kernel/configuration/place.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
