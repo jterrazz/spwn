@@ -317,7 +317,13 @@ A copy that is cut removes [what it left](internal/domain/leftovers.ts) in the
 guest at once. When the guest cannot be reached, the answer says what may
 remain, and the next copy to that place removes it. An `old` is never removed.
 It goes back to its name when nothing has it, and otherwise the answer gives
-its path. See [copy cases](specs/machine/copy/).
+its path. A read of a name that is gone says when an `old` keeps it, and where.
+
+The engine [records an id](internal/application/marks.ts) in `machine.copies`
+before a copy lays anything, and names the leftover by it. A sweep takes only
+the copies this engine recorded for that guest and knows to have ended. Any
+other leftover, such as one of another guest that shares the folder, stays and
+the answer gives its path. See [copy cases](specs/machine/copy/).
 
 ## What does keeping a machine change?
 

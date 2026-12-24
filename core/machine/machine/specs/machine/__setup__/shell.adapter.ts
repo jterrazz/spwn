@@ -21,7 +21,7 @@ import { joinedBytes, tarred } from './tarred.ts';
 const part = 512 * 1024;
 
 // value: the name an engine gives what its copies run in a machine.
-const mark = /^[0-9a-f]{12}$/u;
+const mark = /^[0-9a-f]{24}$/u;
 
 const encoder = new TextEncoder();
 
@@ -158,9 +158,12 @@ export class Sshd implements Shell {
         const [path = '', name = '', ...rest] = parameters;
         const at = this.#placed(path);
         if (rest.length === 0) {
-            return mark.test(name) ? this.#packed(at) : this.#read(at, Number(name));
+            return this.#read(at, Number(name));
         }
-        if (rest.length === 6 && mark.test(rest[5] ?? '')) {
+        if (rest.length === 2 && mark.test(name)) {
+            return this.#packed(at);
+        }
+        if (rest.length === 8 && mark.test(rest[5] ?? '')) {
             const [keep, kind, size, sum, mode] = rest;
             if (String(bytes.length) !== size || summed(bytes) !== sum) {
                 return said(1, '', `only ${String(bytes.length)} of ${String(size)} bytes came`);
@@ -195,9 +198,10 @@ export class Sshd implements Shell {
         if (held?.isDirectory() !== true) {
             return said(20);
         }
-        const file = join(mkdtempSync(join(this.#scratch, 'guest-archive-')), 'archive.tar');
+        const folder = mkdtempSync(join(this.#scratch, 'guest-archive-'));
+        const file = join(folder, 'archive');
         writeFileSync(file, tarred(at));
-        return said(0, `${told(file)} ${file}`);
+        return said(0, `${told(file)} ${folder}`);
     }
 
     #read(at: string, number: number): Said {

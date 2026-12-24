@@ -1,5 +1,5 @@
 import { mostCopied } from './copy.ts';
-import { archives, left, sweeping } from './leftovers.ts';
+import { archives, aside, left, returning, sweeping } from './leftovers.ts';
 import { placed } from './placed.ts';
 
 // value: what a script says of a file: its size, its sum by the program the machine has, a Linux's or a Mac's, and its
@@ -14,29 +14,34 @@ export const unsummed =
     'the copy was checked by its size alone: the machine has no program that sums its bytes';
 
 // value: what a source of a machine is, with its size, its sum and its bits: a file ends 23 and is read as it is; a
-// folder is archived whole into a file of its own, whose facts and path are printed; nothing there ends 20. A file past
-// the bytes a copy may carry is not summed, its sum said `-` as one no program could make. A Mac's tar is asked for the
-// files alone, never for the ones it makes up to hold their marks.
+// folder is archived whole into `archive`, in a folder named by the copy's id, whose path is printed after its facts;
+// nothing there ends 20, and what a copy keeps aside of it is said. A file past the bytes a copy may carry is not
+// summed, its sum said `-` as one no program could make. A Mac's tar is asked for the files alone, never for the ones
+// it makes up to hold their marks.
 // invariant: the archive goes with the script that made it unless its path was told whole, so a copy cut leaves none
-// but one a kill left, which the next copy of the machine takes away.
-export const packer = `${placed}${told}facts() {
+// but one a kill left, which the next copy of a folder of the machine takes away.
+export const packer = `id=$2; ended=$3; others=$4
+${placed}${told}${sweeping}${aside}facts() {
   n=$(size "$1") && [ -n "$n" ] && m=$(mode "$1") || return 1
   s=; [ "$n" -gt ${String(mostCopied)} ] || s=$(sum "$1")
   printf '%s %s %s' "$n" "\${s:--}" "$m"
 }
 if [ -f "$p" ]; then facts "$p" || exit 1; exit 23; fi
-[ -d "$p" ] || exit 20
+[ -d "$p" ] || { aside "$p"; exit 20; }
 trap '' PIPE; trap 'exit 1' HUP TERM INT
-who=$2; ${archives}t=$(mktemp "$a.XXXXXX") || exit 1
-trap 'rm -f -- "$t"' EXIT
-(cd "$p" && COPYFILE_DISABLE=1 tar -cf - .) >"$t" && f=$(facts "$t") && printf '%s %s' "$f" "$t" || exit 1
+${archives}swept "$a" 0
+t=$a.$id; mkdir -m 700 -- "$t" || exit 1
+trap 'rm -rf -- "$t"' EXIT
+echo "$$" >"$t/by" || exit 1
+(cd "$p" && COPYFILE_DISABLE=1 tar -cf - .) >"$t/archive" && f=$(facts "$t/archive") && printf '%s %s' "$f" "$t" || exit 1
 trap - EXIT`;
 
 // value: what a source of a machine is, read and never archived: a file, as its bytes; a folder, as the bytes and the
 // number of what it holds, and how many of them are neither a file nor a folder. A folder past the number a copy may
-// carry is not measured, its bytes said 0, and no file is read whole for its size. Nothing there ends 20.
-export const looker = `${placed}if [ -f "$p" ]; then n=$(wc -c <"$p") || exit 1; printf 'file %s 1 0' $n; exit 0; fi
-[ -d "$p" ] || exit 20
+// carry is not measured, its bytes said 0, and no file is read whole for its size. Nothing there ends 20, as for
+// `packer`.
+export const looker = `${placed}${left}${aside}if [ -f "$p" ]; then n=$(wc -c <"$p") || exit 1; printf 'file %s 1 0' $n; exit 0; fi
+[ -d "$p" ] || { aside "$p"; exit 20; }
 cd "$p" || exit 1
 n=$(find . ! -name . -print | wc -l | tr -d ' ')
 o=$(find . ! -type f ! -type d -print | wc -l | tr -d ' ')
@@ -47,12 +52,9 @@ printf 'folder %s %s %s' "$(printf '%s\\n' "$s" | awk '{ t += $1 } END { printf 
 // value: where a write would land and what is there, as `writer` reads them, and nothing written: `free`, `file` or
 // `folder`, then the path. What a cut copy keeps aside and the write will first put back is told as there. A file whose
 // folder is not there ends 1, as its write would.
-export const placer = `${placed}${left}q=$p
-any "$q" || ! was "$(dirname -- "$p")" "\${p##*/}" || q=$r
-if [ -d "$q" ]; then
-  p=\${p%/}/$2; q=\${q%/}/$2
-  any "$q" || ! was "$(dirname -- "$q")" "$2" || q=$r
-fi
+export const placer = `ended=$4
+${placed}${left}${returning}now "$p"
+if [ -d "$q" ]; then p=\${p%/}/$2; now "\${q%/}/$2"; fi
 k=free
 if [ -L "$q" ] || [ -f "$q" ]; then k=file; elif [ -d "$q" ]; then k=folder; elif [ -e "$q" ]; then k=file; fi
 if [ "$3" = file ] && [ ! -d "$(dirname -- "$q")" ]; then echo "no folder $(dirname -- "$p")" >&2; exit 1; fi
@@ -89,20 +91,26 @@ const trading = `traded() {
 // renamed aside, what came renamed in, and only then is it taken away, put back when the second rename fails, and by
 // the next copy when the machine stopped between the two. A folder there with something mounted in it is never taken
 // away, and what could not be put back is kept and said. What came is on the disk before it takes a name.
-// invariant: what an earlier copy left there is swept before anything else, and what this one lays goes with it however
+// invariant: what an earlier copy left there, or beside the nearest folder above that is there, is swept before anything
+// else, so a folder a cut copy had aside is back before what it holds is written, and what this one lays goes with it however
 // it ends; a reader gone (PIPE) never ends it on its way, and it is asked to stop only while the names are not moving.
-export const writer = `${placed}${told}${sweeping}${trading}
+export const writer = `id=$8; ended=$9; others=\${10}
+${placed}${told}${sweeping}${trading}
 trap '' PIPE; trap 'exit 1' HUP TERM INT
-f=$(dirname -- "$p"); swept "$f" 0
+f=$(dirname -- "$p")
+while [ ! -d "$f" ]; do f=$(dirname -- "$f"); done
+swept "\${f%/}/.spwn-copy" 0
 [ -d "$p" ] && p=\${p%/}/$2
 d=$(dirname -- "$p")
-[ "$d" = "$f" ] || swept "$d" 0
+[ "$d" = "$f" ] || swept "\${d%/}/.spwn-copy" 0
 said() { case $p in "$HOME"/*) printf %s "\${p#"$HOME"/}" ;; *) printf %s "$p" ;; esac; }
 there() { any "$p"; }
 if [ "$3" = keep ] && there; then said; exit 21; fi
 if [ "$4" = folder ]; then mkdir -p -- "$d" || exit 1; fi
-t=$(mktemp -d "$d/.spwn-copy.$h.$$.XXXXXX") || exit 1
+[ -d "$d" ] || { echo "no folder $d" >&2; exit 1; }
+t=\${d%/}/.spwn-copy.$id; mkdir -m 700 -- "$t" || exit 1
 trap 'removed "$t" 2>/dev/null || noted "this copy left $t, which could not be removed: remove it"' EXIT
+echo "$$" >"$t/by" || exit 1
 cat >"$t/came" || exit 1
 n=$(size "$t/came")
 [ "$n" = "$5" ] || { echo "only $n of $5 bytes came, and nothing was written" >&2; exit 1; }

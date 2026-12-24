@@ -3,7 +3,7 @@ import { badPath, hostFailed } from '../../contract/modes.ts';
 import { aFile, chunk, mostCopied, noFile, nothingThere } from '../domain/copy.ts';
 import { rights } from '../domain/rights.ts';
 import { packer, reader } from '../domain/scripts.ts';
-import { killed, proved, ran, sumless, words } from './carried.ts';
+import { forgotten, killed, noted, proved, ran, sumless, words } from './carried.ts';
 import type { Load, Reached } from './carried.ts';
 import type { Said, Shell } from './gateway/guest.ts';
 import { judged } from './packed.ts';
@@ -49,7 +49,7 @@ async function gathered(parts: AsyncIterable<Uint8Array>, size: number): Promise
 }
 
 // value: what the packer says of a machine's file: its size, its sum, its bits of permission, and the path of the
-// archive it made of a folder.
+// folder that holds the archive it made of a folder.
 function facts(said: Said): {
     readonly at: string;
     readonly mode: number;
@@ -72,17 +72,32 @@ async function asked(
     reached: Reached,
     { machine, path }: { readonly machine: string; readonly path: string },
 ): Promise<Said> {
+    const { mark } = reached;
     let said: Said;
     try {
         said = await ran(context, reached.shell, {
             machine,
-            words: ['sh', '-c', packer, 'sh', path, reached.own],
+            words: [
+                'sh',
+                '-c',
+                packer,
+                'sh',
+                path,
+                mark.id,
+                mark.ended.join(' '),
+                mark.others.join(' '),
+            ],
         });
     } catch (error) {
         throw await tidied(context, reached, { machine }, error);
     }
+    if (said.exit !== 0) {
+        await forgotten(context, mark, said);
+    }
     if (said.exit === noFile) {
-        throw badPath.of(`${machine}:${path}: ${nothingThere}`);
+        const missing = badPath.of(`${machine}:${path}: ${nothingThere}`);
+        const notes = noted(said).join('; ');
+        throw notes === '' ? missing : missing.adding(notes);
     }
     if (said.exit !== 0 && said.exit !== aFile) {
         const refused = hostFailed.because(`${machine}:${path}`, words(said));
@@ -109,7 +124,7 @@ export async function fetched(
         throw refused(error);
     }
     const { mode, size, sum } = told;
-    const at = said.exit === aFile ? path : told.at;
+    const at = said.exit === aFile ? path : `${told.at}/archive`;
     const parts = (): AsyncIterable<Uint8Array> =>
         proved(
             { mode, parts: () => parted(context, reached.shell, { at, machine, size }), size, sum },
@@ -129,12 +144,19 @@ export async function fetched(
     let read: Uint8Array;
     try {
         read = await gathered(parts(), size);
-        await ran(context, reached.shell, { machine, words: ['rm', '-f', '--', at] });
+        const removed = await ran(context, reached.shell, {
+            machine,
+            words: ['rm', '-rf', '--', told.at],
+        });
+        if (removed.exit !== 0) {
+            throw new Error(`${told.at} could not be removed`);
+        }
+        await reached.mark.gone(context);
     } catch (error) {
         throw await tidied(context, reached, { machine }, error);
     }
     try {
-        return judged(name, read, sum !== sumless);
+        return { ...judged(name, read, sum !== sumless), notes: noted(said) };
     } catch (error) {
         throw badPath.because(`${machine}:${path}`, error);
     }

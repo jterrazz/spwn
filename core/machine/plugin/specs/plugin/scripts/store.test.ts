@@ -75,7 +75,7 @@ describe('store', () => {
             const body = readFileSync(join(folder, plugin, 'scripts/install.sh'), 'utf8');
             const key = dev.part.keys?.find((one) => one.name === 'plugins');
             const plan = await key?.prepare?.(context, dev, JSON.stringify([name]), []);
-            const step = plan?.steps.find((one) => scriptOf(one) === body);
+            const step = plan?.steps.find((one) => scriptOf(one).toString() === body);
 
             // When - installed twice, updated and removed
             const first = await dev.command(...installing(name));

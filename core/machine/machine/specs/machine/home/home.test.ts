@@ -2,6 +2,7 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { Copier } from '../../../internal/application/copy.ts';
+import { Marks, unkept } from '../../../internal/application/marks.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
 
 const context = background();
@@ -73,6 +74,7 @@ describe('home', () => {
             return await Promise.resolve(answer());
         });
         const copier = new Copier({
+            marks: new Marks(unkept()),
             guests: c.guests,
             home: async () => await Promise.resolve({ files, path: c.mac }),
             machines: c.machines,

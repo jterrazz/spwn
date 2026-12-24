@@ -1,5 +1,3 @@
-import { randomBytes } from 'node:crypto';
-
 import type { Files } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Copied } from '../../contract/documents.ts';
@@ -15,6 +13,7 @@ import type { Load } from './carried.ts';
 import { fetched } from './fetched.ts';
 import type { Guests, Shell } from './gateway/guest.ts';
 import type { Machines } from './machines.ts';
+import type { Marks } from './marks.ts';
 import { is, isFolder, packed, unpacked } from './packed.ts';
 import { sent } from './sent.ts';
 
@@ -25,7 +24,7 @@ export type Home = { readonly files: Files; readonly path: string };
 export type End = { readonly machine: string; readonly path: string };
 
 // value: what a copy needs: the machines, to find the ones it names; the way into them, under the host key pinned for
-// each; the owner's home; and the folder a path of this Mac that is not absolute is read from.
+// each; what names what a copy lays in one; the owner's home; and the folder a path of this Mac that is not absolute is read from.
 //
 // invariant: a copy carries its source whole, a file or a folder, held to its bounds, its bytes never read as text, and
 // says that it is done only once what landed has the size and the sum of what was read; one cut or altered on its way
@@ -42,20 +41,20 @@ export class Copier {
     readonly guests: Guests;
     readonly home: ((context: Context) => Promise<Home>) | undefined;
     readonly machines: Machines;
-    // value: the name this engine gives what a copy runs in a machine, its own for as long as it runs.
-    readonly own: string;
+    readonly marks: Marks;
     readonly project: string;
 
     constructor(given: {
         readonly guests: Guests;
         readonly home: ((context: Context) => Promise<Home>) | undefined;
         readonly machines: Machines;
+        readonly marks: Marks;
         readonly project: string;
     }) {
         this.guests = given.guests;
         this.home = given.home;
         this.machines = given.machines;
-        this.own = randomBytes(6).toString('hex');
+        this.marks = given.marks;
         this.project = given.project;
     }
 
@@ -84,7 +83,11 @@ export class Copier {
         const name = readName(from.machine, from.path, base(from.path.replace(/\/$/u, '')));
         const shell = await this.dial(context, from.machine);
         try {
-            return await over(await fetched(context, { own: this.own, shell }, from, name));
+            return await this.marks.marking(
+                context,
+                from.machine,
+                async (mark) => await over(await fetched(context, { mark, shell }, from, name)),
+            );
         } finally {
             await shell.close();
         }
@@ -168,7 +171,11 @@ export class Copier {
         }
         const shell = await this.dial(context, to.machine);
         try {
-            return await sent(context, { own: this.own, shell }, to, { carried, overwrite });
+            return await this.marks.marking(
+                context,
+                to.machine,
+                async (mark) => await sent(context, { mark, shell }, to, { carried, overwrite }),
+            );
         } finally {
             await shell.close();
         }

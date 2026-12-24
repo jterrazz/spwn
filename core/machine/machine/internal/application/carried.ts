@@ -4,19 +4,21 @@ import type { Stream } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
 import { unreached } from '../../contract/modes.ts';
-import { mark } from '../domain/leftovers.ts';
+import { mark as sign } from '../domain/leftovers.ts';
 import { unsummed } from '../domain/scripts.ts';
 import type { Said, Shell } from './gateway/guest.ts';
+import type { Marked } from './marks.ts';
 
 // value: a folder a copy carries: the archive of the folders and files it holds, each by a clean path below it, how
 // many they are, the bytes its files hold, its own bits of permission, the name it was read by, and whether its bytes
-// were held to a sum as they were read.
+// were held to a sum as they were read, and what is said of its reading.
 export type Folder = {
     readonly bytes: Uint8Array;
     readonly entries: number;
     readonly folder: true;
     readonly mode: number;
     readonly name: string;
+    readonly notes?: readonly string[];
     readonly size: number;
     readonly summed: boolean;
 };
@@ -27,30 +29,44 @@ export type Load = Folder | (Stream & { readonly folder: false; readonly name: s
 
 export const sumless = '-';
 
-// value: the shell of a machine a copy goes through, and the name this engine gives what a copy runs there.
-export type Reached = { readonly own: string; readonly shell: Shell };
+// value: the shell of a machine a copy goes through, and the name of what that copy lays there.
+export type Reached = { readonly mark: Marked; readonly shell: Shell };
 
 // value: whether a command was killed, by its session or under its shell, and so took nothing away of what it laid.
 export function killed(said: Said): boolean {
     return said.exit < 0 || said.exit > 128;
 }
 
+// invariant: a copy is forgotten only when its script answered and named nothing of it as left: any other stays written
+// down, so what it may have left is known again.
+export async function forgotten(context: Context, mark: Marked, said: Said): Promise<void> {
+    if (!killed(said) && !said.errors.includes(mark.id)) {
+        await mark.gone(context);
+    }
+}
+
 // value: what a script says for the person, whether the copy went or not, a sentence each.
 export function noted(said: Said): readonly string[] {
     return said.errors
         .split('\n')
-        .filter((line) => line.startsWith(mark))
-        .map((line) => line.slice(mark.length).trim());
+        .filter((line) => line.startsWith(sign))
+        .map((line) => line.slice(sign.length).trim());
 }
 
 export function words(said: Said): Error {
-    const why = said.errors.replaceAll(mark, '').trim();
-    return new Error(why === '' ? 'the command was cut before it said why' : why);
+    const why = said.errors.replaceAll(sign, '').trim();
+    const reasoned = said.errors
+        .split('\n')
+        .some((line) => !line.startsWith(sign) && line.trim() !== '');
+    return new Error(
+        reasoned ? why : ['the command was cut before it said why', why].join('\n').trim(),
+    );
 }
 
-// value: what is said of what was read, when no sum was made of it where it was.
+// value: what is said of what was read: what its machine said, and when no sum was made of it where it was.
 export function unproved(load: Load): readonly string[] {
-    return (load.folder ? load.summed : load.sum !== sumless) ? [] : [unsummed];
+    const notes = load.folder ? (load.notes ?? []) : [];
+    return (load.folder ? load.summed : load.sum !== sumless) ? notes : [unsummed, ...notes];
 }
 
 export function summed(bytes: Uint8Array): string {

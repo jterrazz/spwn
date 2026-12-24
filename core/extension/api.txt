@@ -989,6 +989,7 @@ export type Machine = {
     readonly readEach: (context: Context, folder: string, names: readonly string[]) => Promise<ReadonlyMap<string, Uint8Array>>;
 };
 export type Ran = {
+    readonly bytes?: Uint8Array;
     readonly errors?: string;
     readonly output: string;
     readonly exit: number;

@@ -157,8 +157,14 @@ export const detail = wire.document('Detail', {
     pages: wire.list(page),
 });
 
-// value: what a command answered on a machine: not a call, since only the core runs one, for the part it hosts.
-export type Ran = { readonly errors?: string; readonly exit: number; readonly output: string };
+// value: what a command answered on a machine: not a call, since only the core runs one, for the part it hosts;
+// its bytes come beside its output when they are not the text that says.
+export type Ran = {
+    readonly bytes?: Uint8Array;
+    readonly errors?: string;
+    readonly exit: number;
+    readonly output: string;
+};
 
 // value: what a machine's last run wrote on its console, then what ran it said of that run, each line screened: a
 // secret of a shape the program knows reads as its marker.

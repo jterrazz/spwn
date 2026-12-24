@@ -6,7 +6,7 @@ import { landed, mostCopied, mostEntries, noFile, nothingThere, readName } from 
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
 import { looker, placer } from '../domain/scripts.ts';
-import { ran, words } from './carried.ts';
+import { noted, ran, words } from './carried.ts';
 import type { Copier, End } from './copy.ts';
 import type { Said } from './gateway/guest.ts';
 import { is, isFolder, standing } from './packed.ts';
@@ -43,7 +43,9 @@ async function sourceOf(copier: Copier, context: Context, from: End): Promise<So
     const name = readName(machine, path, base(path.replace(/\/$/u, '')));
     const said = await asked(copier, context, machine, [looker, path, String(mostEntries)]);
     if (said.exit === noFile) {
-        throw badPath.of(`${machine}:${path}: ${nothingThere}`);
+        const missing = badPath.of(`${machine}:${path}: ${nothingThere}`);
+        const notes = noted(said).join('; ');
+        throw notes === '' ? missing : missing.adding(notes);
     }
     if (said.exit !== 0) {
         throw hostFailed.because(machine, words(said));
@@ -91,7 +93,9 @@ async function onMachine(
 ): Promise<Place> {
     const { machine, path } = to;
     const kind = source.folder ? 'folder' : 'file';
-    const said = await asked(copier, context, machine, [placer, path, source.name, kind]);
+    const ended = await copier.marks.ended(context, machine);
+    const asking = [placer, path, source.name, kind, ended.join(' ')];
+    const said = await asked(copier, context, machine, asking);
     if (said.exit !== 0) {
         throw hostFailed.because(machine, words(said));
     }

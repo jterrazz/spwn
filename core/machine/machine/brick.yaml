@@ -164,6 +164,7 @@ publishes:
             - { name: tell, as: switch }
             - { name: no-packet, as: switch }
     records:
+        - machine.copies
         - machine.machines
     refuses:
         machines.keep: [machine.bad-name, machine.no-machine, machine.host-failed]

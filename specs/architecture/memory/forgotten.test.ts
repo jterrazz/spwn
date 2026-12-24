@@ -9,6 +9,7 @@ import { nights } from '../../../core/engine/rules/contract/rules.ts';
 import { isCreation } from '../../../core/kernel/record/forgotten.ts';
 import type { Store } from '../../../core/kernel/record/record.ts';
 import { store as observations } from '../../../core/machine/checks/composition.ts';
+import { copies } from '../../../core/machine/machine/internal/infrastructure/own/copies.ts';
 import { store as installs } from '../../../core/machine/plugin/composition.ts';
 import { levelStore } from '../../../core/machine/setting/composition.ts';
 
@@ -58,6 +59,7 @@ const aboutMachines: readonly Store[] = [
     nights,
     levelStore,
     observations,
+    copies,
 ];
 
 // value: the stores whose key names no machine, each with why.
@@ -141,6 +143,7 @@ describe('forgotten', () => {
             [facts, 'dev@20261207T145131Z', 'dev'],
             [aboutMachines[3] ?? facts, 'dev@20261207T145131Z', 'dev'],
             [observations, 'dev@20261207T145131Z', 'dev'],
+            [copies, 'dev@20261207T145131Z/0a1b2c', 'dev/0a1b2c'],
         ];
 
         // When - each store says what its keys are about

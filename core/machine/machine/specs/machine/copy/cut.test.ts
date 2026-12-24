@@ -1,5 +1,4 @@
 import { chmodSync, mkdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { hostname } from 'node:os';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -11,11 +10,9 @@ import { sh } from '../__setup__/shell.adapter.ts';
 
 const context = background();
 
-// value: how the folder a copy lays beside a name is called, by its machine and its process; no process has this number.
-const host = hostname()
-    .replaceAll(/[^A-Za-z0-9-]/gu, '')
-    .slice(0, 40);
-const dead = `.spwn-copy.${host}.4194999.abcdef`;
+// value: the ids of two copies the engine wrote down for a machine, and how the folder one lays beside a name is called.
+const [one, other] = ['d'.repeat(24), 'e'.repeat(24)];
+const dead = `.spwn-copy.${one}`;
 
 // value: what a proof changes in the scripts its machines run, each word by another; none runs them as written.
 type Changes = readonly (readonly [from: string, to: string])[];
@@ -90,17 +87,20 @@ function allBits(at: string): readonly string[] {
 afterAll(cleaned);
 
 describe('cut', () => {
-    test('what a killed copy left is swept by the next one there, never what is of another machine or still at work', async () => {
-        // Given - the folder of a copy whose process is gone, of another machine, and of a copy still at work
+    test('what a killed copy left is swept by the next one there, never one still at work or that is not known', async () => {
+        // Given - the folder of a copy whose process is gone, of a copy still at work, and of one nobody here wrote down
         const c = await copying('real');
         const at = build(c);
-        const work = Bun.spawn(['sh', '-c', 'read -r line', 'spwn-copy'], { stdin: 'pipe' });
-        const others = [
-            `.spwn-copy.${host}.${String(work.pid)}.abcdef`,
-            '.spwn-copy.other.1.abcdef',
-        ];
-        for (const name of [dead, ...others]) {
-            lay(join(at, name), { came: 'part' });
+        const work = Bun.spawn(['sh', '-c', 'read -r line', 'sh', other], { stdin: 'pipe' });
+        await c.copies.add(context, 'build', one);
+        await c.copies.add(context, 'build', other);
+        const others = [`.spwn-copy.${other}`, `.spwn-copy.${'f'.repeat(24)}`];
+        for (const [name, by] of [
+            [dead, '4194999'],
+            [others[0] ?? '', String(work.pid)],
+            [others[1] ?? '', '4194999'],
+        ] as const) {
+            lay(join(at, name), { by, came: 'part' });
         }
 
         // When - a file is copied beside them
@@ -109,8 +109,14 @@ describe('cut', () => {
         work.kill();
         await work.exited;
 
-        // Then - it landed, and the dead one alone is gone
-        expect([said, left]).toStrictEqual(['copied', [...others, 'report.pdf'].toSorted()]);
+        // Then - it landed, the dead one alone is gone, and each other is said by its path
+        expect([said, left]).toStrictEqual([
+            [
+                `a copy is still at work in ${join(at, others[0] ?? '')}`,
+                `${join(at, others[1] ?? '')} is of a copy Spwn does not know to have ended here: it is left; remove it once no copy is at work there`,
+            ].join('; '),
+            [...others, 'report.pdf'].toSorted(),
+        ]);
     });
 
     test('a folder whose replacement was cut between two renames is back at its name at the next copy, which says so', async () => {
@@ -146,6 +152,7 @@ describe('cut', () => {
         // Given - what a cut copy had aside, at a name something else has now
         const c = await copying('real');
         const at = build(c);
+        await c.copies.add(context, 'build', one);
         lay(join(at, dead, 'old'), { mine: 'mine' });
         lay(join(at, dead), { name: 'site', new: 'part' });
         lay(join(at, 'site'), { theirs: 'theirs' });
@@ -198,7 +205,7 @@ describe('cut', () => {
         // When - the copy is cancelled there
         const going = copied(c, `${c.mac}/Documents/report.pdf`, 'build:.');
         const at = build(c);
-        while (!names(at).some((one) => names(join(at, one)).includes('all'))) {
+        while (!names(at).some((name) => names(join(at, name)).includes('all'))) {
             await Bun.sleep(5);
         }
         heard.reject(new Error('the command was cut'));
@@ -211,23 +218,26 @@ describe('cut', () => {
         ]);
     });
 
-    test('the archive of a folder read goes when its copy is killed, and one an hour old of another engine with it', async () => {
-        // Given - an archive another engine reads, one it left long ago, and a machine that kills its packer
-        const c = await machines({ changes: [['&& f=$(facts "$t")', '&& kill -9 $$']] });
+    test('the archive of a folder read goes when its copy is killed, and one a copy written down left with it', async () => {
+        // Given - an archive nobody here wrote down, one of a copy that ended, and a machine that kills its packer
+        const c = await machines({ changes: [['&& f=$(facts "$t/archive")', '&& kill -9 $$']] });
         const scratch = join(build(c), '..', 'guest-scratch');
         lay(join(build(c), 'site'), { mine: 'mine' });
-        lay(scratch, { 'spwn-copy.aa.abcdef': '', 'spwn-copy.bb.abcdef': '' });
-        utimesSync(join(scratch, 'spwn-copy.bb.abcdef'), 1, 1);
+        await c.copies.add(context, 'build', one);
+        for (const id of [one, other]) {
+            lay(join(scratch, `spwn-copy.${id}`), { archive: '' });
+        }
 
         // When - a folder is read
         const said = await copied(c, 'build:site', `${c.mac}/Downloads`);
 
         // Then - it failed, and the archive still read is alone there
         expect([names(scratch), names(join(c.mac, 'Downloads'))]).toStrictEqual([
-            ['spwn-copy.aa.abcdef'],
+            [`spwn-copy.${other}`],
             [],
         ]);
         expect(said).toContain('machine.host-failed: build:site: the command was cut');
+        expect(said).toContain(`spwn-copy.${other} is of a copy Spwn does not know`);
     });
 
     test('a file of a machine changed in place at the same size while it is read is refused, and the one here stays', async () => {

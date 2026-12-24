@@ -2,7 +2,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { exists, hostFailed } from '../../contract/modes.ts';
 import { landed, taken } from '../domain/copy.ts';
 import { writer } from '../domain/scripts.ts';
-import { killed, noted, ran, summed, words } from './carried.ts';
+import { forgotten, killed, noted, ran, summed, words } from './carried.ts';
 import type { Load, Reached } from './carried.ts';
 import type { Said } from './gateway/guest.ts';
 import { tidied } from './tidied.ts';
@@ -26,6 +26,7 @@ export async function sent(
     { carried, overwrite }: { readonly carried: Load; readonly overwrite: boolean },
 ): Promise<{ readonly destination: string; readonly notes: readonly string[] }> {
     const { machine, path } = to;
+    const { mark } = reached;
     const keep = overwrite ? 'replace' : 'keep';
     let said: Said;
     try {
@@ -41,12 +42,15 @@ export async function sent(
                 carried.name,
                 keep,
                 ...facts(carried),
-                reached.own,
+                mark.id,
+                mark.ended.join(' '),
+                mark.others.join(' '),
             ],
         });
     } catch (error) {
         throw await tidied(context, reached, to, error);
     }
+    await forgotten(context, mark, said);
     if (said.exit === taken) {
         const there = exists.of(landed(machine, decoder.decode(said.output)));
         const notes = noted(said).join('; ');
